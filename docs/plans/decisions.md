@@ -13,8 +13,9 @@
 
 | group | file | prefixes |
 | --- | --- | --- |
-| **the platform** | this file | PRJ the platform, SAF safety, STK the stack, DEP deployment and the edge, REL releases and CI, DOC the documents |
-| **the market data library** | [docs/market_data/decisions.md](../market_data/decisions.md) | SRC the source, CACHE the replay store, REP replay across days, SID security ids, BAR bars, STRM the stream |
+| **the platform** | this file | PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents |
+| **the market data library** | [docs/market_data/decisions.md](../market_data/decisions.md) | SRC the source, CACHE the replay store, REP replay across days, SID security ids, BAR bars, FEED the market data API |
+| **the backtest engine** | [docs/engine/decisions.md](../engine/decisions.md) | ENG the engine, SPEC the strategy builder, SIM the simulator, PY Python strategies, ANA analytics, VAL validation and optimisation |
 | **each strategy** | `docs/strategies/<strategy>/decisions.md` | its own, chosen when its folder is made ([strategies/README.md](../strategies/README.md)) |
 
 ## 1. The platform
@@ -24,6 +25,8 @@
 | PRJ-1 | **A backtesting platform for algorithms trading the Indian stock market, with a strategy analytics dashboard, able to stream market data.** | the operator, 2026-10-28 | decided, not built: [the plan](strategy-space-plan.md) |
 | PRJ-2 | **Two kinds of backtest:** second by second on the snapshot data tickvault downloads every second, and on OHLC data of various timeframes (1, 3, 5 minutes and so on). The market data side is SRC, REP and BAR in the [library's decisions](../market_data/decisions.md). | the operator, 2026-10-28 | decided, not built: phases 1 to 4 |
 | PRJ-3 | **Structure, exploration and recorded decisions come before any implementation,** starting with a git repository. | the operator, 2026-10-28 | in force: phase 0 |
+| PRJ-4 | **A multi-user platform:** the operator and a teammate at the startup now, two of them running work at the same time, and a subscription product for a wider audience later. Each user's strategies, runs and results are their own. | the operator, 2026-10-29 | decided, not built: [accounts-and-access](next/accounts-and-access.md) |
+| PRJ-5 | **No code until the plans are complete.** Context, evidence and plans are gathered and committed first, solid enough that a coding agent can build the whole application from them in one pass, as much of it as possible. | the operator, 2026-10-29 | in force: [build-order](next/build-order.md) |
 
 ## 2. Safety
 
@@ -37,7 +40,21 @@
 | id | decision | since | status |
 | --- | --- | --- | --- |
 | STK-1 | **Rust is the primary backend** and drives the backtests. | the operator, 2026-10-28 | decided, not built |
-| STK-2 | **The dashboard is served from the same image and port as the service,** as in env_home and blackbox_trage. Its framework is row 2. | build, 2026-10-28 | decided, not built: phase 5; the export's acceptance run expects `serving the dashboard from /app/ui/dist` |
+| STK-2 | **The dashboard is served from the same image and port as the service,** as in env_home and blackbox_trage. Its framework is STK-4. | build, 2026-10-28 | decided, not built; the export's acceptance run expects `serving the dashboard from /app/ui/dist` |
+| STK-3 | **Python for code strategies and analysis** (the engine's PY-1), beside the Rust core it calls. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
+| STK-4 | **The dashboard is React, Vite and TypeScript** (one toolchain across the operator's projects), with TradingView's lightweight-charts for price, candles and replay, and Plotly for analytics (was row 2). | the operator, 2026-10-29 | decided, not built: [dashboard](next/dashboard.md) |
+| STK-5 | **Postgres in the stack's own container,** `ssp-postgres`, as the broker login runs `cbl-postgres`: users, sessions, strategies, runs, jobs and the admin tables. Bulky results (trade lists, equity curves, trial series) are Parquet files in the data volume (was row 3). | the operator, 2026-10-29 | decided, not built: [data-model](next/data-model.md) |
+| STK-6 | **One origin for the dashboard:** axum serves the pages, the API and the replay stream from one service. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
+| STK-7 | **Four containers in one compose project:** `ssp-app` (the dashboard and its API, builder runs, replays), `ssp-worker` (Python strategies and analytics), `ssp-feed` (the market data API, MD's FEED-1), `ssp-postgres`. | build, 2026-10-29 | decided, not built: [architecture](next/architecture.md) §1 |
+
+## 3a. Accounts and access
+
+| id | decision | since | status |
+| --- | --- | --- | --- |
+| ACC-1 | **Two sign-ins, one after the other:** Cloudflare Access with Google, which admits only the team's emails, then the app's own login with a username and password. Each account is bound to one Google email, and the app refuses a session whose Access email is not that account's. An app session lasts 7 days. | the operator, 2026-10-29 | decided, not built: [accounts-and-access](next/accounts-and-access.md) §2 |
+| ACC-2 | **The admin creates every account;** there is no sign-up page. | the operator, 2026-10-29 | decided, not built |
+| ACC-3 | **The admin account is seeded from the `.env`** (username, password, email). The admin manages users, the replay store's budget and storage, lot sizes and charges, and running jobs. | the operator, 2026-10-29 | decided, not built: [accounts-and-access](next/accounts-and-access.md) §4 |
+| ACC-4 | **The market data API is reached only with a Cloudflare Access service token,** one per consuming application, created when each is connected. | the operator, 2026-10-29 | decided, not built: [feed plan](../market_data/next/feed-api-plan.md) |
 
 ## 4. Deployment and the edge
 
@@ -45,10 +62,10 @@
 | --- | --- | --- | --- |
 | DEP-1 | **Deployed on the operator's home VPS,** reached as `ssh beonedge` (Tailscale). | the operator, 2026-10-28 | release pipeline in place; not deployed |
 | DEP-2 | **The subdomain is `strategyspace.beonedge.in`,** configured in Cloudflare the way the broker login service's was: a tunnel rule on `beus`, a DNS route, a host nginx site. | the operator, 2026-10-28 | templates in `release_manager/stacks/strategy_space/edge/`; not configured yet ([manual](../manual/containers-and-deployment.md) step 1) |
-| DEP-3 | **The domain is behind Cloudflare Access,** like blackbox_trage's and env_home's. The proposal is env_home's: Google sign-in and the account's reusable policy **only me**, and the app verifies Access's JWT as defence in depth. | the operator, 2026-10-28 (the policy and the JWT check: build) | not configured yet ([manual](../manual/containers-and-deployment.md) step 2) |
+| DEP-3 | **The domain is behind Cloudflare Access,** like blackbox_trage's and env_home's. Google sign-in, with a policy of its own that admits the operator's and the teammate's emails (not the reusable **only me**, which also guards the broker login and the console, so adding the teammate there would open those too), and the app verifies Access's JWT as defence in depth (ACC-1). | the operator, 2026-10-28 (the policy and the JWT check: build, revised 2026-10-29 for the team) | not configured yet ([manual](../manual/containers-and-deployment.md) step 2) |
 | DEP-4 | **The VPS layout follows the sibling stacks:** `/srv/dev_stack/STRATEGY_SPACE` for the stack, `/srv/backup/STRATEGY_SPACE` for rollbacks and logs, compose project `strategy_space`, container `ssp-app`, images `ssp-*`. | build, 2026-10-28 | in `paths.json`; the roots need the operator's sudo |
 | DEP-5 | **Port 47450 on loopback,** the first free port after the broker login's 47440 (verified free 2026-10-28). | build, 2026-10-28 | in `paths.json`, compose and the nginx site |
-| DEP-6 | **The app is capped at 4 cores and 4 GiB,** half the box's cores, so a backtest never starves the session capture on the same box. The budget is row 4. | build, 2026-10-28 | in the compose file |
+| DEP-6 | **The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. Bulk work (building the replay store) runs outside 09:00–15:45 IST unless the admin starts it; a user's own run may start at any time within the cap (was row 4). | build 2026-10-28; accepted by the operator 2026-10-29 | in the compose file for one container; split across four in [architecture](next/architecture.md) §6 |
 
 ## 5. Releases and CI
 
@@ -65,6 +82,8 @@
 | --- | --- | --- | --- |
 | DOC-1 | **The documents follow blackbox_trage's architecture:** grouped by what they are about (the platform in `plans/`, `manual/`, `completed/`, `reports/`; the market data library and each strategy in their own folders), each group with its own `decisions.md`, `questions.md` and `build-log.md`, and `next/` plans moved to `completed/` once built. | the operator, 2026-10-28 | in force: [docs/README.md](../README.md) |
 | DOC-2 | **RULES.md holds every rule;** README.md is the project's page for readers on GitHub. | the operator, 2026-10-28 | in force |
+| DOC-3 | **The backtest engine is a group of its own,** `docs/engine/`, beside the platform, the market data library and the strategies, with its own decisions, questions, build log, plans and references. | build, 2026-10-29 | in force: [docs/engine/](../engine/README.md) |
+| DOC-4 | **Research is written down with its sources** in each group's `reference/`, and a plan cites the reference it rests on: the operator asked for the analytics to be researched properly before they are planned. | the operator, 2026-10-29 | in force: `docs/engine/reference/`, `docs/plans/reference/` |
 
 ## Replaced
 
