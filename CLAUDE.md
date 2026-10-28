@@ -2,12 +2,13 @@
 
 Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to prepare context and how the documents are kept. Where this file and RULES.md differ, RULES.md wins and this file is corrected. [README.md](README.md) describes the project for readers and governs nothing.
 
-## Where the project stands (2026-10-28)
+## Where the project stands (2026-10-29)
 
-- **Phase 0 is done:** rules, the documents in blackbox_trage's grouped layout, `release_manager/` ported from env_home, CI, and the archive surveyed and measured on the VPS ([the survey](docs/market_data/reports/2026-10-28/archive-survey.md)). See [docs/plans/build-log.md](docs/plans/build-log.md).
-- **No application code exists.** Phase 1 (the archive reader) is next; it needs no open question answered. Phase 2 (the replay store) waits on rows 9, 10 and 13.
-- **Nothing is deployed. The VPS is provisioned** (2026-10-28): the three directories exist with their owners, and the stack tree and `.env.example` are staged. Still needed: the operator's `.env` and the edge (tunnel rule, DNS, nginx site, Access application): [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md). `./release_manager/status.sh --diagnose` lists what is missing.
-- **Open questions** are rows 1 to 4 and 6 to 8 in [docs/plans/questions.md](docs/plans/questions.md) and 9 to 17 in [docs/market_data/questions.md](docs/market_data/questions.md). Never decide one in code.
+- **Phase 0 is done** (2026-10-28): rules, documents, `release_manager/`, CI, the remote, the archive surveyed and measured. See [docs/plans/build-log.md](docs/plans/build-log.md).
+- **The plans are done** (2026-10-29, P0c): the operator decided the shape (multi-user; strategies in a visual builder and in Python, never compiled in; per-second and OHLC modes; a columnar replay store; a separate market data API; Google then app login; fills at the next second's touch with slippage reported; admin tables for lot sizes and charges; Greeks with the `blackscholes` crate), and every part is planned on researched references. **No application code exists, and none is written until the operator asks for the build** (PRJ-5).
+- **The build starts from [docs/plans/next/build-order.md](docs/plans/next/build-order.md):** Stage A, the thin slice (a NIFTY straddle from the builder to the dashboard), then Stage B, then Stage C.
+- **Nothing is deployed. The VPS is provisioned** (2026-10-28); still needed: `/srv/dev_stack/STRATEGY_SPACE/data` (sudo), the operator's `.env`, and the edge (tunnel rule, DNS, nginx site, two Access applications): [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md).
+- **Open questions:** rows 1, 8, 21, 22 ([platform](docs/plans/questions.md)); 18, 19, 25 ([market data](docs/market_data/questions.md)); 20, 23, 24 ([engine](docs/engine/questions.md)). Never decide one in code.
 - **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main`; push only when the operator asks, and never change the repository's visibility (row 1).
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
@@ -15,10 +16,15 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 
 | Task | Read |
 | --- | --- |
-| reading the archive (phase 1) | [docs/market_data/reference/tickvault-archive.md](docs/market_data/reference/tickvault-archive.md), then tickvault's `docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/` in `~/PROJECTS/market_data_dwndr` |
-| the replay store, security ids (phase 2) | [docs/market_data/next/replay-store-plan.md](docs/market_data/next/replay-store-plan.md), [docs/market_data/next/security-id-plan.md](docs/market_data/next/security-id-plan.md), [the survey](docs/market_data/reports/2026-10-28/archive-survey.md) |
-| replay engine, bars, strategies (phases 3, 4, 7) | [docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md), [docs/strategies/README.md](docs/strategies/README.md) |
-| deploying, the VPS, Cloudflare | [release_manager/README.md](release_manager/README.md), [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md) |
+| any build work | [build-order.md](docs/plans/next/build-order.md), then [architecture.md](docs/plans/next/architecture.md) (every name is fixed there) |
+| reading the archive | [tickvault-archive.md](docs/market_data/reference/tickvault-archive.md), then tickvault's `docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/` in `~/PROJECTS/market_data_dwndr` |
+| the replay store, security ids, candles | [replay-store-plan](docs/market_data/next/replay-store-plan.md), [security-id-plan](docs/market_data/next/security-id-plan.md), [candles-plan](docs/market_data/next/candles-plan.md), [the survey](docs/market_data/reports/2026-10-28/archive-survey.md) |
+| the market data API | [feed-api-plan](docs/market_data/next/feed-api-plan.md) |
+| the builder, the simulator, fills, charges, Greeks | [strategy-spec](docs/engine/next/strategy-spec.md), [simulator](docs/engine/next/simulator.md), [the costs reference](docs/plans/reference/indian-market-costs-and-contracts.md) |
+| Python strategies, the worker | [python-strategies](docs/engine/next/python-strategies.md) |
+| analytics, sweeps, walk-forward, validation | [analytics-plan](docs/engine/next/analytics-plan.md), [validation reference](docs/engine/reference/validation-and-overfitting.md), [risk reference](docs/engine/reference/return-risk-and-regime-analytics.md) |
+| accounts, the API, the dashboard, the database | [accounts-and-access](docs/plans/next/accounts-and-access.md), [http-api](docs/plans/next/http-api.md), [dashboard](docs/plans/next/dashboard.md), [data-model](docs/plans/next/data-model.md) |
+| deploying, the VPS, Cloudflare | [release_manager/README.md](release_manager/README.md), [containers-and-deployment.md](docs/manual/containers-and-deployment.md), [architecture.md](docs/plans/next/architecture.md) §7 |
 | CI | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
 ## Rules at a glance (RULES.md governs, by number)

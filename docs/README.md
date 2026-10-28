@@ -1,35 +1,51 @@
 # docs
 
-Only documents that describe this project as it is, or that it was verified against, live here. [RULES.md](../RULES.md) governs how they are kept (rule 21: update them after every change lands). For the project itself, [plans/decisions.md](plans/decisions.md) comes first, then the build logs, the `git log` bodies, the questions, the plan, `completed/` and `manual/`.
+Only documents that describe this project as it is, or that it was verified against, live here. [RULES.md](../RULES.md) governs how they are kept (rule 21: update them after every change lands). For the project itself, [plans/decisions.md](plans/decisions.md) comes first, then the build logs, the `git log` bodies, the questions, the plans, `completed/` and `manual/`.
 
-**The documents are grouped the way blackbox_trage's are** (DOC-1): what the platform shares, the market data library every strategy reads, and one folder per strategy.
+**The documents are grouped the way blackbox_trage's are** (DOC-1, DOC-3): what the platform shares, the market data library, the backtest engine, and one folder per strategy. **Research is kept with its sources** in each group's `reference/` (DOC-4).
 
 | folder | group | status | holds |
 | --- | --- | --- | --- |
-| [plans/](#plans-active) | the platform | **active** | the platform's living authorities: decisions (with the map of every group's file), questions, the build log, the plan, and `next/` for the platform's work decided but not built |
+| [plans/](#plans-active) | the platform | **planned** | the platform's living authorities (decisions with the map of every group's file, questions, the build log, the plan), `next/` for the platform's plans, `reference/` for outside facts it rests on |
 | [manual/](#manual-operating) | the platform | **current** | how the platform is deployed and operated; grows with the code |
 | `completed/` | the platform | **built** | the platform's plans once built, moved from `next/`; empty |
 | `reports/` | the platform | findings | platform-wide checks of the VPS or a release, one folder per day; empty |
-| [market_data/](market_data/README.md) | **the market data library** | proposed | its decisions, questions and build log, tickvault's format, the 2026-10-28 archive survey, the replay store and security-id plans |
+| [market_data/](market_data/README.md) | **the market data library** | planned | the archive's format and survey, the replay store, security ids, broker candles, the market data API |
+| [engine/](engine/README.md) | **the backtest engine** | planned | the strategy builder, the simulator, Python strategies, analytics, and the research on validation, risk and regimes |
 | [strategies/](strategies/README.md) | **the strategies** | none yet | one folder per strategy, each with its own `decisions.md`, `questions.md`, `build-log.md`, `next/`, `completed/`, `reference/` and `reports/` |
 
 **Moving a document.** When a plan in a `next/` folder is built, `git mv` it to the same group's `completed/<topic>/`, update its status line and the index that lists it (this file, or the group's front page), and name the commits in the group's build log. A report is never rewritten.
 
-## plans/: active
+## plans/: planned
 
 | document | what it is for |
 | --- | --- |
-| [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
-| [questions.md](plans/questions.md) | **What is open for the platform,** rows 1 to 4 and 6 to 8: the repository's visibility, the dashboard's framework, a database, the resource budget, the stream's source, the fill and charge model, the first strategy. Each with what is done meanwhile. |
-| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote. |
-| [strategy-space-plan.md](plans/strategy-space-plan.md) | **The plan:** phases 0 to 7, what each carries, the rows each waits on, and its gate. |
+| [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
+| [questions.md](plans/questions.md) | **What is open for the platform:** rows 1 (the repository's visibility), 8 (the first strategy), 21 (sharing between users), 22 (Python from outside users). Each with what is done meanwhile. |
+| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans. |
+| [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
 
-`plans/next/` holds the platform's plans decided or open and not built; it is empty. The market data library's plans are in its own `next/`.
+### plans/next/: decided, not built
+
+| document | what it is for |
+| --- | --- |
+| [architecture.md](plans/next/architecture.md) | **The backbone:** the four containers, the Rust workspace and `ssp-core`'s modules, how a run, a replay and a sweep flow, storage on the VPS, security, resources, the release pipeline's changes, every environment variable. Every other plan uses its names. |
+| [build-order.md](plans/next/build-order.md) | **For the coding agent:** Stage A (the thin slice), Stage B (widen every part), Stage C (what waits on the operator); each milestone's deliverables, tests and evidence. |
+| [accounts-and-access.md](plans/next/accounts-and-access.md) | Cloudflare Access then the app's own login, roles and per-user isolation, the admin and its pages, passwords and sessions, the feed's service tokens. |
+| [data-model.md](plans/next/data-model.md) | The Postgres tables, the files under `/app/data` and their Parquet schemas, configuration and limits. |
+| [http-api.md](plans/next/http-api.md) | The dashboard's API: every route, the error envelope, paging, replays and job progress over server-sent events, rate limits. |
+| [dashboard.md](plans/next/dashboard.md) | The dashboard's pages: the builder and its chain panel, the Python editor, run setup, results, the replay viewer, admin; libraries and the rule that nothing renders per frame. |
+
+### plans/reference/: facts from outside
+
+| document | what it covers |
+| --- | --- |
+| [indian-market-costs-and-contracts.md](plans/reference/indian-market-costs-and-contracts.md) | STT, exchange charges, SEBI fee, stamp duty, GST, brokerage, lot sizes, expiry days, tick sizes and session hours, with their history since 2024-10 and their official sources; a worked charge example. Seeds the admin tables, unverified until the operator confirms (SIM-4). |
 
 ## manual/: operating
 
 | document | what it covers |
 | --- | --- |
-| [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the three directories that need sudo, the tunnel rule, DNS, the nginx site, the Cloudflare Access application, and the first deploy. |
+| [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the two Cloudflare Access applications and the service tokens, and the first deploy. |
 | [../release_manager/README.md](../release_manager/README.md) | The release pipeline and `status.sh`. |
 | [../release_manager/stacks/strategy_space/APP_GUIDE.md](../release_manager/stacks/strategy_space/APP_GUIDE.md) | Operating the stack on the VPS by hand: what runs, its mounts, rebuilding the replay store. |

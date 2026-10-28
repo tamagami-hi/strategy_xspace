@@ -10,7 +10,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Size | 8 cores, 14.9 GiB RAM, 3 GiB swap |
 | Disks | `/srv/dev_stack` SSD (434 G free); `/srv/data` HDD (the archive, 1.7 T free); `/srv/backup` HDD (1.7 T free, read 98–193 MB/s) |
 | Edge | tunnel **beus**, `cloudflared` as a systemd service, **locally managed**: routes live in `/home/beonedge/.cloudflared/config.yml`. Every hostname goes to the host nginx on `localhost:80`, which routes by name |
-| Neighbours | `boe-*`, `market-data-*` (tickvault), `cbl-*` (broker login, 47440), `aie-*`; ports 47410–47434 and 47440 taken. This stack uses **47450** |
+| Neighbours | `boe-*`, `market-data-*` (tickvault), `cbl-*` (broker login, 47440), `aie-*`; ports 47410–47434 and 47440 taken. This stack uses **47450** (the app) and **47451** (the market data API) |
 | Deploy root | `/srv/dev_stack/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
@@ -24,6 +24,12 @@ ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/backup/market_data
 ```
 
 The replay store belongs to uid 10001 because the app runs as that uid to read tickvault's archive (SRC-4). Then `./release_manager/status.sh --do provision` and `--diagnose`: it should report only the missing `.env`.
+
+**Still to do, before the first deploy of the multi-container stack** ([architecture](../plans/next/architecture.md) §4): the data directory the app and the Python worker share, on the SSD, owned by the uid every container runs as:
+
+```bash
+ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
+```
 
 ## Step 1: the subdomain and the tunnel (DEP-2)
 
@@ -65,14 +71,21 @@ Zero Trust → Access controls → Applications → **Create new application →
 
 | App | Destination | Policy | Sign-in |
 | --- | --- | --- | --- |
-| `strategy-space` | `strategyspace.beonedge.in`, whole host | **only me** | Google only, instant authentication on, 24 h session |
+| `strategy-space` | `strategyspace.beonedge.in`, whole host | a policy of its own, **strategy-space team** (Allow, the operator's and the teammate's Google emails; ACC-1) | Google only, instant authentication on, 24 h session |
+| `strategy-space-feed` | `strategyspace.beonedge.in/api/feed` | **feed-clients** (Service Auth; ACC-4, FEED-2) | a service token per consuming application |
 
-Its Overview page shows the *Application Audience (AUD) Tag*: that is `SSP_ACCESS_AUD`, and `SSP_ACCESS_TEAM_DOMAIN` is `https://<team>.cloudflareaccess.com`. Check from outside that `/` and `/health` redirect to the Access login.
+**Why a policy of its own:** the reusable **only me** policy also guards the broker login and the `gtsalgoresearch.online` console, so adding the teammate to it would let them into those too. Access matches the most specific path first, so the order of the two applications does not matter.
+
+Each application's Overview page shows its *Application Audience (AUD) Tag*: the first is `SSP_ACCESS_AUD`, the second `SSP_FEED_ACCESS_AUD`, and `SSP_ACCESS_TEAM_DOMAIN` is `https://<team>.cloudflareaccess.com`. Check from outside that `/` and `/health` redirect to the Access login, and that `/api/feed/v1/days` without a service token gets 403 from Cloudflare.
+
+**A service token per application** (when one is connected): Access controls → Service credentials → **Create service token** (e.g. `charts-app`). Cloudflare shows the secret once; it goes straight into that application's own configuration, never into this repository or this stack's `.env`. Add the token to **feed-clients**, and revoke it when the application is retired.
+
+**After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates the teammate's account, bound to the same Google email Access admits ([accounts-and-access](../plans/next/accounts-and-access.md)).
 
 ## Step 3: `.env` and the first deploy
 
 1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it.
-2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once phase 5 has an image.
+2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C5).
 
 ## Hardening (when the app exists)
 

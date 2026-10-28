@@ -1,53 +1,45 @@
 # The StrategySpace plan
 
-**Status: phase 0 built 2026-10-28; phases 1 to 7 proposed by the planning agent for the operator's review.** Each phase names the decisions it carries, the question rows it waits on, and its gate. A gate is the operator's to close; the build reports the evidence (RULES.md rule 10).
+**Status: phase 0 built 2026-10-28; the plans completed 2026-10-29 (PRJ-5); the build is ordered in [build-order.md](next/build-order.md) and has not started.** This page is the map: what the platform is, which plan covers which part, and in what order it is built. The phases 1 to 7 proposed on 2026-10-28 are replaced by the build order's stages, because the operator's answers of 2026-10-29 changed the shape (multi-user, strategies written in the app, Python, the market data API, candles from tickvault).
 
-## The phases
+## What is being built
 
-### Phase 0: foundations (built 2026-10-28)
+A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PRJ-4): the operator and a teammate now, a subscription product later. A user writes a strategy in a visual builder or in Python (ENG-1, ENG-2), runs it over tickvault's second-by-second sessions or, once tickvault provides them, the broker's candles (ENG-3, BAR-2), watches a day replayed at up to 60x (ENG-5), and studies the result with analytics that test whether it is real (ANA-1, VAL-1). A separate API serves the same market data to the operator's other applications (FEED-1). Nothing places an order (rule 1).
 
-The rules, the documents in blackbox_trage's layout, `release_manager/` ported from env_home and adapted to the market data mounts, CI, the git repository, and the archive surveyed and measured on the VPS. Carries PRJ-3, REL-1 to REL-3, DOC-1, DOC-2. Recorded in [build-log.md](build-log.md) P0.
+## The plans
 
-### Phase 1: the archive reader
+| Part | Plan | Group |
+| --- | --- | --- |
+| services, crates, modules, storage, security, resources | [architecture.md](next/architecture.md) | platform |
+| the order of the build, milestones and their evidence | [build-order.md](next/build-order.md) | platform |
+| sign-in, roles, the admin, service tokens | [accounts-and-access.md](next/accounts-and-access.md) | platform |
+| Postgres tables and the result files | [data-model.md](next/data-model.md) | platform |
+| the dashboard's API and its event streams | [http-api.md](next/http-api.md) | platform |
+| the dashboard's pages | [dashboard.md](next/dashboard.md) | platform |
+| reading tickvault's archive | [tickvault-archive.md](../market_data/reference/tickvault-archive.md) | market data |
+| the columnar replay store | [replay-store-plan.md](../market_data/next/replay-store-plan.md) | market data |
+| security ids | [security-id-plan.md](../market_data/next/security-id-plan.md) | market data |
+| broker candles | [candles-plan.md](../market_data/next/candles-plan.md) | market data |
+| the market data API | [feed-api-plan.md](../market_data/next/feed-api-plan.md) | market data |
+| the strategy builder | [strategy-spec.md](../engine/next/strategy-spec.md) | engine |
+| the simulator: clock, fills, slippage, charges, Greeks | [simulator.md](../engine/next/simulator.md) | engine |
+| Python strategies and the worker | [python-strategies.md](../engine/next/python-strategies.md) | engine |
+| analytics, validation, optimisation | [analytics-plan.md](../engine/next/analytics-plan.md) | engine |
 
-A Rust reader for all three of tickvault's file kinds (index chain schemas 1 and 2, the stock matrix, the index F&O matrix), with `.pN` segments merged by timestamp, streaming zstd decompression, every frame validated (lengths, a strictly ascending axis, row counts against the header), and a timestamp index for seeking. Carries SRC-1 to SRC-3. **Waits on nothing.**
+The references they rest on: [validation and overfitting](../engine/reference/validation-and-overfitting.md), [returns, risk, volatility and regimes](../engine/reference/return-risk-and-regime-analytics.md), [Indian market costs and contracts](reference/indian-market-costs-and-contracts.md), [the archive survey](../market_data/reports/2026-10-28/archive-survey.md).
 
-- **Tests:** golden comparisons against tickvault's own Python reader (`backend/app/bin_codec/reader.py`) on real days copied to a fixture by the operator, since the archive cannot be read as `beonedge`; refusal tests for every malformed frame shape.
-- **Gate:** every one of the archive's files decodes; per file, the frame count and first and last timestamps match tickvault's scan; the decode rate is measured on `beonedge` and recorded.
+## The order
 
-### Phase 2: security ids and the replay store
+**Phase 0** (built 2026-10-28): the rules, the documents, `release_manager/`, CI, the repository and the archive surveyed. Recorded in [build-log.md](build-log.md) P0 to P0b.
 
-The registry ([security-id-plan.md](../market_data/next/security-id-plan.md)) and the store ([replay-store-plan.md](../market_data/next/replay-store-plan.md)). Carries CACHE-1, SID-1 and REP-1's storage half. **Waits on rows 9, 10 and 13**, and the operator's sudo for `/srv/backup/market_data_cache`.
+**The plans** (2026-10-29): the decisions of that day in the three groups, the research references, and the plans above. Recorded in [build-log.md](build-log.md) P0c.
 
-- **Gate:** the targets in the replay store plan §4, measured on `beonedge` with the commands recorded; a rebuild of the registry from the archive reproduces the saved ids.
+**The build,** in [build-order.md](next/build-order.md):
 
-### Phase 3: the replay engine and the strategy interface
+- **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
+- **Stage B, widen every part:** the whole archive, the replay store, the full simulator and builder, Python strategies, the full analytics, the full dashboard and admin, the market data API.
+- **Stage C, what waits on the operator:** candles and OHLC mode (row 18), today's data in the feed (row 19), return on margin (row 20), sharing and outside users (rows 21, 22), and the deploy, which only the operator runs (rule 2).
 
-The replay clock (seek, pause, speed, across days with prefetch), subscriptions by id or by query, bars of any timeframe from the 1-second grid, and the strategy trait. Carries REP-1, BAR-1. **Waits on rows 11, 12 and 17.**
+## Gates
 
-- **Tests:** look-ahead (RULES.md rule 6) at every boundary: the second, the bar's close, the day's end; gaps reported, never filled.
-- **Gate:** a no-op strategy over every stored day without one look-ahead or gap violation, and the multi-day replay time.
-
-### Phase 4: backtest accounting
-
-Fills, Indian charges, positions, P&L, drawdowns, trade lists, and results written under `/app/data`. **Waits on rows 3 and 7.**
-
-- **Gate:** charges reconciled by hand against a contract note the operator supplies; P&L arithmetic in integer paise end to end.
-
-### Phase 5: the service, the dashboard, the first deploy
-
-The HTTP API and server-sent events, Cloudflare Access JWT verification, the dashboard, the image (`Dockerfile`, non-root uid 10001, the acceptance lines `release_manager` expects), and the first deploy behind Access. Carries STK-1, STK-2, DEP-1 to DEP-6. **Waits on rows 1, 2 and 5**, and the edge setup ([manual](../manual/containers-and-deployment.md)).
-
-- **Gate:** `status.sh --diagnose` clean; from outside, every route redirects to the Access sign-in; a replay watched end to end on the dashboard.
-
-### Phase 6: live streaming
-
-Carries STRM-1. **Waits on row 6.**
-
-### Phase 7: the first strategies
-
-Each in its own folder under `docs/strategies/` with its own rules (RULES.md, "Whose rules these are"). **Waits on row 8.**
-
-## Order
-
-Phase 1 can start now. Phases 2 and 3 can overlap once phase 1's reader exists. Phase 5 can start beside phase 3 for everything but the replay views. The rows that gate the most work are 9, 10 and 13 (phase 2), then 11 and 12 (phase 3).
+Each milestone's evidence is reported in its group's build log; the operator closes a gate (rule 10). The gates that matter most: every archive file decodes and matches tickvault's own scan (A1, B1); the replay store meets its measured targets (B2); a builder strategy and its Python rewrite fill identically (B6); every statistic matches its reference implementation (B7).

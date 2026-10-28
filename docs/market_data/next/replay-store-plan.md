@@ -1,6 +1,6 @@
 # The replay store: a plan
 
-**Status: proposed 2026-10-28 by the planning agent, for the operator's review. Nothing is decided past CACHE-1 and nothing is built.** It answers CACHE-1 and REP-1 ([decisions.md](../decisions.md)) and depends on rows 9 to 13 and 17 ([questions.md](../questions.md)). Every number below is either measured (the [2026-10-28 survey](../reports/2026-10-28/archive-survey.md)) or marked as a target to be measured.
+**Status: proposed 2026-10-28 by the planning agent; its form decided by the operator 2026-10-29 (CACHE-2: columns by security; CACHE-3: the budget is the admin's setting), with rows 11, 12, 13 and 17 answered the same day (REP-2, BAR-2, BAR-3, SID-2, SRC-6). Nothing is built.** It answers CACHE-1 to CACHE-3 and REP-1 ([decisions.md](../decisions.md)). Every number below is either measured (the [2026-10-28 survey](../reports/2026-10-28/archive-survey.md)) or marked as a target to be measured.
 
 ## 1. What the operator asked for
 
@@ -43,7 +43,7 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
 
 - **An uncached day replays straight from the archive**, decoded as a stream (0.3 s for an index day, 2.5 s for STOCKS, on one core). Its transcode runs alongside on a capped worker and is used from the next replay on.
 - **A multi-day replay prefetches.** While day *d* replays, day *d + 1* is decoded (or transcoded) on another core, so crossing midnight costs nothing visible (REP-1).
-- **The budget** (row 10) is enforced per whole day, least recently replayed first. A day in use is never evicted.
+- **The budget** (CACHE-3) is the admin's setting (`cache_budget_gib`, seeded from `SSP_CACHE_BUDGET_GIB`, changed on the admin's storage page). The operator accepts up to about 1.5 TB of `/srv/backup`; the disk's read speed, not its size, is the limit. It is enforced per whole day, least recently replayed first, and lowering it evicts at once. A day in use is never evicted. With no budget set, the store is unconfigured and every day replays straight from the archive.
 
 ## 4. Targets, to be measured in phase 2
 
@@ -67,4 +67,4 @@ Proposals, labelled `-unverified` until measured on `beonedge` with the command 
 
 - It never writes, moves or deletes anything in the archive (RULES.md rule 4).
 - It stores no IV and no Greeks. They are computed when asked for, from the header's risk-free rate, as tickvault intends.
-- It does not store bars. Bars are built from the 1-second grid when asked for (BAR-1, row 12), and only if building them proves slow does a bar cache join this plan.
+- It does not store bars. OHLC candles are the broker's, downloaded by tickvault and read by the `candles` module (BAR-2, [candles-plan](candles-plan.md)); the derived bars a per-second strategy may use (BAR-3) are computed on the fly from the stored seconds and never stored. Only if computing them proves slow does a derived-bar cache join this plan.

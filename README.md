@@ -1,39 +1,42 @@
 # StrategySpace
 
-**Backtest trading strategies on second-by-second Indian market data, analyse them on a dashboard, and stream the market live.**
+**A backtesting platform for trading strategies on the Indian market: write a strategy in a visual builder or in Python, test it on second-by-second market data or on OHLC candles, and find out whether its edge is real.**
 
-StrategySpace replays a full trading session of the Indian market one second at a time, then the next session, and the one after, fast enough that a multi-day backtest never stalls. Strategies run against the raw 1-second snapshots (option chains with L1 quotes; stocks and futures with five-level depth) or against OHLC bars of any timeframe (1, 3, 5 minutes and up) built from the same data. The results land on an analytics dashboard served at `strategyspace.beonedge.in`.
+StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It is served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
 
-> **Status: design and infrastructure.** The rules, the architecture decisions, the release pipeline and CI are in place, and the data source has been surveyed and measured. No application code exists yet. See the [roadmap](#roadmap).
+> **Status: planned, not built.** The rules, the decisions, the release pipeline and CI are in place, the data source has been surveyed and measured, and every part of the application is planned for a one-pass build. No application code exists yet. See the [plan](docs/plans/strategy-space-plan.md).
 
 ## Features
 
 | | Planned capability |
 | --- | --- |
-| **Tick-level replay** | Every captured second of a session (about 23,000 a day), across as many days as asked, with seek, pause and replay speed control |
-| **Bar backtests** | OHLC bars of 1, 3, 5 minutes or any other timeframe, built from the 1-second grid |
-| **Our own security ids** | Every option, future, stock and index gets a stable id of its own; strategies subscribe the way they would to a broker's market feed |
-| **Option chains and depth** | Index option chains (LTP, OI, volume, best bid/ask, day OHLC per strike) and five-level books for F&O stocks and index futures |
-| **No look-ahead** | A strategy at second *t* sees only what existed at *t*; bars appear only once closed |
-| **Strategy analytics** | P&L, drawdowns, trade lists and per-strategy reports on a web dashboard |
-| **Live streaming** | Market data pushed to the dashboard as it happens (the source is still being chosen) |
-| **Safe by construction** | Read-only access to the market data archive; no broker credentials and no order placement |
+| **Two ways to write a strategy** | A visual builder (legs, strike rules, stop-losses, targets, trailing, re-entries, momentum, range breakouts, indicator conditions) that runs natively in Rust, and Python strategies for anything more complex; both run in the same simulator |
+| **Pick legs from the chain** | Choose an option leg by ATM ± n, by premium, by straddle width, by delta, by exact strike, or by clicking it on the option chain |
+| **Second-by-second or candles** | Per-second snapshots for detail within the minute, the broker's OHLC candles (1, 3, 5 minutes and more, downloaded by tickvault) for lighter runs, or both: signals on candles, stops checked every second |
+| **Realistic fills** | An order decided at second *t* fills at the bid or ask of *t + 1*; the spread and the second's latency are reported as slippage, beside a per-strategy slippage percentage and every Indian charge (STT, exchange, SEBI, stamp duty, GST, brokerage) |
+| **Replay** | Watch one day replayed at 1x to 60x with its chain, positions and P&L; long runs work in the background |
+| **Analytics that test the result** | Sharpe, Sortino, Calmar, drawdown depth and length, win rate, per-day extremes, DTE 0–6 and weekday breakdowns; Monte Carlo, bootstrap, Kelly, regime and volatility-clustering analysis; walk-forward, out-of-sample validation, the deflated Sharpe ratio and the probability of backtest overfitting |
+| **Our own security ids** | Every option, future, stock and index gets a stable id; strategies subscribe the way they would to a broker's feed |
+| **A market data API** | A separate service hands the same data, up to a requested time, to other applications holding a Cloudflare service token |
+| **Accounts** | Each user's strategies and results are their own; an admin manages users, storage, lot sizes and charges |
+| **Safe by construction** | Read-only access to the market data archive, no look-ahead, no invented defaults, and no broker credentials or order placement anywhere |
 
 ## How it works
 
 ```
-tickvault archive (*.bin.zst, zstd level 17, read-only)
-        │  decoded once per day, segments merged, every frame validated
-        ▼
-replay store ──────────── security-id registry
-(columnar by security,    (stable u32 ids for every
- 1-second grid, mmap)      option, future, stock, index)
+tickvault archive (*.bin.zst, read-only)        broker candles (from tickvault, when ready)
+        │ decoded once per day                            │
+        ▼                                                 ▼
+replay store (columnar by security id) ── registry ── candle reader
         │
         ▼
-Rust service ─┬─ replay clock (multi-day, seekable) ─ strategies ─ fills, charges, P&L
-              ├─ OHLC bars (1m, 3m, 5m, …) from the 1-second grid
-              ├─ live market stream
-              └─ HTTP API + server-sent events ── analytics dashboard
+ssp-core (Rust): clock · view · Greeks · builder · simulator · charges · metrics
+        │                     │                         │
+  ssp-app (axum)        ssp-worker (Python)        ssp-feed (axum)
+  dashboard, accounts,  Python strategies,         the market data API
+  builder runs, replay  analytics, figures         for other applications
+        │                     │
+        └──── ssp-postgres ───┘        all behind Cloudflare Access → nginx → loopback
 ```
 
 ### The data
@@ -42,42 +45,44 @@ The market data is captured by **tickvault**, a separate application on the same
 
 | Source | What a frame holds | One day, compressed → raw |
 | --- | --- | --- |
-| Index option chains (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX) | spot, India VIX, ATM ± 50 strikes, 15 fields per side | 26 MB → 585 MB (NIFTY) |
+| Index option chains (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX) | spot, India VIX, ATM ± 50 strikes of the nearest expiry, 15 fields per side | 26 MB → 585 MB (NIFTY) |
 | Index futures and spot | every index's spot and three futures, five-level depth | 8 MB → 191 MB |
 | F&O stocks | about 200 stocks: spot and three futures, five-level depth | 213 MB → 5.8 GB |
 
-Prices are stored as integer paise, so nothing is rounded. The archive held 502 files covering 68 trading days when it was surveyed (2026-07-23 to 2026-10-28), and it grows every session.
+Prices are stored as integer paise, so nothing is rounded. The archive held 502 files covering 68 trading days when it was surveyed (2026-07-23 to 2026-10-28), and it grows every session. tickvault is being extended to download the broker's historical candles as well; StrategySpace reads them for its OHLC mode.
 
 ### Why a replay store
 
-Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s. Caching raw days would therefore make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by its own security ids, under `/srv/backup/market_data_cache`. A strategy that needs NIFTY's spot and ten strikes reads only those columns, not all 101 strikes × 31 fields every second. The full reasoning and the measurements are in the [replay store plan](docs/market_data/next/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
+Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s, so caching raw days would make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by its own security ids: a strategy that needs NIFTY's spot and ten strikes reads only those columns. The reasoning and measurements are in the [replay store plan](docs/market_data/next/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
 
 ## Tech stack
 
 | Layer | Choice |
 | --- | --- |
-| Backend, replay engine, data reader | **Rust** |
-| Dashboard | a web UI built into the same image (framework to be decided) |
-| Packaging | Docker image, run with Docker Compose |
-| Hosting | a home server, behind **Cloudflare Tunnel** and **Cloudflare Access** (Google sign-in) |
+| Engine, data reader, simulator, services | **Rust** (axum, tokio), Greeks with the `blackscholes` crate |
+| Code strategies and analytics | **Python** 3.13, calling the Rust engine as a module (PyO3) |
+| Dashboard | **React**, Vite, TypeScript; lightweight-charts and Plotly |
+| Database | **Postgres**, with results as Parquet files |
+| Packaging and hosting | Docker Compose on a home server, behind **Cloudflare Tunnel** and **Cloudflare Access** |
 | Releases | `release_manager/status.sh`: build, verify, ship and deploy, with automatic rollback |
 | CI | GitHub Actions |
 
 ## Repository layout
 
 ```
-docs/                  architecture, decisions, plans, manuals and reports (indexed in docs/README.md)
-  plans/               the platform's decisions, open questions, build log and roadmap
-  market_data/         the market data library: archive format, replay store, security ids
+docs/                  decisions, questions, plans, references, manuals and reports (indexed in docs/README.md)
+  plans/               the platform: architecture, build order, accounts, data model, API, dashboard
+  market_data/         the archive format, the replay store, security ids, candles, the market data API
+  engine/              the strategy builder, the simulator, Python strategies, analytics and their research
   strategies/          one folder per strategy
   manual/              deployment and operations
 release_manager/       the release pipeline (status.sh) and the deployed stack's files
-config/env.example     every environment variable the service reads
+config/env.example     every environment variable the services read
 .github/workflows/     continuous integration
 RULES.md               how work is done here
 ```
 
-The Rust crate (`Cargo.toml`, `src/`, `tests/`), the dashboard (`ui/`) and the `Dockerfile` arrive with the first phase of code.
+The Rust workspace (`crates/`), the Python packages (`python/`), the dashboard (`ui/`), `migrations/` and `tests/` arrive with the build, laid out in the [architecture](docs/plans/next/architecture.md).
 
 ## Getting started
 
@@ -91,36 +96,33 @@ There is nothing to build yet. What runs today:
 ./release_manager/status.sh --diagnose
 ```
 
-Requirements: `bash`, `jq`, `git`, `ssh` and `rsync`; Docker and a Rust toolchain once there is code.
+Requirements: `bash`, `jq`, `git`, `ssh` and `rsync`; Docker, a Rust toolchain, Python with `uv`, and Node once there is code.
 
 ## Deployment
 
-Releases are built locally into a versioned, checksummed bundle, shipped over SSH, and deployed on the server by its own script. The deploy is health-gated and rolls back to the previous release automatically if the health check fails. The service listens on loopback only and is reached through Cloudflare Tunnel and an nginx virtual host, with Cloudflare Access in front.
+Releases are built locally into a versioned, checksummed bundle, shipped over SSH, and deployed on the server by its own script. The deploy is health-gated and rolls back to the previous release automatically if the health check fails. The services listen on loopback only and are reached through Cloudflare Tunnel and an nginx virtual host, with Cloudflare Access in front.
 
 - the release pipeline: [release_manager/README.md](release_manager/README.md)
 - the one-time server, tunnel and Access setup: [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md)
 
 ## Roadmap
 
-| Phase | What it delivers | State |
+| Stage | What it delivers | State |
 | --- | --- | --- |
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
-| 1 | A Rust reader for every tickvault file, checked against tickvault's own reader | next |
-| 2 | Security-id registry and replay store, with measured seek and replay times | planned |
-| 3 | Replay engine and strategy interface, multi-day, look-ahead-proof, with OHLC bars | planned |
-| 4 | Backtest accounting: fills, Indian charges, P&L and metrics | planned |
-| 5 | Service and dashboard, first deploy behind Cloudflare Access | planned |
-| 6 | Live market streaming | planned |
-| 7 | The first strategies | planned |
+| Plans | Every part planned and researched for a one-pass build | **done** |
+| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | next |
+| B | Every part widened: the whole archive, the replay store, the full builder, Python, analytics, replay, admin, the market data API | planned |
+| C | Candles and OHLC mode once tickvault provides them; the first deploy, run by the operator | planned |
 
-Details and the decisions each phase waits on are in the [plan](docs/plans/strategy-space-plan.md).
+Details are in the [build order](docs/plans/next/build-order.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md): every document, by group and status
-- [docs/plans/decisions.md](docs/plans/decisions.md): what has been decided
-- [docs/plans/questions.md](docs/plans/questions.md) and [docs/market_data/questions.md](docs/market_data/questions.md): what is still open
-- [docs/market_data/reference/tickvault-archive.md](docs/market_data/reference/tickvault-archive.md): the data format, byte by byte
+- [docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md): the map of the plans
+- the decisions: [platform](docs/plans/decisions.md), [market data](docs/market_data/decisions.md), [engine](docs/engine/decisions.md)
+- what is still open: [platform](docs/plans/questions.md), [market data](docs/market_data/questions.md), [engine](docs/engine/questions.md)
 
 ## Contributing
 

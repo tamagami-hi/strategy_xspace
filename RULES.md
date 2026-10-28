@@ -58,7 +58,7 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 
 1. **Always, at the start and after every compaction:**
    - this file and [CLAUDE.md](CLAUDE.md) (where the project stands, the task map);
-   - [docs/plans/decisions.md](docs/plans/decisions.md) whole, then the decisions file of the group the task is in ([market data](docs/market_data/decisions.md), or a strategy's);
+   - [docs/plans/decisions.md](docs/plans/decisions.md) whole, then the decisions file of the group the task is in ([market data](docs/market_data/decisions.md), [the engine](docs/engine/decisions.md), or a strategy's);
    - the newest section of the group's `build-log.md`, and `git log -20`.
 2. **For the task:** the documents [CLAUDE.md](CLAUDE.md)'s task map names. When building a plan from a `next/` folder, read that plan first.
 3. **Before editing a file:** read it and its tests, and `git log` its path. `git blame` any line that looks arbitrary and read its commit.
@@ -87,6 +87,7 @@ Run the whole sweep at every boundary. Until the first code lands, only the last
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
+(cd python && uv run ruff check && uv run pytest ../tests/python)
 (cd ui && npm run typecheck && npm test && npm run build)
 for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; do bash -n "$f"; done
 ./release_manager/status.sh --do validate
