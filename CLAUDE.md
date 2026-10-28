@@ -7,8 +7,8 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - **Phase 0 is done:** rules, the documents in blackbox_trage's grouped layout, `release_manager/` ported from env_home, CI, and the archive surveyed and measured on the VPS ([the survey](docs/market_data/reports/2026-10-28/archive-survey.md)). See [docs/plans/build-log.md](docs/plans/build-log.md).
 - **No application code exists.** Phase 1 (the archive reader) is next; it needs no open question answered. Phase 2 (the replay store) waits on rows 9, 10 and 13.
 - **Nothing is deployed. The VPS is provisioned** (2026-10-28): the three directories exist with their owners, and the stack tree and `.env.example` are staged. Still needed: the operator's `.env` and the edge (tunnel rule, DNS, nginx site, Access application): [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md). `./release_manager/status.sh --diagnose` lists what is missing.
-- **Open questions** are rows 1 to 8 in [docs/plans/questions.md](docs/plans/questions.md) and 9 to 17 in [docs/market_data/questions.md](docs/market_data/questions.md). Never decide one in code.
-- **No git remote yet** (row 5). Commit to `main` locally; never push or create a GitHub repository unasked.
+- **Open questions** are rows 1 to 4 and 6 to 8 in [docs/plans/questions.md](docs/plans/questions.md) and 9 to 17 in [docs/market_data/questions.md](docs/market_data/questions.md). Never decide one in code.
+- **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main`; push only when the operator asks, and never change the repository's visibility (row 1).
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
 ## Task map

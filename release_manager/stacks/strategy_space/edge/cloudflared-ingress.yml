@@ -3,7 +3,7 @@
 # so the dashboard cannot add it. See docs/manual/containers-and-deployment.md,
 # step 1.
 
-  # StrategySpace (stream_and_test repo): host nginx vhost
+  # StrategySpace (strategy_xspace repo): host nginx vhost
   # /etc/nginx/sites-available/strategy-space -> 127.0.0.1:47450.
   - hostname: strategyspace.beonedge.in
     service: http://localhost:80

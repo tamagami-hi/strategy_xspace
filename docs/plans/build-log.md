@@ -22,3 +22,10 @@ What was built in the platform, newest last. Each section: what was built, what 
 - **The operator** made the three directories with sudo ([manual](../manual/containers-and-deployment.md) step 0): `/srv/dev_stack/STRATEGY_SPACE` and `/srv/backup/STRATEGY_SPACE` as `beonedge` 750, `/srv/backup/market_data_cache` as uid 10001 750. A second run of the cache command changed nothing, as `install -d` should.
 - **`status.sh --do provision`** created the stack directory, `images/`, the backup tree (`backup/rollback/images`, `logs/deploy`, `logs/app`) and staged `.env.example`; it found the archive and the cache owned by uid 10001.
 - **Verified:** `status.sh --diagnose` passes every check but one: the `.env` is not placed (the operator's, after Access is configured). `cloudflared` active, 1.7 T free on the cache's disk, 502 archive files.
+
+## P0b. The remote, 2026-10-28
+
+- **The operator** named the repository `strategy_xspace` and asked for it on GitHub under the account `gh` is signed in as, with the local folder renamed to match (row 5, now REL-4).
+- **Built:** `tamagami-hi/strategy_xspace`, created **private** with `gh repo create`: the conservative reading of row 1, which stays open, because `strategyspace.beonedge.in` is in the docs and the edge templates. `main` tracks `origin/main`; the folder moved from `~/PROJECTS/stream_and_test` to `~/PROJECTS/strategy_xspace`.
+- **Unchanged on purpose:** the stack's names (`strategy_space`, `ssp-*`, `/srv/dev_stack/STRATEGY_SPACE`) and the hostname. The VPS is already provisioned under them, and the operator renamed only the repository and the folder.
+- **Corrected:** the tunnel template's comment named the old folder.

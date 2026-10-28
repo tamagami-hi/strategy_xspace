@@ -55,8 +55,9 @@
 | id | decision | since | status |
 | --- | --- | --- | --- |
 | REL-1 | **Releases go through `release_manager/`, ported from env_home's,** which already deploys to this VPS: `status.sh` is the only script an operator runs, with `--do <op>` for a phone or an agent. | the operator, 2026-10-28 | in force: phase 0 |
-| REL-2 | **GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push. | the operator, 2026-10-28 | in force: `.github/workflows/ci.yml`; runs once a remote exists (row 5) |
+| REL-2 | **GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push. | the operator, 2026-10-28 | in force: `.github/workflows/ci.yml`; runs on every push to the remote (REL-4) |
 | REL-3 | **One branch, `main`, and the operator's git identity** (RULES.md rule 16). | build, 2026-10-28, following blackbox_trage | in force |
+| REL-4 | **The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **private**, the conservative reading of row 1 while the hostname is in the docs. | the operator, 2026-10-28 (was row 5); private: build | in force: <https://github.com/tamagami-hi/strategy_xspace> |
 
 ## 6. The documents
 

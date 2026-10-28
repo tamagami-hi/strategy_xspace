@@ -20,8 +20,8 @@ Only documents that describe this project as it is, or that it was verified agai
 | document | what it is for |
 | --- | --- |
 | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
-| [questions.md](plans/questions.md) | **What is open for the platform,** rows 1 to 8: the repository's visibility, the dashboard's framework, a database, the resource budget, the remote, the stream's source, the fill and charge model, the first strategy. Each with what is done meanwhile. |
-| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations. |
+| [questions.md](plans/questions.md) | **What is open for the platform,** rows 1 to 4 and 6 to 8: the repository's visibility, the dashboard's framework, a database, the resource budget, the stream's source, the fill and charge model, the first strategy. Each with what is done meanwhile. |
+| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote. |
 | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The plan:** phases 0 to 7, what each carries, the rows each waits on, and its gate. |
 
 `plans/next/` holds the platform's plans decided or open and not built; it is empty. The market data library's plans are in its own `next/`.
