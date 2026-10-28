@@ -1,6 +1,6 @@
 # Containers and deployment
 
-Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beonedge.in`. The release pipeline itself is in [release_manager/README.md](../../release_manager/README.md); this page is the one-time setup around it, adapted from env_home's `docs/manual/deployment.md`, which did the same for the broker login service. **None of these steps has been done yet** (2026-10-28).
+Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beonedge.in`. The release pipeline itself is in [release_manager/README.md](../../release_manager/README.md); this page is the one-time setup around it, adapted from env_home's `docs/manual/deployment.md`, which did the same for the broker login service. **Step 0 is done** (2026-10-28, provisioned the same evening); steps 1 to 3 are not.
 
 ## The box (verified 2026-10-28)
 
@@ -11,12 +11,12 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Disks | `/srv/dev_stack` SSD (434 G free); `/srv/data` HDD (the archive, 1.7 T free); `/srv/backup` HDD (1.7 T free, read 98–193 MB/s) |
 | Edge | tunnel **beus**, `cloudflared` as a systemd service, **locally managed**: routes live in `/home/beonedge/.cloudflared/config.yml`. Every hostname goes to the host nginx on `localhost:80`, which routes by name |
 | Neighbours | `boe-*`, `market-data-*` (tickvault), `cbl-*` (broker login, 47440), `aie-*`; ports 47410–47434 and 47440 taken. This stack uses **47450** |
-| Deploy root | `/srv/dev_stack/STRATEGY_SPACE` (missing) |
-| Backup root | `/srv/backup/STRATEGY_SPACE` (missing) |
+| Deploy root | `/srv/dev_stack/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
+| Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
-| Replay store | `/srv/backup/market_data_cache` (missing) |
+| Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
 
-## Step 0: the three directories (once, needs your sudo password)
+## Step 0: the three directories (once, needs your sudo password; done 2026-10-28)
 
 ```bash
 ssh -t beonedge sudo install -d -o beonedge -g beonedge -m 750 /srv/dev_stack/STRATEGY_SPACE /srv/backup/STRATEGY_SPACE

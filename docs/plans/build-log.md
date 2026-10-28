@@ -16,3 +16,9 @@ What was built in the platform, newest last. Each section: what was built, what 
 - **Measured** (the survey): decompression 1.7–2.3 GB/s on one core; the backup disk 98–193 MB/s; so a raw cache would be slower than the archive (row 9).
 - **Corrected:** the operator's "the data is saved in `/srv/data/`" is, precisely, `/srv/data/DATA_DOWNLOADER/ARCHIVE`, unreadable by the `beonedge` user (uid 10001, mode 0600), which is why the container runs as 10001 (SRC-4).
 - **Not done:** nothing deployed; no remote (row 5); `shellcheck` was not available on the machine, so only `bash -n` ran.
+
+## P0a. The VPS provisioned, 2026-10-28
+
+- **The operator** made the three directories with sudo ([manual](../manual/containers-and-deployment.md) step 0): `/srv/dev_stack/STRATEGY_SPACE` and `/srv/backup/STRATEGY_SPACE` as `beonedge` 750, `/srv/backup/market_data_cache` as uid 10001 750. A second run of the cache command changed nothing, as `install -d` should.
+- **`status.sh --do provision`** created the stack directory, `images/`, the backup tree (`backup/rollback/images`, `logs/deploy`, `logs/app`) and staged `.env.example`; it found the archive and the cache owned by uid 10001.
+- **Verified:** `status.sh --diagnose` passes every check but one: the `.env` is not placed (the operator's, after Access is configured). `cloudflared` active, 1.7 T free on the cache's disk, 502 archive files.
