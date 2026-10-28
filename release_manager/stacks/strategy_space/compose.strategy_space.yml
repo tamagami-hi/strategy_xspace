@@ -1,0 +1,74 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# The DEPLOYED compose file. Runs on the VPS only, as project strategy_space in
+# /srv/dev_stack/STRATEGY_SPACE/strategy_space.
+#
+# No build: stanza on purpose. The app image arrives as a tarball and is loaded
+# by the native deploy script, so a build here would be both impossible (no
+# source on the VPS) and a way to silently ship something other than what was
+# tested.
+#
+# Every ${SSP_*} below is exported by the native deploy script from paths.json
+# (_ssp_lib.sh, compose()). Compose fails on an unset variable rather than
+# defaulting, so a missing export cannot start the wrong image or mount the
+# wrong directory.
+#
+# The public edge is NOT here. The host's cloudflared service (systemd, shared
+# with every other site on the box) routes strategyspace.beonedge.in through the
+# host nginx to 127.0.0.1:47450.
+#
+# No database service: whether there is one is an open decision
+# (docs/plans/questions.md). If one is decided it joins this file, on an
+# internal network, the way the broker login stack runs its own.
+# ─────────────────────────────────────────────────────────────────────────────
+services:
+  app:
+    image: ssp-app:${SSP_VERSION:?SSP_VERSION must be set by the deploy script}
+    container_name: ssp-app
+    restart: unless-stopped
+    # tickvault writes the archive as uid 10001 mode 0600, so only that uid can
+    # read it. The image's own user is 10001 too; this line makes the contract's
+    # value win if the two ever differ.
+    user: "${SSP_UID:?SSP_UID must be set by the deploy script}:${SSP_UID}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    env_file:
+      - .env
+    environment:
+      SSP_HOME: /app
+      # Set here rather than in .env because env_file does NOT expand ${...}.
+      SSP_HTTP_ADDR: 0.0.0.0:47450
+      SSP_ARCHIVE_DIR: /data/archive
+      SSP_CACHE_DIR: /data/cache
+      TZ: Asia/Kolkata
+    ports:
+      # Loopback only. cloudflared reaches it through the host nginx, and so
+      # does the deploy health probe. 47450 sits after the broker login's 47440.
+      - "127.0.0.1:47450:47450"
+    volumes:
+      # tickvault's archive, never written: read-only at the mount.
+      - ${SSP_ARCHIVE_ROOT:?SSP_ARCHIVE_ROOT must be set by the deploy script}:/data/archive:ro
+      # The replay store. Created once by the operator for uid 10001; the app
+      # keeps it inside its own size budget.
+      - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/cache
+      # Saved strategies, parameter sets and results until a database is decided.
+      - app-data:/app/data
+    stop_grace_period: 30s
+    # This box also captures market data during the session (market-data-*).
+    # A backtest must never starve that capture, so the app gets half the cores
+    # and a memory ceiling (docs/plans/questions.md has the budget row).
+    cpus: "4"
+    mem_limit: 4g
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  app-data:
+    name: ssp_app_data

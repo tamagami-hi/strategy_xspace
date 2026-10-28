@@ -1,0 +1,89 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  service:
+    name: Rust service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: crate
+        name: Is there a crate yet?
+        run: |
+          if [ -f Cargo.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no Cargo.toml yet; Rust checks skipped"; fi
+      - if: steps.crate.outputs.present == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - if: steps.crate.outputs.present == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: steps.crate.outputs.present == 'true'
+        run: cargo fmt --check
+      - if: steps.crate.outputs.present == 'true'
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - if: steps.crate.outputs.present == 'true'
+        run: cargo test --locked
+      - if: steps.crate.outputs.present == 'true'
+        name: Dependency advisories
+        run: cargo install cargo-audit --locked && cargo audit
+
+  dashboard:
+    name: Dashboard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: ui
+        name: Is there a dashboard yet?
+        run: |
+          if [ -f ui/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no ui/package.json yet; dashboard checks skipped"; fi
+      - if: steps.ui.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: steps.ui.outputs.present == 'true'
+        run: npm ci --no-fund --no-audit
+        working-directory: ui
+      - if: steps.ui.outputs.present == 'true'
+        run: npm run typecheck
+        working-directory: ui
+      - if: steps.ui.outputs.present == 'true'
+        run: npm test
+        working-directory: ui
+      - if: steps.ui.outputs.present == 'true'
+        run: npm run build
+        working-directory: ui
+      - if: steps.ui.outputs.present == 'true'
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: ui
+
+  release:
+    name: Release scripts and image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; do bash -n "$f"; done
+      - name: Path contract
+        run: |
+          RM_DIR=$PWD/release_manager bash -c 'source release_manager/lib/stacks.sh; source release_manager/lib/hosts.sh; source release_manager/lib/paths.sh; host_use beonedge; paths_validate strategy_space "$(stack_paths_file strategy_space)"'
+      - name: Env examples declare the same keys
+        run: diff <(grep -oE '^[A-Z_]+=' config/env.example | sort) <(grep -oE '^[A-Z_]+=' release_manager/stacks/strategy_space/.env.example | sort)
+      - id: image
+        name: Is there an image yet?
+        run: |
+          if [ -f Dockerfile ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no Dockerfile yet; image acceptance skipped"; fi
+      - if: steps.image.outputs.present == 'true'
+        name: Image builds, starts unconfigured and runs as non-root
+        run: |
+          docker build -t ssp-app:ci .
+          docker run -d --name ssp-ci ssp-app:ci
+          sleep 6
+          docker logs ssp-ci 2>&1 | grep -q 'configuration incomplete'
+          docker logs ssp-ci 2>&1 | grep -q 'serving the dashboard from /app/ui/dist'
+          test "$(docker inspect -f '{{.State.Status}}' ssp-ci)" = running
+          test "$(docker run --rm --entrypoint id ssp-app:ci -un)" != root

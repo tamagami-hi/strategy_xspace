@@ -1,0 +1,24 @@
+# Rust
+/target
+
+# Dashboard
+ui/node_modules
+ui/dist
+ui/coverage
+*.tsbuildinfo
+
+# Environment: the operator's alone (RULES.md rule 3)
+.env
+.env.*
+!.env.example
+
+# Local data: market data never enters git; fixtures are copied in by hand
+/data
+*.bin
+*.bin.zst
+
+# Logs and editors
+*.log
+.idea/
+.vscode/
+.DS_Store

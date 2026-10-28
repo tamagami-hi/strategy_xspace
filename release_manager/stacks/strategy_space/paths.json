@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "stack": "strategy_space",
+  "environment": "production",
+  "short": "app",
+  "image_prefix": "ssp",
+  "vps": {
+    "root": "/srv/dev_stack/STRATEGY_SPACE",
+    "stack_dir": "/srv/dev_stack/STRATEGY_SPACE/strategy_space",
+    "paths_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/paths.json",
+    "images_dir": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/images",
+    "compose_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/compose.strategy_space.yml",
+    "compose_name": "compose.strategy_space.yml",
+    "env_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env",
+    "env_example": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env.example",
+    "version_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/app-version.json",
+    "version_name": "app-version.json",
+    "manifest_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/manifest.json",
+    "checksums_file": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/checksums.sha256",
+    "deploy_script": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/strategy_space_deploy.sh",
+    "rollback_script": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/strategy_space_rollback.sh",
+    "guide": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/APP_GUIDE.md",
+    "registry": "/srv/dev_stack/STRATEGY_SPACE/manifest.json",
+    "data_volume": "ssp_app_data",
+    "docker": "docker",
+    "app_container": "ssp-app",
+    "compose_project": "strategy_space",
+    "lock_file": "/run/lock/strategy-space.lock"
+  },
+  "backup": {
+    "root": "/srv/backup/STRATEGY_SPACE/backup",
+    "rollback_root": "/srv/backup/STRATEGY_SPACE/backup/rollback",
+    "rollback_images": "/srv/backup/STRATEGY_SPACE/backup/rollback/images",
+    "logs_root": "/srv/backup/STRATEGY_SPACE/logs",
+    "deploy_log": "/srv/backup/STRATEGY_SPACE/logs/deploy",
+    "app_log": "/srv/backup/STRATEGY_SPACE/logs/app"
+  },
+  "data": {
+    "archive_root": "/srv/data/DATA_DOWNLOADER/ARCHIVE",
+    "cache_root": "/srv/backup/market_data_cache",
+    "uid": 10001
+  },
+  "images": [
+    {
+      "key": "app",
+      "archive": "app.tar.gz"
+    }
+  ],
+  "health": {
+    "mode": "http",
+    "http_url": "http://127.0.0.1:47450/health",
+    "settle_seconds": 30
+  },
+  "edge": {
+    "mode": "cloudflare_tunnel",
+    "systemd_unit": "cloudflared",
+    "origin_url": "http://127.0.0.1:47450/"
+  },
+  "retention": {
+    "keep_releases": 3
+  }
+}
