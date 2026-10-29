@@ -10,8 +10,8 @@ Only documents that describe this project as it is, or that it was verified agai
 | [manual/](#manual-operating) | the platform | **current** | how the platform is deployed and operated; grows with the code |
 | `completed/` | the platform | **built** | the platform's plans once built, moved from `next/`; empty |
 | `reports/` | the platform | findings | platform-wide checks of the VPS or a release, one folder per day; empty |
-| [market_data/](market_data/README.md) | **the market data library** | planned | the archive's format and survey, the replay store, security ids, broker candles, the market data API |
-| [engine/](engine/README.md) | **the backtest engine** | planned | the strategy builder, the simulator, Python strategies, analytics, and the research on validation, risk and regimes |
+| [market_data/](market_data/README.md) | **the market data library** | planned | the archive's format and survey, the replay store, security ids, broker candles, the market data API and today's live session |
+| [engine/](engine/README.md) | **the backtest engine** | planned | the strategy builder, the simulator, the analytics and the Python worker that prepares them after every run, and the research on validation, risk and regimes |
 | [strategies/](strategies/README.md) | **the strategies** | none yet | one folder per strategy, each with its own `decisions.md`, `questions.md`, `build-log.md`, `next/`, `completed/`, `reference/` and `reports/` |
 
 **Moving a document.** When a plan in a `next/` folder is built, `git mv` it to the same group's `completed/<topic>/`, update its status line and the index that lists it (this file, or the group's front page), and name the commits in the group's build log. A report is never rewritten.
@@ -21,8 +21,8 @@ Only documents that describe this project as it is, or that it was verified agai
 | document | what it is for |
 | --- | --- |
 | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
-| [questions.md](plans/questions.md) | **What is open for the platform:** rows 1 (the repository's visibility), 8 (the first strategy), 21 (sharing between users), 22 (Python from outside users). Each with what is done meanwhile. |
-| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans. |
+| [questions.md](plans/questions.md) | **What is open for the platform:** row 1 (the repository's visibility), with what is done meanwhile. Rows 8, 21 and 22 were answered on 2026-10-29. |
+| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d, the operator's answers. |
 | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
 
 ### plans/next/: decided, not built
@@ -34,7 +34,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | [accounts-and-access.md](plans/next/accounts-and-access.md) | Cloudflare Access then the app's own login, roles and per-user isolation, the admin and its pages, passwords and sessions, the feed's service tokens. |
 | [data-model.md](plans/next/data-model.md) | The Postgres tables, the files under `/app/data` and their Parquet schemas, configuration and limits. |
 | [http-api.md](plans/next/http-api.md) | The dashboard's API: every route, the error envelope, paging, replays and job progress over server-sent events, rate limits. |
-| [dashboard.md](plans/next/dashboard.md) | The dashboard's pages: the builder and its chain panel, the Python editor, run setup, results, the replay viewer, admin; libraries and the rule that nothing renders per frame. |
+| [dashboard.md](plans/next/dashboard.md) | The dashboard's pages: the builder and its chain panel, run setup, results and their adjustment without a rerun, sharing, the replay viewer, admin (with the risk-free rate and its weekly reminder); libraries and the rule that nothing renders per frame. |
 
 ### plans/reference/: facts from outside
 

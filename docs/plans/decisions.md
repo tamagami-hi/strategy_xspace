@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | **the platform** | this file | PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents |
 | **the market data library** | [docs/market_data/decisions.md](../market_data/decisions.md) | SRC the source, CACHE the replay store, REP replay across days, SID security ids, BAR bars, FEED the market data API |
-| **the backtest engine** | [docs/engine/decisions.md](../engine/decisions.md) | ENG the engine, SPEC the strategy builder, SIM the simulator, PY Python strategies, ANA analytics, VAL validation and optimisation |
+| **the backtest engine** | [docs/engine/decisions.md](../engine/decisions.md) | ENG the engine, SPEC the strategy builder, SIM the simulator, PY Python analytics, ANA analytics, VAL validation and optimisation |
 | **each strategy** | `docs/strategies/<strategy>/decisions.md` | its own, chosen when its folder is made ([strategies/README.md](../strategies/README.md)) |
 
 ## 1. The platform
@@ -27,6 +27,8 @@
 | PRJ-3 | **Structure, exploration and recorded decisions come before any implementation,** starting with a git repository. | the operator, 2026-10-28 | in force: phase 0 |
 | PRJ-4 | **A multi-user platform:** the operator and a teammate at the startup now, two of them running work at the same time, and a subscription product for a wider audience later. Each user's strategies, runs and results are their own. | the operator, 2026-10-29 | decided, not built: [accounts-and-access](next/accounts-and-access.md) |
 | PRJ-5 | **No code until the plans are complete.** Context, evidence and plans are gathered and committed first, solid enough that a coding agent can build the whole application from them in one pass, as much of it as possible. | the operator, 2026-10-29 | in force: [build-order](next/build-order.md) |
+| PRJ-6 | **No backtesting while the market is open.** On a trading day (every weekday that is not an exchange holiday in the calendar), during the F&O session in force (`market_sessions`), no job runs: runs, sweeps, walk-forwards, analyses, replays with a strategy attached, and the replay store's builds. Work submitted then waits in the queue and starts after the close; a job still running at the open is stopped and queued again, keeping a sweep's finished trials and a walk-forward's finished folds. Signing in, building strategies, reading finished results and adjusting them (the engine's ANA-6; their Python analyses wait for the close), replaying a past day without a strategy, and the market data API stay available. | the operator, 2026-10-29 (what counts as backtesting and how the queue holds it: build, the conservative reading) | decided, not built: [architecture](next/architecture.md) |
+| PRJ-7 | **The build proves the engine first on the NIFTY short straddle** of the strategy spec's example A (sell the ATM call and put, 25% leg stop-losses, one re-entry at cost, exit 15:15), with its entry and exit times set in the builder's fields (the engine's SPEC-4), run from the dashboard over every archived NIFTY day. Index option chains are stored first, then index futures, then stocks (was row 8). | the operator, 2026-10-29 (who named no other strategy and asked for the times to be fields) | decided, not built: [build-order](next/build-order.md) Stage A |
 
 ## 2. Safety
 
@@ -41,11 +43,11 @@
 | --- | --- | --- | --- |
 | STK-1 | **Rust is the primary backend** and drives the backtests. | the operator, 2026-10-28 | decided, not built |
 | STK-2 | **The dashboard is served from the same image and port as the service,** as in env_home and blackbox_trage. Its framework is STK-4. | build, 2026-10-28 | decided, not built; the export's acceptance run expects `serving the dashboard from /app/ui/dist` |
-| STK-3 | **Python for code strategies and analysis** (the engine's PY-1), beside the Rust core it calls. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
+| STK-3 | **Python for analytics and charts only** (the engine's PY-1): it reads the results the Rust engine stored and never calls the engine or runs a user's code. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
 | STK-4 | **The dashboard is React, Vite and TypeScript** (one toolchain across the operator's projects), with TradingView's lightweight-charts for price, candles and replay, and Plotly for analytics (was row 2). | the operator, 2026-10-29 | decided, not built: [dashboard](next/dashboard.md) |
 | STK-5 | **Postgres in the stack's own container,** `ssp-postgres`, as the broker login runs `cbl-postgres`: users, sessions, strategies, runs, jobs and the admin tables. Bulky results (trade lists, equity curves, trial series) are Parquet files in the data volume (was row 3). | the operator, 2026-10-29 | decided, not built: [data-model](next/data-model.md) |
 | STK-6 | **One origin for the dashboard:** axum serves the pages, the API and the replay stream from one service. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
-| STK-7 | **Four containers in one compose project:** `ssp-app` (the dashboard and its API, builder runs, replays), `ssp-worker` (Python strategies and analytics), `ssp-feed` (the market data API, MD's FEED-1), `ssp-postgres`. | build, 2026-10-29 | decided, not built: [architecture](next/architecture.md) §1 |
+| STK-7 | **Four containers in one compose project:** `ssp-app` (the dashboard and its API, builder runs, replays), `ssp-worker` (the Python analytics and charts, the engine's PY-2), `ssp-feed` (the market data API, MD's FEED-1), `ssp-postgres`. | build, 2026-10-29 | decided, not built: [architecture](next/architecture.md) §1 |
 
 ## 3a. Accounts and access
 
@@ -55,6 +57,7 @@
 | ACC-2 | **The admin creates every account;** there is no sign-up page. | the operator, 2026-10-29 | decided, not built |
 | ACC-3 | **The admin account is seeded from the `.env`** (username, password, email). The admin manages users, the replay store's budget and storage, lot sizes and charges, and running jobs. | the operator, 2026-10-29 | decided, not built: [accounts-and-access](next/accounts-and-access.md) §4 |
 | ACC-4 | **The market data API is reached only with a Cloudflare Access service token,** one per consuming application, created when each is connected. | the operator, 2026-10-29 | decided, not built: [feed plan](../market_data/next/feed-api-plan.md) |
+| ACC-5 | **Sharing between users:** a user may share a result read-only with a named user, and may give a named user a copy of a strategy to edit (the copy is the receiver's; the original is untouched). **The admin can see every user's strategies and results** (was row 21). | the operator, 2026-10-29 (the admin's view is read-only: build) | decided, not built: [accounts-and-access](next/accounts-and-access.md) |
 
 ## 4. Deployment and the edge
 
@@ -87,4 +90,7 @@
 
 ## Replaced
 
-None yet.
+| id | was | replaced | why |
+| --- | --- | --- | --- |
+| STK-3 | "Python for code strategies and analysis (the engine's PY-1), beside the Rust core it calls." | 2026-10-29, by STK-3 | The operator: no one writes Python strategies; Python is for analytics and charts only (the engine's ENG-2, PY-1). |
+| STK-7 | "`ssp-worker` (Python strategies and analytics)" | 2026-10-29, by STK-7 | As STK-3: the worker runs only the analytics. |

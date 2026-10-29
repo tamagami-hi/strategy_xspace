@@ -1,6 +1,6 @@
 # The strategy builder's document: a plan
 
-**Status: planned 2026-10-29 from the operator's decisions ENG-1, ENG-2 and SPEC-1 to SPEC-3 ([decisions.md](../decisions.md)); the field names, the evaluation order and the expression language are the planning agent's build choices. Nothing is built.** The document is what the dashboard's builder edits, what the `spec` module of `ssp-core` validates and interprets, and what a run names by id and version. Its prior art is algo_engine's `risk_engine` (`~/PROJECTS/algo_engine/backend_engine/src/risk_engine/`: `config.rs`, `strike.rs`, `evaluator/`) and AlgoTest's builder; a coding agent checks a semantic this plan leaves terse against algo_engine's evaluator before inventing one. The worked examples are in [strategy-spec-examples.md](strategy-spec-examples.md) (§10).
+**Status: planned 2026-10-29 from the operator's decisions ENG-1, ENG-2, SPEC-1 to SPEC-4, SIM-3 and ANA-6 ([decisions.md](../decisions.md)); revised the same day for the second round (the builder is the only way to write a strategy; entry at a time or within a range; an intraday strategy's filters and its slippage percentage applied after the run). The field names, the evaluation order and the expression language are the planning agent's build choices. Nothing is built.** The document is what the dashboard's builder edits, what the `spec` module of `ssp-core` validates and interprets, and what a run names by id and version. Its prior art is algo_engine's `risk_engine` (`~/PROJECTS/algo_engine/backend_engine/src/risk_engine/`: `config.rs`, `strike.rs`, `evaluator/`) and AlgoTest's builder; a coding agent checks a semantic this plan leaves terse against algo_engine's evaluator before inventing one. The worked examples are in [strategy-spec-examples.md](strategy-spec-examples.md) (§10).
 
 ## 1. What it is, and the order of evaluation
 
@@ -13,7 +13,7 @@ A strategy document is JSON: `snake_case` keys, enums tagged serde-style (`"type
 3. **Leg risk** (§5), legs in document order: stop-loss, target, trailing updates, lock-and-trail, trail-to-breakeven. A breach queues an exit.
 4. **Overall risk** (§6): MTM stop-loss, target, trailing, lock, daily limits. A breach queues an exit of every open leg.
 5. **Re-entries and lazy legs** (§7) whose trigger happened at step 3 or 4 of an earlier second, and whose waiting condition holds at *t*.
-6. **Entries** (§3, §7, §8): inside the entry window, the day's filters passed, momentum or breakout or condition satisfied.
+6. **Entries** (§3, §7, §8): at `timing.entry`'s second or inside its range, momentum or breakout or condition satisfied; for a BTST or positional strategy, the day's filters passed (an intraday strategy's filters apply after the run, §3).
 7. **Time exits** (§3): `exit_time`, the session's end, the positional exit day.
 
 Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothing at *t* reads data after *t* (RULES.md rule 6; the simulator's §3). A leg that cannot be resolved (no strike satisfies its rule, its price is unknown at *t*) is not entered; an event records why (§9, the simulator's §10).
@@ -41,7 +41,7 @@ Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothi
   "timing": {}, "filters": {}, "legs": [], "lazy_legs": [],
   "leg_settings": {}, "overall_risk": {}, "overall_reentry": null,
   "entry": {}, "exit_conditions": [],
-  "slippage": { "extra_pct_of_premium": null }
+  "slippage": { "pct_of_premium": null }
 }
 ```
 
@@ -54,10 +54,10 @@ Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothi
 | `bar_timeframe` | `null`, or `"1m"`, `"3m"`, `"5m"`, `"10m"`, `"15m"`, `"30m"`, `"60m"`, `"1d"` | The candle size in `"ohlc"` and `"hybrid"` mode (the broker's timeframes: tickvault's historical design lists these). Required there, `null` in `"per_second"`. |
 | `session` | two times | The strategy's own window inside the day's grid (REP-2). Nothing is decided outside it. |
 | `strategy_type` | `{"type":"intraday"}`, `{"type":"btst","exit_next_day_at":"09:20:00"}`, `{"type":"positional","entry_dte":4,"exit_dte":0,"exit_at":"15:15:00"}` | Intraday squares off by `timing.exit_time`; BTST holds to the next trading day's `exit_next_day_at`; positional enters on the day whose DTE is `entry_dte` and exits on the day whose DTE is `exit_dte`. See the simulator's §2 for the one-expiry limit. |
-| `capital` | `{"source":"run"}` | The capital is a run input, stated beside every ratio (row 20). v1 accepts only `"run"`. |
+| `capital` | `{"source":"run"}` | The capital is a figure entered for each run, stated beside every ratio (ANA-7). v1 accepts only `"run"`; return on margin is a later feature. |
 | `selection_price` | `"ltp"`, `"mid"` | Which price the premium and delta rules of §4 read. No default: the editor pre-selects LTP visibly. |
 | `on_unresolved_leg` | `"skip_day"`, `"skip_leg"` | When a leg cannot be resolved at entry: skip the whole strategy for the day, or enter the others. |
-| `slippage.extra_pct_of_premium` | `null` or a number ≥ 0 | SIM-3: the strategy's own slippage, a percentage of the premium bought or sold, applied on top of the fill. `null` shows it as unset in the result; it is never read as 0 silently. |
+| `slippage.pct_of_premium` | `null` or a number ≥ 0 | SIM-3: the strategy's own slippage, a percentage of the premium of the leg traded (a sale books that much less, a purchase that much more). It is not part of the simulation: it is the base view's `slippage_pct_ppb`, applied after the run to the stored fills and changeable there without a rerun (ANA-6; the simulator's §5). `null` shows it as unset in the result; it is never read as 0 silently. |
 
 **Parameters and sweeps.** Any number in the document may instead be `{"param": "name"}`, resolved from `parameters`:
 
@@ -68,39 +68,50 @@ Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothi
 }
 ```
 
+used as `"timing": { "entry": { "at": { "param": "entry_time" } }, … }`.
+
 A plain run uses `value`; a sweep (the analytics plan §4) takes the Cartesian product of every `sweep`, each combination a trial recorded under VAL-1. A parameter may hold a number, a time, a duration or one of a field's enum values; its type is checked against every place it is used (§9).
 
 ## 3. Timing and filters
 
 ```json
 "timing": {
-  "entry_time": "09:20:00",
+  "entry": { "at": "09:20:00" },
   "exit_time": "15:15:00",
-  "no_entry_after": "14:30:00",
   "no_reentry_after": "14:45:00"
 },
 "filters": {
-  "dte":        { "type": "in", "values": [0, 1, 2] },
-  "weekdays":   ["mon", "tue", "wed", "thu", "fri"],
-  "expiry_day": "any",
-  "vix":        { "min_x100": 1100, "max_x100": 1800, "at": "entry" },
-  "regime":     { "source": "vix_bucket", "allow": ["low", "mid"] },
-  "skip_dates": ["2026-08-15"]
+  "dte":            [0, 1, 2],
+  "weekdays":       ["mon", "tue", "wed", "thu", "fri"],
+  "vix":            { "op": "above", "value_x100": 1500, "at": "entry" },
+  "regimes":        { "vix_bucket": ["low", "mid"] },
+  "excluded_dates": ["2026-08-15"]
 }
 ```
 
-| Filter | Values | Evaluated |
+**Timing** (SPEC-4: set per strategy in the builder):
+
+| Field | Values | Meaning |
 | --- | --- | --- |
-| `dte` | `{"type":"in","values":[…]}` or `{"type":"range","min":0,"max":6}` | Once at the day's start. DTE is the number of trading days from the day to the expiry of the day's chain, 0 on expiry day (the simulator's §2). DTE 0 to 6 is the operator's day-wise filter (ANA-1). |
-| `weekdays` | `mon` … `fri` | Once at the day's start. |
-| `expiry_day` | `"any"`, `"only"`, `"exclude"` | Once at the day's start. |
-| `vix` | `min_x100`, `max_x100` (India VIX × 100, as the archive stores it), `at`: `"entry"` or `"day_open"` | At the entry second, or at the day's first captured second. Unknown VIX fails the filter (rule 5). |
-| `regime` | `source`: `"vix_bucket"`, `"realised_vol_tercile"`, `"trend"`; `allow`: the labels | At the entry second, from **causal** labels only: a label at *t* uses data up to *t* (the analytics plan §5). Smoothed regime probabilities never feed a filter. |
-| `skip_dates` | dates | The operator's own event days (a Budget day, an RBI policy day). |
+| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","10:30:00"]}` | **At an exact time:** the entry is decided at that second; if that second was not captured for the sources the legs need, at the first captured second after it, with the delay recorded on the day (rule 5: nothing is decided on an old frame). **Within a range:** the entry is decided at the first captured second in the range at which the strategy's entry conditions hold (§7, §8); if they never hold in the range, the strategy does not enter that day. The range's end is the last second a first entry may be decided. |
+| `exit_time` | a time | Every open leg's exit is decided at this second (step 7); an intraday strategy squares off here. |
+| `no_reentry_after` | a time or `null` | Stops re-entries and lazy legs (§7); `null` lets them run to `exit_time`. |
 
-A day failing a filter is recorded as `filtered` with the filter's name, so the result can show how many days each filter removed. `no_entry_after` stops first entries; `no_reentry_after` stops re-entries and lazy legs (§7).
+An entry that waits for something (a leg's `momentum`, overall momentum, a range breakout, a condition) needs a range: with `at` it would have one second to happen in, so it is refused (`E_ENTRY_WINDOW`, §9). `{"type":"at_time"}` works with either form.
 
-**The entry** is exactly one of: `{"type":"at_time"}` (every leg at `entry_time`, or as its own `momentum` allows), `{"type":"overall_momentum",…}` and `{"type":"range_breakout",…}` (§7), or `{"type":"condition","expr":"…","max_entries":3}` (§8). A condition entry fires on its **rising edge**: when the expression becomes *true* after a second at which it was not (unknown counts as not true), so a level that stays true does not re-enter after every exit; `max_entries` caps a day's entries.
+**Filters** have the same shape as an adjustment's settings (ANA-6; the simulator's §10), and **for an intraday strategy they are applied after the run**: the run trades every day its other rules allow, stores each day's values at its entry, and the strategy's `filters` become the run's base view, which the user can change on the result without running the test again. A BTST or positional strategy evaluates them inside the run, at the day's start or its entry second, because its open position changes what a later day does; changing them there means a new run.
+
+| Filter | Values | Keeps a day when |
+| --- | --- | --- |
+| `dte` | a list of DTEs, or `null` | its DTE is in the list. DTE is the number of trading days from the day to the expiry of the day's chain, 0 on expiry day (the simulator's §2). DTE 0 to 6 is the operator's day-wise filter (ANA-1); the editor offers "0–6" and "expiry day only" as shortcuts that write the list. |
+| `weekdays` | `mon` … `fri`, or `null` | its weekday is listed. |
+| `vix` | `op`: `"above"` or `"below"`; `value_x100` (India VIX × 100, as the archive stores it); `at`: `"entry"` or `"day_open"`; or `null` | India VIX at the day's first entry second (or its first captured second) is greater than the value (`above`) or lower than it (`below`). A day exactly at the value, or with VIX unknown at that point, is not kept (rule 5). |
+| `regimes` | a map from a rule regime (`"vix_bucket"`, `"realised_vol_tercile"`, `"trend"`) to the labels kept, or `null` | its label at the entry second is listed. Labels are **causal** only: a label at *t* uses data up to *t* (the analytics plan §6). Smoothed regime probabilities never feed a filter. |
+| `excluded_dates` | dates, or `null` | it is not listed: the operator's own event days (a Budget day, an RBI policy day). |
+
+A day a filter removes is counted under that filter's name, so the result shows how many days each filter removed; inside the run (BTST, positional) the day is recorded as `filtered`.
+
+**The entry** is exactly one of: `{"type":"at_time"}` (every leg at `timing.entry`, or as its own `momentum` allows), `{"type":"overall_momentum",…}` and `{"type":"range_breakout",…}` (§7), or `{"type":"condition","expr":"…","max_entries":3}` (§8). A condition entry fires on its **rising edge**: when the expression becomes *true* after a second at which it was not (unknown counts as not true), so a level that stays true does not re-enter after every exit; `max_entries` caps a day's entries.
 
 ## 4. Legs and strike selection
 
@@ -199,7 +210,7 @@ The strategy's MTM is the sum of every leg's realised and unrealised P&L for the
 | `re_momentum` | the leg's `momentum` condition, measured afresh | Re-resolves the strike, waits for momentum, enters. Without a `momentum` on the leg it behaves as `re_asap` (AlgoTest's rule). |
 | `re_momentum_reverse` | the same | With the opposite action. |
 
-**Simple momentum** on a leg: `"momentum": {"type":"pct_up"|"pct_down"|"points_up"|"points_down","value":…}`. At `entry_time` the strike is resolved and its price noted; the leg enters when its price has moved that much from the noted price. **Overall momentum**: `"entry": {"type":"overall_momentum","on":"combined_premium","move":"points_down","value_paise":2000}` enters every leg when the combined premium of all legs moves that much.
+**Simple momentum** on a leg: `"momentum": {"type":"pct_up"|"pct_down"|"points_up"|"points_down","value":…}`. At the start of `timing.entry`'s range the strike is resolved and its price noted; the leg enters when its price has moved that much from the noted price, before the range ends. **Overall momentum**: `"entry": {"type":"overall_momentum","on":"combined_premium","move":"points_down","value_paise":2000}` enters every leg when the combined premium of all legs moves that much.
 
 **Lazy legs** are defined in `lazy_legs` (same shape as `legs`) and are not entered at the start. A leg's `on_stop_loss.open_lazy` or `on_target.open_lazy` names the lazy legs its event opens, each resolved at that moment.
 
@@ -213,7 +224,7 @@ The strategy's MTM is the sum of every leg's realised and unrealised P&L for the
   "stop_loss_at_range": "opposite_end", "check_on": { "type": "ltp" } }
 ```
 
-The range is the high and low of `source` (`"spot"`, `"future"`, or a leg's premium) between `range_start` and `range_end`; it exists only after `range_end`'s second has passed (rule 6). `kind` `"btst"` draws the range on the previous day and trades the next; `"positional"` takes `range_days`. `stop_loss_at_range: "opposite_end"` sets each opened leg's stop at the other side of the range (AlgoTest's range-based stop-loss).
+The range is the high and low of `source` (`"spot"`, `"future"`, or a leg's premium) between `range_start` and `range_end`; it exists only after `range_end`'s second has passed (rule 6). A breakout counts inside `timing.entry`'s range, which starts at or after `range_end` (`E_TIME_ORDER`). `kind` `"btst"` draws the range on the previous day and trades the next; `"positional"` takes `range_days`. `stop_loss_at_range: "opposite_end"` sets each opened leg's stop at the other side of the range (AlgoTest's range-based stop-loss).
 
 **LTP or candle close.** With `check_on` `{"type":"ltp"}`, a stop, target, momentum or breakout counts on the second the price crosses. With `{"type":"candle_close","timeframe":"1m"}`, it counts only when the bar containing the crossing closes beyond the level, and is decided at the first second after the bar's last second, when the bar becomes visible (RULES.md rule 6; the simulator's §3), so it fills one second later than AlgoTest's candle-close rule would. Bars are BAR-3's derived bars in per-second mode and the broker's candles in OHLC mode.
 
@@ -269,7 +280,8 @@ The `spec` module validates on every save and before every run, and returns ever
 | Code | When |
 | --- | --- |
 | `E_SCHEMA_VERSION`, `E_UNKNOWN_FIELD`, `E_TYPE` | an unsupported version, a field not in this plan, a value of the wrong type |
-| `E_SESSION`, `E_TIME_ORDER` | session start ≥ end; entry ≥ exit; a time outside the session; `no_entry_after` before `entry_time` |
+| `E_SESSION`, `E_TIME_ORDER` | session start ≥ end; an entry time, or a range's end, at or after `exit_time`; a range whose start is not before its end; a time outside the session; a breakout's entry range starting before its `range_end` |
+| `E_ENTRY_WINDOW` | a momentum, overall momentum, range breakout or condition entry with `timing.entry` `at` instead of `between` (§3) |
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs and no lazy legs; more than 10 legs (AlgoTest's limit, kept); a duplicate or unknown leg id |
 | `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock underlying |
 | `E_BAR_TIMEFRAME` | `bar_timeframe` missing in `"ohlc"`/`"hybrid"` mode, or set in `"per_second"` |
@@ -279,8 +291,9 @@ The `spec` module validates on every save and before every run, and returns ever
 | `E_INDICATOR_INPUT` | `vwap` on an index, `atr` on a non-bar series, a non-positive length |
 | `E_ENTRY_KIND` | more than one of momentum, overall momentum, range breakout and condition as the entry |
 | `E_DTE` | a DTE outside 0–30, or `entry_dte < exit_dte` |
-| `E_SLIPPAGE` | a negative `extra_pct_of_premium` |
-| `W_SLIPPAGE_UNSET` | `extra_pct_of_premium` is `null` (SIM-3) |
+| `E_FILTER` | a VIX filter with a negative value or an unknown `op` or `at`; an unknown regime or label; a weekday or date that is not one |
+| `E_SLIPPAGE` | a negative `pct_of_premium` |
+| `W_SLIPPAGE_UNSET` | `pct_of_premium` is `null` (SIM-3); it can still be set on the result after the run |
 | `W_FUTURES_FROM` | an index future leg: `INDICES_FnO` starts 2026-08-10, so earlier days have none |
 | `W_ONE_EXPIRY` | a positional or BTST option strategy whose hold could cross its expiry (the simulator's §2) |
 
@@ -292,8 +305,8 @@ Two complete documents and how each evaluates, second by second, are in [strateg
 
 - **Stock options:** not in the archive.
 - **More than one expiry per underlying, calendar and diagonal spreads:** the archive holds one expiry per index per day (the simulator's §2).
-- **Adjustments that shift or roll legs as the market moves,** delta-neutral rebalancing, and Greeks-driven hedges: a Python strategy can do them (ENG-2).
+- **Adjustments that shift or roll legs as the market moves,** delta-neutral rebalancing, and Greeks-driven hedges: out of the builder's scope for now. No strategy is written in code (ENG-2), so they wait for a builder feature of their own.
 - **Portfolios of strategies** run together with shared capital, and strategies on more than one underlying.
-- **Snippets of custom script inside a builder document** (algo_engine's `CustomScriptBuilder`): replaced by Python strategies.
+- **Snippets of custom script inside a builder document** (algo_engine's `CustomScriptBuilder`): out of scope; no user code runs (ENG-2).
 - **Expressions on a bar that has not closed.**
-- **Margin** (row 20) and anything that places an order (RULES.md rule 1).
+- **Return on margin** (ANA-7: a later feature of its own) and anything that places an order (RULES.md rule 1).

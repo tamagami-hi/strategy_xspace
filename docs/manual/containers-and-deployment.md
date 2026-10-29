@@ -15,6 +15,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
+| tickvault's live capture | `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (uid 10001, folders 755, files 0644; checked 2026-10-29: `INDICES/NIFTY/2026-10-29.bin` being written) |
 
 ## Step 0: the three directories (once, needs your sudo password; done 2026-10-28)
 
@@ -25,11 +26,13 @@ ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/backup/market_data
 
 The replay store belongs to uid 10001 because the app runs as that uid to read tickvault's archive (SRC-4). Then `./release_manager/status.sh --do provision` and `--diagnose`: it should report only the missing `.env`.
 
-**Still to do, before the first deploy of the multi-container stack** ([architecture](../plans/next/architecture.md) §4): the data directory the app and the Python worker share, on the SSD, owned by the uid every container runs as:
+**Still to do, before the first deploy of the multi-container stack** ([architecture](../plans/next/architecture.md) §4): the data directory the app and the analytics worker share, on the SSD, owned by the uid every container runs as:
 
 ```bash
 ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
 ```
+
+**tickvault's live folder needs nothing:** its folders are 755 and its files 0644, so `ssp-feed` mounts it read-only at `/live` (`SSP_LIVE_DIR`) as it is, to serve today's session (FEED-3). Nothing in this stack writes to it, changes its permissions or signals tickvault.
 
 ## Step 1: the subdomain and the tunnel (DEP-2)
 
@@ -84,8 +87,8 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 ## Step 3: `.env` and the first deploy
 
-1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it.
-2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C5).
+1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it. Among its values, choose a password for the market data API's read-only database role and put it in `SSP_FEED_DATABASE_URL`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates and the sessions ([architecture](../plans/next/architecture.md) §7).
+2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C4). **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
 
 ## Hardening (when the app exists)
 

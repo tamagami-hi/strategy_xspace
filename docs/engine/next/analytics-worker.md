@@ -1,0 +1,175 @@
+# The analytics worker: a plan
+
+**Status: planned 2026-10-29 from the operator's decisions ENG-2, PY-1, PY-2 and ANA-6 ([decisions.md](../decisions.md)) and the platform's PRJ-6 ([its decisions](../../plans/decisions.md)); it replaces the plan for Python strategies of the same morning, which the operator withdrew ("we are not going to write python code"; the engine's Replaced table). The process model, the paths and the failure handling are the planning agent's build choices. Nothing is built.** What the analyses compute is [analytics-plan.md](analytics-plan.md); this plan is how they run: what starts them, what they read, what they write, and what stops them.
+
+## 1. What it is
+
+**Python is for analytics and charts only (PY-1).** After the Rust engine has executed a run's trades, the `ssp-worker` container prepares the analyses and the charts from those trades, on its own (PY-2). No user writes, uploads, edits or runs Python, and nothing in Python calls the engine: there is no SDK, no editor and no Python module of `ssp-core` (ENG-6). The worker runs one thing, the project's own package `python/ssp_worker`, on files the engine has already written.
+
+**What stays in Rust,** so that each number has one implementation: the simulation, the fills, the charges, the slippage percentage, the filters of an adjustment, the per-run metrics and the cheap validation over a sweep's trials (the analytics plan §2 and §5, R and R-sweep). The worker computes what Rust is weak at, the W items of the analytics plan: statistical models, resampling, and Plotly figures.
+
+| The worker never | because |
+| --- | --- |
+| reads the archive, the replay store or the candles | the engine writes everything it needs (§3); the container mounts only `/app/data` |
+| computes a fill, a charge or a filter | an adjustment's view is written by Rust (§3), so a percentage or a VIX threshold has one meaning |
+| runs while the market is open | PRJ-6 (§5) |
+| runs a user's code | there is none (ENG-2) |
+
+## 2. What starts an analysis
+
+An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `analysis`, `transcode`, `registry_check`) is queued by `ssp-app`, in the same transaction that records the event, never by a user's click alone:
+
+| Event | Scope of the analysis | Its folder |
+| --- | --- | --- |
+| a `builder_run` finishes | the run under its **base view** (the strategy's own filters and slippage percentage) | `runs/<run_id>/analysis/base/` |
+| the user applies an adjustment to a finished run (ANA-6) | the run under that view | `runs/<run_id>/analysis/<adjustment_id>/` |
+| a `sweep` finishes | every trial of the sweep, with the family's trial ledger (VAL-1) | the sweep's folder, `analysis/base/` |
+| a `walk_forward` finishes | the stitched out-of-sample series, each window's chosen trial and the in-sample trials | the walk-forward's folder, `analysis/base/` |
+
+Paths are under `/app/data/users/<user_id>/` ([data-model](../../plans/next/data-model.md) §3). **Applying the same settings twice** reuses the adjustment and its analysis (the settings are compared as canonical JSON), so nothing is computed twice. An analysis that failed (§6) can be queued again from the result page; nothing retries on its own, except a job stopped by the market's open (§5) or a lapsed lease.
+
+A run is usable before its analysis finishes: the per-run metrics come from Rust when the run ends, and the dashboard shows the analysis's place in the queue beside them.
+
+## 3. What it reads
+
+**The view, written by Rust.** Before queueing the job, `ssp-app` writes the scope's inputs with `ssp-core`'s `results` module into the analysis folder's `view/`:
+
+| File | Holds |
+| --- | --- |
+| `view/view.json` | the settings (`run_adjustments.settings`, or the base view's), the run's capital (ANA-7) and risk-free rates used, the sessions per year, the kept days and the days each filter removed, the strategy version, `ssp-core`'s version |
+| `view/daily.parquet` | one row per session day in the run's range, kept or not, with `kept`, the reason a day was removed, and the daily table's columns ([simulator](simulator.md) §10) with the slippage percentage applied: zero P&L on a kept day without a trade, the day excluded on a `no_data` day (rule 5) |
+| `view/trades.parquet` | the kept days' trades with the percentage applied and their charges recomputed, plus each trade's MAE, MFE, holding time, DTE, entry second and VIX at entry |
+
+For a sweep or a walk-forward, `view/` holds `summary.parquet` (one row per trial) and the path of every trial's `daily.parquet` in the family's ledger (VAL-1), read in place.
+
+**The market table.** For analyses of the underlying (volatility clustering of the index, realised against implied volatility, regime models, the benchmark), the worker reads `/app/data/market/daily/<UNDERLYING>.parquet`, written by Rust during `transcode`: one row per trading day with the spot and India VIX at the day's first and last captured seconds inside the session, the day's realised variance of 1-second log returns (unannualised), and the ATM IV at those two seconds. Its columns are the analytics plan's §1 (the S table); an analysis that annualises the variance states the convention it uses. A day the table does not have is a gap, never filled.
+
+**`job.json`**, written by the supervisor (§4): the scope, the folder, the analyses to compute, and the seed (§4). The child reads nothing else; a test proves it (§8).
+
+## 4. How it runs
+
+`ssp-worker` runs `python -m ssp_worker`, a **supervisor**, and one **child** process per job.
+
+**The supervisor.** Started without its configuration it logs `worker configuration incomplete` and stays up; configured, it logs `worker waiting for jobs` (the export's acceptance lines, [architecture](../../plans/next/architecture.md)). Then:
+
+1. It claims `analysis` jobs only, from the `jobs` table (`FOR UPDATE SKIP LOCKED`, woken by `LISTEN ssp_jobs`), at most `SSP_MAX_ANALYSIS_JOBS` at once, and only outside the market's session (§5). It renews each job's lease while it runs; a job whose lease lapses (a crashed worker) can be claimed again.
+2. It removes any outputs an earlier, stopped attempt left in the folder (everything but `view/`), and writes `job.json`.
+3. It starts the child, `python -I -m ssp_worker.child <folder>`, under the limits below.
+4. When the child exits 0, it checks the outputs (§6), records the analysis's summary and status in Postgres, and marks the job `done`. **The job row is the truth:** the dashboard shows an analysis only when its job is `done`, so a half-written folder is never read as finished.
+
+**The child** computes the analyses `job.json` lists, each one independently (§6), writes the outputs, and exits. It holds no database credential: it needs none, and a crash in a statistical library then cannot reach Postgres.
+
+| Limit | How | Value |
+| --- | --- | --- |
+| CPU time | `RLIMIT_CPU` | `SSP_WORKER_CPU_SECONDS` |
+| memory | `RLIMIT_AS` | `SSP_WORKER_MEMORY_MIB` |
+| wall clock | the supervisor kills the child | `SSP_WORKER_WALL_SECONDS` |
+| open files | `RLIMIT_NOFILE` | 256 |
+| file size | `RLIMIT_FSIZE` | 2 GiB (-unverified: measured against a sweep of `SSP_MAX_TRIALS_PER_SWEEP` trials) |
+| core dumps | `RLIMIT_CORE` | 0 |
+| environment | a fresh environment | `PATH`, `HOME=<folder>`, `PYTHONHASHSEED=0`, the thread pins, `SSP_JOB_DIR` |
+| working directory | `chdir` | the analysis folder |
+
+These are limits on the project's own code, so that one heavy analysis (a 10,000-path Monte Carlo, an HMM that will not converge) cannot take the supervisor or the box down. They are not a sandbox: no untrusted code runs here (ENG-2), and the per-run sandbox the Python strategies needed is gone with them.
+
+**The container** mounts `/app/data` read-write (its outputs live in the users' folders) and nothing else; it is on the internal network only, for Postgres. Its CPU and memory share is DEP-6's (the platform's decisions).
+
+**Determinism.** The child pins every numeric library to one thread (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) and takes its seed from `job.json`. The seed is derived from the run, the view and the analysis's name (the first eight bytes of SHA-256 of `<run_id>/<adjustment_id|base>/<analysis name>`, as an unsigned integer), so analysing the same view again gives the same report, byte for byte (the analytics plan §1, "Reproducible"); it is written into every item that uses it.
+
+**The package:**
+
+```
+python/
+  pyproject.toml  uv.lock
+  ssp_worker/
+    __main__.py        the supervisor: configuration, claiming, leases, the market-hours check (§5)
+    child.py           the child: reads job.json and view/, runs the analyses, writes the outputs (§6)
+    jobs.py            the jobs table: claim, renew, finish, requeue
+    market_hours.py    the session in force and the holiday check, from Postgres
+    inputs.py          reading view/, the S table and the ledger; refuses an unknown ssp_schema
+    report.py          the item record, report.json and manifest.json
+    analyses/          one module per analysis of §7, each a pure function of its inputs and its seed
+    figures/           one module per figure family, each returning a Plotly figure
+tests/python/          the tests of §8; fixtures in tests/fixtures/
+```
+
+**The states an analysis shows** are its job's ([data-model](../../plans/next/data-model.md) `jobs`):
+
+| State | Means | The dashboard shows |
+| --- | --- | --- |
+| `queued` | waiting for a worker, or for the close (§5) | its place in the queue, or "after today's close, 15:40" |
+| `running` | a child is computing | the time so far |
+| `done` | a report exists, `complete` or `partial` (§6) | the figures and tables; a partial report names what failed |
+| `failed` | the child was killed or its outputs refused (§6) | the reason, and "analyse again" |
+
+**One run, end to end** (example A of [strategy-spec-examples.md](strategy-spec-examples.md), illustrative times):
+
+1. The run over every archived NIFTY day finishes at 18:02. In the transaction that marks it done, `ssp-app` has written `runs/<run_id>/analysis/base/view/` and queued an `analysis` job.
+2. The supervisor claims it (the market is closed), clears the folder of anything but `view/`, writes `job.json` and starts the child.
+3. The child reads the view and `market/daily/NIFTY.parquet`, computes §7's run analyses, and writes `report.json`, `tables/`, `figures/` and `manifest.json`.
+4. The supervisor checks the outputs, records the summary and marks the job `done`; the result page draws the figures.
+5. At 10:05 the next morning the user sets "VIX above 15 at entry" and 0.5% slippage on the result. `ssp-app` recomputes the metrics at once and shows them, records the adjustment as a trial, writes `analysis/<adjustment_id>/view/` and queues a job. The market is open, so the job waits, and runs after the 15:40 close.
+
+## 5. Not while the market is open (PRJ-6)
+
+**The supervisor claims no job during the F&O session in force** on a trading day: the open and close from `market_sessions` for that date, a weekday counting as a trading day unless `exchange_holidays` lists it. Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
+
+**At the open,** a running child is terminated, its partial outputs are left to be removed by the next attempt (§4, step 2), and the job goes back to `queued` with the reason `market_open`. It starts again from the beginning after the close: an analysis is minutes at most (§7), so it keeps no partial state. A job queued during the session waits, and the dashboard says when it will start ("analysis after today's close, 15:40").
+
+**What stays available meanwhile** is `ssp-app`'s: reading finished results, and applying an adjustment, whose Rust metrics are recomputed at once; only its analysis waits for the close.
+
+## 6. Outputs and failures
+
+**The outputs**, in the analysis folder beside `view/`:
+
+| Path | Holds |
+| --- | --- |
+| `report.json` | every number, as `{ "value", "n", "ci": [lo, hi] \| null, "method", "params", "seed" \| null, "unit" }` (ANA-2), grouped by the analytics plan's sections, and `status`: `complete` or `partial` |
+| `tables/<name>.parquet` | each analysis's tables (a regime's conditional metrics, the bootstrap distribution's quantiles, the SPA's p-values per trial) |
+| `figures/<name>.json` | **Plotly figure specifications** the dashboard draws (ANA-3), each validated against Plotly's schema before it is written |
+| `manifest.json` | the reproducibility record: the inputs and their hashes, the seeds, the versions of `ssp_worker` and of every library, the wall time of each analysis |
+
+An illustrative `report.json` (the numbers are not from the archive):
+
+```json
+{
+  "status": "partial",
+  "scope": { "run_id": "run_01JB…", "view": "base", "days_kept": 61, "days_removed": { "dte": 7 } },
+  "items": {
+    "bootstrap.sharpe": { "value": 1.84, "n": 61, "ci": [0.21, 3.40], "method": "stationary bootstrap, Politis–White block length",
+                          "params": { "block": 4.2, "reps": 10000 }, "seed": 1234567890123, "unit": "annualised, π = 0.92" },
+    "regimes.hmm":      { "value": null, "error": "ConvergenceError: no fit within 500 iterations" }
+  }
+}
+```
+
+**One analysis failing does not fail the report.** Each analysis runs in its own `try`: an exception makes its items `{"value": null, "error": "<exception type>: <message>"}`, its figures absent and listed as missing, and the report `partial`. The traceback goes to the job's log, capped; the dashboard shows which analyses failed and why.
+
+**The job fails** when the child is killed by a limit (the limit is named), exits non-zero, or leaves an output the supervisor's check refuses (`report.json` that does not parse, a figure listed but absent, a figure that fails Plotly's validation); or when an input is missing or of an `ssp_schema` the worker does not know (the path and the version are named). A failed analysis never touches the run's own results, which stay valid and visible.
+
+## 7. What it computes, and how fast
+
+The W items of [analytics-plan.md](analytics-plan.md), by scope:
+
+| Scope | Analyses (the analytics plan's sections) |
+| --- | --- |
+| a run's view | the permutation test (§5); stationary or circular block bootstrap intervals for every headline metric and the Monte Carlo fan chart of drawdown, losing streak, final P&L and ruin (§5); distribution, serial dependence, stability, volatility clustering, volatility conditioning, regime models with filtered probabilities and the conditional metrics (§6); realised against implied volatility and IV rank (§7); the Kelly growth curve and the risk of ruin by fraction (§8); every figure of §9 that one run has |
+| a sweep or a walk-forward | White's reality check, Hansen's SPA, Romano–Wolf's StepM and the model confidence set over the trials, the Ledoit–Wolf test between the best two (§5); the sweep heatmap and stability view, the walk-forward's stitched equity and parameter path, PBO's logit histogram and the in-sample against out-of-sample scatter (§9), drawn from the R-sweep numbers Rust stored |
+
+**Budgets**, `-unverified` until measured on `beonedge` (rule 19), from the analytics plan §10: a run's analysis over 70 days in under 30 seconds on one core; the validation suite on a 1,000-trial sweep over 70 days in under two minutes on the worker's 1.5 cores; a 10,000-path Monte Carlo of a 500-trade run in under five seconds. The wall-clock limit is set from these once measured.
+
+**Libraries,** pinned in a `uv` lock file and listed in the build log, nothing installed at run time: numpy, scipy, polars, pyarrow, statsmodels, arch, hmmlearn, ruptures and plotly (the analytics plan §11). quantstats and empyrical are not used for fixed-lot runs, since they compound returns. What no maintained library implements on the Python side, the Ledoit–Wolf Sharpe-difference test and BOCPD, is written in `python/ssp_worker/analyses/` and tested against its paper's worked example.
+
+## 8. The tests that must exist
+
+Written first, in `tests/python/`, each watched failing with its fix undone (RULES.md rule 12):
+
+- **Every statistic against a reference:** on the fixed series in `tests/fixtures/`, each analysis matches an independent implementation or the paper's worked example within a stated tolerance; the worker's headline metrics agree with Rust's `metrics.json` on the same view.
+- **Triggers:** a finished fixture `builder_run`, `sweep` and `walk_forward` each queue one `analysis` job with the right scope and folder; applying an adjustment queues one; applying the same settings again queues none.
+- **The view is the only input:** the child, run under an audit hook in the test, opens nothing outside its folder, the market table and the ledger paths `job.json` lists.
+- **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday is not blocked, and a job running at the open is stopped, requeued with `market_open`, and completes after the close with no leftover output.
+- **Limits:** an analysis that exceeds the memory or the wall-clock limit fails the job with that limit named; the supervisor stays up and claims the next job.
+- **Partial reports:** an analysis that raises leaves the others' items and figures intact and the report `partial`.
+- **Determinism:** the same view and seed give byte-identical `report.json`, tables and figures.
+- **Figures:** every figure validates against Plotly's schema, and the dashboard's fixture renders each one.
+- **Look-ahead:** a regime label or a forecast for day *d* is unchanged when every day after *d* is deleted from the view and the market table (the analytics plan §12).

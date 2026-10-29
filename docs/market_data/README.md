@@ -1,10 +1,16 @@
 # The market data library
 
-**What it is:** everything that reads, stores, identifies and serves market data, for every strategy and every other application to use: the reader for tickvault's archive, the replay store under `/srv/backup/market_data_cache`, the security-id registry, the reader for the broker candles tickvault will download, and the market data API (`ssp-feed`). It holds no strategy's logic. The source mirrors it: the `archive`, `registry`, `store`, `candles`, `calendar` and `feed` modules of `crates/ssp-core`, and the `crates/ssp-feed` service ([architecture](../plans/next/architecture.md) §2).
+**What it is:** everything that reads, stores, identifies and serves market data, for every strategy and every other application to use: the reader for tickvault's archive and for its live files of today, the replay store under `/srv/backup/market_data_cache`, the security-id registry, the reader for the broker candles tickvault will download, and the market data API (`ssp-feed`). It holds no strategy's logic. The source mirrors it: the `archive`, `registry`, `store`, `candles`, `calendar` and `feed` modules of `crates/ssp-core`, and the `crates/ssp-feed` service ([architecture](../plans/next/architecture.md) §2).
 
 **Its first rule is the platform's rule 4:** the archive under `/srv/data/DATA_DOWNLOADER/ARCHIVE` is tickvault's and is only ever read.
 
-**Status (2026-10-29):** nothing built. The archive is surveyed and measured and its format summarised; the replay store's form and budget, the security-id scheme, candles from tickvault and the market data API are decided (CACHE-2, CACHE-3, SID-2, BAR-2, FEED-1) and planned. Open: the candle files' layout (row 18), today's data in the API (row 19), and the provenance of tickvault's risk-free rate (row 25).
+**Status (2026-10-29):** nothing built. The archive is surveyed and measured and its format summarised. Decided and planned:
+- the replay store's form and budget (CACHE-2, CACHE-3);
+- the security-id scheme (SID-2);
+- candles from tickvault, stored one file per day, with the reader built once tickvault has written them (BAR-2, BAR-4);
+- the market data API, which serves and streams today's session from tickvault's live files (FEED-1 to FEED-3).
+
+The store is built only after the market closes (the platform's PRJ-6). tickvault's risk-free rate is kept but not used; the admin enters the repo rate (the engine's ENG-8). Open: today's OHLC in the API (row 27).
 
 Its decisions are in [decisions.md](decisions.md), its open questions in [questions.md](questions.md), its build log in [build-log.md](build-log.md). The platform's decisions, with the map of every group's file, are in [plans/decisions.md](../plans/decisions.md).
 
@@ -12,18 +18,18 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 
 | document | what it covers |
 | --- | --- |
-| [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29. |
-| [questions.md](questions.md) | Rows 18, 19 and 25: the candle files' layout, today's data in the API, the risk-free rate's provenance. |
+| [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day. |
+| [questions.md](questions.md) | Row 27: today's OHLC in the market data API. Rows 18, 19 and 25 were answered on 2026-10-29. |
 | [build-log.md](build-log.md) | What was built in the library, newest last. Empty until the first milestone. |
 
 ### next/: decided, not built
 
 | document | status | what it is for |
 | --- | --- | --- |
-| [replay-store-plan.md](next/replay-store-plan.md) | decided 2026-10-29 (CACHE-2, CACHE-3) | Why a raw decompressed cache would be slower than the archive on this disk; each day decoded once into columns by security on the 1-second grid; uncached days replayed straight from the archive with the next day prefetched; the admin's budget; targets to measure. |
-| [security-id-plan.md](next/security-id-plan.md) | decided 2026-10-29 (SID-2) | The canonical key of every index, option, future and stock; dense `u32` ids assigned in archive order, never reused, kept in a durable registry; subscribing by id or by query; candles mapped to the same keys. |
-| [candles-plan.md](next/candles-plan.md) | decided 2026-10-29 (BAR-2); the layout waits on row 18 | What a backtest needs from tickvault's broker candles, the file contract proposed to tickvault, and the `candles` reader. |
-| [feed-api-plan.md](next/feed-api-plan.md) | decided 2026-10-29 (FEED-1, FEED-2) | The market data API for the operator's other applications: authentication by service token, every route, limits, caching, examples; the manual to be. |
+| [replay-store-plan.md](next/replay-store-plan.md) | decided 2026-10-29 (CACHE-2, CACHE-3) | Why a raw decompressed cache would be slower than the archive on this disk; each day decoded once into columns by security on the 1-second grid; uncached days replayed straight from the archive, with the next day prefetched; builds only after the close; the per-day market table the analytics read; the admin's budget; targets to measure. |
+| [security-id-plan.md](next/security-id-plan.md) | decided 2026-10-29 (SID-2) | The canonical key of every index, option, future and stock; dense `u32` ids assigned in archive order, never reused, kept in a durable registry; a day record per source file (tickvault's rate kept, never used); today's new keys registered after the close; subscribing by id or by query; candles mapped to the same keys. |
+| [candles-plan.md](next/candles-plan.md) | decided 2026-10-29 (BAR-2, BAR-4); not built until tickvault has written the files | What a backtest needs from tickvault's broker candles, the file contract (one file per instrument and trading day), and the `candles` reader to be built against the real files. |
+| [feed-api-plan.md](next/feed-api-plan.md) | decided 2026-10-29 (FEED-1 to FEED-3) | The market data API for the operator's other applications: authentication by service token, every route, today's session read from tickvault's live files and streamed over server-sent events, the handover to the archive after the close, limits, caching, examples; the manual to be. |
 
 ### reference/: facts from outside
 

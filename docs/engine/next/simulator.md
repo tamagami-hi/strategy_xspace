@@ -1,24 +1,26 @@
 # The simulator: a plan
 
-**Status: planned 2026-10-29 from the operator's decisions ENG-3 to ENG-5, ENG-7 and SIM-1 to SIM-5 ([decisions.md](../decisions.md)) and the market data library's BAR-3, REP-2 and SRC-6 ([its decisions](../../market_data/decisions.md)); the mechanics below are the planning agent's build choices, each open point citing its row (18, 20, 23, 24, 25). The market facts (sessions, settlement, charges, lot sizes) come from [indian-market-costs-and-contracts.md](../../plans/reference/indian-market-costs-and-contracts.md), the options mathematics from [return-risk-and-regime-analytics.md](../reference/return-risk-and-regime-analytics.md) §8. Nothing is built.** The simulator is the `clock`, `view`, `sim`, `costs`, `greeks` and `results` modules of `ssp-core` ([architecture](../../plans/next/architecture.md) §2). Builder strategies ([strategy-spec](strategy-spec.md)) and Python strategies ([python-strategies](python-strategies.md)) both run through it, so the same decisions give the same fills (ENG-2).
+**Status: planned 2026-10-29 from the operator's decisions ENG-2 to ENG-5, ENG-7, ENG-8, SPEC-4, SIM-1 to SIM-5 and ANA-6 ([decisions.md](../decisions.md)), the platform's PRJ-6 ([its decisions](../../plans/decisions.md)) and the market data library's BAR-3, BAR-4, REP-2 and SRC-6 ([its decisions](../../market_data/decisions.md)); revised the same day after the operator's second round (no user code, slippage and day filters applied after the run, the repo rate entered by the admin, no backtesting while the market is open). The mechanics below are the planning agent's build choices, each open point citing its row (23, 24, 26). The market facts (sessions, settlement, charges, lot sizes) come from [indian-market-costs-and-contracts.md](../../plans/reference/indian-market-costs-and-contracts.md), the options mathematics from [return-risk-and-regime-analytics.md](../reference/return-risk-and-regime-analytics.md) §8. Nothing is built.** The simulator is the `clock`, `view`, `sim`, `costs`, `greeks` and `results` modules of `ssp-core` ([architecture](../../plans/next/architecture.md) §2). It runs builder strategies ([strategy-spec](strategy-spec.md)), the only kind there is (ENG-2), in runs, sweeps, walk-forwards and replays alike.
 
 ## 1. The loop
 
 ```
 for day in calendar.days(run.range):                         §2
     if not every source the strategy needs has the day: record day "no_data" (with the source); continue
-    if a day filter fails (spec §3): record day "filtered" (with the filter); continue
+    if the strategy is BTST or positional and a day filter fails (spec §3): record day "filtered"; continue
     clock.open(day)          the store, else the archive; day + 1 prefetched on another thread
     strategy.on_day_start(view)
     for t in clock.seconds(day, strategy.session):             each captured second, or each bar close
         view.advance(t)                                        §3: only data at or before t
         sim.fill_pending(t)                                    §4: orders decided at t - 1
-        strategy.step(t, view, sim)                            spec §1 steps 2-7, or Python on_second
+        strategy.step(t, view, sim)                            spec §1 steps 2-7
         results.append(t)                                      §10
     sim.end_of_day(day)                                        settlement on expiry day, §9
     strategy.on_day_end(view)
-results.close(); metrics.compute()
+results.close(); metrics.compute()                             the base view, §10
 ```
+
+**An intraday strategy's day filters are not in this loop** (ANA-6): the run trades every day its other rules allow, stores each day's DTE, weekday, VIX and regime labels at its entry, and the filters are applied afterwards to the stored days (§10), so a changed filter never reruns the test. A BTST or positional strategy keeps its filters in the loop, because its open position changes what a later day does.
 
 **One trial is single-threaded and deterministic:** the same document, data, run settings and admin tables give bit-identical results (§11). Only data decoding runs elsewhere (the prefetch); a sweep's parallelism is across trials, never inside one.
 
@@ -29,8 +31,8 @@ results.close(); metrics.compute()
 | Mode | The clock steps on | Fills | Waits on |
 | --- | --- | --- | --- |
 | `per_second` | every captured second of the strategy's sources inside its session (REP-2) | at the next captured second's touch (§4) | nothing |
-| `ohlc` | every close of a `bar_timeframe` candle from tickvault's candle files (BAR-2) | at the next candle's open: candles carry no bid or ask, so there is no touch; a stop and a target breached inside the same candle count the stop first (the pessimistic reading), at its level, or at the candle's open if the candle opened beyond it | row 18: until candle files exist, an OHLC run is refused with "no candle data" |
-| `hybrid` | candle closes for the strategy's conditions, every captured second for stops, targets and fills | as `per_second` | row 18; a day with candles but no per-second data for the instrument is refused for that run ("no seconds"), never silently run as `ohlc` |
+| `ohlc` | every close of a `bar_timeframe` candle from tickvault's candle files (BAR-2) | at the next candle's open: candles carry no bid or ask, so there is no touch; a stop and a target breached inside the same candle count the stop first (the pessimistic reading), at its level, or at the candle's open if the candle opened beyond it | BAR-4: until tickvault has written candle files and the reader is built against them, an OHLC run is refused with "no candle data" |
+| `hybrid` | candle closes for the strategy's conditions, every captured second for stops, targets and fills | as `per_second` | BAR-4; a day with candles but no per-second data for the instrument is refused for that run ("no seconds"), never silently run as `ohlc` |
 
 **The grid.** A frame's second is its `timestamp_unix_ms` floored to the second, in IST. If one source has two frames in one second, the later is kept and the duplicate counted in the day's diagnostics. A second at which a source has no frame is a **gap** for that source: nothing is forward-filled (RULES.md rule 5). The view still holds that source's latest frame, **with its age** (§3), so a strategy can see it is old; the builder decides, checks risk and fills only on fresh frames (§4).
 
@@ -40,7 +42,7 @@ results.close(); metrics.compute()
 - **A date is a trading day** when any source has it. A weekday that no source has is a holiday or a lost capture; the calendar lists those for the admin, and cannot tell them apart.
 - **One expiry per index per day.** An index chain file holds one expiry, the nearest (tickvault's `find_nearest_expiry`), with ATM ± 50 strikes. So an option position always sits in the nearest expiry until that expiry settles; a strategy cannot trade the next expiry while the nearest is alive, nor a monthly while a weekly is nearer, nor a calendar spread. Positional strategies that enter at DTE *n* and exit by DTE 0 work; one that would hold across its expiry is settled on expiry day (§9) and warned at save (`W_ONE_EXPIRY`). Whether the chain on expiry day is the expiring one (DTE 0) is checked in the build against the headers (`expiry_date == trading_date`) and recorded.
 - **DTE** of a day is the number of trading days after it up to and including the chain's `expiry_date`: 0 on expiry day. Trading days come from the calendar above; dates after the archive's last day count weekdays and mark the DTE `estimated`.
-- **Holidays are as the data shows them;** no exchange calendar is read in v1. An expiry moved by a holiday (NSE moves it to the previous trading day) needs no rule here: the calendar takes each day's expiry from its file's header. For reference, NSE's weekly NIFTY expiry is Tuesday and its monthlies the last Tuesday, for expiries on or after 2025-09-01; BSE's SENSEX weekly is Thursday, with a conflicting press report noted ([costs reference](../../plans/reference/indian-market-costs-and-contracts.md) §8).
+- **Holidays are as the data shows them** for every archived day. The admin table `exchange_holidays` is read only for days the archive does not yet hold: today, for the market-hours rule (PRJ-6, §7), and dates after the archive's last day. An expiry moved by a holiday (NSE moves it to the previous trading day) needs no rule here: the calendar takes each day's expiry from its file's header. For reference, NSE's weekly NIFTY expiry is Tuesday and its monthlies the last Tuesday, for expiries on or after 2025-09-01; BSE's SENSEX weekly is Thursday, with a conflicting press report noted ([costs reference](../../plans/reference/indian-market-costs-and-contracts.md) §8).
 - **The exchange's session is date-effective, never a constant.** F&O traded 09:15–15:30 until 2026-07-31 and 09:15–15:40 from 2026-08-03, when the Closing Auction Session began; from 2026-12-07 derivatives trade to 15:45, except expiring index contracts, which stop at 15:30 on their expiry day (SEBI, 2026-10-15; the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md) §8 and "Changes inside the backtest window"). The calendar reads the times in force on each date from the admin table `market_sessions` (exchange, segment, normal open, normal close, the expiring index contracts' close, `effective_from`, `verified`, `source`), seeded from that reference. A strategy's own `session` (the spec's §2) is clamped to it, and the time exits, the settlement (§9) and the time to expiry (§8) all use it.
 
 **The clock across days.** While day *d* replays, day *d + 1* is opened on a prefetch thread: read from the replay store if built, else decoded from the archive ([replay store plan](../../market_data/next/replay-store-plan.md) §3). The switch at the day's end is a pointer swap; its pause is measured against REP-1's target (under 100 ms).
@@ -71,7 +73,7 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 ## 4. Orders and fills
 
-**Intents** (shared by the builder and Python):
+**Intents** (what the builder's steps decide):
 
 | Intent | Fills |
 | --- | --- |
@@ -89,17 +91,21 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 ## 5. Slippage
 
-**SIM-2:** every fill stores its fill price, the decision second's LTP and the decision second's mid (bid + ask) / 2. Its **slippage** is the difference between the fill and the reference price, against the trader (a buy filled above, or a sell filled below, the reference is a positive cost), times the quantity, in paise. The reference is the LTP, as SIM-2 records; the mid is stored too, so row 23 can be answered later without a rerun.
+Slippage has two parts, one measured inside the run and one applied after it.
 
-**SIM-3:** the strategy's `extra_pct_of_premium` is a cost of its own per fill: that percentage of the traded price (the premium for an option; the price for a future or a stock) times the quantity, rounded up to the paisa against the trader. It never changes a fill price or a stop level. When the strategy leaves it `null`, every result shows it as unset (rule 7) and the net P&L is labelled as excluding it.
+**The spread and a second of delay, measured in the run (SIM-1, SIM-2).** Every fill stores its fill price, the decision second's LTP and the decision second's mid (bid + ask) / 2. Its **slippage** is the difference between the fill and the reference price, against the trader (a buy filled above, or a sell filled below, the reference is a positive cost), times the quantity, in paise. The reference is the LTP, as SIM-2 records; the mid is stored too, so row 23 can be answered later without a rerun.
 
-**The identity every result must satisfy**, checked by a test on every run:
+**The strategy's slippage percentage, applied after the run (SIM-3, ANA-6).** The percentage (`slippage_pct_ppb` of the run's adjustment, held in parts per billion: 0.5% is 5,000,000) is not part of the simulation. **The fills are stored without it.** When a run's results are read under an adjustment, `ssp-core`'s `results` module moves the premium of each fill in scope against the trader by the percentage: a sale's price becomes price × (1 − p), a purchase's price × (1 + p), the premium for an option and the traded price for a future or a stock. A shorted put sold at ₹100.00 with 0.5% is booked at ₹99.50. A moved price is kept exactly, like a charge's components (§6), and rounded to the paisa, against the trader, only in the day's totals. Each fill's charges (§6) are then recomputed on the moved price, by its trade date, since STT and the transaction charge are levied on the premium actually traded. Which fills are in scope is `slippage_scope`: `every_fill`, entries and exits, until row 26 is answered (the higher cost); `entry_only` once the operator says so. With the percentage unset, the result says "slippage % not set" (rule 7) and shows the net P&L without it.
+
+**The percentage never changes a decision inside the run.** Stops, targets, trailing, lock-and-trail, re-entries at cost, momentum, MTM limits and daily limits all act on the simulated fills. So an MTM stop that the percentage would have pushed past its level is not triggered by it; every result read under a percentage says "risk limits acted on P&L before the slippage percentage". This is the price of changing the percentage without running the test again, and the operator chose it (SIM-3).
+
+**The identity every result must satisfy**, checked by a test on every run and every adjustment:
 
 ```
-P&L at the reference prices − slippage (SIM-2) − extra slippage (SIM-3) − charges (§6) = net P&L
+P&L at the reference prices − slippage (SIM-2) − slippage percentage (SIM-3) − charges at the booked prices (§6) = net P&L
 ```
 
-The P&L at fill prices already contains the slippage; the decomposition shows it, it does not charge it twice.
+The P&L at fill prices already contains the measured slippage; the decomposition shows it, it does not charge it twice. With the percentage unset its line is shown as unset, and the charges are those of the fills.
 
 **Levels are exact.** A percentage is held as basis points; a level such as entry × (1 + 25%) is compared as `price × 10000 ≥ entry × (10000 + 2500)` in `i128`, never rounded. Only the display rounds.
 
@@ -142,16 +148,18 @@ The seed values come from [indian-market-costs-and-contracts.md](../../plans/ref
 
 **Seeking with a strategy attached** re-runs the day from its start to the target second at full speed, since the strategy's state depends on its history; seeking without one jumps. A replay's strategy runs exactly as in a run, through the same steps.
 
+**Not while the market is open** (PRJ-6). On a trading day (a weekday not in `exchange_holidays`), from the open to the close in force in `market_sessions`, nothing in this plan runs: no run, sweep, walk-forward or trial is started, a replay with a strategy attached is refused with the close it waits for ("backtesting resumes after today's close, 15:40"), and a job still running at the open is stopped and queued again. A stopped run restarts from its first day after the close; a sweep keeps its finished trials and a walk-forward its finished folds, so they resume. A replay without a strategy, reading results and applying an adjustment (§10) stay available, since they read stored files and simulate nothing.
+
 ## 8. Greeks and IV
 
 The `greeks` module (ENG-7) prices index options as **Black-76** through the `blackscholes` crate: its `Inputs` with `s` = the forward, `q = r`, `k` the strike, `t` the time to expiry, `p` the option price for IV, `sigma` the IV for Greeks. The formulas, the implied-forward practice and the IV solver are in [return-risk-and-regime-analytics.md](../reference/return-risk-and-regime-analytics.md) §8.
 
 - **The forward** comes from put-call parity at the strike where |C − P| is smallest, using mids, in the same frame: F = K + e^(rT) × (C − P) (ENG-7, Cboe's rule, as [the risk reference](../reference/return-risk-and-regime-analytics.md) §8 describes; it usually is the ATM strike, and the build records how often it is not). A strike counts only when both sides have a usable mid; with none, F is unknown and so are that second's IV and Greeks.
-- **Time to expiry** (row 24, open): the conservative reading is **calendar time**, seconds from *t* to the expiry instant ÷ (365 × 86,400), which is what the crate's per-day theta assumes. The **expiry instant** is the close in force on the expiry date from `market_sessions` (§2): 15:30 IST before 2026-08-03, 15:40 from then, and the expiring index contracts' 15:30 from 2026-12-07. At or after it, T is not positive, and IV and Greeks are unknown.
-- **The rate** (row 25, open): the header's `risk_free_rate` is read as an annual decimal with continuous compounding; a header value outside 0 to 0.2 is refused, and that day's IV and Greeks are unknown, reported once per day.
+- **Time to expiry** (row 24, open): the conservative reading is **calendar time**, seconds from *t* to the expiry instant ÷ (365 × 86,400), which is what the crate's per-day theta assumes. The expiry **date** is the chain file's header `expiry_date`; the **expiry instant** is the close in force on that date from `market_sessions` (§2): 15:30 IST before 2026-08-03, 15:40 from then, and the expiring index contracts' 15:30 from 2026-12-07. At or after it, T is not positive, and IV and Greeks are unknown.
+- **The rate** (ENG-8) is the RBI repo rate the admin enters in the table `risk_free_rates` (`effective_from`, `rate_ppb`, `entered_by`, `entered_at`, `note`): the row in force on the frame's trading date, used as Black-76's continuous rate. The repo rate is quoted as a simple annual rate; for a 6-day term the difference from converting it is about 0.003 percentage point, so it is used as entered and the result says so. **With no row in force** for a day, that day's IV and Greeks are unknown, a delta strike rule leaves its leg unresolved with the reason `no_risk_free_rate`, and the day reports it once. A run records the rate it used (`runs.risk_free_ppb`); a rate entered or corrected later changes no finished run, which says which rate it used. The header's `risk_free_rate` is decoded (RULES.md rule 15) and kept in the registry's day record as `tickvault_rate` for comparison; nothing computes with it.
 - **IV** is `calc_rational_iv` (Let's Be Rational, `f64`) on the mid, and only when bid > 0, ask > 0 and ask ≥ bid. With a missing bid or ask, a price below discounted intrinsic value or above its no-arbitrage bound, or an error from the crate, IV is **unknown** (rule 5; the reference §8), never clipped, and so is every Greek of that strike. The LTP is not used for IV in v1.
 - **Greeks** (`calc_delta`, `calc_gamma`, `calc_theta` per day, `calc_vega`, `calc_rho`) come back as `f32` and are stored as `f64`; money never passes through them (SIM-5).
-- Computed lazily, only when a strike rule (delta), an expression, a Python strategy or the dashboard asks, and cached per frame and strike.
+- Computed lazily, only when a strike rule (delta), an expression, the exposure metrics or the dashboard asks, and cached per frame and strike.
 
 ## 9. Positions, expiry settlement and P&L
 
@@ -173,7 +181,20 @@ The archive holds none of these official values, so **every settlement is flagge
 
 ## 10. Events and results
 
-Each run writes, through the `results` module, the files [data-model](../../plans/next/data-model.md) §3 defines: fills (with touch, reference LTP and mid, slippage, extra slippage, each charge component, flags), positions and trades, a daily table (gross and net P&L, the decomposition of §5, the day's status `traded`, `no_trade`, `filtered`, `no_data`, and its DTE, weekday and VIX at entry), the MTM curve (every second for a single run; daily only for a sweep's trials, VAL-1), and an event log (unresolved legs and why, filters, gaps waited, forced exits, settlements, every flag of this plan).
+Each run writes, through the `results` module, the files [data-model](../../plans/next/data-model.md) §3 defines: fills (with touch, reference LTP and mid, the measured slippage, each charge component, flags; **never the slippage percentage**, §5), positions and trades, a daily table, the MTM curve (every second for a single run; daily only for a sweep's trials, VAL-1), and an event log (unresolved legs and why, filters, gaps waited, forced exits, settlements, every flag of this plan).
+
+**The daily table** (`daily.parquet`) holds one row per day the run covered: gross and net P&L before any adjustment, the decomposition of §5, the day's status (`traded`, `no_trade`, `no_data`, and `filtered` only for a BTST or positional strategy's in-run filters), and the values an adjustment filters on: `dte_nearest`, `weekday`, `vix_open` and `vix_entry` (India VIX × 100 at the day's first captured second and at the day's first entry second, unknown when not captured), and `regime_labels` (each rule regime's causal label at the entry second, the analytics plan §6).
+
+**Adjustments** (ANA-6, SIM-3). A run's results are always read through a view: the **base view** is the strategy's own `filters` and slippage percentage ([strategy-spec](strategy-spec.md) §3), and every later setting the user applies is a row of `run_adjustments` (`id`, `run_id`, `created_by`, `created_at`, `settings`, `trial_id`), whose `settings` are:
+
+```json
+{ "slippage_pct_ppb": 5000000, "slippage_scope": "every_fill",
+  "vix": { "op": "above", "value_x100": 1500, "at": "entry" },
+  "dte": [0, 1, 2], "weekdays": ["mon", "tue", "wed", "thu", "fri"],
+  "excluded_dates": ["2026-08-15"], "regimes": { "vix_bucket": ["low", "mid"] } }
+```
+
+Any key may be `null` (no filter; the percentage unset). `vix.op` `above` keeps a day whose VIX is greater than the value and `below` one whose VIX is lower; a day exactly at the value, or with VIX unknown at that point, is excluded (rule 5), and the view counts the days each filter removed. A view's metrics are recomputed by `results` and `metrics` from the stored fills and daily rows at request time, with no simulation; the view's daily and trade tables are written to `runs/<run_id>/analysis/<adjustment_id|base>/view/` for the analysis job that follows (PY-2, [analytics-worker](analytics-worker.md)). **A filter applied after the run gives exactly what the same filter inside the run gives** for an intraday strategy, because a day's trades depend on no other day; a test proves it (§11). Each applied setting is recorded as a trial of the strategy's family (VAL-1, the analytics plan §4).
 
 ## 11. The tests that must exist
 
@@ -183,11 +204,15 @@ Written first, in `tests/core/`, each guard watched failing with its fix undone 
 - **Fill timing:** a decision at *t* fills at *t + 1* under `next_touch`; at the next captured second across a gap, with its delay; never on a touch of 0.
 - **Gaps:** no value forward-filled; a gap second is never a fill or a risk check for the builder.
 - **Levels:** exact comparisons at the boundary (a price equal to the stop triggers it).
-- **The decomposition identity** of §5 on every fill and every day.
+- **The decomposition identity** of §5 on every fill and every day, with the slippage percentage unset, set for every fill, and set for entries only.
+- **The percentage moves no decision:** a run read at 0% and at 5% has identical fills, events and stop levels; only the booked prices, the charges and the net P&L differ, by the amounts worked out by hand.
+- **A filter after the run equals the filter in the run:** for an intraday fixture strategy, the VIX, DTE, weekday, excluded-date and regime filters applied as an adjustment give the same kept days, fills and daily P&L as the same filters evaluated inside a test-only run; a VIX exactly at the threshold, and an unknown VIX, are excluded.
+- **The rate:** the row of `risk_free_rates` in force on each date is used; a date before the first row leaves IV and Greeks unknown and a delta leg unresolved with `no_risk_free_rate`; the header's `tickvault_rate` is never read by `greeks`.
+- **Market hours:** a run, a sweep trial or a replay with a strategy is not started inside the session in force on a trading day, and is started on a holiday in `exchange_holidays`; a job running at the open is stopped and requeued; a sweep resumes with its finished trials kept.
 - **Charges** against the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md) §9, line by line, unrounded: example A (NIFTY lot 65, sell at ₹100, buy back at ₹80, on 2026-10-29) totals **₹62.0251**, with a net P&L of ₹1,237.97; example B (one NIFTY futures lot bought and sold at ₹25,000) totals **₹966.2155**. Across the 2026-04-01 STT change, the same trades on 2026-03-15 total ₹58.7751 and ₹478.7155, proving the lookup by trade date. A missing rate makes the day unknown; an unverified row labels the run.
 - **Lot sizes:** looked up by the contract's expiry, not the trade date (a contract straddling a revision keeps its lot); the table's precedence and the disagreement report.
 - **Sessions:** the close in force on each date for time exits, settlement and time to expiry (15:30 before 2026-08-03, 15:40 after).
 - **Greeks:** against values computed independently (a frozen fixture from a separate Black-76 implementation, written out with its inputs), and unknown where it must be.
 - **Settlement:** the approximate flag and the exercise STT.
 - **Determinism:** the same inputs give byte-identical result files, across thread counts and across a store-backed and an archive-backed day.
-- **Parity:** example A of [strategy-spec-examples.md](strategy-spec-examples.md) in the builder and in Python gives identical fills ([python-strategies](python-strategies.md) §7).
+- **Example A** of [strategy-spec-examples.md](strategy-spec-examples.md), over fixture days built for it, gives the fills worked out by hand (the build's proof, the platform's PRJ-7).

@@ -1,13 +1,23 @@
 # The market data API (`ssp-feed`): a plan and the manual to be
 
-**Status: proposed 2026-10-29 by the planning agent. FEED-1 and FEED-2 are decided ([decisions.md](../decisions.md)), and so is the platform's ACC-4: a service of its own for the operator's other applications, handing over data up to a requested point in time, OHLC by default and per-second only when asked, reachable only with a Cloudflare Access service token. Open: row 18 (the candle files) and row 19 (today's session), each served with its conservative reading. Nothing is built.** When it is built, §3 to §8 move to `docs/manual/feed-api.md` as the manual consumers read, and this plan to `completed/`.
+**Status: proposed 2026-10-29 by the planning agent. FEED-1 to FEED-3 are decided ([decisions.md](../decisions.md)), and so is the platform's ACC-4. The API is a service of its own for the operator's other applications. It hands over data up to a requested point in time, OHLC by default and per-second only when asked, and is reachable only with a Cloudflare Access service token. Today's session is served, and streamed on request, while tickvault is still capturing it (FEED-3). Candles are read once tickvault has written them (BAR-4). Open: row 27 (today's OHLC), served meanwhile with its conservative reading. Nothing is built.** When it is built, §3 to §8 move to `docs/manual/feed-api.md` as the manual consumers read, and this plan moves to `completed/`.
 
 ## 1. What it is, and what it is not
 
-- **It is** `ssp-feed`, a Rust axum binary in its own container on `127.0.0.1:47451`, behind nginx's `location /api/feed/` ([architecture](../../plans/next/architecture.md) §1). It is **stateless and read-only**: it reads the archive (`/data/archive`), the replay store (`/data/store`), the registry and the candles (`/data/candles`), all mounted read-only, through `ssp-core`'s `feed` module, the same queries the dashboard's charts use.
-- **It is not** the dashboard's API (that is `ssp-app`'s `/api/v1`, [http-api](../../plans/next/http-api.md)), not a backtester, and not a live broker feed: **no request reaches a broker**, and nothing is pushed unasked.
-- **"Up to the requested point in time"** (FEED-1): every data route takes a time `to` (and usually `from`) and answers with what had happened by `to`: candles that had **closed** by `to`, seconds captured at or before `to`. A consumer drawing a chart "as of 11:42" gets exactly what a screen showed at 11:42, never later data.
-- **Row 19's conservative reading:** only finished, archived days are served. A `to` inside today answers with data up to the last archived day and says so (`"truncated_at": "last_archived_day"`).
+- **It is** `ssp-feed`, a Rust axum binary in its own container on `127.0.0.1:47451`, behind nginx's `location /api/feed/` ([architecture](../../plans/next/architecture.md) §1). It is **read-only**. It reads, all mounted read-only, through `ssp-core`'s `feed` module:
+  - the archive (`/data/archive`);
+  - tickvault's live capture folder (`/live`, `SSP_LIVE_DIR`, §5);
+  - the replay store (`/data/store`) and the registry;
+  - the candles (`/data/candles`).
+
+  These are the same queries the dashboard's charts use.
+- **It is not:**
+  - the dashboard's API (that is `ssp-app`'s `/api/v1`, [http-api](../../plans/next/http-api.md));
+  - a backtester;
+  - a broker feed. **No request reaches a broker,** and nothing is pushed unless a consumer opened a stream (§5).
+- **"Up to the requested point in time"** (FEED-1): every data route takes a time `to` (and usually `from`) and answers with what had happened by `to`: candles that had **closed** by `to`, and seconds captured at or before `to`. A consumer drawing a chart "as of 11:42" gets exactly what a screen showed at 11:42, never later data.
+- **Today's session is served too** (FEED-3), from tickvault's live raw files, read as §5 describes. A `to` later than the latest captured second answers with everything captured so far and says so (`"truncated_at": "capture_in_progress"`, with `as_of_ts` the latest captured second).
+- **The market stays open to it:** backtests never run during the F&O session (the platform's PRJ-6), but the API serves and streams throughout.
 
 ## 2. Authentication
 
@@ -18,25 +28,42 @@
   CF-Access-Client-Secret: <the token's secret>
   ```
 
-- Cloudflare checks them against the feed's Access application (`strategyspace.beonedge.in/api/feed`, Service Auth policy) and forwards the request with `Cf-Access-Jwt-Assertion`. **`ssp-feed` verifies that JWT** (the team's keys, `aud` = `SSP_FEED_ACCESS_AUD`, `iss`, `exp`, a non-empty `common_name`) and refuses anything else with `401`. The secret never reaches `ssp-feed`; the `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../../plans/next/accounts-and-access.md) §6).
-- A token is created per consuming application, named after it, and revoked when it is retired; nothing about tokens lives in this repository.
+- Cloudflare checks them against the feed's Access application (`strategyspace.beonedge.in/api/feed`, Service Auth policy) and forwards the request with `Cf-Access-Jwt-Assertion`.
+- **`ssp-feed` verifies that JWT** (the team's keys, `aud` = `SSP_FEED_ACCESS_AUD`, `iss`, `exp`, a non-empty `common_name`) and refuses anything else with `401`.
+- The secret never reaches `ssp-feed`. The `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../../plans/next/accounts-and-access.md) §6).
+- A token is created per consuming application, named after it, and revoked when the application is retired. Nothing about tokens lives in this repository.
 
 ## 3. Conventions
 
-- **Base path:** `https://strategyspace.beonedge.in/api/feed/v1`. A breaking change becomes `/v2`; `v1` keeps working for one release after `v2` ships (RULES.md rule 9's spirit). Additive changes (a new field, a new route) stay in `v1`, so **consumers must ignore fields they do not know**.
-- **Formats:** JSON by default. Bulk routes (candles, seconds) also answer **Arrow IPC** (`Accept: application/vnd.apache.arrow.stream` or `?format=arrow`) and **CSV** (`?format=csv`, a header row, IST times as ISO 8601 beside the Unix ms).
-- **Numbers:** prices as **integer paise** (`*_paise`, i64), quantities and OI as integers, India VIX ×100 (`vix_x100`), as the archive stores them. A consumer divides by 100 for rupees. No float price is ever sent.
-- **Times:** `ts` is Unix milliseconds (UTC epoch). Query times accept Unix ms or ISO 8601 with an offset (`2026-10-28T11:42:00+05:30`); a bare date means 00:00 IST. Trading dates are IST `YYYY-MM-DD`.
-- **Absent is absent:** a field not captured is omitted (JSON) or null (Arrow, CSV), never `0`; a second without a frame and a minute without a candle are not in the response, and `gaps` lists them (RULES.md rule 5).
-- **Identity:** instruments are addressed by `security_id`, the platform's own dense id (SID-2), which never changes meaning; the response always carries the canonical `key` too.
+- **Base path:** `https://strategyspace.beonedge.in/api/feed/v1`.
+  - A breaking change becomes `/v2`; `v1` keeps working for one release after `v2` ships (the spirit of RULES.md rule 9).
+  - Additive changes (a new field, a new route) stay in `v1`, so **consumers must ignore fields they do not know**.
+- **Formats:**
+  - JSON by default.
+  - Bulk routes (candles, seconds) also answer **Arrow IPC** (`Accept: application/vnd.apache.arrow.stream` or `?format=arrow`) and **CSV** (`?format=csv`: a header row, and IST times as ISO 8601 beside the Unix ms).
+  - Streams are server-sent events (§5).
+- **Numbers:**
+  - Prices are **integer paise** (`*_paise`, i64), as the archive stores them; a consumer divides by 100 for rupees. No float price is ever sent.
+  - Quantities and OI are integers.
+  - India VIX is ×100 (`vix_x100`).
+- **Times:**
+  - `ts` is Unix milliseconds (UTC epoch).
+  - Query times accept Unix ms or ISO 8601 with an offset (`2026-10-28T11:42:00+05:30`); a bare date means 00:00 IST.
+  - Trading dates are IST `YYYY-MM-DD`.
+- **Absent is absent** (RULES.md rule 5):
+  - A field not captured is omitted in JSON and null in Arrow and CSV, never `0`.
+  - A second without a frame and a minute without a candle are not in the response; `gaps` lists them.
+- **Identity:**
+  - Instruments are addressed by `security_id`, the platform's own dense id (SID-2), which never changes meaning, or by the canonical `key` ([security-id-plan](security-id-plan.md) §2). Every route that takes one takes the other.
+  - The response always carries the `key`. It carries the `security_id` once the registry holds the key: a contract first seen today gets its id after the close (§5).
 
 ### The envelope
 
 ```json
 { "data": … ,
-  "meta": { "source": "store" | "archive" | "candles" | "derived",
+  "meta": { "source": "store" | "archive" | "live" | "candles" | "derived",
             "as_of_ts": 1793165520000,
-            "truncated_at": null | "last_archived_day" | "limit",
+            "truncated_at": null | "capture_in_progress" | "no_candles_today" | "limit",
             "next_cursor": null | "…",
             "request_id": "01JB…" } }
 ```
@@ -51,47 +78,122 @@ Errors:
 | --- | --- |
 | 400 | `bad_request`, `bad_time`, `bad_timeframe`, `unknown_field` |
 | 401 | `access_required` (no or invalid Access JWT) |
-| 404 | `unknown_security`, `no_data` (the security exists but not on that day) |
+| 404 | `unknown_security`, `no_data` (the security exists, but not on that day) |
 | 413 | `span_too_large` |
-| 422 | `unconfigured` (candles before row 18 is answered: "no candle data") |
-| 429 | `rate_limited`, with `Retry-After` |
+| 422 | `unconfigured` (candles before tickvault has written them, BAR-4: "no candle data") |
+| 429 | `rate_limited`, with `Retry-After`; `too_many_streams` |
 | 500 | `internal` |
+| 502 | `live_frame_refused` (a complete live frame failed to decode; §5) |
 
 ## 4. Routes
 
 | Method and path | Query | Returns |
 | --- | --- | --- |
-| `GET /health` | | `{"status":"ok","archive_days":502,"store_days":40,"candles":"unconfigured"}` (loopback only through nginx; behind Access from outside) |
-| `GET /api/feed/v1/days` | `source=index:NIFTY|stocks|index_fno|candles`, `from`, `to` | the trading days available, each with `seconds`, `expiry` (index chains), `in_store` |
-| `GET /api/feed/v1/instruments` | `q` (free text: `NIFTY 25000 CE 2026-10-28`), `kind=IDX|EQ|FUT|OPT`, `underlying`, `expiry`, `date` (alive that day), `limit`, `cursor` | `{"security_id","key","kind","exchange","underlying","tradingsymbol"?,"expiry"?,"strike_paise"?,"option_type"?,"first_date","last_date","has_seconds":true,"candle_timeframes":["1m","5m"]}` |
-| `GET /api/feed/v1/instruments/{security_id}` | | one instrument, with the broker tokens seen and their dates |
-| `GET /api/feed/v1/candles` | `security_id` (or several, comma-separated, at most 20), `timeframe=1m|3m|5m|10m|15m|30m|60m|1d`, `from`, `to`, `source=candles|derived` (default `candles`), `format` | candles whose **close** is in `(from, to]`: `{"ts_open","ts_close","open_paise","high_paise","low_paise","close_paise","volume","oi"?}`; `source=derived` builds them from seconds (BAR-3) and says so; `source=candles` answers `422 unconfigured` until row 18 |
-| `GET /api/feed/v1/seconds` | `security_id` (at most 50), `fields=ltp,bid,ask,bid_qty,ask_qty,volume,oi,…` (**required**, no default), `from`, `to`, `format` | per-second rows `{"ts","security_id",fields…}` at or before `to`; **only on request** (FEED-1) and limited to one trading day per request (§5) |
-| `GET /api/feed/v1/chain` | `underlying`, `ts` (the second; the latest captured at or before it), `strikes=all|atm±N` | the option chain at that second: `{"ts","spot_paise","vix_x100","expiry","forward_paise","strikes":[{"strike_paise","ce":{…},"pe":{…}}]}`, IV and delta from `greeks` (ENG-7) when `greeks=1` |
-| `GET /api/feed/v1/snapshot` | `security_id` (at most 200), `ts` | the latest captured values of each at or before `ts` and the second each came from (`value_ts`), so a stale value is visible as stale |
+| `GET /health` | | `{"status":"ok","archive_days":502,"store_days":40,"live":{"date":"2026-10-29","files":3,"last_ts":…},"candles":"unconfigured"}`. Loopback only through nginx; behind Access from outside. |
+| `GET /api/feed/v1/days` | `source=index:NIFTY\|stocks\|index_fno\|candles`, `from`, `to` | The trading days available. Each has `seconds`, `expiry` (index chains, from the header's `expiry_date`), `in_store`, and `live: true` for a day still being captured. |
+| `GET /api/feed/v1/instruments` | `q` (free text: `NIFTY 25000 CE 2026-10-28`), `kind=IDX\|EQ\|FUT\|OPT`, `underlying`, `expiry`, `date` (alive that day), `limit`, `cursor` | `{"security_id"?,"key","kind","exchange","underlying","tradingsymbol"?,"expiry"?,"strike_paise"?,"option_type"?,"first_date","last_date","has_seconds":true,"candle_timeframes":["1m","5m"]}`. `security_id` is absent for a key first seen today (§5). |
+| `GET /api/feed/v1/instruments/{security_id or key}` | | One instrument, with the broker tokens seen and their dates. |
+| `GET /api/feed/v1/candles` | `security_id` or `key` (or several, comma-separated, at most 20), `timeframe=1m\|3m\|5m\|10m\|15m\|30m\|60m\|1d`, `from`, `to`, `source=candles\|derived` (default `candles`), `format` | Candles whose **close** is in `(from, to]`: `{"ts_open","ts_close","open_paise","high_paise","low_paise","close_paise","volume","oi"?}`. `source=derived` builds them from finished days' seconds (BAR-3) and says so. `source=candles` answers `422 unconfigured` until tickvault has written candles (BAR-4). Neither source answers for today (row 27): a request reaching into today returns up to the last day that has candles, with `truncated_at: "no_candles_today"`. |
+| `GET /api/feed/v1/seconds` | `security_id` or `key` (at most 50), `fields=ltp,bid,ask,bid_qty,ask_qty,volume,oi,…` (**required**, no default), `from`, `to`, `format` | Per-second rows `{"ts","security_id"?,"key",fields…}` at or before `to`, today included (`source: "live"`). **Only on request** (FEED-1), and limited to one trading day per request (§6). |
+| `GET /api/feed/v1/chain` | `underlying`, `ts` (the second; the latest captured at or before it), `strikes=all\|atm±N` | The option chain at that second, today included: `{"ts","spot_paise","vix_x100","expiry","forward_paise","strikes":[{"strike_paise","ce":{…},"pe":{…}}]}`. With `greeks=1`, IV and delta come from `greeks` (ENG-7), using the admin's risk-free rate in force that day (the engine's ENG-8), which `ssp-feed` reads with its read-only role `ssp_feed` (`SSP_FEED_DATABASE_URL`, SELECT on `risk_free_rates` and `market_sessions` only) and reloads every minute ([architecture](../../plans/next/architecture.md)). With no rate in force, they are absent. |
+| `GET /api/feed/v1/snapshot` | `security_id` or `key` (at most 200), `ts` | The latest captured values of each at or before `ts`, and the second each came from (`value_ts`), so a stale value is visible as stale. Today included. |
+| `GET /api/feed/v1/stream` | either `security_id` or `key` (at most 50) with `fields` (**required**), or `underlying` with `strikes=all\|atm±N` (a chain stream); `from` (optional, a second of today) | **Server-sent events of today's session as it is captured** (§5). Only today; a stream for a finished day is refused with `400 bad_request` (use `seconds`). |
 
-`fields` for seconds are the archive's own columns ([tickvault-archive](../reference/tickvault-archive.md)): for an option `ltp`, `bid`, `bid_qty`, `ask`, `ask_qty`, `volume`, `oi`, `buy_quantity`, `sell_quantity`, `oi_day_high`, `oi_day_low`, `day_open`, `day_high`, `day_low`, `day_close`; for stocks and futures also `depth` (five levels each side). A field the instrument does not have is refused (`400 unknown_field`), not returned empty.
+`fields` for seconds and streams are the archive's own columns ([tickvault-archive](../reference/tickvault-archive.md)):
+- for an option: `ltp`, `bid`, `bid_qty`, `ask`, `ask_qty`, `volume`, `oi`, `buy_quantity`, `sell_quantity`, `oi_day_high`, `oi_day_low`, `day_open`, `day_high`, `day_low`, `day_close`;
+- for stocks and futures, also `depth` (five levels each side).
 
-## 5. Limits and paging
+A field the instrument does not have is refused (`400 unknown_field`), not returned empty.
+
+## 5. Today's session (FEED-3)
+
+### Where it comes from
+
+tickvault writes each day raw, uncompressed, during the session, then compresses it whole into the archive and removes the raw file once the archive is verified ([tickvault-archive](../reference/tickvault-archive.md)).
+
+- **The live folder.** On the VPS it is `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA`, mounted **read-only** at `/live` in `ssp-feed` (`SSP_LIVE_DIR=/live`). The feed reads:
+  - `INDICES/<INDEX>/<date>.bin`;
+  - `INDICES_FnO/<date>.bin`;
+  - `STOCKS/<date>.bin`;
+  - each file's axis segments, `<date>.pN.bin`.
+
+  It never reads `_state/` (mode 0700) or `_instruments/`.
+- **Checked on 2026-10-29 at 11:12 IST** (`ssh beonedge ls -la …`, read-only): `INDICES/NIFTY/2026-10-29.bin` was 178,897,565 bytes, owner uid 10001, mode 0644, in folders of mode 755. `ssp-feed` runs as uid 10001 (SRC-4) and can read them.
+- **Nothing is done to tickvault.** Its files are opened read-only and never written, locked, renamed or signalled. Its ZMQ market data bus (off by default in tickvault's configuration) is not used.
+
+### Reading a file that is still growing
+
+- **One tailer per live file,** in `ssp-core`'s `archive` module (`archive::live`), started on the first request for that file and shared by every request and stream that needs it. It decodes each new frame once, with the archive's decoder.
+- **Complete frames only.** A file is `[u32 len][payload]` frames: the header, then one data frame per captured second. The tailer keeps the offset of the next frame and works like this:
+  1. It reads the length prefix once at least 4 bytes lie beyond that offset.
+  2. It decodes the frame only once `offset + 4 + len` bytes exist.
+  3. A prefix whose payload is not fully written is the tail: it is waited for, never read early, and never padded (rule 5).
+- **New bytes are noticed** by inotify on the file and its folder, with a stat poll as the fallback. Target: under 1 s from tickvault's write to the frame being served (`-unverified` until measured on `beonedge`).
+- **An offset index** (the file offset of every captured second of today, 8 bytes each, about 190 KB a day) is built once, by walking the length prefixes from the start, and extended as frames arrive. `seconds`, `chain` and `snapshot` for today seek through it rather than rescanning.
+- **Segments.** tickvault rolls to `<date>.p2.bin` when the board's width changes, and an oscillating board goes back to a segment that already matches, so more than one segment can still be growing.
+  - The tailer watches the folder for new segments (dotfiles skipped) and tails every segment of the day.
+  - Each frame is decoded against its own segment's header (index chains also against their own per-frame strikes, schema 2).
+  - The day is the union of the segments, ordered by timestamp.
+  - A frame whose timestamp is not later than the last one served is refused, never reordered.
+- **A complete frame that fails to decode is refused, never repaired:**
+  - requests reading it answer `502 live_frame_refused`, naming the file and the offset;
+  - streams send an `error` event with the same detail;
+  - the feed stops reading that file for the day. The archive reader would refuse the same file, so the two never disagree.
+
+### Security ids for today
+
+The registry assigns ids in archive order (SID-2), and it is written by `ssp-app`, not by the feed.
+
+- A key already in the registry is served with its `security_id`.
+- A key first seen today, such as a new expiry's strikes or a new strike, is served by its canonical `key` alone. It gets its id when the day is archived and the registry appends it after the close, in archive order. A consumer may address any instrument by `key`, so nothing waits for the id.
+
+### Streams
+
+`GET /api/feed/v1/stream` answers `text/event-stream`:
+
+| Event | Data | When |
+| --- | --- | --- |
+| `frame` | `{"ts","rows":[{"security_id"?,"key",fields…}]}` (or a chain, as `chain` returns it) | Each captured second, as soon as its frame is complete; `id:` is the frame's `ts`. |
+| `gap` | `{"from_ts","to_ts"}` | When a new frame shows that seconds were not captured since the previous one; a gap is reported, never filled. |
+| `heartbeat` | `{"as_of_ts"}` | Every 15 s without a frame, so a consumer can tell a quiet market from a dead connection. |
+| `error` | `{"code","file","offset"}` | A refused frame (above); the stream ends. |
+| `end` | `{"reason":"session_closed","last_ts"}` | After the F&O session's close in force (`market_sessions`), at the first poll that finds no new complete frame. |
+
+- **Resuming.** A consumer that reconnects with `Last-Event-ID: <ts>`, or with `from`, gets every frame after that second from the file, then the live frames. Nothing is missed or sent twice.
+- **A slow consumer.** Each stream has a bounded buffer of 300 frames (a target). A consumer that falls further behind is sent `error` with `code: "too_slow"` and disconnected, and resumes with `Last-Event-ID`. The tailer never waits for a consumer.
+
+### After the close: the handover to the archive
+
+- **While the raw file exists, today is read from it.** Once tickvault has removed it, the day is read from the archive.
+- **tickvault removes the raw file only after the archive file is verified** and in place under its final name (written as a dotfile, then renamed). So at any instant at least one complete source exists.
+- **No gap, no duplicate.**
+  - A request reads its whole answer from one source. A tailer holding the raw file open keeps reading it after the unlink, since Linux keeps an open file readable.
+  - A stream has ended at the close before the handover. A consumer resuming with `Last-Event-ID` afterwards is served from the archive, from the next second on.
+  - A test proves that both sources hold the same frames (§10).
+- **The day joins the store after the close.** `transcode` and `registry_check` run after the session (PRJ-6). Until then, the finished day is served from the archive, `source: "archive"`.
+
+## 6. Limits and paging
 
 | What | Limit |
 | --- | --- |
 | `candles` span | 1m: 31 days; 3m–15m: 100 days; 30m–60m: 365 days; 1d: 2,000 days (Kite's own spans, as targets) |
 | `seconds` span | one trading day per request, ≤ 50 securities |
 | `chain` | one second per request |
-| rows per response | 100,000 (JSON) or 1,000,000 (Arrow); beyond, `meta.next_cursor` continues where it stopped (`truncated_at: "limit"`) |
-| requests | per token: 20 a second, burst 40 (targets), `429` with `Retry-After` |
-| concurrency | at most 8 requests in flight in `ssp-feed`, the rest wait up to 10 s, then `429` (it has 0.5 CPU, [architecture](../../plans/next/architecture.md) §6) |
+| `stream` | ≤ 50 securities or one underlying's chain per stream; ≤ 4 open streams per token, ≤ 16 in all, then `429 too_many_streams` (targets) |
+| rows per response | 100,000 (JSON) or 1,000,000 (Arrow); beyond that, `meta.next_cursor` continues where it stopped (`truncated_at: "limit"`) |
+| requests | per token: 20 a second, burst 40 (targets); `429` with `Retry-After` |
+| concurrency | at most 8 requests in flight in `ssp-feed`; the rest wait up to 10 s, then `429` (it has 0.5 CPU, [architecture](../../plans/next/architecture.md) §6); open streams do not count against this |
 
 Paging is by cursor only (opaque, stable): pass `cursor` back with the same query.
 
-## 6. Caching
+## 7. Caching
 
-- Data for a finished day never changes, so those responses carry `Cache-Control: private, max-age=86400` and a strong `ETag` (a hash of the query and the store's day version); `If-None-Match` answers `304`.
-- Responses that touch row 19's truncation or the `instruments` list carry `max-age=60`.
-- `ssp-feed` keeps decoded store blocks and candle files in an in-memory LRU within its 256 MiB.
+- **A finished day never changes,** so its responses carry `Cache-Control: private, max-age=86400` and a strong `ETag` (a hash of the query and the store's day version); `If-None-Match` answers `304`.
+- **Anything that touches today** (`source: "live"`) carries `Cache-Control: no-store`, since it changes every second.
+- **The `instruments` list** carries `max-age=60`.
+- `ssp-feed` keeps decoded store blocks and candle files in an in-memory LRU within its 256 MiB. The live tailers keep only their offset indexes and the latest frame of each file.
 
-## 7. Examples
+## 8. Examples
 
 ```bash
 FEED=https://strategyspace.beonedge.in/api/feed/v1
@@ -102,24 +204,47 @@ curl -s "${AUTH[@]}" "$FEED/instruments?q=NIFTY%2025000%20CE&date=2026-10-27"
 curl -s "${AUTH[@]}" "$FEED/candles?security_id=1&timeframe=5m&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T11:42:00%2B05:30&source=derived"
 curl -s "${AUTH[@]}" "$FEED/seconds?security_id=1042&fields=ltp,bid,ask&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30&format=csv"
 curl -s "${AUTH[@]}" "$FEED/chain?underlying=NIFTY&ts=2026-10-27T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1"
+curl -sN "${AUTH[@]}" "$FEED/stream?underlying=NIFTY&strikes=atm%C2%B15"
 ```
 
 The token's id and secret come from the consumer's own configuration; they are shown here as variables only.
 
-## 8. Building it
+## 9. Building it
 
-- `crates/ssp-feed/`: `main.rs` (configuration, the listener, graceful shutdown), `http/` (routes, the envelope, formats), `auth/` (the Access JWT, shared code with `ssp-app` through a small module in `ssp-core` or duplicated if smaller; the build decides and records it), all market logic in `ssp-core::feed`.
-- The image: `ssp-feed`, non-root uid 10001, read-only root filesystem; started unconfigured it logs `feed configuration incomplete` and `serving the market data API on 0.0.0.0:47451`, which the export's acceptance run checks ([architecture](../../plans/next/architecture.md) §7).
-- `docs/manual/feed-api.md` is written from §3–§7 in the same change that ships the service (RULES.md rule 21).
+- **`crates/ssp-feed/`:**
+  - `main.rs`: configuration, the listener, graceful shutdown (open streams are sent `end` with `"reason":"shutdown"`);
+  - `http/`: routes, the envelope, formats, server-sent events;
+  - `auth/`: the Access JWT, sharing code with `ssp-app` through a small module in `ssp-core`, or duplicated if that is smaller (the build decides and records it).
 
-## 9. Tests
+  All market logic lives in `ssp-core::feed`; the live tailer lives in `ssp-core::archive::live`.
+- **The image:** `ssp-feed`, non-root uid 10001, read-only root filesystem.
+  - Its mounts, all `:ro`: the archive, the store, the registry, the candles, and `/live` (`SSP_LIVE_DIR`, the host path from `paths.json`'s `data` section).
+  - Started unconfigured, it logs `feed configuration incomplete` and `serving the market data API on 0.0.0.0:47451`, which the export's acceptance run checks ([architecture](../../plans/next/architecture.md) §7).
+  - With `SSP_LIVE_DIR` unset, today is not served: a `to` inside today answers up to the last archived day, and `stream` answers `422 unconfigured`.
+- **The manual:** `docs/manual/feed-api.md` is written from §3 to §8 in the same change that ships the service (RULES.md rule 21).
+
+## 10. Tests
 
 In `tests/feed/` and `tests/core/feed/`:
 
-- **Up to `to`:** no candle whose close is after `to`, no second after `to`, for every route; `snapshot` returns the latest at or before `ts` with its `value_ts`.
+- **Up to `to`:** for every route, no candle whose close is after `to` and no second after `to`; `snapshot` returns the latest at or before `ts`, with its `value_ts`.
 - **Absent:** a gap in the seconds stays a gap; a missing field is omitted in JSON and null in Arrow and CSV, never `0`; `unknown_field` for a field the instrument lacks.
-- **Truncation:** a `to` inside today answers up to the last archived day with `truncated_at` (row 19).
-- **Candles before row 18:** `source=candles` answers `422 unconfigured`; `source=derived` works and names its source.
+- **The live tail:**
+  - **Growing file.** A fixture file is grown frame by frame and byte by byte inside a frame. The tailer never returns a partial frame, and returns each complete frame exactly once.
+  - **Segments.** Two segments grow alternately, as an oscillating board makes them; frames come out in timestamp order, each decoded against its own segment's header. A non-increasing timestamp is refused.
+  - **Refusal.** A corrupt complete frame gives `502 live_frame_refused`, and the stream's `error` names the file and offset.
+  - **Read-only.** The fixture directory is read-only, and the tailer still works, proving it never writes or locks.
+- **Streams:**
+  - `frame` events arrive in order, and `gap` is sent for missing seconds;
+  - `Last-Event-ID` resumes with no frame lost or repeated;
+  - a consumer that stops reading gets `too_slow` while the others carry on;
+  - `end` follows the close in force.
+- **Handover:**
+  - The same fixture day is served from the raw file, then from the archive copy after the raw file is removed mid-request. The frames are identical, with no gap and no duplicate.
+  - A tailer holding the unlinked file finishes its read.
+- **Today's ids:** a key first seen today is served by `key` without a `security_id`, and addressing it by `key` works.
+- **Today's candles (row 27):** `candles` reaching into today answers up to the previous day, with `truncated_at: "no_candles_today"`, for both sources.
+- **Candles before tickvault writes them (BAR-4):** `source=candles` answers `422 unconfigured`; `source=derived` works for finished days and names its source.
 - **Formats:** JSON, Arrow and CSV of one query carry identical values.
-- **Auth:** the JWT checks of [accounts-and-access](../../plans/next/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged and the secret never is.
-- **Limits:** each span limit answers `413`; paging by cursor returns every row exactly once.
+- **Auth:** the JWT checks of [accounts-and-access](../../plans/next/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged, and the secret never is.
+- **Limits:** each span limit answers `413`; paging by cursor returns every row exactly once; the fifth stream on one token answers `429 too_many_streams`.

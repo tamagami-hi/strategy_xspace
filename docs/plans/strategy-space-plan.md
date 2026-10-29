@@ -1,10 +1,10 @@
 # The StrategySpace plan
 
-**Status: phase 0 built 2026-10-28; the plans completed 2026-10-29 (PRJ-5); the build is ordered in [build-order.md](next/build-order.md) and has not started.** This page is the map: what the platform is, which plan covers which part, and in what order it is built. The phases 1 to 7 proposed on 2026-10-28 are replaced by the build order's stages, because the operator's answers of 2026-10-29 changed the shape (multi-user, strategies written in the app, Python, the market data API, candles from tickvault).
+**Status: phase 0 built 2026-10-28; the plans completed 2026-10-29 (PRJ-5); the build is ordered in [build-order.md](next/build-order.md) and has not started.** This page is the map: what the platform is, which plan covers which part, and in what order it is built. The phases 1 to 7 proposed on 2026-10-28 are replaced by the build order's stages, because the operator's answers of 2026-10-29 changed the shape (multi-user, strategies written in the app, the market data API, candles from tickvault). Later answers the same day removed Python strategies (Python only analyses the results), held backtesting during market hours, made a finished result adjustable without a rerun, and added sharing, the admin's risk-free rate and today's session in the feed.
 
 ## What is being built
 
-A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PRJ-4): the operator and a teammate now, a subscription product later. A user writes a strategy in a visual builder or in Python (ENG-1, ENG-2), runs it over tickvault's second-by-second sessions or, once tickvault provides them, the broker's candles (ENG-3, BAR-2), watches a day replayed at up to 60x (ENG-5), and studies the result with analytics that test whether it is real (ANA-1, VAL-1). A separate API serves the same market data to the operator's other applications (FEED-1). Nothing places an order (rule 1).
+A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PRJ-4): the operator and a teammate now, a subscription product later. A user writes a strategy in a visual builder (ENG-1, ENG-2), runs it over tickvault's second-by-second sessions or, once tickvault provides them, the broker's candles (ENG-3, BAR-2), watches a day replayed at up to 60x (ENG-5), changes a finished result's slippage percentage and VIX rule without running it again (ANA-6), and studies it with analytics, prepared automatically after each run, that test whether it is real (ANA-1, PY-1, VAL-1). A user may share a result or give a copy of a strategy (ACC-5). No backtest runs while the market is open (PRJ-6). A separate API serves the same market data, today's session included, to the operator's other applications (FEED-1, FEED-3). Nothing places an order (rule 1).
 
 ## The plans
 
@@ -23,7 +23,7 @@ A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PR
 | the market data API | [feed-api-plan.md](../market_data/next/feed-api-plan.md) | market data |
 | the strategy builder | [strategy-spec.md](../engine/next/strategy-spec.md) | engine |
 | the simulator: clock, fills, slippage, charges, Greeks | [simulator.md](../engine/next/simulator.md) | engine |
-| Python strategies and the worker | [python-strategies.md](../engine/next/python-strategies.md) | engine |
+| the Python analytics worker | [analytics-worker.md](../engine/next/analytics-worker.md) | engine |
 | analytics, validation, optimisation | [analytics-plan.md](../engine/next/analytics-plan.md) | engine |
 
 The references they rest on: [validation and overfitting](../engine/reference/validation-and-overfitting.md), [returns, risk, volatility and regimes](../engine/reference/return-risk-and-regime-analytics.md), [Indian market costs and contracts](reference/indian-market-costs-and-contracts.md), [the archive survey](../market_data/reports/2026-10-28/archive-survey.md).
@@ -32,14 +32,14 @@ The references they rest on: [validation and overfitting](../engine/reference/va
 
 **Phase 0** (built 2026-10-28): the rules, the documents, `release_manager/`, CI, the repository and the archive surveyed. Recorded in [build-log.md](build-log.md) P0 to P0b.
 
-**The plans** (2026-10-29): the decisions of that day in the three groups, the research references, and the plans above. Recorded in [build-log.md](build-log.md) P0c.
+**The plans** (2026-10-29): the decisions of that day in the three groups, the research references, and the plans above, revised for the operator's later answers the same day. Recorded in [build-log.md](build-log.md) from P0c.
 
 **The build,** in [build-order.md](next/build-order.md):
 
 - **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
-- **Stage B, widen every part:** the whole archive, the replay store, the full simulator and builder, Python strategies, the full analytics, the full dashboard and admin, the market data API.
-- **Stage C, what waits on the operator:** candles and OHLC mode (row 18), today's data in the feed (row 19), return on margin (row 20), sharing and outside users (rows 21, 22), and the deploy, which only the operator runs (rule 2).
+- **Stage B, widen every part:** the whole archive, the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API with today's session.
+- **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), today's OHLC in the feed (row 27), and the deploy, which only the operator runs (rule 2).
 
 ## Gates
 
-Each milestone's evidence is reported in its group's build log; the operator closes a gate (rule 10). The gates that matter most: every archive file decodes and matches tickvault's own scan (A1, B1); the replay store meets its measured targets (B2); a builder strategy and its Python rewrite fill identically (B6); every statistic matches its reference implementation (B7).
+Each milestone's evidence is reported in its group's build log; the operator closes a gate (rule 10). The gates that matter most: every archive file decodes and matches tickvault's own scan (A1, B1); the replay store meets its measured targets (B2); a filter applied after an intraday run gives exactly what it gives inside the run (A4); every statistic matches its reference implementation (B7).

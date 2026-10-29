@@ -1,8 +1,10 @@
 # The strategy builder's document: worked examples
 
-**Status: planned 2026-10-29; §10 of [strategy-spec.md](strategy-spec.md), split out to keep that file within RULES.md rule 14's size. Nothing is built.** Two complete documents, valid against the spec, and how each evaluates second by second. **The prices in the walk-throughs are illustrative, not read from the archive**; the build turns each walk-through into a test whose expected values come from a fixture day it constructs (RULES.md rule 12: a fixture written from the code's own belief proves nothing, so the expected fills are worked out by hand from the fixture's prices).
+**Status: planned 2026-10-29, and revised the same day for SPEC-4 (the entry at a time or within a range), SIM-3 and ANA-6 (the slippage percentage and an intraday strategy's filters applied after the run); §10 of [strategy-spec.md](strategy-spec.md), split out to keep that file within RULES.md rule 14's size. Nothing is built.** Two complete documents, valid against the spec, and how each evaluates second by second. **The prices in the walk-throughs are illustrative, not read from the archive**; the build turns each walk-through into a test whose expected values come from a fixture day it constructs (RULES.md rule 12: a fixture written from the code's own belief proves nothing, so the expected fills are worked out by hand from the fixture's prices).
 
 ## A. A NIFTY short straddle with leg stop-losses and re-entry at cost
+
+The strategy the build proves the engine on first (the platform's PRJ-7), from the builder to the dashboard.
 
 ```json
 {
@@ -25,18 +27,16 @@
     "sl_pct": { "value": 25, "sweep": { "from": 15, "to": 40, "step": 5 } }
   },
   "timing": {
-    "entry_time": "09:20:00",
+    "entry": { "at": "09:20:00" },
     "exit_time": "15:15:00",
-    "no_entry_after": "09:30:00",
     "no_reentry_after": "14:30:00"
   },
   "filters": {
-    "dte": { "type": "range", "min": 0, "max": 6 },
-    "weekdays": ["mon", "tue", "wed", "thu", "fri"],
-    "expiry_day": "any",
+    "dte": [0, 1, 2, 3, 4, 5, 6],
+    "weekdays": null,
     "vix": null,
-    "regime": null,
-    "skip_dates": []
+    "regimes": null,
+    "excluded_dates": null
   },
   "legs": [
     {
@@ -83,7 +83,7 @@
   "overall_reentry": null,
   "entry": { "type": "at_time" },
   "exit_conditions": [],
-  "slippage": { "extra_pct_of_premium": 0.5 }
+  "slippage": { "pct_of_premium": 0.5 }
 }
 ```
 
@@ -91,9 +91,9 @@
 
 | Second | Step (spec §1) | What happens |
 | --- | --- | --- |
-| first captured second, e.g. 09:07:41 | day start | The day's DTE from its chain's `expiry_date` (the simulator's §2) is, say, 1: inside 0–6, so the day is open. Nothing is decided before `session.start`. |
-| 09:20:00 | 6, entry | `entry_time`. The frame of 09:20:00 shows spot ₹24,987.35; ATM is the listed strike nearest it, 25,000. Both legs resolve on that frame's own axis (rule 5); both LTPs are known. Two sell orders are decided at 09:20:00. |
-| 09:20:01 | 1, fill | Each fills at 09:20:01's bid (SIM-1): CE 25000 at ₹101.40, PE 25000 at ₹96.85. Slippage against 09:20:00's LTPs (CE ₹101.70, PE ₹97.10) is reported per fill (SIM-2), and the extra 0.5% of premium as a cost line of its own (SIM-3; the simulator's §5). Stops are set from the fill prices: CE ₹126.75, PE ₹121.0625, which is never rounded: a level is compared exactly in integer arithmetic (the simulator's §5), and only the display rounds it. |
+| first captured second, e.g. 09:07:41 | day start | The day's DTE from its chain's `expiry_date` (the simulator's §2) is, say, 1, and is stored on the day. The DTE filter is not applied here: the strategy is intraday, so the run trades every day and the filter 0–6 is the base view, applied after the run (ANA-6). Nothing is decided before `session.start`. |
+| 09:20:00 | 6, entry | `timing.entry` is `at` 09:20:00, and the second was captured. The frame of 09:20:00 shows spot ₹24,987.35; ATM is the listed strike nearest it, 25,000. Both legs resolve on that frame's own axis (rule 5); both LTPs are known. Two sell orders are decided at 09:20:00. |
+| 09:20:01 | 1, fill | Each fills at 09:20:01's bid (SIM-1): CE 25000 at ₹101.40, PE 25000 at ₹96.85. Slippage against 09:20:00's LTPs (CE ₹101.70, PE ₹97.10) is reported per fill (SIM-2). The 0.5% of premium (SIM-3) is not part of the run: it is applied after it, to the stored fills (the simulator's §5), so it moves neither these prices nor the stops. Stops are set from the fill prices: CE ₹126.75, PE ₹121.0625, which is never rounded: a level is compared exactly in integer arithmetic (the simulator's §5), and only the display rounds it. |
 | each second after | 2, 3, 4 | MTM; the CE's and the PE's LTP against their stops; the MTM against −₹6,000. |
 | 11:42:17 | 3, leg risk | The CE's LTP is ₹126.80 ≥ ₹126.75: an exit is decided. `square_off` is `partial`, so only the CE exits. Its re-entry (`re_cost`, once) starts waiting. |
 | 11:42:18 | 1, fill | Bought back at 11:42:18's ask, say ₹127.10 (worse than the stop: slippage again reports it). |
@@ -102,7 +102,7 @@
 | 15:15:00 | 7, time exit | `exit_time`: both open legs' exits are decided. |
 | 15:15:01 | 1, fill | Both bought back at 15:15:01's ask. If 15:15:01 was not captured, both fill at the next captured second and the gap is reported (the simulator's §4). |
 
-The run's result for the day holds four fills on the CE and two on the PE, each with its touch price, its decision-second LTP, its slippage, its extra slippage and its charges (SIM-4), and the day's P&L in paise.
+The run's result for the day holds four fills on the CE and two on the PE, each with its touch price, its decision-second LTP, its measured slippage and its charges (SIM-4), and the day's P&L in paise. Read under the base view, each fill's premium is then moved 0.5% against the trader (the CE's first sale is booked at ₹100.893, about ₹100.89, instead of ₹101.40) and its charges recomputed; set to 0.25% on the result, the same run is read again, with no rerun.
 
 ## B. A NIFTY futures EMA crossover on 5-minute derived bars, with an ATR stop
 
@@ -129,18 +129,16 @@ The run's result for the day holds four fills on the CE and two on the PE, each 
     "atr_mult": { "value": 2, "sweep": { "from": 1.5, "to": 3, "step": 0.5 } }
   },
   "timing": {
-    "entry_time": "09:45:00",
+    "entry": { "between": ["09:45:00", "14:45:00"] },
     "exit_time": "15:15:00",
-    "no_entry_after": "14:45:00",
     "no_reentry_after": "14:45:00"
   },
   "filters": {
     "dte": null,
-    "weekdays": ["mon", "tue", "wed", "thu", "fri"],
-    "expiry_day": "any",
+    "weekdays": null,
     "vix": null,
-    "regime": null,
-    "skip_dates": []
+    "regimes": null,
+    "excluded_dates": null
   },
   "legs": [
     {
@@ -179,18 +177,18 @@ The run's result for the day holds four fills on the CE and two on the PE, each 
       "exit": "all"
     }
   ],
-  "slippage": { "extra_pct_of_premium": null }
+  "slippage": { "pct_of_premium": null }
 }
 ```
 
-It saves with **`W_SLIPPAGE_UNSET`** (spec §9): `extra_pct_of_premium` is `null`, so its results show the extra slippage as unset rather than zero (SIM-3); for a future, the "premium" is the traded price (the simulator's §5). It also carries **`W_FUTURES_FROM`**: `INDICES_FnO` starts 2026-08-10, so a run starting earlier skips those days as `no_data` for the leg's instrument.
+It saves with **`W_SLIPPAGE_UNSET`** (spec §9): `pct_of_premium` is `null`, so its results show the slippage percentage as unset rather than zero until the user sets one on the result (SIM-3); for a future, the "premium" is the traded price (the simulator's §5). It also carries **`W_FUTURES_FROM`**: `INDICES_FnO` starts 2026-08-10, so a run starting earlier skips those days as `no_data` for the leg's instrument.
 
 **A day, second by second** (illustrative):
 
 | Second | What happens |
 | --- | --- |
 | before the session | The 5-minute bars of the current future are built from its seconds' LTPs (BAR-3), aligned to 09:15:00 IST. EMA 21 on 5-minute bars needs 21 closed bars: the run loads previous trading days for warm-up (read, never traded; the simulator's §3), so on most days the EMAs are known from 09:20:00. On a run's first day with no earlier day in the archive, they stay unknown until 21 bars have closed. |
-| 09:20:00 | The bar 09:15:00–09:19:59 becomes visible (rule 6). The entry window has not opened (09:45:00), so the crossing it may show is not acted on, and as an event it is gone by the next sample. |
+| 09:20:00 | The bar 09:15:00–09:19:59 becomes visible (rule 6). `timing.entry`'s range has not opened (09:45:00), so the crossing it may show is not acted on, and as an event it is gone by the next sample. |
 | 10:35:00 | The bar 10:30:00–10:34:59 is now visible, and on it EMA 9 crosses above EMA 21: the entry's rising edge. A buy is decided at 10:35:00. The stop distance is evaluated now, once: ATR(14) on the visible 5-minute bars is ₹38.20, × 2 = ₹76.40. |
 | 10:35:01 | Bought at 10:35:01's ask, say ₹25,061.00; the stop is set at ₹24,984.60 (7,640 paise below the fill). |
 | each second after | The future's LTP against the stop. At every 5-minute boundary the exit condition is evaluated on the newly visible bar. |
