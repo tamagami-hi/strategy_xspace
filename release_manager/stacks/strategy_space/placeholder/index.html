@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>StrategySpace</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main class="stage">
+  <section class="clock">
+
+    <h1 class="wordmark">StrategySpace</h1>
+
+    <time class="readout" id="readout" datetime="">
+      <span class="sr" id="spoken"></span>
+      <span class="visual" aria-hidden="true"><span class="digits" id="hours">00</span><span class="sep"></span><span class="digits" id="minutes">00</span><span class="tail"><span class="seconds" id="seconds">00</span><span class="meridiem" id="meridiem"></span></span></span>
+    </time>
+
+    <p class="datestamp">
+      <span id="weekday">&nbsp;</span>
+      <span class="divider" aria-hidden="true">&middot;</span>
+      <span id="datestamp">&nbsp;</span>
+    </p>
+
+    <div class="format" role="group" aria-label="Time format">
+      <button type="button" class="opt" id="opt-24" aria-pressed="true">24H</button>
+      <button type="button" class="opt" id="opt-12" aria-pressed="false">12H</button>
+    </div>
+
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

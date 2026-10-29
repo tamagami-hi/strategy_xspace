@@ -4,6 +4,7 @@
 # step 1.
 
   # StrategySpace (strategy_xspace repo): host nginx vhost
-  # /etc/nginx/sites-available/strategy-space -> 127.0.0.1:47450.
+  # /etc/nginx/sites-available/strategy-space -> 127.0.0.1:47450, and
+  # /api/feed/ -> 127.0.0.1:47451 (the market data API).
   - hostname: strategyspace.beonedge.in
     service: http://localhost:80
