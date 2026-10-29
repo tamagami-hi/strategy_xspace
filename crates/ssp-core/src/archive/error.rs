@@ -65,6 +65,32 @@ pub enum FileError {
     },
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DayError {
+    #[error("no {underlying} file for {date}")]
+    Missing {
+        underlying: &'static str,
+        date: time::Date,
+    },
+    #[error("the folder could not be listed: {0}")]
+    Listing(String),
+    #[error("{file} is refused: {error}")]
+    FileRefused { file: String, error: FileError },
+    #[error("the segments' headers disagree: {0}")]
+    SegmentsDisagree(String),
+}
+
+impl DayError {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Missing { .. } => "missing",
+            Self::Listing(_) => "listing",
+            Self::FileRefused { .. } => "file_refused",
+            Self::SegmentsDisagree(_) => "segments_disagree",
+        }
+    }
+}
+
 impl FileError {
     pub fn kind(&self) -> &'static str {
         match self {

@@ -17,11 +17,12 @@ pub fn open(path: &Path) -> io::Result<Source> {
     })
 }
 
-pub fn read_all(path: &Path) -> io::Result<Vec<u8>> {
-    let mut source = open(path)?;
-    let mut raw = Vec::new();
-    source.reader.read_to_end(&mut raw)?;
-    Ok(raw)
+impl Source {
+    pub fn read_all(mut self) -> io::Result<Vec<u8>> {
+        let mut raw = Vec::new();
+        self.reader.read_to_end(&mut raw)?;
+        Ok(raw)
+    }
 }
 
 #[cfg(test)]

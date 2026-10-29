@@ -1,8 +1,13 @@
+use crate::archive::chain::columns::{PriceField, Side};
+use crate::archive::chain::frame::ChainFrame;
 use crate::archive::framing::{Framer, Step};
+use crate::archive::layout::{ChainDayFiles, Underlying, chain_day_files, parse_date};
 use crate::archive::source;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use time::Date;
 
 pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
@@ -29,6 +34,57 @@ pub fn file(path: &str) -> &'static Value {
 
 pub fn read_failed(file: &Value) -> bool {
     file["file_error"] == "read"
+}
+
+pub fn days() -> &'static [Value] {
+    manifest()["days"].as_array().unwrap()
+}
+
+pub fn day(root: &str, underlying: &str, date: &str) -> &'static Value {
+    days()
+        .iter()
+        .find(|d| d["root"] == root && d["underlying"] == underlying && d["date"] == date)
+        .unwrap_or_else(|| panic!("{root} {underlying} {date} is not in the manifest"))
+}
+
+pub fn day_identity(day: &Value) -> (PathBuf, Underlying, Date) {
+    (
+        fixtures().join(day["root"].as_str().unwrap()),
+        Underlying::from_name(day["underlying"].as_str().unwrap()).unwrap(),
+        parse_date(day["date"].as_str().unwrap()).unwrap(),
+    )
+}
+
+pub fn day_files(day: &Value) -> ChainDayFiles {
+    let (root, underlying, date) = day_identity(day);
+    chain_day_files(&root, underlying, date).unwrap().unwrap()
+}
+
+pub fn day_file(day: &Value, relative: &str) -> &'static Value {
+    file(&format!("{}/{relative}", day["root"].as_str().unwrap()))
+}
+
+pub fn refusal_counts(frames: &[Value]) -> BTreeMap<String, u64> {
+    let mut counts = BTreeMap::new();
+    for frame in frames {
+        let expect = frame["expect"].as_str().unwrap();
+        if !["kept", "duplicate", "not_read"].contains(&expect) {
+            *counts.entry(expect.to_string()).or_insert(0) += 1;
+        }
+    }
+    counts
+}
+
+pub fn named_counts(map: &Value) -> BTreeMap<String, u64> {
+    map.as_object()
+        .unwrap()
+        .iter()
+        .map(|(kind, n)| (kind.clone(), n.as_u64().unwrap()))
+        .collect()
+}
+
+pub fn mark_of(frame: &ChainFrame<'_>) -> i64 {
+    (frame.price(Side::Call, PriceField::Ltp, 0).unwrap() - frame.strike(0)) / 100
 }
 
 pub fn records(entry: &Value) -> Vec<(u64, Vec<u8>)> {

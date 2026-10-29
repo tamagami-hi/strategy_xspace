@@ -2,6 +2,7 @@ pub mod chain;
 pub mod error;
 pub mod framing;
 pub mod layout;
+pub mod order;
 pub mod source;
 pub mod wire;
 

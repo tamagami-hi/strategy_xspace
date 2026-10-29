@@ -1,0 +1,236 @@
+use super::*;
+use crate::archive::layout::SegmentFile;
+use crate::archive::support::{day, day_file, day_files, days, named_counts, refusal_counts};
+use serde_json::Value;
+use time::macros::date;
+
+fn each_segment(mut check: impl FnMut(&Value, &SegmentScan)) -> usize {
+    let mut seen = 0;
+    for day in days() {
+        for segment in &scan_day(&day_files(day)).segments {
+            check(day_file(day, &segment.relative), segment);
+            seen += 1;
+        }
+    }
+    seen
+}
+
+fn names(refusals: &BTreeMap<FrameRefusal, u64>) -> BTreeMap<String, u64> {
+    refusals
+        .iter()
+        .map(|(kind, n)| (kind.name().to_string(), *n))
+        .collect()
+}
+
+#[test]
+fn every_file_counts_as_tickvaults_scan_counts_it() {
+    let seen = each_segment(|entry, segment| {
+        let path = entry["path"].as_str().unwrap();
+        assert_eq!(
+            segment.compressed_bytes,
+            entry["compressed_bytes"].as_u64().unwrap()
+        );
+        let tickvault = &entry["tickvault_scan"];
+        if tickvault.is_null() {
+            assert_eq!(
+                segment.error.as_ref().map(FileError::kind),
+                Some("read"),
+                "{path}"
+            );
+            assert_eq!(segment.torn_tail, None, "{path}");
+            return;
+        }
+        assert_eq!(
+            segment.data_frames,
+            tickvault["frames"].as_u64().unwrap(),
+            "{path}"
+        );
+        assert_eq!(
+            segment.first_timestamp_ms,
+            tickvault["first_timestamp_ms"].as_u64()
+        );
+        assert_eq!(
+            segment.last_timestamp_ms,
+            tickvault["last_timestamp_ms"].as_u64()
+        );
+        assert_eq!(
+            segment.torn_tail.is_some(),
+            tickvault["truncated"].as_bool().unwrap()
+        );
+        assert_eq!(
+            segment.raw_bytes,
+            entry["raw_bytes"].as_u64().unwrap(),
+            "{path}"
+        );
+        assert_eq!(
+            segment.records,
+            entry["records"].as_u64().unwrap(),
+            "{path}"
+        );
+    });
+    assert_eq!(seen, 27);
+}
+
+#[test]
+fn every_file_reports_the_refusals_resets_and_error_the_manifest_names() {
+    each_segment(|entry, segment| {
+        let path = entry["path"].as_str().unwrap();
+        let frames = entry["frames"].as_array().unwrap();
+        assert_eq!(
+            segment.error.as_ref().map(FileError::kind),
+            entry["file_error"].as_str(),
+            "{path}"
+        );
+        if segment.error.is_some() {
+            assert!(segment.entries.is_empty(), "{path}");
+            return;
+        }
+        assert_eq!(names(&segment.refusals), refusal_counts(frames), "{path}");
+        assert_eq!(
+            segment.refused_frames(),
+            refusal_counts(frames).values().sum::<u64>()
+        );
+        assert_eq!(
+            segment.sequence_resets,
+            entry["sequence_resets"].as_u64().unwrap(),
+            "{path}"
+        );
+        let valid = frames
+            .iter()
+            .filter(|f| f["expect"] == "kept" || f["expect"] == "duplicate")
+            .count();
+        assert_eq!(segment.valid_frames(), valid as u64, "{path}");
+        let header = segment.header.as_ref().unwrap();
+        assert_eq!(Some(header.schema_version), segment.schema_version);
+        assert_eq!(
+            header.schema_version as u64,
+            entry["header"]["schema_version"].as_u64().unwrap()
+        );
+        let torn = &entry["torn_tail"];
+        assert_eq!(segment.torn_tail.map(|t| t.offset), torn["offset"].as_u64());
+        assert_eq!(
+            segment.torn_tail.map(|t| t.available),
+            torn["available"].as_u64()
+        );
+    });
+}
+
+#[test]
+fn sequence_resets_show_where_tickvault_restarted() {
+    let resets = |date: &str| {
+        let files = day_files(day("archive", "NIFTY", date));
+        scan_day(&files).segments[0].sequence_resets
+    };
+    assert_eq!(resets("2026-09-01"), 2);
+    assert_eq!(resets("2026-08-27"), 1);
+    assert_eq!(resets("2026-10-29"), 0);
+}
+
+#[test]
+fn a_file_refused_at_its_header_is_still_walked_to_its_end() {
+    let files = day_files(day("broken/unknown_schema", "NIFTY", "2026-09-02"));
+    let segment = &scan_day(&files).segments[0];
+    assert_eq!(segment.error, Some(FileError::UnknownSchema(3)));
+    assert_eq!(segment.schema_version, Some(3));
+    assert_eq!((segment.records, segment.data_frames), (11, 10));
+    assert_eq!(segment.valid_frames(), 0);
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_is_a_read_error() {
+    let missing = SegmentFile {
+        path: "/nonexistent/INDICES/NIFTY/2026-09-01.bin.zst".into(),
+        relative: "INDICES/NIFTY/2026-09-01.bin.zst".to_string(),
+        segment: 1,
+    };
+    let scan = scan_segment(&missing, Underlying::Nifty, date!(2026 - 09 - 01));
+    assert_eq!(scan.error.as_ref().map(FileError::kind), Some("read"));
+    assert_eq!(
+        (scan.compressed_bytes, scan.raw_bytes, scan.records),
+        (0, 0, 0)
+    );
+}
+
+#[test]
+fn a_stream_with_no_complete_record_has_no_header() {
+    for bytes in [&[][..], &[5, 0, 0, 0, 1][..]] {
+        let file = SegmentFile {
+            path: "INDICES/NIFTY/2026-09-01.bin.zst".into(),
+            relative: "INDICES/NIFTY/2026-09-01.bin.zst".to_string(),
+            segment: 1,
+        };
+        let mut scan = SegmentScan::empty(&file);
+        scan_stream(&mut scan, bytes, Underlying::Nifty, date!(2026 - 09 - 01));
+        assert_eq!(scan.error, Some(FileError::NoHeader));
+        assert_eq!(scan.records, 0);
+    }
+}
+
+#[test]
+fn a_day_is_untrusted_whole_when_any_segment_is_schema_1() {
+    let mixed = scan_day(&day_files(day("archive", "NIFTY", "2026-08-31")));
+    assert!(mixed.axis_untrusted());
+    assert_eq!(mixed.schema_versions(), [1, 2]);
+    assert_eq!(mixed.expiry_date(), Some(date!(2026 - 09 - 01)));
+    assert_eq!((mixed.kept.len(), mixed.duplicates), (7, 1));
+    let current = scan_day(&day_files(day("archive", "NIFTY", "2026-09-01")));
+    assert!(!current.axis_untrusted());
+    assert_eq!(current.schema_versions(), [2]);
+}
+
+#[test]
+fn every_day_scan_matches_the_manifest_day() {
+    for day in days() {
+        let scanned = scan_day(&day_files(day));
+        let path = format!("{} {}", day["root"], day["date"]);
+        assert_eq!(
+            scanned.error.as_ref().map(DayError::kind),
+            day["day_error"].as_str(),
+            "{path}"
+        );
+        assert_eq!(
+            scanned.duplicates,
+            day["duplicates"].as_u64().unwrap(),
+            "{path}"
+        );
+        assert_eq!(
+            scanned.kept.len(),
+            day["kept"].as_array().unwrap().len(),
+            "{path}"
+        );
+        assert_eq!(
+            names(&scanned.refusals()),
+            named_counts(&day["refused"]),
+            "{path}"
+        );
+        assert_eq!(
+            scanned.axis_untrusted(),
+            day["axis_untrusted"].as_bool().unwrap(),
+            "{path}"
+        );
+        let expiry = scanned.expiry_date().map(|d| d.to_string());
+        assert_eq!(expiry.as_deref(), day["expiry_date"].as_str(), "{path}");
+        let kept: Vec<u64> = day["kept"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|k| k["timestamp_ms"].as_u64().unwrap())
+            .collect();
+        let found: Vec<u64> = scanned.kept.iter().map(|k| k.timestamp_ms).collect();
+        assert_eq!(found, kept, "{path}");
+        assert_eq!(scanned.first_timestamp_ms(), kept.first().copied());
+        assert_eq!(scanned.last_timestamp_ms(), kept.last().copied());
+        if scanned.error.is_none() {
+            assert_eq!(scanned.schema_versions(), day_versions(day), "{path}");
+        }
+    }
+}
+
+fn day_versions(day: &Value) -> Vec<u32> {
+    day["schema_versions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_u64().unwrap() as u32)
+        .collect()
+}
