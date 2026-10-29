@@ -41,12 +41,12 @@ Three images are built from this repository (`docker/app.Dockerfile`, `docker/wo
 
 ```
 Cargo.toml                      the workspace (edition 2024)
-rust-toolchain.toml             channel 1.98 with rustfmt and clippy
+rust-toolchain.toml             channel 1.98 with rustfmt, clippy and llvm-tools (cargo-llvm-cov)
 .nvmrc                          24
 crates/
   ssp-core/                     the engine: a library (ENG-6)
-  ssp-app/                      binary `ssp-app`
-  ssp-feed/                     binary `ssp-feed`
+  ssp-app/                      library `ssp_app` and binary `ssp-app` (src/main.rs only starts it, so tests/integration/app/ can call it)
+  ssp-feed/                     library `ssp_feed` and binary `ssp-feed` (src/main.rs only starts it, so tests/integration/feed/ can call it)
 python/
   ssp_worker/                   the worker: the supervisor (claiming, leases, the market-hours check), the child,
                                 the analyses and their Plotly figures ([analytics-worker](../../engine/next/analytics-worker.md) §4)
@@ -71,12 +71,12 @@ docs/
 
 No crate is built as a Python module: nothing in Python calls the engine, and the worker reads the Parquet files the engine wrote (ENG-6, PY-2).
 
-### The toolchain (build choices; exact versions are pinned by the lockfiles A0 commits)
+### The toolchain (build choices; each Rust crate's version and features are declared once in `[workspace.dependencies]` (A0), and Cargo.lock pins each when its first reader lands; the Python and npm lockfiles pin the rest)
 
 | Part | Choice |
 | --- | --- |
 | Rust | 1.98 stable (`rust-toolchain.toml`), edition 2024; `cargo-llvm-cov` for coverage |
-| Rust crates | `axum`, `tokio`, `sqlx` (features `postgres`, `migrate`, `runtime-tokio`, `tls-rustls`; migrations embedded with `sqlx::migrate!`, its `_sqlx_migrations` table being the schema version), `jsonwebtoken`, `argon2`, `arrow` and `parquet` (the same major version), `zstd`, `memmap2`, `blackscholes` 0.24.0 (ENG-7), `schemars` (the builder's JSON Schema for `GET /strategies/schema`), `serde` and `serde_json`, `rayon` (sweeps), `tracing` and `tracing-subscriber`, `time` (IST dates) |
+| Rust crates | `axum`, `tokio`, `sqlx` (features `postgres`, `migrate`, `runtime-tokio`, `tls-rustls-aws-lc-rs`, `macros`, `uuid`, `time`, `json`; migrations embedded with `sqlx::migrate!`, its `_sqlx_migrations` table being the schema version), `jsonwebtoken` (feature `aws_lc_rs`: the `rust_crypto` backend pulls `rsa` 0.9.10, RUSTSEC-2023-0071, unpatched, which fails `cargo audit`; so aws-lc-rs is the one crypto library, for the JWT and for TLS), `argon2`, `arrow` and `parquet` (the same major version), `zstd`, `memmap2`, `blackscholes` 0.24.0 (ENG-7), `schemars` (the builder's JSON Schema for `GET /strategies/schema`), `serde` and `serde_json`, `rayon` (sweeps), `tracing` and `tracing-subscriber`, `time` (IST dates) |
 | Python | 3.13 with `uv` (`uv.lock`); `psycopg` 3 (the job queue), `polars`, `pyarrow`, `numpy`, `scipy`, `statsmodels`, `arch`, `hmmlearn`, `plotly`; `ruff` and `pytest` with `pytest-cov` |
 | Dashboard | Node 24 (`.nvmrc`), npm (`npm ci`, `package-lock.json`); Vite, React, TypeScript, TanStack Router and TanStack Query, lightweight-charts, plotly.js, Vitest and Testing Library, Playwright |
 | Database | `postgres:17-alpine` |
@@ -204,7 +204,7 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 | `SSP_ACCESS_TEAM_DOMAIN` | app, feed | `https://<team>.cloudflareaccess.com`: the issuer and the keys both verify against |
 | `SSP_ACCESS_AUD` | app | the dashboard's Access application |
 | `SSP_DEV_ACCESS_EMAIL` | app | local development and tests only: the Access email assumed when `SSP_REQUIRE_ACCESS=false` and `SSP_HTTP_ADDR` is a loopback address; ignored, and logged as ignored, otherwise ([accounts-and-access](accounts-and-access.md) §2) |
-| `SSP_FEED_BIND` | feed | `0.0.0.0:47451` in compose; a loopback address locally |
+| `SSP_FEED_BIND` | feed | `0.0.0.0:47451` in compose and when unset (the container's port, so the image started with no configuration stays up, §2); a loopback address locally |
 | `SSP_FEED_ACCESS_AUD` | feed | the feed's Access application |
 | `SSP_LIVE_DIR` | feed | `/live`, tickvault's live raw files (FEED-3); empty means archived days only. Set by compose; already in both `.env.example` files |
 | `SSP_CANDLES_DIR` | app, feed | `/data/candles`; empty until tickvault writes candles (BAR-4) |
@@ -215,10 +215,13 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 | `SSP_SESSION_DAYS` | app | 7 (ACC-1) |
 | `SSP_AUDIT_DAYS` | app | how long the audit log keeps sign-ins and admin actions |
 | `SSP_REQUIRE_ACCESS` | app, feed | already in phase 0's `.env.example`: refuse every request without a valid Access JWT; true in production |
-| `SSP_HTTP_ADDR`, `SSP_ARCHIVE_DIR`, `SSP_CACHE_DIR` | app (the archive also feed) | phase 0's: `0.0.0.0:47450`, `/data/archive`, `/data/store`, set by compose |
+| `SSP_HTTP_ADDR`, `SSP_ARCHIVE_DIR`, `SSP_CACHE_DIR` | app (the archive also feed) | phase 0's: `0.0.0.0:47450` (also when unset), `/data/archive`, `/data/store`, set by compose |
+| `SSP_HOME` | app | the app's home: the dashboard is served from `$SSP_HOME/ui/dist`; unset, `/app` (the image's; compose sets it); locally the repository's root |
 | `SSP_WORKER_CPU_SECONDS`, `SSP_WORKER_MEMORY_MIB`, `SSP_WORKER_WALL_SECONDS` | worker | each analysis job's limits (PY-2) |
 
-Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables above; the build changes both `.env.example` files together in A0, and CI keeps comparing them.
+A service started without a variable it requires logs its `configuration incomplete` line naming the missing ones and stays up (§2); a variable that is set but malformed (an address or URL that does not parse, a database that refuses the connection or a migration) stops it with the error.
+
+Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables above; A0 changed both `.env.example` files together, and CI keeps comparing them.
 
 ## 9. What this plan does not decide
 
