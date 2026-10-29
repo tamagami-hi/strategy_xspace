@@ -21,10 +21,12 @@ ui/blob-report/
 .env.*
 !.env.example
 
-# Local data: market data never enters git; fixtures are copied in by hand
+# Local data: market data never enters git; the synthetic fixtures under
+# tests/fixtures/ are written by tests/fixtures/generate.py and committed
 /data
 *.bin
 *.bin.zst
+!tests/fixtures/**/*.bin.zst
 
 # Logs and editors
 *.log

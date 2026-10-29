@@ -1,0 +1,5009 @@
+{
+  "broken": [
+    {
+      "break": "puts.ohlc_close holds N - 1 values; the length prefix is consistent",
+      "case": "vector_length",
+      "root": "broken/vector_length"
+    },
+    {
+      "break": "frame 4's strikes descend, in the same second as frame 3",
+      "case": "axis_unsorted",
+      "root": "broken/axis_unsorted"
+    },
+    {
+      "break": "frame 4 repeats one strike",
+      "case": "axis_duplicate",
+      "root": "broken/axis_duplicate"
+    },
+    {
+      "break": "frame 4 has N = 0",
+      "case": "axis_empty",
+      "root": "broken/axis_empty"
+    },
+    {
+      "break": "frame 4 has N = 102",
+      "case": "axis_too_wide",
+      "root": "broken/axis_too_wide"
+    },
+    {
+      "break": "frame 4's first strike is 0",
+      "case": "axis_not_positive",
+      "root": "broken/axis_not_positive"
+    },
+    {
+      "break": "frame 4's last 8 bytes cut, its length prefix matching",
+      "case": "short_payload",
+      "root": "broken/short_payload"
+    },
+    {
+      "break": "8 bytes appended inside frame 4's length",
+      "case": "trailing_bytes",
+      "root": "broken/trailing_bytes"
+    },
+    {
+      "break": "frame 4's tag is 7",
+      "case": "unknown_tag",
+      "root": "broken/unknown_tag"
+    },
+    {
+      "break": "a header record after frame 4",
+      "case": "second_header",
+      "root": "broken/second_header"
+    },
+    {
+      "break": "frame 4's timestamp is 2026-09-03 00:00:00.500 IST",
+      "case": "off_date",
+      "root": "broken/off_date"
+    },
+    {
+      "break": "the raw file's last 100 bytes cut",
+      "case": "torn_payload",
+      "root": "broken/torn_payload"
+    },
+    {
+      "break": "2 bytes of a length prefix appended",
+      "case": "torn_prefix",
+      "root": "broken/torn_prefix"
+    },
+    {
+      "break": "the .zst cut to half its length",
+      "case": "zstd_truncated",
+      "root": "broken/zstd_truncated"
+    },
+    {
+      "break": "the header record removed",
+      "case": "no_header",
+      "root": "broken/no_header"
+    },
+    {
+      "break": "the header's schema is 3",
+      "case": "unknown_schema",
+      "root": "broken/unknown_schema"
+    },
+    {
+      "break": "the header's trading_date is 2026-09-01 in a file named 2026-09-02",
+      "case": "date_mismatch",
+      "root": "broken/date_mismatch"
+    },
+    {
+      "break": "a BANKNIFTY header under INDICES/NIFTY/",
+      "case": "underlying_mismatch",
+      "root": "broken/underlying_mismatch"
+    },
+    {
+      "break": "a schema-1 header axis that descends",
+      "case": "v1_header_axis",
+      "root": "broken/v1_header_axis"
+    },
+    {
+      "break": "a schema-1 base and its resolver-named schema-2 .p2 name different expiries",
+      "case": "segments_disagree",
+      "root": "broken/segments_disagree"
+    }
+  ],
+  "command": "uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 python tests/fixtures/generate.py --tickvault /home/nethunter07/PROJECTS/market_data_dwndr",
+  "days": [
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-01",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-29",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788234300400
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788234301400
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788234302400
+        }
+      ],
+      "refused": {},
+      "root": "archive",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/BANKNIFTY/2026-09-01.bin.zst"
+      ],
+      "underlying": "BANKNIFTY"
+    },
+    {
+      "axis_untrusted": true,
+      "date": "2026-08-27",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-01",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1787802300250
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1787802301250
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1787802302250
+        },
+        {
+          "mark": 4,
+          "timestamp_ms": 1787802303250
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1787802304250
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1787802305250
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1787802306250
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1787802307250
+        },
+        {
+          "mark": 15,
+          "timestamp_ms": 1787802900250
+        },
+        {
+          "mark": 16,
+          "timestamp_ms": 1787802901250
+        },
+        {
+          "mark": 17,
+          "timestamp_ms": 1787802902250
+        }
+      ],
+      "refused": {
+        "header_axis_mismatch": 6
+      },
+      "root": "archive",
+      "schema_versions": [
+        1
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-08-27.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": true,
+      "date": "2026-08-31",
+      "day_error": null,
+      "duplicates": 1,
+      "expiry_date": "2026-09-01",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788147900300
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788147901300
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788147902300
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788147903300
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788147904300
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788147905300
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788147906300
+        }
+      ],
+      "refused": {},
+      "root": "archive",
+      "schema_versions": [
+        1,
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-08-31.bin.zst",
+        "INDICES/NIFTY/2026-08-31.p2.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-01",
+      "day_error": null,
+      "duplicates": 3,
+      "expiry_date": "2026-09-01",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788234300200
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788234301700
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788234302300
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788234303100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788234304100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788234310150
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788234311150
+        },
+        {
+          "mark": 13,
+          "timestamp_ms": 1788234312900
+        },
+        {
+          "mark": 12,
+          "timestamp_ms": 1788234313400
+        },
+        {
+          "mark": 11,
+          "timestamp_ms": 1788234314150
+        },
+        {
+          "mark": 14,
+          "timestamp_ms": 1788234315050
+        },
+        {
+          "mark": 15,
+          "timestamp_ms": 1788234316050
+        },
+        {
+          "mark": 16,
+          "timestamp_ms": 1788234317050
+        }
+      ],
+      "refused": {},
+      "root": "archive",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-01.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-10-29",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-11-03",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1793245500500
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1793245501500
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1793245502500
+        }
+      ],
+      "refused": {},
+      "root": "archive",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-10-29.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "vector_length_mismatch": 1
+      },
+      "root": "broken/vector_length",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "axis_not_ascending": 1
+      },
+      "root": "broken/axis_unsorted",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "axis_not_ascending": 1
+      },
+      "root": "broken/axis_duplicate",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "axis_empty": 1
+      },
+      "root": "broken/axis_empty",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "axis_too_wide": 1
+      },
+      "root": "broken/axis_too_wide",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "axis_not_positive": 1
+      },
+      "root": "broken/axis_not_positive",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "short_payload": 1
+      },
+      "root": "broken/short_payload",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "trailing_bytes": 1
+      },
+      "root": "broken/trailing_bytes",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "unknown_tag": 1
+      },
+      "root": "broken/unknown_tag",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 4,
+          "timestamp_ms": 1788320703100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "unexpected_header": 1
+      },
+      "root": "broken/second_header",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {
+        "off_date": 1
+      },
+      "root": "broken/off_date",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 4,
+          "timestamp_ms": 1788320703100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        }
+      ],
+      "refused": {},
+      "root": "broken/torn_payload",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-09-08",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1788320700100
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1788320701100
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1788320702100
+        },
+        {
+          "mark": 4,
+          "timestamp_ms": 1788320703100
+        },
+        {
+          "mark": 5,
+          "timestamp_ms": 1788320704100
+        },
+        {
+          "mark": 6,
+          "timestamp_ms": 1788320705100
+        },
+        {
+          "mark": 7,
+          "timestamp_ms": 1788320706100
+        },
+        {
+          "mark": 8,
+          "timestamp_ms": 1788320707100
+        },
+        {
+          "mark": 9,
+          "timestamp_ms": 1788320708100
+        },
+        {
+          "mark": 10,
+          "timestamp_ms": 1788320709100
+        }
+      ],
+      "refused": {},
+      "root": "broken/torn_prefix",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/zstd_truncated",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/no_header",
+      "schema_versions": [],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/unknown_schema",
+      "schema_versions": [
+        3
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/date_mismatch",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/underlying_mismatch",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": true,
+      "date": "2026-09-02",
+      "day_error": "file_refused",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/v1_header_axis",
+      "schema_versions": [
+        1
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": true,
+      "date": "2026-09-02",
+      "day_error": "segments_disagree",
+      "duplicates": 0,
+      "expiry_date": null,
+      "kept": [],
+      "refused": {},
+      "root": "broken/segments_disagree",
+      "schema_versions": [
+        1,
+        2
+      ],
+      "segments": [
+        "INDICES/NIFTY/2026-09-02.bin.zst",
+        "INDICES/NIFTY/2026-09-02.p2.bin.zst"
+      ],
+      "underlying": "NIFTY"
+    }
+  ],
+  "files": [
+    {
+      "compressed_bytes": 8324,
+      "file": "INDICES/NIFTY/2026-08-27.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802300250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802301250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802302250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802303250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802304250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802305250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802306250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802307250,
+          "width": 11
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2455000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802600250,
+          "width": 9
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2455000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802601250,
+          "width": 9
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2455000,
+          "mark": 11,
+          "ordinal": 11,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802602250,
+          "width": 9
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2455000,
+          "mark": 12,
+          "ordinal": 12,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802603250,
+          "width": 9
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2455000,
+          "mark": 13,
+          "ordinal": 13,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802604250,
+          "width": 9
+        },
+        {
+          "expect": "header_axis_mismatch",
+          "first_strike": 2445000,
+          "mark": 14,
+          "ordinal": 14,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802605250,
+          "width": 13
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 15,
+          "ordinal": 15,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802900250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 16,
+          "ordinal": 16,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802901250,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 17,
+          "ordinal": 17,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1787802902250,
+          "width": 11
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-01",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 1,
+        "strikes": [
+          2450000,
+          2455000,
+          2460000,
+          2465000,
+          2470000,
+          2475000,
+          2480000,
+          2485000,
+          2490000,
+          2495000,
+          2500000
+        ],
+        "trading_date": "2026-08-27",
+        "underlying": "NIFTY"
+      },
+      "path": "archive/INDICES/NIFTY/2026-08-27.bin.zst",
+      "raw_bytes": 47885,
+      "records": 18,
+      "root": "archive",
+      "sequence_resets": 1,
+      "sha256": "ae48d84fa175fe00bfd2f88f756060768f05d0d60884e34b460ffb9760f8198e",
+      "tickvault_reader": {
+        "column_widths": [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          9,
+          9,
+          9,
+          9,
+          9,
+          13,
+          11,
+          11,
+          11
+        ],
+        "frames": 17,
+        "schema_version": 1,
+        "strike_widths": [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1787802300250,
+        "frames": 17,
+        "last_timestamp_ms": 1787802902250,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2687,
+      "file": "INDICES/NIFTY/2026-08-31.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147900300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147901300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147902300,
+          "width": 11
+        },
+        {
+          "expect": "duplicate",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147903300,
+          "width": 11
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-01",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 1,
+        "strikes": [
+          2450000,
+          2455000,
+          2460000,
+          2465000,
+          2470000,
+          2475000,
+          2480000,
+          2485000,
+          2490000,
+          2495000,
+          2500000
+        ],
+        "trading_date": "2026-08-31",
+        "underlying": "NIFTY"
+      },
+      "path": "archive/INDICES/NIFTY/2026-08-31.bin.zst",
+      "raw_bytes": 11845,
+      "records": 5,
+      "root": "archive",
+      "sequence_resets": 0,
+      "sha256": "e43851d68dc867df77ed0a4fd77fc4ff23338775af1342753e841ed45ebf5260",
+      "tickvault_reader": {
+        "column_widths": [
+          11,
+          11,
+          11,
+          11
+        ],
+        "frames": 4,
+        "schema_version": 1,
+        "strike_widths": [
+          11,
+          11,
+          11,
+          11
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788147900300,
+        "frames": 4,
+        "last_timestamp_ms": 1788147903300,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2738,
+      "file": "INDICES/NIFTY/2026-08-31.p2.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 5,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147903300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 6,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147904300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 7,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147905300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 8,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788147906300,
+          "width": 11
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-01",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-08-31",
+        "underlying": "NIFTY"
+      },
+      "path": "archive/INDICES/NIFTY/2026-08-31.p2.bin.zst",
+      "raw_bytes": 12133,
+      "records": 5,
+      "root": "archive",
+      "sequence_resets": 0,
+      "sha256": "6a93d45661f7740ea7753e27c04f8f363386a0a3bec95dcd99f038f255e5275c",
+      "tickvault_reader": {
+        "column_widths": [
+          11,
+          11,
+          11,
+          11
+        ],
+        "frames": 4,
+        "schema_version": 2,
+        "strike_widths": [
+          11,
+          11,
+          11,
+          11
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788147903300,
+        "frames": 4,
+        "last_timestamp_ms": 1788147906300,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 7324,
+      "file": "INDICES/NIFTY/2026-09-01.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234300200,
+          "width": 11
+        },
+        {
+          "expect": "duplicate",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234301200,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234301700,
+          "width": 11
+        },
+        {
+          "expect": "duplicate",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234302300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234302300,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "spot_zero": true,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234303100,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234304100,
+          "vix_zero": true,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234310150,
+          "width": 9,
+          "zero_cells": [
+            {
+              "column": "bid",
+              "position": 4,
+              "side": "put"
+            }
+          ]
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234311150,
+          "width": 9,
+          "zero_cells": [
+            {
+              "column": "volume",
+              "position": 2,
+              "side": "call"
+            }
+          ]
+        },
+        {
+          "expect": "duplicate",
+          "first_strike": 2455000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234312150,
+          "width": 9
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 11,
+          "ordinal": 11,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234314150,
+          "width": 9
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 12,
+          "ordinal": 12,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234313400,
+          "width": 9
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2455000,
+          "mark": 13,
+          "ordinal": 13,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234312900,
+          "width": 9
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2460000,
+          "mark": 14,
+          "ordinal": 14,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234315050,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2460000,
+          "mark": 15,
+          "ordinal": 15,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234316050,
+          "width": 11
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2460000,
+          "mark": 16,
+          "ordinal": 16,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788234317050,
+          "width": 11
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-01",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-01",
+        "underlying": "NIFTY"
+      },
+      "path": "archive/INDICES/NIFTY/2026-09-01.bin.zst",
+      "raw_bytes": 45349,
+      "records": 17,
+      "root": "archive",
+      "sequence_resets": 2,
+      "sha256": "06121f4eb45cc53b418253a6b95ca461876a75b24150d4f2b6f24d6ba629cc00",
+      "tickvault_reader": {
+        "column_widths": [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          9,
+          9,
+          9,
+          9,
+          9,
+          9,
+          11,
+          11,
+          11
+        ],
+        "frames": 16,
+        "schema_version": 2,
+        "strike_widths": [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          9,
+          9,
+          9,
+          9,
+          9,
+          9,
+          11,
+          11,
+          11
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788234300200,
+        "frames": 16,
+        "last_timestamp_ms": 1788234317050,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 15141,
+      "file": "INDICES/NIFTY/2026-10-29.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2350000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1793245500500,
+          "width": 101
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2350000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1793245501500,
+          "width": 101
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2350000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1793245502500,
+          "width": 101
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-11-03",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-10-29",
+        "underlying": "NIFTY"
+      },
+      "path": "archive/INDICES/NIFTY/2026-10-29.bin.zst",
+      "raw_bytes": 76077,
+      "records": 4,
+      "root": "archive",
+      "sequence_resets": 0,
+      "sha256": "d4b425d2c221553417aede8b27d4352a16462957f9ea222afc9ca41d678607ee",
+      "tickvault_reader": {
+        "column_widths": [
+          101,
+          101,
+          101
+        ],
+        "frames": 3,
+        "schema_version": 2,
+        "strike_widths": [
+          101,
+          101,
+          101
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1793245500500,
+        "frames": 3,
+        "last_timestamp_ms": 1793245502500,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 1217,
+      "file": "INDICES/BANKNIFTY/2026-09-01.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 5470000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1788234300400,
+          "width": 7
+        },
+        {
+          "expect": "kept",
+          "first_strike": 5470000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1788234301400,
+          "width": 7
+        },
+        {
+          "expect": "kept",
+          "first_strike": 5470000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1788234302400,
+          "width": 7
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-29",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-01",
+        "underlying": "BANKNIFTY"
+      },
+      "path": "archive/INDICES/BANKNIFTY/2026-09-01.bin.zst",
+      "raw_bytes": 6145,
+      "records": 4,
+      "root": "archive",
+      "sequence_resets": 0,
+      "sha256": "3cbd6dc6a4bc28874b3583aca964f57b7a6cd557ee58c7ea54a1c1807ffe301e",
+      "tickvault_reader": {
+        "column_widths": [
+          7,
+          7,
+          7
+        ],
+        "frames": 3,
+        "schema_version": 2,
+        "strike_widths": [
+          7,
+          7,
+          7
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788234300400,
+        "frames": 3,
+        "last_timestamp_ms": 1788234302400,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2818,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "vector_length_mismatch",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/vector_length/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15341,
+      "records": 11,
+      "root": "broken/vector_length",
+      "sequence_resets": 0,
+      "sha256": "6971382185eca29ed838c15dc3809826d49dff395b247229a5e1cecfe6c06442",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2852,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "axis_not_ascending",
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "strikes": [
+            2470000,
+            2465000,
+            2460000,
+            2455000,
+            2450000
+          ],
+          "tag": 1,
+          "timestamp_ms": 1788320702600,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/axis_unsorted/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/axis_unsorted",
+      "sequence_resets": 0,
+      "sha256": "9922992561a39f84c0b16c573730ac7270b09c057589286b26eac58348c130f6",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2825,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "axis_not_ascending",
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "strikes": [
+            2450000,
+            2455000,
+            2460000,
+            2460000,
+            2470000
+          ],
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/axis_duplicate/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/axis_duplicate",
+      "sequence_resets": 0,
+      "sha256": "f8099706ca77bb1385e8916a5b61bedda7c794e9908c8cfe00e5c22ae8f5c58c",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2576,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "axis_empty",
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "strikes": [],
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 0
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/axis_empty/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 14109,
+      "records": 11,
+      "root": "broken/axis_empty",
+      "sequence_resets": 0,
+      "sha256": "d6cc261b88f1aa79296c34c12f7c9d3214946a43e6d682834c9fcc0af0c067b2",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 6819,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "axis_too_wide",
+          "first_strike": 2200000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 102
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/axis_too_wide/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 39405,
+      "records": 11,
+      "root": "broken/axis_too_wide",
+      "sequence_resets": 0,
+      "sha256": "afac4609d11dc9e01db4c330ec4ade8cb16420d8f3c11e4056da2a27395ffc11",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2821,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "axis_not_positive",
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "strikes": [
+            0,
+            2455000,
+            2460000,
+            2465000,
+            2470000
+          ],
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/axis_not_positive/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/axis_not_positive",
+      "sequence_resets": 0,
+      "sha256": "e7b7722d82f5b597286ffb70b235a729f6a1880b3bf24d20113a0f994e608127",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2815,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "short_payload",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/short_payload/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15341,
+      "records": 11,
+      "root": "broken/short_payload",
+      "sequence_resets": 0,
+      "sha256": "78454ee8ee170da95c354e802ef73ef818c2c551eddc1b18fadd31992b97eb15",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2815,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "trailing_bytes",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/trailing_bytes/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15357,
+      "records": 11,
+      "root": "broken/trailing_bytes",
+      "sequence_resets": 0,
+      "sha256": "e766e5dbd918423200d7f77e673ca912f5c563571452f104cfe29ff3030878b9",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2816,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "unknown_tag",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 7,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/unknown_tag/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/unknown_tag",
+      "sequence_resets": 0,
+      "sha256": "c58728ae35536ac41387259ba8f4787bfd6202a03765db1a3859e742c3c3eef5",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 9,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2813,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "unexpected_header",
+          "ordinal": 5,
+          "tag": 0
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 6,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 7,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 8,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 9,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 10,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 11,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/second_header/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15418,
+      "records": 12,
+      "root": "broken/second_header",
+      "sequence_resets": 0,
+      "sha256": "9661dba17a1017c2984bd5f615d47ae525412306ec7e9758d7ea56dc8e9a0eea",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2820,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "off_date",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788373800500,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/off_date/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/off_date",
+      "sequence_resets": 0,
+      "sha256": "a4af98b26868ae09af4ad4e7e376babac0f8e01456921e2d1b0fbcac8f008524",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2793,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/torn_payload/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15249,
+      "records": 10,
+      "root": "broken/torn_payload",
+      "sequence_resets": 0,
+      "sha256": "b99cf6e1faae004f625614ac351efdd976f396d3614a802c85161f108445f66a",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 9,
+        "last_timestamp_ms": 1788320708100,
+        "truncated": true
+      },
+      "torn_tail": {
+        "available": 1428,
+        "declared_len": 1524,
+        "offset": 13821
+      }
+    },
+    {
+      "compressed_bytes": 2807,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/torn_prefix/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15351,
+      "records": 11,
+      "root": "broken/torn_prefix",
+      "sequence_resets": 0,
+      "sha256": "30a3f44e692c15e0e94f50524a26225d574aaabc0805a63002f059a3ebbfb060",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": true
+      },
+      "torn_tail": {
+        "available": 2,
+        "declared_len": null,
+        "offset": 15349
+      }
+    },
+    {
+      "compressed_bytes": 1403,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "read",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/zstd_truncated/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": null,
+      "root": "broken/zstd_truncated",
+      "sequence_resets": null,
+      "sha256": "bc080e53869dda67ff5b5b08f41f4bd3dd67229a69d235393a49a38156d8bb61",
+      "tickvault_reader": null,
+      "tickvault_scan": null,
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2794,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "no_header",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": null,
+      "path": "broken/no_header/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15280,
+      "records": 10,
+      "root": "broken/no_header",
+      "sequence_resets": null,
+      "sha256": "fd021835c8e328fb47dc1dc1018b3c73bddac6db5ca647ac8d9cc6fa960fbc04",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2808,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "unknown_schema",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 3,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/unknown_schema/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/unknown_schema",
+      "sequence_resets": null,
+      "sha256": "7f500d9badd9446eca4f8b40a6b084a5b8b68ac7bdb3cb1cb2d9f4b9e823a6a7",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2808,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "header_mismatch",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-01",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/date_mismatch/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15349,
+      "records": 11,
+      "root": "broken/date_mismatch",
+      "sequence_resets": null,
+      "sha256": "a1b98a6a8d6347b2b5cbb5da7445f711b4d073eda04a8c5d89a402d6c15dcb90",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2810,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "header_mismatch",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "BANKNIFTY"
+      },
+      "path": "broken/underlying_mismatch/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 15353,
+      "records": 11,
+      "root": "broken/underlying_mismatch",
+      "sequence_resets": null,
+      "sha256": "75b46a6557aac65b15e0482f9eeb8680543daf485562af3aacc79c81b486da04",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 2779,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": "bad_header_axis",
+      "frames": [
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 6,
+          "sequence": 5,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 7,
+          "sequence": 6,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 8,
+          "sequence": 7,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 9,
+          "sequence": 8,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "not_read",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 10,
+          "sequence": 9,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 1,
+        "strikes": [
+          2470000,
+          2465000,
+          2460000,
+          2455000,
+          2450000
+        ],
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/v1_header_axis/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 14917,
+      "records": 11,
+      "root": "broken/v1_header_axis",
+      "sequence_resets": null,
+      "sha256": "abec518f8c88204674571e1bc47d171bb71b11847ccff4bcb6815b67b629d129",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 10,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 1486,
+      "file": "INDICES/NIFTY/2026-09-02.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320700100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320701100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320702100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 4,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320703100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 5,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320704100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-08",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 1,
+        "strikes": [
+          2450000,
+          2455000,
+          2460000,
+          2465000,
+          2470000
+        ],
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/segments_disagree/INDICES/NIFTY/2026-09-02.bin.zst",
+      "raw_bytes": 7517,
+      "records": 6,
+      "root": "broken/segments_disagree",
+      "sequence_resets": 0,
+      "sha256": "c447bc049f7d6b09c168fb2092a5ce646703d77fc8324b96d7ba0f5a2599f6e5",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320700100,
+        "frames": 5,
+        "last_timestamp_ms": 1788320704100,
+        "truncated": false
+      },
+      "torn_tail": null
+    },
+    {
+      "compressed_bytes": 1446,
+      "file": "INDICES/NIFTY/2026-09-02.p2.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 6,
+          "ordinal": 1,
+          "sequence": 0,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320705100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 7,
+          "ordinal": 2,
+          "sequence": 1,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320706100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 8,
+          "ordinal": 3,
+          "sequence": 2,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320707100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 9,
+          "ordinal": 4,
+          "sequence": 3,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320708100,
+          "width": 5
+        },
+        {
+          "expect": "kept",
+          "first_strike": 2450000,
+          "mark": 10,
+          "ordinal": 5,
+          "sequence": 4,
+          "step": 5000,
+          "tag": 1,
+          "timestamp_ms": 1788320709100,
+          "width": 5
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-09-15",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-09-02",
+        "underlying": "NIFTY"
+      },
+      "path": "broken/segments_disagree/INDICES/NIFTY/2026-09-02.p2.bin.zst",
+      "raw_bytes": 7709,
+      "records": 6,
+      "root": "broken/segments_disagree",
+      "sequence_resets": 0,
+      "sha256": "c0970715e65f786cdece57d045362b29304205a629c4aded1630a7fdea0b9e6d",
+      "tickvault_reader": null,
+      "tickvault_scan": {
+        "first_timestamp_ms": 1788320705100,
+        "frames": 5,
+        "last_timestamp_ms": 1788320709100,
+        "truncated": false
+      },
+      "torn_tail": null
+    }
+  ],
+  "ignored": [
+    {
+      "path": "INDICES/NIFTY/.2026-10-29.bin.zst.k3j2.tmp",
+      "reason": "dotfile",
+      "root": "archive"
+    }
+  ],
+  "max_strikes_per_frame": 101,
+  "raw_block_columns": [
+    {
+      "is_price": true,
+      "name": "ltp"
+    },
+    {
+      "is_price": false,
+      "name": "oi"
+    },
+    {
+      "is_price": false,
+      "name": "volume"
+    },
+    {
+      "is_price": false,
+      "name": "buy_quantity"
+    },
+    {
+      "is_price": false,
+      "name": "sell_quantity"
+    },
+    {
+      "is_price": true,
+      "name": "bid"
+    },
+    {
+      "is_price": false,
+      "name": "bid_qty"
+    },
+    {
+      "is_price": true,
+      "name": "ask"
+    },
+    {
+      "is_price": false,
+      "name": "ask_qty"
+    },
+    {
+      "is_price": false,
+      "name": "oi_day_high"
+    },
+    {
+      "is_price": false,
+      "name": "oi_day_low"
+    },
+    {
+      "is_price": true,
+      "name": "ohlc_open"
+    },
+    {
+      "is_price": true,
+      "name": "ohlc_high"
+    },
+    {
+      "is_price": true,
+      "name": "ohlc_low"
+    },
+    {
+      "is_price": true,
+      "name": "ohlc_close"
+    }
+  ],
+  "tickvault": {
+    "commit": "5f62a2f9d09db97032b46c406998fe318b4e2a5a",
+    "libzstd": "1.5.7",
+    "numpy": "2.5.1",
+    "python": "3.13.15",
+    "zstandard": "0.25.0",
+    "zstd_level": 17
+  },
+  "values": {
+    "expect": "kept, duplicate, a frame refusal, or not_read when the file is refused",
+    "mark": "each data frame has a mark m, 1 to 40, unique within its day",
+    "ordinal": "a record's position after the header, from 1",
+    "price": "price column p (0-6, wire order among the 7 prices) at position i, side k (0 calls, 1 puts): strike_i + 100 m + 10 p + k",
+    "quantity": "quantity column q (0-7, wire order among the 8 quantities): 1,000,000 (q + 1) + 10,000 m + 10 i + k",
+    "spot": "2,456,705 + m, or 0 where spot_zero",
+    "strikes": "a frame's axis is first_strike + step k for k below width, or the listed strikes",
+    "vix": "1,234 + m, or 0 where vix_zero",
+    "zero_cells": "each listed (side, column, position) is written as 0"
+  }
+}
