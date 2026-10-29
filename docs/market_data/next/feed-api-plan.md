@@ -240,7 +240,7 @@ The token's id and secret come from the consumer's own configuration; they are s
 
 ## 10. Tests
 
-In `tests/feed/` and `tests/core/feed/`:
+In `tests/unit/core/feed/`, `tests/unit/core/archive/` (the live tailer), `tests/unit/feed/` and `tests/integration/feed/` (RULES.md rule 12):
 
 - **Up to `to`:** for every route, no candle whose close is after `to` and no second after `to`; `snapshot` returns the latest at or before `ts`, with its `value_ts`.
 - **Absent:** a gap in the seconds stays a gap; a missing field is omitted in JSON and null in Arrow and CSV, never `0`; `unknown_field` for a field the instrument lacks.

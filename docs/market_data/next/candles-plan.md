@@ -152,7 +152,7 @@ Written only once tickvault's files exist (BAR-4); this is how it will work.
 
 ## 6. Tests
 
-In `tests/core/candles/`, written against tickvault's real files:
+In `tests/unit/core/candles/` (the feed's answer to a gap, in `tests/integration/feed/`), written against tickvault's real files:
 
 - **Golden files from tickvault's writer.** These are copied to `tests/fixtures/candles/` by the operator, since the candles are unreadable as `beonedge`; a few days per segment and timeframe. Every frame decodes, and the counts and first and last timestamps match tickvault's own summary or scan. A fixture written by this project's encoder from its own reading of the spec proves nothing on its own (RULES.md rule 12); hand-built malformed files are used only for the refusal tests.
 - **Refusals.** Each of these is refused with the file and frame named:

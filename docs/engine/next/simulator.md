@@ -225,7 +225,7 @@ Any key may be `null` (no filter; the percentage unset). `vix.op` `above` keeps 
 
 ## 11. The tests that must exist
 
-Written first, in `tests/core/`, each guard watched failing with its fix undone (RULES.md rule 12):
+Written first, in `tests/unit/core/` (the hold-out's refusal and the market-hours hold, which go through the routes and the job queue, in `tests/integration/app/`), each guard watched failing with its fix undone (RULES.md rule 12):
 
 - **Look-ahead** at every boundary: the second, a derived bar's close, a candle's close, the day's end, warm-up days, the prefetched day (unreadable until reached), Greeks from the visible frame only.
 - **Fill timing:** a decision at *t* fills at *t + 1* under `next_touch`; at the next captured second across a gap, with its delay; never on a touch of 0; an exit with no later touch before the close fills at the decision second's touch or is `unfilled_at_close`, and never takes a price from before the decision.
