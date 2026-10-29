@@ -10,7 +10,7 @@
 - candles from tickvault, stored one file per day, with the reader built once tickvault has written them (BAR-2, BAR-4);
 - the market data API, which serves and streams today's session from tickvault's live files (FEED-1 to FEED-3).
 
-The store is built only after the market closes (the platform's PRJ-6). tickvault's risk-free rate is kept but not used; the admin enters the repo rate (the engine's ENG-8). Open: today's OHLC in the API (row 27).
+The store is built only after the market closes (the platform's PRJ-6). tickvault's risk-free rate is kept but not used; the admin enters the repo rate (the engine's ENG-8). Today's OHLC is derived from the live seconds in memory only, never saved (FEED-4). No question is open.
 
 Its decisions are in [decisions.md](decisions.md), its open questions in [questions.md](questions.md), its build log in [build-log.md](build-log.md). The platform's decisions, with the map of every group's file, are in [plans/decisions.md](../plans/decisions.md).
 
@@ -19,7 +19,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | what it covers |
 | --- | --- |
 | [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day. |
-| [questions.md](questions.md) | Row 27: today's OHLC in the market data API. Rows 18, 19 and 25 were answered on 2026-10-29. |
+| [questions.md](questions.md) | No question is open; rows 18, 19, 25 and 27 were answered on 2026-10-29. |
 | [build-log.md](build-log.md) | What was built in the library, newest last. Empty until the first milestone. |
 
 ### next/: decided, not built

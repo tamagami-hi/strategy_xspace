@@ -72,3 +72,16 @@ What was built in the platform, newest last. Each section: what was built, what 
   - **Elsewhere:** the front pages and both `.env.example` files, which gained `SSP_LIVE_DIR` and `SSP_FEED_DATABASE_URL`.
 - **Verified:** every relative link in the Markdown files resolves; `status.sh --do validate` passes.
 - **Not done:** no code (PRJ-5); the operator's `.env`, the data folder and the edge are as P0c left them.
+
+## P0e. The last answers, 2026-10-29
+
+**Answered by the operator:** rows 23, 24, 26, 27 and 1. No question row is open; the next is 28.
+
+- **Checked** (tickvault's `bin-structure-spec.md` §3–4, as the operator asked): every frame begins with `timestamp_unix_ms`, the moment the snapshot was taken, to the millisecond, then `sequence`. An index chain frame then holds `spot_price`, `vix` and 15 L1 columns per side (`ltp`, `oi`, `volume`, `buy_quantity`, `sell_quantity`, `bid`, `bid_qty`, `ask`, `ask_qty`, `oi_day_high`, `oi_day_low`, `ohlc_open`, `ohlc_high`, `ohlc_low`, `ohlc_close`) on the frame's own strike axis. No column holds a per-strike time of last trade, and no file holds an expiry's time of day.
+- **Decided:**
+  - **Slippage is measured from the decision second's LTP** (SIM-2; row 23).
+  - **DTE is calendar days,** the header's `expiry_date` minus the date, so a weekly cycle runs from DTE 6 to 0. Time to expiry for Greeks is calendar time from each frame's own `timestamp_unix_ms` (ENG-9; row 24). The expiry instant's time of day comes from the session close in force (build).
+  - **The slippage percentage applies to entries and exits** by default, and a run's adjustment can narrow it to entries only or exits only (SIM-3; row 26).
+  - **The market data API builds today's OHLC from the live seconds, in memory only,** never saved anywhere (FEED-4; row 27).
+  - **The repository stays private for now** (REL-4; row 1).
+- **Corrected:** the simulator, the strategy spec and the analytics plan counted DTE in trading days. All three now count calendar days, and a DTE falling on a weekend matches no session (`W_DTE_NO_SESSION`). In the build order, today's OHLC moved into B10, and the deploy became C3.

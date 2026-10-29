@@ -2,10 +2,6 @@
 
 **Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 27, 2026-10-29; the next is 28). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.
 
-Answered on 2026-10-29: row 20 (ANA-7).
+Answered on 2026-10-29: row 20 (ANA-7); later the same day rows 23 (SIM-2: the LTP), 24 (ENG-9: calendar days) and 26 (SIM-3: entries and exits, narrowable).
 
-| # | question | conservative behaviour meanwhile |
-| --- | --- | --- |
-| 23 | **The slippage report's reference price** (SIM-2). The difference between the fill and the decision second's LTP, or the decision second's mid (bid + ask) / 2? LTP answers "what would a fill at LTP have shown"; mid answers "what the spread cost". | The LTP of the decision second, as SIM-2 records; the run stores both prices, so the other can be shown later without a rerun. |
-| 24 | **The clock time to expiry is measured on,** for IV and Greeks (ENG-7): calendar time (seconds to expiry ÷ 365 days, as the `blackscholes` crate's per-day theta assumes) or trading time (only session seconds count, so a weekend does not decay an option). The research reference ([return-risk-and-regime-analytics](reference/return-risk-and-regime-analytics.md) §8) names it as a decision. The expiry **date** is in every index chain file's header (`expiry_date`, checked against tickvault's specification on 2026-10-29) and is what the plans use; the files hold neither the time of day a contract expires nor a clock convention. | Calendar time, the crate's convention, labelled as such beside every IV and Greek; the expiry instant is the session close in force on the expiry date (15:30 before 2026-08-03, 15:40 from then, per [the contracts reference](../plans/reference/indian-market-costs-and-contracts.md)). |
-| 26 | **Does the slippage percentage (SIM-3) apply to exits as well as entries?** The operator described it on the entry: a shorted put's slippage is taken off the premium received. A position pays the spread again when it is closed. | Applied to every fill, entries and exits, each against its own premium (the higher cost). Since it is applied after the run, changing this reruns nothing. |
+No question is open.

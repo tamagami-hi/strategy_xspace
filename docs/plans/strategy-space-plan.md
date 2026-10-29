@@ -38,7 +38,7 @@ The references they rest on: [validation and overfitting](../engine/reference/va
 
 - **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
 - **Stage B, widen every part:** the whole archive, the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API with today's session.
-- **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), today's OHLC in the feed (row 27), and the deploy, which only the operator runs (rule 2).
+- **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), and the deploy, which only the operator runs (rule 2).
 
 ## Gates
 

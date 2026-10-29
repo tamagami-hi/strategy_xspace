@@ -13,7 +13,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | what it covers |
 | --- | --- |
 | [decisions.md](decisions.md) | The engine's decisions: the engine (ENG), the strategy builder (SPEC), the simulator (SIM), Python analytics (PY), analytics (ANA), validation and optimisation (VAL). |
-| [questions.md](questions.md) | Rows 23, 24 and 26: the measured slippage's reference price, the clock time to expiry is measured on, and whether the slippage percentage applies to exits too. |
+| [questions.md](questions.md) | No question is open; rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
 | [build-log.md](build-log.md) | What was built in the engine, newest last. Empty until the first engine milestone. |
 
 ### next/: decided or open, not built

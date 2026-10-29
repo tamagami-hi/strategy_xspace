@@ -88,7 +88,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 ## Step 3: `.env` and the first deploy
 
 1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it. Among its values, choose a password for the market data API's read-only database role and put it in `SSP_FEED_DATABASE_URL`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates and the sessions ([architecture](../plans/next/architecture.md) §7).
-2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C4). **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
+2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C3). **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
 
 ## Hardening (when the app exists)
 

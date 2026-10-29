@@ -25,7 +25,7 @@ There is no code editor: no user writes code (ENG-2). The builder's expression c
 2. **Money is formatted at the edge only.** Payloads carry paise; one `formatRupees` function renders ₹ with Indian digit grouping (₹1,23,456.78). No arithmetic on formatted values.
 3. **Every number shows its basis.** A metric tile shows its sample size (trades or days), and a ratio its interval where the server sends one (ANA-2). A metric that needs capital shows "needs capital" when the run has none (ANA-7). A run that used an unverified lot size or charge row shows a banner naming them (SIM-4). The slippage percentage unset shows "unset", never 0 (SIM-3). An IV or Greek on a day with no risk-free rate entered shows "no rate entered" (ENG-8).
 4. **Absent is shown as absent.** A strike missing at a second is a blank cell, a gap in a series is a break in the line, never a drawn zero (RULES.md rule 5).
-5. **Open questions show their conservative reading:** OHLC and hybrid modes are disabled with "no candle data yet" until tickvault writes candles (BAR-4); the slippage percentage's scope offers "every fill" preselected and "entries only" (row 26).
+5. **What waits says why:** OHLC and hybrid modes are disabled with "no candle data yet" until tickvault writes candles (BAR-4).
 6. **Every result names its view.** A results view says which it shows, the base view (the strategy's own filters and slippage percentage) or an adjustment (its slippage percentage, VIX rule and day filters), and a chart whose analysis is not ready says "analysis queued" with when it starts (ANA-6, PY-2).
 7. **The market-hours hold is visible** (PRJ-6). While the session is open (`GET /market/status`, refetched every minute and on each job event), the top bar shows "Backtesting resumes at the close, 15:40" (the close in force), and every Start button still works but says the job will wait. If the admin's holiday table is empty, the banner adds that every weekday is held.
 
@@ -99,7 +99,7 @@ Below the form: a **JSON preview** (read-only, copyable) of the document, the **
 
 | Control | Sets |
 | --- | --- |
-| **Slippage %** | the percentage of the premium of each fill, against the trader; empty means unset; its scope, every fill or entries only (row 26) |
+| **Slippage %** | the percentage of the premium of each fill, against the trader; empty means unset; its scope: entries and exits (preselected), entries only, or exits only (SIM-3) |
 | **VIX** | off, above or below a value (typed as India VIX, e.g. 14.00), at the entry or the day's open |
 | **DTE** | the 0–6 chips, a custom list, "expiry day only" |
 | **Weekdays**, **excluded dates**, **regimes** | as the builder's filters |

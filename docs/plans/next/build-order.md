@@ -38,7 +38,7 @@ Goal: the operator signs in, writes the NIFTY short straddle of PRJ-7 in the bui
 
 ### A4. The simulator and the views, minimal
 
-- **Delivers:** `sim` with market intents, SIM-1's fill at the touch of *t + 1*, SIM-2's slippage line (both reference prices stored, row 23), positions, intraday square-off, P&L in paise (SIM-5); `costs` reading the admin tables with the seeded, unverified rows ([the reference](../reference/indian-market-costs-and-contracts.md)); `results` writing the Parquet files of [data-model](data-model.md) §3, fills without the percentage (SIM-3) and the daily table with the values a view filters on; `adjust` applying a view (the slippage percentage with charges recomputed, every fill or entries only, row 26; the VIX, DTE and weekday filters) to stored results ([simulator](../../engine/next/simulator.md) §10); `metrics` for Stage A's headline set (net P&L, trades, win rate, average win and loss, largest day profit and loss, max drawdown and its days).
+- **Delivers:** `sim` with market intents, SIM-1's fill at the touch of *t + 1*, SIM-2's slippage line (against the LTP, the mid stored beside it), positions, intraday square-off, P&L in paise (SIM-5); `costs` reading the admin tables with the seeded, unverified rows ([the reference](../reference/indian-market-costs-and-contracts.md)); `results` writing the Parquet files of [data-model](data-model.md) §3, fills without the percentage (SIM-3) and the daily table with the values a view filters on; `adjust` applying a view (the slippage percentage with charges recomputed, every fill, entries only or exits only, SIM-3; the VIX, DTE and weekday filters) to stored results ([simulator](../../engine/next/simulator.md) §10); `metrics` for Stage A's headline set (net P&L, trades, win rate, average win and loss, largest day profit and loss, max drawdown and its days).
 - **Tests:** the charge arithmetic reproduces the reference's worked example to the paisa; fill timing; determinism (the same inputs give byte-identical Parquet); the percentage moves no decision (a run read at 0% and 5% has identical fills and stop levels); **an intraday fixture strategy's VIX and DTE filters applied after the run give exactly the metrics of the same filters inside it** (ANA-6).
 
 ### A5. The builder, minimal
@@ -72,7 +72,7 @@ Each step widens one part to its plan in full. B1 to B3 widen the data; B4 to B7
 | B7 | analytics | [analytics-plan](../../engine/next/analytics-plan.md): the full Rust per-run set, recomputed for every view, sweeps and walk-forward with the trial ledger (VAL-1, adjustments counted), the Python analyses and their figures | each statistic checked against its reference implementation on a fixed series, within the stated tolerance |
 | B8 | the dashboard | [dashboard](dashboard.md) in full: the chain panel and chain pick, the adjustments panel in full, sharing and "shared with me", the replay viewer at 1x–60x with at most three updates a second, sweep heatmaps, the analytics pages, compare, admin | Playwright journeys for each page |
 | B9 | accounts | [accounts-and-access](accounts-and-access.md) in full: admin pages for users, a user's work read-only, storage, lot sizes, charges and sessions, the risk-free rate and its reminder (ENG-8), exchange holidays (PRJ-6), jobs; sharing and copies (ACC-5); the audit log; rate limits | the security tests of that plan, the sharing table among them |
-| B10 | the feed | [feed-api-plan](../../market_data/next/feed-api-plan.md): `ssp-feed`, archived days and today's session from tickvault's live files, followed as they are written (FEED-3), its read-only database role for the rates, and its manual in `docs/manual/` | every documented example request answers as documented; today's file is read to its last complete frame while tickvault writes it, without a write or a lock on tickvault's side |
+| B10 | the feed | [feed-api-plan](../../market_data/next/feed-api-plan.md): `ssp-feed`, archived days and today's session from tickvault's live files, followed as they are written (FEED-3), today's OHLC derived from those seconds in memory only (FEED-4), its read-only database role for the rates, and its manual in `docs/manual/` | every documented example request answers as documented; today's file is read to its last complete frame while tickvault writes it, without a write or a lock on tickvault's side |
 
 ## 3. Stage C: what waits on the operator
 
@@ -80,8 +80,7 @@ Each step widens one part to its plan in full. B1 to B3 widen the data; B4 to B7
 | --- | --- | --- |
 | C1 | tickvault writing its candle files (BAR-4: one file per day) | the `candles` reader, built here against the real files, OHLC mode and the hybrid mode (ENG-3, ENG-4) per [candles-plan](../../market_data/next/candles-plan.md) |
 | C2 | the operator asking for it (ANA-7: a later feature) | return on the margin the positions blocked (SPAN and exposure), with the exchanges' daily SPAN files as a new source |
-| C3 | row 27 | today's OHLC in the feed, if the operator wants bars derived from the live seconds |
-| C4 | the operator's request (rule 2) | `release_manager/` extended per [architecture §7](architecture.md); an export; the operator's deploy behind Access ([manual](../../manual/containers-and-deployment.md)) |
+| C3 | the operator's request (rule 2) | `release_manager/` extended per [architecture §7](architecture.md); an export; the operator's deploy behind Access ([manual](../../manual/containers-and-deployment.md)) |
 
 ## 4. What may overlap
 
@@ -101,4 +100,4 @@ A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside th
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `ruff check`, `pytest`, the dashboard's typecheck, tests and build, and `./release_manager/status.sh --do validate` all pass (RULES.md "Verification").
 - Coverage at or above 80% for Rust, Python and the dashboard, and the areas rule 12 names tested whatever the coverage says.
 - Every document describes the code; every plan built is moved from `next/` to `completed/` with its commits.
-- The open rows are still open, each switch named in the code's configuration and in its row.
+- No question row is open; any the build meets are recorded from row 28 with their conservative readings.

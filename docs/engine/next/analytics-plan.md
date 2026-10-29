@@ -66,7 +66,7 @@ Every breakdown is a table and a chart, each cell with its trade and day counts,
 
 | Breakdown | Buckets | Notes |
 | --- | --- | --- |
-| **Days to expiry** | 0, 1, 2, 3, 4, 5, 6, 7+ (trading days, from the file's `expiry_date` and the session calendar) | DTE is computed per trade at entry; an expiry-day-only strategy shows one bucket |
+| **Days to expiry** | 0, 1, 2, 3, 4, 5, 6, 7+ (calendar days to the file's `expiry_date`, ENG-9) | DTE is computed per trade at entry; an expiry-day-only strategy shows one bucket |
 | **Weekday** | Monday to Friday | NIFTY's expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded; the chart says so and offers DTE × weekday as a heatmap |
 | **Month and year** | calendar months | the monthly P&L heatmap |
 | **Time of day** | entry and exit in 15-minute buckets | |
@@ -140,7 +140,7 @@ Each item's method, formula, inputs, thresholds and library are in the validatio
 
 ## 7. Options analytics (E and S)
 
-- **IV and Greeks** per option at each second a position needs them, by `ssp-core::greeks` (ENG-7): Black-76 through the `blackscholes` crate, the forward from put-call parity in the same frame at the strike where |C − P| is smallest, time to expiry per row 24, the rate the RBI repo rate in force that day in `risk_free_rates` (ENG-8). A missing bid or ask, or a price below intrinsic, leaves IV unknown (rule 5). vollib is the test reference (the risk reference §8).
+- **IV and Greeks** per option at each second a position needs them, by `ssp-core::greeks` (ENG-7): Black-76 through the `blackscholes` crate, the forward from put-call parity in the same frame at the strike where |C − P| is smallest, time to expiry in calendar time from the frame's own timestamp (ENG-9), the rate the RBI repo rate in force that day in `risk_free_rates` (ENG-8). A missing bid or ask, or a price below intrinsic, leaves IV unknown (rule 5). vollib is the test reference (the risk reference §8).
 - **Greeks P&L attribution** per day: delta, gamma, theta and vega contributions and the residual, so a short straddle shows whether it earned from theta or lost to gamma.
 - **IV against realised volatility** (the variance risk premium) and **IV rank and percentile** (India VIX and the ATM IV), for evaluation only, never a signal computed with future data.
 - **The smile within one expiry:** risk reversal, butterfly and slope at each day's chosen times. No term structure: the archive holds one expiry per index per day.

@@ -103,7 +103,7 @@ jobs        id, owner_id, kind text check (kind in ('builder_run','sweep','walk_
   "excluded_dates": ["2026-08-15"], "regimes": { "vix_bucket": ["low", "mid"] } }
 ```
 
-`slippage_pct_ppb` is the percentage of the premium in parts per billion (0.5% is `5000000`); `slippage_scope` is `every_fill` or `entry_only` (row 26: `every_fill` meanwhile, and the dashboard offers both). `vix.op` `above` keeps a day whose VIX is greater than the value and `below` one whose VIX is lower; `vix.at` is `entry` (the day's first entry second) or `day_open`; a day exactly at the value, or with VIX unknown at that second, is not kept (rule 5). For a BTST or positional strategy the day keys are refused (`validation_failed`): its filters ran inside the test and only the slippage keys apply.
+`slippage_pct_ppb` is the percentage of the premium in parts per billion (0.5% is `5000000`); `slippage_scope` is `every_fill`, `entry_only` or `exit_only` (SIM-3: a new run starts with `every_fill`, and the dashboard offers all three). `vix.op` `above` keeps a day whose VIX is greater than the value and `below` one whose VIX is lower; `vix.at` is `entry` (the day's first entry second) or `day_open`; a day exactly at the value, or with VIX unknown at that second, is not kept (rule 5). For a BTST or positional strategy the day keys are refused (`validation_failed`): its filters ran inside the test and only the slippage keys apply.
 
 **The claim.** A runner claims with `SELECT … WHERE status='queued' AND kind = ANY($kinds) ORDER BY priority DESC, created_at FOR UPDATE SKIP LOCKED LIMIT 1`, then sets `claimed`, `claimed_by`, `lease_until = now() + 60 s` and renews the lease every 20 s. A job whose lease lapsed is reclaimable (attempts + 1); after `max_attempts` it fails. The per-user and global limits of §4 are checked in the same transaction. `NOTIFY ssp_jobs` wakes the claimers on insert. **The claim query is not run while the market is open** (PRJ-6, [architecture](architecture.md) §3), and at the open each runner returns its running jobs to `queued` (`requeues + 1`, reason `requeued_at_open`, no attempt counted), after removing their partial output; a sweep's or walk-forward's finished trials keep their rows and are skipped when it resumes.
 
@@ -226,11 +226,11 @@ All files carry a key-value metadata entry `ssp_schema` (an integer) so a reader
 | `decision_ts` | i64 | the second the order was decided (*t*) |
 | `security_id`, `leg` | u32, u16 | what was traded; the builder leg |
 | `side` | i8 | +1 buy, −1 sell |
-| `opens` | bool | true when the fill opens a position, false when it closes one (row 26's `entry_only` scope reads it) |
+| `opens` | bool | true when the fill opens a position, false when it closes one (the `entry_only` and `exit_only` scopes read it, SIM-3) |
 | `quantity` | i64 | units (lots × lot size) |
 | `lots`, `lot_size` | i32, i32 | as the admin table gave them, with `lot_size_verified` (bool) |
 | `fill_price` | i64 | paise, from the fill model |
-| `decision_ltp`, `decision_bid`, `decision_ask` | i64 | the decision second's prices, all three kept (row 23) |
+| `decision_ltp`, `decision_bid`, `decision_ask` | i64 | the decision second's prices, all three kept; SIM-2's slippage is against the LTP |
 | `spread_slippage` | i64 | paise, (fill − reference) × quantity against the trader (SIM-2) |
 | `charges` | i64 | paise, the sum of the components below, at `fill_price` |
 | `stt`, `exchange_txn`, `sebi_fee`, `stamp_duty`, `gst`, `brokerage` | i64 | paise each |
