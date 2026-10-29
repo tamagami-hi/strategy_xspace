@@ -192,3 +192,25 @@ What was built in the platform, newest last. Each section: what was built, what 
   - `ssp-core` is empty until A1. lightweight-charts, Plotly, React Hook Form, zod and TanStack Table come with their first page (A7).
   - The brief's other readings (`E_UNSUPPORTED`, the queued `analysis` job, the PRJ-6 test clock) belong to A5, A6 and A2.
   - No question row was added.
+
+## A0a. The review's corrections, 2026-10-29
+
+**Asked by A0's review** (pass 1, `CHANGES_REQUESTED`): one low-severity finding, that the feed's plan was not corrected for what A0 built (rules 20 and 21). Fixed in commits `63e5b3f` to `3e6879e`, documents only; no code changed.
+
+- **Corrected:**
+  - **The feed's plan** (`63e5b3f`): its status line names the `ssp-feed` skeleton, `GET /health` and its image (A0). Its `/health` row now starts with `status` (`ok` or `unconfigured`) and `version`, as the code answers, and says the fields after them arrive with B10.
+  - **The same class elsewhere** (`ce93db6`, rule 17): a grep for "nothing built" across `docs/` found three more pages left stale by A0. The market data library's front page and build log now name the feed's skeleton. The engine's front page now names the worker's skeleton and SIM-4's seeded tables. `docs/README.md` lists the build log's P0f and A0, and this section.
+  - **The tests' folders** (`3e6879e`): the feed's plan §10, the simulator §11 and the candles plan §6 named `tests/feed/`, `tests/core/feed/`, `tests/core/` and `tests/core/candles/`, outside rule 12's layout. They now name `tests/unit/core/…`, `tests/unit/feed/`, `tests/integration/app/` and `tests/integration/feed/`.
+  - **A0's "CI on GitHub runs when the operator pushes":** it has run. The operator pushed `46b5c0e` and `19fbcd2`, and runs 40915710222 and 40917179003 passed all eight jobs (`gh run view`). On `19fbcd2`, CI's Rust job ran the same 40 tests, `cargo audit` scanned 227 crates, and CI's coverage table matches the local one. The pushes of `61fc509` and `978995c` had failed in phase 0's workflow, which had no Postgres: 9 and 13 integration tests panicked with "SSP_TEST_DATABASE_URL is unset" (the job logs).
+- **Decided:** the plans that still say nothing is built (accounts, the simulator, the builder, the store, security ids, candles) keep it. They describe behaviour no commit has built yet, and where A0 made their tables, those are data-model's, whose status names them.
+- **Verified** on `falcon` (Rust 1.98.1, Node 24.21.0, uv 0.10.11, Docker 28.5.2), with `ssp-test-postgres` (postgres:17-alpine) on 127.0.0.1:54329:
+  - **The RULES.md sweep** passes, every line. `cargo test --locked` runs 40 tests (`ssp-app` 14 unit and 17 integration, `ssp-feed` 6 and 3), pytest 7, and Vitest 7 in 3 files. The dashboard builds to 328.83 kB of JS (104.93 kB gzip). `bash -n` checks 17 scripts, `status.sh --do validate` passes, and both env examples hold the same 34 keys.
+  - **Coverage:** `cargo llvm-cov --workspace`: 96.24% of 213 lines (regions 90.97%, functions 95.35%), in 32 s. `pytest --cov=ssp_worker`: 85.29% of 34 statements. `npm run coverage`: 100% of 31 lines and 94.73% of 19 branches.
+  - **What the corrected pages now say**, re-measured in this pass (the Rust binaries built from `3e6879e`):
+    - `ssp-feed` on 127.0.0.1:47461 with no environment logged `feed configuration incomplete missing=SSP_ARCHIVE_DIR, SSP_FEED_DATABASE_URL` and answered `{"status":"unconfigured","version":"0.1.0"}`. With both variables set, it answered `{"status":"ok","version":"0.1.0"}`. SIGTERM gave exit 0 both times.
+    - `python -m ssp_worker` with no environment logged both acceptance lines and exited 0 on SIGTERM.
+    - `ssp-app`, migrating a scratch database to version 2, seeded 9 sessions, 22 lot sizes and 75 charge rates, every one unverified.
+  - The touched documents' 143 relative links resolve.
+- **Not done:**
+  - As in A0: the export until C3, and `ssp-core` until A1. No question row was added; the next is 29.
+  - Noticed, not this finding's class: 11 table rows of `http-api.md` hold an unescaped `|` inside code, which GitHub reads as a cell break, so those cells render cut short. The pattern predates A0. The feed's plan escapes its pipes.
