@@ -8,4 +8,5 @@ mod process;
 mod binary;
 mod migrations;
 mod schema;
+mod seeds;
 mod server;
