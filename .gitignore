@@ -11,6 +11,9 @@ __pycache__/
 ui/node_modules
 ui/dist
 ui/coverage
+ui/test-results/
+ui/playwright-report/
+ui/blob-report/
 *.tsbuildinfo
 
 # Environment: the operator's alone (RULES.md rule 3)

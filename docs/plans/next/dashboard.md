@@ -57,7 +57,7 @@ There is no code editor: no user writes code (ENG-2). The builder's expression c
 ```
 ui/src/
   api/          client.ts (fetch, CSRF header, the error envelope), types.ts, queries/*.ts (TanStack Query hooks), sse.ts
-  pages/        one folder per route above
+  pages/        one folder per route above; pages/shell/ holds the AppShell, the root route's layout
   builder/      the strategy builder's sections (§5)
   chain/        OptionChainPanel and its cells
   charts/       EquityChart, UnderwaterChart, PriceChart (lightweight-charts), PlotlyFigure, CalendarHeatmap
