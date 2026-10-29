@@ -1,0 +1,79 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FrameRefusal {
+    ShortPayload,
+    VectorLengthMismatch,
+    TrailingBytes,
+    AxisEmpty,
+    AxisTooWide,
+    AxisNotPositive,
+    AxisNotAscending,
+    HeaderAxisMismatch,
+    OffDate,
+    UnknownTag,
+    UnexpectedHeader,
+}
+
+impl FrameRefusal {
+    pub const ALL: [Self; 11] = [
+        Self::ShortPayload,
+        Self::VectorLengthMismatch,
+        Self::TrailingBytes,
+        Self::AxisEmpty,
+        Self::AxisTooWide,
+        Self::AxisNotPositive,
+        Self::AxisNotAscending,
+        Self::HeaderAxisMismatch,
+        Self::OffDate,
+        Self::UnknownTag,
+        Self::UnexpectedHeader,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::ShortPayload => "short_payload",
+            Self::VectorLengthMismatch => "vector_length_mismatch",
+            Self::TrailingBytes => "trailing_bytes",
+            Self::AxisEmpty => "axis_empty",
+            Self::AxisTooWide => "axis_too_wide",
+            Self::AxisNotPositive => "axis_not_positive",
+            Self::AxisNotAscending => "axis_not_ascending",
+            Self::HeaderAxisMismatch => "header_axis_mismatch",
+            Self::OffDate => "off_date",
+            Self::UnknownTag => "unknown_tag",
+            Self::UnexpectedHeader => "unexpected_header",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum FileError {
+    #[error("the file could not be read: {0}")]
+    Read(String),
+    #[error("the file has no header record")]
+    NoHeader,
+    #[error("the header names schema {0}, neither 1 nor 2")]
+    UnknownSchema(u32),
+    #[error("the header's {0} is malformed")]
+    BadHeader(&'static str),
+    #[error("the header's strike axis is refused: {}", .0.name())]
+    BadHeaderAxis(FrameRefusal),
+    #[error("the header's {field} is {found}, the path says {expected}")]
+    HeaderMismatch {
+        field: &'static str,
+        found: String,
+        expected: String,
+    },
+}
+
+impl FileError {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Read(_) => "read",
+            Self::NoHeader => "no_header",
+            Self::UnknownSchema(_) => "unknown_schema",
+            Self::BadHeader(_) => "bad_header",
+            Self::BadHeaderAxis(_) => "bad_header_axis",
+            Self::HeaderMismatch { .. } => "header_mismatch",
+        }
+    }
+}

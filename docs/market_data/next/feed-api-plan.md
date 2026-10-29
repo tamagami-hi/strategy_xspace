@@ -152,7 +152,7 @@ tickvault writes each day raw, uncompressed, during the session, then compresses
 - **A complete frame that fails to decode is refused, never repaired:**
   - requests reading it answer `502 live_frame_refused`, naming the file and the offset;
   - streams send an `error` event with the same detail;
-  - the feed stops reading that file for the day. The archive reader would refuse the same file, so the two never disagree.
+  - the feed stops reading that file for the day. The archive reader refuses the same frame, counts it and reads the file's other frames; after the close, the archive path is the authority for the rest of that day.
 
 ### Security ids for today
 
