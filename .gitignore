@@ -1,6 +1,12 @@
 # Rust
 /target
 
+# Python
+python/.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
 # Dashboard
 ui/node_modules
 ui/dist

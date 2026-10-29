@@ -50,7 +50,7 @@ For a sweep or a walk-forward, `view/` holds `summary.parquet` (one row per tria
 
 `ssp-worker` runs `python -m ssp_worker`, a **supervisor**, and one **child** process per job.
 
-**The supervisor.** Started without its configuration it logs `worker configuration incomplete` and stays up; configured, it logs `worker waiting for jobs` (the export's acceptance lines, [architecture](../../plans/next/architecture.md)). Then:
+**The supervisor.** Started without its configuration (`SSP_DATABASE_URL` and `SSP_APP_DATA_DIR`) it logs `worker configuration incomplete`, naming the missing variables, then `worker waiting for jobs`, and stays up (the export's acceptance lines, [architecture](../../plans/next/architecture.md) §2); configured, it logs only `worker waiting for jobs`. SIGTERM or SIGINT stops it with exit code 0. Then:
 
 1. It claims `analysis` jobs only, from the `jobs` table (`FOR UPDATE SKIP LOCKED`, woken by `LISTEN ssp_jobs`), at most `SSP_MAX_ANALYSIS_JOBS` at once, and only outside the market's session (§5). It renews each job's lease while it runs; a job whose lease lapses (a crashed worker) can be claimed again.
 2. It removes any outputs an earlier, stopped attempt left in the folder (everything but `view/`), and writes `job.json`.
