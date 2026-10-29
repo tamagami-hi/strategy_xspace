@@ -38,6 +38,17 @@ fn every_required_variable_set_is_complete() {
 }
 
 #[test]
+fn the_database_url_is_read_when_set() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(
+        config.database_url.as_deref(),
+        Some("postgres://ssp@ssp-postgres/strategy_space")
+    );
+    let unset = AppConfig::from_lookup(lookup(&[])).unwrap();
+    assert_eq!(unset.database_url, None);
+}
+
+#[test]
 fn a_blank_value_counts_as_missing() {
     let config = AppConfig::from_lookup(lookup(&[
         (

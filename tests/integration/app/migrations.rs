@@ -1,0 +1,218 @@
+use crate::db::TestDatabase;
+use sqlx::{PgPool, Row};
+use uuid::Uuid;
+
+const CHECK_VIOLATION: &str = "23514";
+const UNIQUE_VIOLATION: &str = "23505";
+const RAISED_EXCEPTION: &str = "P0001";
+
+fn sqlstate(error: sqlx::Error) -> String {
+    error
+        .as_database_error()
+        .and_then(|database| database.code())
+        .map(|code| code.to_string())
+        .unwrap_or_else(|| panic!("not a database error: {error}"))
+}
+
+async fn user(pool: &PgPool, username: &str) -> Result<Uuid, sqlx::Error> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into users (id, username, email, role, password_hash, must_change_password, active)
+         values ($1, $2, $3, 'user', 'argon2id-hash', false, true)",
+    )
+    .bind(id)
+    .bind(username)
+    .bind(format!("{}@strategyspace.test", username.to_lowercase()))
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+async fn strategy(pool: &PgPool, owner: Uuid) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into strategies (id, owner_id, name, latest_version, archived)
+         values ($1, $2, 'straddle', 1, false)",
+    )
+    .bind(id)
+    .bind(owner)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into strategy_versions (strategy_id, version, owner_id, created_by, spec, schema_version)
+         values ($1, 1, $2, $2, '{\"legs\": []}', 1)",
+    )
+    .bind(id)
+    .bind(owner)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+async fn run(
+    pool: &PgPool,
+    owner: Uuid,
+    strategy: Uuid,
+    data_mode: &str,
+) -> Result<Uuid, sqlx::Error> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into runs (id, owner_id, strategy_id, strategy_version, name, date_from, date_to,
+                           data_mode, fill_model, status)
+         values ($1, $2, $3, 1, 'every day', '2026-09-01', '2026-10-28', $4, 'next_touch', 'queued')",
+    )
+    .bind(id)
+    .bind(owner)
+    .bind(strategy)
+    .bind(data_mode)
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+async fn adjustment(pool: &PgPool, owner: Uuid, strategy: Uuid, run: Uuid) -> Uuid {
+    let trial = Uuid::now_v7();
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into trial_ledger (id, owner_id, strategy_id, from_date, to_date, data_mode, source,
+                                   run_id, adjustment_id, daily_path)
+         values ($1, $2, $3, '2026-09-01', '2026-10-28', 'per_second', 'adjustment', $4, $5, 'daily.parquet')",
+    )
+    .bind(trial)
+    .bind(owner)
+    .bind(strategy)
+    .bind(run)
+    .bind(id)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into run_adjustments (id, run_id, owner_id, created_by, settings, settings_hash,
+                                      trial_id, metrics)
+         values ($1, $2, $3, $3, '{\"slippage_pct_ppb\": 5000000}', '\\x01', $4, '{}')",
+    )
+    .bind(id)
+    .bind(run)
+    .bind(owner)
+    .bind(trial)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+#[tokio::test]
+async fn an_empty_database_takes_the_first_migration() {
+    let database = TestDatabase::empty().await;
+    let pool = ssp_app::db::connect_and_migrate(&database.url)
+        .await
+        .unwrap();
+    let first: (i64, String, bool) = sqlx::query_as(
+        "select version, description, success from _sqlx_migrations order by version limit 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(first, (1, "init".to_string(), true));
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn a_strategy_version_is_never_updated() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "trader").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    let refused = sqlx::query("update strategy_versions set spec = '{}' where strategy_id = $1")
+        .bind(strategy)
+        .execute(&pool)
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(refused), RAISED_EXCEPTION);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn an_adjustment_changes_only_its_analysis_id() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "trader").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    let run = run(&pool, owner, strategy, "per_second").await.unwrap();
+    let adjustment = adjustment(&pool, owner, strategy, run).await;
+    let refused = sqlx::query("update run_adjustments set settings = '{}' where id = $1")
+        .bind(adjustment)
+        .execute(&pool)
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(refused), RAISED_EXCEPTION);
+    let analysis = Uuid::now_v7();
+    let updated = sqlx::query("update run_adjustments set analysis_id = $1 where id = $2")
+        .bind(analysis)
+        .bind(adjustment)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(updated.rows_affected(), 1);
+    let stored: Uuid = sqlx::query("select analysis_id from run_adjustments where id = $1")
+        .bind(adjustment)
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(stored, analysis);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn an_upper_case_username_is_refused() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let refused = user(&pool, "Trader").await.unwrap_err();
+    assert_eq!(sqlstate(refused), CHECK_VIOLATION);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn a_brokerage_plan_without_a_price_is_refused() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let refused = sqlx::query(
+        "insert into brokerage_plans (name, instrument_kind, effective_from, source, note)
+         values ('flat', 'index_option', '2026-10-01', 'the broker''s page', '')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap_err();
+    assert_eq!(sqlstate(refused), CHECK_VIOLATION);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn a_strategy_holds_one_unspent_holdout_at_a_time() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "trader").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    let lock = || {
+        sqlx::query(
+            "insert into holdouts (id, owner_id, strategy_id, from_date, to_date, locked_at)
+             values ($1, $2, $3, '2026-10-01', '2026-10-28', now())",
+        )
+        .bind(Uuid::now_v7())
+        .bind(owner)
+        .bind(strategy)
+    };
+    lock().execute(&pool).await.unwrap();
+    let refused = lock().execute(&pool).await.unwrap_err();
+    assert_eq!(sqlstate(refused), UNIQUE_VIOLATION);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn a_run_names_a_known_data_mode() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "trader").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    run(&pool, owner, strategy, "per_second").await.unwrap();
+    let refused = run(&pool, owner, strategy, "tick").await.unwrap_err();
+    assert_eq!(sqlstate(refused), CHECK_VIOLATION);
+    database.drop(Some(pool)).await;
+}

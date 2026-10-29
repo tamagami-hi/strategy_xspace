@@ -9,6 +9,7 @@ pub const REQUIRED: [&str; 3] = ["SSP_DATABASE_URL", "SSP_ARCHIVE_DIR", "SSP_APP
 pub struct AppConfig {
     pub http_addr: SocketAddr,
     pub ui_dir: PathBuf,
+    pub database_url: Option<String>,
     pub missing: Vec<&'static str>,
 }
 
@@ -37,6 +38,7 @@ impl AppConfig {
         Ok(Self {
             http_addr,
             ui_dir: home.join("ui").join("dist"),
+            database_url: get("SSP_DATABASE_URL"),
             missing,
         })
     }

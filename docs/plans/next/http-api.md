@@ -44,7 +44,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 
 | Method and path | Who | Request | Response |
 | --- | --- | --- | --- |
-| `GET /health` | anyone (loopback only through nginx; behind Access from outside) | | `{"status":"ok"|"unconfigured","version":"…","db":"ok","archive_days":502,"store_days":40}` |
+| `GET /health` | anyone (loopback only through nginx; behind Access from outside) | | `{"status":"ok"|"unconfigured","version":"…","db":"ok"|"unreachable"|"unconfigured","archive_days":502,"store_days":40}` (`archive_days` from A2, `store_days` from B2); `db` is a `SELECT 1` bounded by 2 s |
 | `GET /api/v1/auth/identity` | anyone past Access (no session needed) | | `{"access_email"}`: the Google email the request came with, for the login page |
 | `POST /api/v1/auth/login` | anyone past Access | `{"username","password"}` | `200 {"user":{…},"csrf_token":"…"}` and the `ssp_session` cookie; errors per [accounts-and-access](accounts-and-access.md) §2 |
 | `POST /api/v1/auth/logout` | user | | `204` |

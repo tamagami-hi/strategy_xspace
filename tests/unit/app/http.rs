@@ -2,7 +2,9 @@ use super::*;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use serde_json::json;
+use sqlx::postgres::PgPoolOptions;
 use std::fs;
+use std::time::{Duration, Instant};
 use tower::ServiceExt;
 
 const INDEX: &str = "<!doctype html><title>StrategySpace</title>";
@@ -24,7 +26,10 @@ fn built_dashboard() -> tempfile::TempDir {
 }
 
 fn state(configured: bool) -> AppState {
-    AppState { configured }
+    AppState {
+        configured,
+        db: None,
+    }
 }
 
 #[tokio::test]
@@ -35,7 +40,7 @@ async fn health_says_unconfigured_and_the_version() {
     let body: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(
         body,
-        json!({"status": "unconfigured", "version": env!("CARGO_PKG_VERSION")})
+        json!({"status": "unconfigured", "version": env!("CARGO_PKG_VERSION"), "db": "unconfigured"})
     );
 }
 
@@ -45,6 +50,24 @@ async fn health_says_ok_once_configured() {
     let (_, body) = get(router(state(true), ui.path()), "/health").await;
     let body: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(body["status"], "ok");
+}
+
+#[tokio::test]
+async fn health_says_the_database_is_unreachable_within_three_seconds() {
+    let ui = built_dashboard();
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://u:p@127.0.0.1:1/x")
+        .unwrap();
+    let state = AppState {
+        configured: true,
+        db: Some(pool),
+    };
+    let started = Instant::now();
+    let (status, body) = get(router(state, ui.path()), "/health").await;
+    assert!(started.elapsed() < Duration::from_secs(3));
+    assert_eq!(status, StatusCode::OK);
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(body["db"], "unreachable");
 }
 
 #[tokio::test]

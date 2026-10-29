@@ -1,0 +1,25 @@
+use anyhow::Context;
+use sqlx::PgPool;
+use sqlx::migrate::Migrator;
+use sqlx::postgres::PgPoolOptions;
+
+pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
+
+pub async fn connect_and_migrate(url: &str) -> anyhow::Result<PgPool> {
+    let pool = PgPoolOptions::new()
+        .connect(url)
+        .await
+        .context("connecting to SSP_DATABASE_URL")?;
+    MIGRATOR
+        .run(&pool)
+        .await
+        .context("migrating the database")?;
+    Ok(pool)
+}
+
+pub async fn migrated_version(pool: &PgPool) -> anyhow::Result<i64> {
+    sqlx::query_scalar("select coalesce(max(version), 0) from _sqlx_migrations where success")
+        .fetch_one(pool)
+        .await
+        .context("reading the migrated version")
+}

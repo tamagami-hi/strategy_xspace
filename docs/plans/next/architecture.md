@@ -59,7 +59,9 @@ tests/
                                 #[cfg(test)] #[path = "../../../tests/unit/<crate>/<module>.rs"] mod tests;
   integration/app/  integration/feed/
                                 HTTP, database and job-queue tests, declared as [[test]] targets (path = "../../tests/integration/…")
-                                in each crate's Cargo.toml; they need a Postgres (CI's service, or `docker compose` locally)
+                                in each crate's Cargo.toml; they need a Postgres named by `SSP_TEST_DATABASE_URL` (CI's service, or
+                                locally the throwaway container `ssp-test-postgres`, README); each test makes a database
+                                of its own and drops it, and they fail rather than skip when the variable is unset
   python/                       pytest, mirroring python/
   fixtures/                     small archive days written once by a committed generator (build-order A1), their expected
                                 outputs, and the tickvault commit they came from; never real data in git
