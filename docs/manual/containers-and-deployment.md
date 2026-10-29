@@ -27,7 +27,7 @@ ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/backup/market_data
 
 The replay store belongs to uid 10001 because the app runs as that uid to read tickvault's archive (SRC-4). Then `./release_manager/status.sh --do provision` and `--diagnose`: it should report only the missing `.env`.
 
-**Still to do, before the first deploy of the multi-container stack** ([architecture](../plans/next/architecture.md) §4): the data directory the app and the analytics worker share, on the SSD, owned by the uid every container runs as:
+**The data directory** the app and the analytics worker share ([architecture](../plans/next/architecture.md) §4), on the SSD, owned by the uid every container runs as. **Done 2026-10-29** by the operator (made as root 755 first, then `chown 10001:10001` and `chmod 750`; checked: `10001:10001 750`):
 
 ```bash
 ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
