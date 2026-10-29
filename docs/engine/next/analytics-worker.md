@@ -17,7 +17,7 @@
 
 ## 2. What starts an analysis
 
-An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `analysis`, `transcode`, `registry_check`) is queued by `ssp-app`, in the same transaction that records the event, never by a user's click alone:
+An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `analysis`, `transcode`, `registry_check`) is queued by `ssp-app` in the same transaction that records the event:
 
 | Event | Scope of the analysis | Its folder |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `a
 | a `sweep` finishes | every trial of the sweep, with the family's trial ledger (VAL-1) | the sweep's folder, `analysis/base/` |
 | a `walk_forward` finishes | the stitched out-of-sample series, each window's chosen trial and the in-sample trials | the walk-forward's folder, `analysis/base/` |
 
-Paths are under `/app/data/users/<user_id>/` ([data-model](../../plans/next/data-model.md) §3). **Applying the same settings twice** reuses the adjustment and its analysis (the settings are compared as canonical JSON), so nothing is computed twice. An analysis that failed (§6) can be queued again from the result page; nothing retries on its own, except a job stopped by the market's open (§5) or a lapsed lease.
+Paths are under `/app/data/users/<user_id>/` ([data-model](../../plans/next/data-model.md) §3). **A user may also ask for an analysis** of a finished run, sweep or walk-forward from its result page (one that failed, §6, or one asked for again): the same `analysis` job, the same folder, the earlier outputs replaced. **Applying the same settings twice** reuses the adjustment and its analysis (the settings are compared as canonical JSON), so nothing is computed twice. Nothing retries on its own, except a job stopped by the market's open (§5) or a lapsed lease.
 
 A run is usable before its analysis finishes: the per-run metrics come from Rust when the run ends, and the dashboard shows the analysis's place in the queue beside them.
 
@@ -37,12 +37,12 @@ A run is usable before its analysis finishes: the per-run metrics come from Rust
 | File | Holds |
 | --- | --- |
 | `view/view.json` | the settings (`run_adjustments.settings`, or the base view's), the run's capital (ANA-7) and risk-free rates used, the sessions per year, the kept days and the days each filter removed, the strategy version, `ssp-core`'s version |
-| `view/daily.parquet` | one row per session day in the run's range, kept or not, with `kept`, the reason a day was removed, and the daily table's columns ([simulator](simulator.md) §10) with the slippage percentage applied: zero P&L on a kept day without a trade, the day excluded on a `no_data` day (rule 5) |
+| `view/daily.parquet` | one row per session day in the run's range, kept or not, with `kept`, the reason a day was removed, and the daily table's columns ([simulator](simulator.md) §10) with the slippage percentage applied: zero P&L on a `no_trade` day and on a `filtered` day (a flat day, the analytics plan §1), the day excluded from every series on a `no_data` or `axis_untrusted` day (rule 5) |
 | `view/trades.parquet` | the kept days' trades with the percentage applied and their charges recomputed, plus each trade's MAE, MFE, holding time, DTE, entry second and VIX at entry |
 
-For a sweep or a walk-forward, `view/` holds `summary.parquet` (one row per trial) and the path of every trial's `daily.parquet` in the family's ledger (VAL-1), read in place.
+For a sweep or a walk-forward, `view/` holds `summary.parquet` (one row per trial, each trial a `runs` row of `kind = 'trial'`) and the path of every trial's `daily.parquet` in the family's ledger (VAL-1), read in place.
 
-**The market table.** For analyses of the underlying (volatility clustering of the index, realised against implied volatility, regime models, the benchmark), the worker reads `/app/data/market/daily/<UNDERLYING>.parquet`, written by Rust during `transcode`: one row per trading day with the spot and India VIX at the day's first and last captured seconds inside the session, the day's realised variance of 1-second log returns (unannualised), and the ATM IV at those two seconds. Its columns are the analytics plan's §1 (the S table); an analysis that annualises the variance states the convention it uses. A day the table does not have is a gap, never filled.
+**The market table.** For analyses of the underlying (volatility clustering of the index, realised against implied volatility, regime models, the benchmark), the worker reads `/app/data/market/daily/<UNDERLYING>.parquet`, written by Rust's `registry_check` job as it registers each archived day: one row per trading day with the spot and India VIX (from NIFTY's chain file, its canonical source) at the day's first and last captured seconds inside the session, the day's realised variance of 1-second log returns (`realised_var_1s`, unannualised), and the ATM IV (the mean of the ATM call's and put's) at those two seconds. Its columns are the analytics plan's §1 (the S table); an analysis that annualises the variance states the convention it uses. A day the table does not have is a gap, never filled.
 
 **`job.json`**, written by the supervisor (§4): the scope, the folder, the analyses to compute, and the seed (§4). The child reads nothing else; a test proves it (§8).
 
@@ -74,7 +74,7 @@ These are limits on the project's own code, so that one heavy analysis (a 10,000
 
 **The container** mounts `/app/data` read-write (its outputs live in the users' folders) and nothing else; it is on the internal network only, for Postgres. Its CPU and memory share is DEP-6's (the platform's decisions).
 
-**Determinism.** The child pins every numeric library to one thread (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) and takes its seed from `job.json`. The seed is derived from the run, the view and the analysis's name (the first eight bytes of SHA-256 of `<run_id>/<adjustment_id|base>/<analysis name>`, as an unsigned integer), so analysing the same view again gives the same report, byte for byte (the analytics plan §1, "Reproducible"); it is written into every item that uses it.
+**Determinism.** The child pins every numeric library to one thread (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) and takes its seed from `job.json`. The seed is derived from the scope, the view and the analysis's name: the first eight bytes of SHA-256 of `<run_id>/<adjustment_id|base>/<analysis name>` for a run, `<sweep_id>/base/<analysis name>` for a sweep or a walk-forward, read as an unsigned 64-bit integer (stored as `analyses.seed`, a `numeric(20,0)`, since it does not fit a signed `bigint`). So analysing the same view again gives the same report, byte for byte (the analytics plan §1, "Reproducible"); the seed is written into every item that uses it.
 
 **The package:**
 
@@ -114,7 +114,7 @@ tests/python/          the tests of §8; fixtures in tests/fixtures/
 
 **The supervisor claims no job during the F&O session in force** on a trading day: the open and close from `market_sessions` for that date, a weekday counting as a trading day unless `exchange_holidays` lists it. Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
 
-**At the open,** a running child is terminated, its partial outputs are left to be removed by the next attempt (§4, step 2), and the job goes back to `queued` with the reason `market_open`. It starts again from the beginning after the close: an analysis is minutes at most (§7), so it keeps no partial state. A job queued during the session waits, and the dashboard says when it will start ("analysis after today's close, 15:40").
+**At the open,** a running child is terminated, its partial outputs are left to be removed by the next attempt (§4, step 2), and the job goes back to `queued` with the reason `requeued_at_open`. It starts again from the beginning after the close: an analysis is minutes at most (§7), so it keeps no partial state. A job queued during the session waits, and the dashboard says when it will start ("analysis after today's close, 15:40").
 
 **What stays available meanwhile** is `ssp-app`'s: reading finished results, and applying an adjustment, whose Rust metrics are recomputed at once; only its analysis waits for the close.
 
@@ -165,9 +165,9 @@ The W items of [analytics-plan.md](analytics-plan.md), by scope:
 Written first, in `tests/python/`, each watched failing with its fix undone (RULES.md rule 12):
 
 - **Every statistic against a reference:** on the fixed series in `tests/fixtures/`, each analysis matches an independent implementation or the paper's worked example within a stated tolerance; the worker's headline metrics agree with Rust's `metrics.json` on the same view.
-- **Triggers:** a finished fixture `builder_run`, `sweep` and `walk_forward` each queue one `analysis` job with the right scope and folder; applying an adjustment queues one; applying the same settings again queues none.
+- **Triggers:** a finished fixture `builder_run`, `sweep` and `walk_forward` each queue one `analysis` job with the right scope and folder; applying an adjustment queues one; applying the same settings again queues none; a user's request on a finished run queues one and replaces the earlier outputs.
 - **The view is the only input:** the child, run under an audit hook in the test, opens nothing outside its folder, the market table and the ledger paths `job.json` lists.
-- **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday is not blocked, and a job running at the open is stopped, requeued with `market_open`, and completes after the close with no leftover output.
+- **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday is not blocked, and a job running at the open is stopped, requeued with `requeued_at_open`, and completes after the close with no leftover output.
 - **Limits:** an analysis that exceeds the memory or the wall-clock limit fails the job with that limit named; the supervisor stays up and claims the next job.
 - **Partial reports:** an analysis that raises leaves the others' items and figures intact and the report `partial`.
 - **Determinism:** the same view and seed give byte-identical `report.json`, tables and figures.

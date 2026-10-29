@@ -22,7 +22,9 @@ Access alone would admit any allowed email to any account; the app's login alone
    - the signature is RS256 against the key named by `kid`; `aud` must contain `SSP_ACCESS_AUD`; `iss` must equal `SSP_ACCESS_TEAM_DOMAIN`; `exp` must be in the future and `nbf`/`iat` not, with 60 s of leeway;
    - the `email` claim is lower-cased and kept for the request as the **Access email**.
 
-   A missing or invalid JWT is answered `401 access_required` with no body detail, and nothing else runs. `SSP_REQUIRE_ACCESS` (already in the `.env.example`) may be `false` only for local development; the image refuses to start with it `false` unless `SSP_HTTP_ADDR` is a loopback address.
+   A missing or invalid JWT is answered `401 access_required` with no body detail, and nothing else runs. `SSP_REQUIRE_ACCESS` (already in the `.env.example`) may be `false` only for local development and tests; the image refuses to start with it `false` unless `SSP_HTTP_ADDR` is a loopback address.
+
+   **Signing in without Cloudflare (local development and tests only).** With `SSP_REQUIRE_ACCESS=false` and a loopback `SSP_HTTP_ADDR`, `ssp-app` takes the Access email from `SSP_DEV_ACCESS_EMAIL` for every request instead of a JWT, and the rest of the flow (the login, the bound-email check, sessions, CSRF) runs unchanged; it logs `development sign-in as <email>` at start. With Access required, or on any other address, the variable is ignored and its presence logged once as ignored. The Playwright journeys and the integration tests sign in this way; the JWT checks have their own tests with a test key pair (§8).
 4. **No app session yet:** the dashboard shows the login page (`/login`). The user types a username and a password; `POST /api/v1/auth/login` checks, in this order, without revealing which failed:
    - the rate limits (§5) are not exceeded;
    - an account with that username exists and is active;
@@ -49,7 +51,7 @@ Server-sent event streams (replays, job progress) are checked the same way when 
 
 **Two roles:** `admin` and `user`. The admin is an account like any other plus the admin routes and pages (§4); there is exactly one admin, the seeded one (ACC-3), and the admin pages cannot create another.
 
-**Every user-owned row carries `owner_id`** (strategies, strategy versions, runs, adjustments, jobs, sweeps, trials, analyses, shares, replay sessions), and so does every file path (`/app/data/users/<user_id>/…`, [data-model.md](data-model.md) §3). Isolation is enforced in one place: the `db` module's repository functions take the caller as a required argument and filter by it; no handler builds its own query. A row the caller may not read answers `404 not_found`, never `403`, so ids cannot be probed. File reads resolve the path from the database row, never from a request parameter.
+**Every user-owned row carries `owner_id`** (strategies, strategy versions, runs and trial runs, adjustments, jobs other than the system jobs, sweeps, hold-outs, the trial ledger, analyses, shares, replay sessions), and so does every file path (`/app/data/users/<user_id>/…`, [data-model.md](data-model.md) §3). Isolation is enforced in one place: the `db` module's repository functions take the caller as a required argument and filter by it; no handler builds its own query. A row the caller may not read answers `404 not_found`, never `403`, so ids cannot be probed. File reads resolve the path from the database row, never from a request parameter.
 
 **Sharing (ACC-5) is the only way across, and it is read-only:**
 
@@ -58,7 +60,7 @@ Server-sent event streams (replays, job progress) are checked the same way when 
 | **the owner** | everything they own | everything they own |
 | **a grantee** of a shared run | that run whole: its results, its adjustments and their analyses, the strategy's name; not the strategy's document (a copy is the way to give that) | nothing of it; they may apply no adjustment and see no other run |
 | **the receiver of a copy** | the new strategy, which is theirs | it, as its owner; the source is untouched and they gain no access to it |
-| **the admin** | every user's strategies, versions, runs, adjustments, analyses and sweeps, read-only, besides usage | nothing of another user's (every write route answers `404` to the admin for another's row); the admin may still cancel any job, to protect the box |
+| **the admin** | every user's strategies, versions, runs, adjustments, analyses, sweeps and hold-outs, read-only, besides usage | nothing of another user's (every write route answers `404` to the admin for another's row); the admin may still cancel any job, to protect the box |
 
 The repository functions encode the table: a read takes the caller and passes if the caller owns the row, holds a share of it (runs and what hangs off them only) or is the admin; a write passes only for the owner. **The admin's reading is audited:** opening another user's strategy, run or analysis writes an audit event naming whose. **Sharing is explicit and revocable:** the owner names a username, sees every share and withdraws one at any time; deleting a run removes its shares. Before the subscription product opens, its terms must tell users that the admin can read their strategies and results (ACC-5).
 
@@ -80,11 +82,12 @@ The repository functions encode the table: a read takes the caller and passes if
 | --- | --- | --- |
 | **Users** | create (username, bound email, a first password shown once), disable and enable, reset a password (a new one shown once; the user must change it at next login), rebind the email, see sign-ins | every action |
 | **Storage** | the replay store's size and budget (CACHE-3, changeable; eviction runs when lowered), days stored, the next nightly transcode, per-user storage, `/app/data` and `/srv/backup` free space | budget changes |
-| **Lot sizes and charges** | the date-effective tables of SIM-4, each row with its source and a **verified** flag; seeded rows arrive unverified from [the researched values](../reference/indian-market-costs-and-contracts.md); a run that used an unverified row says so in its results | every edit and every verification |
+| **Lot sizes, charges and brokerage** | the date-effective tables of SIM-4 and the brokerage plans, each row with its source and a **verified** flag; seeded rows arrive unverified from [the researched values](../reference/indian-market-costs-and-contracts.md) ([data-model](data-model.md) §2, seeds); stock lots imported from NSE's `fo_mktlots.csv`; a run that used an unverified row says so in its results | every edit, import and verification |
 | **Jobs** | every user's queued and running jobs (name, owner, kind, progress, started), cancel | cancellations |
 | **Market data** | the registry's size and last rebuild check, the archive's days per source, the store's days and their state, candle availability (BAR-4) | rebuild requests |
 | **Risk-free rate** | the RBI repo rate in percent from a date (ENG-8), its history and who entered each; a reminder on every admin page when the newest entry is more than 7 days old; nothing fetches it | every entry and correction |
 | **Exchange holidays** | the dates the market-hours hold (PRJ-6) treats as non-trading; empty means every weekday is held | every entry and removal |
+| **Market events** | the event calendar (budgets, policy days, elections, results) the analytics break results down by | every entry and removal |
 | **A user's work** | the user's strategies and runs, opened read-only (ACC-5) | every opening |
 
 ## 5. Passwords and sessions
@@ -94,7 +97,7 @@ The repository functions encode the table: a read takes the caller and passes if
 | Hash | Argon2id (the `argon2` crate), m = 19 MiB, t = 2, p = 1 (OWASP's minimum profile), a 16-byte random salt, PHC string stored; parameters upgraded on the next successful login if raised |
 | Password rule | at least 12 characters, at most 256; no composition rules; refused if equal to the username or the email's local part |
 | First password | set by the admin and shown once; the account is flagged `must_change_password`, and every route but `auth/change-password` and `auth/logout` answers `403 password_change_required` until it is changed |
-| Sessions | a `sessions` row: id (256 random bits, only its SHA-256 stored), user, created, last seen, expires (created + `SSP_SESSION_DAYS`, 7), the Access email at creation, user agent, address; revoked on logout, disable, email change, password change (all of the user's other sessions) |
+| Sessions | a `sessions` row: id (256 random bits, only its SHA-256 stored), its CSRF token (256 random bits, stored as is, since `auth/me` returns it; alone it opens nothing), user, created, last seen, expires (created + `SSP_SESSION_DAYS`, 7), the Access email at creation, user agent, address; revoked on logout, disable, email change, password change (all of the user's other sessions) |
 | Cookie | `ssp_session`, `HttpOnly; Secure; SameSite=Strict; Path=/`, no `Domain`, `Max-Age` = the session's remaining life |
 | CSRF | every state-changing request (`POST`, `PUT`, `PATCH`, `DELETE`) must carry `X-SSP-CSRF` equal to the session's CSRF token (returned by `auth/me`, rotated with the session); `SameSite=Strict` is the first line, the header the second |
 | Login limits | per username: 5 failures in 15 min lock it for 15 min; per address (`CF-Connecting-IP` from nginx): 20 failures in 15 min block for 15 min; both answer the same `401 invalid_credentials` (a locked account is not revealed) and are counted in Postgres, so a restart does not reset them |
@@ -112,19 +115,20 @@ The repository functions encode the table: a read takes the caller and passes if
 
 These steps belong in [the deployment manual](../../manual/containers-and-deployment.md), which the build updates; they need the operator's Cloudflare account and no sudo:
 
-1. **The dashboard's Access application** (`strategyspace.beonedge.in`, whole host): its policy admits the operator's email and the teammate's Google email (extending the reusable **only me** policy, or a new **strategy-space team** policy), Google only, instant authentication on. Copy its *Application Audience (AUD) Tag* to `SSP_ACCESS_AUD`.
-2. **The feed's Access application** (`strategyspace.beonedge.in/api/feed`): a **Service Auth** policy naming each consumer's token. Copy its AUD tag to `SSP_FEED_ACCESS_AUD`.
+1. **The dashboard's Access application** (`strategyspace.beonedge.in`, whole host): its own reusable policy **strategy-space team** (Allow, Emails), never the **only me** policy, which also guards the broker login and the console (DEP-3); Google only, instant authentication on, 24 h. Copy its *Application Audience (AUD) Tag* to `SSP_ACCESS_AUD`. **Done 2026-10-29:** the application `strategy-space` with the policy admitting `beonedgellp@gmail.com`; the teammate's Google email is added to the policy before the admin creates their account. The team domain is `https://summer-wave-bff1.cloudflareaccess.com`.
+2. **The feed's Access application** (`strategyspace.beonedge.in/api/feed`): a **Service Auth** policy naming each consumer's token. Copy its AUD tag to `SSP_FEED_ACCESS_AUD`. **Deferred until the first consuming application connects** (its policy needs a token to name); until then `/api/feed` is covered by the team policy, so no application reaches it and nothing is exposed.
 3. **`SSP_ACCESS_TEAM_DOMAIN`** is `https://<team>.cloudflareaccess.com`, the same team as the broker login's.
 4. **Checked from outside before the first deploy:** `/` redirects to Google; `/api/feed/v1/days` without a token gets 403 from Cloudflare; with a valid token it reaches nginx (502 until deployed).
 
 ## 8. Tests that must exist
 
-In `tests/app/auth/` and `tests/feed/auth/` (RULES.md rule 12), each guard watched failing with its fix undone:
+In `tests/unit/core/access.rs`, `tests/integration/app/` and `tests/integration/feed/` (RULES.md rule 12), each guard watched failing with its fix undone:
 
 - **JWT:** a valid token passes; each of a wrong signature, an unknown `kid`, a wrong `aud`, a wrong `iss`, an expired `exp`, a future `nbf` and a missing `email` is refused; the feed's token is refused by the app and the app's by the feed; keys are refetched on an unknown `kid` and not more than once a minute.
 - **Login:** the four failure causes give byte-identical responses; the dummy-hash path runs for unknown usernames; the per-username and per-address locks trigger at 5 and 20 failures and lift after 15 minutes (the clock injected).
 - **Bound email:** a session used with another Access email is revoked and answers `identity_mismatch`; an email change and a disable revoke every session.
-- **Sessions:** only the hash is stored; expiry at 7 days; `must_change_password` blocks every other route.
+- **Sessions:** only the session id's hash is stored; expiry at 7 days; `must_change_password` blocks every other route.
+- **Development sign-in:** `SSP_DEV_ACCESS_EMAIL` is honoured only with Access off on a loopback address, is ignored (and logged) otherwise, and still goes through the login and the bound-email check.
 - **CSRF:** a state-changing request without the header, or with another session's token, answers `403 csrf`.
 - **Isolation:** for every user-owned resource kind, user B reading, listing, changing or deleting user A's row gets `404` (one table-driven test over every route of [http-api.md](http-api.md)); with A's run shared to B, B reads that run, its adjustments and analyses and nothing else of A's, and every write of B's to it is `404`; after the share is withdrawn, B's reads are `404` again; a copy gives B a strategy B owns and no access to A's; the admin reads every user's rows, every admin write to another user's row is `404`, and each admin read of another's content writes an audit event.
 - **Seeding:** first start seeds; a second start with a changed password changes nothing; a missing variable on first start refuses to start; `admin reset-password` revokes admin sessions and writes an audit event.

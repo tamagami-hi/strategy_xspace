@@ -68,7 +68,7 @@
 | DEP-3 | **The domain is behind Cloudflare Access,** like blackbox_trage's and env_home's. Google sign-in, with a policy of its own that admits the operator's and the teammate's emails (not the reusable **only me**, which also guards the broker login and the console, so adding the teammate there would open those too), and the app verifies Access's JWT as defence in depth (ACC-1). | the operator, 2026-10-28 (the policy and the JWT check: build, revised 2026-10-29 for the team) | not configured yet ([manual](../manual/containers-and-deployment.md) step 2) |
 | DEP-4 | **The VPS layout follows the sibling stacks:** `/srv/dev_stack/STRATEGY_SPACE` for the stack, `/srv/backup/STRATEGY_SPACE` for rollbacks and logs, compose project `strategy_space`, container `ssp-app`, images `ssp-*`. | build, 2026-10-28 | in `paths.json`; the roots need the operator's sudo |
 | DEP-5 | **Port 47450 on loopback,** the first free port after the broker login's 47440 (verified free 2026-10-28). | build, 2026-10-28 | in `paths.json`, compose and the nginx site |
-| DEP-6 | **The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. Bulk work (building the replay store) runs outside 09:00–15:45 IST unless the admin starts it; a user's own run may start at any time within the cap (was row 4). | build 2026-10-28; accepted by the operator 2026-10-29 | in the compose file for one container; split across four in [architecture](next/architecture.md) §6 |
+| DEP-6 | **The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. No job runs during the F&O session (PRJ-6): bulk work and users' runs alike start after the close (was row 4; revised 2026-10-29 after PRJ-6). | build 2026-10-28; accepted by the operator 2026-10-29 | in the compose file for one container; split across four in [architecture](next/architecture.md) §6 |
 
 ## 5. Releases and CI
 
@@ -94,3 +94,4 @@
 | --- | --- | --- | --- |
 | STK-3 | "Python for code strategies and analysis (the engine's PY-1), beside the Rust core it calls." | 2026-10-29, by STK-3 | The operator: no one writes Python strategies; Python is for analytics and charts only (the engine's ENG-2, PY-1). |
 | STK-7 | "`ssp-worker` (Python strategies and analytics)" | 2026-10-29, by STK-7 | As STK-3: the worker runs only the analytics. |
+| DEP-6 | "Bulk work (building the replay store) runs outside 09:00–15:45 IST unless the admin starts it; a user's own run may start at any time within the cap." | 2026-10-29, by DEP-6 | The operator's PRJ-6: no backtesting while the market is open, so neither the admin's bulk work nor a user's run starts during the session. |

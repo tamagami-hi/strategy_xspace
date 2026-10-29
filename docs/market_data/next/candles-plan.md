@@ -117,13 +117,13 @@ It is written when the file is closed, so the reader can list ranges without dec
 
 `CANDLES/<timeframe>/manifest.json` lists, per file, its path, header identity, trading date and frame count, rewritten atomically after each download job.
 - **With it,** the run setup lists availability in one read.
-- **Without it,** the reader builds the same list by scanning paths and headers, and caches it under `/data/store/candles-index/` (the replay store's disk, rebuildable).
+- **Without it,** `ssp-app`'s `candles` module builds the same list by scanning paths and headers, and writes it under `/data/store/candles-index/` (the replay store's disk, rebuildable). `ssp-feed` mounts the store read-only and only reads that index; it never builds it.
 
 ## 4. The reader: `ssp-core`'s `candles` module
 
 Written only once tickvault's files exist (BAR-4); this is how it will work.
 
-- **Discover:** walk `/data/candles` (or read the manifests), parse the paths, read the headers, and build an index of `(security_id, timeframe) → [(trading date, file)]`. It is refreshed when a folder's mtime changes; tickvault's tree is never written (rule 4).
+- **Discover** (in `ssp-app` only; the feed reads the result): walk `/data/candles` (or read the manifests), parse the paths, read the headers, and build an index of `(security_id, timeframe) → [(trading date, file)]`. It is refreshed when a folder's mtime changes; tickvault's tree is never written (rule 4).
 - **Map to security ids (SID-2):** each header gives the canonical key of [security-id-plan](security-id-plan.md) §2:
   - `IDX:<exchange>:<underlying>`;
   - `EQ:NSE:<tradingsymbol>`;

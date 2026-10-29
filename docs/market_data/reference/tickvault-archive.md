@@ -1,6 +1,6 @@
 # What tickvault writes
 
-**A summary for this project's reader, not the authority.** The authority is tickvault's own specification: `~/PROJECTS/market_data_dwndr/docs/20-data-and-storage/bin-structure-spec.md` (locked) and `backend/app/bin_codec/layout.py` (the code that writes it). Where this page and they differ, they win and this page is corrected (RULES.md, Preparing context 4). Read on 2026-10-28 at `market_data_dwndr` `5f62a2f`; the VPS ran `market-data-dwndr-backend:0.2.1`.
+**A summary for this project's reader, not the authority.** The authority is tickvault's own specification: `~/PROJECTS/market_data_dwndr/docs/20-data-and-storage/bin-structure-spec.md` (locked) and `backend/app/bin_codec/layout.py` (the code that writes it). Where this page and they differ, they win and this page is corrected (RULES.md, Preparing context 4). Read on 2026-10-28 at `market_data_dwndr` `5f62a2f`, and checked again against `layout.py`, `writer.py`, `reader.py` and `scan.py` on 2026-10-29 at the same commit; the VPS ran `market-data-dwndr-backend:0.2.1`.
 
 ## Where the files are
 
@@ -26,15 +26,17 @@ The first payload is the header (tag `u32 0`), every later one a data frame (tag
 
 ## Index option chain (`INDICES/…`), schema 2
 
-**Header:** `tag`, `schema_version = 2`, `trading_date`, `underlying`, `expiry_date` (one expiry per file), `risk_free_rate`.
+**Header:** `tag`, `schema_version = 2`, `trading_date`, `underlying`, `expiry_date` (one expiry per file), `risk_free_rate`. The expiry is the nearest on or after the trading date (tickvault's `find_nearest_expiry`, `backend/app/chain/assembler.py`: `e >= today`), so on an expiry day the file holds the expiring chain, and DTE 0 exists in the archive.
 
 **Frame:** `tag`, `timestamp_unix_ms`, `sequence`, `spot_price` (paise), `vix` (×100), then `calls` (15 vectors), `strikes` (`Vec<i64>`, paise, strictly ascending), `puts` (15 vectors). All 31 vectors have the frame's own length *N* (at most 101, ATM ± 50), and **position *i* of every vector is the strike `strikes[i]`**. *N* and the strikes may change from one frame to the next within a file.
 
 **The 15 columns per side, in order:** `ltp` i64, `oi` u64, `volume` u64, `buy_quantity` u64, `sell_quantity` u64, `bid` i64, `bid_qty` u64, `ask` i64, `ask_qty` u64, `oi_day_high` u64, `oi_day_low` u64, `ohlc_open` i64, `ohlc_high` i64, `ohlc_low` i64, `ohlc_close` i64.
 
-**Schema 1** (older files) has no `strikes` in the frame: the strike vector is in the header and applies to every frame. A schema change never shares a file: the first v2 run after the change continued in a new `.pN` segment.
+**Schema 1** (older files) carries the strike axis in the header and none in the frames. **Header:** `tag`, `schema_version = 1`, `trading_date`, `underlying`, `expiry_date`, `risk_free_rate`, then `strikes` (`Vec<i64>`, paise). **Frame:** as schema 2 without `strikes`: `calls` (15 vectors) then `puts` (15 vectors), each of the header axis's length by intent. tickvault's readers accept v1 and its writers never produce it (`layout.py`, `SCHEMA_VERSION_HEADER_AXIS`); its reader attaches the header axis to every frame **without checking the vectors' length** (`reader.py`, `IndexReader.frame`). A schema change never shares a file: the first v2 run after the change continued in a new `.pN` segment, so a day can hold a v1 segment and a v2 one.
 
-**Not stored:** IV and the Greeks (recomputed from the header's risk-free rate), `change`, `change_in_oi`. **No instrument tokens and no lot sizes** are in an index file: an option is known only as (underlying, expiry, strike, CE or PE).
+**This project's reading of schema 1 (row 28, conservative):** every index chain day with a v1 segment is **`axis_untrusted`**: listed, left out of runs by default, and never used silently. The reader refuses any v1 frame whose 30 vectors differ in length from the header axis, counting it, and never decodes it against that axis. Same-width damage cannot be detected from the file (below), which is why a whole v1 day, not just its refused frames, is untrusted. Which days are v1 is read from each file's header by the first archive scan (build order A1) and recorded in the registry's day records; from the archive's first day, 2026-07-23 (2026-08-10 for MIDCPNIFTY and BANKEX), until tickvault moved to schema 2 (its `layout.py` changed on 2026-08-31). Rebuilding the true axes offline, from `_instruments/<date>/NFO.csv` and the `sequence` resets that mark each restart, is possible later and not planned.
+
+**Not stored:** IV and the Greeks (tickvault recomputes them from the header's risk-free rate; this project never uses that rate: Greeks use the admin's repo rate, the engine's ENG-8), `change`, `change_in_oi`. **No instrument tokens and no lot sizes** are in an index file: an option is known only as (underlying, expiry, strike, CE or PE).
 
 ## Matrix files (`STOCKS/…` schema 1, `INDICES_FnO/…` schema 1)
 
@@ -45,11 +47,23 @@ The first payload is the header (tag `u32 0`), every later one a data frame (tag
 **Frame:** `tag`, `timestamp_unix_ms`, `sequence`, then four legs, `spot`, `fut_current`, `fut_mid`, `fut_far`, each an `InstrColumns` across all *N* rows in header order:
 
 - eleven scalar vectors: `ltp` i64, `oi` u64 (0 for spot), `volume`, `buy_quantity`, `sell_quantity`, `oi_day_high`, `oi_day_low` (u64), `ohlc_open`, `ohlc_high`, `ohlc_low`, `ohlc_close` (i64);
-- `depth`: exactly 5 levels, best first, each six vectors: `bid_price` i64, `bid_qty` u64, `bid_orders` u32, `ask_price` i64, `ask_qty` u64, `ask_orders` u32.
+- `depth`: a `Vec<DepthLevel>`, so on the wire a `u64` level count (5 as tickvault writes it, `DEPTH_LEVELS`) and then the levels, best first, each six vectors: `bid_price` i64, `bid_qty` u64, `bid_orders` u32, `ask_price` i64, `ask_qty` u64, `ask_orders` u32 (`writer.py`, `reader.py` `_decode_instr_columns`). A reader that skips the count misreads every matrix frame.
 
 A row with fewer than three futures has **undefined values** in its unused `fut_*` slots; whether a slot is valid comes from the header's `futures.len()`. A price of `0` means no data.
 
+**Prices of `0`.** tickvault writes `0` for a price it has no data for. **This project reads every price field equal to `0` as unknown** (`ltp`, `bid`, `ask`, `ohlc_*`, `spot_price`, `vix`, the depth prices), in every file kind; a quantity, a volume or an open interest of `0` stays a value (RULES.md rule 5).
+
 **Axis segments.** The header fixes the rows. When tickvault's board changes width mid-day it rolls to a new segment (`<date>.p2.bin`) with its own header rather than appending frames of another width; an oscillating board reuses the segment that already matches. **A day is the union of its segments**, ordered by timestamp, each frame decoded against its own segment's header.
+
+## Order, duplicates and torn records
+
+- **Frames are mostly in time order, not always.** tickvault's own reader stable-sorts a file's frames by `timestamp_unix_ms` (`reader.py`, `_scan`), and `sequence` resets to 0 whenever tickvault restarts (`scan.py`), so `sequence` proves continuity only within one run and is never an order.
+- **This project's one rule,** in `ssp-core::archive`, used by the replay store, the simulator and the market data API alike (archived days and today's live files): the frames of a day's segments are merged and **stably sorted by `timestamp_unix_ms`**; a frame's second is its timestamp floored to the second in IST; **within one second, the last frame in that order is kept** and the others are counted as duplicates; `sequence` is kept as information only. The live tailer serves a second only once it is closed (the market data API's §5), so the live and archived readings of a day agree frame for frame.
+- **A torn last record** (a length prefix without its whole payload) is reported and not read, as tickvault's `scan_frames` does; it is never padded.
+
+## Fixtures for this project's tests
+
+Generated **once, offline**, by a committed script in `tests/fixtures/` that imports tickvault's `bin_codec` writer for schema-2 index files and the matrix files, and **ports tickvault's own v1 test builder** (`_write_v1_file` in `tests/test_index_frame_axis.py`) for schema 1, which tickvault's writer cannot produce. The script records tickvault's commit hash beside the files, and the bytes are committed. CI reads only the committed bytes and never needs `market_data_dwndr`.
 
 ## Sizes (2026-10-28, raw)
 
@@ -57,5 +71,8 @@ NIFTY or SENSEX about 585 MB a day (≈ 23,100 frames of about 25.3 KB), INDICES
 
 ## What tickvault learned the hard way
 
-- **v1's header-level strike axis mis-labelled whole days**: a restart could change which strikes the ATM ± 50 window covered while keeping the count, so every frame decoded fine against the wrong strikes (8 of 15 NIFTY sessions, about 128,110 frames, measured by tickvault). v2 puts the axis in every frame. This project's reader takes each v2 frame's own axis and never reuses one frame's axis for another (RULES.md, rule 5).
+- **v1's header-level strike axis mis-labelled whole days, in two ways** (tickvault's `bin-structure-spec.md`, `plans/tickvault-data-loss-root-cause-and-remediation-plan.md`, `plans/one-file-axis-storage-design.md` §9):
+  - **Width changes.** A restart could change the ATM ± 50 window's count, and the frames written after it were narrower than the header's axis yet judged against it: 8 of the 15 NIFTY sessions tickvault measured from 2026-08-11 to 2026-08-28 (08-12, 08-13, 08-14, 08-17, 08-18, 08-26, 08-27, 08-28), about 128,110 frames, 99.98% of 08-26 and 08-27. Detectable, by comparing each frame's vector length with the header axis.
+  - **Same-width slides.** A restart could keep the count and change which strikes it covered. On 2026-08-31 BANKNIFTY kept width 101 all day while the window slid inside the listed strikes, and NIFTY (99.95%) and FINNIFTY (52%) were mis-mapped the same day. Not detectable from the file, and not recoverable from the archive alone.
+  - v2 puts the axis in every frame. This project's reader takes each v2 frame's own axis, never reuses one frame's axis for another (RULES.md, rule 5), and treats v1 days as above.
 - **Equal counts never imply equal axes.** The same check applies to the matrix files: a frame whose vectors do not match its header's row count is refused, never padded.

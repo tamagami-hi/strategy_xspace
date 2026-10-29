@@ -1,6 +1,6 @@
 # Analytics: a plan
 
-**Status: decided 2026-10-29 (ANA-1 to ANA-7, VAL-1 to VAL-3, PY-1, PY-2), and revised the same day for the operator's second round: results are adjusted without a rerun (§3), capital is entered per run and margin comes later (§1), and the Python analyses run on their own after every run ([analytics-worker](analytics-worker.md)). Not built.** What every run reports, what a user can ask for, how a sweep and a walk-forward are run and recorded, and how the platform tells a real edge from a lucky one. It rests on two researched references, which hold the formulas, the sources and the library calls: [validation and overfitting](../reference/validation-and-overfitting.md) and [returns, risk, volatility and regimes](../reference/return-risk-and-regime-analytics.md) (written "the validation reference" and "the risk reference" below). Where this plan and a reference differ on a formula, the reference is corrected or this plan is, in the same change (rule 20).
+**Status: decided 2026-10-29 (ANA-1 to ANA-7, VAL-1 to VAL-3, PY-1, PY-2), and revised the same day for the operator's second round: results are adjusted without a rerun (§3), capital is entered per run and margin comes later (§1), and the Python analyses run on their own after every run ([analytics-worker](analytics-worker.md)); then after two readiness reviews (the exact Sharpe and Sortino, the `metrics.json` keys, the regime definitions, sweeps over declared parameters, the hold-out's table). Not built.** What every run reports, what a user can ask for, how a sweep and a walk-forward are run and recorded, and how the platform tells a real edge from a lucky one. It rests on two researched references, which hold the formulas, the sources and the library calls: [validation and overfitting](../reference/validation-and-overfitting.md) and [returns, risk, volatility and regimes](../reference/return-risk-and-regime-analytics.md) (written "the validation reference" and "the risk reference" below). Where this plan and a reference differ on a formula, the reference is corrected or this plan is, in the same change (rule 20).
 
 ## 1. What the analytics answer, and the principles
 
@@ -14,18 +14,22 @@ A user fine-tuning a strategy asks five questions, and every analysis here answe
 
 **Principles, each from the references:**
 
-- **Rupees first.** Every run reports P&L in rupees, which needs no assumption. A ratio of returns needs a capital base, and that is the capital entered for the run (ANA-7), fixed, never compounded; a run without one shows rupee metrics only and "needs capital" beside each ratio (the risk reference §1). With a fixed capital, the Sharpe, Sortino and Calmar ratios do not depend on the figure entered (both halves scale with it); return percentages, drawdown percentages and Kelly's fraction do. **Return on the margin the positions actually blocked** is a later feature of its own (ANA-7): it needs the exchanges' daily SPAN files, which the archive does not hold, so nothing here is labelled "return on margin".
+- **Rupees first.** Every run reports P&L in rupees, which needs no assumption. A ratio of returns needs a capital base, and that is the capital entered for the run (ANA-7), fixed, never compounded; a run without one shows rupee metrics only and "needs capital" beside each ratio (the risk reference §1). Return percentages, drawdown percentages and Kelly's fraction depend on the figure entered. **So do the Sharpe and Sortino ratios, once the risk-free rate is deducted** (below): with daily P&L Pₜ, capital C and the day's rate rfₜ, the excess return is Pₜ/C − rfₜ/A, so with a constant rate the ratio is (mean(P) − C·rf/A) / sd(P), which moves with C; only the Calmar ratio, rupees over rupees, does not. **Return on the margin the positions actually blocked** is a later feature of its own (ANA-7): it needs the exchanges' daily SPAN files, which the archive does not hold, so nothing here is labelled "return on margin".
 - **The history is short, and every result says so.** The archive holds 55–68 sessions per source. At T = 68, a probabilistic Sharpe ratio of 0.95 against zero needs an annualised Sharpe of about 3.2 under normal returns; an annualised 2 needs about 171 sessions (about 219 with skew −2 and kurtosis 10) (the validation reference). Every p-value and ratio is shown beside the **minimum track record length** it would need, and a result whose sample is shorter is labelled "track record too short", not hidden.
-- **No trade is zero; no data is a gap.** A session the strategy did not trade counts as P&L 0; a session missing from the archive for that source is excluded from every series and test, never filled (rule 5).
-- **Annualisation and the risk-free rate are configured, never defaulted** (rule 7): the sessions per year come from the archive's calendar; the risk-free rate is the repo rate in force each day in the admin's `risk_free_rates` (ENG-8), as a daily rate over the sessions per year, and a Sharpe ratio over days with no rate in force is labelled "Sharpe of P&L".
+- **No trade is zero; no data is a gap.** A session the strategy did not trade counts as P&L 0, and so does a session a filter removed (`filtered`: standing aside is part of the strategy; [simulator](simulator.md) §10); a session missing from the archive for that source (`no_data`), or a schema-1 index day left out (`axis_untrusted`, row 28), is excluded from every series and test, never filled (rule 5).
+- **Annualisation and the risk-free rate are configured, never defaulted** (rule 7), and exact:
+  - **A, the sessions per year** = (the run's session days, the series' length *n*) × 365.25 / (the calendar days from the range's first session to its last, inclusive). Sixty-eight sessions over 98 calendar days give A ≈ 253.4. The value is shown beside every annualised number.
+  - **rfₜ** is the repo rate in force on day *t* in the admin's `risk_free_rates` (ENG-8), a decimal per year; `run.json` lists the rows used. If any day of the series has no row in force, nothing is deducted on any day and the ratio is labelled "Sharpe of P&L".
+  - **The daily excess return** eₜ = Pₜ / C − rfₜ / A, over every session day of the series (traded, `no_trade` and `filtered` days; never `no_data`).
+  - **Sharpe** = mean(e) / sd(e) × √A, sd the sample standard deviation (divisor *n* − 1). **Sortino** = mean(e) / DD × √A, with the downside deviation DD = √(Σ min(eₜ, 0)² / *n*) over all *n* days, the target 0 on excess returns. **Calmar** = A × mean(P) / the maximum drawdown in rupees, needing no capital.
 - **Flat days are counted, and said.** An intraday option strategy trades on some days only. Every ratio is computed over all session days in the range, with zero on days it did not trade, and shows **π, the share of days traded**, beside it; a ratio over active days only is labelled so and never annualised by √252 (the risk reference §1: active-day Sharpe × √252 overstates by 1/√π, about 2.2× for an expiry-day strategy).
-- **Annualisation is honest.** A, the sessions per year, comes from the archive's own calendar; the Sharpe ratio is also shown with Lo's autocorrelation correction (the risk reference §1, Lo 2002 eq. 20).
+- **Annualisation is honest.** The Sharpe ratio is also shown with Lo's autocorrelation correction (the risk reference §1, Lo 2002 eq. 20).
 - **Every number carries its evidence (ANA-2):** the sample it rests on (days, trades), and where one exists a confidence interval and the method that made it.
 - **Nothing in an analysis looks ahead (rule 6).** A regime label, a volatility tercile or a z-score that feeds a strategy or a breakdown used for selection is computed from data before the decision only: expanding windows, filtered (never smoothed) regime probabilities, parameters fitted before *t* (the risk reference §11). Hindsight analyses (smoothed regimes, PELT breaks) are allowed only as labelled annotations on a chart.
 - **Every trial counts (VAL-1).** The deflated Sharpe ratio and the probability of backtest overfitting are only honest if every configuration tried is known; so every trial is recorded, including a user's manual re-runs of a strategy family (§4).
 - **Reproducible.** Every random procedure takes a seed that is stored with its output, with the library versions and the exact days used.
 
-**Where each thing runs** (the risk reference's codes): **E** in the engine during the replay (needs the 1-second path); **R** in Rust at the end of every run and every trial (cheap, needed to rank sweeps), and again for every adjustment of a finished run (§3); **S** once per underlying and day, shared by every run, written by Rust during `transcode`; **W** in the Python worker, **on its own after every run, sweep, walk-forward and adjustment** (PY-2), reading only the stored results and the S table, never the archive ([analytics-worker](analytics-worker.md)).
+**Where each thing runs** (the risk reference's codes): **E** in the engine during the replay (needs the 1-second path); **R** in Rust at the end of every run and every trial (cheap, needed to rank sweeps), and again for every adjustment of a finished run (§3); **S** once per underlying and day, shared by every run, written by Rust's `registry_check` job as it registers each archived day (so it exists whether or not the replay store has a budget); **W** in the Python worker, **on its own after every run, sweep, walk-forward and adjustment** (PY-2), reading only the stored results and the S table, never the archive ([analytics-worker](analytics-worker.md)).
 
 **The S table** is `/app/data/market/daily/<UNDERLYING>.parquet`, one row per trading day, and no clock time is invented for it:
 
@@ -33,9 +37,9 @@ A user fine-tuning a strategy asks five questions, and every analysis here answe
 | --- | --- | --- |
 | `date` | `date32` | the IST trading date |
 | `spot_open`, `spot_close` | `i64` paise | the chain file's spot (SRC-6) at the day's first and last captured seconds inside the session in force (`market_sessions`) |
-| `vix_open`, `vix_close` | `i64`, India VIX × 100 | at the same two seconds |
-| `realised_vol` | `f64` | the day's **realised variance of 1-second log returns** of the spot inside the session, unannualised; how it is annualised (calendar or trading time) is not decided, so the table holds the raw sum and an analysis states the convention it applies |
-| `atm_iv_open`, `atm_iv_close` | `f64`, null when unknown | the ATM option's IV (the simulator's §8) at the day's first and last captured seconds inside the session in force |
+| `vix_open`, `vix_close` | `i64`, India VIX × 100 | from NIFTY's chain file (VIX's canonical source, the [simulator](simulator.md) §2) at its first and last captured seconds inside the session in force; null on a day without a NIFTY chain file |
+| `realised_var_1s` | `f64` | the day's **realised variance**: the sum of squared 1-second log returns of the spot over the captured seconds inside the session, a return taken only between two consecutive captured seconds; unannualised, and an analysis states the convention it applies |
+| `atm_iv_open`, `atm_iv_close` | `f64`, null when unknown | the **mean of the ATM call's and the ATM put's IV** (the simulator's §8) at the day's first and last captured seconds inside the session in force; null when either is unknown |
 
 A day the archive does not hold has no row; a value that is unknown at its second is null, never carried from another second (rule 5). Causal regime labels are computed from these rows up to the day before (§6).
 
@@ -58,7 +62,54 @@ Written by `ssp-core`'s `metrics` module into the run's `metrics.json` (the base
 | **Exposure** | Greeks of the book at each fill and at each day's end; daily P&L attributed to delta, gamma, theta, vega and a residual (§7) | E → R |
 | **Benchmark** | correlation of daily P&L with NIFTY's open-to-close return and with India VIX's change; beta (with the warning that a linear beta misleads for options, the risk reference §9) | R |
 
-A run of the thin slice (build order A4) computes the first, second, third and fourth rows; the rest arrive with step B7.
+### `metrics.json`
+
+Every value is `{ "value", "n", "unit" }` (plus `"ci": [lo, hi]` where one exists), `n` its sample on the basis named; a ratio that needs capital is `null` with `"needs": "capital"` when the run has none. **Headline** keys are the dashboard's tiles; a sweep's objective is chosen from the keys marked with a direction (no default, rule 7).
+
+| Key | Unit | Basis (`n`) | Headline | Objective |
+| --- | --- | --- | --- | --- |
+| `gross_pnl`, `net_pnl` | paise | days | yes | maximise |
+| `slippage_measured` | paise (SIM-2) | fills | no | no |
+| `slippage_pct` | paise (SIM-3), null when unset | fills | no | no |
+| `charges`, `charges_by_component` | paise; a map of component → paise | fills | no | no |
+| `net_pnl_per_lot` | paise | lots traded | no | maximise |
+| `pnl_by_week`, `pnl_by_month` | maps of period → paise | days | no | no |
+| `trades` | count | trades | yes | no |
+| `days_total`, `days_traded` | count | days | yes | no |
+| `pi` | ratio, days traded ÷ days | days | yes | no |
+| `win_rate` | ratio | trades | yes | maximise |
+| `avg_win`, `avg_loss` | paise | winning, losing trades | yes | no |
+| `payoff_ratio`, `profit_factor` | ratio | trades | no | maximise |
+| `expectancy_trade`, `expectancy_day` | paise | trades, days | no | maximise |
+| `largest_win_trade`, `largest_loss_trade` | paise | trades | no | no |
+| `sqn` | number | trades | no | maximise |
+| `best_day`, `worst_day` | paise, with `date` | days | yes | no |
+| `avg_day`, `win_days_share` | paise; ratio | days; days traded | no | maximise |
+| `intraday_worst` | paise, the lowest MTM of any day | seconds | no | no |
+| `max_drawdown` | paise, a positive magnitude, with `start`, `trough`, `recovery` (null if not recovered) | days | yes | minimise |
+| `max_drawdown_trading_days`, `max_drawdown_calendar_days` | count | days | yes | minimise |
+| `time_under_water`, `drawdowns_top5` | ratio; a list | days | no | no |
+| `intraday_max_drawdown` | paise | seconds | no | minimise |
+| `sharpe` | number, annualised (§1) | days | yes | maximise |
+| `sharpe_lo`, `sortino` | number, annualised | days | no | maximise |
+| `calmar` | number | days | yes | maximise |
+| `omega_0`, `gain_to_pain`, `recovery_factor`, `ulcer_performance` | number | days | no | maximise |
+| `ulcer_index` | number | days | no | minimise |
+| `t_stat_nw`, `sharpe_se_lo`, `sharpe_se_mo` | number | days | no | no |
+| `psr_0` | ratio | days | yes | maximise |
+| `min_trl` | days | days | yes | no |
+| `win_rate_ci` | [lo, hi] | trades | no | no |
+| `mc_max_drawdown_p50`, `mc_max_drawdown_p95`, `mc_loss_streak_p95` | paise; count | trades, with its seed | no | no |
+| `var_95`, `var_99`, `es_95`, `es_99`, `cf_var_95` | paise | days | no | no |
+| `tail_ratio`, `skew`, `excess_kurtosis`, `jarque_bera_p` | number | days | no | no |
+| `streak_win_trades`, `streak_loss_trades`, `streak_win_days`, `streak_loss_days`, `runs_test_p` | count; number | trades; days | no | no |
+| `edge_ratio`, `avg_holding_seconds` | number; seconds | trades | no | no |
+| `cost_share_of_gross`, `cost_per_trade` | ratio; paise | fills; trades | no | no |
+| `corr_index_oc`, `corr_vix_change`, `beta_index` | number | days | no | no |
+
+MAR over the whole range is the Calmar ratio here (the range is the whole record), so it has no key of its own.
+
+**The thin slice** (build order A4) computes exactly: `gross_pnl`, `slippage_measured`, `slippage_pct`, `charges`, `net_pnl`, `trades`, `days_total`, `days_traded`, `pi`, `win_rate`, `avg_win`, `avg_loss`, `best_day`, `worst_day`, `max_drawdown`, `max_drawdown_trading_days`, `max_drawdown_calendar_days`. The rest arrive with step B7.
 
 ## 3. Breakdowns and filters
 
@@ -72,11 +123,11 @@ Every breakdown is a table and a chart, each cell with its trade and day counts,
 | **Time of day** | entry and exit in 15-minute buckets | |
 | **Holding time** | minutes held, in buckets | |
 | **Leg** | each leg of the strategy | which leg earns and which hedges |
-| **India VIX** | terciles from an **expanding** window ending the day before | never full-sample terciles (rule 6) |
-| **Realised volatility** | terciles of the S table's `realised_vol`, expanding | from the S table |
-| **Trend** | above or below a moving average of the underlying, as of the day before | |
-| **Gap** | the open's gap from the previous close: up, flat, down | |
-| **Expiry and event days** | expiry day or not; the admin's event calendar (RBI policy, the Union Budget, results days), if entered | the event calendar is an admin table, optional (a build choice) |
+| **India VIX** | the `vix_bucket` regime of §6: terciles from an **expanding** window ending the day before | never full-sample terciles (rule 6) |
+| **Realised volatility** | the `realised_vol_tercile` regime of §6 | from the S table's `realised_var_1s` |
+| **Trend** | the `trend` regime of §6 | |
+| **Gap** | the `gap` regime of §6 | |
+| **Expiry day** | expiry day or not | event days (an RBI policy day, the Budget) are the user's `excluded_dates`; an event calendar is not in v1 |
 | **Regime** | the causal regime label of §6 | |
 
 ### Adjusting a finished run without running it again (ANA-6)
@@ -87,29 +138,30 @@ The operator decides some settings only after seeing a result, so they are appli
 - **The W analyses follow as an `analysis` job** on the view Rust writes ([analytics-worker](analytics-worker.md) §2–§3), after the close if the market is open.
 - **Every setting applied is a trial** of the strategy's family (VAL-1, §4): choosing a VIX threshold after seeing which one looked best is a search like a sweep, and the deflated Sharpe ratio must count it. The adjustment's daily series is kept in the ledger like a sweep's trial.
 - **The view shows what it removed:** the days each filter removed, by name, and the kept days' count beside every metric (ANA-2).
+- **Days with no entry, and days a filter removed,** mean the same after the run as inside it (the [simulator](simulator.md) §10): a day with no entry is `no_trade`, a day whose first entry fails an entry-time filter is `filtered`, and both count as flat days in every ratio and as not traded in π.
 - **It is exact for intraday strategies only,** because their days are independent; a BTST or positional strategy keeps its filters inside the run, and a changed filter there is a new run (the simulator's §1). The percentage never moves a decision inside the run, so a result read under one says that its risk limits acted on P&L before it.
 
 ## 4. Sweeps, walk-forward and the trial registry (VAL-1)
 
-**A sweep** varies the numbers a strategy marks as parameters ([strategy-spec](strategy-spec.md) §2): a grid or a random sample over their ranges, up to `SSP_MAX_TRIALS_PER_SWEEP`. Every trial is a full run whose `daily.parquet` and metrics are kept ([data-model](../../plans/next/data-model.md) §3). The objective a sweep ranks by is the user's choice from the per-run metrics; there is no default objective (rule 7). The result is a table, a heatmap over any two parameters, and a **stability view**: how the objective changes around the best cell, because an isolated peak on a flat plain is overfit and a plateau is not (the validation reference).
+**A sweep** varies only the parameters a strategy declares ([strategy-spec](strategy-spec.md) §2): `kind: "grid"`, the Cartesian product of their sweep values, or `kind: "random"`, `samples` distinct combinations drawn with `seed`, each parameter uniform over its declared values; up to `SSP_MAX_TRIALS_PER_SWEEP` trials. **Every trial is a `runs` row of `kind = 'trial'`**, run inside the sweep job, writing its fills, daily table and trades (no equity curve) and its `metrics.json` ([data-model](../../plans/next/data-model.md) §3), so an adjustment can be applied to a trial like any run. The objective a sweep ranks by is the user's choice from the keys of §2 that carry a direction; there is no default objective (rule 7). The result is a table, a heatmap over any two parameters, and a **stability view**: how the objective changes around the best cell, because an isolated peak on a flat plain is overfit and a plateau is not (the validation reference).
 
 **A walk-forward** splits the range into consecutive windows of an in-sample length and an out-of-sample length, anchored (the in-sample grows) or rolling (it slides), each chosen by the user. In each window the sweep runs on the in-sample, the best trial by the chosen objective is frozen, and it runs on the out-of-sample. The output: the **stitched out-of-sample equity curve**, which is the walk-forward's result; the parameters chosen in each window (stable or jumping); the walk-forward efficiency (out-of-sample over in-sample performance, annualised alike); and every in-sample trial, recorded.
 
 **Leakage across a split.** A positional or BTST trade that spans a window boundary would let in-sample information reach the out-of-sample. Every split is **purged** (an in-sample trade whose holding period reaches the out-of-sample is dropped) and followed by an **embargo** of at least the longest holding period, as López de Prado prescribes (the validation reference). An intraday strategy has nothing to purge, and the report says so.
 
-**Combinatorially purged and symmetric cross-validation** splits the days into S groups and forms every combination of half of them as in-sample: CSCV gives the probability of backtest overfitting over a sweep's trials, and CPCV gives a distribution of out-of-sample paths rather than one (the validation reference). S is the user's, an even number, bounded by the days available.
+**Combinatorially purged and symmetric cross-validation** splits the days into S groups and forms every combination of half of them as in-sample: CSCV gives the probability of backtest overfitting over a sweep's trials, and CPCV gives a distribution of out-of-sample paths rather than one (the validation reference). S is the user's (the request's `cpcv_groups`), an even number, bounded by the days available.
 
-**The trial registry.** Every run belongs to a **family**: one strategy (all its versions) over one data range, plus every sweep and walk-forward of it. The registry counts the trials of the family and keeps each trial's daily P&L series, so that:
+**The trial registry.** Every run belongs to a **family**: one strategy, all its versions, with every sweep, walk-forward and adjustment of it. Each trial records its day range. The registry counts the trials of the family and keeps each trial's daily P&L series, so that:
 
 - the deflated Sharpe ratio uses the true number of trials N and the variance of the trials' Sharpe ratios;
-- PBO is computed over the full matrix of trials × days;
+- PBO is computed over one sweep's trials × days (one day set);
 - a user's ten manual edits of a strategy count as ten trials, not one (the `strategy_trial_counts` table, [data-model](../../plans/next/data-model.md) §2), and so do ten adjustments applied to one run (§3, `run_adjustments.trial_id`).
 
-**The hold-out.** A user may lock the most recent part of a family's range as a hold-out. Nothing (a sweep, a walk-forward, a manual run) may touch it until the user spends it, once, on a final configuration; the spend is recorded and the hold-out cannot be reset. A result on a spent hold-out is labelled with the number of times the family was tried before it.
+**The hold-out** (VAL-3, built in step B7). A user may lock a date range of a strategy as its hold-out: a row of `holdouts` (the strategy, `from`, `to`, `locked_at`, `spent_at`, `spent_run_id`). While it is unspent, **any run, sweep or walk-forward of that strategy whose range touches it is refused with `409 holdout_locked`**. The user spends it once, with one run of a chosen version and settings over the locked range; `spent_at` and `spent_run_id` are written in the same transaction, and a second spend, an unlock or a relock is refused. A result on a spent hold-out is labelled with the number of trials the family had before it.
 
 ## 5. Is it real: the validation suite
 
-Each item's method, formula, inputs, thresholds and library are in the validation reference; this table is what the build must deliver, and where. **R** at the end of every run is §2's inference row; **R-sweep** is Rust at the end of every sweep or walk-forward (cheap over the trial ledger); **W** is the Python worker, automatically after every run, sweep, walk-forward and adjustment; **engine jobs** are new trials the `sweep` module runs in `ssp-app`.
+Each item's method, formula, inputs, thresholds and library are in the validation reference; this table is what the build must deliver, and where. **R** at the end of every run is §2's inference row; **R-sweep** is Rust at the end of every sweep or walk-forward (cheap over the trial ledger); **W** is the Python worker, automatically after every run, sweep, walk-forward and adjustment; a walk-forward's trials run in its own `walk_forward` job.
 
 | Question | Analyses | Where |
 | --- | --- | --- |
@@ -118,10 +170,10 @@ Each item's method, formula, inputs, thresholds and library are in the validatio
 | **Is the best of many trials real?** | the deflated Sharpe ratio (DSR) with the family's effective N and the variance of its trials' Sharpe ratios; the minimum backtest length; the haircut Sharpe ratio (Harvey and Liu) under Bonferroni, Holm and BHY; the t-statistic hurdle of Harvey, Liu and Zhu (t > 3.0) | R-sweep |
 | **Which of many configurations beat a benchmark?** | Holm, Benjamini–Hochberg and Benjamini–Hochberg–Yekutieli adjusted p-values (R-sweep); White's reality check, Hansen's SPA, Romano–Wolf's StepM and the model confidence set over the trials (W, `arch`) | R-sweep, W |
 | **Is one configuration's Sharpe really above another's?** | the Ledoit–Wolf test of a difference in Sharpe ratios (written directly) | W |
-| **Is the sweep overfit?** | PBO by CSCV over the trials × sessions matrix, the degradation from in-sample to out-of-sample, the probability of an out-of-sample loss, the plateau and neighbour robustness of the best cell (R-sweep); a noise test, the run repeated on prices with small seeded perturbations (engine jobs) | R-sweep, engine jobs |
-| **Is it better than chance timing?** | a random-entry null: many strategies with the same number of trades, holding times and days, entered at random seconds on the same data; the run's percentile among them (engine jobs). Permuting the spot is not offered: it breaks the option chain's consistency (the validation reference) | engine jobs |
+| **Is the sweep overfit?** | PBO by CSCV over the trials × sessions matrix, the degradation from in-sample to out-of-sample, the probability of an out-of-sample loss, the plateau and neighbour robustness of the best cell (R-sweep) | R-sweep |
+| **Is it better than chance timing?** | **later, not in v1:** a random-entry null (many strategies with the same number of trades, holding times and days, entered at random seconds) and a noise test (the run repeated on prices with small seeded perturbations) both need new engine jobs and are deferred. Permuting the spot is not offered: it breaks the option chain's consistency (the validation reference) | later |
 | **What range of outcomes is plausible?** | stationary or circular block bootstrap confidence intervals (Politis–Romano, block length by Politis–White as `arch` computes it) for every headline metric of §2 (W); Monte Carlo over the trade sequence, reshuffled and resampled with replacement, for maximum drawdown, longest losing streak, final P&L and the risk of ruin, shown as a fan chart (R for the run's own, W for the fan chart and many paths) | R, W |
-| **Does it hold out of sample?** | walk-forward and CPCV (§4) and the locked hold-out (VAL-3) | engine jobs, R-sweep |
+| **Does it hold out of sample?** | walk-forward and CPCV (§4) and the locked hold-out (VAL-3) | the `walk_forward` job, R-sweep |
 
 **Thresholds are quoted as the papers give them,** never rounded into folklore: PSR and DSR above 0.95; t above 3.0 for a newly discovered strategy (Harvey, Liu and Zhu); the PBO paper's own rejection threshold, with the reminder that PBO = 0.5 means "no better than choosing at random", not "acceptable" (the validation reference). The dashboard shows the number and the threshold; it never says a strategy "passed".
 
@@ -137,6 +189,15 @@ Each item's method, formula, inputs, thresholds and library are in the validatio
 | **Vol conditioning** | P&L by forecast-volatility tercile; what a volatility-targeted size would have made | the forecast for a day uses data before it |
 | **Regimes** | rule regimes (VIX, trend, realised-vol terciles, gaps, expiry and event days) in R; Markov switching (Hamilton) and Gaussian HMM in W, using **filtered** probabilities from parameters fitted before the day; BOCPD (written directly) for causal breaks; PELT and binary segmentation only as hindsight annotations | smoothed probabilities and hindsight breaks never label a day used for selection |
 | **Conditional performance** | every §2 headline metric per regime, with counts | as above |
+
+**The rule regimes, exactly.** Each label is computed from data available at or before the day's first entry second, with boundaries from sessions **before** the day; with fewer sessions than the minimum, the label is unknown and a filter on it does not keep the day (rule 5). The windows are build choices, stated with every result.
+
+| Regime | Input | Boundaries | Labels |
+| --- | --- | --- | --- |
+| `vix_bucket` | India VIX at the day's first entry second (`vix_entry`, NIFTY's chain file) | the terciles of the S table's NIFTY `vix_close` over every session before the day, at least 20: q₁ the ⌈n/3⌉-th smallest, q₂ the ⌈2n/3⌉-th smallest (nearest rank) | `low` (≤ q₁), `mid`, `high` (> q₂) |
+| `realised_vol_tercile` | the previous session's `realised_var_1s` of the strategy's underlying | its terciles over every session before the day, at least 20, as above | `low`, `mid`, `high` |
+| `trend` | the previous session's `spot_close` | the mean of `spot_close` over the 20 sessions before the day (needs 20) | `up` (above), `down` (below), `flat` (equal) |
+| `gap` (a breakdown, not a filter) | (the day's `spot_open` − the previous `spot_close`) ÷ the previous `spot_close` | the terciles of that signed gap over every session before the day, at least 20 | `down`, `flat`, `up` |
 
 ## 7. Options analytics (E and S)
 
@@ -154,15 +215,15 @@ Kelly's fraction from the trade outcomes (discrete) and from the daily return se
 - **`metrics.json`** per run and per trial (§2), and the `runs` row's summary.
 - **An analysis** ([data-model](../../plans/next/data-model.md) §3; its folder and process, [analytics-worker](analytics-worker.md) §6): `report.json`, in which every item is `{ "value", "n", "ci": [lo, hi] | null, "method", "params", "seed" | null, "unit" }`; tables as Parquet; figures as **Plotly figure specifications** (`figures/<name>.json`) that the dashboard draws (ANA-3).
 - **The figures** the build delivers: equity and underwater curves (rupees, and percent of capital when set); daily P&L calendar heatmap; monthly heatmap; return histogram with normal overlay; QQ; rolling Sharpe and volatility; ACF and PACF; MAE against MFE; DTE, weekday, time-of-day and leg bars; DTE × weekday heatmap; regime-shaded equity; Greeks attribution stack; cost waterfall; Monte Carlo fan chart; bootstrap distributions with intervals; sweep heatmap and stability view; walk-forward stitched equity and parameter path; PBO's logit histogram and the IS-against-OOS scatter; growth against Kelly fraction.
-- **The reproducibility record** in every report: the strategy version, the days used, the fill model, the capital, each seed, and the versions of `ssp-core` and of each Python library.
+- **The reproducibility record** in every report: the strategy version, the days used, the fill model, the capital, the `risk_free_rates` rows used, each seed, and the versions of `ssp-core` and of each Python library.
 
 ## 10. Budgets, to be measured
 
-Targets, `-unverified` until measured on `beonedge` (rule 19): §2's metrics add under 5% to a run's time; the validation suite on a 1,000-trial sweep over 70 days completes in under two minutes on the worker's 1.5 cores; a 10,000-path Monte Carlo of a 500-trade run in under five seconds.
+Targets, `-unverified` until measured on `beonedge` (rule 19): §2's metrics add under 5% to a run's time; a run's W analysis over 70 days completes in under 30 seconds on one core; the validation suite on a 1,000-trial sweep over 70 days completes in under two minutes on the worker's 1.5 cores; a 10,000-path Monte Carlo of a 500-trade run in under five seconds.
 
 ## 11. Libraries
 
-Pinned in the `ssp-worker` image, each version checked when the image is built: numpy, scipy, pandas or polars, pyarrow, statsmodels, arch, hmmlearn, ruptures, plotly. quantstats and empyrical are **not** used for fixed-lot runs, because they compound returns (the risk reference §1); where their formula is right, the analysis calls it on the right series, or implements it directly. **No maintained library implements PSR, DSR, MinTRL, the minimum backtest length, PBO by CSCV, the haircut Sharpe, the Ledoit–Wolf Sharpe-difference test or BOCPD** (the validation and risk references): the first six are written in Rust (`ssp-core`'s `metrics` and `sweep`), the last two in `python/ssp_worker/analyses/`, each tested against its paper's worked example (the DSR example reproduces SR₀ ≈ 0.1132 and DSR ≈ 0.9004). On the Rust side, `statrs` provides the distributions (the validation reference).
+Pinned in the `ssp-worker` image, each version checked when the image is built: numpy, scipy, polars, pyarrow, statsmodels, arch, hmmlearn, ruptures, plotly. quantstats and empyrical are **not** used for fixed-lot runs, because they compound returns (the risk reference §1); where their formula is right, the analysis calls it on the right series, or implements it directly. **No maintained library implements PSR, DSR, MinTRL, the minimum backtest length, PBO by CSCV, the haircut Sharpe, the Ledoit–Wolf Sharpe-difference test or BOCPD** (the validation and risk references): the first six are written in Rust (`ssp-core`'s `metrics` and `sweep`), the last two in `python/ssp_worker/analyses/`, each tested against its paper's worked example (the DSR example reproduces SR₀ ≈ 0.1132 and DSR ≈ 0.9004). On the Rust side, `statrs` provides the distributions (the validation reference).
 
 ## 12. Tests that must exist
 
@@ -172,4 +233,7 @@ Pinned in the `ssp-worker` image, each version checked when the image is built: 
 - **The trial count:** a sweep of k trials, m manual runs and j adjustments applied raise the family's N by k + m + j, and DSR uses it.
 - **Adjustments:** a view's metrics equal those of the same filters and percentage worked out by hand on the fixture's trades; applying identical settings twice adds no trial.
 - **Purging:** a trade crossing a walk-forward boundary is purged, and the embargo holds.
-- **The hold-out:** nothing reads a locked hold-out; spending it twice is refused.
+- **The hold-out:** a run, sweep or walk-forward touching a locked, unspent range is refused with `409 holdout_locked`; spending it twice, unlocking or relocking is refused.
+- **Formulas:** Sharpe, Sortino and Calmar on a fixed series equal the §1 formulas worked by hand, with and without a rate in force, and A from the series' own calendar.
+- **Regimes:** each rule regime's label on a fixture series equals the §6 definition worked by hand, unknown below its minimum history, and unchanged when later days are deleted.
+- **Sweeps:** a random sweep with the same seed draws the same combinations; a sweep naming an undeclared parameter is refused.

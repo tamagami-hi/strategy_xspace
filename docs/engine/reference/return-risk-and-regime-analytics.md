@@ -89,9 +89,9 @@
 
 **Risk-free rate.**
 
-- The header's `risk_free_rate` is a decimal (tickvault converts the broker's percent, e.g. 5.3324 → 0.053324, and validates it to [0, 1]).
-- It is fetched once a day from an external endpoint, with an environment-variable fallback. The instrument (T-bill, MIBOR), its compounding convention, and whether a given day used the fallback are not recorded in the file.
-- The daily excess return is `r_t − rf/A` (simple) or `r_t − ((1+rf)^(1/A) − 1)`. Deduct it only on capital that would otherwise earn rf; this is a decision.
+- **Corrected 2026-10-29 by the operator's ENG-8:** the rate this platform uses is the **RBI repo rate the admin enters**, date-effective, in the table `risk_free_rates`; nothing fetches it.
+- The header's `risk_free_rate`, as found: a decimal (tickvault converts its broker's percent, e.g. 5.3324 → 0.053324, and validates it to [0, 1]), fetched once a day with an environment-variable fallback, and not recording which instrument it is or whether a day used the fallback. That is why it is kept only for comparison (`tickvault_rate`) and never used.
+- The daily excess return is `r_t − rf/A` (simple) or `r_t − ((1+rf)^(1/A) − 1)`. The analytics plan §1 fixes the simple form, deducted on the run's entered capital (ANA-7).
 
 **Aggregation levels.**
 
@@ -232,8 +232,8 @@
   - So weekday effects are not comparable across those dates. Show the DTE × weekday cross-table; DTE is the structural variable.
 - **DTE buckets.**
   - Take DTE from the file's `expiry_date` and the archive's session calendar, never from weekday arithmetic: holidays move expiry to the previous session.
-  - Report both *trading-day DTE* (0 is expiry day; 0–4 for a weekly) and *calendar-day DTE* (0–6 for a weekly).
-  - Monthly-only indices reach about 20+ trading days, so DTE 0–6 exists only in the last week of their month. Buckets: 0, 1, 2, 3, 4, 5, 6, 7–10, 11–15, 16+ (illustrative).
+  - The literature reports both *trading-day DTE* (0 is expiry day; 0–4 for a weekly) and *calendar-day DTE* (0–6 for a weekly). **This project counts calendar days only** (the operator's ENG-9, 2026-10-29).
+  - Monthly-only indices reach about 30 or more calendar days, so DTE 0–6 exists only in the last week of their month. Buckets: 0, 1, 2, 3, 4, 5, 6, 7–10, 11–15, 16+ (illustrative).
   - Per bucket: days, trades, total and mean P&L, win rate, PF, worst day, and share of total P&L. R.
 - **Per leg.** P&L, MAE and charges per leg role (short CE, short PE, wings, futures hedge) and each leg's contribution. Show what the hedge costs and when it paid. E (tagging) → R.
 - **Implementation shortfall** (Perold 1988).
@@ -409,11 +409,8 @@
   - **Practice: the implied forward per snapshot.** `F = K* + e^{rT}·(C(K*) − P(K*))` at the strike where |C − P| is smallest (Cboe's VIX method), using mids, then Black-76 with that F. It needs no dividend estimate.
   - India VIX uses the near- and next-month futures as the forward (per a secondary copy of NSE's white paper).
 - **Inputs to the IV solver.**
-  - *r*: the header rate (§ 1). Rho is tiny at short tenors, so rate errors matter little.
-  - *T*: years from the snapshot to expiry at 15:30 IST, in one of two clocks (a decision):
-    - calendar time: `minutes/(365·1440)`;
-    - trading time: remaining session minutes `/(A·375)`.
-    The choice changes weekend theta and the IV of weeklies.
+  - *r*: **corrected 2026-10-29 by ENG-8:** the repo rate in force that day in `risk_free_rates`, not the header rate (§ 1). Rho is tiny at short tenors, so rate errors matter little.
+  - *T*: **corrected 2026-10-29 by ENG-9:** years in **calendar time**, `milliseconds/(365·86,400,000)`, from the snapshot's own `timestamp_unix_ms` to the expiry instant: the expiry date's close in force (15:30 IST before 2026-08-03, 15:40 from then, and 15:30 for expiring index contracts from 2026-12-07), not a fixed 15:30. The alternative this reference weighed, trading time (remaining session minutes `/(A·375)`), was not chosen; it would have changed weekend theta and the IV of weeklies.
   - *Price*: the mid when bid > 0, ask > 0 and ask ≥ bid; otherwise unknown (rule 5). LTP only within a staleness window (a decision). Convert paise to rupees.
   - A price below discounted intrinsic, or above the no-arbitrage bound, has no IV: unknown, never clipped.
   - Use out-of-the-money options for the smile: puts for K < F, calls for K > F.

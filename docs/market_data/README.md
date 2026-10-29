@@ -10,7 +10,7 @@
 - candles from tickvault, stored one file per day, with the reader built once tickvault has written them (BAR-2, BAR-4);
 - the market data API, which serves and streams today's session from tickvault's live files (FEED-1 to FEED-3).
 
-The store is built only after the market closes (the platform's PRJ-6). tickvault's risk-free rate is kept but not used; the admin enters the repo rate (the engine's ENG-8). Today's OHLC is derived from the live seconds in memory only, never saved (FEED-4). No question is open.
+The store is built only after the market closes (the platform's PRJ-6). tickvault's risk-free rate is kept but not used; the admin enters the repo rate (the engine's ENG-8). Today's OHLC is derived from the live seconds in memory only, never saved (FEED-4). One rule orders and de-duplicates frames for the store, the simulator and the API alike. **Open: row 28,** the schema-1 index days, whose header axis is known to mis-label strikes; meanwhile they are `axis_untrusted`, left out of runs unless named.
 
 Its decisions are in [decisions.md](decisions.md), its open questions in [questions.md](questions.md), its build log in [build-log.md](build-log.md). The platform's decisions, with the map of every group's file, are in [plans/decisions.md](../plans/decisions.md).
 
@@ -19,23 +19,23 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | what it covers |
 | --- | --- |
 | [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day. |
-| [questions.md](questions.md) | No question is open; rows 18, 19, 25 and 27 were answered on 2026-10-29. |
+| [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Rows 18, 19, 25 and 27 were answered on 2026-10-29. |
 | [build-log.md](build-log.md) | What was built in the library, newest last. Empty until the first milestone. |
 
 ### next/: decided, not built
 
 | document | status | what it is for |
 | --- | --- | --- |
-| [replay-store-plan.md](next/replay-store-plan.md) | decided 2026-10-29 (CACHE-2, CACHE-3) | Why a raw decompressed cache would be slower than the archive on this disk; each day decoded once into columns by security on the 1-second grid; uncached days replayed straight from the archive, with the next day prefetched; builds only after the close; the per-day market table the analytics read; the admin's budget; targets to measure. |
-| [security-id-plan.md](next/security-id-plan.md) | decided 2026-10-29 (SID-2) | The canonical key of every index, option, future and stock; dense `u32` ids assigned in archive order, never reused, kept in a durable registry; a day record per source file (tickvault's rate kept, never used); today's new keys registered after the close; subscribing by id or by query; candles mapped to the same keys. |
+| [replay-store-plan.md](next/replay-store-plan.md) | decided 2026-10-29 (CACHE-2, CACHE-3) | Why a raw decompressed cache would be slower than the archive on this disk; each day decoded once into columns by security on the 1-second grid; uncached days replayed straight from the archive, with the next day prefetched; builds only after the close; each frame's own time kept; schema-1 days flagged; `registry_check` registering every day and writing the per-day market table the analytics read, whatever the budget; the admin's budget; targets to measure. |
+| [security-id-plan.md](next/security-id-plan.md) | decided 2026-10-29 (SID-2) | The canonical key of every index, option, future and stock; dense `u32` ids in a fully defined order of first appearance, never reused, kept in an append-only, versioned registry file; one canonical source per id; a day record per source file (tickvault's rate kept, never used; schema-1 days flagged); today's new keys registered after the close; subscribing by id or by query; candles mapped to the same keys. |
 | [candles-plan.md](next/candles-plan.md) | decided 2026-10-29 (BAR-2, BAR-4); not built until tickvault has written the files | What a backtest needs from tickvault's broker candles, the file contract (one file per instrument and trading day), and the `candles` reader to be built against the real files. |
-| [feed-api-plan.md](next/feed-api-plan.md) | decided 2026-10-29 (FEED-1 to FEED-3) | The market data API for the operator's other applications: authentication by service token, every route, today's session read from tickvault's live files and streamed over server-sent events, the handover to the archive after the close, limits, caching, examples; the manual to be. |
+| [feed-api-plan.md](next/feed-api-plan.md) | decided 2026-10-29 (FEED-1 to FEED-4) | The market data API for the operator's other applications: authentication by service token, every route and the fields per instrument kind, today's session read from tickvault's live files under the archive's ordering rule and streamed over server-sent events, the handover to the archive after the close, limits, caching, examples; the manual to be. |
 
 ### reference/: facts from outside
 
 | document | what it covers |
 | --- | --- |
-| [tickvault-archive.md](reference/tickvault-archive.md) | Where tickvault's files are and what is in them, byte by byte: framing, the index chain (schemas 1 and 2), the matrix files, axis segments, sizes, and the mis-labelling tickvault's schema 2 fixed. A summary; tickvault's spec is the authority. |
+| [tickvault-archive.md](reference/tickvault-archive.md) | Where tickvault's files are and what is in them, byte by byte: framing, the index chain (schemas 1 and 2), the matrix files and their depth, prices of `0`, axis segments, the ordering rule, how test fixtures are made, sizes, and the mis-labelling tickvault's schema 2 fixed. A summary; tickvault's spec is the authority. |
 
 ### reports/: what the VPS showed
 

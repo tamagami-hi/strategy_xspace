@@ -21,7 +21,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | document | what it is for |
 | --- | --- |
 | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
-| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 1, 8, 21 and 22 were answered on 2026-10-29. A new question starts at row 28. |
+| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 1, 8, 21 and 22 were answered on 2026-10-29. A new question starts at row 29. |
 | [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers. |
 | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
 
@@ -31,6 +31,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | --- | --- |
 | [architecture.md](plans/next/architecture.md) | **The backbone:** the four containers, the Rust workspace and `ssp-core`'s modules, how a run, a replay and a sweep flow, storage on the VPS, security, resources, the release pipeline's changes, every environment variable. Every other plan uses its names. |
 | [build-order.md](plans/next/build-order.md) | **For the coding agent:** Stage A (the thin slice), Stage B (widen every part), Stage C (what waits on the operator); each milestone's deliverables, tests and evidence. |
+| [build-prompts.md](plans/next/build-prompts.md) | **For the operator:** the short prompts that start the coding agent on a stage or a milestone, and the standing orders the agent reads first. |
 | [accounts-and-access.md](plans/next/accounts-and-access.md) | Cloudflare Access then the app's own login, roles and per-user isolation, the admin and its pages, passwords and sessions, the feed's service tokens. |
 | [data-model.md](plans/next/data-model.md) | The Postgres tables, the files under `/app/data` and their Parquet schemas, configuration and limits. |
 | [http-api.md](plans/next/http-api.md) | The dashboard's API: every route, the error envelope, paging, replays and job progress over server-sent events, rate limits. |

@@ -1,11 +1,11 @@
 # The dashboard's HTTP API: a plan
 
-**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun); the routes and payloads are the planning agent's build choices. Nothing is built.** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
+**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-3: the data mode chosen per run; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun; VAL-3: the hold-out); the routes and payloads are the planning agent's build choices, revised after the readiness reviews of 2026-10-29. Nothing is built.** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
 
 ## 1. Conventions
 
 - **JSON** in and out (`application/json`), UTF-8, field names `snake_case`. Large result tables also offer `?format=arrow` (Arrow IPC stream) for the charts; the dashboard uses it for equity and daily series.
-- **Money** is integer paise in every payload (SIM-5), field names ending `_paise`; **prices** likewise. The dashboard formats rupees. **Times** are Unix ms (`*_ts`) and IST dates (`*_date`, `YYYY-MM-DD`). **Percentages** a person types are decimal strings (`"0.5"`), stored in parts per billion.
+- **Money** is integer paise in every payload (SIM-5), field names ending `_paise`; **prices** likewise. The dashboard formats rupees. **Times** are Unix ms (`*_ts`) and IST dates (`*_date`, `YYYY-MM-DD`). **Percentages** a person types are decimal strings (`"0.5"`) of at most seven decimal places, parsed exactly (never through a float) to parts per billion, the one internal unit for a percentage (1% = 10,000,000); a string with more places is `400 validation_failed`.
 - **Ids** are UUID strings except `security_id` (an integer, SID-2).
 - **Every route but `GET /health` and `POST /api/v1/auth/login`** needs a valid Access JWT and a session; every state-changing route also needs `X-SSP-CSRF` ([accounts-and-access](accounts-and-access.md) §5). "Who" below is `user` (any signed-in account, on its own resources) or `admin`.
 - **Not found and not yours look the same:** `404 not_found` ([accounts-and-access](accounts-and-access.md) §3). Two exceptions widen what a read route answers, never a write route: a run shared with the user is readable by them (ACC-5), and the admin reads every user's strategies, runs and their results (ACC-5, read-only). List routes take `?owner_id=` from the admin only.
@@ -20,13 +20,13 @@
 
 | Status | `code` values |
 | --- | --- |
-| 400 | `bad_request`, `validation_failed` |
+| 400 | `bad_request`, `validation_failed` (a malformed body or document) |
 | 401 | `access_required`, `invalid_credentials`, `session_expired`, `identity_mismatch`, `account_disabled` |
 | 403 | `csrf`, `password_change_required`, `forbidden` (a user on an admin route) |
 | 404 | `not_found` |
-| 409 | `conflict` (a name taken, a job already finished), `limit_reached` (§11), `market_open` (a replay with a strategy while the session is open, PRJ-6; `details` carries `closes_ts`) |
+| 409 | `conflict` (a name taken, a job already finished, a hold-out already spent), `limit_reached` (§11), `market_open` (a replay with a strategy while the session is open, PRJ-6; `details` carries `closes_ts`), `holdout_locked` (a run, sweep or walk-forward whose range touches the strategy's locked, unspent hold-out, VAL-3; `details` carries its dates) |
 | 413 | `too_large` (a span or a sweep over a route's limit) |
-| 422 | `unconfigured` (e.g. OHLC mode before tickvault writes candles, BAR-4; the store with no budget) |
+| 422 | `unconfigured` (e.g. OHLC mode before tickvault writes candles, BAR-4; the store with no budget); `validation_failed` for a well-formed run or sweep the strategy cannot run as asked, with `details[].problem` one of `E_SERIES_FOR_MODE` (the document uses a series the data mode lacks) or `E_BAR_TIMEFRAME` (`bar_timeframe` missing for `ohlc` or `hybrid`, or given for `per_second`) |
 | 429 | `rate_limited`, with `Retry-After` |
 | 500 | `internal` (the message never carries internals; the `request_id` finds the log line) |
 
@@ -45,6 +45,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 | Method and path | Who | Request | Response |
 | --- | --- | --- | --- |
 | `GET /health` | anyone (loopback only through nginx; behind Access from outside) | | `{"status":"ok"|"unconfigured","version":"…","db":"ok","archive_days":502,"store_days":40}` |
+| `GET /api/v1/auth/identity` | anyone past Access (no session needed) | | `{"access_email"}`: the Google email the request came with, for the login page |
 | `POST /api/v1/auth/login` | anyone past Access | `{"username","password"}` | `200 {"user":{…},"csrf_token":"…"}` and the `ssp_session` cookie; errors per [accounts-and-access](accounts-and-access.md) §2 |
 | `POST /api/v1/auth/logout` | user | | `204` |
 | `GET /api/v1/auth/me` | user | | `{"user":{"id","username","email","role","must_change_password"},"csrf_token","access_email","session_expires_ts","reminders":[{"kind":"risk_free_rate_stale","last_entered_ts"}]}`; reminders are the admin's only (ENG-8) |
@@ -74,20 +75,22 @@ Every strategy is a builder document (ENG-2).
 ```json
 { "strategy_id": "…", "strategy_version": 3, "name": "straddle Oct",
   "date_from": "2026-08-01", "date_to": "2026-10-28",
-  "data_mode": "second", "timeframe": null,
+  "data_mode": "per_second", "bar_timeframe": null,
   "fill_model": "next_touch",
-  "capital_paise": 50000000 }
+  "capital_paise": 50000000,
+  "brokerage_plan_id": null,
+  "include_untrusted_days": false }
 ```
 
-`data_mode` is `second`, `ohlc` or `hybrid` (ENG-3, ENG-4); `ohlc` and `hybrid` answer `422 unconfigured` until tickvault writes candles (BAR-4). `fill_model` is `next_touch` (SIM-1), `same_touch` or `ltp`. `capital_paise` may be null (ANA-7: P&L-only metrics then). **The day filters and the slippage percentage are not run fields:** they are the strategy version's own `filters` and `slippage.pct_of_premium`, the run's **base view** (ANA-6, SIM-3), applied after the test for an intraday strategy and changed on the result as adjustments without running it again; a BTST or positional strategy runs its `filters` inside the test, so changing them there means a new version and a new run. An `analysis` job follows the run automatically (PY-2). Response `202 {"run_id","job_id","position_in_queue":0,"starts_after_ts":null}`; while the market is open `starts_after_ts` is the close in force (PRJ-6).
+`data_mode` is `per_second`, `ohlc` or `hybrid` (ENG-3, ENG-4): **it belongs to the run, never to the strategy**, and the run is checked against the series the document uses (`422 validation_failed` with `E_SERIES_FOR_MODE` or `E_BAR_TIMEFRAME`). `bar_timeframe` (`1m`, `3m`, `5m`, `10m`, `15m`, `30m`, `60m`, `1d`) is required for `ohlc` and `hybrid` and absent for `per_second`; `ohlc` and `hybrid` answer `422 unconfigured` until tickvault writes candles (BAR-4). `fill_model` is `next_touch` (SIM-1), `same_touch`, `ltp` or `next_bar_open` (OHLC mode), as [simulator](../../engine/next/simulator.md) §4 defines them. `capital_paise` may be null (ANA-7: P&L-only metrics then). `brokerage_plan_id` names an admin plan, or null, in which case net P&L is labelled "excl. brokerage". `include_untrusted_days` (default false) is the only way to run over schema-1 index days, whose strike axis may be wrong (row 28). A range touching the strategy's locked hold-out answers `409 holdout_locked` (VAL-3). **The day filters and the slippage percentage are not run fields:** they are the strategy version's own `filters` and `slippage.pct_of_premium`, the run's **base view** (ANA-6, SIM-3), applied after the test for an intraday strategy and changed on the result as adjustments without running it again; a BTST or positional strategy runs its `filters` inside the test, so changing them there means a new version and a new run. An `analysis` job follows the run automatically (PY-2). Response `202 {"run_id","job_id","position_in_queue":0,"starts_after_ts":null}`; while the market is open `starts_after_ts` is the close in force (PRJ-6).
 
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `GET /api/v1/runs` | `?strategy_id&status&limit&cursor` (admin: `&owner_id`) | page of `{"id","name","strategy":{…},"date_from","date_to","status","days_done","days_total","metrics":{headline}}` |
-| `GET /api/v1/runs/{id}` | | the run's configuration, its base view (the version's `filters` and slippage percentage), status, `current_adjustment_id`, the base view's `metrics` summary, `cost_rows_unverified`, `rate_table_as_of`, its analyses by adjustment, `shared_by` (the owner's username when it is shared with the caller), links to its results |
+| `GET /api/v1/runs/{id}` | | the run's configuration, its base view (the version's `filters` and slippage percentage), status, `current_adjustment_id`, the base view's `metrics` summary, `cost_rows_unverified`, `rate_table_as_of`, its analyses by adjustment, the days it left out and why (`axis_untrusted`, `no_data`), `shared_by` (the owner's username when it is shared with the caller), links to its results |
 | `POST /api/v1/runs/{id}/cancel` | | `202`; `409` if already finished |
 | `DELETE /api/v1/runs/{id}` | | `204`; `409` if a sweep or an analysis cites it; its shares and adjustments go with it, its trials stay counted (VAL-1) |
-| `GET /api/v1/runs/{id}/metrics` | `?adjustment` | `metrics.json` whole ([analytics-plan](../../engine/next/analytics-plan.md) §2): each metric with its value, unit, sample size and interval where one exists |
+| `GET /api/v1/runs/{id}/metrics` | `?adjustment` | `metrics.json` whole, keyed as [analytics-plan](../../engine/next/analytics-plan.md) §2's metric table (which also marks the headline set and the keys a sweep may optimise): each metric with its value, unit, sample size and interval where one exists. `{headline}` in the routes below is that table's headline set |
 | `GET /api/v1/runs/{id}/trades` | `?adjustment` + filters below | page of trade rows ([data-model](data-model.md) §3 `trades.parquet`), with `pct_slippage` under an adjustment |
 | `GET /api/v1/runs/{id}/fills` | `?adjustment&trade_id&limit&cursor` | page of fill rows |
 | `GET /api/v1/runs/{id}/daily` | `?adjustment&format=json|arrow` + the day filters | every day of the run, with `kept` under an adjustment |
@@ -98,13 +101,13 @@ Every strategy is a builder document (ENG-2).
 
 **`?adjustment`** is an adjustment's id, or `base` for the base view; absent, the run's `current_adjustment_id`, or the base view when it has none. Every response names the view it was computed under.
 
-**Trade and day filters** (on `trades`, `daily`, `breakdown`): `dte` (a list, e.g. `dte=0,1,2`; DTE 0–6 as the operator asked, any integer accepted), `dte_basis=calendar|trading`, `weekday` (`mon`…`fri`), `month` (`2026-09`), `date_from`, `date_to`, `side`, `leg`, `exit_reason`, `result=win|loss`, `sort=entry_ts|net_pnl|mae|mfe`, `order=asc|desc`. These are views for reading, not trials: a filtered result says how many trades the filter kept, and its metrics are recomputed on the filtered set, never mixed with the unfiltered. To keep a setting as the run's result, apply it as an adjustment.
+**Trade and day filters** (on `trades`, `daily`, `breakdown`): `dte` (a list, e.g. `dte=0,1,2`; calendar days, ENG-9; DTE 0–6 as the operator asked, any integer accepted), `weekday` (`mon`…`fri`), `month` (`2026-09`), `date_from`, `date_to`, `side`, `leg`, `exit_reason`, `result=win|loss`, `sort=entry_ts|net_pnl|mae|mfe`, `order=asc|desc`. These are views for reading, not trials: a filtered result says how many trades the filter kept, and its metrics are recomputed on the filtered set, never mixed with the unfiltered. To keep a setting as the run's result, apply it as an adjustment.
 
 ### Adjustments (ANA-6)
 
 | Method and path | Who | Request | Response |
 | --- | --- | --- | --- |
-| `POST /api/v1/runs/{id}/adjustments` | the owner | `{"settings":{…}}`, the shape of [data-model](data-model.md) §2 and the simulator's §10 (the spec's `filters` plus `slippage_pct_ppb` and `slippage_scope`; `slippage_pct` may be sent as a decimal string in place of `slippage_pct_ppb`) | `201 {"adjustment_id","settings","metrics":{headline},"trial_recorded":true,"analysis_id","analysis_starts_after_ts"}`, computed in the request; settings the run already has answer `200` with that row and `"trial_recorded":false`. Either way it becomes the run's current adjustment. `400 validation_failed` for day keys on a BTST or positional strategy |
+| `POST /api/v1/runs/{id}/adjustments` | the owner | `{"settings":{…}}`, the shape of [data-model](data-model.md) §2 and the simulator's §10 (the spec's `filters`, whose `vix` takes an optional `origin` index, plus `slippage_pct_ppb` and `slippage_scope`; `slippage_pct` may be sent as a decimal string in place of `slippage_pct_ppb`) | `201 {"adjustment_id","settings","metrics":{headline},"trial_recorded":true,"analysis_id","analysis_starts_after_ts"}`, computed in the request; settings the run already has answer `200` with that row and `"trial_recorded":false`. Either way it becomes the run's current adjustment. `400 validation_failed` for day keys on a BTST or positional strategy |
 | `GET /api/v1/runs/{id}/adjustments` | owner, grantee, admin | | `{"current_adjustment_id","items":[{"adjustment_id","settings","created_at","created_by","metrics":{headline},"analysis_status"}]}` |
 
 Each new adjustment counts as a trial of the strategy's family (VAL-1), and the response's headline metrics carry the family's new trial count, so the user sees what the search cost. A grantee or the admin may read adjustments but not apply them.
@@ -124,14 +127,24 @@ A shared run is read whole (its results, adjustments and analyses) and changed b
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `POST /api/v1/sweeps` | `{"strategy_id","strategy_version","kind":"grid"|"random","grid":{"legs[0].stop_loss.value":[20,25,30]},"samples"?:200,"objective":"net_pnl"|"sharpe"|"calmar"|…, …the run fields of §4}` | `202 {"sweep_id","trials_total","job_id","starts_after_ts"}`; the grid's parameter paths are validated against the spec; for an intraday strategy a path under `filters` or `slippage` is not a sweep parameter (`400`: apply adjustments to the trials' runs instead) |
-| `POST /api/v1/sweeps/walk-forward` | `{…as above, "split":{"in_sample_days":60,"out_of_sample_days":20,"anchored":false,"step_days":20}}` | `202`; each window's in-sample best is run out of sample, every trial recorded (VAL-1) |
+| `POST /api/v1/sweeps` | `{"strategy_id","strategy_version","kind":"grid"|"random","samples"?:200,"seed"?:"12345","objective":"<metric key>", …the run fields of §4}` | `202 {"sweep_id","trials_total","job_id","starts_after_ts"}`. **A sweep varies only the strategy's declared `parameters`** ([strategy-spec](../../engine/next/strategy-spec.md) §2), each over the values its declaration lists; nothing else is swept and no document path is accepted. `grid` runs their Cartesian product; `random` draws `samples` combinations uniformly from the declared values, with `seed` (a decimal string of an unsigned 64-bit integer; derived from the sweep's id when absent, and stored either way). `objective` is a key [analytics-plan](../../engine/next/analytics-plan.md) §2 marks as an objective. The day filters and the slippage percentage are never parameters of an intraday strategy: apply adjustments to its trial runs instead |
+| `POST /api/v1/sweeps/walk-forward` | `{…as above, "split":{"in_sample_days":60,"out_of_sample_days":20,"anchored":false,"step_days":20},"cpcv_groups"?:10}` | `202`; `kind` is the inner search (`grid` or `random`); `cpcv_groups` is the number of groups S for combinatorially purged cross-validation ([analytics-plan](../../engine/next/analytics-plan.md) §4), none when absent; each window's in-sample best is run out of sample, every trial recorded (VAL-1) |
 | `GET /api/v1/sweeps` / `{id}` | | the sweep, its status, the best trial by objective, `trials_total` and the strategy's lifetime trial count |
-| `GET /api/v1/sweeps/{id}/trials` | `?sort&limit&cursor` | page of `{"trial_index","parameters","metrics","run_id","is_oos","window"}` |
+| `GET /api/v1/sweeps/{id}/trials` | `?sort&limit&cursor` | page of `{"trial_index","parameters","metrics","run_id","is_oos","window"}`; each trial is a run (`kind: "trial"`), so every route of §4 reads it, adjustments included |
 | `GET /api/v1/sweeps/{id}/surface` | `?x=<param>&y=<param>&metric=` | the values for a heatmap; other parameters fixed at the best trial's, which the response names |
 | `POST /api/v1/sweeps/{id}/cancel`, `DELETE /api/v1/sweeps/{id}` | | as for runs; deleting keeps the trial count (data-model §2) |
 
-A sweep's size is capped (`trials_total` ≤ `SSP_MAX_TRIALS_PER_SWEEP`, a target of 5,000) and answers `413 too_large` above. A sweep stopped at the market's open resumes after the close without running a finished trial again (PRJ-6).
+A sweep's size is capped (`trials_total` ≤ `max_trials_per_sweep`, a target of 5,000, [data-model](data-model.md) §4) and answers `413 too_large` above. A sweep stopped at the market's open resumes after the close without running a finished trial again (PRJ-6).
+
+### The hold-out (VAL-3)
+
+| Method and path | Who | Request | Response |
+| --- | --- | --- | --- |
+| `POST /api/v1/strategies/{id}/holdout` | the owner | `{"from_date","to_date"}` (the most recent part of the archive the owner chooses) | `201 {"holdout_id","from_date","to_date","locked_ts"}`; `409 conflict` when one is already locked and unspent |
+| `GET /api/v1/strategies/{id}/holdout` | owner, admin | | the locked or spent hold-out, or `404` |
+| `POST /api/v1/holdouts/{id}/spend` | the owner | the run fields of §4, without dates | `202 {"run_id","job_id"}`: the one run over the hold-out (`holdout_spent: true`); a second spend is `409 conflict` |
+
+While a hold-out is locked and unspent, every run, sweep and walk-forward of that strategy whose range touches it answers `409 holdout_locked`, and no analysis reads its days. A hold-out cannot be unlocked unspent.
 
 ## 6. Analyses
 
@@ -139,7 +152,7 @@ Every run, sweep, walk-forward and new adjustment gets an analysis automatically
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `POST /api/v1/analyses` | `{"subject_kind":"run"|"sweep"|"compare","subject_ids":[…],"adjustment_id"?:"…","kind":"validation"|"monte_carlo"|"regimes"|"full","parameters":{…},"seed"?:123}` | `202 {"analysis_id","job_id","starts_after_ts"}`; a seed is drawn and stored when none is given (VAL-1) |
+| `POST /api/v1/analyses` | `{"subject_kind":"run"|"sweep"|"compare","subject_ids":[…],"adjustment_id"?:"…","kind":"validation"|"monte_carlo"|"regimes"|"full","parameters":{…},"seed"?:"123"}` | `202 {"analysis_id","job_id","starts_after_ts"}`; `parameters` are those [analytics-plan](../../engine/next/analytics-plan.md) §5 names for the kind (CPCV's group counts among them); `seed` is a decimal string of an unsigned 64-bit integer, derived from the subject's id as [analytics-worker](../../engine/next/analytics-worker.md) §4 says when absent, and stored either way (VAL-1). It is an `analysis` job like the automatic ones |
 | `GET /api/v1/analyses/{id}` | | status (`queued` with `starts_after_ts` during the session), `summary`, the list of figures and tables |
 | `GET /api/v1/analyses/{id}/report` | | `report.json`: each number with its sample size and interval (ANA-2) |
 | `GET /api/v1/analyses/{id}/figures/{name}` | | a Plotly figure specification, drawn as is by the dashboard (ANA-3) |
@@ -181,12 +194,12 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `GET /api/v1/market/status` | | `{"trading_day":true,"session_open":true,"opens_ts","closes_ts","held_jobs":3,"queued_work_starts_ts","holidays_entered":true}` (PRJ-6); `holidays_entered` false says the admin's holiday table is empty, so every weekday holds |
-| `GET /api/v1/market/days` | `?source=index:NIFTY|stocks|index_fno` | `{"days":[{"date","in_store":true,"seconds":23140,"expiry":"2026-10-28"}]}` |
+| `GET /api/v1/market/days` | `?source=index:NIFTY|stocks|index_fno` | `{"days":[{"date","in_store":true,"seconds":23140,"expiry":"2026-10-28","schema_version":2,"axis_trusted":true}]}`; `axis_trusted` is false for a schema-1 index day (row 28) |
 | `GET /api/v1/market/instruments` | `?q=NIFTY 25000 CE&date&kind&limit&cursor` | page of `{"security_id","key","kind","underlying","expiry","strike_paise","option_type","lot_size"?,"first_date","last_date"}` |
 | `GET /api/v1/market/instruments/{security_id}` | | the instrument and its attributes |
-| `GET /api/v1/market/chain` | `?underlying=NIFTY&ts` (or `date` + `time=09:20:00`) | `{"ts","spot_paise","vix_x100","expiry","forward_paise","risk_free_ppb","strikes":[{"strike_paise","ce":{"security_id","ltp_paise","bid_paise","ask_paise","oi","volume","iv","delta"},"pe":{…}}]}`; strikes absent at that second are absent (rule 5), IV and delta from `greeks` (ENG-7) with the admin's rate in force (ENG-8), `null` with none |
+| `GET /api/v1/market/chain` | `?underlying=NIFTY&ts` (or `date` + `time=09:20:00`) | `{"ts","spot_paise","vix_x100","expiry","forward_paise","risk_free_rate_ppb","strikes":[{"strike_paise","ce":{"security_id","ltp_paise","bid_paise","ask_paise","oi","volume","iv","delta"},"pe":{…}}]}`; strikes absent at that second are absent (rule 5), IV and delta from `greeks` (ENG-7) with the admin's rate in force (ENG-8), `null` with none |
 | `GET /api/v1/market/bars` | `?security_id&date&timeframe=1m|3m|5m|15m|…&source=derived|candles` | `{"source","bars":[{"ts","open_paise","high_paise","low_paise","close_paise","volume","partial","gapped"}]}`; `derived` per BAR-3, `candles` per BAR-2 (`422 unconfigured` until tickvault writes candles, BAR-4) |
-| `GET /api/v1/market/series` | `?security_id&date&fields=ltp,bid,ask,oi&from_ts&to_ts` | per-second values for one security, at most one day |
+| `GET /api/v1/market/series` | `?security_id&date&fields=ltp,bid,ask,oi&from_ts&to_ts&origin` | per-second values for one security, at most one day; `origin` (as the market data API names it) says which of an id's sources to read when it has more than one (an index's spot, [security-id-plan](../../market_data/next/security-id-plan.md)), and is refused for an id with one |
 
 ## 9. Admin
 
@@ -194,12 +207,14 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/v1/admin/users`, `POST …/users`, `PATCH …/users/{id}` (`active`, `email`), `POST …/users/{id}/reset-password` | accounts; create and reset return the one-time password once |
+| `GET /api/v1/admin/users`, `POST …/users` (`{"username","email"}`, role `user` always), `PATCH …/users/{id}` (`active`, `email`), `POST …/users/{id}/reset-password` | accounts; create and reset answer `{"user":{…},"one_time_password"}` once, never again |
 | `GET /api/v1/admin/usage` | per user: storage bytes, runs, sweeps, analyses, running jobs, last sign-in |
 | `GET /api/v1/admin/jobs`, `POST …/jobs/{id}/cancel` | every user's jobs, held ones with when they start |
 | `GET /api/v1/admin/storage`, `PUT …/storage/budget` (`{"cache_budget_gib"}`) | the replay store (CACHE-3) and disks |
 | `POST /api/v1/admin/store/transcode` (`{"from","to","sources"}`), `POST …/store/evict` (`{"dates"}`) | build or drop days (a transcode is a job, held while the market is open) |
-| `GET/POST/PATCH /api/v1/admin/lot-sizes`, `…/charges`, `…/sessions`, `POST …/{table}/{id}/verify` | the SIM-4 tables; overlapping rows refused |
+| `GET/POST/PATCH /api/v1/admin/lot-sizes`, `…/charges`, `…/sessions`, `…/brokerage-plans`, `POST …/{table}/{id}/verify` | the SIM-4 tables and the brokerage plans (`{"name","instrument_kind","per_order_paise","pct","cap_paise","effective_from"}`, simulator §6's formula); overlapping rows refused |
+| `POST /api/v1/admin/lot-sizes/import` | NSE's `fo_mktlots.csv` (an upload, at most 1 MiB): stock lot sizes by contract month, each row unverified until verified (the costs reference §7) |
+| `GET/POST /api/v1/admin/market-events`, `DELETE …/market-events/{id}` | the event calendar the analytics break results down by: `{"date","kind","description","source"}` |
 | `GET/POST /api/v1/admin/risk-free-rates`, `PATCH …/risk-free-rates/{id}` | the repo rate (ENG-8): `{"effective_from","rate_pct":"5.50","note"}`, stored in ppb; the list newest first with who entered each; a second row for one date is `409`, a correction is a `PATCH` with a note |
 | `GET/POST /api/v1/admin/holidays`, `DELETE …/holidays/{id}` | `exchange_holidays` (PRJ-6): `{"date","exchange":"NSE","description","source"}` |
 | `GET /api/v1/admin/settings`, `PUT …/settings/{key}` | the `settings` rows ([data-model](data-model.md) §4) |
@@ -208,7 +223,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 ## 10. Job progress
 
-`GET /api/v1/jobs` (the user's own; admin sees all on the admin route) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target_id","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open","starts_after_ts":null|…,"error"}`. A job held by the market-hours hold is `queued` with `starts_after_ts`; one stopped at the open comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6). This is the only live signal a background run sends (ENG-5).
+`GET /api/v1/jobs` (the user's own; admin sees all on the admin route) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open"|"awaiting_registration","starts_after_ts":null|…,"error"}`. A job held by the market-hours hold is `queued` with `starts_after_ts`; one stopped at the open comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6). `reason` is the job's `last_reason`; a run waiting for day registration is `queued` with `awaiting_registration`. This is the only live signal a background run sends (ENG-5).
 
 ## 11. Rate limits and sizes
 
@@ -216,11 +231,11 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | --- | --- |
 | login | [accounts-and-access](accounts-and-access.md) §5 |
 | any route, per session | 20 requests a second, burst 40 (a target); `429` with `Retry-After` |
-| job creation (runs, sweeps, analyses, adjustments), per user | 30 a minute; plus the queue limits of [data-model](data-model.md) §4 (`409 limit_reached` when the user's queue holds 50 jobs) |
+| job creation (runs, sweeps, analyses, adjustments), per user | 30 a minute; plus the queue limits of [data-model](data-model.md) §4 (`409 limit_reached` when the user has `max_queued_jobs_per_user`, 50, queued) |
 | request body | 1 MiB |
 | `market/series` | one security, one day; `market/chain` one second |
 | open SSE streams per session | 4 |
 
 ## 12. Tests that must exist
 
-In `tests/app/http/`: every route's success and its documented errors; the error envelope's shape on every error; pagination's cursor stable under inserts; the isolation table test of [accounts-and-access](accounts-and-access.md) §8 over every route here, with a grantee and the admin as extra callers (reads allowed where §1 says, every write `404`); the replay stream sends no more than three `state` events in any one-second window at 60x (a test clock), and every fill arrives in a `state` batch; the trade filters (DTE 0–6, weekday, month) recompute metrics on the filtered set; an adjustment answers in the request, records one trial, queues one analysis, and answers `200` with no new trial when repeated; `ohlc` and `hybrid` answer `422 unconfigured` while no candles exist; with a test clock inside the session, a run is accepted with `starts_after_ts`, a replay with a strategy answers `409 market_open`, a replay without one opens, and `market/status` reports the hold; CSRF on every state-changing route.
+In `tests/integration/app/` (RULES.md rule 12): every route's success and its documented errors; the error envelope's shape on every error; pagination's cursor stable under inserts; the isolation table test of [accounts-and-access](accounts-and-access.md) §8 over every route here, with a grantee and the admin as extra callers (reads allowed where §1 says, every write `404`); the replay stream sends no more than three `state` events in any one-second window at 60x (a test clock), and every fill arrives in a `state` batch; the trade filters (DTE 0–6, weekday, month) recompute metrics on the filtered set; an adjustment answers in the request, records one trial, queues one analysis, and answers `200` with no new trial when repeated; `ohlc` and `hybrid` answer `422 unconfigured` while no candles exist, and a document using bars run as `per_second` answers `422 validation_failed` with `E_SERIES_FOR_MODE`; a sweep body with a document path is refused, and a random sweep with a seed draws the same trials twice; a range touching a locked hold-out answers `409 holdout_locked`; with a test clock inside the session, a run is accepted with `starts_after_ts`, a replay with a strategy answers `409 market_open`, a replay without one opens, and `market/status` reports the hold; CSRF on every state-changing route.

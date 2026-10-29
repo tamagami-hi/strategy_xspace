@@ -1,10 +1,10 @@
 # The strategy builder's document: a plan
 
-**Status: planned 2026-10-29 from the operator's decisions ENG-1, ENG-2, SPEC-1 to SPEC-4, SIM-3 and ANA-6 ([decisions.md](../decisions.md)); revised the same day for the second round (the builder is the only way to write a strategy; entry at a time or within a range; an intraday strategy's filters and its slippage percentage applied after the run). The field names, the evaluation order and the expression language are the planning agent's build choices. Nothing is built.** The document is what the dashboard's builder edits, what the `spec` module of `ssp-core` validates and interprets, and what a run names by id and version. Its prior art is algo_engine's `risk_engine` (`~/PROJECTS/algo_engine/backend_engine/src/risk_engine/`: `config.rs`, `strike.rs`, `evaluator/`) and AlgoTest's builder; a coding agent checks a semantic this plan leaves terse against algo_engine's evaluator before inventing one. The worked examples are in [strategy-spec-examples.md](strategy-spec-examples.md) (§10).
+**Status: planned 2026-10-29 from the operator's decisions ENG-1, ENG-2, SPEC-1 to SPEC-4, SIM-3 and ANA-6 ([decisions.md](../decisions.md)); revised the same day for the second round (the builder is the only way to write a strategy; entry at a time or within a range; an intraday strategy's filters and its slippage percentage applied after the run) and after two readiness reviews (the data mode moved to the run, ENG-3; the expression grammar and the indicators written out). The field names, the evaluation order and the expression language are the planning agent's build choices. Nothing is built.** The document is what the dashboard's builder edits, what the `spec` module of `ssp-core` validates and interprets, and what a run names by id and version. Its prior art is algo_engine's `risk_engine` (`~/PROJECTS/algo_engine/backend_engine/src/risk_engine/`: `config.rs`, `strike.rs`, `evaluator/`) and AlgoTest's builder; a coding agent checks a semantic this plan leaves terse against algo_engine's evaluator before inventing one. The worked examples are in [strategy-spec-examples.md](strategy-spec-examples.md) (§10).
 
 ## 1. What it is, and the order of evaluation
 
-A strategy document is JSON: `snake_case` keys, enums tagged serde-style (`"type": "…"`), unknown fields refused. **Money is integer paise; a percentage is a number of percent** (`25` is 25%); times are `"HH:MM:SS"` IST; a duration is `"90s"`, `"5m"`, `"2h"`. The only rupee numbers anywhere are literals inside an expression string (§8), which a person writes.
+A strategy document is JSON: `snake_case` keys, enums tagged serde-style (`"type": "…"`), unknown fields refused. **Money is integer paise. A percentage is a number of percent** (`25` is 25%) with at most 7 decimal places, parsed from its decimal text (never through a binary float) and held in parts per billion of one (25% is 250,000,000; the simulator's §5), so every comparison is exact; more decimals are refused (`E_TYPE`). Times are `"HH:MM:SS"` IST; a duration is `"90s"`, `"5m"`, `"2h"`. The only rupee numbers anywhere are literals inside an expression string (§8), which a person writes and the parser turns into paise.
 
 **Each second *t*** (each bar close in OHLC mode), for a strategy with an open day, the interpreter runs these steps in this order. Order matters: it makes a run deterministic and puts exits before entries.
 
@@ -12,26 +12,23 @@ A strategy document is JSON: `snake_case` keys, enums tagged serde-style (`"type
 2. **Mark** every open position to *t* (its MTM).
 3. **Leg risk** (§5), legs in document order: stop-loss, target, trailing updates, lock-and-trail, trail-to-breakeven. A breach queues an exit.
 4. **Overall risk** (§6): MTM stop-loss, target, trailing, lock, daily limits. A breach queues an exit of every open leg.
+
+   **A leg has at most one pending order** (the simulator's §4): once its exit is queued it is no longer open, so a later step in the same second (step 4, `square_off: complete`, step 7) skips it and no leg is exited twice.
 5. **Re-entries and lazy legs** (§7) whose trigger happened at step 3 or 4 of an earlier second, and whose waiting condition holds at *t*.
-6. **Entries** (§3, §7, §8): at `timing.entry`'s second or inside its range, momentum or breakout or condition satisfied; for a BTST or positional strategy, the day's filters passed (an intraday strategy's filters apply after the run, §3).
+6. **Entries** (§3, §7, §8): at `timing.entry`'s second or inside its range, momentum or breakout or condition satisfied; for a BTST or positional strategy, the day's filters passed (an intraday strategy's filters apply after the run, §3). **An entry fires only when its legs are flat:** a condition, momentum or breakout entry is not evaluated while any leg it opens is open or pending, so a strategy never pyramids.
 7. **Time exits** (§3): `exit_time`, the session's end, the positional exit day.
 
-Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothing at *t* reads data after *t* (RULES.md rule 6; the simulator's §3). A leg that cannot be resolved (no strike satisfies its rule, its price is unknown at *t*) is not entered; an event records why (§9, the simulator's §10).
+Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothing at *t* reads data after *t* (RULES.md rule 6; the simulator's §3). A leg that cannot be resolved (no strike satisfies its rule, its price is unknown at *t*) is not entered; an event records why (the simulator's §10).
 
 ## 2. The top level
 
 ```json
 {
   "schema_version": 1,
-  "id": "stg_01JB…",
-  "version": 3,
   "name": "NIFTY 09:20 short straddle",
-  "owner": "usr_01JA…",
   "description": "free text",
   "kind": "builder",
   "underlying": { "type": "index", "name": "NIFTY" },
-  "data_mode": "per_second",
-  "bar_timeframe": null,
   "session": { "start": "09:15:00", "end": "15:30:00" },
   "strategy_type": { "type": "intraday" },
   "capital": { "source": "run" },
@@ -48,16 +45,15 @@ Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothi
 | Field | Values | Meaning |
 | --- | --- | --- |
 | `schema_version` | `1` | The document format. A later release still reads 1 (RULES.md rule 9). |
-| `id`, `version`, `owner` | server-assigned | Every save makes a new `version`; a run names `id` and `version` (SPEC-3). Never edited by the client. |
+| (no server fields) | | The document holds only what the user writes. The strategy's id (a UUID), its version and its owner live in the `strategies` and `strategy_versions` rows ([data-model](../../plans/next/data-model.md)) and travel beside the document in the API, never inside it; every save makes a new version and a run names the id and the version (SPEC-3). A copy to another user (the platform's ACC-5) is a new strategy whose first version holds the same document, so nothing in it names the old owner. A document that carries `id`, `version` or `owner` is refused (`E_UNKNOWN_FIELD`). |
 | `underlying` | `{"type":"index","name":"NIFTY"\|"BANKNIFTY"\|"FINNIFTY"\|"MIDCPNIFTY"\|"SENSEX"\|"BANKEX"}` or `{"type":"stock","symbol":"M&M"}` | One underlying per strategy in v1. A stock's symbol is tickvault's `tradingsymbol` verbatim. |
-| `data_mode` | `"per_second"`, `"ohlc"`, `"hybrid"` | ENG-3, ENG-4. A run may not change it: the document's conditions depend on it (§8). |
-| `bar_timeframe` | `null`, or `"1m"`, `"3m"`, `"5m"`, `"10m"`, `"15m"`, `"30m"`, `"60m"`, `"1d"` | The candle size in `"ohlc"` and `"hybrid"` mode (the broker's timeframes: tickvault's historical design lists these). Required there, `null` in `"per_second"`. |
+| (no data mode) | | **The data mode is the run's** (ENG-3): `data_mode` (`per_second`, `ohlc`, `hybrid`) and `bar_timeframe` (`null`, or `1m`, `3m`, `5m`, `10m`, `15m`, `30m`, `60m`, `1d`) are run fields ([simulator](simulator.md) §2). The `spec` module derives the series a document uses (its expressions' `bar()` and `candles()`, a `check_on` on candle close, a breakout's source) and shows them in the builder; a run whose mode does not fit them is refused when it is created (`E_SERIES_FOR_MODE`, `E_BAR_TIMEFRAME`). |
 | `session` | two times | The strategy's own window inside the day's grid (REP-2). Nothing is decided outside it. |
 | `strategy_type` | `{"type":"intraday"}`, `{"type":"btst","exit_next_day_at":"09:20:00"}`, `{"type":"positional","entry_dte":4,"exit_dte":0,"exit_at":"15:15:00"}` | Intraday squares off by `timing.exit_time`; BTST holds to the next trading day's `exit_next_day_at`; positional enters on the day whose DTE is `entry_dte` and exits on the day whose DTE is `exit_dte`. DTE counts calendar days (ENG-9), so a DTE that falls on a weekend or a holiday matches no session: the strategy does not enter in that cycle (or, for `exit_dte`, exits on the last session before it), and the editor warns `W_DTE_NO_SESSION` when the usual expiry weekday makes it so. See the simulator's §2 for the one-expiry limit. |
 | `capital` | `{"source":"run"}` | The capital is a figure entered for each run, stated beside every ratio (ANA-7). v1 accepts only `"run"`; return on margin is a later feature. |
 | `selection_price` | `"ltp"`, `"mid"` | Which price the premium and delta rules of §4 read. No default: the editor pre-selects LTP visibly. |
 | `on_unresolved_leg` | `"skip_day"`, `"skip_leg"` | When a leg cannot be resolved at entry: skip the whole strategy for the day, or enter the others. |
-| `slippage.pct_of_premium` | `null` or a number ≥ 0 | SIM-3: the strategy's own slippage, a percentage of the premium of the leg traded (a sale books that much less, a purchase that much more). It is not part of the simulation: it is the base view's `slippage_pct_ppb`, applied after the run to the stored fills and changeable there without a rerun (ANA-6; the simulator's §5). `null` shows it as unset in the result; it is never read as 0 silently. |
+| `slippage.pct_of_premium` | `null` or a percentage ≥ 0 (at most 7 decimal places, §1) | SIM-3: the strategy's own slippage, a percentage of the premium of the leg traded (a sale books that much less, a purchase that much more). It is not part of the simulation: it is the base view's `slippage_pct_ppb`, applied after the run to the stored fills and changeable there without a rerun (ANA-6; the simulator's §5). `null` shows it as unset in the result; it is never read as 0 silently. |
 
 **Parameters and sweeps.** Any number in the document may instead be `{"param": "name"}`, resolved from `parameters`:
 
@@ -70,7 +66,7 @@ Every order queued at steps 3 to 7 is decided at *t* and fills at *t + 1*. Nothi
 
 used as `"timing": { "entry": { "at": { "param": "entry_time" } }, … }`.
 
-A plain run uses `value`; a sweep (the analytics plan §4) takes the Cartesian product of every `sweep`, each combination a trial recorded under VAL-1. A parameter may hold a number, a time, a duration or one of a field's enum values; its type is checked against every place it is used (§9).
+A plain run uses `value`. A parameter's sweep values are either `values` (a list) or `from`, `to` and `step`: `from`, `from + step`, … up to the last value ≤ `to`, computed exactly from the decimal text. **A sweep names only declared parameters** (the analytics plan §4): `kind: "grid"` takes the Cartesian product of the named parameters' sweep values (the others at their `value`); `kind: "random"` draws `samples` distinct combinations from that product with `seed`, each parameter uniform over its declared values, and is refused when `samples` exceeds the product's size. Each combination is a trial: a `runs` row of `kind = 'trial'`, run inside the sweep job and recorded under VAL-1. A parameter may hold a number, a percentage, a time, a duration or one of a field's enum values; its type is checked against every place it is used (§9).
 
 ## 3. Timing and filters
 
@@ -93,8 +89,8 @@ A plain run uses `value`; a sweep (the analytics plan §4) takes the Cartesian p
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","10:30:00"]}` | **At an exact time:** the entry is decided at that second; if that second was not captured for the sources the legs need, at the first captured second after it, with the delay recorded on the day (rule 5: nothing is decided on an old frame). **Within a range:** the entry is decided at the first captured second in the range at which the strategy's entry conditions hold (§7, §8); if they never hold in the range, the strategy does not enter that day. The range's end is the last second a first entry may be decided. |
-| `exit_time` | a time | Every open leg's exit is decided at this second (step 7); an intraday strategy squares off here. |
+| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","10:30:00"]}` | **At an exact time:** the entry is decided at that second; if that second was not captured for the sources the legs need, at the first captured second after it **within 60 seconds** (a build constant, `ENTRY_AT_MAX_DELAY`), with the delay recorded on the day; with none in that minute the day records `entry_missed` and does not enter (rule 5: nothing is decided on an old frame). **Within a range:** the entry is decided at the first captured second in the range at which the strategy's entry conditions hold (§7, §8); if they never hold in the range, the strategy does not enter that day. The range's end is the last second a first entry may be decided. |
+| `exit_time` | a time, or `null` | For an intraday strategy, required: every open leg's exit is decided at this second (step 7), the square-off. For a BTST or positional strategy, `null`: its legs are held overnight and exit at `strategy_type`'s `exit_next_day_at` or `exit_at` on the exit day (`E_TIME_ORDER` otherwise). |
 | `no_reentry_after` | a time or `null` | Stops re-entries and lazy legs (§7); `null` lets them run to `exit_time`. |
 
 An entry that waits for something (a leg's `momentum`, overall momentum, a range breakout, a condition) needs a range: with `at` it would have one second to happen in, so it is refused (`E_ENTRY_WINDOW`, §9). `{"type":"at_time"}` works with either form.
@@ -103,15 +99,15 @@ An entry that waits for something (a leg's `momentum`, overall momentum, a range
 
 | Filter | Values | Keeps a day when |
 | --- | --- | --- |
-| `dte` | a list of DTEs, or `null` | its DTE is in the list. DTE is the day's chain's expiry date minus the date in calendar days, 0 on expiry day (ENG-9, the simulator's §2). DTE 0 to 6 is the operator's day-wise filter (ANA-1); the editor offers "0–6" and "expiry day only" as shortcuts that write the list. |
+| `dte` | a list of DTEs (0–40), or `null` | its DTE is in the list. DTE is the day's chain's expiry date minus the date in calendar days, 0 on expiry day (ENG-9, the simulator's §2). DTE 0 to 6 is the operator's day-wise filter (ANA-1); the editor offers "0–6" and "expiry day only" as shortcuts that write the list. |
 | `weekdays` | `mon` … `fri`, or `null` | its weekday is listed. |
-| `vix` | `op`: `"above"` or `"below"`; `value_x100` (India VIX × 100, as the archive stores it); `at`: `"entry"` or `"day_open"`; or `null` | India VIX at the day's first entry second (or its first captured second) is greater than the value (`above`) or lower than it (`below`). A day exactly at the value, or with VIX unknown at that point, is not kept (rule 5). |
-| `regimes` | a map from a rule regime (`"vix_bucket"`, `"realised_vol_tercile"`, `"trend"`) to the labels kept, or `null` | its label at the entry second is listed. Labels are **causal** only: a label at *t* uses data up to *t* (the analytics plan §6). Smoothed regime probabilities never feed a filter. |
+| `vix` | `op`: `"above"` or `"below"`; `value_x100` (India VIX × 100, as the archive stores it); `at`: `"entry"` or `"day_open"`; `origin`: `null` (NIFTY's chain file, VIX's canonical source) or another index's name (the market data library's name for choosing a source); or `null` | India VIX at the day's first entry second (`entry`), or at the first captured second at or after the session's open in force (`day_open`, never a pre-open frame), is greater than the value (`above`) or lower than it (`below`). A day exactly at the value, or with VIX unknown at that point, is not kept (rule 5). VIX comes from NIFTY's chain file of the day; on a day without one it is unknown, unless `source` names another chain file to read it from (the simulator's §2). |
+| `regimes` | a map from a rule regime (`"vix_bucket"`, `"realised_vol_tercile"`, `"trend"`) to the labels kept, or `null` | its label at the day's first entry second is listed. Each regime's inputs, windows, minimum history and label boundaries are defined in the analytics plan §6; every label uses only data before that second. Smoothed regime probabilities never feed a filter. |
 | `excluded_dates` | dates, or `null` | it is not listed: the operator's own event days (a Budget day, an RBI policy day). |
 
-A day a filter removes is counted under that filter's name, so the result shows how many days each filter removed; inside the run (BTST, positional) the day is recorded as `filtered`.
+A day a filter removes is counted under that filter's name, so the result shows how many days each filter removed. The filters known at the day's start (`dte`, `weekdays`, `excluded_dates`, `vix` at `day_open`) remove the day before it trades; the filters known at the entry (`vix` at `entry`, `regimes`) are evaluated once, at the day's first entry decision, and a day whose first entry fails stands aside for the rest of the day; a day with no entry stays `no_trade`. A removed day is `filtered` and counts as a flat day, after the run and inside it alike (the simulator's §10).
 
-**The entry** is exactly one of: `{"type":"at_time"}` (every leg at `timing.entry`, or as its own `momentum` allows), `{"type":"overall_momentum",…}` and `{"type":"range_breakout",…}` (§7), or `{"type":"condition","expr":"…","max_entries":3}` (§8). A condition entry fires on its **rising edge**: when the expression becomes *true* after a second at which it was not (unknown counts as not true), so a level that stays true does not re-enter after every exit; `max_entries` caps a day's entries.
+**The entry** is exactly one of: `{"type":"at_time"}` (every leg at `timing.entry`, or as its own `momentum` allows), `{"type":"overall_momentum",…}` and `{"type":"range_breakout",…}` (§7), or `{"type":"condition","expr":"…","max_entries":3}` (§8). A condition entry fires on its **rising edge**: when the expression becomes *true* after a second at which it was not (unknown counts as not true), so a level that stays true does not re-enter after every exit; it is evaluated only while its legs are flat (§1, step 6), and `max_entries` caps a day's entries.
 
 ## 4. Legs and strike selection
 
@@ -138,7 +134,7 @@ A day a filter removes is counted under that filter's name, so the result shows 
 
 | `type` | algo_engine variant | Fields | Resolves to |
 | --- | --- | --- | --- |
-| `strike_type` | `StrikeType { selection, option_type }` | `selection`: `"ATM"`, `"ITM1"`…`"ITM20"`, `"OTM1"`…`"OTM20"` | ATM is the listed strike nearest the spot at *t* (a tie takes the lower strike); ITM*n*/OTM*n* are *n* listed strikes away, ITM below ATM for a CE and above it for a PE. |
+| `strike_type` | `StrikeType { selection, option_type }` | `selection`: `"ATM"`, `"ITM1"`…`"ITM20"`, `"OTM1"`…`"OTM20"` | ATM is the listed strike nearest the spot at *t* (a tie takes the lower strike); ITM*n*/OTM*n* are *n* **listed strikes** away on the frame's own axis, ITM below ATM for a CE and above it for a PE. algo_engine's hard-coded strike steps per underlying (`risk_engine/strike/relative.rs`) are **not** adopted: the axis says which strikes exist (rule 7). |
 | `premium_range` | `PremiumRange { lower, upper, option_type }` | `lower_paise`, `upper_paise` | Among strikes whose price lies in the range, the one nearest ATM. |
 | `closest_premium` | `ClosestPremium { target, option_type }` | `target_paise` | The strike whose price is nearest the target; a tie takes the one nearer ATM. |
 | `premium_gte` | `PremiumGte { threshold, option_type }` | `threshold_paise` | The farthest-OTM strike whose price is ≥ the threshold. |
@@ -171,12 +167,12 @@ A day a filter removes is counted under that filter's name, so the result shows 
 | Field | Types | Meaning |
 | --- | --- | --- |
 | `stop_loss`, `target` | `{"type":"pct","value"}` (of the entry price); `{"type":"points","value_paise"}`; `{"type":"premium","level_paise"}` (an absolute price level); `{"type":"expr_at_entry","expr","as":"points"}` (a distance computed once, at the entry decision, from an expression: an ATR stop) | For a sold leg the stop is above the entry and the target below; for a bought leg the reverse. The entry price is the leg's fill price (SIM-1). |
-| `trailing` | `x`, `y`, each `pct` or `points` | For every X the price moves in the leg's favour from entry, the stop moves Y in the same direction. Never loosens. |
+| `trailing` | `x`, `y`, each `pct` (of the leg's entry fill price) or `points` (paise) | **In whole steps:** with *m* the leg's best favourable move from its entry fill so far (on its `check_on` price), the stop is the initial stop moved by ⌊*m* / X⌋ × Y in the leg's favour, re-evaluated each second at step 3. Never loosens: the step count is the highest reached. |
 | `timed_trailing` | `start_after` | Trailing starts only this long after entry (algo_engine's `TimedTrailing`). |
 | `lock_and_trail` | four amounts in paise | When the leg's profit reaches `lock_at`, the stop moves to lock `lock_profit`; then for every further `trail_every`, it moves `trail_by`. |
 | `check_on` | `{"type":"ltp"}`, `{"type":"touch"}` (the price the exit would trade at: the ask for a sold leg, the bid for a bought one) or `{"type":"candle_close","timeframe":"1m"}` | When a breach counts (§7, last paragraph). |
 | `leg_settings.square_off` | `"partial"`, `"complete"` | A leg's stop exits that leg only, or every leg (algo_engine's `square_off_mode`). |
-| `leg_settings.trail_to_breakeven` | `null`, `{"mode":"all_legs"}`, `{"mode":"sl_legs_only"}` | When one leg's stop is hit, the other open legs' stops move to their entry prices; `sl_legs_only` moves only legs that have a stop. |
+| `leg_settings.trail_to_breakeven` | `null`, `{"mode":"all_legs"}`, `{"mode":"sl_legs_only"}` | When one leg's stop is hit, the other open legs' stops move to their entry fill prices; `sl_legs_only` moves only legs that have a stop. The move takes effect at once: legs later in document order are checked against it in the same second, legs earlier in order from the next second. |
 
 A breach is judged on the leg's own price at `check_on`; the exit fills at the next second's touch like any order (SIM-1), so a stop can fill worse than its level. The slippage of §5 of the simulator reports how much.
 
@@ -205,7 +201,7 @@ The strategy's MTM is the sum of every leg's realised and unrealised P&L for the
 | --- | --- | --- |
 | `re_asap` | nothing | Re-resolves the strike by the leg's rule and enters at the next second. |
 | `re_asap_reverse` | nothing | The same, with the opposite action. |
-| `re_cost` | the same contract's price to come back to the leg's original entry price | Re-enters that same contract. |
+| `re_cost` | the same contract's price, on the leg's `check_on` price, to come back to the fill price of the leg's **first** entry of the day: at or below it for a sold leg, at or above it for a bought one (an unknown price never counts) | Re-enters that same contract. |
 | `re_cost_reverse` | the same | Enters that contract with the opposite action. |
 | `re_momentum` | the leg's `momentum` condition, measured afresh | Re-resolves the strike, waits for momentum, enters. Without a `momentum` on the leg it behaves as `re_asap` (AlgoTest's rule). |
 | `re_momentum_reverse` | the same | With the opposite action. |
@@ -224,13 +220,30 @@ The strategy's MTM is the sum of every leg's realised and unrealised P&L for the
   "stop_loss_at_range": "opposite_end", "check_on": { "type": "ltp" } }
 ```
 
-The range is the high and low of `source` (`"spot"`, `"future"`, or a leg's premium) between `range_start` and `range_end`; it exists only after `range_end`'s second has passed (rule 6). A breakout counts inside `timing.entry`'s range, which starts at or after `range_end` (`E_TIME_ORDER`). `kind` `"btst"` draws the range on the previous day and trades the next; `"positional"` takes `range_days`. `stop_loss_at_range: "opposite_end"` sets each opened leg's stop at the other side of the range (AlgoTest's range-based stop-loss).
+The range is the high and low of `source` over the captured seconds in **[`range_start`, `range_end`)**, the start inclusive and the end exclusive; it becomes known at the first captured second at or after `range_end` (rule 6). `source` is `"spot"`, `{"future":"current"|"mid"|"far"}`, or `{"leg":"<id>"}` (that leg's contract, resolved by its strike rule at `range_start`'s second and followed by its LTP). `buffer` is `{"type":"points","value_paise"}` or `{"type":"pct","value"}` of the range's end it extends. A breakout counts when the source's price on `check_on` is above the high plus the buffer (`on_high`) or below the low minus it (`on_low`); `breakout` `"high"`, `"low"` or `"either"` says which count. It counts only inside `timing.entry`'s range, which starts at or after `range_end` (`E_TIME_ORDER`). `kind` `"btst"` draws the range on the previous day and trades the next; `"positional"` takes `range_days`. `stop_loss_at_range: "opposite_end"` gives each opened leg a stop **on the range's source**, not on its own premium: the leg exits when the source crosses the other end of the range (AlgoTest's range-based stop-loss), checked at step 3 on the source's `check_on` price.
 
 **LTP or candle close.** With `check_on` `{"type":"ltp"}`, a stop, target, momentum or breakout counts on the second the price crosses. With `{"type":"candle_close","timeframe":"1m"}`, it counts only when the bar containing the crossing closes beyond the level, and is decided at the first second after the bar's last second, when the bar becomes visible (RULES.md rule 6; the simulator's §3), so it fills one second later than AlgoTest's candle-close rule would. Bars are BAR-3's derived bars in per-second mode and the broker's candles in OHLC mode.
 
 ## 8. The expression language
 
-Conditions a menu cannot express are expressions: `"entry": {"type":"condition","expr":"…"}` and `"exit_conditions": [{"expr":"…","exit":"all"}]`. The `expr` module parses them once, type-checks them against the data mode, and evaluates them each second.
+Conditions a menu cannot express are expressions: `"entry": {"type":"condition","expr":"…"}` and `"exit_conditions": [{"expr":"…","exit":"all"}]`. The `expr` module parses them once, type-checks them against the run's data mode, and evaluates them each second.
+
+**Tokens** (whitespace separates tokens and is otherwise ignored; there are no comments):
+
+```
+time      := d d ":" d d ":" d d                    09:20:00, IST
+duration  := digits ("s" | "m" | "h")               90s 5m 2h, with no space before the unit
+number    := digits ("." digits)?                   25 0.5 24987.35
+string    := '"' (any character but '"' or '\', or '\"' or '\\')* '"'
+bool      := "true" | "false"
+ident     := [a-z_][a-z0-9_]*                       not a keyword
+keyword   := "and" "or" "not" "true" "false" "crosses_above" "crosses_below"
+symbol    := "(" ")" "[" "]" "." "," "+" "-" "*" "/" "<" "<=" ">" ">=" "==" "!="
+```
+
+A `time` is matched before a `number`, and a `duration` when digits are followed directly by `s`, `m` or `h`; a timeframe inside `bar()` or `candles()` is a string (`"5m"`).
+
+**Grammar:**
 
 ```
 expr   := or
@@ -241,37 +254,53 @@ cmp    := sum (op sum)?        op := "<" "<=" ">" ">=" "==" "!=" "crosses_above"
 sum    := term (("+" | "-") term)*
 term   := unary (("*" | "/") unary)*
 unary  := "-" unary | post
-post   := atom ("[" int "]" | "." ident)*        a[n] is the value n samples ago; .field selects
-atom   := number | time | duration | string | ident | ident "(" args? ")" | "(" expr ")"
+post   := atom ("[" int "]" | "." ident)*        a[n] is the value n samples ago on a's own clock; .field selects
+atom   := number | time | duration | string | bool | ident | ident "(" args? ")" | "(" expr ")"
+args   := expr ("," expr)*
 ```
 
-**Types:** number (`f64`), bool, time, duration, string, and **series** of each, which carry their own sampling clock: the second, a derived bar of a timeframe (BAR-3, per-second mode only), or a broker candle (OHLC and hybrid mode). Prices in expressions are **rupees** (the only place rupees are written; they are compared exactly against paise ÷ 100).
+**Types.** `price` (integer paise, exact), `number` (`f64`), `bool`, `time`, `duration`, `string`, and a **series** of `price` or `number`, which carries its own sampling clock: the second, a derived bar of a timeframe (BAR-3, `per_second` mode only), or a broker candle (`ohlc` and `hybrid` mode). **Prices are written in rupees and held in paise:** a number literal that meets a `price` (compared, added or subtracted) is read as rupees and converted to paise exactly from its decimal text, at most 2 decimal places (`E_EXPR_TYPE` otherwise), so `spot > 24987.35` compares against 2,498,735 paise. A `price` multiplied or divided, or passed to an indicator, becomes a `number` in paise (`ema` of a price series is a number of paise); a `number` compared with a `price` converts the price to `f64`, which is exact below 2⁵³ paise. **Scalars broadcast:** a scalar (a literal, `time`, `dte`, `weekday`, `param()`) combines with a series at each of its samples. **Mixed clocks:** the expression is evaluated every second; each series contributes its latest sample at or before *t* (a bar series its last closed bar), and `x[n]` counts samples on `x`'s own clock.
 
-**Series:** `spot` (the chain file's spot for an index, SRC-6; the equity's LTP for a stock), `future("current"|"mid"|"far")`, `vix`, `option("atm+2","CE").ltp` (a strike reference in steps from ATM at *t*), `leg("ce_short").premium`, `leg("ce_short").pnl`, `combined_premium`, `mtm`, `bar(spot,"5m")` and `candles(spot,"5m")` with `.open .high .low .close .volume`, the scalars `time`, `dte`, `weekday`, and `param("name")`, which reads a parameter of §2 (so a sweep reaches inside an expression).
+**Series and scalars:**
 
-**Indicators** (every parameter written out; the editor pre-fills the conventional value visibly, rule 7):
-
-| Name and parameters | Returns | Needs |
+| Name | Type | Meaning |
 | --- | --- | --- |
-| `sma(s, n)`, `ema(s, n)`, `wma(s, n)` | series | any number series |
-| `vwap(b)` | series, reset at the session start | bars with volume: futures and stocks; an index has no volume (§9) |
-| `rsi(s, n)` | series 0–100 | |
-| `macd(s, fast, slow, signal)` | `.line .signal .hist` | |
-| `atr(b, n)` | series | bars (high, low, close) |
-| `bollinger(s, n, k)` | `.upper .mid .lower` | |
-| `supertrend(b, n, multiplier)` | `.line .direction` | bars |
-| `adx(b, n)` | `.adx .plus_di .minus_di` | bars |
-| `stoch(b, k_n, k_smooth, d_n)` | `.k .d` | bars |
-| `donchian(b, n)` | `.upper .mid .lower` | bars |
-| `pivot(s, "classic"\|"camarilla"\|"fibonacci")` | `.p .r1 .r2 .r3 .s1 .s2 .s3` | the previous trading day's high, low and close of `s` |
-| `opening_range(s, start, end)` | `.high .low` | known only after `end` |
-| `realised_vol(s, n, every)` | annualised volatility of log returns sampled `every` (e.g. `"1m"`), over `n` samples | |
-| `iv(option(…))`, `delta(option(…))` | number | the simulator's §8; unknown when IV is undefined |
-| `iv_rank(n_days)` | 0–100 | ATM IV at the last captured second of each of the previous `n_days` days present |
-| `oi_change(option(…)\|future(…), since)` | number | `since`: `"day_open"` or a duration |
-| `pcr("oi"\|"volume", "all"\|"atm_n", n)` | number | the frame's own axis at *t* |
+| `spot` | price series | the chain file's spot for an index (SRC-6); the equity's LTP for a stock |
+| `future("current"\|"mid"\|"far")` | price series, with `.ltp .bid .ask .oi .volume` | the future in that slot |
+| `vix`, `vix("BANKNIFTY")` | number series (India VIX, a plain number such as 15.25) | from NIFTY's chain file, VIX's canonical source; unknown on a day without one, unless an index is named to read it from instead (the simulator's §2) |
+| `option(ref, side)` | price series, with `.ltp .bid .ask .mid .oi .volume .iv .delta` | `ref` is `"atm"`, `"atm+N"` or `"atm-N"` (N listed strikes from the ATM at each second, counted as `strike_type` counts) or `"strike:25000"` (an exact strike in rupees); `side` is `"CE"` or `"PE"`. A strike reference is re-resolved every second, so `option("atm","CE")` follows the ATM |
+| `leg("<id>").premium`, `leg("<id>").pnl` | price series | an open leg's price and P&L; unknown while the leg is not open |
+| `combined_premium`, `mtm` | price series | the open legs' summed premium; the strategy's MTM (§6) |
+| `bar(s, "5m")`, `candles(s, "5m")` | bar series, with `.open .high .low .close .volume` | derived bars (`per_second` mode) and broker candles (`ohlc`, `hybrid`) |
+| `time`, `dte`, `weekday`, `param("name")` | scalars | the second's time; the day's DTE (ENG-9); `"mon"`…`"fri"`; a parameter of §2, so a sweep reaches inside an expression |
 
-**Evaluation never looks ahead** (rule 6): a bar series has a value only for bars that have closed; an expression mixing seconds and bars uses each bar series' last closed bar. **Unknown propagates:** warm-up, a gap, an undefined IV give *unknown*, never 0; `and`, `or` and `not` follow three-valued logic, and an entry or exit needs *true*. `a crosses_above b` is an **event**: true only at the first second its sample (the second, or the bar that just became visible) shows `a[1] <= b[1]` and `a > b`, all four known; a comparison such as `a > b` is a **level**, holding until the next sample.
+**Indicators.** Every parameter is written out; the editor pre-fills the conventional value visibly (rule 7). Bars (`b`) carry open, high, low, close and volume; *n* is a sample count on the input's own clock; an indicator is **unknown until it is known** (the last column), and warm-up runs across days (the simulator's §3).
+
+| Indicator | Definition | Known from |
+| --- | --- | --- |
+| `sma(s, n)` | the mean of the last *n* samples | the *n*-th sample |
+| `ema(s, n)` | α = 2 / (n + 1); **seeded with the SMA of the first n samples**, then eₜ = α·xₜ + (1 − α)·eₜ₋₁ | the *n*-th sample |
+| `wma(s, n)` | Σ wᵢ·xᵢ / Σ wᵢ over the last *n* samples, weights 1 (oldest) to *n* (newest) | the *n*-th sample |
+| `vwap(b)` | Σ(typical price × volume) / Σ volume over the session's bars so far, typical price (H + L + C) / 3, reset at the session's start; a bar with unknown volume makes it unknown for the rest of the day | the first bar |
+| `rsi(s, n)` | **Wilder's**: gains and losses of consecutive samples; the first average gain and loss are the SMA of the first *n* changes, then avg = (avg·(n − 1) + x) / n; RSI = 100 − 100 / (1 + avg gain / avg loss), 100 when the average loss is 0 and the gain is not, 50 when both are 0 | the (*n* + 1)-th sample |
+| `macd(s, fast, slow, signal)` | `.line` = ema(s, fast) − ema(s, slow); `.signal` = the EMA of `.line` over *signal*, seeded with the SMA of its first *signal* values; `.hist` = line − signal | `.line` from the *slow*-th sample; the rest *signal* − 1 samples later |
+| `atr(b, n)` | true range TR = max(H − L, \|H − C₋₁\|, \|L − C₋₁\|), the first bar's TR = H − L; **Wilder's** smoothing seeded with the SMA of the first *n* TRs | the *n*-th bar |
+| `bollinger(s, n, k)` | `.mid` = sma(s, n); σ = the **population** standard deviation of the last *n* samples (divided by *n*); `.upper`, `.lower` = mid ± k·σ | the *n*-th sample |
+| `supertrend(b, n, m)` | hl2 = (H + L) / 2; basic bands hl2 ± m·atr(b, n); the final upper band takes the basic one when it is lower than the previous final upper or the previous close was above it, else keeps the previous (the lower band mirrors it: it ratchets up only); `.direction` turns up when the close rises above the previous final upper band and down when it falls below the previous final lower band, else keeps its value; the first known bar starts *up* if its close is above hl2, else *down*; `.line` is the final lower band when up, the final upper when down | the bar after atr is known |
+| `adx(b, n)` | +DM = H − H₋₁ when it exceeds L₋₁ − L and is positive, else 0; −DM mirrors it; TR, +DM and −DM smoothed by **Wilder's** method (the first value the sum of the first *n*, then S − S/n + x); `.plus_di` = 100·S(+DM)/S(TR), `.minus_di` likewise; DX = 100·\|+DI − −DI\| / (+DI + −DI); `.adx` = Wilder's average of DX seeded with the mean of the first *n* DX | `.plus_di`, `.minus_di` at the (*n* + 1)-th bar; `.adx` at the 2*n*-th |
+| `stoch(b, k_n, k_smooth, d_n)` | raw %K = 100·(C − lowest L) / (highest H − lowest L) over the last *k_n* bars, unknown when the range is 0; `.k` = sma(raw, k_smooth); `.d` = sma(.k, d_n) | *k_n* + *k_smooth* + *d_n* − 2 bars |
+| `donchian(b, n)` | `.upper` = the highest H of the last *n* bars, `.lower` the lowest L, `.mid` their mean | the *n*-th bar |
+| `pivot(s, "classic"\|"camarilla"\|"fibonacci")` | from the previous trading day's H, L, C of `s` over its session: P = (H + L + C) / 3 for all three; **classic** R1 = 2P − L, S1 = 2P − H, R2 = P + (H − L), S2 = P − (H − L), R3 = H + 2(P − L), S3 = L − 2(H − P); **camarilla** Rₖ = C + (H − L)·1.1·k/12 and Sₖ = C − (H − L)·1.1·k/12 for k = 1, 2, 3 (the divisors 12, 6, 4); **fibonacci** R1, R2, R3 = P + 0.382, 0.618, 1.000 × (H − L) and S likewise below | the day's start, when the previous trading day is in the archive |
+| `opening_range(s, start, end)` | `.high`, `.low` of `s` over [start, end) | the first second at or after `end` |
+| `realised_vol(s, n, every)` | the sample standard deviation of the last *n* log returns of `s` sampled every `every`, × √(A × S / every), with S the seconds of the session in force and A the sessions per year (the analytics plan §1): annualised on session time | the (*n* + 1)-th sample |
+| `iv(option(…))`, `delta(option(…))` | the simulator's §8 | when IV is defined |
+| `iv_rank(n_days)` | 100 × (now − min) / (max − min) of the ATM IV, the min and max over the market table's `atm_iv_close` of the previous *n_days* days present; unknown when max = min | *n_days* previous days with a known ATM IV |
+| `oi_change(option(…)\|future(…), since)` | OI now minus OI at `since` (`"day_open"`, the first captured second at or after the session's open, or a duration ago) | when both are known |
+| `pcr("oi"\|"volume", "all"\|"atm_n", n)` | Σ over puts / Σ over calls of OI or volume on the frame's own axis at *t*: `"all"` every listed strike; `"atm_n"` the ATM strike and *n* strikes each side (2*n* + 1); a strike with an unknown value is left out; unknown when the calls' sum is 0 | at once |
+
+**The test oracle** for `sma`, `ema`, `wma`, `rsi`, `macd`, `atr`, `bollinger`, `adx` and `stoch` is TA-Lib (its C library through its Python wrapper, the version pinned in the fixture script), whose definitions these are; the expected values are written once into `tests/fixtures/` with the script that made them. Where TA-Lib's alignment differs from a definition here (its MACD starts the slow EMA at the fast one's offset), the definition here wins and the fixture is worked by hand; `vwap`, `supertrend`, `donchian`, the pivots and `pcr` are worked by hand.
+
+**Evaluation never looks ahead** (rule 6): a bar series has a value only for bars that have closed; an expression mixing seconds and bars uses each bar series' last closed bar. **Unknown propagates:** warm-up, a gap, an unknown price (0 in the file, the simulator's §2) or an undefined IV give *unknown*, never 0; `and`, `or` and `not` follow three-valued logic, and an entry or exit needs *true*. **`a crosses_above b` is an event:** true at second *t* when at least one operand has a new sample at *t*, and, with (aₜ, bₜ) their values at *t* and (aₚ, bₚ) their values at the previous second at which either had a new sample, aₚ ≤ bₚ and aₜ > bₜ, all four known (`crosses_below` mirrors it). This holds across clocks: a second-series crossing a bar-series is judged at every second, against the bar's last closed value. A comparison such as `a > b` is a **level**, holding until the next sample.
 
 ## 9. Validation
 
@@ -280,22 +309,23 @@ The `spec` module validates on every save and before every run, and returns ever
 | Code | When |
 | --- | --- |
 | `E_SCHEMA_VERSION`, `E_UNKNOWN_FIELD`, `E_TYPE` | an unsupported version, a field not in this plan, a value of the wrong type |
-| `E_SESSION`, `E_TIME_ORDER` | session start ≥ end; an entry time, or a range's end, at or after `exit_time`; a range whose start is not before its end; a time outside the session; a breakout's entry range starting before its `range_end` |
+| `E_SESSION`, `E_TIME_ORDER` | session start ≥ end; an entry time, or a range's end, at or after `exit_time`; a range whose start is not before its end; a time outside the session; a breakout's entry range starting before its `range_end`; `exit_time` missing on an intraday strategy, or set on a BTST or positional one |
 | `E_ENTRY_WINDOW` | a momentum, overall momentum, range breakout or condition entry with `timing.entry` `at` instead of `between` (§3) |
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs and no lazy legs; more than 10 legs (AlgoTest's limit, kept); a duplicate or unknown leg id |
 | `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock underlying |
-| `E_BAR_TIMEFRAME` | `bar_timeframe` missing in `"ohlc"`/`"hybrid"` mode, or set in `"per_second"` |
-| `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a `{"param"}` naming nothing; a parameter used as two types; `from > to`, `step ≤ 0`, or more trials than `SSP_MAX_TRIALS_PER_SWEEP` |
+| `E_BAR_TIMEFRAME` | **at run creation:** the run's `bar_timeframe` missing in `ohlc` or `hybrid` mode, or set in `per_second` |
+| `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a `{"param"}` naming nothing; a parameter used as two types; `from > to`, `step ≤ 0`, a sweep naming an undeclared parameter, a random sweep's `samples` above the grid's size, or more trials than `SSP_MAX_TRIALS_PER_SWEEP` |
 | `E_EXPR_PARSE`, `E_EXPR_TYPE` | with the character offset and what was expected |
-| `E_SERIES_FOR_MODE` | `bar()` in OHLC mode, `candles()` in per-second mode |
+| `E_SERIES_FOR_MODE` | **at run creation:** `bar()` in an `ohlc` run, `candles()` in a `per_second` run (a `candle_close` `check_on` reads derived bars there, §7) |
 | `E_INDICATOR_INPUT` | `vwap` on an index, `atr` on a non-bar series, a non-positive length |
 | `E_ENTRY_KIND` | more than one of momentum, overall momentum, range breakout and condition as the entry |
-| `E_DTE` | a DTE outside 0–30, or `entry_dte < exit_dte` |
-| `E_FILTER` | a VIX filter with a negative value or an unknown `op` or `at`; an unknown regime or label; a weekday or date that is not one |
+| `E_DTE` | a DTE outside 0–40 (a monthly-only index's cycle reaches about 35 calendar days), or `entry_dte < exit_dte` |
+| `E_FILTER` | a VIX filter with a negative value, an unknown `op` or `at`, or an `origin` that is not an index; an unknown regime or label; a weekday or date that is not one |
 | `E_SLIPPAGE` | a negative `pct_of_premium` |
 | `W_SLIPPAGE_UNSET` | `pct_of_premium` is `null` (SIM-3); it can still be set on the result after the run |
 | `W_FUTURES_FROM` | an index future leg: `INDICES_FnO` starts 2026-08-10, so earlier days have none |
 | `W_ONE_EXPIRY` | a positional or BTST option strategy whose hold could cross its expiry (the simulator's §2) |
+| `W_DTE_NO_SESSION` | a positional `entry_dte` or `exit_dte` that falls on a weekend for the underlying's usual expiry weekday, so it matches no session in most cycles (§2) |
 
 ## 10. Worked examples
 

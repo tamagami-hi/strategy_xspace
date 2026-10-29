@@ -85,3 +85,35 @@ What was built in the platform, newest last. Each section: what was built, what 
   - **The market data API builds today's OHLC from the live seconds, in memory only,** never saved anywhere (FEED-4; row 27).
   - **The repository stays private for now** (REL-4; row 1).
 - **Corrected:** the simulator, the strategy spec and the analytics plan counted DTE in trading days. All three now count calendar days, and a DTE falling on a weekend matches no session (`W_DTE_NO_SESSION`). In the build order, today's OHLC moved into B10, and the deploy became C3.
+
+## P0f. Readiness review, the edge and a placeholder, 2026-10-29
+
+**Asked by the operator:** whether the docs are ready for the coding agent to start, with the prompts to start it; meanwhile, the Cloudflare side and nginx for the VPS, and a simple page to serve until the build.
+
+- **Reviewed:** two independent agents read every plan against the decisions and against tickvault's code (`layout.py`, `writer.py`, `reader.py`, `scan.py`, `assembler.py`, its two damage plans). Together they found 7 blockers, 33 items that should be fixed and 21 minor ones in the platform plans, and 5 blockers, 25 should-fixes and 30 minor items in the engine and market data plans. Among the blockers:
+  - two owners for the data mode;
+  - no way for the feed to read the registry, and no dev sign-in;
+  - no design for the hold-out or for sweep trials;
+  - no definition of `registry_check`;
+  - schema-1 index days with known wrong axes;
+  - fixtures tickvault's writer cannot make;
+  - the replay store dropping the millisecond timestamp ENG-9 needs;
+  - charges stored in a unit their rounding cannot use;
+  - no indicator formulas.
+  The worked examples (₹62.0251, ₹966.2155, ₹58.7751, ₹478.7155, example A's stops and fills, example B's 12 trials) were recomputed and hold.
+- **Fixed** (three agents, one per group, on names fixed beforehand):
+  - **Fixed names:** the run owns `data_mode` and `bar_timeframe`; sweeps name declared parameters only, grid or random, each trial a `runs` row; `holdouts`, `409 holdout_locked`; `registry_check` registers each day and writes the market table, independent of the store budget; the registry's file format and its order of first appearance; `SSP_DEV_ACCESS_EMAIL`; charges exact in nano-paise, with GST on the unrounded base and the day total rounded up; brokerage plans chosen per run; `origin` as the one name for choosing among an id's sources; `realised_var_1s`; per-source `ts_ms`; a price of 0 is unknown; one rule for duplicate and out-of-order frames.
+  - **Also settled:** the toolchain and crates; the headless runners `ssp-app check decode` and `check run`; Postgres's roles and volume.
+  - **Plans corrected:** the indicator table and the expression grammar; the build order (A5 widened to example A, B3 before B2, B8 after B7 and B9).
+  - **Decisions:** DEP-6 replaced after PRJ-6.
+- **Opened:** row 28, the schema-1 index days (2026-07-23 to 2026-08-31): `axis_untrusted`, left out of runs and refused by the market data API by default; Stage A's gate runs over the trusted days.
+- **Written:** [build-prompts.md](next/build-prompts.md): the standing orders the coding agent reads first, one prompt per stage or per milestone, Stage C's, and a resume prompt.
+- **The edge** (no sudo by this session; the operator ran the two sudo steps):
+  - the tunnel rule added to `~/.cloudflared/config.yml`, validated on a copy first (backup `config.yml.bak-20261029-154637`);
+  - the proxied CNAME `strategyspace.beonedge.in` → `beus`;
+  - the reusable Access policy **strategy-space team** (Allow, `beonedgellp@gmail.com`) and the application **strategy-space** (whole host, Google only, instant authentication, 24 h);
+  - the nginx template given the `/api/feed/` route to 47451 and its unused websocket block removed;
+  - the operator installed the site and restarted `cloudflared` at 15:57 IST, after the close, and all four connections came back.
+- **Verified** (from this machine, without cookies): `/`, `/health`, `/app.js` and `/api/feed/v1/days` answer 302 to `summer-wave-bff1.cloudflareaccess.com`; Cloudflare itself answers `/robots.txt`; from the box, nginx serves `/` with 200 from the placeholder. The operator's browser opened the page with no sign-in prompt because it already held an Access session (the broker login uses the same team and Google account).
+- **The placeholder:** blackbox_trage's apex clock page (`web/`), renamed StrategySpace, in [`release_manager/stacks/strategy_space/placeholder/`](../../release_manager/stacks/strategy_space/placeholder/). It is served by `ssp-placeholder` (`nginxinc/nginx-unprivileged:1.29-alpine`, read-only, `--cap-drop ALL`, 32 MiB, 0.1 CPU, on 127.0.0.1:47450) from `/srv/dev_stack/STRATEGY_SPACE/placeholder`. The first deploy (C3) removes it.
+- **Not done:** no code (PRJ-5). The feed's Access application waits for its first consumer. `/srv/dev_stack/STRATEGY_SPACE/data` and the `.env` remain the operator's.

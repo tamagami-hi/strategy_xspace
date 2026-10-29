@@ -37,9 +37,9 @@ The references they rest on: [validation and overfitting](../engine/reference/va
 **The build,** in [build-order.md](next/build-order.md):
 
 - **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
-- **Stage B, widen every part:** the whole archive, the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API with today's session.
+- **Stage B, widen every part:** the whole archive, the registry and then the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API with today's session.
 - **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), and the deploy, which only the operator runs (rule 2).
 
 ## Gates
 
-Each milestone's evidence is reported in its group's build log; the operator closes a gate (rule 10). The gates that matter most: every archive file decodes and matches tickvault's own scan (A1, B1); the replay store meets its measured targets (B2); a filter applied after an intraday run gives exactly what it gives inside the run (A4); every statistic matches its reference implementation (B7).
+Each milestone's evidence is reported in its group's build log; the operator closes a gate (rule 10). The gates that matter most: every archive file decodes and matches tickvault's own scan (A1, B1); the replay store meets its measured targets (B2); a filter applied after an intraday run gives exactly what it gives inside the run (A5); the Stage A gate runs over every archived NIFTY day whose strike axis is trusted (row 28, A7); every statistic matches its reference implementation (B7).

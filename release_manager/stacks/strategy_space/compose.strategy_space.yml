@@ -14,11 +14,11 @@
 #
 # The public edge is NOT here. The host's cloudflared service (systemd, shared
 # with every other site on the box) routes strategyspace.beonedge.in through the
-# host nginx to 127.0.0.1:47450.
+# host nginx to 127.0.0.1:47450, and /api/feed/ to 127.0.0.1:47451.
 #
-# No database service: whether there is one is an open decision
-# (docs/plans/questions.md). If one is decided it joins this file, on an
-# internal network, the way the broker login stack runs its own.
+# No database service yet: Postgres is decided (STK-5) and joins this file in
+# the build's C3, with ssp-worker and ssp-feed, on an internal network, the way
+# the broker login stack runs its own (docs/plans/next/architecture.md §7).
 # ─────────────────────────────────────────────────────────────────────────────
 services:
   app:
@@ -55,12 +55,14 @@ services:
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/cache
-      # Saved strategies, parameter sets and results until a database is decided.
+      # Phase 0's placeholder volume. The build replaces it with a bind mount of
+      # /srv/dev_stack/STRATEGY_SPACE/data and drops this volume (architecture §7).
       - app-data:/app/data
     stop_grace_period: 30s
     # This box also captures market data during the session (market-data-*).
     # A backtest must never starve that capture, so the app gets half the cores
-    # and a memory ceiling (docs/plans/questions.md has the budget row).
+    # and a memory ceiling (DEP-6). The build splits this cap per container
+    # (docs/plans/next/architecture.md §6).
     cpus: "4"
     mem_limit: 4g
     logging:
