@@ -4,7 +4,7 @@
 
 **Its first rule is the platform's rule 4:** the archive under `/srv/data/DATA_DOWNLOADER/ARCHIVE` is tickvault's and is only ever read.
 
-**Status (2026-10-29):** nothing built. The archive is surveyed and measured and its format summarised. Decided and planned:
+**Status (2026-10-29):** of the library, only the `ssp-feed` skeleton is built: its configuration, `GET /health` and its image (A0, [the platform's build log](../plans/build-log.md)). A1, the archive reader, is next. The archive is surveyed and measured and its format summarised. Decided and planned:
 - the replay store's form and budget (CACHE-2, CACHE-3);
 - the security-id scheme (SID-2);
 - candles from tickvault, stored one file per day, with the reader built once tickvault has written them (BAR-2, BAR-4);
