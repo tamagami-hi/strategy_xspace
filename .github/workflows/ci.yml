@@ -2,24 +2,44 @@ name: CI
 on:
   push:
   pull_request:
-
 jobs:
-  service:
-    name: Rust service
+  rust:
+    name: Rust workspace
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ssp_test
+          POSTGRES_PASSWORD: ssp_test
+          POSTGRES_DB: strategy_space
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ssp_test -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SSP_TEST_DATABASE_URL: postgres://ssp_test:ssp_test@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - id: crate
-        name: Is there a crate yet?
+        name: Is there a workspace yet?
         run: |
           if [ -f Cargo.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"
           else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no Cargo.toml yet; Rust checks skipped"; fi
       - if: steps.crate.outputs.present == 'true'
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
-          components: rustfmt, clippy
+          toolchain: "1.98"
+          components: rustfmt, clippy, llvm-tools
       - if: steps.crate.outputs.present == 'true'
         uses: Swatinem/rust-cache@v2
+      - if: steps.crate.outputs.present == 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-audit
       - if: steps.crate.outputs.present == 'true'
         run: cargo fmt --check
       - if: steps.crate.outputs.present == 'true'
@@ -27,9 +47,35 @@ jobs:
       - if: steps.crate.outputs.present == 'true'
         run: cargo test --locked
       - if: steps.crate.outputs.present == 'true'
+        name: Coverage, at least 80% of lines
+        run: cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80
+      - if: steps.crate.outputs.present == 'true'
         name: Dependency advisories
-        run: cargo install cargo-audit --locked && cargo audit
-
+        run: cargo audit
+  python:
+    name: Python worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: worker
+        name: Is there a worker yet?
+        run: |
+          if [ -f python/pyproject.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no python/pyproject.toml yet; worker checks skipped"; fi
+      - if: steps.worker.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.10.11"
+      - if: steps.worker.outputs.present == 'true'
+        run: uv sync --locked
+        working-directory: python
+      - if: steps.worker.outputs.present == 'true'
+        run: uv run --locked ruff check
+        working-directory: python
+      - if: steps.worker.outputs.present == 'true'
+        name: Tests, at least 80% covered
+        run: uv run --locked pytest ../tests/python --cov=ssp_worker --cov-report=term-missing --cov-fail-under=80
+        working-directory: python
   dashboard:
     name: Dashboard
     runs-on: ubuntu-latest
@@ -43,7 +89,9 @@ jobs:
       - if: steps.ui.outputs.present == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
       - if: steps.ui.outputs.present == 'true'
         run: npm ci --no-fund --no-audit
         working-directory: ui
@@ -51,7 +99,8 @@ jobs:
         run: npm run typecheck
         working-directory: ui
       - if: steps.ui.outputs.present == 'true'
-        run: npm test
+        name: Tests, at least 80% covered
+        run: npm run coverage
         working-directory: ui
       - if: steps.ui.outputs.present == 'true'
         run: npm run build
@@ -59,31 +108,107 @@ jobs:
       - if: steps.ui.outputs.present == 'true'
         run: npm audit --omit=dev --audit-level=high
         working-directory: ui
-
+  e2e:
+    name: Dashboard end to end
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ssp_test
+          POSTGRES_PASSWORD: ssp_test
+          POSTGRES_DB: strategy_space
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ssp_test -d strategy_space"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SSP_DATABASE_URL: postgres://ssp_test:ssp_test@127.0.0.1:5432/strategy_space
+    steps:
+      - uses: actions/checkout@v4
+      - id: e2e
+        name: Is there an end-to-end suite yet?
+        run: |
+          if [ -f ui/playwright.config.ts ] && [ -f Cargo.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no ui/playwright.config.ts or Cargo.toml yet; end-to-end run skipped"; fi
+      - if: steps.e2e.outputs.present == 'true'
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98"
+      - if: steps.e2e.outputs.present == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: steps.e2e.outputs.present == 'true'
+        run: cargo build --locked -p ssp-app
+      - if: steps.e2e.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - if: steps.e2e.outputs.present == 'true'
+        run: npm ci --no-fund --no-audit
+        working-directory: ui
+      - if: steps.e2e.outputs.present == 'true'
+        run: npm run build
+        working-directory: ui
+      - if: steps.e2e.outputs.present == 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: ui
+      - if: steps.e2e.outputs.present == 'true'
+        run: npm run e2e
+        working-directory: ui
   release:
-    name: Release scripts and image
+    name: Release scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
         run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; do bash -n "$f"; done
+      - name: ShellCheck, error severity until C3
+        run: shellcheck -x -S error release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh
       - name: Path contract
         run: |
           RM_DIR=$PWD/release_manager bash -c 'source release_manager/lib/stacks.sh; source release_manager/lib/hosts.sh; source release_manager/lib/paths.sh; host_use beonedge; paths_validate strategy_space "$(stack_paths_file strategy_space)"'
       - name: Env examples declare the same keys
         run: diff <(grep -oE '^[A-Z_]+=' config/env.example | sort) <(grep -oE '^[A-Z_]+=' release_manager/stacks/strategy_space/.env.example | sort)
-      - id: image
-        name: Is there an image yet?
+  images:
+    name: Image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: app
+            first: configuration incomplete
+            second: serving the dashboard from /app/ui/dist
+          - image: feed
+            first: feed configuration incomplete
+            second: serving the market data API on 0.0.0.0:47451
+          - image: worker
+            first: worker configuration incomplete
+            second: worker waiting for jobs
+    env:
+      IMAGE: ${{ matrix.image }}
+      FIRST_LINE: ${{ matrix.first }}
+      SECOND_LINE: ${{ matrix.second }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: dockerfile
+        name: Is there a Dockerfile yet?
         run: |
-          if [ -f Dockerfile ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no Dockerfile yet; image acceptance skipped"; fi
-      - if: steps.image.outputs.present == 'true'
-        name: Image builds, starts unconfigured and runs as non-root
+          if [ -f "docker/$IMAGE.Dockerfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no docker/$IMAGE.Dockerfile yet; image acceptance skipped"; fi
+      - if: steps.dockerfile.outputs.present == 'true'
+        name: Builds, starts unconfigured under the compose hardening, runs as 10001
         run: |
-          docker build -t ssp-app:ci .
-          docker run -d --name ssp-ci ssp-app:ci
+          docker build -f "docker/$IMAGE.Dockerfile" -t "ssp-$IMAGE:ci" .
+          docker run -d --name "ssp-ci-$IMAGE" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true "ssp-$IMAGE:ci"
           sleep 6
-          docker logs ssp-ci 2>&1 | grep -q 'configuration incomplete'
-          docker logs ssp-ci 2>&1 | grep -q 'serving the dashboard from /app/ui/dist'
-          test "$(docker inspect -f '{{.State.Status}}' ssp-ci)" = running
-          test "$(docker run --rm --entrypoint id ssp-app:ci -un)" != root
+          docker logs "ssp-ci-$IMAGE" 2>&1 | grep -F "$FIRST_LINE"
+          docker logs "ssp-ci-$IMAGE" 2>&1 | grep -F "$SECOND_LINE"
+          test "$(docker inspect -f '{{.State.Status}}' "ssp-ci-$IMAGE")" = running
+          test "$(docker run --rm --entrypoint id "ssp-$IMAGE:ci" -u)" = 10001
+          test "$(docker run --rm --entrypoint id "ssp-$IMAGE:ci" -g)" = 10001

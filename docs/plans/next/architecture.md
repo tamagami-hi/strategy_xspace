@@ -191,6 +191,7 @@ Phase 0 built it for one image and no database. The build extends it, and its RE
 - the edge as it stands (2026-10-29): the tunnel rule and the DNS record are in place, the dashboard's Access application `strategy-space` exists (team domain `summer-wave-bff1`), the feed's waits for its first consumer, and the nginx site and the `cloudflared` restart are the operator's sudo steps ([manual](../../manual/containers-and-deployment.md));
 - `APP_GUIDE.md`: the four containers, their mounts (the live folder and the feed's registry among them), the per-container caps of §6, the feed's read-only role, the market-hours hold and the `ssp-app check` runners.
 - the export: since A0 the root `Cargo.toml` is a virtual workspace (its version in `[workspace.package]`) and the images are `docker/*.Dockerfile`, so `lib/version.sh` (a root `[package]`) and `ops_export.sh` (a root `Dockerfile` with `COPY migrations`, migrations embedded by `include_str!` under `src/`) stop the export until C3 points them at `[workspace.package]`, the three Dockerfiles and `sqlx::migrate!`;
+- shellcheck: CI runs it with `-x -S error` from A0; at `-S warning` it reports 20 findings in these 17 scripts (shellcheck 0.11.0, 2026-10-29: SC2154 12, SC2034 6, SC2054 1, SC2043 1), which C3 fixes before raising CI's severity;
 
 The operator's sudo is needed once, for `/srv/dev_stack/STRATEGY_SPACE/data` owned by uid 10001 ([manual](../../manual/containers-and-deployment.md)).
 
