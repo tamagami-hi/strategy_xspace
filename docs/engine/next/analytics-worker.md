@@ -1,6 +1,6 @@
 # The analytics worker: a plan
 
-**Status: planned 2026-10-29 from the operator's decisions ENG-2, PY-1, PY-2 and ANA-6 ([decisions.md](../decisions.md)) and the platform's PRJ-6 ([its decisions](../../plans/decisions.md)); it replaces the plan for Python strategies of the same morning, which the operator withdrew ("we are not going to write python code"; the engine's Replaced table). The process model, the paths and the failure handling are the planning agent's build choices. Nothing is built.** What the analyses compute is [analytics-plan.md](analytics-plan.md); this plan is how they run: what starts them, what they read, what they write, and what stops them.
+**Status: planned 2026-10-29 from the operator's decisions ENG-2, PY-1, PY-2 and ANA-6 ([decisions.md](../decisions.md)) and the platform's PRJ-6 ([its decisions](../../plans/decisions.md)); it replaces the plan for Python strategies of the same morning, which the operator withdrew ("we are not going to write python code"; the engine's Replaced table). The process model, the paths and the failure handling are the planning agent's build choices. Built so far: the package skeleton and its acceptance lines (A0, 2026-10-29).** What the analyses compute is [analytics-plan.md](analytics-plan.md); this plan is how they run: what starts them, what they read, what they write, and what stops them.
 
 ## 1. What it is
 

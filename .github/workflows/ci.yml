@@ -2,6 +2,7 @@ name: CI
 on:
   push:
   pull_request:
+
 jobs:
   rust:
     name: Rust workspace
@@ -52,6 +53,7 @@ jobs:
       - if: steps.crate.outputs.present == 'true'
         name: Dependency advisories
         run: cargo audit
+
   python:
     name: Python worker
     runs-on: ubuntu-latest
@@ -76,6 +78,7 @@ jobs:
         name: Tests, at least 80% covered
         run: uv run --locked pytest ../tests/python --cov=ssp_worker --cov-report=term-missing --cov-fail-under=80
         working-directory: python
+
   dashboard:
     name: Dashboard
     runs-on: ubuntu-latest
@@ -108,6 +111,7 @@ jobs:
       - if: steps.ui.outputs.present == 'true'
         run: npm audit --omit=dev --audit-level=high
         working-directory: ui
+
   e2e:
     name: Dashboard end to end
     runs-on: ubuntu-latest
@@ -160,6 +164,7 @@ jobs:
       - if: steps.e2e.outputs.present == 'true'
         run: npm run e2e
         working-directory: ui
+
   release:
     name: Release scripts
     runs-on: ubuntu-latest
@@ -174,6 +179,7 @@ jobs:
           RM_DIR=$PWD/release_manager bash -c 'source release_manager/lib/stacks.sh; source release_manager/lib/hosts.sh; source release_manager/lib/paths.sh; host_use beonedge; paths_validate strategy_space "$(stack_paths_file strategy_space)"'
       - name: Env examples declare the same keys
         run: diff <(grep -oE '^[A-Z_]+=' config/env.example | sort) <(grep -oE '^[A-Z_]+=' release_manager/stacks/strategy_space/.env.example | sort)
+
   images:
     name: Image ${{ matrix.image }}
     runs-on: ubuntu-latest

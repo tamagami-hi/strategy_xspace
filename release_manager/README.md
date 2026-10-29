@@ -23,7 +23,7 @@ The deployment pipeline for the `strategy_space` stack on the home VPS (`beonedg
 ./release_manager/status.sh --do logs
 ```
 
-Without a terminal, any operation that would prompt needs `--yes`. **Nothing is built yet**, so Export stops at "no Cargo.toml" until the first code lands; Provision and Diagnose work today.
+Without a terminal, any operation that would prompt needs `--yes`. Export stops at the version check (the root `Cargo.toml` is a virtual workspace since A0) until C3 extends it ([architecture](../docs/plans/next/architecture.md) §7); Provision and Diagnose work today.
 
 ## Where things live on the VPS
 
@@ -68,7 +68,7 @@ Ship + Deploy   SHIP    this computer   uploads the bundle over Tailscale, invok
 - **Release moves `Cargo.toml`, the tag and the remote together.** `status.sh --do release patch|minor|major [--yes] [--no-push]`, or Export → *Cut a release*. It needs a clean tree on a branch that is not behind its remote, sets the version in `Cargo.toml` and `Cargo.lock`, commits only those two files as `chore(release): vX.Y.Z`, tags it, and pushes the branch and the tag in one atomic push. `--no-push` stops after the tag.
 - **All docker work happens on the VPS**, in `strategy_space_deploy.sh` and `strategy_space_rollback.sh`. Given only SSH, the stack directory can be deployed or rolled back by hand.
 - **Checksums are verified three times:** locally, after upload, and on arrival inside the VPS script.
-- **The image must prove itself before it ships.** With no `.env` and no market data mounted, it must log `configuration incomplete`, log `serving the dashboard from /app/ui/dist`, stay running, and run as a non-root user. This is a contract on the app that is not built yet ([`lib/stacks.sh`](lib/stacks.sh), `accept_log` and `accept_ui`).
+- **The image must prove itself before it ships.** With no `.env` and no market data mounted, it must log `configuration incomplete`, log `serving the dashboard from /app/ui/dist`, stay running, and run as a non-root user. `docker/app.Dockerfile` meets this contract since A0 (CI's images job checks it); the export checks it once C3 points it at the three images ([`lib/stacks.sh`](lib/stacks.sh), `accept_log` and `accept_ui`).
 
 ## The deploy, step by step (on the VPS)
 

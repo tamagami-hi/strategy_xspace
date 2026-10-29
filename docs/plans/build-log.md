@@ -118,3 +118,77 @@ What was built in the platform, newest last. Each section: what was built, what 
 - **The placeholder:** blackbox_trage's apex clock page (`web/`), renamed StrategySpace, in [`release_manager/stacks/strategy_space/placeholder/`](../../release_manager/stacks/strategy_space/placeholder/). It is served by `ssp-placeholder` (`nginxinc/nginx-unprivileged:1.29-alpine`, read-only, `--cap-drop ALL`, 32 MiB, 0.1 CPU, on 127.0.0.1:47450) from `/srv/dev_stack/STRATEGY_SPACE/placeholder`. The first deploy (C3) removes it.
 - **The data directory:** the operator made `/srv/dev_stack/STRATEGY_SPACE/data`. It came out root-owned 755, which uid 10001 cannot write, so the operator changed it to 10001:10001 750 (`stat` checked over SSH).
 - **Not done:** no code (PRJ-5). The feed's Access application waits for its first consumer. The `.env` remains the operator's. `status.sh --diagnose` reports port 47450 as free although `ssp-placeholder` listens there; the probe needs a look when `release_manager/` is extended (C3).
+
+## A0. The workspace and CI, 2026-10-29
+
+**Asked by the operator:** Stage A of the build order, A0 to A7 in order. A0 is built in commits `073f80a` to `46b5c0e`.
+
+- **Built:**
+  - **The Rust workspace** (edition 2024, toolchain 1.98 with rustfmt, clippy and llvm-tools): `ssp-core`, empty until A1, and `ssp-app` and `ssp-feed`, each a library plus a binary that only starts it. With no configuration, `ssp-app` binds 0.0.0.0:47450 and `ssp-feed` 0.0.0.0:47451. Each logs its `configuration incomplete` line naming the missing variables, then its serving line, and stays up. A variable that is set but malformed stops the service. `/health` answers `status` and `version`; `ssp-app`'s also answers `db` (`ok`, `unreachable` within 2 s, or `unconfigured`). `ssp-app` serves the dashboard from `$SSP_HOME/ui/dist` and falls back to `index.html` for client routes.
+  - **The schema:** `migrations/0001_init.sql` holds the 23 tables of data-model §2, applied at `ssp-app`'s start by `sqlx::migrate!` under its advisory lock. `0002_seed_costs.sql` seeds 9 sessions, 22 index lot sizes and 75 charge rates, every row unverified.
+  - **The worker:** `python/ssp_worker`, the supervisor's skeleton. Unconfigured, it logs both acceptance lines, and it exits 0 on SIGTERM. `uv.lock` pins 35 packages.
+  - **The dashboard:** `ui/` with React 19.3, Vite 8.3, TypeScript 7.0, TanStack Router and TanStack Query: a shell with the StrategySpace heading and a home page that reads `/health`.
+  - **The images:** `docker/{app,feed,worker}.Dockerfile`, each running as 10001:10001.
+  - **CI:** six jobs (rust, python, dashboard, e2e, release, images), each switched on by its files.
+  - **The env examples:** both carry every architecture §8 variable plus `SSP_HOME`, 34 keys each.
+  - **The test layout** of rule 12: `tests/unit/{app,feed}/`, `tests/integration/{app,feed,support}/`, `tests/python/` and `ui/tests/`. `tests/unit/core/` comes with A1's first module.
+- **Verified** on `falcon` (22 cores, 15 GiB, about 4 GiB free; Rust 1.98.1, Node 24.21.0 with npm 12.0.1, uv 0.10.11 with CPython 3.13.15, Docker 28.5.2). `SSP_TEST_DATABASE_URL` named the throwaway `ssp-test-postgres` (postgres:17-alpine, 17.11, on 127.0.0.1:54329):
+  - **The RULES.md sweep** passes, every line. `cargo test --locked` runs 40 tests: `ssp-app` 14 unit and 17 integration, `ssp-feed` 6 unit and 3 integration. pytest runs 7, Vitest 7 in 3 files, and `bash -n` checks 17 scripts. `status.sh --do validate` passes, and the env-example diff is empty.
+  - **Coverage:**
+    - `cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/'`: 96.24% of 213 lines.
+    - `pytest --cov=ssp_worker`: 85.29% of 34 statements.
+    - `npm run coverage`: 100% of lines and 94.73% of branches.
+  - **End to end:** `npm run e2e` started `ssp-app` on 127.0.0.1:47450 against the test database: 1 passed in 830 ms (1.30 s wall).
+  - **The images** ran with `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true` and no configuration. Each logged its two lines, was `running` after 6 s, and ran as uid and gid 10001.
+
+    | Image | Build wall time | Size |
+    | --- | --- | --- |
+    | `ssp-app` | 157 s (cold cache, base images pulled) | 93.8 MB |
+    | `ssp-feed` | 11 s (sharing that cache) | 85.3 MB |
+    | `ssp-worker` | 35 s | 1.02 GB |
+  - **The schema's guards:** a test compares each table's columns and types, in order, with a list typed from data-model §2. Six guards were removed in turn, and each one's test failed: the lower-case username, the brokerage price, one unspent hold-out, the data mode, and both triggers. Without `crates/ssp-app/build.rs`, a newly added migration was not embedded.
+  - **The worked example:** the NSE option rows in force on 2026-10-29 give example A's charges as 6,202,507,780,000 nano-paise: ₹62.0250778, or ₹62.03 rounded up. On 2026-03-15 the same trades cost ₹58.7750778.
+  - **Security and lint:**
+    - `cargo audit`: 0 advisories over 227 crates. `npm audit --omit=dev`: 0 vulnerabilities.
+    - actionlint 1.7.12: clean.
+    - shellcheck 0.11.0 on the 17 release scripts: 0 findings at error severity, 20 at warning (SC2154 12, SC2034 6, SC2054 1, SC2043 1).
+- **Decided** (build choices, standing until the operator overrules them):
+  - **aws-lc-rs is the one crypto library:** jsonwebtoken uses `aws_lc_rs` and sqlx `tls-rustls-aws-lc-rs`. A scratch lock with jsonwebtoken's `rust_crypto` failed `cargo audit` with RUSTSEC-2023-0071 (`rsa` 0.9.10, no fix) and RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5).
+  - **Dependencies:** `[workspace.dependencies]` declares the toolchain table's crates once. Each member depends only on what it reads, so Cargo.lock pins each crate when its first reader lands.
+  - **The stage brief's readings:**
+    - The unconfigured binds are the container ports: adopted.
+    - `SSP_UI_DIR` is replaced by `SSP_HOME`, which compose already sets.
+    - `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL` replace `SSP_ADMIN_EMAILS`; A6 reads them.
+  - **What "incomplete" means in A0:**
+    - the app needs `SSP_DATABASE_URL`, `SSP_ARCHIVE_DIR` and `SSP_APP_DATA_DIR`;
+    - the feed needs `SSP_ARCHIVE_DIR` and `SSP_FEED_DATABASE_URL`;
+    - the worker needs `SSP_DATABASE_URL` and `SSP_APP_DATA_DIR`.
+
+    The Access and admin variables join in A6, the feed's Access in B10.
+  - **Integration tests:**
+    - Each makes and drops a database of its own under `SSP_TEST_DATABASE_URL`, and they fail when it is unset, so `cargo test` needs the local Postgres (README).
+    - They avoid `#[sqlx::test]`, whose dotenvy would load a `.env` (rule 3).
+    - They also spawn each built binary, which tests the acceptance lines and SIGTERM without docker.
+  - **The schema's nullability:** a column marked `null`, a later step's timestamp or result, optional request details and free text are nullable; every other column is `not null` (data-model §2).
+  - **Typechecking the dashboard:** a `tsconfig.test.json` covers `src` and `tests` with DOM and node types.
+  - **The image acceptance** runs as compose will run the images, and checks both uid and gid.
+  - **CI's shellcheck** runs at error severity until C3.
+- **Corrected:**
+  - **Architecture:** §2 (the toolchain heading and the crates' features, each service a library plus a binary, the integration tests' database), §7 (the export, shellcheck) and §8 (`SSP_HOME`, the unconfigured binds, incomplete versus malformed).
+  - **Data-model §2:**
+    - `window` is reserved in Postgres, so the column is `runs.window_index`.
+    - The app generates the ids, and the DDL gives them no default.
+    - It lists the added foreign keys and checks, the nullability rule and `run_adjustments`' trigger, and states how the seed table expands into rows.
+  - **The other plans:**
+    - Http-api §2: `/health` has three `db` states.
+    - Analytics-worker §4: the unconfigured worker logs both lines.
+    - Dashboard §3: names `pages/shell/`.
+    - Build-order A0: shellcheck runs at error severity until C3.
+  - **The stage brief's ₹62.02506981** used the reference's rounded transaction charge (₹4.1570). The exact charge is ₹4.1569983, so the total is ₹62.0250778.
+  - **The A0 plan's 28 shellcheck warnings** re-measure as 20.
+- **Not done:**
+  - CI on GitHub runs when the operator pushes.
+  - Export stays broken until C3 extends `release_manager/` (architecture §7): `lib/version.sh` reads a root `[package]` version, and `ops_export.sh` wants a root `Dockerfile`. Checked without exporting (rule 2): `cargo_version Cargo.toml` now prints nothing, and `assert_semver` stops on it.
+  - `ssp-core` is empty until A1. lightweight-charts, Plotly, React Hook Form, zod and TanStack Table come with their first page (A7).
+  - The brief's other readings (`E_UNSUPPORTED`, the queued `analysis` job, the PRJ-6 test clock) belong to A5, A6 and A2.
+  - No question row was added.

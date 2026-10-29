@@ -4,7 +4,7 @@
 
 StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It is served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
 
-> **Status: planned, not built.** The rules, the decisions, the release pipeline and CI are in place, the data source has been surveyed and measured, and every part of the application is planned for a one-pass build. No application code exists yet. See the [plan](docs/plans/strategy-space-plan.md).
+> **Status: Stage A in progress, A0 built.** The rules, the decisions, the release pipeline and CI are in place, the data source has been surveyed and measured, and every part of the application is planned. A0 has laid the workspace: the Rust crates, the database schema and its seeds, the Python worker's and the dashboard's scaffolds, the three images and CI. None of it reads market data yet. See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
 
 ## Features
 
@@ -76,6 +76,16 @@ Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames a
 ## Repository layout
 
 ```
+Cargo.toml             the Rust workspace (edition 2024); rust-toolchain.toml pins Rust 1.98
+crates/
+  ssp-core/            the engine, a library (empty until A1)
+  ssp-app/             the dashboard's service: library ssp_app and binary ssp-app
+  ssp-feed/            the market data API: library ssp_feed and binary ssp-feed
+python/                the analytics worker, ssp_worker (uv, uv.lock)
+ui/                    the dashboard: React, Vite, TypeScript (.nvmrc: Node 24)
+migrations/            the Postgres schema and its seeds, embedded in ssp-app
+docker/                app.Dockerfile, feed.Dockerfile, worker.Dockerfile, each running as uid 10001
+tests/                 unit/<crate>/ (included by #[path]), integration/<crate>/, python/; the dashboard's are in ui/tests/
 docs/                  decisions, questions, plans, references, manuals and reports (indexed in docs/README.md)
   plans/               the platform: architecture, build order, accounts, data model, API, dashboard
   market_data/         the archive format, the replay store, security ids, candles, the market data API
@@ -88,21 +98,50 @@ config/env.example     every environment variable the services read
 RULES.md               how work is done here
 ```
 
-The Rust workspace (`crates/`), the Python packages (`python/`), the dashboard (`ui/`), `migrations/` and `tests/` arrive with the build, laid out in the [architecture](docs/plans/next/architecture.md).
+The [architecture](docs/plans/next/architecture.md) §2 describes each part.
 
 ## Getting started
 
-There is nothing to build yet. What runs today:
+Requirements: `bash`, `jq`, `git`, `ssh` and `rsync`; Docker with Compose; Rust through `rustup` (it reads `rust-toolchain.toml`) and `cargo-llvm-cov`; Node 24 with npm; `uv` 0.10 with Python 3.13.
+
+The integration tests and the end-to-end run need a Postgres. A throwaway one, with test-only credentials and its data in memory:
 
 ```bash
-# validate the deployment contract
+docker run -d --name ssp-test-postgres -e POSTGRES_USER=ssp_test -e POSTGRES_PASSWORD=ssp_test \
+  -e POSTGRES_DB=strategy_space -p 127.0.0.1:54329:5432 --tmpfs /var/lib/postgresql/data postgres:17-alpine
+export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres         # each test makes its own database
+export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_space        # the app, locally and end to end
+```
+
+`cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset. Remove the container with `docker rm -f ssp-test-postgres`.
+
+```bash
+# the verification sweep (RULES.md, "Verification")
+cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+(cd python && uv run ruff check && uv run pytest ../tests/python)
+(cd ui && npm ci && npm run typecheck && npm test && npm run build)
 ./release_manager/status.sh --do validate
+
+# coverage, each at least 80%
+cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only
+(cd python && uv run pytest ../tests/python --cov=ssp_worker)
+(cd ui && npm run coverage)
+
+# the app and its dashboard on http://127.0.0.1:47450 (build the dashboard first: cd ui && npm run build)
+SSP_HOME=$PWD SSP_HTTP_ADDR=127.0.0.1:47450 SSP_ARCHIVE_DIR=$PWD/tests/fixtures/archive \
+  SSP_APP_DATA_DIR=$PWD/target/dev-data cargo run -p ssp-app
+(cd ui && npm run dev)     # the dashboard's dev server, proxying /api and /health to 47450
+
+# the end-to-end run: Playwright starts target/debug/ssp-app itself
+cargo build --locked -p ssp-app && (cd ui && npm run build && npx playwright install chromium && npm run e2e)
+
+# build an image (likewise feed and worker); CI's images job then starts it unconfigured and
+# checks its two log lines, that it stays up, and uid and gid 10001
+docker build -f docker/app.Dockerfile -t ssp-app:ci .
 
 # check the server is ready for a first deploy (read-only, needs SSH access to the server)
 ./release_manager/status.sh --diagnose
 ```
-
-Requirements: `bash`, `jq`, `git`, `ssh` and `rsync`; Docker, a Rust toolchain, Python with `uv`, and Node once there is code.
 
 ## Deployment
 
@@ -117,7 +156,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | --- | --- | --- |
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
-| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | next |
+| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0 built) |
 | B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API with today's stream | planned |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 

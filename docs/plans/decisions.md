@@ -42,7 +42,7 @@
 | id | decision | since | status |
 | --- | --- | --- | --- |
 | STK-1 | **Rust is the primary backend** and drives the backtests. | the operator, 2026-10-28 | decided, not built |
-| STK-2 | **The dashboard is served from the same image and port as the service,** as in env_home and blackbox_trage. Its framework is STK-4. | build, 2026-10-28 | decided, not built; the export's acceptance run expects `serving the dashboard from /app/ui/dist` |
+| STK-2 | **The dashboard is served from the same image and port as the service,** as in env_home and blackbox_trage. Its framework is STK-4. | build, 2026-10-28 | in force: `ssp-app` serves `$SSP_HOME/ui/dist`, and `docker/app.Dockerfile` puts the dashboard at `/app/ui/dist` (A0, `5894323`, `978995c`, `14acc09`) |
 | STK-3 | **Python for analytics and charts only** (the engine's PY-1): it reads the results the Rust engine stored and never calls the engine or runs a user's code. | the operator, 2026-10-29 | decided, not built: [architecture](next/architecture.md) |
 | STK-4 | **The dashboard is React, Vite and TypeScript** (one toolchain across the operator's projects), with TradingView's lightweight-charts for price, candles and replay, and Plotly for analytics (was row 2). | the operator, 2026-10-29 | decided, not built: [dashboard](next/dashboard.md) |
 | STK-5 | **Postgres in the stack's own container,** `ssp-postgres`, as the broker login runs `cbl-postgres`: users, sessions, strategies, runs, jobs and the admin tables. Bulky results (trade lists, equity curves, trial series) are Parquet files in the data volume (was row 3). | the operator, 2026-10-29 | decided, not built: [data-model](next/data-model.md) |
@@ -75,7 +75,7 @@
 | id | decision | since | status |
 | --- | --- | --- | --- |
 | REL-1 | **Releases go through `release_manager/`, ported from env_home's,** which already deploys to this VPS: `status.sh` is the only script an operator runs, with `--do <op>` for a phone or an agent. | the operator, 2026-10-28 | in force: phase 0 |
-| REL-2 | **GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push. | the operator, 2026-10-28 | in force: `.github/workflows/ci.yml`; runs on every push to the remote (REL-4) |
+| REL-2 | **GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push. | the operator, 2026-10-28 | in force: `.github/workflows/ci.yml`, extended in A0 (`46b5c0e`) to six jobs: Rust, Python, dashboard, end to end, release scripts, images; runs on every push to the remote (REL-4) |
 | REL-3 | **One branch, `main`, and the operator's git identity** (RULES.md rule 16). | build, 2026-10-28, following blackbox_trage | in force |
 | REL-4 | **The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **private** and stays so for now (was row 1), so the hostname may be written in the docs and the edge templates. Making it public is a new decision, and would first move the hostname out of git, as env_home's A10 does. | the operator, 2026-10-28 (was row 5); private: the operator, 2026-10-29 (was row 1) | in force: <https://github.com/tamagami-hi/strategy_xspace> |
 
