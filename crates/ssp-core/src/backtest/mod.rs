@@ -11,3 +11,16 @@ pub mod write;
 
 pub use input::{RunError, RunInput, RunSummary};
 pub use run::run;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/entry.rs"]
+mod entry;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/example_a.rs"]
+mod example_a;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/filters.rs"]
+mod filters;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/resolution.rs"]
+mod resolution;

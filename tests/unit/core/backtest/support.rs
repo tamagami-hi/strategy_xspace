@@ -1,5 +1,8 @@
 use crate::archive::support::fixtures;
-use crate::backtest::input::{AdminRows, FillModel, RunError, RunFields, RunInput, RunSummary};
+use crate::backtest::days::{Simulated, simulate};
+use crate::backtest::input::{
+    AdminRows, FillModel, Progress, RunError, RunFields, RunInput, RunSummary,
+};
 use crate::backtest::run::run;
 use crate::calendar::days::index_days;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
@@ -7,9 +10,10 @@ use crate::catalogue::object::Catalogue;
 use crate::costs::brokerage::Plan;
 use crate::costs::support::{plans, seeded_charges};
 use crate::exchange::Exchange;
-use crate::registry::log::read_log;
-use crate::registry::support::{ARCHIVE_FILES, archive_copy};
+use crate::registry::log::{LOG_FILE, read_log};
+use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
 use crate::registry::table::Registry;
+use crate::results::settings::Settings;
 use crate::results::view::StrategyVersion;
 use crate::spec::document::Document;
 use crate::spec::json::parse;
@@ -81,6 +85,10 @@ pub fn lot_sizes() -> Vec<LotSizeRow> {
     .collect()
 }
 
+fn read_registry(folder: &Path) -> Registry {
+    read_log(&fs::read(folder.join(LOG_FILE)).unwrap()).registry
+}
+
 impl Bench {
     pub fn archive() -> Self {
         let mut files = ARCHIVE_FILES.to_vec();
@@ -96,6 +104,20 @@ impl Bench {
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             plan: false,
+        }
+    }
+
+    pub fn examples() -> Self {
+        let archive = fixtures().join("examples");
+        let (folder, _) = registered(&archive);
+        Self {
+            registry: read_registry(folder.path()),
+            archive,
+            _archive: None,
+            _registry: Some(folder),
+            sessions: sessions(),
+            lot_sizes: lot_sizes(),
+            plan: true,
         }
     }
 
@@ -153,6 +175,26 @@ impl Bench {
         let input = self.input(document, fields, &catalogue, folder.path());
         let result = run(&input, &mut |_| {}, &AtomicBool::new(false));
         (folder, result)
+    }
+
+    pub fn simulate(
+        &self,
+        document: &Document,
+        fields: RunFields,
+        in_run: Option<&Settings>,
+    ) -> Simulated {
+        let catalogue = self.catalogue(&fields);
+        let folder = tempfile::tempdir().unwrap();
+        let input = self.input(document, fields, &catalogue, folder.path());
+        let mut quiet = |_: &Progress| {};
+        simulate(
+            &input,
+            document,
+            in_run,
+            &mut quiet,
+            &AtomicBool::new(false),
+        )
+        .unwrap()
     }
 }
 
