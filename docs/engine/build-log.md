@@ -56,3 +56,44 @@ What was built in the engine, newest last. Each section: what was built, what wa
   - B4's: limit and stop orders, the other fill models, futures and stock legs with the lot-size disagreement report, settlement and the exercise STT.
   - `cargo audit` fails on RUSTSEC-2026-0383 (`webpki-root-certs` 1.0.9, fixed in 1.0.10), reached through `reqwest` 0.13.5 in `ssp-app`, the `product` track's (`12310c2`). Its allowed warning RUSTSEC-2024-0436 (`paste` 1.0.15, unmaintained) comes through `blackscholes`, the `data` track's (`ed3eada`).
   - No engine question row was added; the next is 32.
+
+## A5. The builder, minimal, 2026-10-31
+
+**Asked by the operator** (2026-10-30): the `engine` track of [parallel-build](../plans/next/parallel-build.md), its §2.2 tasks 7 and 8 and A5's docs commit. Task 3, A5's parsing of the strategy document (`b3fe2f8`), landed in A4's run (A4 above) and is reviewed with A5. The `data` track's clock (`9fa5e84`), SENSEX day (`f24d42a`) and catalogue (`648196d`) were on `main` before task 7 started, so nothing waited.
+
+- **Built:**
+  - **`backtest::run`** (`65d05dd`), [simulator](next/simulator.md) §1's entry point, whose "As built" paragraph names its input, summary and errors. It checks the document against the run and the catalogue, then walks every trading date of the range: a date without the underlying's file is `no_data`, a schema-1 day `axis_untrusted` unless asked for. Each day runs the interpreter over the captured seconds of the strategy's session, clamped to its exchange's `fo` session in force. It writes data-model §3's files, `run.json` and the base view's `metrics.json` and `analysis/base/view/`. India VIX comes from NIFTY's chain file of the day, read frames only when another index trades (`backtest::vix`).
+  - **The interpreter** (`65d05dd`, `spec::strategy`, `entries`, `risk`, `strike` and `levels`): [strategy-spec](next/strategy-spec.md) §1's steps 3 to 7 for example A's features: ATM, ITM *n*, OTM *n* and exact strikes on the frame's own axis, at `selection_price`; `on_unresolved_leg`; an entry at a time or within a range, with simple momentum on a leg; leg stops and targets in points or percent on `check_on`, compared exactly in parts per billion; `square_off`; re-entry at cost, once per `max_count`, never after `no_reentry_after`; the overall MTM stop; the time exit.
+  - **`E_UNDERLYING` and `W_NOT_BACKTESTABLE`** (`65d05dd`, `spec::underlying::check_underlying`): a name the catalogue does not list under its kind, and the catalogue's reasons for the instruments the legs trade.
+  - **The example days** (`c04ba80`): seven NIFTY days in `tests/fixtures/examples/`, written by their own `generate.py` through tickvault's `IndexBinWriter` at `5f62a2f`, prices chosen by hand. A second run of the script gives the same bytes.
+  - **A5's tests** (`c04ba80`, `bab6019`): example A's fills over 2026-10-26 and 2026-10-28; a range entry at its first second, and none when its condition never holds; `E_ENTRY_WINDOW` through the run; the after-run filters' class test; one document over NIFTY, BANKNIFTY and SENSEX; `E_UNDERLYING` and `not_backtestable` through the run; a target, a complete square-off and a late exit.
+- **Verified** (2026-10-31, in the `engine` worktree; the whole record is [code-checks](../code-checks.md)):
+  - The whole sweep at `c04ba80` (02:55 to 03:00 IST) passed: `cargo test --locked` 704, coverage lines 97.09%, and the Python, dashboard and release checks.
+  - At `e68b992`, which is `bab6019` with the `product` track's results routes on top, the Rust checks passed again (03:10 to 03:11 IST): fmt, clippy, `cargo audit` (one allowed warning), and `cargo test --locked` **715 passed**, ssp-core 476. Coverage: lines 97.24%.
+  - Over A5's parts: `backtest` 90.16% of 610 lines; the interpreter's six new `spec` files 95.10% of 571; `spec` as a whole 96.11% of 2,414.
+  - Example A, worked out by hand from the costs reference's rules in a script of its own, not by the code. Ten fills, each to the paisa. 2026-10-26: gross −₹2,535.00, charges ₹188.90 with the ₹20 plan, net −₹2,723.90. 2026-10-28: gross −₹6,955.00, charges ₹217.59, net −₹7,172.59. Under the base view's 0.5% the two days net **−₹10,644.47**.
+  - Per underlying, the same document at 09:15:00 to 09:15:01, with no plan: NIFTY charges ₹7,567.34 (NSE), BANKNIFTY ₹7,781.52 (NSE), SENSEX ₹7,542.12 (BSE, no IPFT). SENSEX's ATM call and put are ids 253 and 254.
+  - The 36 new tests: 33 failed first against stub bodies (25 on an assertion, 8 on the test's own unwrap of a stubbed result). The other 3 and the costs test's new assertion were proven by hand-breaks seen failing on their assertions.
+- **Decided** (build choices):
+  - **The legs are resolved once,** at the entry's first decision second: the `at` second, or the first captured second of the range. `on_unresolved_leg` applies there, and a momentum leg notes its price there on its `check_on` price.
+  - **An `at` entry** whose second was not captured is decided at the first captured second within 60 s (`ENTRY_AT_MAX_DELAY`), recorded as `entry_delayed`; with none, the day records `entry_missed`.
+  - **The time exit** is decided at the first captured second at or after `exit_time`, clamped to the session's last second. With none, it is decided at that second after the last frame, which leaves the position `unfilled_at_close` and, with no later price, its trade's P&L unknown (rule 5).
+  - **No entry or re-entry is decided at or after the exit second.** A re-entry may be decided up to and including `no_reentry_after`.
+  - **`square_off: complete`:** a leg's stop or target exits every leg and, like the overall stop, ends the day's re-entries and entries (algo_engine's `exit_session`).
+  - **The overall MTM** is gross of charges, judged at *t* on `check_on` prices of every position, one with its exit pending included. It is unknown when any price is.
+  - **India VIX** comes from NIFTY's chain file, or from the VIX filter's `origin`. At a second it is that file's latest frame at or before it; `vix_open` is its first frame at or after the exchange's open, and `vix_close` its last before the close.
+  - **The equity curve** is gross P&L, cumulative from the run's start. A second with an unknown mark, and every second after a day with unknown P&L, has no point.
+  - **In-run filters** (B4's BTST and positional strategies, and the class test) are judged by `adjust::filters`' own rule over `DayKeys`. They are judged at the day's first opening decision, or at its end when none was decided.
+  - **`Progress`** is reported after a day when the last report is a second old or none was made.
+  - **`run.json`** names its code by `ssp_core_version`, as `view.json` does; nothing adds a commit hash.
+  - **`W_NOT_BACKTESTABLE`** carries the catalogue's reasons in its message, each as `code: message`.
+- **Corrected:**
+  - `costs::charges` listed the brokerage plan's row among the charge rows (`39c1cf7`), and ids of the two tables collide: 7 is both in the test tables. `Charged.brokerage_row`, `DayTotals.charge_rows` and `brokerage_rows` keep them apart (`65d05dd`). A search of `ssp-core` for other sets of row ids found none mixing two tables.
+  - Rule 20: [simulator](next/simulator.md) §1's "As built" (`65d05dd`), the interface fixed for the `product` track.
+  - In this commit: the status lines of strategy-spec, strategy-spec-examples, simulator and build-order; strategy-spec §1's and §9's "As built for A5"; the statuses of ENG-2, ENG-3, SPEC-1, SPEC-2, SPEC-4 and ANA-6, and of the platform's PRJ-7 and PRJ-9.
+- **Not done:**
+  - The `product` track's: the builder runner calling `backtest::run` (A6), `check_underlying` in the strategy save and validate routes ([http-api](../plans/next/http-api.md) §3), and `ssp-app check run` (A7).
+  - B4's: BTST and positional strategies with their in-run filters, future and equity legs, `candle_close`, the other fill models, settlement. B5's: the other strike rules, trailing, lazy legs, the other re-entries, overall momentum, breakouts, conditions and regimes, and `RunInput`'s risk-free rates with the delta rules.
+  - The events cap `SSP_MAX_EVENTS_PER_RUN` has no reader yet.
+  - The `product` track's hold test failed once at task 8 (left 2, right 1), as A4 recorded, and passed on the rerun.
+  - No engine question row was added; the next is 33.
