@@ -1,3 +1,4 @@
+pub mod adjustments;
 pub mod error;
 pub mod extract;
 pub mod filters;
@@ -69,6 +70,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/fills", get(results::fills))
         .route("/api/v1/runs/{id}/equity", get(results::equity))
         .route("/api/v1/runs/{id}/events", get(results::events))
+        .route(
+            "/api/v1/runs/{id}/adjustments",
+            get(adjustments::list).post(adjustments::apply),
+        )
         .route(
             "/api/v1/runs/{id}/shares",
             get(shares::list).post(shares::create),

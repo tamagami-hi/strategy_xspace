@@ -102,23 +102,15 @@ type PlanColumns = (
     bool,
 );
 
-pub async fn brokerage_plan(
-    pool: &PgPool,
-    id: i64,
-) -> Result<Option<(String, Vec<BrokeragePlanRow>)>, TablesError> {
+pub async fn plan_rows(pool: &PgPool, name: &str) -> Result<Vec<BrokeragePlanRow>, TablesError> {
     let rows: Vec<PlanColumns> = sqlx::query_as(
-        "select p.id, p.name, p.instrument_kind, p.per_order_paise, p.pct_ppb, p.cap_paise, \
-         p.effective_from, p.verified from brokerage_plans p \
-         where p.name = (select name from brokerage_plans where id = $1) order by p.id",
+        "select id, name, instrument_kind, per_order_paise, pct_ppb, cap_paise, effective_from, \
+         verified from brokerage_plans where name = $1 order by id",
     )
-    .bind(id)
+    .bind(name)
     .fetch_all(pool)
     .await?;
-    let Some(name) = rows.first().map(|row| row.1.clone()) else {
-        return Ok(None);
-    };
-    let plans = rows
-        .into_iter()
+    rows.into_iter()
         .map(
             |(id, name, kind, per_order_paise, pct_ppb, cap_paise, effective_from, verified)| {
                 let table = "brokerage_plans";
@@ -140,8 +132,22 @@ pub async fn brokerage_plan(
                 })
             },
         )
-        .collect::<Result<Vec<_>, TablesError>>()?;
-    Ok(Some((name, plans)))
+        .collect()
+}
+
+pub async fn brokerage_plan(
+    pool: &PgPool,
+    id: i64,
+) -> Result<Option<(String, Vec<BrokeragePlanRow>)>, TablesError> {
+    let name: Option<String> = sqlx::query_scalar("select name from brokerage_plans where id = $1")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    let Some(name) = name else {
+        return Ok(None);
+    };
+    let rows = plan_rows(pool, &name).await?;
+    Ok(Some((name, rows)))
 }
 
 pub const GST_ON_BROKERAGE: &str = "brokerage";

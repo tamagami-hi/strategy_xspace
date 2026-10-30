@@ -258,6 +258,19 @@ pub async fn mark_done(
     Ok(())
 }
 
+pub async fn make_current(
+    connection: &mut PgConnection,
+    id: Uuid,
+    adjustment: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query("update runs set current_adjustment_id = $2 where id = $1")
+        .bind(id)
+        .bind(adjustment)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn set_progress(pool: &PgPool, id: Uuid, done: u32, total: u32) -> sqlx::Result<()> {
     sqlx::query("update runs set days_done = $2, days_total = $3 where id = $1")
         .bind(id)

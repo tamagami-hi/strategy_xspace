@@ -53,6 +53,8 @@ fn run_routes() -> Vec<(&'static str, String)> {
         ("GET", format!("{run}/fills")),
         ("GET", format!("{run}/equity")),
         ("GET", format!("{run}/events")),
+        ("GET", format!("{run}/adjustments")),
+        ("POST", format!("{run}/adjustments")),
     ]
 }
 

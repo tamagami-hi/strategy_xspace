@@ -16,6 +16,7 @@ mod run_folder;
 mod strategy;
 
 mod access;
+mod adjustments;
 mod admin_forms;
 mod admin_users;
 mod binary;

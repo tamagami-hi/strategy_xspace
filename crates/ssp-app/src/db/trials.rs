@@ -3,6 +3,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 pub const FROM_RUN: &str = "run";
+pub const FROM_ADJUSTMENT: &str = "adjustment";
 
 pub async fn record(
     connection: &mut PgConnection,
@@ -37,4 +38,15 @@ pub async fn record(
     .execute(connection)
     .await?;
     Ok(id)
+}
+
+pub async fn family_count(connection: &mut PgConnection, run: Uuid) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "select coalesce((select f.trials_total from family_trial_counts f join runs r \
+         on r.strategy_id = f.strategy_id and r.date_from = f.from_date \
+         and r.date_to = f.to_date and r.data_mode = f.data_mode where r.id = $1), 0)",
+    )
+    .bind(run)
+    .fetch_one(connection)
+    .await
 }
