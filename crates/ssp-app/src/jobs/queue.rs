@@ -322,6 +322,30 @@ pub async fn changed_since(
     .await
 }
 
+pub async fn for_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<JobRow>> {
+    sqlx::query_as(concat!(
+        "select ",
+        job_columns!(),
+        " from jobs where kind = 'builder_run' and target->>'run_id' = $1 \
+         order by created_at desc, id desc limit 1"
+    ))
+    .bind(run.to_string())
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn ahead_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "select count(*) from jobs j, jobs me where me.id = $1 and j.status = 'queued' \
+         and j.kind in ('builder_run', 'sweep', 'walk_forward') \
+         and (j.priority > me.priority or (j.priority = me.priority \
+         and (j.created_at, j.id) < (me.created_at, me.id)))",
+    )
+    .bind(id)
+    .fetch_one(connection)
+    .await
+}
+
 pub async fn has_queued(pool: &PgPool, kind: Kind) -> sqlx::Result<bool> {
     sqlx::query_scalar("select exists (select 1 from jobs where kind = $1 and status = 'queued')")
         .bind(kind.name())

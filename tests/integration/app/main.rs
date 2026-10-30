@@ -28,6 +28,8 @@ mod market_days;
 mod migrations;
 mod queue;
 mod register;
+mod runs;
+mod runs_reads;
 mod schema;
 mod secrets;
 mod seed;

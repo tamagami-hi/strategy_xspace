@@ -3,6 +3,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Detail {
@@ -112,6 +113,36 @@ impl ApiError {
 
     pub fn unconfigured(message: impl Into<String>) -> Self {
         Self::new(StatusCode::UNPROCESSABLE_ENTITY, "unconfigured", message)
+    }
+
+    pub fn cannot_run(message: impl Into<String>, details: Vec<Value>) -> Self {
+        let mut error = Self::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "validation_failed",
+            message,
+        );
+        error.details = details;
+        error
+    }
+
+    pub fn not_backtestable(message: impl Into<String>, details: Vec<Value>) -> Self {
+        let mut error = Self::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "not_backtestable",
+            message,
+        );
+        error.details = details;
+        error
+    }
+
+    pub fn holdout_locked(from_date: Date, to_date: Date) -> Self {
+        let message = format!("the strategy's hold-out from {from_date} to {to_date} is locked");
+        let mut error = Self::new(StatusCode::CONFLICT, "holdout_locked", message);
+        error.details = vec![json!({
+            "from_date": from_date.to_string(),
+            "to_date": to_date.to_string(),
+        })];
+        error
     }
 
     pub fn internal(error: impl std::fmt::Display) -> Self {

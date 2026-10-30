@@ -2,6 +2,7 @@ pub mod error;
 pub mod extract;
 pub mod jobs;
 pub mod market;
+pub mod runs;
 pub mod shares;
 pub mod strategies;
 
@@ -55,6 +56,9 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/users",
             get(admin::users::list).post(admin::users::create),
         )
+        .route("/api/v1/runs", get(runs::list).post(runs::create))
+        .route("/api/v1/runs/{id}", get(runs::read))
+        .route("/api/v1/runs/{id}/cancel", post(runs::cancel))
         .route(
             "/api/v1/runs/{id}/shares",
             get(shares::list).post(shares::create),

@@ -40,6 +40,16 @@ fn strategy_routes() -> Vec<(&'static str, String)> {
     ]
 }
 
+fn run_routes() -> Vec<(&'static str, String)> {
+    let run = format!("/api/v1/runs/{RUN}");
+    vec![
+        ("GET", "/api/v1/runs".into()),
+        ("POST", "/api/v1/runs".into()),
+        ("GET", run.clone()),
+        ("POST", format!("{run}/cancel")),
+    ]
+}
+
 fn routes() -> Vec<(&'static str, String)> {
     let shares = format!("/api/v1/runs/{RUN}/shares");
     let mut routes = vec![
@@ -61,6 +71,7 @@ fn routes() -> Vec<(&'static str, String)> {
     ];
     routes.extend(admin_routes());
     routes.extend(strategy_routes());
+    routes.extend(run_routes());
     routes
 }
 

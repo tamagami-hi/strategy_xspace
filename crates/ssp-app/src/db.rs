@@ -4,6 +4,7 @@ pub mod audit;
 pub mod caller;
 pub mod feed_role;
 pub mod page;
+pub mod runs;
 pub mod sessions;
 pub mod settings;
 pub mod shares;

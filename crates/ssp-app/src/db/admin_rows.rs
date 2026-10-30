@@ -139,6 +139,13 @@ pub async fn next_rate_after(
         .await
 }
 
+pub async fn plan_exists(pool: &PgPool, id: i64) -> sqlx::Result<bool> {
+    sqlx::query_scalar("select exists (select 1 from brokerage_plans where id = $1)")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+}
+
 pub async fn holidays(pool: &PgPool) -> sqlx::Result<Vec<HolidayRow>> {
     sqlx::query_as(
         "select h.id, h.date, h.exchange, h.description, h.source, \

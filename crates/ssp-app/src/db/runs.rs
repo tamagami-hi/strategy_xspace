@@ -1,0 +1,222 @@
+use crate::db::page::{Cursor, Page, PageRequest};
+use serde_json::Value;
+use sqlx::types::Json;
+use sqlx::{FromRow, PgConnection, PgPool};
+use time::{Date, OffsetDateTime};
+use uuid::Uuid;
+
+#[derive(Debug, Clone)]
+pub struct NewRun<'a> {
+    pub owner: Uuid,
+    pub strategy_id: Uuid,
+    pub strategy_version: i32,
+    pub name: &'a str,
+    pub date_from: Date,
+    pub date_to: Date,
+    pub data_mode: &'a str,
+    pub bar_timeframe: Option<&'a str>,
+    pub fill_model: &'a str,
+    pub capital_paise: Option<i64>,
+    pub brokerage_plan_id: Option<i64>,
+    pub include_untrusted_days: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, FromRow)]
+pub struct RunRow {
+    pub id: Uuid,
+    pub owner_username: String,
+    pub strategy_id: Uuid,
+    pub strategy_name: String,
+    pub strategy_version: i32,
+    pub name: String,
+    pub date_from: Date,
+    pub date_to: Date,
+    pub data_mode: String,
+    pub bar_timeframe: Option<String>,
+    pub fill_model: String,
+    pub capital_paise: Option<i64>,
+    pub brokerage_plan_id: Option<i64>,
+    pub include_untrusted_days: bool,
+    pub rate_table_as_of: Option<OffsetDateTime>,
+    pub cost_rows_unverified: Option<bool>,
+    pub status: String,
+    pub current_adjustment_id: Option<Uuid>,
+    pub metrics: Option<Json<Value>>,
+    pub days_total: Option<i32>,
+    pub days_done: Option<i32>,
+    pub error: Option<String>,
+    pub created_at: OffsetDateTime,
+    pub started_at: Option<OffsetDateTime>,
+    pub finished_at: Option<OffsetDateTime>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cancelled {
+    Cancelled,
+    Asked,
+    Finished,
+    NotFound,
+}
+
+macro_rules! run_select {
+    () => {
+        "select r.id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
+         r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
+         r.fill_model, r.capital_paise, r.brokerage_plan_id, r.include_untrusted_days, \
+         r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
+         r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
+         r.finished_at from runs r join users u on u.id = r.owner_id \
+         join strategies s on s.id = r.strategy_id"
+    };
+}
+
+pub async fn insert(
+    connection: &mut PgConnection,
+    run: &NewRun<'_>,
+    now: OffsetDateTime,
+) -> sqlx::Result<Uuid> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
+         date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
+         include_untrusted_days, status, created_at) values ($1, $2, $3, $4, $5, 'run', $6, $7, \
+         $8, $9, $10, $11, $12, $13, 'queued', $14)",
+    )
+    .bind(id)
+    .bind(run.owner)
+    .bind(run.strategy_id)
+    .bind(run.strategy_version)
+    .bind(run.name)
+    .bind(run.date_from)
+    .bind(run.date_to)
+    .bind(run.data_mode)
+    .bind(run.bar_timeframe)
+    .bind(run.fill_model)
+    .bind(run.capital_paise)
+    .bind(run.brokerage_plan_id)
+    .bind(run.include_untrusted_days)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(id)
+}
+
+pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<RunRow>> {
+    sqlx::query_as(concat!(run_select!(), " where r.id = $1"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+}
+
+pub async fn list(
+    pool: &PgPool,
+    owner: Uuid,
+    strategy: Option<Uuid>,
+    status: Option<&str>,
+    request: &PageRequest,
+) -> sqlx::Result<Page<RunRow>> {
+    let (after_at, after_id) = request.after();
+    let rows: Vec<RunRow> = sqlx::query_as(concat!(
+        run_select!(),
+        " where r.owner_id = $1 and r.kind = 'run' and ($2::uuid is null or r.strategy_id = $2) \
+         and ($3::text is null or r.status = $3) and (r.created_at, r.id) > ($4, $5) \
+         order by r.created_at, r.id limit $6"
+    ))
+    .bind(owner)
+    .bind(strategy)
+    .bind(status)
+    .bind(after_at)
+    .bind(after_id)
+    .bind(request.fetch_limit())
+    .fetch_all(pool)
+    .await?;
+    let total: i64 = sqlx::query_scalar(
+        "select count(*) from runs where owner_id = $1 and kind = 'run' \
+         and ($2::uuid is null or strategy_id = $2) and ($3::text is null or status = $3)",
+    )
+    .bind(owner)
+    .bind(strategy)
+    .bind(status)
+    .fetch_one(pool)
+    .await?;
+    Ok(Page::from_rows(rows, request, total, |row| Cursor {
+        at: row.created_at,
+        id: row.id,
+    }))
+}
+
+pub async fn holdout_touching(
+    pool: &PgPool,
+    strategy: Uuid,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<Option<(Date, Date)>> {
+    sqlx::query_as(
+        "select from_date, to_date from holdouts where strategy_id = $1 and spent_at is null \
+         and from_date <= $3 and to_date >= $2 order by from_date limit 1",
+    )
+    .bind(strategy)
+    .bind(from)
+    .bind(to)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn analyses(
+    pool: &PgPool,
+    run: Uuid,
+) -> sqlx::Result<Vec<(Uuid, Option<Uuid>, String, String)>> {
+    sqlx::query_as(
+        "select id, adjustment_id, kind, status from analyses \
+         where subject_kind = 'run' and $1 = any(subject_ids) order by created_at, id",
+    )
+    .bind(run)
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn cancel(
+    connection: &mut PgConnection,
+    owner: Uuid,
+    id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<Cancelled> {
+    let found: Option<(Uuid, String)> = sqlx::query_as(
+        "select j.id, j.status from runs r join jobs j on j.kind = 'builder_run' \
+         and j.target->>'run_id' = r.id::text where r.id = $1 and r.owner_id = $2 \
+         for update of r, j",
+    )
+    .bind(id)
+    .bind(owner)
+    .fetch_optional(&mut *connection)
+    .await?;
+    let Some((job, status)) = found else {
+        return Ok(Cancelled::NotFound);
+    };
+    match status.as_str() {
+        "queued" => {
+            sqlx::query(
+                "update jobs set status = 'cancelled', cancel_requested = true, finished_at = $2 \
+                 where id = $1",
+            )
+            .bind(job)
+            .bind(now)
+            .execute(&mut *connection)
+            .await?;
+            sqlx::query("update runs set status = 'cancelled', finished_at = $2 where id = $1")
+                .bind(id)
+                .bind(now)
+                .execute(connection)
+                .await?;
+            Ok(Cancelled::Cancelled)
+        }
+        "claimed" | "running" => {
+            sqlx::query("update jobs set cancel_requested = true where id = $1")
+                .bind(job)
+                .execute(connection)
+                .await?;
+            Ok(Cancelled::Asked)
+        }
+        _ => Ok(Cancelled::Finished),
+    }
+}
