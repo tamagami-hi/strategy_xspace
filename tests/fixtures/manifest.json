@@ -5033,6 +5033,2950 @@
       "root": "archive"
     }
   ],
+  "matrix": {
+    "broken": [
+      {
+        "break": "frame 4's last 8 bytes cut, its length prefix matching",
+        "case": "short_payload",
+        "root": "matrix_broken/short_payload"
+      },
+      {
+        "break": "fut_far's depth level 5 ask_orders holds N - 1 values",
+        "case": "vector_length",
+        "root": "matrix_broken/vector_length"
+      },
+      {
+        "break": "frame 4 holds 3 rows behind a header of 2",
+        "case": "header_axis",
+        "root": "matrix_broken/header_axis"
+      },
+      {
+        "break": "every leg of frame 4 has 4 depth levels",
+        "case": "depth_levels",
+        "root": "matrix_broken/depth_levels"
+      },
+      {
+        "break": "8 bytes appended inside frame 4's length",
+        "case": "trailing_bytes",
+        "root": "matrix_broken/trailing_bytes"
+      },
+      {
+        "break": "frame 4's tag is 7",
+        "case": "unknown_tag",
+        "root": "matrix_broken/unknown_tag"
+      },
+      {
+        "break": "frame 4's timestamp is 2026-10-30 00:00:00.500 IST",
+        "case": "off_date",
+        "root": "matrix_broken/off_date"
+      },
+      {
+        "break": "a header record after frame 4",
+        "case": "second_header",
+        "root": "matrix_broken/second_header"
+      },
+      {
+        "break": "the raw file's last 100 bytes cut",
+        "case": "torn_payload",
+        "root": "matrix_broken/torn_payload"
+      },
+      {
+        "break": "the .zst cut to half its length",
+        "case": "zstd_truncated",
+        "root": "matrix_broken/zstd_truncated"
+      },
+      {
+        "break": "the header record removed",
+        "case": "no_header",
+        "root": "matrix_broken/no_header"
+      },
+      {
+        "break": "the header's schema is 2",
+        "case": "unknown_schema",
+        "root": "matrix_broken/unknown_schema"
+      },
+      {
+        "break": "a trading_date of 2026-10-28 in a file named 2026-10-29",
+        "case": "date_mismatch",
+        "root": "matrix_broken/date_mismatch"
+      },
+      {
+        "break": "M&M's row lists 4 futures",
+        "case": "too_many_futures",
+        "root": "matrix_broken/too_many_futures"
+      },
+      {
+        "break": "M&M's current future expires on 2026-11-31",
+        "case": "bad_expiry",
+        "root": "matrix_broken/bad_expiry"
+      },
+      {
+        "break": "an INDICES_FnO header whose NIFTY row lists 4 futures",
+        "case": "index_fno_futures",
+        "root": "matrix_broken/index_fno_futures"
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "INDICES_FnO/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500700
+          },
+          {
+            "file": "INDICES_FnO/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501700
+          },
+          {
+            "file": "INDICES_FnO/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502700
+          }
+        ],
+        "kind": "INDICES_FnO",
+        "refused": {},
+        "root": "matrix",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "INDICES_FnO/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 1,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500400
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501400
+          },
+          {
+            "file": "STOCKS/2026-10-29.p2.bin.zst",
+            "mark": 4,
+            "timestamp_ms": 1793245502900
+          },
+          {
+            "file": "STOCKS/2026-10-29.p2.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245503900
+          },
+          {
+            "file": "STOCKS/2026-10-29.p2.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245504900
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 7,
+            "timestamp_ms": 1793245505400
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 8,
+            "timestamp_ms": 1793245506400
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst",
+          "STOCKS/2026-10-29.p2.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "short_payload": 1
+        },
+        "root": "matrix_broken/short_payload",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "vector_length_mismatch": 1
+        },
+        "root": "matrix_broken/vector_length",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "header_axis_mismatch": 1
+        },
+        "root": "matrix_broken/header_axis",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "depth_levels": 1
+        },
+        "root": "matrix_broken/depth_levels",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "trailing_bytes": 1
+        },
+        "root": "matrix_broken/trailing_bytes",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "unknown_tag": 1
+        },
+        "root": "matrix_broken/unknown_tag",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "off_date": 1
+        },
+        "root": "matrix_broken/off_date",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 4,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 6,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {
+          "unexpected_header": 1
+        },
+        "root": "matrix_broken/second_header",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": null,
+        "duplicates": 0,
+        "kept": [
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 2,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 3,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 4,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "file": "STOCKS/2026-10-29.bin.zst",
+            "mark": 5,
+            "timestamp_ms": 1793245504100
+          }
+        ],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/torn_payload",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/zstd_truncated",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/no_header",
+        "schema_versions": [],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/unknown_schema",
+        "schema_versions": [
+          2
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/date_mismatch",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/too_many_futures",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "STOCKS",
+        "refused": {},
+        "root": "matrix_broken/bad_expiry",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "STOCKS/2026-10-29.bin.zst"
+        ]
+      },
+      {
+        "date": "2026-10-29",
+        "day_error": "file_refused",
+        "duplicates": 0,
+        "kept": [],
+        "kind": "INDICES_FnO",
+        "refused": {},
+        "root": "matrix_broken/index_fno_futures",
+        "schema_versions": [
+          1
+        ],
+        "segments": [
+          "INDICES_FnO/2026-10-29.bin.zst"
+        ]
+      }
+    ],
+    "depth_level_columns": [
+      {
+        "bytes": 8,
+        "is_price": true,
+        "name": "bid_price"
+      },
+      {
+        "bytes": 8,
+        "is_price": false,
+        "name": "bid_qty"
+      },
+      {
+        "bytes": 4,
+        "is_price": false,
+        "name": "bid_orders"
+      },
+      {
+        "bytes": 8,
+        "is_price": true,
+        "name": "ask_price"
+      },
+      {
+        "bytes": 8,
+        "is_price": false,
+        "name": "ask_qty"
+      },
+      {
+        "bytes": 4,
+        "is_price": false,
+        "name": "ask_orders"
+      }
+    ],
+    "depth_levels": 5,
+    "files": [
+      {
+        "compressed_bytes": 6541,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500400
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501400,
+            "zero_cells": [
+              {
+                "column": "ltp",
+                "leg": "spot",
+                "level": null,
+                "position": 1
+              },
+              {
+                "column": "volume",
+                "leg": "fut_current",
+                "level": null,
+                "position": 0
+              },
+              {
+                "column": "ask_price",
+                "leg": "fut_mid",
+                "level": 4,
+                "position": 2
+              }
+            ]
+          },
+          {
+            "expect": "duplicate",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502400
+          },
+          {
+            "expect": "kept",
+            "mark": 7,
+            "ordinal": 4,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245505400
+          },
+          {
+            "expect": "kept",
+            "mark": 8,
+            "ordinal": 5,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245506400
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 3,
+              "name": "RELIANCE",
+              "number": 2
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 24554,
+        "records": 6,
+        "root": "matrix",
+        "sequence_resets": 1,
+        "sha256": "6858f41cb6aad0f4013d9602a064854fa6929f55daa2107dc8c6c9b979e5b02e",
+        "tickvault_header_axis": 3,
+        "tickvault_reader": {
+          "frames": 5,
+          "futures": [
+            3,
+            3,
+            2
+          ],
+          "rows": [
+            "M&M",
+            "RELIANCE",
+            "ZYDUSLIFE"
+          ],
+          "schema_version": 1
+        },
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500400,
+          "frames": 5,
+          "last_timestamp_ms": 1793245506400,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5368,
+        "file": "STOCKS/2026-10-29.p2.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 4,
+            "ordinal": 1,
+            "rows": [
+              4,
+              1,
+              2,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245502900
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 2,
+            "rows": [
+              4,
+              1,
+              2,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245503900,
+            "zero_cells": [
+              {
+                "column": "oi",
+                "leg": "spot",
+                "level": null,
+                "position": 0
+              },
+              {
+                "column": "bid_orders",
+                "leg": "fut_current",
+                "level": 0,
+                "position": 3
+              },
+              {
+                "column": "ohlc_close",
+                "leg": "fut_current",
+                "level": null,
+                "position": 0
+              }
+            ]
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 3,
+            "rows": [
+              4,
+              1,
+              2,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245504900
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 1,
+              "name": "ABB",
+              "number": 4
+            },
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 3,
+              "name": "RELIANCE",
+              "number": 2
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix/STOCKS/2026-10-29.p2.bin.zst",
+        "raw_bytes": 18434,
+        "records": 4,
+        "root": "matrix",
+        "sequence_resets": 0,
+        "sha256": "0ac74545cc734b9d9b4e742899af442704ce7987380bdb8d5c32fcb6088bec8d",
+        "tickvault_header_axis": 4,
+        "tickvault_reader": {
+          "frames": 3,
+          "futures": [
+            1,
+            3,
+            3,
+            2
+          ],
+          "rows": [
+            "ABB",
+            "M&M",
+            "RELIANCE",
+            "ZYDUSLIFE"
+          ],
+          "schema_version": 1
+        },
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245502900,
+          "frames": 3,
+          "last_timestamp_ms": 1793245504900,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 4147,
+        "file": "INDICES_FnO/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500700
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501700
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              2,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502700,
+            "zero_cells": [
+              {
+                "column": "ohlc_open",
+                "leg": "spot",
+                "level": null,
+                "position": 2
+              }
+            ]
+          }
+        ],
+        "header": {
+          "kind": "INDICES_FnO",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "NIFTY",
+              "number": 1
+            },
+            {
+              "futures": 3,
+              "name": "BANKNIFTY",
+              "number": 2
+            },
+            {
+              "futures": 2,
+              "name": "SENSEX",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "INDICES_FnO",
+        "path": "matrix/INDICES_FnO/2026-10-29.bin.zst",
+        "raw_bytes": 14898,
+        "records": 4,
+        "root": "matrix",
+        "sequence_resets": 0,
+        "sha256": "5d27bf4fe83bcbb885f3fd1939e807f5bf584af6247613abd6b2c191f405e485",
+        "tickvault_header_axis": 3,
+        "tickvault_reader": {
+          "frames": 3,
+          "futures": [
+            3,
+            3,
+            2
+          ],
+          "rows": [
+            "NIFTY",
+            "BANKNIFTY",
+            "SENSEX"
+          ],
+          "schema_version": 1
+        },
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500700,
+          "frames": 3,
+          "last_timestamp_ms": 1793245502700,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5361,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "short_payload",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/short_payload/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22316,
+        "records": 7,
+        "root": "matrix_broken/short_payload",
+        "sequence_resets": 0,
+        "sha256": "51bd00500661a7ea3cca6f8677bda31b213abf3e990d1da5528d1b4b51f14697",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5363,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "vector_length_mismatch",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/vector_length/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22320,
+        "records": 7,
+        "root": "matrix_broken/vector_length",
+        "sequence_resets": 0,
+        "sha256": "d7bc64bff10f575e46d38207e3b97c645ebc6a62f7b54c4c351b3df4da9b1582",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 6108,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "header_axis_mismatch",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3,
+              2
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/header_axis/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 23476,
+        "records": 7,
+        "root": "matrix_broken/header_axis",
+        "sequence_resets": 0,
+        "sha256": "a5bf00ce1f91704bf07c76b47856b3f25e66f855c8bf53c09a32f64c4a041386",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5292,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "depth_levels": 4,
+            "expect": "depth_levels",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/depth_levels/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 21812,
+        "records": 7,
+        "root": "matrix_broken/depth_levels",
+        "sequence_resets": 0,
+        "sha256": "9d1c9621a3550c3ded0e48ff65f4314772399341574fd29753da30f24bafecf5",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5367,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "trailing_bytes",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/trailing_bytes/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22332,
+        "records": 7,
+        "root": "matrix_broken/trailing_bytes",
+        "sequence_resets": 0,
+        "sha256": "63e86b3c237564d95648dfa8cdfa8a2a700315a82744f7d0bbd3b09938dec5b0",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5349,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "unknown_tag",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 7,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/unknown_tag/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": 7,
+        "root": "matrix_broken/unknown_tag",
+        "sequence_resets": 0,
+        "sha256": "06fb86a6d6e2c3fc7d0d9c534a587261f0c65eb77eacaa9b5badd3bcc4bb44ca",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 5,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5356,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "off_date",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793298600500
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/off_date/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": 7,
+        "root": "matrix_broken/off_date",
+        "sequence_resets": 0,
+        "sha256": "32e44514f9259fd144ef2e2c659e78c9c21f6836e890c14891f5011ca0e86970",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5380,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "kept",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "unexpected_header",
+            "ordinal": 5,
+            "tag": 0
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "kept",
+            "mark": 6,
+            "ordinal": 7,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/second_header/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22616,
+        "records": 8,
+        "root": "matrix_broken/second_header",
+        "sequence_resets": 0,
+        "sha256": "71dc4b6536812d182a99247d0a701b17a49ce88cf75ee6fa37fd1288e69fe622",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5327,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": null,
+        "frames": [
+          {
+            "expect": "kept",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "kept",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "kept",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "kept",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "kept",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/torn_payload/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22224,
+        "records": 6,
+        "root": "matrix_broken/torn_payload",
+        "sequence_resets": 0,
+        "sha256": "6fc476604160aa7d7343e50db7aae1ff1acdeb315aa6c47810d28204c141c287",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 5,
+          "last_timestamp_ms": 1793245504100,
+          "truncated": true
+        },
+        "torn_tail": {
+          "available": 3572,
+          "declared_len": 3668,
+          "offset": 18652
+        }
+      },
+      {
+        "compressed_bytes": 2675,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "read",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/zstd_truncated/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": null,
+        "root": "matrix_broken/zstd_truncated",
+        "sequence_resets": null,
+        "sha256": "70ba529c7588fd185b5fec3864680c2b478639af2829bf3ba745e6709e259b12",
+        "tickvault_header_axis": null,
+        "tickvault_reader": null,
+        "tickvault_scan": null,
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5237,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "no_header",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": null,
+        "kind": "STOCKS",
+        "path": "matrix_broken/no_header/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22032,
+        "records": 6,
+        "root": "matrix_broken/no_header",
+        "sequence_resets": null,
+        "sha256": "4947321a0034626e6c24bf960506a84be7ad3a81b51cd219c03c936f528a830e",
+        "tickvault_header_axis": null,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5336,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "unknown_schema",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 2,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/unknown_schema/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": 7,
+        "root": "matrix_broken/unknown_schema",
+        "sequence_resets": null,
+        "sha256": "b3b80b7964f070bfd8fc24547d5331b4432c5ce68c7575fd076d50a9b486781d",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5350,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "header_mismatch",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-28"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/date_mismatch/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": 7,
+        "root": "matrix_broken/date_mismatch",
+        "sequence_resets": null,
+        "sha256": "24e4f4281bd655e49be880012bb4fac0ec45d324593a41676dac83afcbef461c",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5261,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "bad_header",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 4,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/too_many_futures/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22354,
+        "records": 7,
+        "root": "matrix_broken/too_many_futures",
+        "sequence_resets": null,
+        "sha256": "717798bef378ba2be694ad6d7ef1f8808da27429d6bbed023fbe0c8a8ac81e20",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5355,
+        "file": "STOCKS/2026-10-29.bin.zst",
+        "file_error": "bad_header",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              3
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "STOCKS",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 3,
+              "name": "M&M",
+              "number": 1
+            },
+            {
+              "futures": 2,
+              "name": "ZYDUSLIFE",
+              "number": 3
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "STOCKS",
+        "path": "matrix_broken/bad_expiry/STOCKS/2026-10-29.bin.zst",
+        "raw_bytes": 22324,
+        "records": 7,
+        "root": "matrix_broken/bad_expiry",
+        "sequence_resets": null,
+        "sha256": "f8442d5600ba04dfd5b0841cdbc8aed447efe8cc2aaed065d934338791bf02f7",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      },
+      {
+        "compressed_bytes": 5366,
+        "file": "INDICES_FnO/2026-10-29.bin.zst",
+        "file_error": "bad_header",
+        "frames": [
+          {
+            "expect": "not_read",
+            "mark": 1,
+            "ordinal": 1,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 0,
+            "tag": 1,
+            "timestamp_ms": 1793245500100
+          },
+          {
+            "expect": "not_read",
+            "mark": 2,
+            "ordinal": 2,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 1,
+            "tag": 1,
+            "timestamp_ms": 1793245501100
+          },
+          {
+            "expect": "not_read",
+            "mark": 3,
+            "ordinal": 3,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 2,
+            "tag": 1,
+            "timestamp_ms": 1793245502100
+          },
+          {
+            "expect": "not_read",
+            "mark": 4,
+            "ordinal": 4,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 3,
+            "tag": 1,
+            "timestamp_ms": 1793245503100
+          },
+          {
+            "expect": "not_read",
+            "mark": 5,
+            "ordinal": 5,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 4,
+            "tag": 1,
+            "timestamp_ms": 1793245504100
+          },
+          {
+            "expect": "not_read",
+            "mark": 6,
+            "ordinal": 6,
+            "rows": [
+              1,
+              2
+            ],
+            "sequence": 5,
+            "tag": 1,
+            "timestamp_ms": 1793245505100
+          }
+        ],
+        "header": {
+          "kind": "INDICES_FnO",
+          "risk_free_rate": 0.052603,
+          "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+          "rows": [
+            {
+              "futures": 4,
+              "name": "NIFTY",
+              "number": 1
+            },
+            {
+              "futures": 3,
+              "name": "BANKNIFTY",
+              "number": 2
+            }
+          ],
+          "schema_version": 1,
+          "trading_date": "2026-10-29"
+        },
+        "kind": "INDICES_FnO",
+        "path": "matrix_broken/index_fno_futures/INDICES_FnO/2026-10-29.bin.zst",
+        "raw_bytes": 22384,
+        "records": 7,
+        "root": "matrix_broken/index_fno_futures",
+        "sequence_resets": null,
+        "sha256": "3354685bca529be88e400828faa5dce78d7b1f0b65bdc162fa4d604af7fa2b7b",
+        "tickvault_header_axis": 2,
+        "tickvault_reader": null,
+        "tickvault_scan": {
+          "first_timestamp_ms": 1793245500100,
+          "frames": 6,
+          "last_timestamp_ms": 1793245505100,
+          "truncated": false
+        },
+        "torn_tail": null
+      }
+    ],
+    "ignored": [
+      {
+        "path": "STOCKS/.2026-10-29.bin.zst.q7w1.tmp",
+        "reason": "dotfile",
+        "root": "matrix"
+      }
+    ],
+    "instr_scalar_columns": [
+      {
+        "is_price": true,
+        "name": "ltp"
+      },
+      {
+        "is_price": false,
+        "name": "oi"
+      },
+      {
+        "is_price": false,
+        "name": "volume"
+      },
+      {
+        "is_price": false,
+        "name": "buy_quantity"
+      },
+      {
+        "is_price": false,
+        "name": "sell_quantity"
+      },
+      {
+        "is_price": false,
+        "name": "oi_day_high"
+      },
+      {
+        "is_price": false,
+        "name": "oi_day_low"
+      },
+      {
+        "is_price": true,
+        "name": "ohlc_open"
+      },
+      {
+        "is_price": true,
+        "name": "ohlc_high"
+      },
+      {
+        "is_price": true,
+        "name": "ohlc_low"
+      },
+      {
+        "is_price": true,
+        "name": "ohlc_close"
+      }
+    ],
+    "values": {
+      "depth_orders": "1,000,000 (l + 1) + 100,000 v + 1,000 s + 10 m + k",
+      "depth_price": "500,000,000 + 10,000,000 l + 100,000 s + 1,000 m + 100 v + 10 k, v the level from 0 (best), k 0 for bid and 1 for ask",
+      "depth_quantity": "8,000,000,000 + 1,000,000,000 v + 10,000,000 l + 100,000 s + 1,000 m + k",
+      "expect": "kept, duplicate, a frame refusal, or not_read when the file is refused",
+      "leg": "l is 0 for spot, 1 fut_current, 2 fut_mid, 3 fut_far",
+      "mark": "each data frame has a mark m, 1 to 8, unique within its day",
+      "row": "each header row has a number s, the same for that instrument in every file",
+      "scalar_price": "100,000,000 + 10,000,000 l + 100,000 s + 1,000 m + 10 p, p the column's place among ltp, ohlc_open, ohlc_high, ohlc_low, ohlc_close",
+      "scalar_quantity": "1,000,000,000 (q + 1) + 10,000,000 l + 100,000 s + 1,000 m, q the column's place among oi, volume, buy_quantity, sell_quantity, oi_day_high, oi_day_low",
+      "unused_slots": "a future slot beyond a row's futures holds the scheme's values too; only the header says it is undefined",
+      "zero_cells": "each listed (leg, column, level, position) is written as 0; level null is a scalar"
+    }
+  },
   "max_strikes_per_frame": 101,
   "raw_block_columns": [
     {
