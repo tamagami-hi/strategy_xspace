@@ -2,10 +2,10 @@ use super::*;
 use crate::archive::layout::Underlying;
 use crate::registry::bytes::{HEADER_LEN, header};
 use crate::registry::error::BadRecord;
-use crate::registry::key::Key;
-use crate::registry::support::{
+use crate::registry::handmade::{
     CREATED_UNIX_MS, call, day_ends, framed, log_bytes, three_batches, walk,
 };
+use crate::registry::key::Key;
 
 fn refusal(read: &LogRead) -> (u64, &'static str) {
     match &read.tail {

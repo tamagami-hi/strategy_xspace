@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
 use crate::registry::bytes::{Framed, frame_at, push_record};
-use crate::registry::support::{framed, nifty_spot_record};
+use crate::registry::handmade::{framed, nifty_spot_record};
 use time::macros::date;
 
 const RATE_BYTES: [u8; 8] = [0x46, 0xcd, 0x57, 0xc9, 0xc7, 0xee, 0xaa, 0x3f];

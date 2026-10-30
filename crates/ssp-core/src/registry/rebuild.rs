@@ -1,0 +1,166 @@
+use crate::archive::chain::axes::scan_day_axes;
+use crate::archive::layout::chain_day_files;
+use crate::registry::log::{LOG_FILE, Tail, read_log};
+use crate::registry::record::{Batch, DayRecord};
+use crate::registry::register::{derive, underlying_of};
+use crate::registry::table::Registry;
+use std::fmt::Debug;
+use std::fs;
+use std::path::Path;
+use time::Date;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Difference {
+    pub date: Option<Date>,
+    pub source: Option<String>,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rebuild {
+    pub source_days: u64,
+    pub keys: u64,
+    pub difference: Option<Difference>,
+}
+
+impl Rebuild {
+    pub fn reproduced(&self) -> bool {
+        self.difference.is_none()
+    }
+
+    fn stop(mut self, date: Option<Date>, source: Option<String>, detail: String) -> Self {
+        self.difference = Some(Difference {
+            date,
+            source,
+            detail,
+        });
+        self
+    }
+}
+
+pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
+    let rebuild = Rebuild {
+        source_days: 0,
+        keys: 0,
+        difference: None,
+    };
+    let path = folder.join(LOG_FILE);
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            let detail = format!("the log {} could not be read: {error}", path.display());
+            return rebuild.stop(None, None, detail);
+        }
+    };
+    let read = read_log(&bytes);
+    let mut rebuild = rebuild;
+    let mut registry = Registry::default();
+    for batch in &read.batches {
+        let day = &batch.day;
+        if let Err(detail) = check_batch(archive, batch, &registry) {
+            return rebuild.stop(Some(day.date), Some(day.source.clone()), detail);
+        }
+        if let Err(error) = registry.apply_batch(batch) {
+            let detail = format!("the log's batch does not replay: {error}");
+            return rebuild.stop(Some(day.date), Some(day.source.clone()), detail);
+        }
+        rebuild.source_days += 1;
+        rebuild.keys += batch.keys.len() as u64;
+    }
+    match read.tail {
+        Tail::Clean => rebuild,
+        Tail::Unfinished { offset, records } => {
+            let detail = format!(
+                "the log ends in an unfinished batch of {records} records at offset {offset}"
+            );
+            rebuild.stop(None, None, detail)
+        }
+        Tail::Torn { offset } => {
+            let detail = format!("the log ends in a torn record at offset {offset}");
+            rebuild.stop(None, None, detail)
+        }
+        Tail::Refused { offset, error } => {
+            let detail = format!("the log is refused at offset {offset}: {error}");
+            rebuild.stop(None, None, detail)
+        }
+    }
+}
+
+fn check_batch(archive: &Path, logged: &Batch, registry: &Registry) -> Result<(), String> {
+    let day = &logged.day;
+    let underlying = underlying_of(&day.source)
+        .ok_or_else(|| format!("{} is not an index chain source", day.source))?;
+    let files = chain_day_files(archive, underlying, day.date)
+        .map_err(|error| format!("the archive could not be listed: {error}"))?
+        .ok_or_else(|| format!("the archive has no {} file for {}", day.source, day.date))?;
+    let derived = derive(&scan_day_axes(&files), registry)
+        .map_err(|error| format!("the archive refuses the day: {error}"))?;
+    for (logged, derived) in logged.keys.iter().zip(&derived.keys) {
+        if logged != derived {
+            return Err(format!(
+                "key {}: the log has {} as id {}, the archive gives {} as id {}",
+                logged.id,
+                logged.key.spelling(),
+                logged.id,
+                derived.key.spelling(),
+                derived.id
+            ));
+        }
+    }
+    same(
+        "the batch's number of new keys",
+        &logged.keys.len(),
+        &derived.keys.len(),
+    )?;
+    same(
+        "the batch's attributes",
+        &logged.attributes,
+        &derived.attributes,
+    )?;
+    same_day(day, &derived.day)
+}
+
+fn same_day(logged: &DayRecord, derived: &DayRecord) -> Result<(), String> {
+    same("the day record's date", &logged.date, &derived.date)?;
+    same("the day record's source", &logged.source, &derived.source)?;
+    same(
+        "the day record's segments",
+        &logged.segments,
+        &derived.segments,
+    )?;
+    same(
+        "the day record's expiry_date",
+        &logged.expiry_date,
+        &derived.expiry_date,
+    )?;
+    same("the day record's frames", &logged.frames, &derived.frames)?;
+    same(
+        "the day record's duplicates",
+        &logged.duplicates,
+        &derived.duplicates,
+    )?;
+    same(
+        "the day record's refused",
+        &logged.refused,
+        &derived.refused,
+    )?;
+    same(
+        "the day record's axis_untrusted",
+        &logged.axis_untrusted,
+        &derived.axis_untrusted,
+    )?;
+    same("the day record's ids", &logged.ids, &derived.ids)
+}
+
+fn same<T: PartialEq + Debug>(what: &str, logged: &T, derived: &T) -> Result<(), String> {
+    if logged == derived {
+        return Ok(());
+    }
+    Err(format!(
+        "{what} is {logged:?} in the log and {derived:?} from the archive"
+    ))
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/rebuild.rs"]
+mod tests;

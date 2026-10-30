@@ -1,5 +1,5 @@
 use super::*;
-use crate::registry::support::{bitwise_crc32c, framed, nifty_spot_body, nifty_spot_record};
+use crate::registry::handmade::{bitwise_crc32c, framed, nifty_spot_body, nifty_spot_record};
 
 #[test]
 fn the_independent_crc32c_gives_the_check_value_and_agrees_with_the_crate() {

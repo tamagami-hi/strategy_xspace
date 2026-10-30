@@ -109,6 +109,32 @@ pub fn strikes_of(frame: &Value) -> Vec<i64> {
         .collect()
 }
 
+pub fn manifest_kept_axes(day: &Value) -> Vec<Vec<i64>> {
+    day["kept"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|kept| {
+            day["segments"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find_map(|relative| {
+                    let file = day_file(day, relative.as_str().unwrap());
+                    let frame = file["frames"].as_array().unwrap().iter().find(|frame| {
+                        frame["mark"] == kept["mark"]
+                            && frame["timestamp_ms"] == kept["timestamp_ms"]
+                    })?;
+                    Some(match file["header"]["schema_version"].as_u64() {
+                        Some(1) => strikes_of(&file["header"]),
+                        _ => strikes_of(frame),
+                    })
+                })
+                .unwrap_or_else(|| panic!("{kept} is in none of the day's files"))
+        })
+        .collect()
+}
+
 pub fn flag(frame: &Value, name: &str) -> bool {
     frame[name].as_bool().unwrap_or(false)
 }

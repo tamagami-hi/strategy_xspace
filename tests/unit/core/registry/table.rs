@@ -1,9 +1,9 @@
 use super::*;
 use crate::archive::layout::Underlying;
 use crate::registry::error::BadRecord;
+use crate::registry::handmade::{batch, call, three_batches};
 use crate::registry::key::Key;
 use crate::registry::record::{AttributeRecord, KeyRecord, Record};
-use crate::registry::support::{batch, call, three_batches};
 use time::macros::date;
 
 fn applied(batches: &[Batch]) -> Registry {

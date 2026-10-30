@@ -3,7 +3,9 @@ use crate::archive::chain::day::ChainDay;
 use crate::archive::chain::scan::{DayScan, scan_day};
 use crate::archive::error::{DayError, FileError};
 use crate::archive::source;
-use crate::archive::support::{Fails, day, day_file, day_files, day_identity, days, strikes_of};
+use crate::archive::support::{
+    Fails, day, day_file, day_files, day_identity, days, manifest_kept_axes, strikes_of,
+};
 use serde_json::Value;
 use std::io::Read;
 
@@ -11,32 +13,6 @@ fn kept_axes(day: &Value) -> Vec<Vec<i64>> {
     scan_day_axes(&day_files(day))
         .kept_axes()
         .map(<[i64]>::to_vec)
-        .collect()
-}
-
-fn manifest_kept_axes(day: &Value) -> Vec<Vec<i64>> {
-    day["kept"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|kept| {
-            day["segments"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .find_map(|relative| {
-                    let file = day_file(day, relative.as_str().unwrap());
-                    let frame = file["frames"].as_array().unwrap().iter().find(|frame| {
-                        frame["mark"] == kept["mark"]
-                            && frame["timestamp_ms"] == kept["timestamp_ms"]
-                    })?;
-                    Some(match file["header"]["schema_version"].as_u64() {
-                        Some(1) => strikes_of(&file["header"]),
-                        _ => strikes_of(frame),
-                    })
-                })
-                .unwrap_or_else(|| panic!("{kept} is in none of the day's files"))
-        })
         .collect()
 }
 
