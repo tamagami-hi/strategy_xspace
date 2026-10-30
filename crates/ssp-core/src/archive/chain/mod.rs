@@ -1,3 +1,4 @@
+pub mod axes;
 pub mod columns;
 pub mod day;
 pub mod frame;

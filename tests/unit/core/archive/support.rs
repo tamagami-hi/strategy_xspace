@@ -5,6 +5,7 @@ use crate::archive::layout::{ChainDayFiles, Underlying, chain_day_files, parse_d
 use crate::archive::source;
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use time::Date;
@@ -126,4 +127,15 @@ pub fn price_value(strike: i64, mark: i64, price_index: i64, side: i64) -> i64 {
 
 pub fn quantity_value(mark: u64, quantity_index: u64, position: u64, side: u64) -> u64 {
     1_000_000 * (quantity_index + 1) + 10_000 * mark + 10 * position + side
+}
+
+pub struct Fails;
+
+impl Read for Fails {
+    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "incomplete frame",
+        ))
+    }
 }

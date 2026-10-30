@@ -1,6 +1,8 @@
 use super::*;
 use crate::archive::layout::SegmentFile;
-use crate::archive::support::{day, day_file, day_files, days, named_counts, refusal_counts};
+use crate::archive::support::{
+    Fails, day, day_file, day_files, days, named_counts, refusal_counts,
+};
 use serde_json::Value;
 use time::macros::date;
 
@@ -20,17 +22,6 @@ fn names(refusals: &BTreeMap<FrameRefusal, u64>) -> BTreeMap<String, u64> {
         .iter()
         .map(|(kind, n)| (kind.name().to_string(), *n))
         .collect()
-}
-
-struct Fails;
-
-impl Read for Fails {
-    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::UnexpectedEof,
-            "incomplete frame",
-        ))
-    }
 }
 
 fn whole_then_failing(day: &Value) -> (SegmentScan, SegmentScan) {

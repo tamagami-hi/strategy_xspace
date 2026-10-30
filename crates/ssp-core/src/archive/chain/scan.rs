@@ -65,7 +65,13 @@ impl SegmentScan {
         self.refusals.values().sum()
     }
 
-    fn take(&mut self, record: Record<'_>, underlying: Underlying, date: Date) {
+    fn take(
+        &mut self,
+        record: Record<'_>,
+        underlying: Underlying,
+        date: Date,
+        visit: &mut impl FnMut(&FrameEntry, &[u8], &ChainHeader),
+    ) {
         self.records += 1;
         self.count_as_tickvault_does(record.payload);
         if self.records == 1 {
@@ -92,6 +98,7 @@ impl SegmentScan {
                     self.sequence_resets += 1;
                 }
                 self.entries.push(entry);
+                visit(&entry, record.payload, header);
             }
             Err(refusal) => *self.refusals.entry(refusal).or_insert(0) += 1,
         }
@@ -110,10 +117,20 @@ impl SegmentScan {
 }
 
 pub fn scan_stream(scan: &mut SegmentScan, reader: impl Read, underlying: Underlying, date: Date) {
+    scan_stream_with(scan, reader, underlying, date, &mut |_, _, _| {});
+}
+
+pub fn scan_stream_with(
+    scan: &mut SegmentScan,
+    reader: impl Read,
+    underlying: Underlying,
+    date: Date,
+    visit: &mut impl FnMut(&FrameEntry, &[u8], &ChainHeader),
+) {
     let mut framer = Framer::new(reader);
     loop {
         match framer.next_step() {
-            Ok(Step::Record(record)) => scan.take(record, underlying, date),
+            Ok(Step::Record(record)) => scan.take(record, underlying, date, visit),
             Ok(Step::Torn(tail)) => {
                 scan.torn_tail = Some(tail);
                 break;
@@ -136,12 +153,21 @@ pub fn scan_stream(scan: &mut SegmentScan, reader: impl Read, underlying: Underl
 }
 
 pub fn scan_segment(file: &SegmentFile, underlying: Underlying, date: Date) -> SegmentScan {
+    scan_segment_with(file, underlying, date, &mut |_, _, _| {})
+}
+
+pub fn scan_segment_with(
+    file: &SegmentFile,
+    underlying: Underlying,
+    date: Date,
+    visit: &mut impl FnMut(&FrameEntry, &[u8], &ChainHeader),
+) -> SegmentScan {
     let started = Instant::now();
     let mut scan = SegmentScan::empty(file);
     match source::open(&file.path) {
         Ok(opened) => {
             scan.compressed_bytes = opened.compressed_bytes;
-            scan_stream(&mut scan, opened.reader, underlying, date);
+            scan_stream_with(&mut scan, opened.reader, underlying, date, visit);
         }
         Err(error) => scan.error = Some(FileError::Read(error.to_string())),
     }
