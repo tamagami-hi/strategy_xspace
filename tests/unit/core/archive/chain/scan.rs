@@ -22,6 +22,28 @@ fn names(refusals: &BTreeMap<FrameRefusal, u64>) -> BTreeMap<String, u64> {
         .collect()
 }
 
+struct Fails;
+
+impl Read for Fails {
+    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "incomplete frame",
+        ))
+    }
+}
+
+fn whole_then_failing(day: &Value) -> (SegmentScan, SegmentScan) {
+    let files = day_files(day);
+    let file = &files.segments[0];
+    let whole = scan_segment(file, files.underlying, files.date);
+    let raw = source::open(&file.path).unwrap().read_all().unwrap();
+    let mut failing = SegmentScan::empty(file);
+    let reader = raw.as_slice().chain(Fails);
+    scan_stream(&mut failing, reader, files.underlying, files.date);
+    (whole, failing)
+}
+
 #[test]
 fn every_file_counts_as_tickvaults_scan_counts_it() {
     let seen = each_segment(|entry, segment| {
@@ -134,6 +156,27 @@ fn a_file_refused_at_its_header_is_still_walked_to_its_end() {
     assert_eq!(segment.schema_version, Some(3));
     assert_eq!((segment.records, segment.data_frames), (11, 10));
     assert_eq!(segment.valid_frames(), 0);
+}
+
+#[test]
+fn a_file_that_fails_part_way_keeps_none_of_its_frames() {
+    let (whole, failing) = whole_then_failing(day("archive", "NIFTY", "2026-09-01"));
+    assert_eq!(whole.error, None);
+    assert!(whole.valid_frames() > 0 && whole.sequence_resets > 0);
+    assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
+    assert_eq!(
+        (failing.records, failing.data_frames, failing.raw_bytes),
+        (whole.records, whole.data_frames, whole.raw_bytes)
+    );
+    assert_eq!((failing.valid_frames(), failing.sequence_resets), (0, 0));
+}
+
+#[test]
+fn a_read_failure_replaces_an_earlier_refusal() {
+    let (whole, failing) = whole_then_failing(day("broken/unknown_schema", "NIFTY", "2026-09-02"));
+    assert_eq!(whole.error, Some(FileError::UnknownSchema(3)));
+    assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
+    assert_eq!(failing.records, whole.records);
 }
 
 #[test]
