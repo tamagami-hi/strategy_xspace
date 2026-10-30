@@ -15,6 +15,7 @@ argon2 = { version = "0.5.3", features = ["std"] }
 arrow = { version = "60.1.0", default-features = false }
 axum = "0.8.9"
 blackscholes = "0.24.0"
+crc32c = "0.6.8"
 jsonwebtoken = { version = "11.1.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
 memmap2 = "0.9.12"
 parquet = { version = "60.1.0", default-features = false, features = ["arrow", "zstd"] }

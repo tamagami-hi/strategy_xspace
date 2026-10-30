@@ -1,0 +1,258 @@
+use super::*;
+use crate::archive::chain::columns::Side;
+use crate::archive::layout::Underlying;
+use time::macros::date;
+
+fn parts<'a>(
+    kind: u8,
+    exchange: &'a str,
+    symbol: &'a str,
+    expiry: &'a str,
+    strike_paise: i64,
+    side: u8,
+) -> KeyParts<'a> {
+    KeyParts {
+        exchange,
+        symbol,
+        expiry,
+        strike_paise,
+        side,
+        kind,
+    }
+}
+
+fn spelled(parts: &KeyParts<'_>) -> String {
+    Key::from_parts(parts).unwrap().spelling()
+}
+
+fn refused(parts: &KeyParts<'_>) -> &'static str {
+    Key::from_parts(parts).unwrap_err().kind()
+}
+
+#[test]
+fn the_four_examples_of_section_2_are_spelled_from_their_parts() {
+    assert_eq!(
+        spelled(&parts(1, "NSE", "NIFTY", "", 0, 0)),
+        "IDX:NSE:NIFTY"
+    );
+    assert_eq!(
+        spelled(&parts(2, "NSE", "INDIAVIX", "", 0, 0)),
+        "IDX:NSE:INDIAVIX"
+    );
+    assert_eq!(
+        spelled(&parts(3, "NFO", "NIFTY", "2026-11-03", 2_420_000, 1)),
+        "OPT:NFO:NIFTY:2026-11-03:2420000:CE"
+    );
+    assert_eq!(
+        spelled(&parts(3, "BFO", "SENSEX", "2026-10-29", 8_200_000, 2)),
+        "OPT:BFO:SENSEX:2026-10-29:8200000:PE"
+    );
+    assert_eq!(
+        Key::IndexSpot(Underlying::Nifty).spelling(),
+        "IDX:NSE:NIFTY"
+    );
+    assert_eq!(Key::IndiaVix.spelling(), "IDX:NSE:INDIAVIX");
+    let call = Key::IndexOption {
+        underlying: Underlying::Nifty,
+        expiry: date!(2026 - 11 - 03),
+        strike_paise: 2_420_000,
+        side: Side::Call,
+    };
+    assert_eq!(call.spelling(), "OPT:NFO:NIFTY:2026-11-03:2420000:CE");
+    assert_eq!(
+        Key::from_parts(&parts(3, "NFO", "NIFTY", "2026-11-03", 2_420_000, 1)),
+        Ok(call)
+    );
+}
+
+#[test]
+fn the_bse_indices_spell_bse_and_bfo() {
+    assert_eq!(
+        spelled(&parts(1, "BSE", "SENSEX", "", 0, 0)),
+        "IDX:BSE:SENSEX"
+    );
+    assert_eq!(
+        spelled(&parts(1, "BSE", "BANKEX", "", 0, 0)),
+        "IDX:BSE:BANKEX"
+    );
+    assert_eq!(
+        spelled(&parts(3, "BFO", "BANKEX", "2026-11-24", 6_150_000, 2)),
+        "OPT:BFO:BANKEX:2026-11-24:6150000:PE"
+    );
+}
+
+#[test]
+fn each_underlying_trades_on_its_exchange_and_its_derivatives_segment() {
+    let expected = [
+        ("BANKEX", "BSE", "BFO"),
+        ("BANKNIFTY", "NSE", "NFO"),
+        ("FINNIFTY", "NSE", "NFO"),
+        ("MIDCPNIFTY", "NSE", "NFO"),
+        ("NIFTY", "NSE", "NFO"),
+        ("SENSEX", "BSE", "BFO"),
+    ];
+    let found: Vec<(&str, &str, &str)> = Underlying::ALL
+        .into_iter()
+        .map(|underlying| {
+            (
+                underlying.name(),
+                Exchange::of_index(underlying).name(),
+                Exchange::of_index_derivatives(underlying).name(),
+            )
+        })
+        .collect();
+    assert_eq!(found, expected);
+    for underlying in Underlying::ALL {
+        let spot = Key::IndexSpot(underlying);
+        let future = Key::IndexFuture {
+            underlying,
+            expiry: date!(2026 - 11 - 24),
+        };
+        assert_eq!(spot.exchange(), Exchange::of_index(underlying));
+        assert_eq!(
+            future.exchange(),
+            Exchange::of_index_derivatives(underlying)
+        );
+        assert_eq!(
+            spot.spelling(),
+            format!(
+                "IDX:{}:{}",
+                Exchange::of_index(underlying).name(),
+                underlying.name()
+            )
+        );
+    }
+}
+
+#[test]
+fn a_strike_is_written_in_paise_with_no_separator_or_leading_zero() {
+    for (strike_paise, written) in [
+        (5_000, "5000"),
+        (2_420_000, "2420000"),
+        (100_000_000, "100000000"),
+    ] {
+        let key = Key::from_parts(&parts(3, "NFO", "NIFTY", "2026-11-03", strike_paise, 1));
+        assert_eq!(
+            key.unwrap().spelling(),
+            format!("OPT:NFO:NIFTY:2026-11-03:{written}:CE")
+        );
+    }
+}
+
+#[test]
+fn every_kind_of_security_is_spelled_from_its_parts_and_gives_them_back() {
+    let cases = [
+        (
+            parts(1, "NSE", "MIDCPNIFTY", "", 0, 0),
+            "IDX:NSE:MIDCPNIFTY",
+        ),
+        (parts(2, "NSE", "INDIAVIX", "", 0, 0), "IDX:NSE:INDIAVIX"),
+        (
+            parts(3, "NFO", "FINNIFTY", "2026-11-25", 2_600_000, 2),
+            "OPT:NFO:FINNIFTY:2026-11-25:2600000:PE",
+        ),
+        (
+            parts(4, "NFO", "NIFTY", "2026-11-24", 0, 0),
+            "FUT:NFO:NIFTY:2026-11-24",
+        ),
+        (parts(5, "NSE", "M&M", "", 0, 0), "EQ:NSE:M&M"),
+        (
+            parts(6, "NFO", "BAJAJ-AUTO", "2026-11-24", 0, 0),
+            "FUT:NFO:BAJAJ-AUTO:2026-11-24",
+        ),
+    ];
+    for (given, spelling) in cases {
+        let key = Key::from_parts(&given).unwrap();
+        assert_eq!(key.spelling(), spelling);
+        assert_eq!(key.kind().code(), given.kind, "{spelling}");
+        assert_eq!(key.exchange().name(), given.exchange, "{spelling}");
+        assert_eq!(key.symbol(), given.symbol, "{spelling}");
+        assert_eq!(
+            key.expiry()
+                .map(|expiry| expiry.to_string())
+                .unwrap_or_default(),
+            given.expiry,
+            "{spelling}"
+        );
+        assert_eq!(key.strike_paise(), given.strike_paise, "{spelling}");
+        assert_eq!(side_code(key.side()), given.side, "{spelling}");
+    }
+}
+
+#[test]
+fn the_six_kinds_of_security_have_their_codes_and_names() {
+    let found: Vec<(u8, &str)> = SecurityKind::ALL
+        .into_iter()
+        .map(|kind| (kind.code(), kind.name()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (1, "index_spot"),
+            (2, "india_vix"),
+            (3, "index_option"),
+            (4, "index_future"),
+            (5, "stock"),
+            (6, "stock_future"),
+        ]
+    );
+    for kind in SecurityKind::ALL {
+        assert_eq!(SecurityKind::from_code(kind.code()), Some(kind));
+    }
+    assert_eq!(SecurityKind::from_code(0), None);
+    assert_eq!(SecurityKind::from_code(7), None);
+}
+
+#[test]
+fn an_index_key_on_the_wrong_exchange_is_refused() {
+    assert_eq!(refused(&parts(1, "NFO", "NIFTY", "", 0, 0)), "key_parts");
+    assert_eq!(refused(&parts(2, "NFO", "INDIAVIX", "", 0, 0)), "key_parts");
+    assert_eq!(refused(&parts(1, "BSE", "NIFTY", "", 0, 0)), "key_parts");
+    assert_eq!(refused(&parts(1, "NSE", "SENSEX", "", 0, 0)), "key_parts");
+    assert_eq!(
+        refused(&parts(3, "NSE", "NIFTY", "2026-11-03", 2_420_000, 1)),
+        "key_parts"
+    );
+    assert_eq!(
+        refused(&parts(3, "NFO", "SENSEX", "2026-10-29", 8_200_000, 2)),
+        "key_parts"
+    );
+    assert_eq!(refused(&parts(5, "BSE", "M&M", "", 0, 0)), "key_parts");
+    assert_eq!(
+        refused(&parts(6, "BFO", "M&M", "2026-11-24", 0, 0)),
+        "key_parts"
+    );
+}
+
+#[test]
+fn parts_that_do_not_fit_their_kind_are_refused() {
+    let cases = [
+        parts(1, "NSE", "NIFTY", "", 0, 1),
+        parts(1, "NSE", "NIFTY", "", 5_000, 0),
+        parts(1, "NSE", "NIFTY", "2026-11-03", 0, 0),
+        parts(1, "NSE", "NIFTY50", "", 0, 0),
+        parts(2, "NSE", "VIX", "", 0, 0),
+        parts(3, "NFO", "NIFTY", "2026-11-03", 0, 1),
+        parts(3, "NFO", "NIFTY", "2026-11-03", -5_000, 1),
+        parts(3, "NFO", "NIFTY", "2026-11-03", 2_420_000, 0),
+        parts(3, "NFO", "NIFTY", "2026-11-03", 2_420_000, 3),
+        parts(3, "NFO", "NIFTY", "", 2_420_000, 1),
+        parts(3, "NFO", "NIFTY", "2026-11-3", 2_420_000, 1),
+        parts(4, "NFO", "NIFTY", "2026-11-24", 0, 1),
+        parts(4, "NFO", "NIFTY", "2026-11-24", 2_420_000, 0),
+        parts(5, "NSE", "", "", 0, 0),
+        parts(5, "NSE", "M:M", "", 0, 0),
+        parts(5, "NSE", "M&M", "2026-11-24", 0, 0),
+        parts(6, "NFO", "BAJAJ-AUTO", "", 0, 0),
+        parts(0, "NSE", "NIFTY", "", 0, 0),
+        parts(7, "NSE", "NIFTY", "", 0, 0),
+    ];
+    for given in cases {
+        let found = Key::from_parts(&given);
+        assert_eq!(
+            found.as_ref().map_err(BadRecord::kind),
+            Err("key_parts"),
+            "{found:?}"
+        );
+    }
+}

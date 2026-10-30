@@ -43,6 +43,14 @@ impl<'a> Wire<'a> {
         Ok(taken)
     }
 
+    pub fn u8(&mut self) -> Result<u8, WireError> {
+        Ok(self.take(1)?[0])
+    }
+
+    pub fn u16(&mut self) -> Result<u16, WireError> {
+        Ok(u16::from_le_bytes(array(self.take(2)?)))
+    }
+
     pub fn u32(&mut self) -> Result<u32, WireError> {
         Ok(u32::from_le_bytes(array(self.take(4)?)))
     }
@@ -73,6 +81,15 @@ impl<'a> Wire<'a> {
         let bytes = ahead.take(count * WORD)?;
         *self = ahead;
         Ok(Vector { bytes })
+    }
+
+    pub fn u32s(&mut self) -> Result<Vec<u32>, WireError> {
+        let mut ahead = self.clone();
+        let count = ahead.count(4)?;
+        let bytes = ahead.take(count * 4)?;
+        *self = ahead;
+        let (words, _) = bytes.as_chunks::<4>();
+        Ok(words.iter().map(|word| u32::from_le_bytes(*word)).collect())
     }
 
     fn count(&mut self, element_size: usize) -> Result<usize, WireError> {

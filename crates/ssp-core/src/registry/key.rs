@@ -1,0 +1,307 @@
+use crate::archive::chain::columns::Side;
+use crate::archive::layout::{Underlying, parse_date};
+use crate::registry::error::BadRecord;
+use time::Date;
+
+pub const INDIA_VIX: &str = "INDIAVIX";
+const SEPARATOR: &str = ":";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum SecurityKind {
+    IndexSpot,
+    IndiaVix,
+    IndexOption,
+    IndexFuture,
+    Stock,
+    StockFuture,
+}
+
+impl SecurityKind {
+    pub const ALL: [Self; 6] = [
+        Self::IndexSpot,
+        Self::IndiaVix,
+        Self::IndexOption,
+        Self::IndexFuture,
+        Self::Stock,
+        Self::StockFuture,
+    ];
+
+    pub fn code(self) -> u8 {
+        match self {
+            Self::IndexSpot => 1,
+            Self::IndiaVix => 2,
+            Self::IndexOption => 3,
+            Self::IndexFuture => 4,
+            Self::Stock => 5,
+            Self::StockFuture => 6,
+        }
+    }
+
+    pub fn from_code(code: u8) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::IndexSpot => "index_spot",
+            Self::IndiaVix => "india_vix",
+            Self::IndexOption => "index_option",
+            Self::IndexFuture => "index_future",
+            Self::Stock => "stock",
+            Self::StockFuture => "stock_future",
+        }
+    }
+
+    fn prefix(self) -> &'static str {
+        match self {
+            Self::IndexSpot | Self::IndiaVix => "IDX",
+            Self::IndexOption => "OPT",
+            Self::IndexFuture | Self::StockFuture => "FUT",
+            Self::Stock => "EQ",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Exchange {
+    Nse,
+    Bse,
+    Nfo,
+    Bfo,
+}
+
+impl Exchange {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Nse => "NSE",
+            Self::Bse => "BSE",
+            Self::Nfo => "NFO",
+            Self::Bfo => "BFO",
+        }
+    }
+
+    pub fn of_index(underlying: Underlying) -> Self {
+        if on_bse(underlying) {
+            Self::Bse
+        } else {
+            Self::Nse
+        }
+    }
+
+    pub fn of_index_derivatives(underlying: Underlying) -> Self {
+        if on_bse(underlying) {
+            Self::Bfo
+        } else {
+            Self::Nfo
+        }
+    }
+}
+
+fn on_bse(underlying: Underlying) -> bool {
+    matches!(underlying, Underlying::Bankex | Underlying::Sensex)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Key {
+    IndexSpot(Underlying),
+    IndiaVix,
+    IndexOption {
+        underlying: Underlying,
+        expiry: Date,
+        strike_paise: i64,
+        side: Side,
+    },
+    IndexFuture {
+        underlying: Underlying,
+        expiry: Date,
+    },
+    Stock {
+        symbol: String,
+    },
+    StockFuture {
+        symbol: String,
+        expiry: Date,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyParts<'a> {
+    pub exchange: &'a str,
+    pub symbol: &'a str,
+    pub expiry: &'a str,
+    pub strike_paise: i64,
+    pub side: u8,
+    pub kind: u8,
+}
+
+impl Key {
+    pub fn kind(&self) -> SecurityKind {
+        match self {
+            Self::IndexSpot(_) => SecurityKind::IndexSpot,
+            Self::IndiaVix => SecurityKind::IndiaVix,
+            Self::IndexOption { .. } => SecurityKind::IndexOption,
+            Self::IndexFuture { .. } => SecurityKind::IndexFuture,
+            Self::Stock { .. } => SecurityKind::Stock,
+            Self::StockFuture { .. } => SecurityKind::StockFuture,
+        }
+    }
+
+    pub fn exchange(&self) -> Exchange {
+        match self {
+            Self::IndexSpot(underlying) => Exchange::of_index(*underlying),
+            Self::IndexOption { underlying, .. } | Self::IndexFuture { underlying, .. } => {
+                Exchange::of_index_derivatives(*underlying)
+            }
+            Self::IndiaVix | Self::Stock { .. } => Exchange::Nse,
+            Self::StockFuture { .. } => Exchange::Nfo,
+        }
+    }
+
+    pub fn symbol(&self) -> &str {
+        match self {
+            Self::IndexSpot(underlying)
+            | Self::IndexOption { underlying, .. }
+            | Self::IndexFuture { underlying, .. } => underlying.name(),
+            Self::IndiaVix => INDIA_VIX,
+            Self::Stock { symbol } | Self::StockFuture { symbol, .. } => symbol,
+        }
+    }
+
+    pub fn expiry(&self) -> Option<Date> {
+        match self {
+            Self::IndexOption { expiry, .. }
+            | Self::IndexFuture { expiry, .. }
+            | Self::StockFuture { expiry, .. } => Some(*expiry),
+            Self::IndexSpot(_) | Self::IndiaVix | Self::Stock { .. } => None,
+        }
+    }
+
+    pub fn strike_paise(&self) -> i64 {
+        match self {
+            Self::IndexOption { strike_paise, .. } => *strike_paise,
+            _ => 0,
+        }
+    }
+
+    pub fn side(&self) -> Option<Side> {
+        match self {
+            Self::IndexOption { side, .. } => Some(*side),
+            _ => None,
+        }
+    }
+
+    pub fn spelling(&self) -> String {
+        let mut fields = vec![
+            self.kind().prefix().to_string(),
+            self.exchange().name().to_string(),
+            self.symbol().to_string(),
+        ];
+        fields.extend(self.expiry().map(|expiry| expiry.to_string()));
+        if let Some(side) = self.side() {
+            fields.push(self.strike_paise().to_string());
+            fields.push(side_name(side).to_string());
+        }
+        fields.join(SEPARATOR)
+    }
+
+    pub fn from_parts(parts: &KeyParts<'_>) -> Result<Self, BadRecord> {
+        let kind = SecurityKind::from_code(parts.kind).ok_or(BadRecord::KeyParts(
+            "the kind of security is none of 1 to 6",
+        ))?;
+        let expiry = match parts.expiry {
+            "" => None,
+            text => Some(parse_date(text).ok_or(BadRecord::KeyParts(
+                "the expiry is not a date written YYYY-MM-DD",
+            ))?),
+        };
+        let side = match parts.side {
+            0 => None,
+            1 => Some(Side::Call),
+            2 => Some(Side::Put),
+            _ => return Err(BadRecord::KeyParts("the side is none of 0, 1 or 2")),
+        };
+        if kind == SecurityKind::IndexOption && parts.strike_paise <= 0 {
+            return Err(BadRecord::KeyParts("an option's strike is not above 0"));
+        }
+        if kind != SecurityKind::IndexOption && parts.strike_paise != 0 {
+            return Err(BadRecord::KeyParts("only an option has a strike"));
+        }
+        let key = Self::of_kind(kind, parts.symbol, expiry, parts.strike_paise, side)?;
+        if key.exchange().name() != parts.exchange {
+            return Err(BadRecord::KeyParts(
+                "the exchange is not the one its kind and symbol trade on",
+            ));
+        }
+        Ok(key)
+    }
+
+    fn of_kind(
+        kind: SecurityKind,
+        symbol: &str,
+        expiry: Option<Date>,
+        strike_paise: i64,
+        side: Option<Side>,
+    ) -> Result<Self, BadRecord> {
+        match (kind, expiry, side) {
+            (SecurityKind::IndexSpot, None, None) => Ok(Self::IndexSpot(index(symbol)?)),
+            (SecurityKind::IndiaVix, None, None) if symbol == INDIA_VIX => Ok(Self::IndiaVix),
+            (SecurityKind::IndiaVix, None, None) => {
+                Err(BadRecord::KeyParts("India VIX's symbol is INDIAVIX"))
+            }
+            (SecurityKind::IndexOption, Some(expiry), Some(side)) => Ok(Self::IndexOption {
+                underlying: index(symbol)?,
+                expiry,
+                strike_paise,
+                side,
+            }),
+            (SecurityKind::IndexFuture, Some(expiry), None) => Ok(Self::IndexFuture {
+                underlying: index(symbol)?,
+                expiry,
+            }),
+            (SecurityKind::Stock, None, None) => Ok(Self::Stock {
+                symbol: tradingsymbol(symbol)?,
+            }),
+            (SecurityKind::StockFuture, Some(expiry), None) => Ok(Self::StockFuture {
+                symbol: tradingsymbol(symbol)?,
+                expiry,
+            }),
+            _ => Err(BadRecord::KeyParts(
+                "the expiry or the side does not fit the kind of security",
+            )),
+        }
+    }
+}
+
+pub fn side_code(side: Option<Side>) -> u8 {
+    match side {
+        None => 0,
+        Some(Side::Call) => 1,
+        Some(Side::Put) => 2,
+    }
+}
+
+fn side_name(side: Side) -> &'static str {
+    match side {
+        Side::Call => "CE",
+        Side::Put => "PE",
+    }
+}
+
+fn index(symbol: &str) -> Result<Underlying, BadRecord> {
+    Underlying::from_name(symbol).ok_or(BadRecord::KeyParts(
+        "the symbol is none of the six underlyings",
+    ))
+}
+
+fn tradingsymbol(symbol: &str) -> Result<String, BadRecord> {
+    if symbol.is_empty() || symbol.contains(SEPARATOR) {
+        return Err(BadRecord::KeyParts(
+            "a tradingsymbol is empty or holds a colon",
+        ));
+    }
+    Ok(symbol.to_string())
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/key.rs"]
+mod tests;

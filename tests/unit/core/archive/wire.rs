@@ -25,6 +25,36 @@ fn each_primitive_reads_little_endian() {
 }
 
 #[test]
+fn the_registry_s_small_integers_and_id_lists_read_little_endian() {
+    let mut bytes = vec![0xFE];
+    bytes.extend_from_slice(&0x0102u16.to_le_bytes());
+    let mut ids = 3u64.to_le_bytes().to_vec();
+    for id in [1u32, 72, 0x0102_0304] {
+        ids.extend_from_slice(&id.to_le_bytes());
+    }
+    bytes.extend_from_slice(&ids);
+    bytes.extend_from_slice(&counted(0, &[]));
+    let mut wire = Wire::new(&bytes);
+    assert_eq!(wire.u8(), Ok(0xFE));
+    assert_eq!(wire.u16(), Ok(0x0102));
+    assert_eq!(wire.u32s(), Ok(vec![1, 72, 0x0102_0304]));
+    assert_eq!(wire.u32s(), Ok(Vec::new()));
+    assert_eq!(wire.remaining(), 0);
+    assert_eq!(Wire::new(&[]).u8(), Err(WireError::Short));
+    assert_eq!(Wire::new(&[1]).u16(), Err(WireError::Short));
+}
+
+#[test]
+fn an_id_list_count_beyond_the_bytes_left_is_short_before_anything_is_read() {
+    for count in [1u64 << 62, u64::MAX, 3] {
+        let bytes = counted(count, &[0u8; 8]);
+        let mut wire = Wire::new(&bytes);
+        assert_eq!(wire.u32s(), Err(WireError::Short), "{count}");
+        assert_eq!(wire.position(), 0, "{count}");
+    }
+}
+
+#[test]
 fn a_read_past_the_payload_is_short_and_moves_nothing() {
     let bytes = [1u8, 2, 3];
     let mut wire = Wire::new(&bytes);

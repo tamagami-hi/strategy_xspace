@@ -9,4 +9,4 @@ pub mod wire;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/archive/support.rs"]
-mod support;
+pub(crate) mod support;
