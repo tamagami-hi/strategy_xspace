@@ -43,7 +43,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 **Owns:**
 - `crates/ssp-core/src/` modules `exchange`, `tables`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
 - `crates/ssp-feed/**`, `tests/unit/feed/**`, `tests/integration/feed/**`;
-- the headless runners of the archive, the registry and the store in `ssp-app`: `crates/ssp-app/src/check.rs`, `register.rs` and any `check` runner it adds, with `tests/integration/app/check.rs` and `register.rs` (`cli.rs`, which parses every subcommand, is shared, §4);
+- the headless runners of the archive, the registry and the store in `ssp-app`: `crates/ssp-app/src/check.rs`, `register.rs` and any `check` runner it adds, with their tests: `tests/unit/app/register.rs` (which `register.rs` includes by `#[path]`), `tests/integration/app/check.rs` and `register.rs`, and the unit and integration test files of any runner it adds (`cli.rs`, which parses every subcommand, and `tests/integration/app/main.rs`, which lists every integration test module, are shared, §4);
 - `tests/fixtures/**`, except `examples/` and `indicators/` (`engine`'s);
 - `docs/market_data/**`; the feed's manual page, `docs/manual/feed-api.md` (B10).
 
@@ -97,7 +97,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 
 **Owns:**
 - `crates/ssp-app/**`, except `data`'s runners (`check.rs`, `register.rs` and any `check` runner `data` adds) and the shared `cli.rs` (§4);
-- `crates/ssp-core/src/access/` and its tests; `tests/unit/app/**` except `cli.rs`, which is shared (§4); `tests/integration/app/**` except `check.rs` and `register.rs`; `tests/integration/support/**`;
+- `crates/ssp-core/src/access/` and its tests; `tests/unit/app/**` and `tests/integration/app/**`, except `data`'s runners' tests (§2.1) and the shared `tests/unit/app/cli.rs` and `tests/integration/app/main.rs` (§4); `tests/integration/support/**`;
 - `migrations/`, numbers `0003` to `0049`;
 - `python/**` and `tests/python/**`; `ui/**`; `docker/**`; `.github/workflows/ci.yml`;
 - `config/env.example` and `release_manager/stacks/strategy_space/.env.example`;
@@ -144,7 +144,7 @@ The clock's and the view's own calls are not fixed here: `engine` starts `sim` a
 | `Cargo.toml`, `crates/ssp-core/Cargo.toml`, `crates/ssp-core/src/lib.rs` | any track, in the commit that first needs the line (a dependency, a `pub mod`) | that commit, landed alone and at once |
 | `Cargo.lock` | never by hand: `cargo` writes it in the commit that changes a manifest; at a rebase conflict, take `main`'s and run `cargo check --workspace --all-targets` | with the manifest |
 | `crates/ssp-app/Cargo.toml`, `crates/ssp-feed/Cargo.toml` | `product`'s and `data`'s, each its own | any commit of its owner's |
-| `crates/ssp-app/src/cli.rs`, `main.rs`, `lib.rs` and `tests/unit/app/cli.rs` (every subcommand is parsed and started there) | the track adding or changing a subcommand or a module: `data` its `check` runners (A3's task 1 first, for the names), `product` the rest | that commit, landed alone and at once |
+| `crates/ssp-app/src/cli.rs`, `main.rs`, `lib.rs`, `tests/unit/app/cli.rs` and `tests/integration/app/main.rs` (every subcommand is parsed and started there, and every integration test module listed) | the track adding or changing a subcommand, a module or a test module: `data` its `check` runners and their tests (A3's task 1 first, for the names), `product` the rest | that commit, landed alone and at once |
 | `migrations/` | `product` (`0003` to `0049`); `data` (`0050` to `0059`) and `engine` (`0060` to `0069`) only if one ever needs a migration, which none plans, since every table is in `0001_init.sql`; a landed number never moves | the commit that needs it |
 | `config/env.example`, the stack's `.env.example` and architecture §8 | the track that adds a variable: all three in one commit (CI compares the two files) | that commit, landed alone |
 | `.gitignore`, `.dockerignore` | `data` (A3's second golden registry needs its own negation line); any other change by the landing turn | that commit |
