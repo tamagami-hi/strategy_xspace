@@ -1,0 +1,50 @@
+# What can be backtested: the underlyings
+
+**Status: planned 2026-10-30 (the platform's [PRJ-9](../plans/decisions.md)); nothing serves it yet.** The dashboard's API answers it from A6 and the market data API from B10 ([build-order](../plans/next/build-order.md)). This page says what they will answer, and is corrected to the code as each ships (RULES.md rule 21). The full field list is [http-api](../plans/next/http-api.md) §8.
+
+StrategySpace backtests whatever tickvault saves: every index chain (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX today), India VIX, the index futures, and the F&O stocks with their futures. The exchange matters only where it changes a number or a name: the key's spelling, the charges, the session hours and the holidays. It comes from one classifier compiled into the code ([architecture](../plans/next/architecture.md) §2): BANKEX and SENSEX are BSE's (their options and futures on BFO), every other index and India VIX are NSE's (NFO), and every F&O stock is NSE's. A strategy never names an exchange.
+
+## Asking
+
+From the dashboard, signed in (the browser sends the session and the Access cookie):
+
+```
+GET https://strategyspace.beonedge.in/api/v1/market/underlyings?from=2026-09-01&to=2026-10-29
+```
+
+From another application, with its Cloudflare Access service token ([feed-api-plan](../market_data/next/feed-api-plan.md) §2 and §8), the same answer inside the feed's envelope:
+
+```bash
+curl -s "${AUTH[@]}" "$FEED/underlyings?from=2026-09-01&to=2026-10-29"
+```
+
+Both ranges are optional; without them each instrument is checked over every day the archive holds. `include_untrusted_days=true` (the feed's `allow_untrusted=1`) counts the schema-1 index days of row 28 as usable, as a run that asks for them does.
+
+## What it answers
+
+For each underlying, indices first and then stocks, by name:
+
+- **its name, its kind** (`index` or `stock`) **and its exchange** from the classifier (`NSE` or `BSE`, with the derivatives segment `NFO` or `BFO`), or `null` when the classifier has no row for it;
+- **which instruments exist** (`spot`, `options`, `futures`, `equity`), each with the archive folder it comes from, its first and last day and its day count; options also give how many of those days have a trusted strike axis;
+- **its untrusted days** (row 28: the schema-1 index days, 2026-07-23 to 2026-08-31) and the days the registry does not hold yet;
+- **whether it can be backtested**, per tradable instrument and for the underlying as a whole, with the reasons when it cannot.
+
+The dashboard's underlying picker, the builder's validation and a run's refusal (`422 not_backtestable`) read this same answer.
+
+## When something cannot be backtested
+
+Each reason names what is missing. Nothing is filled in (RULES.md rule 7).
+
+| reason | what it means | what to do |
+| --- | --- | --- |
+| `unclassified` | tickvault saves an index the classifier has no row for | confirm its exchange to the build (a question row); a release adds its row, and its days are registered after the existing ids |
+| `no_tradable_instrument` | the archive holds no option, future or equity of it (India VIX) | nothing: strategies read India VIX as a filter |
+| `no_days` | the range holds no day of that instrument | choose a range the archive holds |
+| `no_trusted_days` | every options day in the range has an untrusted strike axis (row 28) | choose later days, or ask for untrusted days explicitly |
+| `no_lot_size` | no lot size applies to a contract expiring in the range | enter it on the admin's costs page (`/admin/costs`) |
+| `no_charge_rate` | a charge the table levies for that exchange and kind has no rate in force on the range's first day | enter or verify the rate on `/admin/costs` |
+| `no_session` | no F&O (or cash, for equity) session of that exchange is in force on the range's first day | enter the session on `/admin/costs` |
+
+## A new underlying
+
+When tickvault starts saving an index, its folder appears under the archive's `INDICES/`, and the catalogue lists it on its next build with its days and the reason `unclassified`. Nothing is registered or run for it until a release adds its classifier row, once the operator has confirmed its exchange, because its keys are kept for good (SID-3). Its days are then registered after the existing ids, and it can be backtested once its lot sizes are entered; the charges and sessions are already per exchange.

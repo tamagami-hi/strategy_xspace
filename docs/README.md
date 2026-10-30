@@ -48,5 +48,6 @@ Only documents that describe this project as it is, or that it was verified agai
 | document | what it covers |
 | --- | --- |
 | [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the two Cloudflare Access applications and the service tokens, and the first deploy. |
+| [underlyings.md](manual/underlyings.md) | What can be backtested (PRJ-9): the catalogue of underlyings that both APIs answer, its reasons and what the operator does about each, and how a new index tickvault saves shows up. Planned 2026-10-30; served from A6 (the dashboard's API) and B10 (the market data API). |
 | [../release_manager/README.md](../release_manager/README.md) | The release pipeline and `status.sh`. |
 | [../release_manager/stacks/strategy_space/APP_GUIDE.md](../release_manager/stacks/strategy_space/APP_GUIDE.md) | Operating the stack on the VPS by hand: what runs, its mounts, rebuilding the replay store. |

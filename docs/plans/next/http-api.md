@@ -1,6 +1,6 @@
 # The dashboard's HTTP API: a plan
 
-**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-3: the data mode chosen per run; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun; VAL-3: the hold-out); the routes and payloads are the planning agent's build choices, revised after the readiness reviews of 2026-10-29. Built so far: `GET /health` (A0, 2026-10-29).** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
+**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-3: the data mode chosen per run; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun; VAL-3: the hold-out); the routes and payloads are the planning agent's build choices, revised after the readiness reviews of 2026-10-29, and on 2026-10-30 for the operator's scope (PRJ-9): what can be backtested, `GET /api/v1/market/underlyings` (§8), and `422 not_backtestable` (§1, §4). Built so far: `GET /health` (A0, 2026-10-29).** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
 
 ## 1. Conventions
 
@@ -189,10 +189,11 @@ A replay is one day, watched, with an optional strategy attached (ENG-5). The se
 
 ## 8. Market data for the dashboard's charts
 
-These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dashboard's session instead of a service token.
+These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dashboard's session instead of a service token; the first, what can be backtested, reads `catalogue`.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
+| `GET /api/v1/market/underlyings` | `?from&to&include_untrusted_days` | **what can be backtested** (PRJ-9): the catalogue below |
 | `GET /api/v1/market/status` | | `{"trading_day":true,"session_open":true,"opens_ts","closes_ts","held_jobs":3,"queued_work_starts_ts","holidays_entered":true}` (PRJ-6); `holidays_entered` false says the admin's holiday table is empty, so every weekday holds |
 | `GET /api/v1/market/days` | `?source=index:NIFTY|stocks|index_fno` | `{"days":[{"date","in_store":true,"seconds":23140,"expiry":"2026-10-28","schema_version":2,"axis_trusted":true}]}`; `axis_trusted` is false for a schema-1 index day (row 28) |
 | `GET /api/v1/market/instruments` | `?q=NIFTY 25000 CE&date&kind&limit&cursor` | page of `{"security_id","key","kind","underlying","expiry","strike_paise","option_type","lot_size"?,"first_date","last_date"}` |
@@ -200,6 +201,89 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 | `GET /api/v1/market/chain` | `?underlying=NIFTY&ts` (or `date` + `time=09:20:00`) | `{"ts","spot_paise","vix_x100","expiry","forward_paise","risk_free_rate_ppb","strikes":[{"strike_paise","ce":{"security_id","ltp_paise","bid_paise","ask_paise","oi","volume","iv","delta"},"pe":{…}}]}`; strikes absent at that second are absent (rule 5), IV and delta from `greeks` (ENG-7) with the admin's rate in force (ENG-8), `null` with none |
 | `GET /api/v1/market/bars` | `?security_id&date&timeframe=1m|3m|5m|15m|…&source=derived|candles` | `{"source","bars":[{"ts","open_paise","high_paise","low_paise","close_paise","volume","partial","gapped"}]}`; `derived` per BAR-3, `candles` per BAR-2 (`422 unconfigured` until tickvault writes candles, BAR-4) |
 | `GET /api/v1/market/series` | `?security_id&date&fields=ltp,bid,ask,oi&from_ts&to_ts&origin` | per-second values for one security, at most one day; `origin` (as the market data API names it) says which of an id's sources to read when it has more than one (an index's spot, [security-id-plan](../../market_data/next/security-id-plan.md)), and is refused for an id with one |
+
+### What can be backtested: `GET /api/v1/market/underlyings`
+
+**The catalogue** (PRJ-9; `ssp-core::catalogue`, [architecture](architecture.md) §2) lists every underlying the archive holds, what it has, and whether it can be backtested. Any signed-in user may read it. `ssp-feed` answers the same object to applications as `GET /api/feed/v1/underlyings` ([feed-api-plan](../../market_data/next/feed-api-plan.md) §4). **The dashboard's underlying picker, the builder's validation (`E_UNDERLYING`, `W_NOT_BACKTESTABLE`, [strategy-spec](../../engine/next/strategy-spec.md) §9) and a run's refusal (`422 not_backtestable`, §4) read this one answer;** nothing else lists underlyings. A6 builds it for the index chains and India VIX; B3 adds the index futures, the `INDICES_FnO` spots, the stocks and their futures.
+
+**Query:** `from` and `to`, IST dates, both optional: a range narrows every day count and the check to it, and without one each instrument is checked over all its days. `include_untrusted_days`, `true` or `false` (the default), counts schema-1 index days as usable, as a run with that field does (row 28).
+
+```json
+{ "as_of_ts": 1793257200000,
+  "range": { "from": "2026-09-01", "to": "2026-10-29" },
+  "include_untrusted_days": false,
+  "underlyings": [
+    { "name": "NIFTY", "kind": "index", "exchange": "NSE", "derivatives_segment": "NFO",
+      "instruments": [
+        { "instrument": "spot", "source": "INDICES/NIFTY", "canonical": true,
+          "first_date": "2026-09-01", "last_date": "2026-10-29", "days": 40 },
+        { "instrument": "options", "source": "INDICES/NIFTY",
+          "first_date": "2026-09-01", "last_date": "2026-10-29", "days": 40, "trusted_days": 40,
+          "backtestable": true, "reasons": [] } ],
+      "untrusted_days": [], "unregistered_days": [],
+      "backtestable": true, "reasons": [] },
+    { "name": "INDIAVIX", "kind": "index", "exchange": "NSE", "derivatives_segment": "NFO",
+      "instruments": [
+        { "instrument": "spot", "source": "INDICES/NIFTY", "canonical": true,
+          "first_date": "2026-09-01", "last_date": "2026-10-29", "days": 40 } ],
+      "untrusted_days": [], "unregistered_days": [],
+      "backtestable": false,
+      "reasons": [ { "code": "no_tradable_instrument", "instrument": null,
+                     "message": "INDIAVIX has no option, future or equity in the archive" } ] },
+    { "name": "NIFTYNXT50", "kind": "index", "exchange": null, "derivatives_segment": null,
+      "instruments": [
+        { "instrument": "spot", "source": "INDICES/NIFTYNXT50", "canonical": true,
+          "first_date": "2026-10-28", "last_date": "2026-10-29", "days": 2 },
+        { "instrument": "options", "source": "INDICES/NIFTYNXT50",
+          "first_date": "2026-10-28", "last_date": "2026-10-29", "days": 2, "trusted_days": 2,
+          "backtestable": false,
+          "reasons": [ { "code": "unclassified", "instrument": "options",
+                         "message": "NIFTYNXT50 is in the archive, but no exchange is classified for it" } ] } ],
+      "untrusted_days": [], "unregistered_days": ["2026-10-28", "2026-10-29"],
+      "backtestable": false,
+      "reasons": [ { "code": "unclassified", "instrument": null,
+                     "message": "NIFTYNXT50 is in the archive, but no exchange is classified for it" } ] } ] }
+```
+
+(`NIFTYNXT50` stands for an index tickvault might start saving; the archive holds none on 2026-10-30.)
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `as_of_ts` | integer, Unix ms | when the catalogue was built from its inputs |
+| `range` | `{"from","to"}`, or `null` | the range asked for |
+| `include_untrusted_days` | bool | as asked |
+| `underlyings` | array | ordered by `kind` (every index, then every stock), then by `name` byte by byte |
+| `.name` | string | the archive's own name: an index's folder under `INDICES/`, `INDIAVIX`, or a stock's tradingsymbol, verbatim |
+| `.kind` | `"index"` or `"stock"` | an `INDICES/` folder and India VIX are indices; a row of the `STOCKS` header is a stock |
+| `.exchange` | `"NSE"`, `"BSE"` or `null` | the classifier's ([architecture](architecture.md) §2); `null` when it has no row (`unclassified`) |
+| `.derivatives_segment` | `"NFO"`, `"BFO"` or `null` | the segment of that exchange, as the keys spell it (SID-3) |
+| `.instruments` | array | one entry per instrument and source, ordered `spot`, `options`, `futures`, `equity`, then by `source` |
+| `..instrument` | `"spot"`, `"options"`, `"futures"` or `"equity"` | `spot` is an index's or India VIX's, `equity` a stock's own (cash) leg |
+| `..source` | string | the archive folder it is read from: `INDICES/<NAME>`, `INDICES_FnO` or `STOCKS` |
+| `..canonical` | bool, `spot` only | true for the id's canonical source (SRC-6: an index's own chain file; India VIX's is NIFTY's); the `INDICES_FnO` spot leg is `false`. Only canonical sources are listed for India VIX; another chain's VIX is read by `origin` (§8's `series`) |
+| `..first_date`, `..last_date` | IST dates, or `null` with no day | the first and last of `days` |
+| `..days` | integer | the days the archive holds for it in the range: an index chain's day files (its segments counted as one day), or, for a matrix source, the registered days whose day record lists one of its ids |
+| `..trusted_days` | integer, `options` only | of `days`, those whose strike axis is trusted: schema 2, not `axis_untrusted` (row 28) |
+| `..backtestable` | bool, `options`, `futures` and `equity` only | whether a run trading it can be made over the range |
+| `..reasons` | array, `options`, `futures` and `equity` only | why not, in the order of the table below; empty when `backtestable` |
+| `.untrusted_days` | IST dates | its index chain days in the range whose axis is untrusted (row 28) |
+| `.unregistered_days` | IST dates | its index chain days in the range that the registry does not hold yet: today's, until `registry_check` runs after the close, an unclassified underlying's, or a day registration refused whole |
+| `.backtestable` | bool | true when at least one of its instruments is |
+| `.reasons` | array | the reasons that hold for the underlying as a whole: `unclassified` (also listed under each of its tradable instruments) and `no_tradable_instrument` |
+
+**The reasons**, each `{"code", "instrument", "message"}` plus the fields named here. `instrument` is `"options"`, `"futures"`, `"equity"`, or `null` at the underlying's level. The `message` is exactly this text with the braces filled in. Without a range, "the range's first day" is the instrument's first day and "in the range" means all its days. `{kind}` is the row's instrument kind: `index_option` for options, `index_future` or `stock_future` for futures, `equity_intraday` for equity (B4 also checks `equity_delivery` when a BTST or positional run is made).
+
+| `code` | Holds when | `message` | Fields |
+| --- | --- | --- | --- |
+| `unclassified` | the classifier has no row for the underlying | `{name} is in the archive, but no exchange is classified for it` | |
+| `no_tradable_instrument` | the archive holds no option, future or equity of it (India VIX) | `{name} has no option, future or equity in the archive` | |
+| `no_days` | the instrument has no day in the range | `the archive holds no {instrument} day of {name} from {from} to {to}` | `from`, `to` |
+| `no_trusted_days` | every options day in the range has an untrusted axis, and `include_untrusted_days` is false | `every options day of {name} from {from} to {to} has an untrusted strike axis (row 28)` | `from`, `to` |
+| `no_lot_size` | a contract of the instrument expiring in the range has no `lot_sizes` row whose `first_expiry` is on or before its expiry | `no {kind} lot size of {name} applies to the contract expiring on {expiry}` | `kind`, `expiry`: the earliest such contract |
+| `no_charge_rate` | a component and side that `charge_rates` holds rows for, for the exchange and the kind, has none in force on the range's first day | `no {component} rate for {side} on {exchange} {kind} is in force on {date}` | `exchange`, `kind`, `component`, `side`, `date`; once per component and side |
+| `no_session` | no `market_sessions` row of the exchange's segment (`fo` for options and futures, `cm` for equity) is in force on the range's first day | `no {exchange} {segment} session is in force on {date}` | `exchange`, `segment`, `date` |
+
+**Served from memory.** `ssp-app` builds the catalogue from the archive's listing and headers (`calendar`), the registry and its `admin` rows, keeps it in memory, and builds it again after each `registry_check` and each admin change to `lot_sizes`, `charge_rates` or `market_sessions`, so a request never opens the archive (a target of under 50 ms, measured in A6, rule 19). `ssp-feed` builds the same object from the same inputs, with its admin rows read through its role `ssp_feed` ([architecture](architecture.md) §5, §7) and built again every minute and whenever the registry grows.
 
 ## 9. Admin
 
@@ -238,4 +322,4 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 ## 12. Tests that must exist
 
-In `tests/integration/app/` (RULES.md rule 12): every route's success and its documented errors; the error envelope's shape on every error; pagination's cursor stable under inserts; the isolation table test of [accounts-and-access](accounts-and-access.md) §8 over every route here, with a grantee and the admin as extra callers (reads allowed where §1 says, every write `404`); the replay stream sends no more than three `state` events in any one-second window at 60x (a test clock), and every fill arrives in a `state` batch; the trade filters (DTE 0–6, weekday, month) recompute metrics on the filtered set; an adjustment answers in the request, records one trial, queues one analysis, and answers `200` with no new trial when repeated; `ohlc` and `hybrid` answer `422 unconfigured` while no candles exist, and a document using bars run as `per_second` answers `422 validation_failed` with `E_SERIES_FOR_MODE`; a sweep body with a document path is refused, and a random sweep with a seed draws the same trials twice; a range touching a locked hold-out answers `409 holdout_locked`; with a test clock inside the session, a run is accepted with `starts_after_ts`, a replay with a strategy answers `409 market_open`, a replay without one opens, and `market/status` reports the hold; CSRF on every state-changing route.
+In `tests/integration/app/` (RULES.md rule 12): every route's success and its documented errors; the error envelope's shape on every error; pagination's cursor stable under inserts; the isolation table test of [accounts-and-access](accounts-and-access.md) §8 over every route here, with a grantee and the admin as extra callers (reads allowed where §1 says, every write `404`); the replay stream sends no more than three `state` events in any one-second window at 60x (a test clock), and every fill arrives in a `state` batch; the trade filters (DTE 0–6, weekday, month) recompute metrics on the filtered set; an adjustment answers in the request, records one trial, queues one analysis, and answers `200` with no new trial when repeated; `ohlc` and `hybrid` answer `422 unconfigured` while no candles exist, and a document using bars run as `per_second` answers `422 validation_failed` with `E_SERIES_FOR_MODE`; a sweep body with a document path is refused, and a random sweep with a seed draws the same trials twice; a range touching a locked hold-out answers `409 holdout_locked`; with a test clock inside the session, a run is accepted with `starts_after_ts`, a replay with a strategy answers `409 market_open`, a replay without one opens, and `market/status` reports the hold; CSRF on every state-changing route; **the catalogue** (§8): over a fixture archive and admin rows built for each case, every reason of its table with its exact message and fields, none when every row is present, the order of underlyings and instruments, a range narrowing the counts, and `include_untrusted_days` turning `no_trusted_days` into usable days; a run, a sweep and a hold-out spend over a range it cannot back answer `422 not_backtestable` with the same reasons and make no job; `strategies/validate` gives `E_UNDERLYING` for a name the archive lacks and `W_NOT_BACKTESTABLE` with the reasons for one it cannot back.
