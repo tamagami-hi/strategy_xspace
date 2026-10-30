@@ -1,6 +1,6 @@
 # Security ids of our own: a plan
 
-**Status: proposed 2026-10-28 by the planning agent; the scheme decided by the operator 2026-10-29 (SID-2: dense `u32` ids from a durable registry), with rows 15 and 17 answered the same day (the engine's SIM-4, SRC-6), and rows 18, 19 and 25 later that day (BAR-4, FEED-3, the engine's ENG-8). Revised the same day for the readiness reviews: the registry's file format, a reproducible order of first appearance, one canonical source per id, and schema-1 index days marked `axis_untrusted` (row 28). Corrected 2026-10-30, before A2 wrote its first key (rule 20): §2 spells every key out, with literal examples (row 29 asks the operator to confirm them); §3 gives the bytes of the key's parts and of the first and last day seen, which frames contribute keys, the batches a day is written in, and what the writer does with a torn tail and with a bad record. Built for index chains in A2 (`175569c`–`0a75743`, [build log](../build-log.md) A2); stocks, futures, VIX's attributes and candles wait for B3 and C1.** It answers SID-1 and SID-2 ([decisions.md](../decisions.md)).
+**Status: proposed 2026-10-28 by the planning agent; the scheme decided by the operator 2026-10-29 (SID-2: dense `u32` ids from a durable registry), with rows 15 and 17 answered the same day (the engine's SIM-4, SRC-6), and rows 18, 19 and 25 later that day (BAR-4, FEED-3, the engine's ENG-8). Revised the same day for the readiness reviews: the registry's file format, a reproducible order of first appearance, one canonical source per id, and schema-1 index days marked `axis_untrusted` (row 28). Corrected 2026-10-30, before A2 wrote its first key (rule 20): §2 spells every key out, with literal examples, which the operator confirmed the same day (SID-3, was row 29); §3 gives the bytes of the key's parts and of the first and last day seen, which frames contribute keys, the batches a day is written in, and what the writer does with a torn tail and with a bad record. Built for index chains in A2 (`175569c`–`0a75743`, [build log](../build-log.md) A2); stocks, futures, VIX's attributes and candles wait for B3 and C1.** It answers SID-1, SID-2 and SID-3 ([decisions.md](../decisions.md)).
 
 ## 1. What the operator asked for
 
@@ -21,7 +21,7 @@ Every security has one canonical key, built only from what the archive itself re
 | stock | `EQ:NSE:<tradingsymbol>` | `STOCKS` header, `tradingsymbol` verbatim (`M&M`, `BAJAJ-AUTO`) |
 | stock future | `FUT:NFO:<tradingsymbol>:<expiry>` | `STOCKS` header, `futures[i].expiry` |
 
-**How a key is spelled** (fixed on 2026-10-30, before the first key was written; keys are permanent once deployed, so row 29 asks the operator to confirm it):
+**How a key is spelled** (fixed on 2026-10-30, before the first key was written, and confirmed by the operator the same day, SID-3; keys are permanent once deployed):
 
 - **Fields** are joined by `:`, and no field holds one. Keys compare byte for byte.
 - **The kind** is `IDX` (an index spot or India VIX), `OPT`, `FUT` or `EQ`.
@@ -106,6 +106,7 @@ A strategy names what it wants by id or by a query resolved each second against 
 - **Row 17 → SRC-6 (2026-10-29):** an index's spot is one security fed by two named sources. Its canonical source is its own chain file's `spot_price`, from the same frame as the options the builder trades; the `INDICES_FnO` spot leg (with its own OHLC and depth, from 2026-08-10) is read only by name, with a source qualifier (§3), by the market data API and the dashboard's charts. Neither is chosen silently.
 - **Row 18 → BAR-4 (2026-10-29):** candle files carry the identity header of [candles-plan](candles-plan.md) §3, one file per instrument and trading day.
 - **Row 25 → the engine's ENG-8 (2026-10-29):** the header's risk-free rate is kept as `tickvault_rate` and never used (§3).
+- **Row 29 → SID-3 (2026-10-30):** §2's literal keys are right, and every key is spelled as they are, as A2 built them.
 
 ## 6. Candles map to the same keys
 
