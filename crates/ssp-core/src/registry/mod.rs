@@ -10,6 +10,9 @@ pub mod table;
 pub mod writer;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/golden.rs"]
+mod golden;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/handmade.rs"]
 mod handmade;
 #[cfg(test)]
