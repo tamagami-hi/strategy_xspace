@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | **Code fingerprint** | `e68b992` (2026-10-31 03:05 IST, the `product` track's `feat(results)`, the results routes), the last commit that changed code. A5's last code commit is the `engine` track's `bab6019`, A4's its `ea29696`, and A3's the `data` track's `648196d`. |
-| **Verified by** | the `engine` worktree, 2026-10-31: the whole sweep and coverage at `c04ba80` (02:55 to 03:00 IST); then the Rust checks and coverage at `e68b992` (03:10 to 03:11 IST), with `track/engine` rebased onto it. `python/`, `ui/`, `release_manager/`, `config/`, `migrations/`, `docker/` and `.github/` are identical at the two commits. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
+| **Verified by** | the `engine` worktree, 2026-10-31: the whole sweep and coverage at `c04ba80` (02:55 to 02:56 IST); then the Rust checks and coverage at `e68b992` (03:10 to 03:11 IST), with `track/engine` rebased onto it. `python/`, `ui/`, `release_manager/`, `config/`, `migrations/`, `docker/` and `.github/` are identical at the two commits. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
 | **Recorded** | 2026-10-31, by the `engine` track at A5's docs commit ([engine build log](engine/build-log.md) A5): the totals, the fingerprint, every table's rows at `e68b992`, and the `engine` track's modules. The other tracks' prose is kept from their last records. |
 | **Stale when** | the command below prints anything other than `e68b992`. Then re-check only the code that changed (`git diff --stat e68b992..HEAD -- <the paths>`) and replace this page. |
 
