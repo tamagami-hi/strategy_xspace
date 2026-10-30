@@ -112,7 +112,7 @@ tests/python/          the tests of §8; fixtures in tests/fixtures/
 
 ## 5. Not while the market is open (PRJ-6)
 
-**The supervisor claims no job during the F&O session in force** on a trading day: the open and close from `market_sessions` for that date, a weekday counting as a trading day unless `exchange_holidays` lists it. Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
+**The supervisor claims no job during the F&O session in force** on a trading day: each exchange's open and close from `market_sessions` for that date, held while either is open, a weekday counting as a trading day for an exchange unless `exchange_holidays` lists it for that exchange ([architecture](../../plans/next/architecture.md) §3, row 30). Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
 
 **At the open,** a running child is terminated, its partial outputs are left to be removed by the next attempt (§4, step 2), and the job goes back to `queued` with the reason `requeued_at_open`. It starts again from the beginning after the close: an analysis is minutes at most (§7), so it keeps no partial state. A job queued during the session waits, and the dashboard says when it will start ("analysis after today's close, 15:40").
 
@@ -167,7 +167,7 @@ Written first, in `tests/python/`, each watched failing with its fix undone (RUL
 - **Every statistic against a reference:** on the fixed series in `tests/fixtures/`, each analysis matches an independent implementation or the paper's worked example within a stated tolerance; the worker's headline metrics agree with Rust's `metrics.json` on the same view.
 - **Triggers:** a finished fixture `builder_run`, `sweep` and `walk_forward` each queue one `analysis` job with the right scope and folder; applying an adjustment queues one; applying the same settings again queues none; a user's request on a finished run queues one and replaces the earlier outputs.
 - **The view is the only input:** the child, run under an audit hook in the test, opens nothing outside its folder, the market table and the ledger paths `job.json` lists.
-- **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday is not blocked, and a job running at the open is stopped, requeued with `requeued_at_open`, and completes after the close with no leftover output.
+- **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday listed for both exchanges is not blocked, one listed for one exchange alone still is (row 30), and a job running at the open is stopped, requeued with `requeued_at_open`, and completes after the close with no leftover output.
 - **Limits:** an analysis that exceeds the memory or the wall-clock limit fails the job with that limit named; the supervisor stays up and claims the next job.
 - **Partial reports:** an analysis that raises leaves the others' items and figures intact and the report `partial`.
 - **Determinism:** the same view and seed give byte-identical `report.json`, tables and figures.
