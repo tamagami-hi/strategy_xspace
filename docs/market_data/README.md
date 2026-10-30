@@ -4,7 +4,7 @@
 
 **Its first rule is the platform's rule 4:** the archive under `/srv/data/DATA_DOWNLOADER/ARCHIVE` is tickvault's and is only ever read.
 
-**Status (2026-10-29):** of the library, only the `ssp-feed` skeleton is built: its configuration, `GET /health` and its image (A0, [the platform's build log](../plans/build-log.md)). A1, the archive reader, is next. The archive is surveyed and measured and its format summarised. Decided and planned:
+**Status (2026-10-30):** built so far: the `ssp-feed` skeleton, its configuration, `GET /health` and its image (A0, [the platform's build log](../plans/build-log.md)); and A1, the reader of the archive's index chain files (`ssp-core::archive`: both schemas, `.pN` segments merged by the one timestamp rule, streaming zstd, malformed frames refused, schema-1 days marked `axis_untrusted`) with `ssp-app check decode`, which on 2026-10-30 decoded all 386 index chain files on `beonedge` in agreement with tickvault's own scan ([build log](build-log.md) A1). A2, the registry and the calendar, is next. Decided and planned:
 - the replay store's form and budget (CACHE-2, CACHE-3);
 - the security-id scheme (SID-2);
 - candles from tickvault, stored one file per day, with the reader built once tickvault has written them (BAR-2, BAR-4);
@@ -20,7 +20,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | --- | --- |
 | [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day. |
 | [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Rows 18, 19, 25 and 27 were answered on 2026-10-29. |
-| [build-log.md](build-log.md) | What was built in the library, newest last. Empty until the first milestone. |
+| [build-log.md](build-log.md) | What was built in the library, newest last: A1, the archive reader for index chains. |
 
 ### next/: decided, not built
 
@@ -42,5 +42,6 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | day | report | what it covers |
 | --- | --- | --- |
 | 2026-10-28 | [archive-survey.md](reports/2026-10-28/archive-survey.md) | The disks and their measured read speed, the archive's folders, counts, dates and permissions, decompression measured on one core, what that means for the replay store, the neighbours and the free port. |
+| 2026-10-30 | [a1-decode.md](reports/2026-10-30/a1-decode.md) | A1's check: every index chain file decoded by `ssp-app check decode` and compared with tickvault's `scan_frames` (386 of 386 match); the 144 schema-1 days and the frames refused on 26 of them; the decode rate per day. |
 
 `completed/` takes this group's plans once they are built.

@@ -91,6 +91,25 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it. Among its values, set `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, from which `ssp-app` seeds the admin at its first start (ACC-3; the password may then leave the file), and choose a password for the market data API's read-only database role and put it in `SSP_FEED_DATABASE_URL`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates and the sessions ([architecture](../plans/next/architecture.md) §7).
 2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C3). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
 
+## Checking the archive (`ssp-app check decode`)
+
+`ssp-app check decode` decodes every index chain file of an archive and reports each day and file as JSON on stdout: the frames kept, refused and duplicated, the schema-1 days (`axis_untrusted`), the torn tails, the counts tickvault's `scan_frames` gives, and the decode rate. One summary line goes to stderr. It exits 0 when no file or day was refused whole, 1 when one was (or the folder has no `INDICES/`), and 2 on a usage error. It needs no `.env`, database or network ([architecture](../plans/next/architecture.md) §2). Locally:
+
+```bash
+cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive [--underlying NIFTY] [--from 2026-09-01] [--to 2026-09-01]
+```
+
+**On `beonedge`, only while tickvault is idle** (PRJ-6): before 08:30 IST, after the close once that day's six chain files are in the archive and no raw file under `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` has been written for 5 minutes, or on a weekend or exchange holiday. Build the image locally, load it with `docker save ssp-app:<tag> | ssh -o BatchMode=yes beonedge docker load`, and run it as uid 10001 with the archive read-only and no network, within the app's share of the box:
+
+```bash
+docker run --rm --pull never --name ssp-check-a1 --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1.5 --memory 1280m \
+  -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro ssp-app:<tag> check decode --archive /data/archive > decode.json
+docker image rm ssp-app:<tag>
+```
+
+On 2026-10-30 it read all 386 index chain files (214.8 GB raw) in 66 s ([the report](../market_data/reports/2026-10-30/a1-decode.md)). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
+
 ## Hardening (when the app exists)
 
 - **Security → Bots:** Bot Fight Mode on. Access already keeps everything else out.
