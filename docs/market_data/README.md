@@ -20,7 +20,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | --- | --- |
 | [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day. |
 | [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Rows 18, 19, 25 and 27 were answered on 2026-10-29. |
-| [build-log.md](build-log.md) | What was built in the library, newest last: A1, the archive reader for index chains. |
+| [build-log.md](build-log.md) | What was built in the library, newest last: A1, the archive reader for index chains; A1a, its review's corrections. |
 
 ### next/: decided, not built
 
