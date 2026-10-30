@@ -31,8 +31,10 @@ fn command(binary: &str, vars: &[(&str, String)]) -> Command {
     command
 }
 
-pub fn run_to_exit(binary: &str, vars: &[(&str, String)]) -> Output {
+pub fn run_to_exit(binary: &str, args: &[&str], vars: &[(&str, String)]) -> Output {
     command(binary, vars)
+        .args(args)
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .output()
         .unwrap()

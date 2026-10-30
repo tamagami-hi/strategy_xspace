@@ -6,6 +6,7 @@ mod http;
 mod process;
 
 mod binary;
+mod check;
 mod migrations;
 mod schema;
 mod seeds;

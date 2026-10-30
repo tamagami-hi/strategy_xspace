@@ -1520,8 +1520,10 @@ dependencies = [
  "axum",
  "serde_json",
  "sqlx",
+ "ssp-core",
  "tempfile",
  "thiserror",
+ "time",
  "tokio",
  "tower",
  "tower-http",
@@ -1534,6 +1536,7 @@ dependencies = [
 name = "ssp-core"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror",

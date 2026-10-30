@@ -132,6 +132,13 @@ SSP_HOME=$PWD SSP_HTTP_ADDR=127.0.0.1:47450 SSP_ARCHIVE_DIR=$PWD/tests/fixtures/
   SSP_APP_DATA_DIR=$PWD/target/dev-data cargo run -p ssp-app
 (cd ui && npm run dev)     # the dashboard's dev server, proxying /api and /health to 47450
 
+# decode every index chain file of an archive and report each day as JSON (exit 0: nothing refused whole)
+cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive
+
+# rewrite the archive fixtures with tickvault's own codec (needs tickvault's repository); its output must not change
+uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 \
+  python tests/fixtures/generate.py --tickvault ~/PROJECTS/market_data_dwndr
+
 # the end-to-end run: Playwright starts target/debug/ssp-app itself
 cargo build --locked -p ssp-app && (cd ui && npm run build && npx playwright install chromium && npm run e2e)
 

@@ -21,7 +21,7 @@ fn unconfigured_it_logs_both_lines_serves_health_and_stops_on_sigterm() {
 
 #[test]
 fn a_malformed_address_stops_it_with_the_error() {
-    let output = run_to_exit(BINARY, &[("SSP_HTTP_ADDR", "nowhere".to_string())]);
+    let output = run_to_exit(BINARY, &[], &[("SSP_HTTP_ADDR", "nowhere".to_string())]);
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(

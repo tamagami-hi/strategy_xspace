@@ -1,4 +1,5 @@
 pub mod chain;
+pub mod check;
 pub mod error;
 pub mod framing;
 pub mod layout;

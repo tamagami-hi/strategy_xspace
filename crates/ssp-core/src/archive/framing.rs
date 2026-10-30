@@ -1,9 +1,10 @@
+use serde::Serialize;
 use std::io::{self, ErrorKind, Read};
 
 pub const LENGTH_PREFIX: usize = 4;
 const CHUNK: usize = 1 << 20;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct TornTail {
     pub offset: u64,
     pub declared_len: Option<u32>,
