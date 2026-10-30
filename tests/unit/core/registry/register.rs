@@ -1,6 +1,6 @@
 use super::*;
 use crate::archive::layout::IgnoredReason;
-use crate::archive::support::{day_file, strikes_of};
+use crate::archive::support::{day_file, named, strikes_of};
 use crate::registry::rebuild::rebuild_check;
 use crate::registry::support::{
     ARCHIVE_FILES, archive_copy, archive_days, archive_files_except, copy_into, expected,
@@ -198,17 +198,54 @@ fn a_day_refused_whole_is_reported_and_gets_no_batch() {
         .collect();
     assert_eq!(
         refused,
-        [(
-            Underlying::Nifty,
-            date!(2026 - 09 - 02),
-            "segments_disagree"
-        )]
+        [(named("NIFTY"), date!(2026 - 09 - 02), "segments_disagree")]
     );
     assert_eq!((registration.dates, registration.source_days), (4, 5));
     let want = expected(&archive_days());
     let (keys, days) = logged(folder.path());
     assert_eq!(keys, want.keys);
     assert_eq!(days, want.days);
+}
+
+#[test]
+fn an_unclassified_index_is_reported_and_gets_no_key_and_no_day_record() {
+    let archive = archive_copy(&ARCHIVE_FILES);
+    let folder = archive.path().join("INDICES/NIFTYNXT50");
+    fs::create_dir_all(&folder).unwrap();
+    for date in ["2026-08-31", "2026-10-29"] {
+        fs::write(folder.join(format!("{date}.bin.zst")), b"").unwrap();
+    }
+    let (registry, registration) = registered(archive.path());
+    let unclassified: Vec<(&str, time::Date)> = registration
+        .unclassified
+        .iter()
+        .map(|day| (day.underlying.name(), day.date))
+        .collect();
+    assert_eq!(
+        unclassified,
+        [
+            ("NIFTYNXT50", date!(2026 - 08 - 31)),
+            ("NIFTYNXT50", date!(2026 - 10 - 29)),
+        ]
+    );
+    assert!(registration.refused.is_empty());
+    assert_eq!(
+        (
+            registration.dates,
+            registration.source_days,
+            registration.new_keys
+        ),
+        (4, 5, 245)
+    );
+    let want = expected(&archive_days());
+    let (keys, days) = logged(registry.path());
+    assert_eq!(keys, want.keys);
+    assert_eq!(days, want.days);
+    let rebuild = rebuild_check(archive.path(), registry.path());
+    assert_eq!(
+        (rebuild.difference, rebuild.source_days, rebuild.keys),
+        (None, 5, 245)
+    );
 }
 
 #[test]

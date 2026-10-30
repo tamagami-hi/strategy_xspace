@@ -1,9 +1,9 @@
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::{Underlying, parse_date};
+use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::registry::error::BadRecord;
 use time::Date;
 
-pub const INDIA_VIX: &str = "INDIAVIX";
 const SEPARATOR: &str = ":";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -52,6 +52,22 @@ impl SecurityKind {
         }
     }
 
+    fn underlying_kind(self) -> UnderlyingKind {
+        match self {
+            Self::IndexSpot | Self::IndiaVix | Self::IndexOption | Self::IndexFuture => {
+                UnderlyingKind::Index
+            }
+            Self::Stock | Self::StockFuture => UnderlyingKind::Stock,
+        }
+    }
+
+    fn on_derivatives_segment(self) -> bool {
+        matches!(
+            self,
+            Self::IndexOption | Self::IndexFuture | Self::StockFuture
+        )
+    }
+
     fn prefix(self) -> &'static str {
         match self {
             Self::IndexSpot | Self::IndiaVix => "IDX",
@@ -63,56 +79,32 @@ impl SecurityKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Exchange {
-    Nse,
-    Bse,
-    Nfo,
-    Bfo,
+pub struct Index {
+    pub underlying: Underlying,
+    pub exchange: Exchange,
 }
 
-impl Exchange {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Nse => "NSE",
-            Self::Bse => "BSE",
-            Self::Nfo => "NFO",
-            Self::Bfo => "BFO",
-        }
+impl Index {
+    pub fn classified(underlying: Underlying) -> Option<Self> {
+        exchange_of(UnderlyingKind::Index, underlying.name()).map(|exchange| Self {
+            underlying,
+            exchange,
+        })
     }
-
-    pub fn of_index(underlying: Underlying) -> Self {
-        if on_bse(underlying) {
-            Self::Bse
-        } else {
-            Self::Nse
-        }
-    }
-
-    pub fn of_index_derivatives(underlying: Underlying) -> Self {
-        if on_bse(underlying) {
-            Self::Bfo
-        } else {
-            Self::Nfo
-        }
-    }
-}
-
-fn on_bse(underlying: Underlying) -> bool {
-    matches!(underlying, Underlying::Bankex | Underlying::Sensex)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Key {
-    IndexSpot(Underlying),
+    IndexSpot(Index),
     IndiaVix,
     IndexOption {
-        underlying: Underlying,
+        index: Index,
         expiry: Date,
         strike_paise: i64,
         side: Side,
     },
     IndexFuture {
-        underlying: Underlying,
+        index: Index,
         expiry: Date,
     },
     Stock {
@@ -148,20 +140,25 @@ impl Key {
 
     pub fn exchange(&self) -> Exchange {
         match self {
-            Self::IndexSpot(underlying) => Exchange::of_index(*underlying),
-            Self::IndexOption { underlying, .. } | Self::IndexFuture { underlying, .. } => {
-                Exchange::of_index_derivatives(*underlying)
+            Self::IndexSpot(index)
+            | Self::IndexOption { index, .. }
+            | Self::IndexFuture { index, .. } => index.exchange,
+            Self::IndiaVix => always_classified(UnderlyingKind::Index, INDIA_VIX),
+            Self::Stock { symbol } | Self::StockFuture { symbol, .. } => {
+                always_classified(UnderlyingKind::Stock, symbol)
             }
-            Self::IndiaVix | Self::Stock { .. } => Exchange::Nse,
-            Self::StockFuture { .. } => Exchange::Nfo,
         }
+    }
+
+    pub fn exchange_code(&self) -> &'static str {
+        code(self.exchange(), self.kind())
     }
 
     pub fn symbol(&self) -> &str {
         match self {
-            Self::IndexSpot(underlying)
-            | Self::IndexOption { underlying, .. }
-            | Self::IndexFuture { underlying, .. } => underlying.name(),
+            Self::IndexSpot(index)
+            | Self::IndexOption { index, .. }
+            | Self::IndexFuture { index, .. } => index.underlying.name(),
             Self::IndiaVix => INDIA_VIX,
             Self::Stock { symbol } | Self::StockFuture { symbol, .. } => symbol,
         }
@@ -193,7 +190,7 @@ impl Key {
     pub fn spelling(&self) -> String {
         let mut fields = vec![
             self.kind().prefix().to_string(),
-            self.exchange().name().to_string(),
+            self.exchange_code().to_string(),
             self.symbol().to_string(),
         ];
         fields.extend(self.expiry().map(|expiry| expiry.to_string()));
@@ -226,22 +223,44 @@ impl Key {
         if kind != SecurityKind::IndexOption && parts.strike_paise != 0 {
             return Err(BadRecord::KeyParts("only an option has a strike"));
         }
-        let key = Self::of_kind(kind, parts.symbol, expiry, parts.strike_paise, side)?;
-        if key.exchange().name() != parts.exchange {
+        let exchange = Exchange::ALL
+            .into_iter()
+            .find(|exchange| code(*exchange, kind) == parts.exchange)
+            .ok_or(BadRecord::KeyParts(
+                "the exchange is not one its kind of security is spelled with",
+            ))?;
+        if exchange_of(kind.underlying_kind(), parts.symbol).is_some_and(|row| row != exchange) {
             return Err(BadRecord::KeyParts(
-                "the exchange is not the one its kind and symbol trade on",
+                "the exchange is not the one the classifier gives its underlying",
             ));
         }
-        Ok(key)
+        Self::of_kind(
+            kind,
+            parts.symbol,
+            exchange,
+            expiry,
+            parts.strike_paise,
+            side,
+        )
     }
 
     fn of_kind(
         kind: SecurityKind,
         symbol: &str,
+        exchange: Exchange,
         expiry: Option<Date>,
         strike_paise: i64,
         side: Option<Side>,
     ) -> Result<Self, BadRecord> {
+        let index = |symbol: &str| -> Result<Index, BadRecord> {
+            let underlying = Underlying::from_name(symbol).ok_or(BadRecord::KeyParts(
+                "the symbol is not an underlying's name of capital letters and digits",
+            ))?;
+            Ok(Index {
+                underlying,
+                exchange,
+            })
+        };
         match (kind, expiry, side) {
             (SecurityKind::IndexSpot, None, None) => Ok(Self::IndexSpot(index(symbol)?)),
             (SecurityKind::IndiaVix, None, None) if symbol == INDIA_VIX => Ok(Self::IndiaVix),
@@ -249,13 +268,13 @@ impl Key {
                 Err(BadRecord::KeyParts("India VIX's symbol is INDIAVIX"))
             }
             (SecurityKind::IndexOption, Some(expiry), Some(side)) => Ok(Self::IndexOption {
-                underlying: index(symbol)?,
+                index: index(symbol)?,
                 expiry,
                 strike_paise,
                 side,
             }),
             (SecurityKind::IndexFuture, Some(expiry), None) => Ok(Self::IndexFuture {
-                underlying: index(symbol)?,
+                index: index(symbol)?,
                 expiry,
             }),
             (SecurityKind::Stock, None, None) => Ok(Self::Stock {
@@ -287,10 +306,16 @@ fn side_name(side: Side) -> &'static str {
     }
 }
 
-fn index(symbol: &str) -> Result<Underlying, BadRecord> {
-    Underlying::from_name(symbol).ok_or(BadRecord::KeyParts(
-        "the symbol is none of the six underlyings",
-    ))
+fn code(exchange: Exchange, kind: SecurityKind) -> &'static str {
+    if kind.on_derivatives_segment() {
+        exchange.derivatives_segment()
+    } else {
+        exchange.name()
+    }
+}
+
+fn always_classified(kind: UnderlyingKind, name: &str) -> Exchange {
+    exchange_of(kind, name).expect("the classifier has a row for India VIX and one for every stock")
 }
 
 fn tradingsymbol(symbol: &str) -> Result<String, BadRecord> {

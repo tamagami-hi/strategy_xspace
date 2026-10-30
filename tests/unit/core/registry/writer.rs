@@ -1,8 +1,9 @@
 use super::*;
-use crate::archive::layout::Underlying;
 use crate::registry::bytes::{HEADER_LEN, header, read_header};
 use crate::registry::error::BadRecord;
-use crate::registry::handmade::{batch, call, day_ends, framed, log_bytes, three_batches, walk};
+use crate::registry::handmade::{
+    batch, call, day_ends, framed, index, log_bytes, three_batches, walk,
+};
 use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use std::fs;
@@ -87,10 +88,7 @@ fn appended_batches_are_read_back_by_the_next_writer() {
         }
     );
     assert_eq!(reopened.registry().assigned(), 7);
-    assert_eq!(
-        reopened.registry().id(&call(Underlying::Nifty, 2_420_000)),
-        Some(7)
-    );
+    assert_eq!(reopened.registry().id(&call("NIFTY", 2_420_000)), Some(7));
     let read = read_log(&log_of(&folder));
     assert_eq!(read.batches, batches);
     assert_eq!(read.tail, Tail::Clean);
@@ -208,7 +206,7 @@ fn append_refuses_batches_that_break_the_order_and_writes_none_of_them() {
     let gap = batch(
         date!(2026 - 09 - 01),
         "INDICES/NIFTY",
-        &[(9, call(Underlying::Nifty, 2_455_000))],
+        &[(9, call("NIFTY", 2_455_000))],
         &[1, 9],
     );
     let error = writer.append(&[batches[1].clone(), gap]).unwrap_err();
@@ -221,7 +219,7 @@ fn append_refuses_batches_that_break_the_order_and_writes_none_of_them() {
     assert_eq!(log_of(&folder), before);
     assert_eq!(writer.registry().assigned(), 4);
     assert_eq!(
-        writer.registry().id(&Key::IndexSpot(Underlying::Banknifty)),
+        writer.registry().id(&Key::IndexSpot(index("BANKNIFTY"))),
         None
     );
     writer.append(&batches[1..2]).unwrap();

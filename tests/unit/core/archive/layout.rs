@@ -1,9 +1,9 @@
 use super::*;
-use crate::archive::support::fixtures;
+use crate::archive::support::{fixtures, named};
 use std::fs;
 use time::macros::date;
 
-fn day_list(listing: &ChainListing) -> Vec<(&'static str, Date)> {
+fn day_list(listing: &ChainListing) -> Vec<(&str, Date)> {
     listing
         .days
         .iter()
@@ -22,27 +22,64 @@ fn folder_with(names: &[&str]) -> tempfile::TempDir {
 }
 
 #[test]
-fn the_six_underlyings_are_named_in_the_registry_order() {
-    let names: Vec<_> = Underlying::ALL.iter().map(|u| u.name()).collect();
+fn an_underlying_is_any_name_of_capital_letters_and_digits_of_1_to_31_bytes() {
+    let longest = "N".repeat(31);
+    for name in ["NIFTY", "NIFTYNXT50", "SENSEX", "A", "50", longest.as_str()] {
+        let underlying = Underlying::from_name(name);
+        assert_eq!(
+            underlying.map(|u| u.name().to_string()),
+            Some(name.to_string())
+        );
+    }
+    let too_long = "N".repeat(32);
+    for name in [
+        "",
+        too_long.as_str(),
+        "nifty",
+        "Nifty",
+        "NIFTY-50",
+        "NIFTY 50",
+        "M&M",
+        "NIFTY\u{0}",
+        "NİFTY",
+    ] {
+        assert_eq!(Underlying::from_name(name), None, "{name:?}");
+    }
+    assert_eq!(format!("{:?}", named("NIFTY")), "Underlying(\"NIFTY\")");
+}
+
+#[test]
+fn underlyings_are_ordered_by_their_names_bytes() {
+    let mut names = [
+        "SENSEX",
+        "NIFTYNXT50",
+        "NIFTY",
+        "MIDCPNIFTY",
+        "BANKNIFTY",
+        "NIFTY50",
+        "FINNIFTY",
+        "BANKEX",
+    ]
+    .map(named);
+    names.sort();
+    let sorted: Vec<&str> = names.iter().map(Underlying::name).collect();
     assert_eq!(
-        names,
+        sorted,
         [
             "BANKEX",
             "BANKNIFTY",
             "FINNIFTY",
             "MIDCPNIFTY",
             "NIFTY",
+            "NIFTY50",
+            "NIFTYNXT50",
             "SENSEX"
         ]
     );
-    let mut sorted = names.clone();
-    sorted.sort_unstable();
-    assert_eq!(sorted, names);
-    for underlying in Underlying::ALL {
-        assert_eq!(Underlying::from_name(underlying.name()), Some(underlying));
-    }
-    assert_eq!(Underlying::from_name("nifty"), None);
-    assert_eq!(Underlying::from_name("RELIANCE"), None);
+    let mut bytes: Vec<&str> = sorted.clone();
+    bytes.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
+    assert_eq!(bytes, sorted);
+    assert!(named("A") < named("AB") && named("AB") < named("B"));
 }
 
 #[test]
@@ -62,7 +99,7 @@ fn the_fixture_archive_lists_its_days_by_underlying_then_date() {
 
 #[test]
 fn a_day_lists_its_base_then_its_p2() {
-    let listing = list_chain_days(&fixtures().join("archive"), Some(Underlying::Nifty)).unwrap();
+    let listing = list_chain_days(&fixtures().join("archive"), Some(named("NIFTY"))).unwrap();
     let day = listing
         .days
         .iter()
@@ -151,13 +188,26 @@ fn names_that_are_not_day_files_are_listed_and_never_read() {
 }
 
 #[test]
-fn a_folder_under_indices_that_is_no_underlying_is_ignored() {
+fn a_folder_of_any_underlying_s_name_is_listed_in_byte_order_and_others_are_ignored() {
     let root = folder_with(&["2026-09-01.bin.zst"]);
-    fs::create_dir_all(root.path().join("INDICES/NIFTYNXT50")).unwrap();
+    for folder in ["NIFTYNXT50", "SENSEX"] {
+        let path = root.path().join("INDICES").join(folder);
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("2026-09-01.bin.zst"), b"").unwrap();
+    }
+    for folder in ["nifty", "NIFTY-50", ".cache"] {
+        fs::create_dir_all(root.path().join("INDICES").join(folder)).unwrap();
+    }
     fs::write(root.path().join("INDICES/README"), b"").unwrap();
-    fs::create_dir_all(root.path().join("INDICES/.cache")).unwrap();
     let listing = list_chain_days(root.path(), None).unwrap();
-    assert_eq!(day_list(&listing), [("NIFTY", date!(2026 - 09 - 01))]);
+    assert_eq!(
+        day_list(&listing),
+        [
+            ("NIFTY", date!(2026 - 09 - 01)),
+            ("NIFTYNXT50", date!(2026 - 09 - 01)),
+            ("SENSEX", date!(2026 - 09 - 01)),
+        ]
+    );
     let ignored: Vec<_> = listing
         .ignored
         .iter()
@@ -167,8 +217,9 @@ fn a_folder_under_indices_that_is_no_underlying_is_ignored() {
         ignored,
         [
             ("INDICES/.cache", "dotfile"),
-            ("INDICES/NIFTYNXT50", "unknown_underlying"),
+            ("INDICES/NIFTY-50", "unknown_underlying"),
             ("INDICES/README", "not_a_day_file"),
+            ("INDICES/nifty", "unknown_underlying"),
         ]
     );
 }
@@ -211,14 +262,14 @@ fn the_date_and_the_segment_come_from_the_name() {
 #[test]
 fn one_day_is_found_by_its_underlying_and_date() {
     let root = fixtures().join("archive");
-    let day = chain_day_files(&root, Underlying::Nifty, date!(2026 - 08 - 31))
+    let day = chain_day_files(&root, named("NIFTY"), date!(2026 - 08 - 31))
         .unwrap()
         .unwrap();
     assert_eq!(day.segments.len(), 2);
-    assert_eq!(day.underlying, Underlying::Nifty);
-    let missing = chain_day_files(&root, Underlying::Nifty, date!(2026 - 08 - 28)).unwrap();
+    assert_eq!(day.underlying, named("NIFTY"));
+    let missing = chain_day_files(&root, named("NIFTY"), date!(2026 - 08 - 28)).unwrap();
     assert_eq!(missing, None);
-    let no_folder = chain_day_files(&root, Underlying::Sensex, date!(2026 - 08 - 31)).unwrap();
+    let no_folder = chain_day_files(&root, named("SENSEX"), date!(2026 - 08 - 31)).unwrap();
     assert_eq!(no_folder, None);
 }
 

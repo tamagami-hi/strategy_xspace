@@ -3,8 +3,9 @@ use crate::archive::chain::columns::Side;
 use crate::archive::chain::scan::{DayScan, SegmentScan};
 use crate::archive::error::DayError;
 use crate::archive::layout::{INDICES, Ignored, Underlying, list_chain_days};
+use crate::exchange::Exchange;
 use crate::registry::error::RegistryError;
-use crate::registry::key::Key;
+use crate::registry::key::{Index, Key};
 use crate::registry::record::{Batch, DayRecord, KeyRecord, SegmentRecord};
 use crate::registry::table::Registry;
 use crate::registry::writer::RegistryWriter;
@@ -21,6 +22,12 @@ pub struct RefusedDay {
     pub error: DayError,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnclassifiedDay {
+    pub underlying: Underlying,
+    pub date: Date,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Registration {
     pub indices_found: bool,
@@ -29,6 +36,7 @@ pub struct Registration {
     pub new_keys: u64,
     pub already_registered: u64,
     pub refused: Vec<RefusedDay>,
+    pub unclassified: Vec<UnclassifiedDay>,
     pub ignored: Vec<Ignored>,
 }
 
@@ -64,7 +72,14 @@ pub fn register_index_chains(
                 registration.already_registered += 1;
                 continue;
             }
-            match derive(&scan_day_axes(files), &registry) {
+            let Some(index) = Index::classified(files.underlying) else {
+                registration.unclassified.push(UnclassifiedDay {
+                    underlying: files.underlying,
+                    date: files.date,
+                });
+                continue;
+            };
+            match derive(&scan_day_axes(files), index.exchange, &registry) {
                 Ok(batch) => {
                     registry.apply_batch(&batch).map_err(RegistryError::Batch)?;
                     registration.new_keys += batch.keys.len() as u64;
@@ -87,7 +102,7 @@ pub fn register_index_chains(
     Ok(registration)
 }
 
-pub fn derive(day: &DayAxes, registry: &Registry) -> Result<Batch, DayError> {
+pub fn derive(day: &DayAxes, exchange: Exchange, registry: &Registry) -> Result<Batch, DayError> {
     let scan = day.scan();
     if let Some(error) = &scan.error {
         return Err(error.clone());
@@ -95,6 +110,10 @@ pub fn derive(day: &DayAxes, registry: &Registry) -> Result<Batch, DayError> {
     let header = scan
         .header()
         .expect("a day the scan does not refuse has its header");
+    let index = Index {
+        underlying: scan.underlying,
+        exchange,
+    };
     let mut assigner = Assigner {
         registry,
         added: Vec::new(),
@@ -107,12 +126,12 @@ pub fn derive(day: &DayAxes, registry: &Registry) -> Result<Batch, DayError> {
             continue;
         }
         previous = Some(axis);
-        ids.insert(assigner.id_of(Key::IndexSpot(scan.underlying)));
+        ids.insert(assigner.id_of(Key::IndexSpot(index)));
         ids.insert(assigner.id_of(Key::IndiaVix));
         for &strike_paise in axis {
             for side in SIDES {
                 ids.insert(assigner.id_of(Key::IndexOption {
-                    underlying: scan.underlying,
+                    index,
                     expiry: header.expiry_date,
                     strike_paise,
                     side,

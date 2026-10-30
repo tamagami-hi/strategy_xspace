@@ -1,37 +1,7 @@
 use crate::archive::chain::header::IST;
+use crate::exchange::Exchange;
+use crate::tables::{HolidayRow, Segment, SessionRow, holiday_on, session_in_force};
 use time::{Date, OffsetDateTime, Time, Weekday};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Exchange {
-    Nse,
-    Bse,
-}
-
-impl Exchange {
-    pub const ALL: [Self; 2] = [Self::Nse, Self::Bse];
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Segment {
-    Fo,
-    Cm,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SessionRow {
-    pub exchange: Exchange,
-    pub segment: Segment,
-    pub open: Time,
-    pub close: Time,
-    pub expiring_index_close: Option<Time>,
-    pub effective_from: Date,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HolidayRow {
-    pub date: Date,
-    pub exchange: Exchange,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarketState {
@@ -53,24 +23,9 @@ impl MarketHours {
     }
 }
 
-pub fn session_in_force(
-    rows: &[SessionRow],
-    exchange: Exchange,
-    segment: Segment,
-    date: Date,
-) -> Option<&SessionRow> {
-    rows.iter()
-        .filter(|row| row.exchange == exchange && row.segment == segment)
-        .filter(|row| row.effective_from <= date)
-        .max_by_key(|row| row.effective_from)
-}
-
 pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {
     let weekend = matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday);
-    !weekend
-        && !holidays
-            .iter()
-            .any(|holiday| holiday.date == date && holiday.exchange == exchange)
+    !weekend && holiday_on(holidays, exchange, date).is_none()
 }
 
 pub fn market_at(

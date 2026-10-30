@@ -69,7 +69,7 @@ pub enum FileError {
 pub enum DayError {
     #[error("no {underlying} file for {date}")]
     Missing {
-        underlying: &'static str,
+        underlying: String,
         date: time::Date,
     },
     #[error("the folder could not be listed: {0}")]

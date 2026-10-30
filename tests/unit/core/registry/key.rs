@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::chain::columns::Side;
-use crate::archive::layout::Underlying;
+use crate::archive::support::named;
+use crate::registry::handmade::index;
 use time::macros::date;
 
 fn parts<'a>(
@@ -47,13 +48,10 @@ fn the_four_examples_of_section_2_are_spelled_from_their_parts() {
         spelled(&parts(3, "BFO", "SENSEX", "2026-10-29", 8_200_000, 2)),
         "OPT:BFO:SENSEX:2026-10-29:8200000:PE"
     );
-    assert_eq!(
-        Key::IndexSpot(Underlying::Nifty).spelling(),
-        "IDX:NSE:NIFTY"
-    );
+    assert_eq!(Key::IndexSpot(index("NIFTY")).spelling(), "IDX:NSE:NIFTY");
     assert_eq!(Key::IndiaVix.spelling(), "IDX:NSE:INDIAVIX");
     let call = Key::IndexOption {
-        underlying: Underlying::Nifty,
+        index: index("NIFTY"),
         expiry: date!(2026 - 11 - 03),
         strike_paise: 2_420_000,
         side: Side::Call,
@@ -82,7 +80,7 @@ fn the_bse_indices_spell_bse_and_bfo() {
 }
 
 #[test]
-fn each_underlying_trades_on_its_exchange_and_its_derivatives_segment() {
+fn every_kind_of_key_is_spelled_from_the_classifier_s_row() {
     let expected = [
         ("BANKEX", "BSE", "BFO"),
         ("BANKNIFTY", "NSE", "NFO"),
@@ -91,36 +89,97 @@ fn each_underlying_trades_on_its_exchange_and_its_derivatives_segment() {
         ("NIFTY", "NSE", "NFO"),
         ("SENSEX", "BSE", "BFO"),
     ];
-    let found: Vec<(&str, &str, &str)> = Underlying::ALL
-        .into_iter()
-        .map(|underlying| {
-            (
-                underlying.name(),
-                Exchange::of_index(underlying).name(),
-                Exchange::of_index_derivatives(underlying).name(),
-            )
-        })
-        .collect();
-    assert_eq!(found, expected);
-    for underlying in Underlying::ALL {
-        let spot = Key::IndexSpot(underlying);
+    for (name, exchange, segment) in expected {
+        let index = Index::classified(named(name)).unwrap();
+        assert_eq!(index.exchange.name(), exchange, "{name}");
+        let spot = Key::IndexSpot(index);
+        let option = Key::IndexOption {
+            index,
+            expiry: date!(2026 - 11 - 24),
+            strike_paise: 5_000_000,
+            side: Side::Put,
+        };
         let future = Key::IndexFuture {
-            underlying,
+            index,
             expiry: date!(2026 - 11 - 24),
         };
-        assert_eq!(spot.exchange(), Exchange::of_index(underlying));
+        assert_eq!(spot.spelling(), format!("IDX:{exchange}:{name}"));
         assert_eq!(
-            future.exchange(),
-            Exchange::of_index_derivatives(underlying)
+            option.spelling(),
+            format!("OPT:{segment}:{name}:2026-11-24:5000000:PE")
         );
         assert_eq!(
-            spot.spelling(),
-            format!(
-                "IDX:{}:{}",
-                Exchange::of_index(underlying).name(),
-                underlying.name()
-            )
+            future.spelling(),
+            format!("FUT:{segment}:{name}:2026-11-24")
         );
+        assert_eq!(
+            (
+                spot.exchange_code(),
+                option.exchange_code(),
+                future.exchange_code()
+            ),
+            (exchange, segment, segment)
+        );
+    }
+    assert_eq!(Key::IndiaVix.exchange(), Exchange::Nse);
+    assert_eq!(Key::IndiaVix.spelling(), "IDX:NSE:INDIAVIX");
+    let stock = Key::Stock {
+        symbol: "M&M".to_string(),
+    };
+    let stock_future = Key::StockFuture {
+        symbol: "M&M".to_string(),
+        expiry: date!(2026 - 11 - 24),
+    };
+    assert_eq!(stock.spelling(), "EQ:NSE:M&M");
+    assert_eq!(stock_future.spelling(), "FUT:NFO:M&M:2026-11-24");
+    assert_eq!(Index::classified(named("NIFTYNXT50")), None);
+}
+
+#[test]
+fn a_key_of_an_index_the_classifier_has_no_row_for_reads_as_recorded() {
+    let read =
+        |given: KeyParts<'_>| Key::from_parts(&given).map(|key| (key.spelling(), key.exchange()));
+    assert_eq!(
+        read(parts(1, "NSE", "NIFTYNXT50", "", 0, 0)),
+        Ok(("IDX:NSE:NIFTYNXT50".to_string(), Exchange::Nse))
+    );
+    assert_eq!(
+        read(parts(3, "BFO", "NIFTYNXT50", "2026-11-26", 6_800_000, 1)),
+        Ok((
+            "OPT:BFO:NIFTYNXT50:2026-11-26:6800000:CE".to_string(),
+            Exchange::Bse
+        ))
+    );
+    assert_eq!(
+        read(parts(4, "BFO", "NIFTY50", "2026-11-26", 0, 0)),
+        Ok(("FUT:BFO:NIFTY50:2026-11-26".to_string(), Exchange::Bse))
+    );
+    let misspelled = Err(BadRecord::KeyParts(
+        "the exchange is not one its kind of security is spelled with",
+    ));
+    assert_eq!(read(parts(1, "NFO", "NIFTYNXT50", "", 0, 0)), misspelled);
+    assert_eq!(
+        read(parts(3, "NSE", "NIFTYNXT50", "2026-11-26", 6_800_000, 1)),
+        misspelled
+    );
+}
+
+#[test]
+fn a_key_whose_exchange_differs_from_its_classified_row_is_a_bad_record() {
+    let differs =
+        BadRecord::KeyParts("the exchange is not the one the classifier gives its underlying");
+    for given in [
+        parts(1, "BSE", "NIFTY", "", 0, 0),
+        parts(1, "NSE", "SENSEX", "", 0, 0),
+        parts(1, "NSE", "BANKEX", "", 0, 0),
+        parts(2, "BSE", "INDIAVIX", "", 0, 0),
+        parts(3, "NFO", "SENSEX", "2026-10-29", 8_200_000, 2),
+        parts(3, "BFO", "NIFTY", "2026-11-03", 2_420_000, 1),
+        parts(4, "BFO", "BANKNIFTY", "2026-11-24", 0, 0),
+        parts(5, "BSE", "M&M", "", 0, 0),
+        parts(6, "BFO", "M&M", "2026-11-24", 0, 0),
+    ] {
+        assert_eq!(Key::from_parts(&given), Err(differs.clone()), "{given:?}");
     }
 }
 
@@ -165,7 +224,7 @@ fn every_kind_of_security_is_spelled_from_its_parts_and_gives_them_back() {
         let key = Key::from_parts(&given).unwrap();
         assert_eq!(key.spelling(), spelling);
         assert_eq!(key.kind().code(), given.kind, "{spelling}");
-        assert_eq!(key.exchange().name(), given.exchange, "{spelling}");
+        assert_eq!(key.exchange_code(), given.exchange, "{spelling}");
         assert_eq!(key.symbol(), given.symbol, "{spelling}");
         assert_eq!(
             key.expiry()
@@ -230,7 +289,9 @@ fn parts_that_do_not_fit_their_kind_are_refused() {
         parts(1, "NSE", "NIFTY", "", 0, 1),
         parts(1, "NSE", "NIFTY", "", 5_000, 0),
         parts(1, "NSE", "NIFTY", "2026-11-03", 0, 0),
-        parts(1, "NSE", "NIFTY50", "", 0, 0),
+        parts(1, "NSE", "NIFTY-50", "", 0, 0),
+        parts(1, "NSE", "nifty", "", 0, 0),
+        parts(3, "NFO", "", "2026-11-03", 2_420_000, 1),
         parts(2, "NSE", "VIX", "", 0, 0),
         parts(3, "NFO", "NIFTY", "2026-11-03", 0, 1),
         parts(3, "NFO", "NIFTY", "2026-11-03", -5_000, 1),

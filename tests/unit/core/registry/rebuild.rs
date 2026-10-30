@@ -1,10 +1,10 @@
 use super::*;
-use crate::archive::layout::Underlying;
-use crate::archive::support::fixtures;
-use crate::registry::handmade::call;
+use crate::archive::support::{fixtures, named};
+use crate::exchange::Exchange;
+use crate::registry::handmade::{call, day_record, index};
 use crate::registry::key::Key;
-use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::record::{AttributeRecord, Batch};
+use crate::registry::log::{LOG_FILE, Tail, read_log};
+use crate::registry::record::{AttributeRecord, Batch, KeyRecord};
 use crate::registry::support::{
     archive_copy, archive_files_except, fixture_archive, log_file, registered,
 };
@@ -64,9 +64,9 @@ fn a_registered_day_the_archive_no_longer_has_is_reported() {
 fn a_batch_the_archive_does_not_give_is_reported_at_its_day() {
     let batches = fixture_batches();
     let mut changed_key = batches.clone();
-    changed_key[0].keys[2].key = call(Underlying::Nifty, 2_450_001);
+    changed_key[0].keys[2].key = call("NIFTY", 2_450_001);
     let mut changed_spot = batches.clone();
-    changed_spot[2].keys[0].key = Key::IndexSpot(Underlying::Finnifty);
+    changed_spot[2].keys[0].key = Key::IndexSpot(index("FINNIFTY"));
     let mut changed_frames = batches.clone();
     changed_frames[2].day.frames += 1;
     let mut changed_rate = batches.clone();
@@ -214,6 +214,44 @@ fn a_day_the_archive_now_refuses_or_a_source_that_is_no_index_chain_is_reported(
     );
     assert!(
         difference.detail.contains("not an index chain source"),
+        "{}",
+        difference.detail
+    );
+}
+
+#[test]
+fn a_batch_of_an_index_this_release_has_no_row_for_reads_but_is_not_derived_again() {
+    let mut batches = fixture_batches();
+    let later = Index {
+        underlying: named("NIFTYNXT50"),
+        exchange: Exchange::Nse,
+    };
+    batches.push(Batch {
+        keys: vec![KeyRecord {
+            id: 246,
+            key: Key::IndexSpot(later),
+        }],
+        attributes: Vec::new(),
+        day: day_record(date!(2026 - 10 - 29), "INDICES/NIFTYNXT50", &[2, 246]),
+    });
+    let folder = written(&batches);
+    let read = read_log(&log_file(folder.path()));
+    assert_eq!(read.tail, Tail::Clean);
+    assert_eq!(
+        read.registry.key(246).map(Key::spelling).as_deref(),
+        Some("IDX:NSE:NIFTYNXT50")
+    );
+    let rebuild = rebuild_check(&fixture_archive(), folder.path());
+    assert_eq!((rebuild.source_days, rebuild.keys), (5, 245));
+    let difference = rebuild.difference.unwrap();
+    assert_eq!(
+        (difference.date, difference.source.as_deref()),
+        (Some(date!(2026 - 10 - 29)), Some("INDICES/NIFTYNXT50"))
+    );
+    assert!(
+        difference
+            .detail
+            .contains("no exchange is classified for NIFTYNXT50"),
         "{}",
         difference.detail
     );

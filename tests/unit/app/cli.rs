@@ -46,7 +46,7 @@ fn every_flag_parses_in_any_order() {
         "2026-07-23",
     ]);
     assert_eq!(found.archive, PathBuf::from("tests/fixtures/archive"));
-    assert_eq!(found.underlying, Some(Underlying::Nifty));
+    assert_eq!(found.underlying, Underlying::from_name("NIFTY"));
     assert_eq!(found.from, Some(date!(2026 - 07 - 23)));
     assert_eq!(found.to, Some(date!(2026 - 10 - 29)));
     let one_day = decode(&[
@@ -127,20 +127,30 @@ fn each_usage_error_is_refused_with_its_reason() {
 }
 
 #[test]
-fn an_underlying_that_is_none_of_the_six_is_refused_naming_them() {
-    let refused = |name: &str| {
-        parsed(&["check", "decode", "--archive", "a", "--underlying", name]).unwrap_err()
-    };
-    let unknown = refused("FOO");
-    assert_eq!(unknown, UsageError::UnknownUnderlying("FOO".to_string()));
+fn an_underlying_is_any_name_of_capital_letters_and_digits() {
+    let given = |name: &str| parsed(&["check", "decode", "--archive", "a", "--underlying", name]);
+    for name in ["NIFTYNXT50", "FOO", "SENSEX"] {
+        let found = given(name).map(|command| match command {
+            Command::CheckDecode(found) => found.underlying.map(|u| u.name().to_string()),
+            _ => None,
+        });
+        assert_eq!(found, Ok(Some(name.to_string())), "{name}");
+    }
+    let refused = given("nifty").unwrap_err();
     assert_eq!(
-        unknown.to_string(),
-        "FOO is not one of the six underlyings: BANKEX, BANKNIFTY, FINNIFTY, MIDCPNIFTY, NIFTY, SENSEX"
+        refused,
+        UsageError::NotAnUnderlyingName("nifty".to_string())
     );
     assert_eq!(
-        refused("nifty"),
-        UsageError::UnknownUnderlying("nifty".to_string())
+        refused.to_string(),
+        "nifty is not an underlying's name: capital letters and digits, 1 to 31 bytes"
     );
+    for name in ["NIFTY-50", "M&M"] {
+        assert_eq!(
+            given(name),
+            Err(UsageError::NotAnUnderlyingName(name.to_string()))
+        );
+    }
 }
 
 #[test]

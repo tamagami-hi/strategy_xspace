@@ -110,7 +110,7 @@ impl KeyRecord {
             payload
                 .u32(self.id)
                 .string(&key.spelling())
-                .string(key.exchange().name())
+                .string(key.exchange_code())
                 .string(key.symbol())
                 .string(&expiry)
                 .i64(key.strike_paise())

@@ -1,8 +1,7 @@
 use crate::archive::chain::columns::Side;
-use crate::archive::layout::Underlying;
 use crate::archive::support::fixtures;
 use crate::registry::error::RegistryError;
-use crate::registry::handmade::{nifty_spot_record, walk};
+use crate::registry::handmade::{index, nifty_spot_record, walk};
 use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::rebuild::rebuild_check;
@@ -62,13 +61,13 @@ fn the_golden_log_reads_as_the_manifest_says() {
         .collect();
     assert_eq!(days, want.days);
     let option = Key::IndexOption {
-        underlying: Underlying::Nifty,
+        index: index("NIFTY"),
         expiry: date!(2026 - 11 - 03),
         strike_paise: 2_420_000,
         side: Side::Call,
     };
     let ids = [
-        read.registry.id(&Key::IndexSpot(Underlying::Nifty)),
+        read.registry.id(&Key::IndexSpot(index("NIFTY"))),
         read.registry.id(&Key::IndiaVix),
         read.registry.id(&option),
     ];

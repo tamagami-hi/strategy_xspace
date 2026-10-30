@@ -1,47 +1,50 @@
 use std::collections::BTreeMap;
+use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use time::{Date, Month};
 
 pub const INDICES: &str = "INDICES";
+pub const NAME_BYTES: usize = 31;
 const DAY_FILE_SUFFIX: &str = ".bin.zst";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Underlying {
-    Bankex,
-    Banknifty,
-    Finnifty,
-    Midcpnifty,
-    Nifty,
-    Sensex,
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Underlying {
+    bytes: [u8; NAME_BYTES],
+    length: u8,
 }
 
 impl Underlying {
-    pub const ALL: [Self; 6] = [
-        Self::Bankex,
-        Self::Banknifty,
-        Self::Finnifty,
-        Self::Midcpnifty,
-        Self::Nifty,
-        Self::Sensex,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Bankex => "BANKEX",
-            Self::Banknifty => "BANKNIFTY",
-            Self::Finnifty => "FINNIFTY",
-            Self::Midcpnifty => "MIDCPNIFTY",
-            Self::Nifty => "NIFTY",
-            Self::Sensex => "SENSEX",
+    pub fn from_name(name: &str) -> Option<Self> {
+        let given = name.as_bytes();
+        let well_formed = (1..=NAME_BYTES).contains(&given.len())
+            && given
+                .iter()
+                .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit());
+        if !well_formed {
+            return None;
         }
+        let mut bytes = [0; NAME_BYTES];
+        bytes[..given.len()].copy_from_slice(given);
+        Some(Self {
+            bytes,
+            length: given.len() as u8,
+        })
     }
 
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|underlying| underlying.name() == name)
+    pub fn name(&self) -> &str {
+        std::str::from_utf8(&self.bytes[..usize::from(self.length)])
+            .expect("an underlying's name is capital letters and digits")
+    }
+}
+
+impl fmt::Debug for Underlying {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("Underlying")
+            .field(&self.name())
+            .finish()
     }
 }
 

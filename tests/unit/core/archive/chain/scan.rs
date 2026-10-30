@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::layout::SegmentFile;
 use crate::archive::support::{
-    Fails, day, day_file, day_files, days, files, named_counts, refusal_counts, strikes_of,
+    Fails, day, day_file, day_files, days, files, named, named_counts, refusal_counts, strikes_of,
 };
 use serde_json::Value;
 use time::macros::date;
@@ -177,7 +177,7 @@ fn a_file_that_cannot_be_opened_is_a_read_error() {
         relative: "INDICES/NIFTY/2026-09-01.bin.zst".to_string(),
         segment: 1,
     };
-    let scan = scan_segment(&missing, Underlying::Nifty, date!(2026 - 09 - 01));
+    let scan = scan_segment(&missing, named("NIFTY"), date!(2026 - 09 - 01));
     assert_eq!(scan.error.as_ref().map(FileError::kind), Some("read"));
     assert_eq!(
         (scan.compressed_bytes, scan.raw_bytes, scan.records),
@@ -194,7 +194,7 @@ fn a_stream_with_no_complete_record_has_no_header() {
             segment: 1,
         };
         let mut scan = SegmentScan::empty(&file);
-        scan_stream(&mut scan, bytes, Underlying::Nifty, date!(2026 - 09 - 01));
+        scan_stream(&mut scan, bytes, named("NIFTY"), date!(2026 - 09 - 01));
         assert_eq!(scan.error, Some(FileError::NoHeader));
         assert_eq!(scan.records, 0);
     }
@@ -355,7 +355,7 @@ fn scan_header_of_a_file_that_cannot_be_opened_is_a_read_error() {
         relative: "INDICES/NIFTY/2026-09-01.bin.zst".to_string(),
         segment: 1,
     };
-    let missing = scan_header(&file, Underlying::Nifty, date!(2026 - 09 - 01));
+    let missing = scan_header(&file, named("NIFTY"), date!(2026 - 09 - 01));
     assert_eq!(missing.err().as_ref().map(FileError::kind), Some("read"));
 }
 

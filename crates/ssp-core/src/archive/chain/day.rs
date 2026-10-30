@@ -19,8 +19,8 @@ impl ChainDay {
     pub fn open(root: &Path, underlying: Underlying, date: Date) -> Result<Self, DayError> {
         let files = chain_day_files(root, underlying, date)
             .map_err(|error| DayError::Listing(error.to_string()))?
-            .ok_or(DayError::Missing {
-                underlying: underlying.name(),
+            .ok_or_else(|| DayError::Missing {
+                underlying: underlying.name().to_string(),
                 date,
             })?;
         let mut segments = Vec::with_capacity(files.segments.len());

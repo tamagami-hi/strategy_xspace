@@ -3,8 +3,8 @@ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::chain::scan::scan_day;
 use crate::archive::error::FileError;
 use crate::archive::support::{
-    day, day_files, day_identity, days, flag, mark_of, named_counts, price_value, quantity_value,
-    strikes_of,
+    day, day_files, day_identity, days, flag, mark_of, named, named_counts, price_value,
+    quantity_value, strikes_of,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -102,7 +102,7 @@ fn only_the_days_with_a_schema_1_segment_are_untrusted() {
     assert!(!untrusted("2026-10-29"));
     let banknifty = opened(day("archive", "BANKNIFTY", "2026-09-01")).unwrap();
     assert!(!banknifty.axis_untrusted());
-    assert_eq!(banknifty.underlying(), Underlying::Banknifty);
+    assert_eq!(banknifty.underlying(), named("BANKNIFTY"));
     assert_eq!(banknifty.date(), date!(2026 - 09 - 01));
     assert_eq!(banknifty.expiry_date(), date!(2026 - 09 - 29));
 }
@@ -197,12 +197,12 @@ fn a_day_with_a_file_that_cannot_be_read_is_refused_whole() {
 #[test]
 fn a_day_with_no_file_is_an_error() {
     let root = crate::archive::support::fixtures().join("archive");
-    let missing = ChainDay::open(&root, Underlying::Nifty, date!(2026 - 08 - 28))
+    let missing = ChainDay::open(&root, named("NIFTY"), date!(2026 - 08 - 28))
         .err()
         .unwrap();
     assert_eq!(missing.kind(), "missing");
     assert_eq!(missing.to_string(), "no NIFTY file for 2026-08-28");
-    let no_folder = ChainDay::open(&root, Underlying::Sensex, date!(2026 - 08 - 31))
+    let no_folder = ChainDay::open(&root, named("SENSEX"), date!(2026 - 08 - 31))
         .err()
         .unwrap();
     assert_eq!(no_folder.kind(), "missing");

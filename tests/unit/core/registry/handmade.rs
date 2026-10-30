@@ -1,25 +1,29 @@
 use crate::archive::chain::columns::Side;
-use crate::archive::layout::Underlying;
+use crate::archive::support::named;
 use crate::registry::bytes::header;
-use crate::registry::key::Key;
+use crate::registry::key::{Index, Key};
 use crate::registry::record::{Batch, DayRecord, KeyRecord, SegmentRecord};
 use time::Date;
 use time::macros::date;
 
 pub const CREATED_UNIX_MS: u64 = 1_793_245_500_000;
 
-pub fn call(underlying: Underlying, strike_paise: i64) -> Key {
+pub fn index(name: &str) -> Index {
+    Index::classified(named(name)).unwrap_or_else(|| panic!("{name} has no classifier row"))
+}
+
+pub fn call(name: &str, strike_paise: i64) -> Key {
     Key::IndexOption {
-        underlying,
+        index: index(name),
         expiry: date!(2026 - 11 - 03),
         strike_paise,
         side: Side::Call,
     }
 }
 
-pub fn put(underlying: Underlying, strike_paise: i64) -> Key {
+pub fn put(name: &str, strike_paise: i64) -> Key {
     Key::IndexOption {
-        underlying,
+        index: index(name),
         expiry: date!(2026 - 11 - 03),
         strike_paise,
         side: Side::Put,
@@ -65,10 +69,10 @@ pub fn three_batches() -> Vec<Batch> {
             date!(2026 - 08 - 27),
             "INDICES/NIFTY",
             &[
-                (1, Key::IndexSpot(Underlying::Nifty)),
+                (1, Key::IndexSpot(index("NIFTY"))),
                 (2, Key::IndiaVix),
-                (3, call(Underlying::Nifty, 2_450_000)),
-                (4, put(Underlying::Nifty, 2_450_000)),
+                (3, call("NIFTY", 2_450_000)),
+                (4, put("NIFTY", 2_450_000)),
             ],
             &[1, 2, 3, 4],
         ),
@@ -76,15 +80,15 @@ pub fn three_batches() -> Vec<Batch> {
             date!(2026 - 09 - 01),
             "INDICES/BANKNIFTY",
             &[
-                (5, Key::IndexSpot(Underlying::Banknifty)),
-                (6, call(Underlying::Banknifty, 5_470_000)),
+                (5, Key::IndexSpot(index("BANKNIFTY"))),
+                (6, call("BANKNIFTY", 5_470_000)),
             ],
             &[2, 5, 6],
         ),
         batch(
             date!(2026 - 10 - 29),
             "INDICES/NIFTY",
-            &[(7, call(Underlying::Nifty, 2_420_000))],
+            &[(7, call("NIFTY", 2_420_000))],
             &[1, 2, 7],
         ),
     ]

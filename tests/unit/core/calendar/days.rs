@@ -15,7 +15,7 @@ fn broken(case: &str) -> IndexDay {
     found.remove(0)
 }
 
-fn identity(day: &IndexDay) -> (&'static str, Date) {
+fn identity(day: &IndexDay) -> (&str, Date) {
     (day.files.underlying.name(), day.files.date)
 }
 
@@ -33,7 +33,8 @@ fn manifest_day(written: &Value) -> IndexDay {
 
 #[test]
 fn the_fixture_archive_has_the_days_its_files_name() {
-    let found: Vec<_> = fixture_days().iter().map(identity).collect();
+    let days = fixture_days();
+    let found: Vec<_> = days.iter().map(identity).collect();
     assert_eq!(
         found,
         [
@@ -78,7 +79,8 @@ fn every_day_s_expiry_is_its_headers_as_the_manifest_has_it() {
 
 #[test]
 fn dte_counts_calendar_days_to_the_expiry() {
-    let found: Vec<_> = fixture_days()
+    let days = fixture_days();
+    let found: Vec<_> = days
         .iter()
         .map(|d| (identity(d), d.expiry_date(), d.dte()))
         .collect();
@@ -126,7 +128,8 @@ fn dte_runs_across_a_weekend_and_a_month_end() {
 
 #[test]
 fn only_schema_1_days_are_axis_untrusted() {
-    let untrusted: Vec<_> = fixture_days()
+    let days = fixture_days();
+    let untrusted: Vec<_> = days
         .iter()
         .filter(|d| d.axis_untrusted())
         .map(identity)

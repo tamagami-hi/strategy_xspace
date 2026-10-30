@@ -14,6 +14,10 @@ pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
 }
 
+pub fn named(name: &str) -> Underlying {
+    Underlying::from_name(name).unwrap_or_else(|| panic!("{name} is not an underlying's name"))
+}
+
 pub fn manifest() -> &'static Value {
     static MANIFEST: OnceLock<Value> = OnceLock::new();
     MANIFEST.get_or_init(|| {

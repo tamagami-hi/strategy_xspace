@@ -10,12 +10,14 @@ fn row(
     effective_from: Date,
 ) -> SessionRow {
     SessionRow {
+        id: 0,
         exchange,
         segment,
         open: time!(09:15),
         close,
         expiring_index_close,
         effective_from,
+        verified: false,
     }
 }
 
@@ -122,42 +124,6 @@ fn the_2026_12_07_rows_close_at_15_45_and_the_expiring_close_ends_nothing() {
     assert_eq!(
         at(datetime!(2026-12-07 15:35 +05:30)).state,
         open_until(time!(15:45))
-    );
-}
-
-#[test]
-fn the_session_in_force_is_the_latest_row_on_or_before_the_date() {
-    let rows = seeded();
-    let close =
-        |exchange, segment, date| session_in_force(&rows, exchange, segment, date).map(|r| r.close);
-    assert_eq!(
-        close(Exchange::Nse, Segment::Fo, date!(2026 - 08 - 02)),
-        Some(time!(15:30))
-    );
-    assert_eq!(
-        close(Exchange::Nse, Segment::Fo, date!(2026 - 08 - 03)),
-        Some(time!(15:40))
-    );
-    assert_eq!(
-        close(Exchange::Bse, Segment::Fo, date!(2026 - 12 - 07)),
-        Some(time!(15:45))
-    );
-    assert_eq!(
-        close(Exchange::Nse, Segment::Cm, date!(2026 - 08 - 03)),
-        Some(time!(15:15))
-    );
-    assert_eq!(
-        close(Exchange::Bse, Segment::Cm, date!(2026 - 08 - 03)),
-        None
-    );
-    assert_eq!(
-        close(Exchange::Nse, Segment::Fo, date!(2024 - 09 - 30)),
-        None
-    );
-    let expiring = session_in_force(&rows, Exchange::Nse, Segment::Fo, date!(2026 - 12 - 07));
-    assert_eq!(
-        expiring.and_then(|r| r.expiring_index_close),
-        Some(time!(15:30))
     );
 }
 

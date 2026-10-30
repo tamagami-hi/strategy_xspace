@@ -1,5 +1,5 @@
 use super::*;
-use crate::archive::support::{day, day_file, days, fixtures, manifest, named_counts};
+use crate::archive::support::{day, day_file, days, fixtures, manifest, named, named_counts};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use time::macros::date;
@@ -136,7 +136,7 @@ fn the_totals_sum_the_days_and_name_the_untrusted_ones() {
     assert_eq!(
         totals.axis_untrusted_days,
         [(
-            "NIFTY",
+            "NIFTY".to_string(),
             vec!["2026-08-27".to_string(), "2026-08-31".to_string()]
         )]
         .into_iter()
@@ -174,10 +174,10 @@ fn the_filters_choose_the_underlying_and_the_inclusive_dates() {
             .map(|d| format!("{} {}", d.underlying, d.date))
             .collect()
     };
-    let nifty = Some(Underlying::Nifty);
+    let nifty = Some(named("NIFTY"));
     assert_eq!(
         dates(Filter {
-            underlying: Some(Underlying::Banknifty),
+            underlying: Some(named("BANKNIFTY")),
             ..Filter::default()
         }),
         ["BANKNIFTY 2026-09-01"]
@@ -223,7 +223,7 @@ fn an_underlying_without_a_folder_is_refused_before_anything_is_read() {
     let error = decode_archive(
         &fixtures().join("archive"),
         &Filter {
-            underlying: Some(Underlying::Sensex),
+            underlying: Some(named("SENSEX")),
             ..Filter::default()
         },
     )

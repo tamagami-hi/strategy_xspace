@@ -1,4 +1,4 @@
-use ssp_core::archive::layout::{Underlying, parse_date};
+use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use std::path::PathBuf;
 use time::Date;
 
@@ -45,8 +45,11 @@ pub enum UsageError {
     MissingArchive(&'static str),
     #[error("check register needs --registry")]
     MissingRegistry,
-    #[error("{0} is not one of the six underlyings: {names}", names = underlying_names())]
-    UnknownUnderlying(String),
+    #[error(
+        "{0} is not an underlying's name: capital letters and digits, 1 to {most} bytes",
+        most = NAME_BYTES
+    )]
+    NotAnUnderlyingName(String),
     #[error("{flag} is not a date (YYYY-MM-DD): {value}")]
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
@@ -85,7 +88,7 @@ fn parse_decode(mut args: impl Iterator<Item = String>) -> Result<DecodeArgs, Us
         let value = value_of(&mut args, name)?;
         match name {
             "--archive" => once(&mut archive, PathBuf::from(value), name)?,
-            "--underlying" => once(&mut underlying, known_underlying(value)?, name)?,
+            "--underlying" => once(&mut underlying, underlying_named(value)?, name)?,
             "--from" => once(&mut from, date(name, value)?, name)?,
             _ => once(&mut to, date(name, value)?, name)?,
         }
@@ -138,12 +141,8 @@ fn once<T>(slot: &mut Option<T>, value: T, flag: &'static str) -> Result<(), Usa
     Ok(())
 }
 
-fn known_underlying(value: String) -> Result<Underlying, UsageError> {
-    Underlying::from_name(&value).ok_or(UsageError::UnknownUnderlying(value))
-}
-
-fn underlying_names() -> String {
-    Underlying::ALL.map(Underlying::name).join(", ")
+fn underlying_named(value: String) -> Result<Underlying, UsageError> {
+    Underlying::from_name(&value).ok_or(UsageError::NotAnUnderlyingName(value))
 }
 
 fn date(flag: &'static str, value: String) -> Result<Date, UsageError> {

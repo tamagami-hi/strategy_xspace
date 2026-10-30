@@ -162,19 +162,25 @@ fn usage_errors_exit_2_and_print_no_report() {
 }
 
 #[test]
-fn an_unknown_underlying_names_the_six_and_not_a_folder() {
+fn a_name_that_is_no_underlying_s_is_refused_naming_the_rule_and_not_a_folder() {
     let fixture = archive("archive");
-    let (code, report, stderr) = check(&["--archive", &fixture, "--underlying", "FOO"]);
+    let (code, report, stderr) = check(&["--archive", &fixture, "--underlying", "nifty"]);
     assert_eq!(code, Some(2), "{stderr}");
     assert!(report.is_null());
     assert!(
         stderr.contains(
-            "FOO is not one of the six underlyings: \
-             BANKEX, BANKNIFTY, FINNIFTY, MIDCPNIFTY, NIFTY, SENSEX"
+            "nifty is not an underlying's name: capital letters and digits, 1 to 31 bytes"
         ),
         "{stderr}"
     );
     assert!(!stderr.contains("no folder"), "{stderr}");
+    let (code, report, stderr) = check(&["--archive", &fixture, "--underlying", "FOO"]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(report.is_null());
+    assert!(
+        stderr.contains("the archive has no folder INDICES/FOO"),
+        "{stderr}"
+    );
 }
 
 #[test]

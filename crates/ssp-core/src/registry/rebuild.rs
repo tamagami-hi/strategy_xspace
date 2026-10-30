@@ -1,5 +1,6 @@
 use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::layout::chain_day_files;
+use crate::registry::key::Index;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::record::{Batch, DayRecord};
 use crate::registry::register::{derive, underlying_of};
@@ -90,10 +91,17 @@ fn check_batch(archive: &Path, logged: &Batch, registry: &Registry) -> Result<()
     let day = &logged.day;
     let underlying = underlying_of(&day.source)
         .ok_or_else(|| format!("{} is not an index chain source", day.source))?;
+    let index = Index::classified(underlying).ok_or_else(|| {
+        format!(
+            "{} cannot be derived again: no exchange is classified for {}",
+            day.source,
+            underlying.name()
+        )
+    })?;
     let files = chain_day_files(archive, underlying, day.date)
         .map_err(|error| format!("the archive could not be listed: {error}"))?
         .ok_or_else(|| format!("the archive has no {} file for {}", day.source, day.date))?;
-    let derived = derive(&scan_day_axes(&files), registry)
+    let derived = derive(&scan_day_axes(&files), index.exchange, registry)
         .map_err(|error| format!("the archive refuses the day: {error}"))?;
     for (logged, derived) in logged.keys.iter().zip(&derived.keys) {
         if logged != derived {

@@ -19,7 +19,7 @@ pub struct Filter {
 #[derive(Debug, thiserror::Error)]
 pub enum CheckError {
     #[error("the archive has no folder INDICES/{0}")]
-    NoUnderlyingFolder(&'static str),
+    NoUnderlyingFolder(String),
     #[error("the archive could not be listed: {0}")]
     Listing(#[from] io::Error),
 }
@@ -38,14 +38,14 @@ pub struct Report {
 
 #[derive(Debug, Serialize)]
 pub struct FilterReport {
-    pub underlying: Option<&'static str>,
+    pub underlying: Option<String>,
     pub from: Option<String>,
     pub to: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct DayReport {
-    pub underlying: &'static str,
+    pub underlying: String,
     pub date: String,
     pub expiry_date: Option<String>,
     pub axis_untrusted: bool,
@@ -111,7 +111,7 @@ pub struct Totals {
     pub refused_frames: u64,
     pub refusals: BTreeMap<&'static str, u64>,
     pub torn_tails: u64,
-    pub axis_untrusted_days: BTreeMap<&'static str, Vec<String>>,
+    pub axis_untrusted_days: BTreeMap<String, Vec<String>>,
     pub compressed_bytes: u64,
     pub raw_bytes: u64,
     pub decode_ms: f64,
@@ -134,7 +134,9 @@ pub fn decode_archive(root: &Path, filter: &Filter) -> Result<Report, CheckError
         archive: root.display().to_string(),
         version: env!("CARGO_PKG_VERSION"),
         filter: FilterReport {
-            underlying: filter.underlying.map(Underlying::name),
+            underlying: filter
+                .underlying
+                .map(|underlying| underlying.name().to_string()),
             from: filter.from.map(|date| date.to_string()),
             to: filter.to.map(|date| date.to_string()),
         },
@@ -149,7 +151,9 @@ pub fn decode_archive(root: &Path, filter: &Filter) -> Result<Report, CheckError
     if let Some(underlying) = filter.underlying
         && !indices.join(underlying.name()).is_dir()
     {
-        return Err(CheckError::NoUnderlyingFolder(underlying.name()));
+        return Err(CheckError::NoUnderlyingFolder(
+            underlying.name().to_string(),
+        ));
     }
     let listing = list_chain_days(root, filter.underlying)?;
     let mut decode_time = Duration::ZERO;
@@ -176,7 +180,9 @@ fn add_day(totals: &mut Totals, day: &DayScan) {
     totals.duplicates += day.duplicates;
     totals.refused_frames += day.refused_frames();
     if day.axis_untrusted() {
-        let dates = totals.axis_untrusted_days.entry(day.underlying.name());
+        let dates = totals
+            .axis_untrusted_days
+            .entry(day.underlying.name().to_string());
         dates.or_default().push(day.date.to_string());
     }
     for segment in &day.segments {
@@ -196,7 +202,7 @@ fn add_day(totals: &mut Totals, day: &DayScan) {
 fn day_report(day: &DayScan) -> DayReport {
     let decode_time = day.decode_time();
     DayReport {
-        underlying: day.underlying.name(),
+        underlying: day.underlying.name().to_string(),
         date: day.date.to_string(),
         expiry_date: day.expiry_date().map(|date| date.to_string()),
         axis_untrusted: day.axis_untrusted(),

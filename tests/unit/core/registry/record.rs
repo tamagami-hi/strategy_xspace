@@ -1,8 +1,7 @@
 use super::*;
 use crate::archive::chain::columns::Side;
-use crate::archive::layout::Underlying;
 use crate::registry::bytes::{Framed, frame_at, push_record};
-use crate::registry::handmade::{framed, nifty_spot_record};
+use crate::registry::handmade::{framed, index, nifty_spot_record};
 use time::macros::date;
 
 const RATE_BYTES: [u8; 8] = [0x46, 0xcd, 0x57, 0xc9, 0xc7, 0xee, 0xaa, 0x3f];
@@ -107,7 +106,7 @@ fn the_hand_typed_nifty_spot_key_record_decodes_and_re_encodes() {
     assert_eq!(typed.len(), 4 + 68 + 4);
     let record = Record::Key(KeyRecord {
         id: 1,
-        key: Key::IndexSpot(Underlying::Nifty),
+        key: Key::IndexSpot(index("NIFTY")),
     });
     assert_eq!(decoded(&typed), Ok(record.clone()));
     assert_eq!(encoded(&record), typed);
@@ -127,7 +126,7 @@ fn each_kind_of_record_round_trips() {
         Record::Key(KeyRecord {
             id: 72,
             key: Key::IndexOption {
-                underlying: Underlying::Nifty,
+                index: index("NIFTY"),
                 expiry: date!(2026 - 11 - 03),
                 strike_paise: 2_420_000,
                 side: Side::Call,
@@ -149,7 +148,7 @@ fn each_kind_of_record_round_trips() {
         Record::Key(KeyRecord {
             id: 5,
             key: Key::IndexFuture {
-                underlying: Underlying::Sensex,
+                index: index("SENSEX"),
                 expiry: date!(2026 - 11 - 26),
             },
         }),
@@ -334,7 +333,7 @@ fn a_batch_is_its_keys_then_its_attributes_then_its_day() {
     let batch = Batch {
         keys: vec![KeyRecord {
             id: 1,
-            key: Key::IndexSpot(Underlying::Nifty),
+            key: Key::IndexSpot(index("NIFTY")),
         }],
         attributes: vec![AttributeRecord {
             id: 1,

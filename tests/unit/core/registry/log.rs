@@ -1,9 +1,8 @@
 use super::*;
-use crate::archive::layout::Underlying;
 use crate::registry::bytes::{HEADER_LEN, header};
 use crate::registry::error::BadRecord;
 use crate::registry::handmade::{
-    CREATED_UNIX_MS, call, day_ends, framed, log_bytes, three_batches, walk,
+    CREATED_UNIX_MS, call, day_ends, framed, index, log_bytes, three_batches, walk,
 };
 use crate::registry::key::Key;
 
@@ -82,7 +81,7 @@ fn a_record_the_file_ends_inside_of_is_a_torn_tail() {
         );
         assert_eq!(read.committed, second_day_end as u64, "{cut}");
         assert_eq!(read.registry.assigned(), 6, "{cut}");
-        assert_eq!(read.registry.id(&call(Underlying::Nifty, 2_420_000)), None);
+        assert_eq!(read.registry.id(&call("NIFTY", 2_420_000)), None);
         assert_eq!(read.records.key, 6, "{cut}");
     }
 }
@@ -119,10 +118,7 @@ fn a_bad_record_in_the_middle_stops_the_reader_there() {
     assert_eq!(read.batches, batches[..1]);
     assert_eq!(read.committed, day_ends(&bytes)[0] as u64);
     assert_eq!(read.registry.assigned(), 4);
-    assert_eq!(
-        read.registry.id(&Key::IndexSpot(Underlying::Banknifty)),
-        None
-    );
+    assert_eq!(read.registry.id(&Key::IndexSpot(index("BANKNIFTY"))), None);
 }
 
 #[test]

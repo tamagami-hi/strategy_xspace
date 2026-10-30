@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::error::FileError;
-use crate::archive::layout::{Underlying, parse_date};
-use crate::archive::support::{file, files, read_failed, records};
+use crate::archive::layout::parse_date;
+use crate::archive::support::{file, files, named, read_failed, records};
 use serde_json::Value;
 use time::macros::{date, datetime};
 
@@ -74,7 +74,7 @@ fn the_refused_headers_are_refused_at_file_level() {
         let entry = file(&format!("broken/{case}/INDICES/NIFTY/2026-09-02.bin.zst"));
         let first = &records(entry)[0].1;
         parse_header(first).and_then(|header| {
-            header.check_path(Underlying::Nifty, date!(2026 - 09 - 02))?;
+            header.check_path(named("NIFTY"), date!(2026 - 09 - 02))?;
             Ok(header)
         })
     };

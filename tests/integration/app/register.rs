@@ -74,6 +74,7 @@ fn the_fixture_archive_registers_and_the_rebuild_reproduces_it() {
     );
     assert_eq!(report["already_registered"], 0);
     assert_eq!(report["refused"], json!([]));
+    assert_eq!(report["unclassified"], json!([]));
     assert_eq!(report["ignored"][0]["reason"], "dotfile");
     assert_eq!(report["ids"]["total"], 245);
     let groups: Vec<(&str, &str, u64, u64, u64)> = report["ids"]["groups"]
@@ -133,8 +134,8 @@ fn the_fixture_archive_registers_and_the_rebuild_reproduces_it() {
     }
     assert!(
         stderr.contains(
-            "check register: 5 source-days on 4 dates registered (0 already, 0 refused), \
-             245 new keys, 245 ids"
+            "check register: 5 source-days on 4 dates registered (0 already, 0 refused, \
+             0 unclassified), 245 new keys, 245 ids"
         ),
         "{stderr}"
     );
@@ -231,7 +232,10 @@ fn a_day_refused_whole_exits_1_and_is_listed() {
     assert_eq!(report["registered"]["source_days"], 0);
     assert_eq!(report["log"]["bytes"], 16);
     assert_eq!(report["rebuild"]["reproduced"], true);
-    assert!(stderr.contains("(0 already, 1 refused)"), "{stderr}");
+    assert!(
+        stderr.contains("(0 already, 1 refused, 0 unclassified)"),
+        "{stderr}"
+    );
 }
 
 #[test]
@@ -272,6 +276,28 @@ fn a_rebuild_that_differs_exits_1_and_names_the_day() {
         "{stderr}"
     );
     assert_eq!(fs::read(folder.path().join(LOG)).unwrap(), before);
+}
+
+#[test]
+fn an_unclassified_index_is_listed_and_leaves_the_exit_code_alone() {
+    let copy = archive_without("");
+    let folder = copy.path().join("INDICES/NIFTYNXT50");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("2026-10-29.bin.zst"), b"").unwrap();
+    let registry = tempfile::tempdir().unwrap();
+    let (code, report, stderr) = register(&copy.path().display().to_string(), registry.path());
+    assert_eq!(code, Some(0), "{stderr}");
+    assert_eq!(
+        report["unclassified"],
+        json!([{"underlying": "NIFTYNXT50", "date": "2026-10-29"}])
+    );
+    assert_eq!(report["refused"], json!([]));
+    assert_eq!(report["ids"]["total"], 245);
+    assert_eq!(report["rebuild"]["reproduced"], true);
+    assert!(
+        stderr.contains("(0 already, 0 refused, 1 unclassified)"),
+        "{stderr}"
+    );
 }
 
 #[test]

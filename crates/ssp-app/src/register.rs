@@ -25,6 +25,7 @@ pub struct Report {
     pub registered: Registered,
     pub already_registered: u64,
     pub refused: Vec<RefusedReport>,
+    pub unclassified: Vec<UnclassifiedReport>,
     pub ignored: Vec<IgnoredReport>,
     pub log: Option<LogReport>,
     pub ids: Option<IdsReport>,
@@ -42,9 +43,15 @@ pub struct Registered {
 
 #[derive(Debug, Serialize)]
 pub struct RefusedReport {
-    pub underlying: &'static str,
+    pub underlying: String,
     pub date: String,
     pub error: ErrorReport,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UnclassifiedReport {
+    pub underlying: String,
+    pub date: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -120,6 +127,7 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         registered: Registered::default(),
         already_registered: 0,
         refused: Vec::new(),
+        unclassified: Vec::new(),
         ignored: Vec::new(),
         log: None,
         ids: None,
@@ -197,12 +205,20 @@ fn add_registration(report: &mut Report, registration: Registration) {
         .refused
         .iter()
         .map(|day| RefusedReport {
-            underlying: day.underlying.name(),
+            underlying: day.underlying.name().to_string(),
             date: day.date.to_string(),
             error: ErrorReport {
                 kind: day.error.kind(),
                 detail: day.error.to_string(),
             },
+        })
+        .collect();
+    report.unclassified = registration
+        .unclassified
+        .iter()
+        .map(|day| UnclassifiedReport {
+            underlying: day.underlying.name().to_string(),
+            date: day.date.to_string(),
         })
         .collect();
     report.ignored = registration
@@ -287,13 +303,14 @@ fn summarise(report: &Report) {
         .peak_rss_kib
         .map_or_else(|| "unmeasured".to_string(), |kib| kib.to_string());
     tracing::info!(
-        "check register: {} source-days on {} dates registered ({} already, {} refused), \
-         {} new keys, {} ids, {} bytes; rebuild {outcome} over {} source-days; \
+        "check register: {} source-days on {} dates registered ({} already, {} refused, \
+         {} unclassified), {} new keys, {} ids, {} bytes; rebuild {outcome} over {} source-days; \
          peak RSS {peak} KiB; {:.0} ms",
         registered.source_days,
         registered.dates,
         report.already_registered,
         report.refused.len(),
+        report.unclassified.len(),
         registered.new_keys,
         ids.total,
         log.bytes,
