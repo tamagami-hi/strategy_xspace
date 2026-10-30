@@ -1,22 +1,34 @@
 # Rules
 
-**This file governs how work is done in StrategySpace:** who decides what, the rules, how to prepare context, how the documents are kept, and the verification sweep. [README.md](README.md) introduces the project to a reader, and [CLAUDE.md](CLAUDE.md) restates the essentials for agents; where either differs from this file, this file wins and the other is corrected.
+**This file governs how work is done in StrategySpace:** who decides what, the rules, how to prepare context, how the documents are kept, and the verification sweep. [CLAUDE.md](CLAUDE.md) restates the essentials for agents and [README.md](README.md) introduces the project; where either differs from this file, this file wins and the other is corrected.
 
-The rules are distilled from the two projects this one follows: `env_home`, the broker login service on the same VPS (its README, rules 1 to 17), and `blackbox_trage`, the trading engine (its README, rules 1 to 18). Each rule names where it came from, so a later change to one of them can be weighed here. Rules marked **new** are this project's own.
+The rules keep the work correct; "Doing each thing once" keeps it fast. Follow both: no rule is a reason to redo work that is already done, recorded and unchanged.
 
 ## Authority
 
 Highest first:
 
-1. **This file:** the rules, how to prepare context, how the documents are kept, the verification sweep.
-2. **[docs/plans/decisions.md](docs/plans/decisions.md):** what is decided for the platform, with the map of every group's decisions file ([market data](docs/market_data/decisions.md), each strategy's). Read it whole.
+1. **This file.**
+2. **The decisions files:** [platform](docs/plans/decisions.md) (with the map of every group's), [market data](docs/market_data/decisions.md) and [engine](docs/engine/decisions.md): what is decided.
 3. Each group's **`build-log.md`:** what is built, what was verified, what was corrected.
-4. The **`git log` bodies:** the design record, since the source carries no comments (rule 11).
-5. Each group's **`questions.md`:** what is open, with what the code does meanwhile.
-6. **[docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md):** the phases and their gates; the plans in a group's `next/` are decided or open, not built.
+4. The **`git log` bodies:** why the code is as it is, since the source carries no comments (rule 11).
+5. Each group's **`questions.md`:** what is open, and what the code does meanwhile.
+6. **The plans** in each group's `next/`, and [docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md) with the phases and their gates: what is intended, not built.
 7. **`docs/manual/`:** the operating reference.
 
 [docs/README.md](docs/README.md) indexes every document. README.md describes the project to a reader and governs nothing.
+
+**When two sources disagree, settle it with this table, once:**
+
+| they disagree | which wins | then |
+| --- | --- | --- |
+| a plan and the code | the code, unless it breaks a rule or a decision | correct the plan (rule 20) |
+| a decision and the code | the decision | fix the code |
+| a decision and a plan | the decision | correct the plan |
+| tickvault's specification and our summary of it | tickvault's | correct the summary |
+| two plans, and no decision settles it | neither: it is a question if rule 10 makes it the operator's, otherwise the builder's choice | record it (rule 18 or "Decided") |
+
+A disagreement settled this way is never reopened by a later step or agent.
 
 ## Whose rules these are
 
@@ -26,62 +38,75 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 
 **Breaking any of these fails the work, whatever the tests say.**
 
-1. **This platform places no orders.** It replays, backtests, streams and analyses; it holds no broker credential and has no order path. A live stream reads market data only. Adding any way to place, modify or cancel an order is the operator's decision alone, recorded first in [decisions.md](docs/plans/decisions.md). *(blackbox 1, narrowed to "never")*
-2. **Never deploy unasked.** Images are built locally and the operator runs `release_manager/status.sh`. An agent exports or ships only when asked, and never runs `sudo` on the VPS. *(env_home 1, blackbox 2)*
-3. **`.env` belongs to the operator.** Never print its values, never commit one, never change a credential. No script reads, writes or removes the VPS `.env`. *(env_home 2, blackbox 3)*
-4. **The archive is read-only, always.** Nothing in this repository writes, moves, renames, recompresses, chmods or deletes anything under `/srv/data/DATA_DOWNLOADER/ARCHIVE`: it is tickvault's (`market_data_dwndr`), and its `.bin.zst` files are the only copy of each session. The replay store under `/srv/backup/market_data_cache` is derived from it and can always be rebuilt; the archive is the truth when the two disagree. *(new)*
-5. **Unknown stays unknown.** A second tickvault did not capture is a gap, never forward-filled silently; a frame that fails to decode, or whose vectors disagree in length, is refused, never repaired; an option is identified by its own frame's strike axis, never by position in another frame (tickvault mis-mapped 128,110 frames that way before its index schema v2). Every replayed value traces back to one frame of one file. *(blackbox 4, adapted; tickvault's bin-structure-spec §2.1)*
-6. **A backtest never looks ahead.** A strategy deciding at second *t* sees only what was captured at or before *t*; a bar is visible only after its last second has passed; a fill is priced from data at or after the decision, never before. Tests enforce it. *(new)*
-7. **Do not invent defaults:** brokerage, taxes and charges, slippage, lot sizes, tick sizes, the risk-free rate, the replay store's budget. Show an unconfigured status; a number that must exist and is not verified is labelled `-unverified` and printed. *(blackbox 7)*
-8. **This VPS is shared.** Every docker command is scoped to project `strategy_space`, container `ssp-app` and `ssp-*` images. Never prune globally, never restart `cloudflared`, and never raise the app's CPU or memory cap unasked: the same box captures every trading session (`market-data-*`). *(env_home 6)*
-9. **Stored formats stay readable by the previous release** (the replay store, the security-id registry, any schema), because a rollback swaps images and keeps the data. Add a field in one release and drop it a later one. *(env_home 7)*
-10. **Open decisions stay open, and gates are the operator's.** The rows in each group's `questions.md` are the operator's to answer. Build behind configuration, take the conservative reading, and say which row a switch belongs to; never decide one in code. Report the evidence for a gate; never declare it closed. *(env_home 8, blackbox 8)*
+1. **This platform places no orders.** It replays, backtests, streams and analyses; it holds no broker credential and has no order path. A live stream reads market data only. Adding any way to place, modify or cancel an order is the operator's decision alone, recorded first in [decisions.md](docs/plans/decisions.md).
+2. **Never deploy unasked.** Images are built locally and the operator runs `release_manager/status.sh`. An agent exports or ships only when asked, and never runs `sudo` on the VPS.
+3. **`.env` belongs to the operator.** Never print its values, never commit one, never change a credential. No script reads, writes or removes the VPS `.env`.
+4. **The archive is read-only, always.** Nothing in this repository writes, moves, renames, recompresses, chmods or deletes anything under `/srv/data/DATA_DOWNLOADER/ARCHIVE`: it is tickvault's (`market_data_dwndr`), and its `.bin.zst` files are the only copy of each session. The replay store under `/srv/backup/market_data_cache` is derived from it and can always be rebuilt; the archive is the truth when the two disagree.
+5. **Unknown stays unknown.** A second tickvault did not capture is a gap, never forward-filled silently; a frame that fails to decode, or whose vectors disagree in length, is refused, never repaired; an option is identified by its own frame's strike axis, never by position in another frame. Every replayed value traces back to one frame of one file.
+6. **A backtest never looks ahead.** A strategy deciding at second *t* sees only what was captured at or before *t*; a bar is visible only after its last second has passed; a fill is priced from data at or after the decision, never before. Tests enforce it.
+7. **Do not invent defaults:** brokerage, taxes and charges, slippage, lot sizes, tick sizes, the risk-free rate, the replay store's budget. Show an unconfigured status, and refuse a run that needs a missing value, naming it; a number that must exist and is not verified is labelled `-unverified` and printed.
+8. **This VPS is shared.** Every docker command is scoped to project `strategy_space`, container `ssp-app` and `ssp-*` images. Never prune globally, never restart `cloudflared`, and never raise the app's CPU or memory cap unasked: the same box captures every trading session (`market-data-*`).
+9. **Stored formats stay readable by the previous release** (the replay store, the security-id registry, any schema), because a rollback swaps images and keeps the data. Add a field in one release and drop it in a later one.
+10. **Open decisions and gates are the operator's, and only those.** A choice is the operator's when it changes what a result means or costs (fills, charges, P&L, metrics), what is stored for good (rule 9), what the platform may do (rules 1 to 8), or an existing decision. Such a choice becomes a question row (rule 18): build the meanwhile behaviour the row states, add a switch only where a plan asks for one, and never decide the row in code. **Every other choice is the builder's** (names, module layout, types, crates, test layout, the order of tasks): make it, record it in one line under the build log's "Decided", and go on. Report a gate's evidence; never declare it closed.
 
 ## Working
 
-11. **No comments in `src/` or `ui/src/`:** no `//`, `///`, `//!`, no banners. Name things so the code reads on its own. Shell under `release_manager/` is the exception: its safety gates carry their reasons. *(env_home 10, blackbox 9)*
-12. **Tests live in `tests/` and `ui/tests/`, mirroring the source** (`tests/unit/<module>.rs`, included with `#[path]`). Write the test first; watch every new guard fail with its fix undone; a fixture written from the code's own belief proves nothing. Coverage stays at or above 80%, and these areas are tested whatever the coverage says: decoding the archive, the security-id mapping, the replay clock and look-ahead (rule 6), bar building, fills, charges and P&L arithmetic. **Never weaken a failing test:** decide which side is wrong and say so in the commit. *(env_home 9 and 11, blackbox 10)*
-13. **Keep it simple.** No hardening for threats that do not apply; no abstraction until something concrete needs it. *(blackbox 11)*
-14. **Files hold 200–400 lines, 800 at most;** split one when your change touches it. *(env_home 12, blackbox 12)*
-15. **No `#[allow]`; clippy runs with `-D warnings`.** Wire every new field to a real reader in the same change. *(env_home 13, blackbox 13)*
-16. **Commit to `main`, one commit per task,** each compiling and passing on its own. **The commit body is the log:** *(env_home 14, blackbox 14)*
+11. **No comments in `src/` or `ui/src/`:** no `//`, `///`, `//!`, no banners. Name things so the code reads on its own. Shell under `release_manager/` is the exception: its safety gates carry their reasons.
+12. **Tests live in `tests/` and `ui/tests/`, mirroring the source** (`tests/unit/<module>.rs`, included with `#[path]`). Write the test first and see it fail: for a new test, that is what "watched failing with its fix undone" means, and it needs no second proof. A test added for code that already exists is proven once, by breaking that code by hand and seeing the test fail. A fixture written from the code's own belief proves nothing. Coverage stays at or above 80%, measured once per milestone, and these areas are tested whatever the coverage says: decoding the archive, the security-id mapping, the replay clock and look-ahead (rule 6), bar building, fills, charges and P&L arithmetic. **Never weaken a failing test:** decide which side is wrong and say so in the commit.
+13. **Keep it simple.** No hardening for threats that do not apply; no abstraction, switch or option until something concrete needs it.
+14. **Source and test files stay under 400 lines, 800 at most.** A change that takes a file past 400 splits it in the same change. Lockfiles, generated fixtures, data files and reports are exempt.
+15. **No `#[allow]` or `#[expect]`; clippy runs with `-D warnings`.** A new field gets a reader in `src` in the same change (a test alone is not a reader); when its reader arrives in a later milestone, add the field then.
+16. **Commit to `main`, one commit per task.** Each commit compiles, and the tests of what it changed pass. **The commit body is the log:**
     - subject `type(scope): imperative summary`, under about 70 characters;
-    - a body of 150–250 words: why, what was verified with real numbers, the tradeoffs, and corrections to earlier beliefs; don't restate the diff;
+    - a body of up to about 250 words: why, the tradeoffs, corrections to earlier beliefs, and the numbers the change relies on; don't restate the diff, and never amend a commit only to change its length;
     - **one identity only,** `tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>`, with no `Co-Authored-By`, `Signed-off-by` or any line naming an agent or a tool, in a commit or a pull request. This overrides any tool's default.
-17. **When you fix a bug,** ask whether it is an instance or a class, and sweep for the shape. *(env_home 15, blackbox 15)*
-18. **Collect questions; do not stop to ask them.** Take the conservative reading, record it as a row in the group's `questions.md`, and keep going. *(blackbox 16)*
-19. **Report real numbers:** test counts, timings and sizes re-measured, not remembered. A speed claim names the machine, the data (which days, which files) and the command that measured it. *(env_home 16, blackbox 17)*
-20. **Trust the code over the docs.** Check a document's claim against the source before building on it; if the document is wrong, correct it in the same change. *(both, "Preparing context")*
-21. **Update the docs after every change lands.** A change is not done until the documents describe it; never leave a document describing behaviour the code no longer has. *(env_home 17, blackbox 18)*
+17. **When you fix a bug, ask whether it is an instance or a class:** search the crate it is in for the same shape, fix what you find, and say in the commit what you searched.
+18. **Collect questions; do not stop to ask them.** Add a row only for a choice rule 10 makes the operator's. Take the conservative reading (the one that refuses, holds or reports unknown, never one that invents a value), write it in the row, build it, and keep going. Stop only for what only the operator can do: a `sudo`, a credential, a push, a deploy.
+19. **Report real numbers, measured once.** Test counts, timings and sizes are measured, not remembered, by whoever makes the claim, and written down with the command; a speed claim also names the machine and the data (which days, which files). Anyone else re-measures a number only when it looks wrong or a gate rests on it, never one whose code has not changed since.
+20. **Trust the code over the docs.** Check a document's claim against the source before building on it. When they differ, settle it with the Authority table and correct the losing document once: before the code when the code depends on it, otherwise in the milestone's docs commit.
+21. **The docs describe the code by the end of each milestone.** A milestone is not done until every document its changes trigger ("Updating the docs" below) describes what was built. Write them in one docs commit at the milestone's end; only a plan correction the code depends on goes first (rule 20). Never leave a document describing behaviour the code no longer has.
+
+## Doing each thing once
+
+The rules above say what correct work is. These say how to reach it without going round in circles.
+
+- **Decide once.** A choice recorded in a decisions file, under a build log's "Decided", or by the Authority table is not reopened by a later step or agent. To change one, add a question row; don't re-argue it in a plan or a review.
+- **Record once.** Each fact has one home: a decision in its decisions file; an open question in `questions.md`; what was built, measured and corrected in the build log; why, in the commit body. Other documents link to that home instead of copying it, so each number is checked in one place. [CLAUDE.md](CLAUDE.md)'s "Where the project stands" gives each milestone one line and a link.
+- **Read once.** Read what "Preparing context" lists, not every document. Hand a sub-agent this file and the paths and § numbers it needs, never "read everything".
+- **Check once.** While working, run the tests and clippy of the crate you changed. Run the whole sweep ("Verification") once before the milestone's last commit and before review.
+- **Review once.** A review reads the diff and re-runs checks only for what changed since the last green run; a green CI run covers the commits it ran on. It blocks only on a failing check, a broken rule, behaviour that differs from a decision or a plan, or a wrong number; it fixes wording itself or lists it as non-blocking. A follow-up looks only at the fix commits.
+- **Three attempts, then move on.** When the same failure survives three different attempts, stop that path: write what was tried and the error in the build log, add a question row if only the operator can unblock it, and go on with the next task that does not depend on it.
 
 ## Preparing context
 
-1. **Always, at the start and after every compaction:**
+1. **At the start of a session:**
    - this file and [CLAUDE.md](CLAUDE.md) (where the project stands, the task map);
-   - [docs/plans/decisions.md](docs/plans/decisions.md) whole, then the decisions file of the group the task is in ([market data](docs/market_data/decisions.md), [the engine](docs/engine/decisions.md), or a strategy's);
+   - the three decisions files (see Authority), whole;
    - the newest section of the group's `build-log.md`, and `git log -20`.
-2. **For the task:** the documents [CLAUDE.md](CLAUDE.md)'s task map names. When building a plan from a `next/` folder, read that plan first.
-3. **Before editing a file:** read it and its tests, and `git log` its path. `git blame` any line that looks arbitrary and read its commit.
-4. **The data's own authority** is tickvault's specification: `~/PROJECTS/market_data_dwndr/docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/layout.py`. [docs/market_data/reference/tickvault-archive.md](docs/market_data/reference/tickvault-archive.md) summarises it; where they differ, tickvault's wins and the summary is corrected.
+2. **After a compaction:** this file and the task in hand (its plan's sections and the files it touches). Re-read anything else only when the task needs it.
+3. **For the task:** the documents [CLAUDE.md](CLAUDE.md)'s task map names, and of a plan the sections the task names. When building a plan from a `next/` folder, read that plan first.
+4. **Before editing a file:** read it and its tests. Read `git log` or `git blame` only for a line whose reason you cannot see.
+5. **The data's own authority** is tickvault's specification: `~/PROJECTS/market_data_dwndr/docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/layout.py`. [docs/market_data/reference/tickvault-archive.md](docs/market_data/reference/tickvault-archive.md) summarises it; where they differ, tickvault's wins and the summary is corrected.
 
 ## Updating the docs after a change lands
 
-Update the docs in the same commit when the change is small, otherwise in a docs commit straight after it, before any other work. [docs/README.md](docs/README.md) maps every folder.
+Touch a document only when its trigger fires, in the milestone's docs commit (rule 21). [docs/README.md](docs/README.md) maps every folder.
 
-- **The group's `decisions.md`:** when the operator decides, write it the same day. A changed decision takes the old row's place, and the old one moves to "Replaced" with the date and the reason. When a decision is built, its status names the commit. Only the operator makes or changes a decision; an agent records it.
-- **The group's `questions.md`:** a row for each new question, with the conservative behaviour taken meanwhile. Row numbers are one sequence across every group's file and are never reused. When the operator answers, the decision cites the row and the row leaves the list.
-- **The group's `build-log.md`:** a new dated section with what was built, what was verified (numbers), what was decided and what was corrected.
-- **A built plan:** `git mv` it from its group's `next/` to the same group's `completed/<topic>/`, and set its status line to the commits.
-- **`docs/manual/`:** every changed route, environment variable, command, deployment step or module path.
-- **Reports:** findings from the VPS or the data go in a new `reports/<date>/` of the group they concern. Never rewrite an old one.
-- **`config/env.example` and `release_manager/stacks/strategy_space/.env.example`:** a new variable goes in both, or the export refuses to ship.
-- **`docs/README.md`** and the group's front page: index every document added, moved or finished.
-- **[CLAUDE.md](CLAUDE.md) "Where the project stands":** when the state changes (a phase, a deploy, a decision).
-- **This file:** only when a rule changes.
+| when | update |
+| --- | --- |
+| the operator decides | the group's `decisions.md`, the same day. A changed decision takes the old row's place, and the old one moves to "Replaced" with the date and the reason; when a decision is built, its status names the commit. Only the operator makes or changes a decision; an agent records it. |
+| a choice is the operator's (rule 10) | a row in the group's `questions.md`, with the conservative behaviour taken meanwhile. Row numbers are one sequence across every group's file and are never reused; when the operator answers, the decision cites the row and the row leaves the list. |
+| a milestone ends | a dated section of the group's `build-log.md`: what was built, verified (numbers and commands), decided and corrected; and one line in CLAUDE.md's "Where the project stands". |
+| a plan is fully built | `git mv` it from its group's `next/` to the same group's `completed/<topic>/`, and set its status line to the commits. |
+| a route, environment variable, command, deployment step or module path changes | `docs/manual/`. |
+| a finding from the VPS or the data | a new `reports/<date>/` in the group it concerns; never rewrite an old one. |
+| a new environment variable | both `config/env.example` and `release_manager/stacks/strategy_space/.env.example`, or the export refuses to ship. |
+| a document is added, moved or finished | [docs/README.md](docs/README.md) and the group's front page. |
+| a rule changes (the operator's call) | this file, and CLAUDE.md's "Rules at a glance". |
 
 ## Verification
 
-Run the whole sweep at every boundary. Until the first code lands, only the last three lines apply.
+Run the whole sweep once before a milestone's last commit and before review. While working, run `cargo test -p <crate>` and `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate you changed. Coverage runs once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage).
 
 ```bash
 cargo fmt --check
@@ -93,3 +118,7 @@ for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stac
 ./release_manager/status.sh --do validate
 diff <(grep -oE '^[A-Z_]+=' config/env.example | sort) <(grep -oE '^[A-Z_]+=' release_manager/stacks/strategy_space/.env.example | sort)
 ```
+
+## Where the rules came from
+
+This is for the operator weighing a change; agents never need to read these projects. The rules are distilled from `env_home`, the broker login service on the same VPS (its rules 1 to 17), and `blackbox_trage`, the trading engine (its rules 1 to 18). By rule: 1 blackbox 1, narrowed to "never"; 2 env_home 1, blackbox 2; 3 env_home 2, blackbox 3; 4 new; 5 blackbox 4, adapted, with tickvault's bin-structure-spec §2.1 (tickvault mis-mapped 128,110 frames by position before its index schema v2); 6 new; 7 blackbox 7; 8 env_home 6; 9 env_home 7; 10 env_home 8, blackbox 8; 11 env_home 10, blackbox 9; 12 env_home 9 and 11, blackbox 10; 13 blackbox 11; 14 env_home 12, blackbox 12; 15 env_home 13, blackbox 13; 16 env_home 14, blackbox 14; 17 env_home 15, blackbox 15; 18 blackbox 16; 19 env_home 16, blackbox 17; 20 both projects' "Preparing context"; 21 env_home 17, blackbox 18. "Doing each thing once" and the Authority table were added on 2026-10-30, after A0 to A2 showed the plans and the code fast and the paperwork around them slow.

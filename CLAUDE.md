@@ -41,15 +41,17 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 7. No invented defaults.
 8. The VPS is shared: scope every docker command to `strategy_space` and `ssp-*`.
 9. Stored formats stay readable by the previous release.
-10. Open decisions and gates are the operator's.
+10. Open decisions and gates are the operator's; every other choice is the builder's, recorded in one line.
 11. No comments in source.
-12. Tests first, in `tests/`; 80% coverage; never weaken a failing test.
+12. Tests first, in `tests/`; 80% coverage, measured per milestone; never weaken a failing test.
 13. Keep it simple.
-14. Files of 200–400 lines, 800 at most.
+14. Files under 400 lines, 800 at most.
 15. No `#[allow]`; wire every field.
-16. Commit to `main`; the body is the log; the operator's identity only, no attribution lines.
+16. Commit to `main`; the body (up to about 250 words) is the log; the operator's identity only, no attribution lines.
 17. Fix classes, not instances.
 18. Collect questions; don't stop to ask.
-19. Real numbers, with the machine and the command.
-20. Trust the code over the docs.
-21. Update the docs after every change lands.
+19. Real numbers, measured once, with the command.
+20. Trust the code over the docs; settle a conflict once, by RULES.md's Authority table.
+21. The docs describe the code by each milestone's end.
+
+Do each thing once: decide, record, read, check and review (RULES.md "Doing each thing once").

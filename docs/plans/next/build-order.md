@@ -4,10 +4,10 @@
 
 ## How to use this
 
-- **Read first, in this order:** [RULES.md](../../../RULES.md); [CLAUDE.md](../../../CLAUDE.md); the three decisions files ([platform](../decisions.md), [market data](../../market_data/decisions.md), [engine](../../engine/decisions.md)) whole; the three questions files; [architecture.md](architecture.md); then the plan each milestone names.
+- **Read first:** what [build-prompts](build-prompts.md) §1 item 1 lists.
 - **One milestone at a time, in order,** except where §4 says two may overlap. One commit per task inside a milestone (rule 16), each compiling and passing on its own.
 - **A milestone is done** when its tests exist and pass, its evidence is recorded in the group's `build-log.md` with real numbers and the command that produced them (rule 19), and every document it touches describes the code (rule 21). Report the evidence; the operator closes a gate (rule 10).
-- **When a plan is wrong,** the code wins only after the plan is corrected in the same change (rule 20). When a plan is silent, take the conservative reading, add a question row, and keep going (rule 18).
+- **When a plan is wrong or silent:** [build-prompts](build-prompts.md) §1 item 8.
 - **Never:** an order path (rule 1); a deploy, an export or a sudo unasked (rule 2); a read of the `.env` (rule 3); a write to the archive or to tickvault's live folder (rule 4); a filled gap or a repaired frame (rule 5); a look-ahead (rule 6); an invented default (rule 7: no charge, lot size, slippage, risk-free rate or holiday is made up); an unscoped docker command on the VPS (rule 8). **Measurements on `beonedge` run only when tickvault is idle** (PRJ-6): before 09:00 IST, after that day's file is in the archive, or on a weekend or holiday, in the throwaway container of [build-prompts](build-prompts.md) §1 item 7, with the `ssp-app check` runners of [architecture](architecture.md) §2.
 
 ## 1. Stage A: the thin slice
