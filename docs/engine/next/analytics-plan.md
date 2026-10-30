@@ -86,8 +86,8 @@ Every value is `{ "value", "n", "unit" }` (plus `"ci": [lo, hi]` where one exist
 | `best_day`, `worst_day` | paise, with `date` | days | yes | no |
 | `avg_day`, `win_days_share` | paise; ratio | days; days traded | no | maximise |
 | `intraday_worst` | paise, the lowest MTM of any day | seconds | no | no |
-| `max_drawdown` | paise, a positive magnitude, with `start`, `trough`, `recovery` (null if not recovered) | days | yes | minimise |
-| `max_drawdown_trading_days`, `max_drawdown_calendar_days` | count | days | yes | minimise |
+| `max_drawdown` | paise, a positive magnitude, with `episode`: `start` (null when it began with the run), `trough`, `recovery` (null if not recovered) | days | yes | minimise |
+| `max_drawdown_trading_days`, `max_drawdown_calendar_days` | count, the deepest episode's, from its peak to its recovery; `censored: true` and counted to the last day when not recovered | days | yes | minimise |
 | `time_under_water`, `drawdowns_top5` | ratio; a list | days | no | no |
 | `intraday_max_drawdown` | paise | seconds | no | minimise |
 | `sharpe` | number, annualised (§1) | days | yes | maximise |
@@ -109,7 +109,7 @@ Every value is `{ "value", "n", "unit" }` (plus `"ci": [lo, hi]` where one exist
 
 MAR over the whole range is the Calmar ratio here (the range is the whole record), so it has no key of its own.
 
-**The thin slice** (build order A4) computes exactly: `gross_pnl`, `slippage_measured`, `slippage_pct`, `charges`, `net_pnl`, `trades`, `days_total`, `days_traded`, `pi`, `win_rate`, `avg_win`, `avg_loss`, `best_day`, `worst_day`, `max_drawdown`, `max_drawdown_trading_days`, `max_drawdown_calendar_days`. The rest arrive with step B7.
+**The thin slice** (build order A4) computes exactly: `gross_pnl`, `slippage_measured`, `slippage_pct`, `charges`, `net_pnl`, `trades`, `days_total`, `days_traded`, `pi`, `win_rate`, `avg_win`, `avg_loss`, `best_day`, `worst_day`, `max_drawdown`, `max_drawdown_trading_days`, `max_drawdown_calendar_days`. The rest arrive with step B7. As built (A4, `metrics`): a win is a trade whose net P&L is above zero, a loss below it, and a zero trade neither (counted in `trades` and `win_rate`'s base, in neither average); equity starts at 0 before the first session day, so a first-day loss is a drawdown; a value that rests on an unknown day or trade (rule 5) is `null` with its `n`; and the file's `labels` list carries "excl. brokerage", "charges from unverified rates", "slippage % not set" and SIM-3's "risk limits acted on P&L before the slippage percentage" when they apply.
 
 ## 3. Breakdowns and filters
 
