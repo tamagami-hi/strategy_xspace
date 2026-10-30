@@ -10,7 +10,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | [manual/](#manual-operating) | the platform | **current** | how the platform is deployed and operated; grows with the code |
 | `completed/` | the platform | **built** | the platform's plans once built, moved from `next/`; empty |
 | `reports/` | the platform | findings | platform-wide checks of the VPS or a release, one folder per day; empty |
-| [market_data/](market_data/README.md) | **the market data library** | being built: the archive reader (A1) | the archive's format and survey, the reader of the index chain files and its check on `beonedge` (2026-10-30), the replay store, security ids, broker candles, the market data API and today's live session |
+| [market_data/](market_data/README.md) | **the market data library** | being built: the archive reader (A1), the registry and the calendar (A2) | the archive's format and survey, the reader of the index chain files and its check on `beonedge` (2026-10-30), the security-id registry and the calendar for index chains (A2), the replay store, security ids, broker candles, the market data API and today's live session |
 | [engine/](engine/README.md) | **the backtest engine** | planned | the strategy builder, the simulator, the analytics and the Python worker that prepares them after every run, and the research on validation, risk and regimes |
 | [strategies/](strategies/README.md) | **the strategies** | none yet | one folder per strategy, each with its own `decisions.md`, `questions.md`, `build-log.md`, `next/`, `completed/`, `reference/` and `reports/` |
 
@@ -22,7 +22,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | --- | --- |
 | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
 | [questions.md](plans/questions.md) | **What is open for the platform:** row 30, which exchange's session holds work (either, meanwhile); rows 1, 8, 21 and 22 were answered on 2026-10-29. A new question starts at row 31. |
-| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers; P0f, the readiness review, the edge and a placeholder; A0, the workspace and CI; A0a, its review's corrections. |
+| [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers; P0f, the readiness review, the edge and a placeholder; A0, the workspace and CI; A0a, its review's corrections; A2, the platform's part of A2 (the market data library's log holds the milestone). |
 | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
 
 ### plans/next/: decided, not built

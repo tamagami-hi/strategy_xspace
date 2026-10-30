@@ -128,3 +128,91 @@ The `ssp-feed` skeleton came with the platform's A0 and is recorded in [its buil
 - **Not done:**
   - The review's two notes, which it did not count as findings: `FrameRefusal::ALL` has no reader, and `FrameRef.sequence` is read only by tests (rules 13 and 15). Both are source changes, left for the next change to `archive/`.
   - No question row was added; the next is 29.
+
+## A2. The registry and the calendar, for index chains, 2026-10-30
+
+**Asked by the operator** (2026-10-30, 09:5x IST): A2 of the build order, narrowed to the index chains. Before the first key, the operator asked for two follow-ups to A1 and seven settled questions: the keys' spelling, the key record's parts and the first and last day seen, crc32c in the toolchain, which frames contribute keys, a bad CRC that is not a torn tail, which exchange's session decides "open now", and the runner. The operator also asked for a golden `registry.v1.log` with four tests and for the evidence on `beonedge`. A2 is built in commits `d668e72` to `321ec32` (eleven tasks), and this section is the twelfth.
+
+- **Built:**
+  - **The follow-ups** (`d668e72`, `2a6b571`): `check decode --underlying FOO` now says FOO is not one of the six underlyings and names them. `archive::chain::axes` streams a day's strike axes through the scan's new `scan_stream_with` and `scan_segment_with` visitors. It keeps one axis per change and a 4-byte index per valid frame, so registration never opens `ChainDay` (about 585 MB for a NIFTY day).
+  - **The plans, before any key** (`70e82de`, `cdedce5`): [security-id-plan](next/security-id-plan.md) §2 spells every key and §3 gives the bytes (row 29). Architecture, data-model, the engine's plans, build-order and build-prompts gain crc32c, the runner and the either-exchange hold (the platform's row 30).
+  - **`ssp-core::registry`** (`175569c` to `5c88221`):
+    - `key`: canonical keys, spelled from their parts;
+    - `bytes` and `record`: the 16-byte header and CRC-32C records of kinds 1 to 3;
+    - `log`, `table` and `writer`: the append-only `registry.v1.log` and its `registry.lock` (std's `File::try_lock`). A torn tail goes with its unfinished batch, and a bad record anywhere refuses the file without touching it;
+    - `register`: `register_index_chains`, archive order, one write and fsync per date;
+    - `rebuild`: the rebuild check;
+    - `summary`: the ids per underlying and kind.
+  - **`ssp-app check register --archive <dir> --registry <dir>`** (`c0e9986`): the JSON report of [architecture](../plans/next/architecture.md) §2, with `peak_rss_kib` from `VmHWM`; exit 0, 1 or 2.
+  - **The golden registry** (`0a75743`): `tests/fixtures/registry/registry.v1.log`, 28,516 bytes in 250 records, tracked under the `.gitignore` negation `!tests/fixtures/registry/registry.v1.log`, with the operator's four tests.
+  - **`ssp-core::calendar`** (`321ec32`): `archive::chain::scan::scan_header` reads a segment's first record only. `calendar::days` gives each index day's expiry, its DTE in calendar days (the engine's ENG-9), its axis trust (row 28) and the trading dates. `calendar::market` takes `market_sessions` and `exchange_holidays` rows as plain data and answers whether work is held at an instant (the platform's PRJ-6, row 30).
+- **Verified** on `falcon` (22 cores, 15 GiB; Rust 1.98.1, cargo-llvm-cov 0.9.1, cargo-audit 0.22.2, uv 0.10.11, Node 24.21.0, Docker 28.5.2), with `ssp-test-postgres` (postgres:17-alpine) on 127.0.0.1:54329:
+  - **The RULES.md sweep** passes, every line, before each of the eleven commits. `cargo test --locked` runs 261 tests: `ssp-core` 194, `ssp-app` 26 unit and 32 integration, `ssp-feed` 6 and 3 (A1a ended at 133). pytest runs 7, and Vitest 7 in 3 files; the dashboard builds to 328.83 kB of JS. `bash -n` passes on 17 scripts, `status.sh --do validate` passes, and both env examples hold the same 34 keys.
+  - **Coverage:** `cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80` gives 97.17% of 2,862 lines, 94.57% of 4,512 regions and 95.57% of 406 functions. `calendar/days.rs`, `calendar/market.rs`, `axes.rs`, `key.rs`, `bytes.rs` and `record.rs` are at 100% of lines. The lowest are `registry/writer.rs` (88.52%) and `rebuild.rs` (88.71%), whose I/O-failure branches no test can trigger, and `registry/error.rs` (61.54%), whose messages are never printed.
+  - **Tests first:** every task's tests failed before its code: 99 compile errors for the calendar's 28 tests, 122, 55, 21 and 13 for tasks 5 to 8, 7 of 7 integration tests for the runner, and 4 of 4 golden tests before the file existed.
+  - **Over the fixtures** (`cargo run --release -q -p ssp-app -- check register --archive tests/fixtures/archive --registry "$(mktemp -d)"`): exit 0. It registers 5 source-days on 4 dates and 245 keys, the number derived from `manifest.json` alone. `IDX:NSE:NIFTY` is 1, `IDX:NSE:INDIAVIX` 2, `IDX:NSE:BANKNIFTY` 27 and `OPT:NFO:NIFTY:2026-11-03:2420000:CE` 72. The groups are NIFTY options 228 (ids 3 to 245), BANKNIFTY options 14 (28 to 41), and one id each for NIFTY's spot, BANKNIFTY's spot and India VIX. The log is 28,516 bytes, equal to the golden file after byte 16, and the rebuild check reproduced it over 5 source-days and 245 keys. Registration took 0.9 ms, the rebuild 0.5 to 0.8 ms, and `peak_rss_kib` was 5,892 to 7,756 over three runs.
+  - **The calendar over the fixtures:** NIFTY 2026-08-27, 08-31, 09-01 and 10-29 and BANKNIFTY 09-01 have DTE 5, 1, 0, 5 and 28. Only 2026-08-27 and 2026-08-31 are `axis_untrusted`. Every day's expiry equals the manifest's, the broken roots' refused headers included. The market tests type data-model §2's nine seeded rows and check the open (09:15:00), the exclusive close (15:40:00), the 2026-08-03 and 2026-12-07 rows, a weekend, a holiday listed for both exchanges and for NSE alone, unknown sessions and the IST zone.
+  - **`cargo audit`:** no advisory in 233 crates (1,386 advisories). crc32c 0.6.8, rustc_version 0.4.1 and semver 1.0.28 are the new ones.
+  - **A1's fixtures are unchanged:** `git diff 6de571e -- tests/fixtures/archive tests/fixtures/broken tests/fixtures/manifest.json` is empty. `grep -rn ChainDay crates/ssp-core/src/registry` finds nothing.
+  - **Guards:** each was undone in turn, the tests run, and the guard restored. Each names the test that states it and, in brackets, how many tests failed. The unit tests are in `tests/unit/core/` and `tests/unit/app/`, the runner's in `tests/integration/app/`.
+    - **The follow-ups (4):**
+      - the old folder message for an unknown name: `an_underlying_that_is_none_of_the_six_is_refused_naming_them` and `an_unknown_underlying_names_the_six_and_not_a_folder` (1 and 1);
+      - every frame's axis stored: `only_an_axis_that_differs_from_the_last_is_stored` (2);
+      - the axes kept when a file fails part-way: `a_file_that_fails_part_way_keeps_no_axes` (1);
+      - the valid entries in file order instead of the kept frames: `every_kept_frames_axis_is_the_one_chain_day_and_the_manifest_give` (1).
+    - **The record bytes (4):**
+      - the CRC over the payload without the kind: the hand-typed records and every framed read (10);
+      - no spelling check in a key record: `a_key_record_whose_parts_spell_another_key_is_refused` (1);
+      - `IDX` keys accepted on `NFO`: `an_index_key_on_the_wrong_exchange_is_refused` (2);
+      - a strict trailing-bytes check: `bytes_after_the_known_fields_are_ignored` (1).
+    - **The log and the writer (5):**
+      - truncating at the torn record: `a_torn_tail_goes_with_its_unfinished_batch_and_nothing_else` (2);
+      - a bad CRC truncated as torn: `a_bad_record_anywhere_refuses_the_registry_and_leaves_the_file_unchanged` (1);
+      - a bad record skipped: `a_bad_record_in_the_middle_stops_the_reader_there` (3);
+      - no density check: `ids_run_one_two_three_with_no_gap_or_repeat` (3);
+      - no `try_lock`: `a_second_writer_finds_the_registry_locked_until_the_first_is_dropped` (1).
+      - Updating the table before the fsync is not testable, since nothing makes a write or an fsync fail on demand (said in `0535dbd`).
+    - **Registration (7):**
+      - frames in file order: `the_merge_s_order_not_the_files_assigns_the_ids` (1, a test added because no plain fixture shows it);
+      - PE before CE (5) and the spot after VIX (5): the manifest comparisons;
+      - known keys not skipped (12);
+      - a day refused whole registered: `a_day_refused_whole_is_reported_and_gets_no_batch` (1);
+      - the rebuild ignoring the day record: `a_batch_the_archive_does_not_give_is_reported_at_its_day` (1);
+      - only new ids in a day record (4).
+    - **The runner (3):**
+      - exit 0 on a refused day: `a_day_refused_whole_exits_1_and_is_listed` (1);
+      - the registry opened before `INDICES/` is checked: `an_archive_without_indices_exits_1_and_creates_no_registry` (1);
+      - a missing registry folder created: `a_registry_folder_that_does_not_exist_or_is_not_named_is_a_usage_error` (1).
+    - **The golden file (7):**
+      - the torn-tail guard: `a_torn_last_record_is_truncated_with_its_batch_and_registered_again` (1);
+      - a bad CRC truncated, and one skipped: `a_bad_crc_is_refused_where_it_is_and_the_file_left_unchanged` (1 each);
+      - the key id, a day's frames, the stored CRC or a strike in the wrong byte order: `the_golden_log_reads_as_the_manifest_says` (4, 2, 4 and 2 of 4).
+    - **The calendar (9):**
+      - NSE alone deciding: `a_holiday_listed_for_one_exchange_alone_still_holds_the_other_s_session` (3);
+      - an inclusive close: `the_close_is_exclusive` (1);
+      - the latest row overall instead of the latest in force: `the_2026_08_03_rows_take_effect_on_their_date` (10);
+      - the expiring close ending the session: `the_2026_12_07_rows_close_at_15_45_and_the_expiring_close_ends_nothing` (1);
+      - unknown read as closed: `a_session_with_no_row_in_force_is_unknown_and_held` (2);
+      - the expiry taken from one segment: `segments_that_disagree_give_no_expiry` (2);
+      - DTE in whole weeks (3) and in trading days (3): `dte_counts_calendar_days_to_the_expiry`;
+      - `scan_header` without the path check: `scan_header_refuses_a_missing_header_a_wrong_date_and_a_cut_stream` (2).
+- **The evidence on `beonedge`:** pending. The a2-evidence step registers every archived index chain day in the container `ssp-check-a2` once tickvault is idle, with the registry on a tmpfs. It will record the ids per underlying and kind, the registry's bytes, the wall time, the container's peak memory and the rebuild check here. Nothing in tasks 1 to 11 ran on `beonedge`.
+- **Decided** (the A2 plan's §1 and §2, as built):
+  - **The keys** are spelled as security-id-plan §2's examples: the exchange for a spot, India VIX or a stock (`NSE`, `BSE`), the derivatives segment for an option or a future (`NFO`, `BFO`), the header's underlying and expiry verbatim, the strike in paise, `CE` or `PE` (row 29).
+  - **First and last day seen are never written per key:** each day record lists the ids its kept frames contribute, and a reader takes the earliest and latest date.
+  - **Which frames contribute:** every frame the merge keeps contributes its spot, India VIX, then each strike CE before PE. A refused frame and a duplicate contribute none. A source-day refused whole gets no batch and is reported.
+  - **A bad record that is not a torn tail** refuses the registry wherever it is, the last record included; the writer truncates only a torn tail with its unfinished batch. A length outside 1 to 1,048,576 is a bad record as soon as its 4 bytes are there (corrected in §3 in `0535dbd`).
+  - **`tickvault_rate` is kept per segment** in the day record and never used (the engine's ENG-8).
+  - **The runner** holds the writer, and so the lock, through the rebuild check. With no `INDICES/` it reports `indices_found: false` and exits 1 without opening the registry.
+  - **The calendar reads headers only,** through `scan_header`. A day whose header is refused, or whose segments disagree, has no expiry and is `axis_untrusted`, since an axis that cannot be checked is not trusted. `IndexDay` holds A1's `ChainDayFiles` (the underlying, the date and the segments) beside its headers.
+  - **The market hours** are a pure function of an instant and the rows. Each exchange's `fo` session in force is the latest row on or before the date. A session is open from its open, inclusive, to its close, exclusive, and `expiring_index_close` does not end it. When either exchange is open the state is `Open` with the latest close among them. When an exchange's trading day has no row in force the state is `Unknown`, and it wins over `Open`, since the day is held to its end.
+- **Corrected** (rule 20):
+  - **The market data plan** (`70e82de`, `0535dbd`): security-id-plan §2's keys spelled out and §3's bytes, batches, torn tail, bad records and frame keys; row 29.
+  - **The platform's and the engine's plans** (`cdedce5`): architecture §2's toolchain (crc32c) and runner and §3's hold, data-model §2 and §5, analytics-worker §5 and §8, simulator §7 and §11, build-order A2 and A6, build-prompts §1 and §3; row 30.
+  - **What A2 built** (`c0e9986` and this section's commit): architecture §2's runner sentence as built, README's Getting started, the manual's "Registering the archive", and the statuses and indexes.
+- **Not done:**
+  - The `beonedge` evidence, above. CI on GitHub runs when the operator pushes.
+  - Carried from A1a, outside the operator's scope for A2's archive changes: `FrameRefusal::ALL` has no reader, and `FrameRef.sequence` is read only by tests.
+  - `SessionRow.expiring_index_close` and `IndexDay::error` are read only by tests until A3 (the expiry instant, ENG-9) and A6 (the hold and its listing) read them.
+  - A3: the per-day market table joins `register_index_chains`, and the clock still opens `ChainDay`. A6: `registry_check` queued at the start and after each close, and `market_sessions` and `exchange_holidays` read from Postgres into `SessionRow` and `HolidayRow`. B3: stocks, index futures and attribute records. B10: `ssp-feed` follows the registry from an offset.
+  - No question row was added beyond 29 and 30; the next is 31.

@@ -214,3 +214,17 @@ What was built in the platform, newest last. Each section: what was built, what 
 - **Not done:**
   - As in A0: the export until C3, and `ssp-core` until A1. No question row was added; the next is 29.
   - Noticed, not this finding's class: 11 table rows of `http-api.md` hold an unescaped `|` inside code, which GitHub reads as a cell break, so those cells render cut short. The pattern predates A0. The feed's plan escapes its pipes.
+
+## A2. The platform's part of A2, 2026-10-30
+
+**Asked by the operator** (2026-10-30): A2, the registry and the calendar for index chains, with seven questions settled before the first key. A2 is the market data library's milestone, recorded whole in [its build log](../market_data/build-log.md) A2 (`d668e72` to `321ec32`). This section names what changed in the platform's own plans.
+
+- **Corrected** (rule 20, `cdedce5`, before any registry code):
+  - **[architecture](next/architecture.md) §2:** the toolchain lists `crc32c` 0.6.8, and `registry.lock` uses std's `File::try_lock`, so no lock crate. The runner `ssp-app check register --archive <dir> --registry <dir>` is described, and `c0e9986` matched it to what was built. The `registry` row names `register_index_chains`.
+  - **Architecture §3, the market-hours hold:** work is held while either NSE's or BSE's F&O session in force is open on that exchange's trading day. A holiday releases the hold only when both exchanges list it, the close is exclusive, `expiring_index_close` does not end the session, and a trading day with no `fo` row in force is held all day (rule 5). "Day registration" says A2 builds the function and A6 queues it.
+  - **[data-model](next/data-model.md) §2 and §5:** `exchange_holidays` is read per exchange.
+  - **[build-order](next/build-order.md) A2 and A6:** the registration is a function `ssp-app` calls, with the golden-file tests and the `beonedge` evidence; A6's `registry_check` job calls it. **[build-prompts](next/build-prompts.md)** §1 item 7 names `check register`, and §3 lists A2 among the milestones with `beonedge` evidence.
+  - **Row 30** in [questions.md](questions.md): which exchange's session holds work. Either does, meanwhile.
+- **Built for the platform:** `ssp-core::calendar::market` (`321ec32`) answers the hold of architecture §3 from `market_sessions` and `exchange_holidays` rows as plain data. The job runners hold from A6. **PRJ-6** is now partly built.
+- **Verified:** the RULES.md sweep passes at `321ec32` and at this section's commit, with 261 Rust tests, and `status.sh --do validate` passes. The touched documents' relative links resolve. The numbers are in the market data library's log.
+- **Not done:** the hold itself is A6's. No env variable was added, so the env examples are unchanged. The next question row is 31.
