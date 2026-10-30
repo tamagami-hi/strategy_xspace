@@ -1,6 +1,6 @@
 # Security ids of our own: a plan
 
-**Status: proposed 2026-10-28 by the planning agent; the scheme decided by the operator 2026-10-29 (SID-2: dense `u32` ids from a durable registry), with rows 15 and 17 answered the same day (the engine's SIM-4, SRC-6), and rows 18, 19 and 25 later that day (BAR-4, FEED-3, the engine's ENG-8). Revised the same day for the readiness reviews: the registry's file format, a reproducible order of first appearance, one canonical source per id, and schema-1 index days marked `axis_untrusted` (row 28). Nothing is built.** It answers SID-1 and SID-2 ([decisions.md](../decisions.md)).
+**Status: proposed 2026-10-28 by the planning agent; the scheme decided by the operator 2026-10-29 (SID-2: dense `u32` ids from a durable registry), with rows 15 and 17 answered the same day (the engine's SIM-4, SRC-6), and rows 18, 19 and 25 later that day (BAR-4, FEED-3, the engine's ENG-8). Revised the same day for the readiness reviews: the registry's file format, a reproducible order of first appearance, one canonical source per id, and schema-1 index days marked `axis_untrusted` (row 28). Corrected 2026-10-30, before A2 wrote its first key (rule 20): §2 spells every key out, with literal examples (row 29 asks the operator to confirm them); §3 gives the bytes of the key's parts and of the first and last day seen, which frames contribute keys, the batches a day is written in, and what the writer does with a torn tail and with a bad record. Nothing is built.** It answers SID-1 and SID-2 ([decisions.md](../decisions.md)).
 
 ## 1. What the operator asked for
 
@@ -21,7 +21,24 @@ Every security has one canonical key, built only from what the archive itself re
 | stock | `EQ:NSE:<tradingsymbol>` | `STOCKS` header, `tradingsymbol` verbatim (`M&M`, `BAJAJ-AUTO`) |
 | stock future | `FUT:NFO:<tradingsymbol>:<expiry>` | `STOCKS` header, `futures[i].expiry` |
 
-The exchange is NSE/NFO, except SENSEX and BANKEX, which are BSE/BFO. The key never uses a broker token: tokens are recycled, and the option files have none.
+**How a key is spelled** (fixed on 2026-10-30, before the first key was written; keys are permanent once deployed, so row 29 asks the operator to confirm it):
+
+- **Fields** are joined by `:`, and no field holds one. Keys compare byte for byte.
+- **The kind** is `IDX` (an index spot or India VIX), `OPT`, `FUT` or `EQ`.
+- **The exchange** is where the instrument itself trades. An index spot, India VIX and a stock take the exchange: `NSE`, or `BSE` for SENSEX and BANKEX. An option or a future takes the exchange's derivatives segment: `NFO`, or `BFO` for SENSEX and BANKEX. These are the codes Kite uses; a broker token is never part of a key, since tokens are recycled and the option files have none.
+- **The underlying** is the chain file header's `underlying`, verbatim, which A1 checks equals its folder under `INDICES/`: `BANKEX`, `BANKNIFTY`, `FINNIFTY`, `MIDCPNIFTY`, `NIFTY` or `SENSEX`. India VIX is `INDIAVIX`. A stock's tradingsymbol is the `STOCKS` header's, verbatim (`M&M`, `BAJAJ-AUTO`).
+- **The expiry** is the header's `expiry_date` as written, `YYYY-MM-DD`.
+- **The strike** is the frame's own axis value (schema 2) or its header's (schema 1), in paise, written as a decimal integer with no sign, separator or leading zero; A1 refuses an axis whose strikes are not positive.
+- **The side** is `CE` or `PE`.
+
+| security | key |
+| --- | --- |
+| NIFTY's spot | `IDX:NSE:NIFTY` |
+| India VIX | `IDX:NSE:INDIAVIX` |
+| a NIFTY option: the 24,200 call expiring 2026-11-03 | `OPT:NFO:NIFTY:2026-11-03:2420000:CE` |
+| a SENSEX option: the 82,000 put expiring 2026-10-29 | `OPT:BFO:SENSEX:2026-10-29:8200000:PE` |
+
+SENSEX's own spot is `IDX:BSE:SENSEX`. The NIFTY option is in the test archive (NIFTY 2026-10-29), so the golden registry (`tests/fixtures/registry/registry.v1.log`) holds it.
 
 ## 3. The id
 
@@ -30,11 +47,13 @@ The exchange is NSE/NFO, except SENSEX and BANKEX, which are BSE/BFO. The key ne
   1. **days** in the order they are registered, which is date order for the archive as it stands;
   2. **within a day, sources** in a fixed order: the index chain files by underlying name (`BANKEX`, `BANKNIFTY`, `FINNIFTY`, `MIDCPNIFTY`, `NIFTY`, `SENSEX`), then `INDICES_FnO`, then `STOCKS`;
   3. **within a file,** frames in `ssp-core::archive`'s order (segments merged and stably sorted by `timestamp_unix_ms`, [tickvault-archive](../reference/tickvault-archive.md));
-  4. **within a frame,** a fixed field order: for an index chain, the spot, then VIX, then the strikes ascending, the CE before the PE at each strike; for a matrix file, its rows in header order, each row's spot and then its futures (current, mid, far).
-- **The registry is durable, not cache.** It lives in the app's data volume (`/app/data/registry/`), not under the evictable replay store, and it is append-only. Only `ssp-app` writes it, through its `registry_check` job ([replay-store-plan](replay-store-plan.md) §3, "Registering a day"); `ssp-feed` mounts it read-only at `/app/data/registry`.
+  4. **within a frame,** a fixed field order: for an index chain, its index's spot, then India VIX, then the strikes of the frame's own axis ascending, the CE before the PE at each strike; for a matrix file, its rows in header order, each row's spot and then its futures (current, mid, far).
+- **Which frames contribute** (checked on 2026-10-30 against items 3 and 4, before A2): every frame the day keeps after the merge contributes every key of item 4, whatever its values. A price of 0 is unknown (rule 5) but still names its instrument, so a frame with an unknown spot contributes the spot's key. A refused frame contributes none: it is not a frame (A1). A frame the merge displaced within its second, a duplicate, contributes none, since the one-second grid never replays it. A schema-1 frame's axis is its header's (below). India VIX's key comes from every index chain frame, so its id is assigned at the first frame registered, whatever the source; its canonical source for values stays NIFTY's chain file (below). A key's id is assigned at its first contribution and never moves.
+- **A source-day refused whole** (a file refused, or segments that disagree, A1) is not registered: it adds no key and gets no day record. Registration reports it and goes on with the next source-day, so a later release that reads it registers it then, after the existing ids, as an older day added later.
+- **The registry is durable, not cache.** It lives in the app's data volume (`/app/data/registry/`), not under the evictable replay store, and it is append-only. Only `ssp-app` writes it, through its `registry_check` job ([replay-store-plan](replay-store-plan.md) §3, "Registering a day"); in A2 that is the function `register_index_chains` in `ssp-core::registry`, which `ssp-app check register` calls ([architecture](../../plans/next/architecture.md) §2), and A6 queues it as the job; `ssp-feed` mounts it read-only at `/app/data/registry`.
 - **An older day added later appends after the existing ids** (tickvault's `INDICES_HIS`, or a late file): its new keys get the next ids and no id moves. So the rebuild check does not renumber from scratch: it **replays the registry's own log**, re-deriving each registered day's keys from the archive in the log's day order, and checks that every key maps to the id the log holds and every id to its key. A rebuild is a recovery path checked against the log, never a silent replacement.
-- **Attributes beside each id:** the kind, the key's parts, the first and last day seen, the lot size where the archive records it (stocks and futures only), and the Kite tokens seen with the day each held, from the archive's matrix headers and from candle files' headers ([candles-plan](candles-plan.md) §3). They are lookups, never identity.
-- **A day record per source file,** beside the ids: the trading date, the source and its segments with each segment's `schema_version`, the chain's `expiry_date` (index chains), the frame count, the duplicate and refused frame counts, `axis_untrusted` (true when an index chain day has a schema-1 segment, row 28), and `tickvault_rate`. That last field is the header's `risk_free_rate`, decoded so that every field is wired (rule 15) and kept for comparison. It is never used: IV and Greeks use the admin's `risk_free_rates` table, the RBI repo rate (the engine's ENG-8).
+- **Attributes beside each id:** the kind, the key's parts, the first and last day seen (taken from the day records' `ids`, below), the lot size where the archive records it (stocks and futures only), and the Kite tokens seen with the day each held, from the archive's matrix headers and from candle files' headers ([candles-plan](candles-plan.md) §3). They are lookups, never identity.
+- **A day record per source file,** beside the ids: the trading date, the source and its segments with each segment's `schema_version`, valid frames and `tickvault_rate`, the chain's `expiry_date` (index chains), the frame count, the duplicate and refused frame counts, `axis_untrusted` (true when an index chain day has a schema-1 segment, row 28), and the ids its kept frames contribute. `tickvault_rate` is each segment header's `risk_free_rate`, decoded so that every field is wired (rule 15) and kept for comparison. It is never used: IV and Greeks use the admin's `risk_free_rates` table, the RBI repo rate (the engine's ENG-8).
 - **One id, one canonical source.** An id fed by several files is read, by the builder and by the market data API, from its canonical source alone (§2): an index spot from its own chain file's `spot_price`, India VIX from NIFTY's chain file. Another source is read only when the reader names it explicitly (a source qualifier: the `INDICES_FnO` spot leg, or another index's chain for VIX), and the answer says which source it came from. On a day without the canonical file, the value is unknown unless a source is named.
 - **Schema-1 index days** (row 28) are registered like any other, since their header axes name listed strikes, but their day records carry `axis_untrusted`, and runs leave such days out unless they are named explicitly.
 - **Today's new keys wait for the close.** The registry is written by `ssp-app`'s `registry_check` job, which runs only after the F&O session (the platform's PRJ-6), once tickvault has archived the day. Today's new keys are then appended in archive order, like any day's. Until then, the market data API serves a key first seen today by its canonical key alone ([feed-api-plan](feed-api-plan.md) §5); assigning ids live would break the archive-order rebuild check.
@@ -42,24 +61,35 @@ The exchange is NSE/NFO, except SENSEX and BANKEX, which are BSE/BFO. The key ne
 
 ### The registry's file
 
-`/app/data/registry/registry.v1.log`, one file, append-only, **a stored format under RULES.md rule 9** (the release before must read it, or the release ships a migration that writes `registry.v2.log` beside it and keeps the old file):
+`/app/data/registry/registry.v1.log`, one file, append-only, **a stored format under RULES.md rule 9** (the release before must read it, or the release ships a migration that writes `registry.v2.log` beside it and keeps the old file). Its bytes were fixed on 2026-10-30, before A2 wrote the first key; `tests/fixtures/registry/registry.v1.log` is a golden copy built from the test archive, which every later release must still read.
 
 ```
 header   := "SSPREG" (6 bytes)  u16 format_version = 1  u64 created_unix_ms
 record   := u32 payload_len (LE)  u8 kind  payload[payload_len - 1]  u32 crc32c(kind ‖ payload)
-kind 1   key        u32 id, String key, the key's parts, u8 kind of security
-kind 2   day        String date, String source, Vec<segment {String name, u32 schema_version, u64 frames}>,
-                    String expiry_date (or ""), u64 frames, u64 duplicates, u64 refused,
-                    u8 axis_untrusted, f64 tickvault_rate
+log      := header batch*
+batch    := (key | attribute)* day       one source of one day: the keys it adds, then its day record
+kind 1   key        u32 id, String key, String exchange, String symbol, String expiry, i64 strike_paise,
+                    u8 side, u8 kind of security
+kind 2   day        String date, String source,
+                    Vec<segment {String name, u32 schema_version, u64 frames, f64 tickvault_rate}>,
+                    String expiry_date (or ""), u64 frames, u64 duplicates, u64 refused, u8 axis_untrusted,
+                    Vec<u32> ids
 kind 3   attribute  u32 id, String name, String value, String first_date, String last_date
-                    (Kite tokens with their days, lot sizes the archive records, first and last day seen)
+                    (Kite tokens with their days, lot sizes the archive records; written from B3)
 ```
 
-Integers little-endian, a `String` a `u64` length and UTF-8, as tickvault's files.
+Integers little-endian; a `String` a `u64` length and UTF-8, a `Vec` a `u64` count and its elements, as tickvault's files. `payload_len` counts the kind byte and the payload and lies between 1 and 1,048,576; the CRC is CRC-32C (Castagnoli), stored little-endian.
 
-- **Appends are atomic.** One writer at a time (`ssp-app`, holding an exclusive `flock` on `registry.lock` beside the file): a day's records are encoded into one buffer, written with a single `write` at the end of the file, and `fsync`ed before the job reports the day registered. On start, the writer verifies the records and truncates a torn last record left by a crash.
-- **Readers follow the file's length.** A reader (`ssp-app`'s other threads, `ssp-feed`) reads complete records only, checks each CRC, and picks up appends by watching the file's size; a record whose CRC fails is refused and the reader stops at it, never skipping past.
-- **Ids are the order of `key` records**, starting at 1 and dense; a gap or a repeat in the log is refused.
+- **The key's parts** (kind 1) are its fields of §2, so a lookup never parses a key: `exchange` (`NSE`, `BSE`, `NFO` or `BFO`), `symbol` (the underlying, `INDIAVIX`, or a tradingsymbol), `expiry` (`YYYY-MM-DD` for an option or a future, else empty), `strike_paise` (above 0 for an option, else 0), `side` (1 for CE and 2 for PE on an option, else 0), and the kind of security: 1 an index spot, 2 India VIX, 3 an index option, 4 an index future, 5 a stock, 6 a stock future. A reader spells the key again from its parts and refuses a record whose spelling differs, or whose parts do not fit its kind, so the two never disagree.
+- **The day record** (kind 2): `date` is `YYYY-MM-DD`; `source` is the archive folder (`INDICES/NIFTY`; `INDICES_FnO` and `STOCKS` from B3); each segment names its file (`2026-08-31.p2.bin.zst`), its header's `schema_version`, the valid frames it holds and its header's `risk_free_rate` as `tickvault_rate`; `frames` are the frames kept after the merge, `duplicates` the valid frames the merge displaced, `refused` every refused frame; `axis_untrusted` is 1 or 0; `ids` lists, strictly ascending, every id the kept frames contribute that day, new or old.
+- **The rate is kept per segment,** because each segment is a file with its own header and A1 checks only that segments agree on the date, the underlying and the expiry; keeping one segment's rate would drop the other's (rule 5). On `beonedge` on 2026-10-30, the only two-segment days, NIFTY's and FINNIFTY's 2026-08-31, have equal rates. Nothing computes with it (ENG-8).
+- **First and last day seen are not written per key.** A reader takes them from the day records: an id's first day seen is the earliest `date` whose `ids` hold it, and its last day seen the latest. A key seen every day costs 4 bytes a day in one list, never a record a day.
+- **A later release may add a field** at the end of a record's payload (rule 9): a reader ignores the bytes after the fields it knows. A kind other than 1, 2 or 3 is refused; a new kind is a new file, `registry.v2.log`.
+- **Appends are atomic.** One writer at a time: `ssp-app`, holding an exclusive lock on `registry.lock` beside the file (std's `File::try_lock`, an `flock`; a writer that finds it held stops, naming the lock). The folder must exist; the writer creates the file with its header and fsyncs the file and the folder. A day's batches, its sources in order, are encoded into one buffer, written with a single `write` at the end of the file and fsynced before the day counts as registered.
+- **Readers follow the file's length** (`ssp-app`'s other threads, `ssp-feed`). They read complete records only, check each CRC, and serve a batch once its day record is complete, picking up appends as the file grows. A record the file ends inside of is not yet written, and a reader waits for it.
+- **A torn tail** is a record the file ends inside of: fewer than its 4 length bytes, or fewer than the 8 + `payload_len` bytes it declares. On start, the writer truncates the file to the end of the last day record (or of the header), so the torn record goes with the complete records of its unfinished batch, which no fsync confirmed, and fsyncs. It never truncates anything else. A file shorter than its 16-byte header holds no record, and the writer writes the header again.
+- **A bad record that is not a torn tail** stops the reader and the writer wherever it is, the last record included: a complete record whose CRC fails, whose length is outside its range, whose kind is unknown, whose payload does not parse, or which breaks the order below. A reader stops at it and never skips past. **The writer refuses to open the registry:** it truncates nothing and appends nothing, and registration fails, naming the record's offset. Repairing the file is the operator's decision; no rebuild replaces it.
+- **The order is checked.** Key ids run 1, 2, 3 … in file order, each key appears once, an attribute names an id already assigned, and a day record names a (date, source) not registered before and lists only ids already assigned, among them every id its own batch added. A gap, a repeat or any other break is refused as a bad record.
 
 ## 4. Subscribing
 
