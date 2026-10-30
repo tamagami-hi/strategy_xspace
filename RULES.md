@@ -66,6 +66,14 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 20. **Trust the code over the docs.** Check a document's claim against the source before building on it. When they differ, settle it with the Authority table and correct the losing document once: before the code when the code depends on it, otherwise in the milestone's docs commit.
 21. **The docs describe the code by the end of each milestone.** A milestone is not done until every document its changes trigger ("Updating the docs" below) describes what was built. Write them in one docs commit at the milestone's end; only a plan correction the code depends on goes first (rule 20). Never leave a document describing behaviour the code no longer has.
 
+### Proposed on 2026-10-30, awaiting the operator's approval: track branches (not in force)
+
+**Not in force.** Rule 16 as written above, "Commit to `main`", stays in force, and so does the platform's REL-3 ("One branch, `main`"), until the operator approves this replacement (row 31, [docs/plans/questions.md](docs/plans/questions.md)). It is written out so that it can be approved word for word. On approval it replaces rule 16's first sentence, REL-3 is recorded anew in [decisions.md](docs/plans/decisions.md) with the old row moved to "Replaced", and CLAUDE.md's "Rules at a glance" follows. It is asked for by the operator's prompt of 2026-10-30, so that the rest of the build can run in up to three tracks at once ([parallel-build](docs/plans/next/parallel-build.md)).
+
+> 16. **One commit per task, and `main` stays linear.** A session working alone commits to `main`. Sessions working at the same time each commit to their own branch `track/<name>`, in a git worktree at `.temp/worktrees/<name>`, rebase it on `main` after every task and land it by fast-forward only (`git -C <the operator's checkout> merge --ff-only track/<name>`), so `main` never holds a merge commit; a track's worktree and branch are removed once its work has landed, and no `track/*` branch is ever pushed. Each commit compiles and passes `cargo test --locked` on its own (and the Python or dashboard tests when it touches those); the rest of the sweep runs once per milestone. **The commit body is the log:** as above, unchanged.
+
+The matching REL-3 would read: **"One published branch, `main`, kept linear, and the operator's git identity** (RULES.md rule 16); track branches are local, short-lived, landed by fast-forward and never pushed." The worktrees sit under `.temp/`, which git and docker already ignore, so "Scratch space" needs no change.
+
 ## Doing each thing once
 
 The rules above say what correct work is. These say how to reach it without going round in circles.

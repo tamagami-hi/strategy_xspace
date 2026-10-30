@@ -95,7 +95,7 @@ B1 ─► B3 ─► B2  (data)             │   B4 ─► B5 ─► B6 ─► B
 B9 and B10 after B3 and B2; B8 last, after B7 and B9.
 ```
 
-A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside them. In Stage B, the data steps and the engine steps touch different modules and may alternate.
+A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside them. In Stage B, the data steps and the engine steps touch different modules and may alternate. **To build in parallel** (the operator, 2026-10-30), [parallel-build](parallel-build.md) splits A3 to A7 and Stage B into three tracks (`data`, `engine`, `product`) that also run the self-contained parts of A4 and A5 beside A3 and the Python worker (B6) before A7, each in its own worktree and landed by fast-forward; it waits on the operator's answer to row 31, since it changes rule 16.
 
 ## 5. Done, for the whole build
 
@@ -103,4 +103,4 @@ A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside th
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, `ruff check`, `pytest`, the dashboard's typecheck, tests and build, and `./release_manager/status.sh --do validate` all pass (RULES.md "Verification").
 - Coverage at or above 80% for Rust, Python and the dashboard, and the areas rule 12 names tested whatever the coverage says.
 - Every document describes the code; every plan built is moved from `next/` to `completed/` with its commits.
-- Row 28 is open with its conservative reading built in (schema-1 index days left out unless asked for); any question the build meets is recorded from row 31 with its conservative reading.
+- Row 28 is open with its conservative reading built in (schema-1 index days left out unless asked for); row 31 (the parallel tracks' branch rule) is open, with rule 16 as written meanwhile; any question the build meets is recorded from row 32 with its conservative reading.
