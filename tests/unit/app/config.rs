@@ -218,3 +218,49 @@ fn session_days_that_are_not_a_positive_number_are_refused() {
         assert_eq!(error, ConfigError::BadSessionDays(days.to_string()));
     }
 }
+
+#[test]
+fn job_limits_default_to_one_two_and_two_and_read_the_environment() {
+    let default = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(default.limits, DEFAULT_LIMITS);
+    assert_eq!(
+        (
+            DEFAULT_LIMITS.jobs_per_user,
+            DEFAULT_LIMITS.builder_jobs,
+            DEFAULT_LIMITS.analysis_jobs
+        ),
+        (1, 2, 2)
+    );
+    let set = AppConfig::from_lookup(lookup(&with(&[
+        ("SSP_MAX_JOBS_PER_USER", "2"),
+        ("SSP_MAX_BUILDER_JOBS", "3"),
+        ("SSP_MAX_ANALYSIS_JOBS", "4"),
+    ])))
+    .unwrap();
+    assert_eq!(
+        set.limits,
+        Limits {
+            jobs_per_user: 2,
+            builder_jobs: 3,
+            analysis_jobs: 4
+        }
+    );
+}
+
+#[test]
+fn a_job_limit_that_is_not_a_positive_number_is_refused_naming_it() {
+    let error = AppConfig::from_lookup(lookup(&[("SSP_MAX_BUILDER_JOBS", "0")])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "SSP_MAX_BUILDER_JOBS is not a whole number from 1: 0"
+    );
+}
+
+#[test]
+fn the_archive_and_the_data_folder_are_read() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(config.archive_dir, Some(PathBuf::from("/data/archive")));
+    assert_eq!(config.app_data_dir, Some(PathBuf::from("/app/data")));
+    let unset = AppConfig::from_lookup(lookup(&[])).unwrap();
+    assert_eq!((unset.archive_dir, unset.app_data_dir), (None, None));
+}

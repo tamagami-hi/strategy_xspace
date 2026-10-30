@@ -5,6 +5,13 @@ use std::path::PathBuf;
 pub const DEFAULT_HTTP_ADDR: &str = "0.0.0.0:47450";
 pub const DEFAULT_HOME: &str = "/app";
 pub const DEFAULT_SESSION_DAYS: i64 = 7;
+
+pub const DEFAULT_LIMITS: Limits = Limits {
+    jobs_per_user: 1,
+    builder_jobs: 2,
+    analysis_jobs: 2,
+};
+
 pub const REQUIRED: [&str; 3] = ["SSP_DATABASE_URL", "SSP_ARCHIVE_DIR", "SSP_APP_DATA_DIR"];
 pub const ACCESS_REQUIRED: [&str; 2] = ["SSP_ACCESS_TEAM_DOMAIN", "SSP_ACCESS_AUD"];
 
@@ -36,15 +43,25 @@ pub struct AdminSeed {
     pub email: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub jobs_per_user: i64,
+    pub builder_jobs: i64,
+    pub analysis_jobs: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppConfig {
     pub http_addr: SocketAddr,
     pub ui_dir: PathBuf,
     pub database_url: Option<String>,
+    pub archive_dir: Option<PathBuf>,
+    pub app_data_dir: Option<PathBuf>,
     pub access: AccessMode,
     pub dev_access_email_ignored: bool,
     pub admin: AdminSeed,
     pub session_days: i64,
+    pub limits: Limits,
     pub missing: Vec<&'static str>,
 }
 
@@ -60,6 +77,8 @@ pub enum ConfigError {
     BadTeamDomain(String),
     #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
     BadSessionDays(String),
+    #[error("{name} is not a whole number from 1: {value}")]
+    BadLimit { name: &'static str, value: String },
 }
 
 impl AppConfig {
@@ -110,10 +129,25 @@ impl AppConfig {
                 .filter(|days| *days >= 1)
                 .ok_or(ConfigError::BadSessionDays(text))?,
         };
+        let limit = |name: &'static str, default: i64| match get(name) {
+            None => Ok(default),
+            Some(value) => value
+                .parse()
+                .ok()
+                .filter(|limit: &i64| *limit >= 1)
+                .ok_or(ConfigError::BadLimit { name, value }),
+        };
+        let limits = Limits {
+            jobs_per_user: limit("SSP_MAX_JOBS_PER_USER", DEFAULT_LIMITS.jobs_per_user)?,
+            builder_jobs: limit("SSP_MAX_BUILDER_JOBS", DEFAULT_LIMITS.builder_jobs)?,
+            analysis_jobs: limit("SSP_MAX_ANALYSIS_JOBS", DEFAULT_LIMITS.analysis_jobs)?,
+        };
         Ok(Self {
             http_addr,
             ui_dir: home.join("ui").join("dist"),
             database_url: get("SSP_DATABASE_URL"),
+            archive_dir: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
+            app_data_dir: get("SSP_APP_DATA_DIR").map(PathBuf::from),
             dev_access_email_ignored: require_access && dev_email.is_some(),
             access,
             admin: AdminSeed {
@@ -122,6 +156,7 @@ impl AppConfig {
                 email: get("SSP_ADMIN_EMAIL"),
             },
             session_days,
+            limits,
             missing,
         })
     }

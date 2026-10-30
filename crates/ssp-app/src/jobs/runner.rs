@@ -1,0 +1,246 @@
+use crate::clock::Clock;
+use crate::jobs::hold;
+use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use sqlx::postgres::PgListener;
+use ssp_core::archive::layout::list_chain_days;
+use std::collections::HashMap;
+use std::future::Future;
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+use time::{Date, OffsetDateTime};
+use tokio::task::{JoinHandle, JoinSet};
+use uuid::Uuid;
+
+pub const REQUEUED_AT_OPEN: &str = "requeued_at_open";
+pub const ARCHIVE_POLL: time::Duration = time::Duration::minutes(1);
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Outcome {
+    Done(Option<Value>),
+    Failed(String),
+}
+
+pub type Handler =
+    Arc<dyn Fn(JobRow) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stop {
+    Open,
+    Cancel,
+}
+
+enum Ended {
+    Finished(Outcome),
+    Stopped(Stop),
+}
+
+#[derive(Debug, Default)]
+struct Watch {
+    listed_at: Option<OffsetDateTime>,
+    date: Option<Date>,
+    files: usize,
+}
+
+impl Watch {
+    fn due(&self, now: OffsetDateTime) -> bool {
+        self.listed_at.is_none_or(|at| now - at >= ARCHIVE_POLL)
+    }
+
+    fn grew(&mut self, date: Date, files: usize, now: OffsetDateTime) -> bool {
+        self.listed_at = Some(now);
+        if self.date != Some(date) {
+            self.date = Some(date);
+            self.files = 0;
+        }
+        let grew = files > self.files;
+        self.files = self.files.max(files);
+        grew
+    }
+}
+
+#[derive(Clone)]
+pub struct Runner {
+    pub pool: PgPool,
+    pub clock: Arc<dyn Clock>,
+    pub worker: String,
+    pub handlers: HashMap<Kind, Handler>,
+    pub tick: Duration,
+    pub archive: Option<PathBuf>,
+}
+
+struct AbortOnDrop(JoinHandle<Outcome>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+impl Runner {
+    pub async fn run(self) {
+        let mut listener = self.listen().await;
+        let mut running = JoinSet::new();
+        let mut watch = Watch::default();
+        loop {
+            if let Err(error) = self.tick_once(&mut running, &mut watch).await {
+                tracing::warn!("jobs: {error}");
+            }
+            while running.try_join_next().is_some() {}
+            match listener.as_mut() {
+                Some(listener) => {
+                    if let Ok(Err(error)) = tokio::time::timeout(self.tick, listener.recv()).await {
+                        tracing::warn!("jobs: the {CHANNEL} listener failed: {error}");
+                        tokio::time::sleep(self.tick).await;
+                    }
+                }
+                None => tokio::time::sleep(self.tick).await,
+            }
+        }
+    }
+
+    async fn listen(&self) -> Option<PgListener> {
+        let mut listener = match PgListener::connect_with(&self.pool).await {
+            Ok(listener) => listener,
+            Err(error) => {
+                tracing::warn!("jobs: no {CHANNEL} listener, polling only: {error}");
+                return None;
+            }
+        };
+        match listener.listen(CHANNEL).await {
+            Ok(()) => Some(listener),
+            Err(error) => {
+                tracing::warn!("jobs: LISTEN {CHANNEL} failed, polling only: {error}");
+                None
+            }
+        }
+    }
+
+    async fn tick_once(&self, running: &mut JoinSet<()>, watch: &mut Watch) -> anyhow::Result<()> {
+        let now = self.clock.now();
+        queue::release_lapsed(&self.pool, now).await?;
+        let hold = hold::current(&self.pool, now).await?;
+        if let Some(date) = hold.closed_after_session(now)
+            && watch.due(now)
+            && watch.grew(date, self.day_files(date), now)
+            && !queue::has_queued(&self.pool, Kind::RegistryCheck).await?
+        {
+            let mut connection = self.pool.acquire().await?;
+            let target = json!({ "after_close": date.to_string() });
+            queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now).await?;
+            tracing::info!("jobs: registry_check queued after the close of {date}");
+        }
+        if hold.holds_work() {
+            return Ok(());
+        }
+        let kinds: Vec<Kind> = self.handlers.keys().copied().collect();
+        while let Some(row) = queue::claim(&self.pool, &kinds, &self.worker, now).await? {
+            let runner = self.clone();
+            running.spawn(async move { runner.supervise(row).await });
+        }
+        Ok(())
+    }
+
+    fn day_files(&self, date: Date) -> usize {
+        let Some(archive) = &self.archive else {
+            return 0;
+        };
+        list_chain_days(archive, None).map_or(0, |listing| {
+            listing.days.iter().filter(|day| day.date == date).count()
+        })
+    }
+
+    async fn supervise(self, row: JobRow) {
+        let id = row.id;
+        let Some(handler) = Kind::from_name(&row.kind)
+            .and_then(|kind| self.handlers.get(&kind))
+            .cloned()
+        else {
+            return;
+        };
+        match queue::mark_running(&self.pool, id, &self.worker).await {
+            Ok(true) => {}
+            Ok(false) => return,
+            Err(error) => tracing::warn!("jobs: {id} could not be marked running: {error}"),
+        }
+        let mut work = AbortOnDrop(tokio::spawn(handler(row)));
+        let mut renewed = self.clock.now();
+        let ended = loop {
+            tokio::select! {
+                finished = &mut work.0 => {
+                    break Ended::Finished(finished.unwrap_or_else(|error| {
+                        Outcome::Failed(format!("the job's handler failed: {error}"))
+                    }));
+                }
+                () = tokio::time::sleep(self.tick) => {}
+            }
+            let now = self.clock.now();
+            if now - renewed >= RENEW_EVERY {
+                match queue::renew(&self.pool, id, &self.worker, now).await {
+                    Ok(true) => renewed = now,
+                    Ok(false) => {
+                        tracing::warn!("jobs: {id} lost its lease, so another runner may take it");
+                        return;
+                    }
+                    Err(error) => {
+                        tracing::warn!("jobs: {id}'s lease could not be renewed: {error}")
+                    }
+                }
+            }
+            if let Some(stop) = self.stop_reason(id, now).await {
+                work.0.abort();
+                break Ended::Stopped(stop);
+            }
+        };
+        if let Err(error) = self.settle(id, ended).await {
+            tracing::warn!("jobs: {id} could not be settled: {error}");
+        }
+    }
+
+    async fn stop_reason(&self, id: Uuid, now: OffsetDateTime) -> Option<Stop> {
+        if hold::current(&self.pool, now)
+            .await
+            .is_ok_and(|hold| hold.holds_work())
+        {
+            return Some(Stop::Open);
+        }
+        queue::cancel_requested(&self.pool, id)
+            .await
+            .unwrap_or(false)
+            .then_some(Stop::Cancel)
+    }
+
+    async fn settle(&self, id: Uuid, ended: Ended) -> sqlx::Result<()> {
+        let now = self.clock.now();
+        let worker = self.worker.as_str();
+        let mut connection = self.pool.acquire().await?;
+        let settled = match ended {
+            Ended::Finished(Outcome::Done(summary)) => {
+                let summary = summary.as_ref();
+                queue::finish(&mut connection, id, worker, "done", None, summary, now).await?
+            }
+            Ended::Finished(Outcome::Failed(error)) => {
+                tracing::warn!("jobs: {id} failed: {error}");
+                let error = Some(error.as_str());
+                queue::finish(&mut connection, id, worker, "failed", error, None, now).await?
+            }
+            Ended::Stopped(Stop::Cancel) => {
+                queue::finish(&mut connection, id, worker, "cancelled", None, None, now).await?
+            }
+            Ended::Stopped(Stop::Open) => {
+                let requeued = queue::requeue(&self.pool, id, worker, REQUEUED_AT_OPEN).await?;
+                if requeued {
+                    tracing::info!("jobs: {id} stopped at the open and queued again");
+                }
+                requeued
+            }
+        };
+        if !settled {
+            tracing::warn!("jobs: {id} was no longer this runner's when it ended");
+        }
+        Ok(())
+    }
+}

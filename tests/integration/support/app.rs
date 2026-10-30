@@ -20,6 +20,7 @@ pub const ADMIN_USERNAME: &str = "admin";
 pub const ADMIN_PASSWORD: &str = "the admin's password";
 pub const ADMIN_EMAIL: &str = "admin@example.com";
 pub const START: OffsetDateTime = datetime!(2026-10-31 18:00:00 +05:30);
+pub const JOB_TICK: std::time::Duration = std::time::Duration::from_millis(50);
 
 pub struct TestClock(Mutex<OffsetDateTime>);
 
@@ -117,6 +118,10 @@ impl TestApp {
     }
 
     pub async fn start_with(changes: &[(&'static str, Option<&str>)]) -> Self {
+        Self::start_at(START, changes).await
+    }
+
+    pub async fn start_at(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
         let database = TestDatabase::empty().await;
         let jwks = Jwks::start().await;
         let data = tempfile::tempdir().unwrap();
@@ -128,18 +133,21 @@ impl TestApp {
             };
         }
         let config = AppConfig::from_lookup(|name| vars.get(name).cloned()).unwrap();
-        let clock = TestClock::at(START);
+        let clock = TestClock::at(at);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let (stop, stopped) = oneshot::channel::<()>();
-        let shared: Arc<dyn Clock> = clock.clone();
-        let server = tokio::spawn(ssp_app::run_with_clock(
+        let runtime = ssp_app::Runtime {
+            clock: clock.clone(),
+            job_tick: JOB_TICK,
+        };
+        let server = tokio::spawn(ssp_app::run_with(
             config,
             listener,
             async move {
                 stopped.await.ok();
             },
-            shared,
+            runtime,
         ));
         let app = Self {
             addr,
@@ -167,6 +175,10 @@ impl TestApp {
             tokio::time::sleep(std::time::Duration::from_millis(25)).await;
         }
         panic!("ssp-app did not start serving on {}", self.addr);
+    }
+
+    pub fn data_path(&self) -> &std::path::Path {
+        self._data.path()
     }
 
     pub fn database_url(&self) -> &str {

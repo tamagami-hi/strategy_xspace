@@ -1,5 +1,6 @@
 pub mod error;
 pub mod extract;
+pub mod jobs;
 pub mod shares;
 
 use crate::admin;
@@ -58,6 +59,9 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             delete(shares::withdraw),
         )
         .route("/api/v1/shared", get(shares::shared_with_me))
+        .route("/api/v1/market/status", get(jobs::market_status))
+        .route("/api/v1/jobs", get(jobs::list))
+        .route("/api/v1/jobs/stream", get(jobs::stream))
         .route("/api/{*rest}", any(not_found))
         .fallback_service(dashboard)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))

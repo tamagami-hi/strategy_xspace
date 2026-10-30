@@ -4,15 +4,32 @@ use reqwest::Method;
 use serde_json::json;
 use time::Duration;
 
-const ROUTES: [(&str, &str); 7] = [
-    ("GET", "/api/v1/auth/identity"),
-    ("POST", "/api/v1/auth/login"),
-    ("POST", "/api/v1/auth/logout"),
-    ("GET", "/api/v1/auth/me"),
-    ("POST", "/api/v1/auth/change-password"),
-    ("GET", "/api/v1/admin/users"),
-    ("POST", "/api/v1/admin/users"),
-];
+const RUN: &str = "01a18e00-0000-7000-8000-000000000000";
+const GRANTEE: &str = "01a18e00-0000-7000-8000-000000000001";
+
+fn routes() -> Vec<(&'static str, String)> {
+    let shares = format!("/api/v1/runs/{RUN}/shares");
+    vec![
+        ("GET", "/api/v1/auth/identity".into()),
+        ("POST", "/api/v1/auth/login".into()),
+        ("POST", "/api/v1/auth/logout".into()),
+        ("GET", "/api/v1/auth/me".into()),
+        ("POST", "/api/v1/auth/change-password".into()),
+        ("GET", "/api/v1/admin/users".into()),
+        ("POST", "/api/v1/admin/users".into()),
+        ("GET", shares.clone()),
+        ("POST", shares.clone()),
+        ("DELETE", format!("{shares}/{GRANTEE}")),
+        ("GET", "/api/v1/shared".into()),
+        ("GET", "/api/v1/market/status".into()),
+        ("GET", "/api/v1/jobs".into()),
+        ("GET", "/api/v1/jobs/stream".into()),
+    ]
+}
+
+fn behind_a_session(path: &str) -> bool {
+    !path.ends_with("/login") && !path.ends_with("/identity")
+}
 
 fn method(name: &str) -> Method {
     Method::from_bytes(name.as_bytes()).unwrap()
@@ -26,11 +43,9 @@ async fn every_route_and_the_dashboard_refuse_a_request_without_a_valid_access_j
         email: None,
         ..admin.clone()
     };
-    let paths = ROUTES
-        .iter()
-        .copied()
-        .chain([("GET", "/"), ("GET", "/runs/1")]);
-    for (verb, path) in paths {
+    let pages = [("GET", "/".to_string()), ("GET", "/runs/1".to_string())];
+    for (verb, path) in routes().into_iter().chain(pages) {
+        let path = path.as_str();
         let reply = app
             .call(method(verb), path, &without_jwt, Some(json!({})))
             .await;
@@ -56,10 +71,11 @@ async fn every_route_and_the_dashboard_refuse_a_request_without_a_valid_access_j
 async fn every_route_but_login_and_identity_refuses_a_request_without_a_session() {
     let app = TestApp::start().await;
     let access_only = Auth::email(ADMIN_EMAIL);
-    for (verb, path) in ROUTES {
-        if path.ends_with("/login") || path.ends_with("/identity") {
+    for (verb, path) in routes() {
+        if !behind_a_session(&path) {
             continue;
         }
+        let path = path.as_str();
         let reply = app
             .call(method(verb), path, &access_only, Some(json!({})))
             .await;
@@ -140,5 +156,26 @@ async fn keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute() {
     let fresh = sign("team-key-2", other_pair(), &claims);
     assert_eq!(identity(fresh).await, 200);
     assert_eq!(app.jwks.hits(), 2);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn every_route_behind_a_session_refuses_it_with_another_access_email() {
+    let app = TestApp::start().await;
+    for (verb, path) in routes() {
+        if !behind_a_session(&path) {
+            continue;
+        }
+        let session = app.admin().await;
+        let elsewhere = session.as_email("someone.else@example.com");
+        let reply = app
+            .call(method(verb), &path, &elsewhere, Some(json!({})))
+            .await;
+        assert_eq!(
+            (reply.status, reply.body["error"]["code"].as_str()),
+            (401, Some("identity_mismatch")),
+            "{verb} {path}"
+        );
+    }
     app.stop().await;
 }

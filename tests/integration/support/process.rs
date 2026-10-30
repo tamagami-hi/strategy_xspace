@@ -40,6 +40,13 @@ pub fn run_to_exit(binary: &str, args: &[&str], vars: &[(&str, String)]) -> Outp
         .unwrap()
 }
 
+impl Drop for Service {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
 impl Service {
     pub fn start(binary: &str, vars: &[(&str, String)]) -> Self {
         let mut child = command(binary, vars)

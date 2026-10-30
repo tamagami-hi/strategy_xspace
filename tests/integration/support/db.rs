@@ -1,5 +1,8 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, Executor, PgPool};
+use std::time::Duration;
+
+const CLOSE_WAIT: Duration = Duration::from_secs(10);
 
 pub struct TestDatabase {
     pub url: String,
@@ -46,9 +49,10 @@ impl TestDatabase {
     }
 
     pub async fn drop(self, pool: Option<PgPool>) {
-        if let Some(pool) = pool {
-            pool.close().await;
-        }
+        let closed = match pool {
+            Some(pool) => tokio::time::timeout(CLOSE_WAIT, pool.close()).await.is_ok(),
+            None => true,
+        };
         self.maintenance
             .execute(AssertSqlSafe(format!(
                 "drop database {} with (force)",
@@ -57,5 +61,10 @@ impl TestDatabase {
             .await
             .unwrap();
         self.maintenance.close().await;
+        assert!(
+            closed,
+            "the test's pool still lent a connection {CLOSE_WAIT:?} after the test ended: \
+             a listener or a task still holds one"
+        );
     }
 }

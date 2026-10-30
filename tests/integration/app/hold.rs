@@ -1,0 +1,264 @@
+use crate::app::TestClock;
+use crate::db::TestDatabase;
+use serde_json::json;
+use sqlx::PgPool;
+use ssp_app::clock::Clock;
+use ssp_app::config::DEFAULT_LIMITS;
+use ssp_app::db::settings::seed_limits;
+use ssp_app::jobs::queue::{self, JobRow, Kind};
+use ssp_app::jobs::runner::{Handler, Outcome, Runner};
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration as Wait;
+use time::macros::datetime;
+use time::{Duration, OffsetDateTime};
+use tokio::task::JoinHandle;
+use uuid::Uuid;
+
+const TICK: Wait = Wait::from_millis(20);
+const PATIENCE: Wait = Wait::from_secs(5);
+const FRIDAY_10: OffsetDateTime = datetime!(2026-10-30 10:00 +05:30);
+
+struct Harness {
+    database: TestDatabase,
+    pool: PgPool,
+    clock: Arc<TestClock>,
+    owner: Uuid,
+    started: Arc<AtomicUsize>,
+    runner: JoinHandle<()>,
+}
+
+fn forever(started: Arc<AtomicUsize>) -> Handler {
+    Arc::new(move |_job| {
+        let started = started.clone();
+        Box::pin(async move {
+            started.fetch_add(1, Ordering::SeqCst);
+            std::future::pending::<Outcome>().await
+        })
+    })
+}
+
+fn at_once(started: Arc<AtomicUsize>, outcome: Outcome) -> Handler {
+    Arc::new(move |_job| {
+        let (started, outcome) = (started.clone(), outcome.clone());
+        Box::pin(async move {
+            started.fetch_add(1, Ordering::SeqCst);
+            outcome
+        })
+    })
+}
+
+fn done(started: Arc<AtomicUsize>) -> Handler {
+    at_once(started, Outcome::Done(Some(json!({"ran": true}))))
+}
+
+fn failing(started: Arc<AtomicUsize>) -> Handler {
+    at_once(started, Outcome::Failed("the fixture refused".to_string()))
+}
+
+async fn harness(at: OffsetDateTime, handler: fn(Arc<AtomicUsize>) -> Handler) -> Harness {
+    let (database, pool) = TestDatabase::migrated().await;
+    seed_limits(&pool, &DEFAULT_LIMITS).await.unwrap();
+    let owner = Uuid::now_v7();
+    sqlx::query(
+        "insert into users (id, username, email, role, password_hash, must_change_password, \
+         active) values ($1, 'ann', 'ann@example.com', 'user', 'x', false, true)",
+    )
+    .bind(owner)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let clock = TestClock::at(at);
+    let started = Arc::new(AtomicUsize::new(0));
+    let runner = Runner {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        worker: "test-runner".to_string(),
+        handlers: HashMap::from([(Kind::BuilderRun, handler(started.clone()))]),
+        tick: TICK,
+        archive: None,
+    };
+    Harness {
+        database,
+        runner: tokio::spawn(runner.run()),
+        pool,
+        clock,
+        owner,
+        started,
+    }
+}
+
+impl Harness {
+    async fn enqueue(&self) -> Uuid {
+        let mut connection = self.pool.acquire().await.unwrap();
+        let now = self.clock.now();
+        queue::enqueue(
+            &mut connection,
+            Some(self.owner),
+            Kind::BuilderRun,
+            &json!({}),
+            now,
+        )
+        .await
+        .unwrap()
+        .id
+    }
+
+    async fn job(&self, id: Uuid) -> JobRow {
+        queue::by_id(&self.pool, id).await.unwrap().unwrap()
+    }
+
+    async fn counts(&self, id: Uuid) -> (i32, i32) {
+        sqlx::query_as("select attempts, requeues from jobs where id = $1")
+            .bind(id)
+            .fetch_one(&self.pool)
+            .await
+            .unwrap()
+    }
+
+    async fn wait_for(&self, id: Uuid, status: &str) -> JobRow {
+        let deadline = tokio::time::Instant::now() + PATIENCE;
+        loop {
+            let row = self.job(id).await;
+            if row.status == status {
+                return row;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "still {} after {PATIENCE:?}, not {status}",
+                row.status
+            );
+            tokio::time::sleep(Wait::from_millis(10)).await;
+        }
+    }
+
+    async fn stays(&self, id: Uuid, status: &str) {
+        tokio::time::sleep(TICK * 15).await;
+        assert_eq!(self.job(id).await.status, status);
+    }
+
+    async fn holiday(&self, exchange: &str) {
+        sqlx::query(
+            "insert into exchange_holidays (date, exchange, description, source, entered_by, \
+             entered_at) values ('2026-10-30', $1, 'test', 'test', $2, now())",
+        )
+        .bind(exchange)
+        .bind(self.owner)
+        .execute(&self.pool)
+        .await
+        .unwrap();
+    }
+
+    async fn stop(self) {
+        self.runner.abort();
+        let _ = self.runner.await;
+        self.database.drop(Some(self.pool)).await;
+    }
+}
+
+#[tokio::test]
+async fn inside_the_session_a_run_waits_and_starts_at_the_close() {
+    let harness = harness(FRIDAY_10, done).await;
+    let job = harness.enqueue().await;
+    harness.stays(job, "queued").await;
+    assert_eq!(harness.started.load(Ordering::SeqCst), 0);
+    harness
+        .clock
+        .advance(Duration::hours(5) + Duration::minutes(40));
+    let finished = harness.wait_for(job, "done").await;
+    assert_eq!(
+        finished.progress.map(|progress| progress.0),
+        Some(json!({"ran": true}))
+    );
+    assert_eq!(harness.started.load(Ordering::SeqCst), 1);
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_holiday_on_one_exchange_still_holds_and_on_both_releases_the_hold() {
+    let harness = harness(FRIDAY_10, done).await;
+    let job = harness.enqueue().await;
+    harness.holiday("NSE").await;
+    harness.stays(job, "queued").await;
+    harness.holiday("BSE").await;
+    harness.wait_for(job, "done").await;
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
+    let harness = harness(datetime!(2026-10-30 09:14 +05:30), forever).await;
+    let job = harness.enqueue().await;
+    harness.wait_for(job, "running").await;
+    harness.clock.advance(Duration::minutes(1));
+    let requeued = harness.wait_for(job, "queued").await;
+    assert_eq!(requeued.last_reason.as_deref(), Some("requeued_at_open"));
+    assert_eq!(harness.counts(job).await, (0, 1));
+    harness.stays(job, "queued").await;
+    assert_eq!(harness.started.load(Ordering::SeqCst), 1);
+    harness
+        .clock
+        .advance(Duration::hours(6) + Duration::minutes(25));
+    harness.wait_for(job, "running").await;
+    assert_eq!(harness.started.load(Ordering::SeqCst), 2);
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_weekday_with_no_fo_row_in_force_holds_work_all_day() {
+    let harness = harness(datetime!(2026-10-30 20:00 +05:30), done).await;
+    sqlx::query("delete from market_sessions where exchange = 'BSE' and segment = 'fo'")
+        .execute(&harness.pool)
+        .await
+        .unwrap();
+    let job = harness.enqueue().await;
+    harness.stays(job, "queued").await;
+    harness.clock.advance(Duration::days(1));
+    harness.wait_for(job, "done").await;
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_cancel_reaches_a_running_job_within_a_second() {
+    let harness = harness(datetime!(2026-10-31 11:00 +05:30), forever).await;
+    let job = harness.enqueue().await;
+    harness.wait_for(job, "running").await;
+    sqlx::query("update jobs set cancel_requested = true where id = $1")
+        .bind(job)
+        .execute(&harness.pool)
+        .await
+        .unwrap();
+    let asked = tokio::time::Instant::now();
+    harness.wait_for(job, "cancelled").await;
+    assert!(
+        asked.elapsed() < Wait::from_secs(1),
+        "{:?}",
+        asked.elapsed()
+    );
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_failing_handler_fails_its_job_with_the_error() {
+    let harness = harness(datetime!(2026-10-31 11:00 +05:30), failing).await;
+    let job = harness.enqueue().await;
+    let failed = harness.wait_for(job, "failed").await;
+    assert_eq!(failed.error.as_deref(), Some("the fixture refused"));
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_running_job_renews_its_lease_so_it_never_lapses() {
+    let harness = harness(datetime!(2026-10-31 11:00 +05:30), forever).await;
+    let job = harness.enqueue().await;
+    harness.wait_for(job, "running").await;
+    for _ in 0..4 {
+        harness.clock.advance(Duration::seconds(30));
+        tokio::time::sleep(TICK * 4).await;
+    }
+    harness.stays(job, "running").await;
+    assert_eq!(harness.counts(job).await, (0, 0));
+    assert_eq!(harness.started.load(Ordering::SeqCst), 1);
+    harness.stop().await;
+}
