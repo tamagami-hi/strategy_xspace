@@ -10,6 +10,8 @@ mod http;
 mod keys;
 #[path = "../support/process.rs"]
 mod process;
+#[path = "../support/strategy.rs"]
+mod strategy;
 
 mod access;
 mod admin_forms;

@@ -6,10 +6,43 @@ use time::Duration;
 
 const RUN: &str = "01a18e00-0000-7000-8000-000000000000";
 const GRANTEE: &str = "01a18e00-0000-7000-8000-000000000001";
+const STRATEGY: &str = "01a18e00-0000-7000-8000-000000000002";
+
+fn admin_routes() -> Vec<(&'static str, String)> {
+    let (rates, holidays) = ("/api/v1/admin/risk-free-rates", "/api/v1/admin/holidays");
+    let plans = "/api/v1/admin/brokerage-plans";
+    vec![
+        ("GET", rates.into()),
+        ("POST", rates.into()),
+        ("PATCH", format!("{rates}/1")),
+        ("GET", holidays.into()),
+        ("POST", holidays.into()),
+        ("DELETE", format!("{holidays}/1")),
+        ("GET", plans.into()),
+        ("POST", plans.into()),
+        ("PATCH", format!("{plans}/1")),
+        ("POST", format!("{plans}/1/verify")),
+    ]
+}
+
+fn strategy_routes() -> Vec<(&'static str, String)> {
+    let strategy = format!("/api/v1/strategies/{STRATEGY}");
+    vec![
+        ("GET", "/api/v1/strategies".into()),
+        ("POST", "/api/v1/strategies".into()),
+        ("POST", "/api/v1/strategies/validate".into()),
+        ("GET", "/api/v1/strategies/schema".into()),
+        ("GET", strategy.clone()),
+        ("PATCH", strategy.clone()),
+        ("DELETE", strategy.clone()),
+        ("POST", format!("{strategy}/versions")),
+        ("GET", format!("{strategy}/versions/1")),
+    ]
+}
 
 fn routes() -> Vec<(&'static str, String)> {
     let shares = format!("/api/v1/runs/{RUN}/shares");
-    vec![
+    let mut routes = vec![
         ("GET", "/api/v1/auth/identity".into()),
         ("POST", "/api/v1/auth/login".into()),
         ("POST", "/api/v1/auth/logout".into()),
@@ -25,7 +58,10 @@ fn routes() -> Vec<(&'static str, String)> {
         ("GET", "/api/v1/market/underlyings".into()),
         ("GET", "/api/v1/jobs".into()),
         ("GET", "/api/v1/jobs/stream".into()),
-    ]
+    ];
+    routes.extend(admin_routes());
+    routes.extend(strategy_routes());
+    routes
 }
 
 fn behind_a_session(path: &str) -> bool {
