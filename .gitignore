@@ -1,3 +1,6 @@
+# Agents' scratch space (RULES.md "Scratch space")
+/.temp/
+
 # Rust
 /target
 

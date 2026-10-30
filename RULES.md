@@ -83,6 +83,14 @@ The rules above say what correct work is. These say how to reach it without goin
   It blocks only on a missing item, a failing check, a broken rule, behaviour that differs from a decision or a plan, or a wrong number. It fixes wording itself or lists it as non-blocking. A follow-up looks only at the fix commits.
 - **Three attempts, then move on.** When the same failure survives three different attempts, stop that path: write what was tried and the error in the build log, add a question row if only the operator can unblock it, and go on with the next task that does not depend on it. The stopped task stays open: the milestone is not done, and its report names the task.
 
+## Scratch space
+
+- **Everything an agent writes that is not part of the repository goes under `.temp/`** at the root of the checkout it works in, which git and docker ignore. That covers plans, reviews and hand-off notes, scratch scripts, logs, copies of evidence, and throwaway registries and archives.
+- **Each workflow or track keeps its own folder,** `.temp/<name>/`. Never write to `/tmp`, and never add another hidden folder.
+- **A scratch build** uses the checkout's own `target/`, or a folder inside it, so `cargo clean` removes it.
+- **Nothing in `.temp/` is ever cited.** Evidence that a document relies on is committed under the group's `reports/<date>/`.
+- **When a milestone has landed,** delete its workflow folder, keeping only what a later step still reads.
+
 ## Preparing context
 
 1. **At the start of a session:**

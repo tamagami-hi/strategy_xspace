@@ -54,4 +54,4 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 20. Trust the code over the docs; settle a conflict once, by RULES.md's Authority table.
 21. The docs describe the code by each milestone's end.
 
-Do each thing once: decide, record, read, check and review (RULES.md "Doing each thing once").
+Do each thing once: decide, record, read, check and review (RULES.md "Doing each thing once"). Scratch goes in `.temp/<name>/` at the checkout's root (git-ignored), never `/tmp` (RULES.md "Scratch space").
