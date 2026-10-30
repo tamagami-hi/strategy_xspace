@@ -7,3 +7,4 @@ pub mod metrics;
 pub mod registry;
 pub mod results;
 pub mod tables;
+pub mod view;
