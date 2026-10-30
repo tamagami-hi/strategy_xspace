@@ -173,6 +173,10 @@ fn every_other_field_of_a_batch_is_compared_with_the_archive() {
     for (changed, date, source, field) in cases {
         let folder = written(&changed);
         let rebuild = rebuild_check(&fixture_archive(), folder.path());
+        assert!(
+            !rebuild.reproduced(),
+            "{field}: the changed log was reproduced"
+        );
         let difference = rebuild.difference.unwrap();
         assert_eq!(
             (difference.date, difference.source.as_deref()),
@@ -226,6 +230,10 @@ fn a_log_ending_in_an_unfinished_batch_is_not_reproduced_and_says_why() {
     fs::write(&path, &bytes).unwrap();
     let rebuild = rebuild_check(&fixture_archive(), folder.path());
     assert_eq!((rebuild.source_days, rebuild.keys), (4, 43));
+    assert!(
+        !rebuild.reproduced(),
+        "a log ending mid-batch was reproduced"
+    );
     let difference = rebuild.difference.unwrap();
     assert_eq!((difference.date, difference.source), (None, None));
     let detail = difference.detail;
