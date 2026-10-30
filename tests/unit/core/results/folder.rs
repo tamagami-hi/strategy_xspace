@@ -1,0 +1,40 @@
+use super::*;
+
+#[test]
+fn a_run_is_written_under_its_partial_name_and_renamed_when_complete() {
+    let root = tempfile::tempdir().unwrap();
+    let runs = root.path().join("users/u1/runs");
+    let folder = PartialFolder::create(&runs, "r1").unwrap();
+    assert_eq!(folder.path(), runs.join(".r1.partial"));
+    assert!(folder.path().is_dir());
+    assert!(!runs.join("r1").exists());
+    fs::write(folder.path().join("fills.parquet"), b"x").unwrap();
+    let done = folder.finish().unwrap();
+    assert_eq!(done, runs.join("r1"));
+    assert!(done.join("fills.parquet").is_file());
+    assert!(!runs.join(".r1.partial").exists());
+}
+
+#[test]
+fn a_finished_folder_is_never_written_over() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir_all(root.path().join("r1")).unwrap();
+    let refused = PartialFolder::create(root.path(), "r1").unwrap_err();
+    assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+    assert!(!root.path().join(".r1.partial").exists());
+    let folder = PartialFolder::create(root.path(), "r2").unwrap();
+    fs::create_dir_all(root.path().join("r2")).unwrap();
+    fs::write(root.path().join("r2/kept"), b"finished").unwrap();
+    let refused = folder.finish().unwrap_err();
+    assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(fs::read(root.path().join("r2/kept")).unwrap(), b"finished");
+    assert!(root.path().join(".r2.partial").is_dir());
+}
+
+#[test]
+fn a_leftover_partial_folder_is_not_reused() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir_all(root.path().join(".r1.partial")).unwrap();
+    let refused = PartialFolder::create(root.path(), "r1").unwrap_err();
+    assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+}
