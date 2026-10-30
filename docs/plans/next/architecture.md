@@ -249,4 +249,4 @@ Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables ab
 
 ## 9. What this plan does not decide
 
-Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) is open, with its conservative reading built in: such days are marked `axis_untrusted` and left out of runs unless asked for. Row 32 (whether B10's live read may be measured on `beonedge` during a session) is open too; meanwhile the live read is shown on fixtures. A question the build meets goes into its group's `questions.md` from row 33, with its conservative reading (RULES.md rule 18).
+Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) is open, with its conservative reading built in: such days are marked `axis_untrusted` and left out of runs unless asked for. Row 32 was answered on 2026-10-31: there is no live read (the market data library's FEED-3 and FEED-4). A question the build meets goes into its group's `questions.md` from row 33, with its conservative reading (RULES.md rule 18).

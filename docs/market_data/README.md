@@ -19,8 +19,8 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 
 | document | what it covers |
 | --- | --- |
-| [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day; SID-3 (the keys' spelling, as built) added on 2026-10-30. |
-| [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Row 29 was answered on 2026-10-30 (SID-3), and rows 18, 19, 25 and 27 on 2026-10-29. |
+| [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day; SID-3 (the keys' spelling, as built) added on 2026-10-30; FEED-3 and FEED-4 replaced on 2026-10-31 (row 32: no live read). |
+| [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Row 32 was answered on 2026-10-31 (FEED-3, FEED-4), row 29 on 2026-10-30 (SID-3), and rows 18, 19, 25 and 27 on 2026-10-29. |
 | [build-log.md](build-log.md) | What was built in the library, newest last: A1, the archive reader for index chains; A1a, its review's corrections; A2, the registry and the calendar; A2b, the scope's plan for the library (the classifier, the names, the SENSEX fixture day); A3, the classifier, `DayColumns`, the clock, the view, Greeks, the market table's rows and the catalogue. |
 
 ### next/: decided, not built or partly built
