@@ -10,6 +10,7 @@ pub mod settings;
 pub mod shares;
 pub mod strategies;
 pub mod tables;
+pub mod trials;
 pub mod users;
 
 use anyhow::Context;

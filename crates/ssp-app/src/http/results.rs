@@ -11,9 +11,11 @@ use crate::http::filters::{
     ViewQuery,
 };
 use crate::http::rows;
+use crate::jobs::builder::run_folder;
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::{METRICS_FILE, Metrics};
 use ssp_core::metrics::trades::trade_metrics;
 use ssp_core::results::daily::DAILY_FILE;
@@ -27,16 +29,7 @@ use ssp_core::results::view::{VIEW_DIR, ViewDay, ViewTrade};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
-pub const ANALYSIS_DIR: &str = "analysis";
-pub const BASE_VIEW: &str = "base";
 const JSON: &str = "json";
-
-pub fn run_folder(data: &Path, owner: Uuid, run: Uuid) -> PathBuf {
-    data.join("users")
-        .join(owner.to_string())
-        .join("runs")
-        .join(run.to_string())
-}
 
 struct Opened {
     folder: PathBuf,

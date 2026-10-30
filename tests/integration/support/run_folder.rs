@@ -1,4 +1,5 @@
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
 use ssp_core::metrics::report::METRICS_FILE;
@@ -35,15 +36,8 @@ pub struct Finished {
     pub base: Adjusted,
 }
 
-pub fn run_folder(data: &Path, owner: Uuid, run: Uuid) -> PathBuf {
-    data.join("users")
-        .join(owner.to_string())
-        .join("runs")
-        .join(run.to_string())
-}
-
 pub fn view_folder(run: &Path, view: &str) -> PathBuf {
-    run.join("analysis").join(view).join(VIEW_DIR)
+    run.join(ANALYSIS_DIR).join(view).join(VIEW_DIR)
 }
 
 fn fill(fill_id: u32, at: OffsetDateTime, side: Side, price: i64, reason: FillReason) -> Fill {
@@ -279,6 +273,6 @@ pub fn finished_run(folder: &Path, charges: &[ChargeRow]) -> Finished {
     write_table(&folder.join(EQUITY_FILE), &finished.equity).unwrap();
     write_table(&folder.join(EVENTS_FILE), &finished.events).unwrap();
     write_json(&folder.join(METRICS_FILE), &finished.base.metrics).unwrap();
-    write_view(folder, "base", &finished.base);
+    write_view(folder, BASE_VIEW, &finished.base);
     finished
 }

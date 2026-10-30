@@ -1,0 +1,329 @@
+use crate::catalogue::Catalogues;
+use crate::clock::Clock;
+use crate::db::runs::{self, RunRow};
+use crate::db::{strategies, tables, trials};
+use crate::jobs::analysis;
+use crate::jobs::queue::{self, JobRow, Kind};
+use crate::jobs::runner::{Handler, Outcome};
+use serde_json::{Value, json};
+use sqlx::{PgConnection, PgPool};
+use ssp_core::archive::layout::{Underlying, list_chain_days};
+use ssp_core::backtest::input::{AdminRows, FillModel, Progress, RunFields};
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
+use ssp_core::backtest::{self, RunInput, RunSummary};
+use ssp_core::catalogue::build::Query;
+use ssp_core::costs::brokerage::Plan;
+use ssp_core::metrics::report::UNVERIFIED_RATES;
+use ssp_core::registry::register::source_of;
+use ssp_core::results::daily::DAILY_FILE;
+use ssp_core::results::folder::PartialFolder;
+use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
+use ssp_core::spec::document::{Document, Underlying as Named};
+use ssp_core::spec::series::{BarTimeframe, DataMode};
+use ssp_core::spec::validate::validate;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use time::OffsetDateTime;
+use tokio::sync::watch;
+use uuid::Uuid;
+
+pub const AWAITING_REGISTRATION: &str = "awaiting_registration";
+
+pub struct Builder {
+    pub pool: PgPool,
+    pub archive: PathBuf,
+    pub app_data: PathBuf,
+    pub catalogues: Arc<Catalogues>,
+    pub clock: Arc<dyn Clock>,
+}
+
+pub enum RunEnd<'a> {
+    Done(Option<&'a Value>),
+    Failed(&'a str),
+    Cancelled,
+    Queued,
+}
+
+struct StopOnDrop(Arc<AtomicBool>);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
+pub fn run_folder(data: &Path, owner: Uuid, run: Uuid) -> PathBuf {
+    runs_folder(data, owner).join(run.to_string())
+}
+
+fn runs_folder(data: &Path, owner: Uuid) -> PathBuf {
+    data.join("users").join(owner.to_string()).join("runs")
+}
+
+fn relative(owner: Uuid, run: Uuid) -> String {
+    format!("users/{owner}/runs/{run}")
+}
+
+pub fn run_of(row: &JobRow) -> Option<Uuid> {
+    if row.kind != Kind::BuilderRun.name() {
+        return None;
+    }
+    row.target.0.get("run_id")?.as_str()?.parse().ok()
+}
+
+fn text(error: impl std::fmt::Display) -> String {
+    error.to_string()
+}
+
+fn fields_of(run: &RunRow) -> Result<RunFields, String> {
+    let named = |what: &str, value: &str| format!("the run's {what} {value} is not known");
+    let timeframe = match run.bar_timeframe.as_deref() {
+        None => None,
+        Some(name) => Some(BarTimeframe::from_name(name).ok_or(named("bar_timeframe", name))?),
+    };
+    Ok(RunFields {
+        date_from: run.date_from,
+        date_to: run.date_to,
+        data_mode: DataMode::from_name(&run.data_mode).ok_or(named("data_mode", &run.data_mode))?,
+        bar_timeframe: timeframe,
+        fill_model: FillModel::from_name(&run.fill_model)
+            .ok_or(named("fill_model", &run.fill_model))?,
+        capital_paise: run.capital_paise,
+        include_untrusted_days: run.include_untrusted_days,
+    })
+}
+
+fn bytes_under(folder: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => bytes_under(&entry.path()),
+            _ => entry.metadata().map_or(0, |metadata| metadata.len()),
+        })
+        .sum()
+}
+
+fn summary_of(summary: &RunSummary, folder: &str, bytes: u64) -> Result<Value, String> {
+    let unverified = summary
+        .metrics
+        .labels
+        .iter()
+        .any(|label| label == UNVERIFIED_RATES);
+    Ok(json!({
+        "folder": folder,
+        "days_total": summary.days_total,
+        "days_traded": summary.days_traded,
+        "left_out": serde_json::to_value(&summary.left_out).map_err(text)?,
+        "metrics": serde_json::to_value(&summary.metrics).map_err(text)?,
+        "rows": serde_json::to_value(&summary.rows).map_err(text)?,
+        "unknown_charges": summary.unknown_charges,
+        "cost_rows_unverified": unverified,
+        "results_bytes": bytes,
+    }))
+}
+
+pub fn handler(builder: Arc<Builder>) -> Handler {
+    Arc::new(move |job| {
+        let builder = builder.clone();
+        Box::pin(async move { builder.attempt(job).await.unwrap_or_else(Outcome::Failed) })
+    })
+}
+
+impl Builder {
+    async fn awaiting(
+        &self,
+        job: &JobRow,
+        document: &Document,
+        fields: &RunFields,
+    ) -> Result<bool, String> {
+        let Named::Index { name } = &document.underlying else {
+            return Ok(false);
+        };
+        let Some(underlying) = Underlying::from_name(name) else {
+            return Ok(false);
+        };
+        let registry = self.catalogues.registry().unwrap_or_default();
+        let listing = list_chain_days(&self.archive, Some(underlying)).map_err(text)?;
+        let source = source_of(underlying);
+        let pending = listing.days.iter().any(|day| {
+            (fields.date_from..=fields.date_to).contains(&day.date)
+                && !registry.is_registered(day.date, &source)
+        });
+        if !pending {
+            return Ok(false);
+        }
+        let last = queue::last_done(&self.pool, Kind::RegistryCheck)
+            .await
+            .map_err(text)?;
+        if last.is_some_and(|last| last >= job.created_at) {
+            return Ok(false);
+        }
+        if !queue::has_pending(&self.pool, Kind::RegistryCheck)
+            .await
+            .map_err(text)?
+        {
+            let mut connection = self.pool.acquire().await.map_err(text)?;
+            let target = json!({ "for_run": run_of(job) });
+            let now = self.clock.now();
+            queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now)
+                .await
+                .map_err(text)?;
+        }
+        Ok(true)
+    }
+
+    async fn attempt(&self, job: JobRow) -> Result<Outcome, String> {
+        let id = run_of(&job).ok_or("the job names no run")?;
+        let pool = &self.pool;
+        let run = runs::by_id(pool, id)
+            .await
+            .map_err(text)?
+            .ok_or("the run is gone")?;
+        let version = strategies::version(pool, run.strategy_id, run.strategy_version)
+            .await
+            .map_err(text)?
+            .ok_or("the strategy version is gone")?;
+        let document = validate(&version.spec.0.to_string())
+            .document
+            .ok_or("the saved strategy version no longer validates")?;
+        let fields = fields_of(&run)?;
+        if self.awaiting(&job, &document, &fields).await? {
+            return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
+        }
+        let query = Query {
+            from: Some(fields.date_from),
+            to: Some(fields.date_to),
+            include_untrusted_days: fields.include_untrusted_days,
+        };
+        let catalogue = self
+            .catalogues
+            .answer(&query)
+            .ok_or("the catalogue is not built")?;
+        let registry = self
+            .catalogues
+            .registry()
+            .ok_or("the registry is not read")?;
+        let sessions = tables::sessions(pool).await.map_err(text)?;
+        let lot_sizes = tables::lot_sizes(pool).await.map_err(text)?;
+        let charges = tables::charges(pool).await.map_err(text)?;
+        let plan = match run.brokerage_plan_id {
+            None => None,
+            Some(plan) => Some(
+                tables::brokerage_plan(pool, plan)
+                    .await
+                    .map_err(text)?
+                    .ok_or("the run's brokerage plan is gone")?,
+            ),
+        };
+        let parent = runs_folder(&self.app_data, run.owner_id);
+        let leftover = parent.join(format!(".{id}.partial"));
+        if leftover.exists() {
+            fs::remove_dir_all(&leftover).map_err(text)?;
+        }
+        let partial = PartialFolder::create(&parent, &id.to_string()).map_err(text)?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let _stop_on_drop = StopOnDrop(stop.clone());
+        let (progress, mut reported) = watch::channel(None::<Progress>);
+        let archive = self.archive.clone();
+        let strategy = StrategyVersion {
+            strategy_id: run.strategy_id.to_string(),
+            version: run.strategy_version as u32,
+        };
+        let mut task = tokio::task::spawn_blocking(move || {
+            let brokerage = plan.as_ref().map(|(name, rows)| Plan { name, rows });
+            let input = RunInput {
+                document: &document,
+                strategy: &strategy,
+                fields,
+                brokerage,
+                archive: &archive,
+                registry: &registry,
+                tables: AdminRows {
+                    sessions: &sessions,
+                    lot_sizes: &lot_sizes,
+                    charges: &charges,
+                },
+                catalogue: &catalogue,
+                folder: partial.path(),
+            };
+            let mut report = |step: &Progress| {
+                progress.send_replace(Some(*step));
+            };
+            match backtest::run(&input, &mut report, &stop) {
+                Ok(summary) => partial
+                    .finish()
+                    .map(|folder| (summary, folder))
+                    .map_err(text),
+                Err(error) => {
+                    if let Err(removed) = fs::remove_dir_all(partial.path()) {
+                        tracing::warn!("builder_run: the partial folder stayed: {removed}");
+                    }
+                    Err(error.to_string())
+                }
+            }
+        });
+        let mut listening = true;
+        let ran = loop {
+            tokio::select! {
+                ended = &mut task => break ended.map_err(text)?,
+                changed = reported.changed(), if listening => {
+                    if changed.is_err() {
+                        listening = false;
+                        continue;
+                    }
+                    let step = *reported.borrow_and_update();
+                    if let Some(step) = step {
+                        self.report(&job, id, &step).await;
+                    }
+                }
+            }
+        };
+        let (summary, folder) = ran?;
+        let relative = relative(run.owner_id, id);
+        let bytes = bytes_under(&folder);
+        Ok(Outcome::Done(Some(summary_of(&summary, &relative, bytes)?)))
+    }
+
+    async fn report(&self, job: &JobRow, run: Uuid, step: &Progress) {
+        let progress = json!({
+            "days_done": step.days_done,
+            "days_total": step.days_total,
+            "pnl_paise": step.pnl_paise,
+        });
+        let reported = queue::set_progress(&self.pool, job.id, &progress).await;
+        let mirrored = runs::set_progress(&self.pool, run, step.days_done, step.days_total).await;
+        if let Err(error) = reported.and(mirrored) {
+            tracing::warn!("builder_run: progress not written: {error}");
+        }
+    }
+}
+
+pub async fn mirror(
+    connection: &mut PgConnection,
+    run: Uuid,
+    end: RunEnd<'_>,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    match end {
+        RunEnd::Queued => runs::mark_queued(connection, run).await,
+        RunEnd::Failed(error) => {
+            runs::mark_ended(connection, run, "failed", Some(error), now).await
+        }
+        RunEnd::Cancelled => runs::mark_ended(connection, run, "cancelled", None, now).await,
+        RunEnd::Done(summary) => {
+            let summary = summary.cloned().unwrap_or(Value::Null);
+            runs::mark_done(connection, run, &summary, now).await?;
+            let folder = summary["folder"].as_str().unwrap_or_default();
+            let base = format!("{folder}/{ANALYSIS_DIR}/{BASE_VIEW}");
+            let daily = format!("{base}/{VIEW_DIR}/{DAILY_FILE}");
+            trials::record(connection, run, trials::FROM_RUN, None, &daily, now).await?;
+            analysis::queue_full(connection, run, None, &base, now).await?;
+            Ok(())
+        }
+    }
+}

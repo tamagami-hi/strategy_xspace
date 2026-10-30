@@ -1,4 +1,6 @@
 use crate::clock::Clock;
+use crate::db::runs;
+use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::hold;
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
 use serde_json::{Value, json};
@@ -22,6 +24,7 @@ pub const ARCHIVE_POLL: time::Duration = time::Duration::minutes(1);
 pub enum Outcome {
     Done(Option<Value>),
     Failed(String),
+    Requeue(String),
 }
 
 pub type Handler =
@@ -161,11 +164,12 @@ impl Runner {
         else {
             return;
         };
-        match queue::mark_running(&self.pool, id, &self.worker).await {
+        match self.start(&row).await {
             Ok(true) => {}
             Ok(false) => return,
             Err(error) => tracing::warn!("jobs: {id} could not be marked running: {error}"),
         }
+        let run = builder::run_of(&row);
         let mut work = AbortOnDrop(tokio::spawn(handler(row)));
         let mut renewed = self.clock.now();
         let ended = loop {
@@ -195,9 +199,19 @@ impl Runner {
                 break Ended::Stopped(stop);
             }
         };
-        if let Err(error) = self.settle(id, ended).await {
+        if let Err(error) = self.settle(id, run, ended).await {
             tracing::warn!("jobs: {id} could not be settled: {error}");
         }
+    }
+
+    async fn start(&self, row: &JobRow) -> sqlx::Result<bool> {
+        let mut transaction = self.pool.begin().await?;
+        let marked = queue::mark_running(&mut *transaction, row.id, &self.worker).await?;
+        if marked && let Some(run) = builder::run_of(row) {
+            runs::mark_running(&mut transaction, run, self.clock.now()).await?;
+        }
+        transaction.commit().await?;
+        Ok(marked)
     }
 
     async fn stop_reason(&self, id: Uuid, now: OffsetDateTime) -> Option<Stop> {
@@ -213,31 +227,45 @@ impl Runner {
             .then_some(Stop::Cancel)
     }
 
-    async fn settle(&self, id: Uuid, ended: Ended) -> sqlx::Result<()> {
+    async fn settle(&self, id: Uuid, run: Option<Uuid>, ended: Ended) -> sqlx::Result<()> {
         let now = self.clock.now();
         let worker = self.worker.as_str();
-        let mut connection = self.pool.acquire().await?;
-        let settled = match ended {
+        let mut transaction = self.pool.begin().await?;
+        let settled = match &ended {
             Ended::Finished(Outcome::Done(summary)) => {
                 let summary = summary.as_ref();
-                queue::finish(&mut connection, id, worker, "done", None, summary, now).await?
+                queue::finish(&mut transaction, id, worker, "done", None, summary, now).await?
             }
             Ended::Finished(Outcome::Failed(error)) => {
                 tracing::warn!("jobs: {id} failed: {error}");
                 let error = Some(error.as_str());
-                queue::finish(&mut connection, id, worker, "failed", error, None, now).await?
+                queue::finish(&mut transaction, id, worker, "failed", error, None, now).await?
+            }
+            Ended::Finished(Outcome::Requeue(reason)) => {
+                queue::requeue(&mut *transaction, id, worker, reason).await?
             }
             Ended::Stopped(Stop::Cancel) => {
-                queue::finish(&mut connection, id, worker, "cancelled", None, None, now).await?
+                queue::finish(&mut transaction, id, worker, "cancelled", None, None, now).await?
             }
             Ended::Stopped(Stop::Open) => {
-                let requeued = queue::requeue(&self.pool, id, worker, REQUEUED_AT_OPEN).await?;
+                let requeued =
+                    queue::requeue(&mut *transaction, id, worker, REQUEUED_AT_OPEN).await?;
                 if requeued {
                     tracing::info!("jobs: {id} stopped at the open and queued again");
                 }
                 requeued
             }
         };
+        if let Some(run) = run.filter(|_| settled) {
+            let end = match &ended {
+                Ended::Finished(Outcome::Done(summary)) => RunEnd::Done(summary.as_ref()),
+                Ended::Finished(Outcome::Failed(error)) => RunEnd::Failed(error),
+                Ended::Stopped(Stop::Cancel) => RunEnd::Cancelled,
+                Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open) => RunEnd::Queued,
+            };
+            builder::mirror(&mut transaction, run, end, now).await?;
+        }
+        transaction.commit().await?;
         if !settled {
             tracing::warn!("jobs: {id} was no longer this runner's when it ended");
         }

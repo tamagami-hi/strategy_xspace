@@ -247,15 +247,49 @@ async fn system_jobs_run_one_at_a_time_and_count_against_no_users_limit() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
     let owner = user(&pool, "ann").await;
     enqueue(&pool, Some(owner), Kind::BuilderRun).await;
-    enqueue(&pool, None, Kind::RegistryCheck).await;
-    enqueue(&pool, None, Kind::RegistryCheck).await;
-    let kinds = [Kind::BuilderRun, Kind::RegistryCheck];
+    enqueue(&pool, None, Kind::Transcode).await;
+    enqueue(&pool, None, Kind::Transcode).await;
+    let kinds = [Kind::BuilderRun, Kind::Transcode];
     let mut kinds_claimed = Vec::new();
     while let Some(job) = queue::claim(&pool, &kinds, "w", START).await.unwrap() {
         kinds_claimed.push(job.kind);
     }
     kinds_claimed.sort();
-    assert_eq!(kinds_claimed, ["builder_run", "registry_check"]);
+    assert_eq!(kinds_claimed, ["builder_run", "transcode"]);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn a_builder_job_waits_while_a_registry_check_is_queued_or_running() {
+    let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    let owner = user(&pool, "ann").await;
+    enqueue(&pool, Some(owner), Kind::BuilderRun).await;
+    enqueue(&pool, None, Kind::RegistryCheck).await;
+    let builders = [Kind::BuilderRun];
+    assert!(
+        queue::claim(&pool, &builders, "w", START)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let checks = [Kind::RegistryCheck];
+    let check = queue::claim(&pool, &checks, "w", START)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        queue::claim(&pool, &builders, "w", START)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let mut connection = pool.acquire().await.unwrap();
+    queue::finish(&mut connection, check.id, "w", "done", None, None, START)
+        .await
+        .unwrap();
+    drop(connection);
+    let claimed = queue::claim(&pool, &builders, "w", START).await.unwrap();
+    assert_eq!(claimed.map(|job| job.kind), Some("builder_run".to_string()));
     database.drop(Some(pool)).await;
 }
 

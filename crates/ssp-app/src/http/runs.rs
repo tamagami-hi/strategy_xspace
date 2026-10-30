@@ -2,7 +2,6 @@ use crate::admin::rates::date_of;
 use crate::admin::users::page_request;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
-use crate::catalogue::{OPTIONS, refusals};
 use crate::db::admin_rows;
 use crate::db::caller::{self, Caller, ReadAs};
 use crate::db::page::{Page, PageQuery};
@@ -21,15 +20,17 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::catalogue::build::Query;
-use ssp_core::spec::document::{Document, Instrument, Underlying};
+use ssp_core::spec::document::Document;
+use ssp_core::spec::issue::Issue;
 use ssp_core::spec::series::{BarTimeframe, DataMode, check_run};
+use ssp_core::spec::underlying::{check_underlying, listed, reasons};
 use ssp_core::spec::validate::validate;
-use std::collections::BTreeSet;
 use time::Date;
 use uuid::Uuid;
 
 pub const FILL_MODELS: [&str; 4] = ["next_touch", "same_touch", "ltp", "next_bar_open"];
 const NEXT_BAR_OPEN: &str = "next_bar_open";
+const NEXT_TOUCH: &str = "next_touch";
 
 #[derive(Debug, Deserialize)]
 pub struct NewRunBody {
@@ -128,38 +129,37 @@ fn document_of(spec: &Value) -> Result<Document, ApiError> {
         .ok_or_else(|| ApiError::internal("a saved strategy version no longer validates"))
 }
 
-fn traded(document: &Document) -> Vec<&'static str> {
-    let instruments: BTreeSet<&'static str> = document
-        .legs
+fn issues_of(issues: &[Issue]) -> Vec<Value> {
+    issues
         .iter()
-        .map(|leg| match leg.instrument {
-            Instrument::Option { .. } => OPTIONS,
-        })
-        .collect();
-    instruments.into_iter().collect()
-}
-
-fn underlying_of(document: &Document) -> &str {
-    match &document.underlying {
-        Underlying::Index { name } => name,
-        Underlying::Stock { symbol } => symbol,
-    }
+        .filter(|issue| !issue.is_warning())
+        .map(|issue| json!({ "path": issue.path, "problem": issue.code, "message": issue.message }))
+        .collect()
 }
 
 fn backed(state: &AppState, document: &Document, query: &Query) -> Result<(), ApiError> {
     let catalogue = state.catalogues.answer(query).ok_or_else(|| {
         ApiError::unconfigured("the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread")
     })?;
-    let name = underlying_of(document);
-    let reasons = refusals(&catalogue, name, &traded(document), query);
-    if reasons.is_empty() {
+    let Some(entry) = listed(document, &catalogue) else {
+        let details = issues_of(&check_underlying(document, &catalogue));
+        return Err(ApiError::cannot_run(
+            "the strategy cannot run as asked",
+            details,
+        ));
+    };
+    let held = reasons(document, entry);
+    if held.is_empty() {
         return Ok(());
     }
-    let details = reasons
+    let details = held
         .iter()
         .map(|reason| serde_json::to_value(reason).map_err(ApiError::internal))
         .collect::<Result<Vec<_>, _>>()?;
-    let message = format!("the catalogue cannot back {name} over the range asked");
+    let message = format!(
+        "the catalogue cannot back {} over the range asked",
+        entry.name
+    );
     Err(ApiError::not_backtestable(message, details))
 }
 
@@ -178,11 +178,7 @@ pub async fn create(
         .await?
         .ok_or_else(ApiError::not_found)?;
     let document = document_of(&version.spec.0)?;
-    let issues: Vec<Value> = check_run(&document, asked.mode, asked.timeframe)
-        .iter()
-        .filter(|issue| !issue.is_warning())
-        .map(|issue| json!({ "path": issue.path, "problem": issue.code, "message": issue.message }))
-        .collect();
+    let issues = issues_of(&check_run(&document, asked.mode, asked.timeframe));
     if !issues.is_empty() {
         return Err(ApiError::cannot_run(
             "the strategy cannot run as asked",
@@ -193,6 +189,12 @@ pub async fn create(
         return Err(ApiError::unconfigured(format!(
             "an {} run needs broker candles, which tickvault does not write yet (BAR-4)",
             asked.mode.name()
+        )));
+    }
+    if body.fill_model != NEXT_TOUCH {
+        return Err(ApiError::unconfigured(format!(
+            "the {} fill model is built in B4",
+            body.fill_model
         )));
     }
     if let Some((from, to)) =

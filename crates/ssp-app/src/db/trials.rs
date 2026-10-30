@@ -1,0 +1,40 @@
+use sqlx::PgConnection;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+pub const FROM_RUN: &str = "run";
+
+pub async fn record(
+    connection: &mut PgConnection,
+    run: Uuid,
+    source: &str,
+    adjustment: Option<Uuid>,
+    daily_path: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Uuid> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into trial_ledger (id, owner_id, strategy_id, from_date, to_date, data_mode, \
+         source, run_id, adjustment_id, daily_path, created_at) select $1, owner_id, \
+         strategy_id, date_from, date_to, data_mode, $2, id, $3, $4, $5 from runs where id = $6",
+    )
+    .bind(id)
+    .bind(source)
+    .bind(adjustment)
+    .bind(daily_path)
+    .bind(now)
+    .bind(run)
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query(
+        "insert into family_trial_counts (strategy_id, from_date, to_date, data_mode, owner_id, \
+         trials_total, updated_at) select strategy_id, date_from, date_to, data_mode, owner_id, \
+         1, $2 from runs where id = $1 on conflict (strategy_id, from_date, to_date, data_mode) \
+         do update set trials_total = family_trial_counts.trials_total + 1, updated_at = $2",
+    )
+    .bind(run)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(id)
+}

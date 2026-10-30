@@ -17,7 +17,7 @@ pub async fn started_at(at: OffsetDateTime) -> TestApp {
 }
 
 pub async fn started() -> TestApp {
-    started_at(crate::app::START).await
+    started_at(FRIDAY_10).await
 }
 
 pub async fn strategy_of(app: &TestApp, auth: &Auth, name: &str, underlying: &str) -> Uuid {
@@ -72,12 +72,13 @@ async fn a_run_is_queued_as_a_builder_job_with_the_fields_it_was_given() {
     assert_eq!(reply.status, 202, "{}", reply.text);
     let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
     let job: Uuid = reply.body["job_id"].as_str().unwrap().parse().unwrap();
+    let close = datetime!(2026-10-30 15:40 +05:30).unix_timestamp() * 1000;
     assert_eq!(
         (
             &reply.body["position_in_queue"],
             &reply.body["starts_after_ts"]
         ),
-        (&json!(0), &Value::Null)
+        (&json!(0), &json!(close))
     );
     let stored: (
         String,
@@ -171,23 +172,22 @@ async fn a_range_the_catalogue_cannot_back_is_not_backtestable_and_makes_no_job(
     let mut asked = untrusted;
     asked["include_untrusted_days"] = json!(true);
     assert_eq!(post_run(&app, &admin, asked).await.status, 202);
-    for (underlying, reason) in [
-        ("FINNIFTY", "no_days"),
-        ("INDIAVIX", "no_tradable_instrument"),
-    ] {
-        let strategy = strategy_of(&app, &admin, underlying, underlying).await;
-        let body = run_body(strategy, "2026-09-01", "2026-10-29");
-        let refused = post_run(&app, &admin, body).await;
-        assert_eq!(
-            code(&refused),
-            (422, Some("not_backtestable")),
-            "{underlying}"
-        );
-        assert_eq!(
-            refused.body["error"]["details"][0]["code"], reason,
-            "{underlying}"
-        );
-    }
+    let vix = strategy_of(&app, &admin, "INDIAVIX", "INDIAVIX").await;
+    let refused = post_run(&app, &admin, run_body(vix, "2026-09-01", "2026-10-29")).await;
+    assert_eq!(code(&refused), (422, Some("not_backtestable")));
+    assert_eq!(
+        refused.body["error"]["details"][0]["code"],
+        "no_tradable_instrument"
+    );
+    let absent = strategy_of(&app, &admin, "FINNIFTY", "FINNIFTY").await;
+    let refused = post_run(&app, &admin, run_body(absent, "2026-09-01", "2026-10-29")).await;
+    assert_eq!(
+        code(&refused),
+        (422, Some("validation_failed")),
+        "{}",
+        refused.text
+    );
+    assert_eq!(problems(&refused), [("/underlying/name", "E_UNDERLYING")]);
     assert_eq!(builder_jobs(&app).await, 1);
     app.stop().await;
 }
@@ -211,6 +211,12 @@ async fn the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made() {
     for (mode, timeframe) in [("ohlc", "5m"), ("hybrid", "1m")] {
         let refused = post_run(&app, &admin, asked(mode, json!(timeframe))).await;
         assert_eq!(code(&refused), (422, Some("unconfigured")), "{mode}");
+    }
+    for fill_model in ["same_touch", "ltp"] {
+        let mut body = asked("per_second", Value::Null);
+        body["fill_model"] = json!(fill_model);
+        let refused = post_run(&app, &admin, body).await;
+        assert_eq!(code(&refused), (422, Some("unconfigured")), "{fill_model}");
     }
     assert_eq!(builder_jobs(&app).await, 0);
     app.stop().await;

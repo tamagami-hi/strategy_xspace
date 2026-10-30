@@ -16,6 +16,7 @@ use catalogue::{Catalogues, Sources};
 use clock::{Clock, SystemClock};
 use config::{AccessMode, AppConfig};
 use http::AppState;
+use jobs::builder::{self, Builder};
 use jobs::queue::{self, Kind};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
@@ -161,10 +162,20 @@ async fn start_jobs(
         pool: pool.clone(),
         clock: runtime.clock.clone(),
     };
-    let handlers = HashMap::from([(
-        Kind::RegistryCheck,
-        registry::handler(Arc::new(registration)),
-    )]);
+    let builder = Builder {
+        pool: pool.clone(),
+        archive: archive.clone(),
+        app_data: app_data.clone(),
+        catalogues: catalogues.clone(),
+        clock: runtime.clock.clone(),
+    };
+    let handlers = HashMap::from([
+        (
+            Kind::RegistryCheck,
+            registry::handler(Arc::new(registration)),
+        ),
+        (Kind::BuilderRun, builder::handler(Arc::new(builder))),
+    ]);
     let runner = Runner {
         pool: pool.clone(),
         clock: runtime.clock.clone(),

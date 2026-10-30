@@ -19,6 +19,7 @@ mod access;
 mod admin_forms;
 mod admin_users;
 mod binary;
+mod builder;
 mod check;
 mod console;
 mod feed_role;

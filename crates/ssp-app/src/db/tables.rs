@@ -1,8 +1,8 @@
 use sqlx::PgPool;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow, InstrumentKind, LotSizeRow,
-    RiskFreeRateRow, Segment, SessionRow,
+    BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow,
+    InstrumentKind, LotSizeRow, RiskFreeRateRow, Segment, SessionRow,
 };
 use time::{Date, Time};
 
@@ -89,6 +89,59 @@ pub async fn risk_free_rates(pool: &PgPool) -> Result<Vec<RiskFreeRateRow>, Tabl
             rate_ppb,
         })
         .collect())
+}
+
+type PlanColumns = (
+    i64,
+    String,
+    String,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+    Date,
+    bool,
+);
+
+pub async fn brokerage_plan(
+    pool: &PgPool,
+    id: i64,
+) -> Result<Option<(String, Vec<BrokeragePlanRow>)>, TablesError> {
+    let rows: Vec<PlanColumns> = sqlx::query_as(
+        "select p.id, p.name, p.instrument_kind, p.per_order_paise, p.pct_ppb, p.cap_paise, \
+         p.effective_from, p.verified from brokerage_plans p \
+         where p.name = (select name from brokerage_plans where id = $1) order by p.id",
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+    let Some(name) = rows.first().map(|row| row.1.clone()) else {
+        return Ok(None);
+    };
+    let plans = rows
+        .into_iter()
+        .map(
+            |(id, name, kind, per_order_paise, pct_ppb, cap_paise, effective_from, verified)| {
+                let table = "brokerage_plans";
+                Ok(BrokeragePlanRow {
+                    id,
+                    name,
+                    instrument_kind: named(
+                        table,
+                        id,
+                        "instrument kind",
+                        &kind,
+                        InstrumentKind::from_name,
+                    )?,
+                    per_order_paise,
+                    pct_ppb,
+                    cap_paise,
+                    effective_from,
+                    verified,
+                })
+            },
+        )
+        .collect::<Result<Vec<_>, TablesError>>()?;
+    Ok(Some((name, plans)))
 }
 
 pub const GST_ON_BROKERAGE: &str = "brokerage";

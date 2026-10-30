@@ -195,6 +195,79 @@ pub async fn analyses(
     .await
 }
 
+pub async fn mark_running(
+    connection: &mut PgConnection,
+    id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "update runs set status = 'running', started_at = coalesce(started_at, $2) where id = $1",
+    )
+    .bind(id)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+pub async fn mark_queued(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query("update runs set status = 'queued', days_done = null where id = $1")
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn mark_ended(
+    connection: &mut PgConnection,
+    id: Uuid,
+    status: &str,
+    error: Option<&str>,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query("update runs set status = $2, error = $3, finished_at = $4 where id = $1")
+        .bind(id)
+        .bind(status)
+        .bind(error)
+        .bind(now)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn mark_done(
+    connection: &mut PgConnection,
+    id: Uuid,
+    summary: &Value,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    let days = summary["days_total"].as_i64().map(|days| days as i32);
+    sqlx::query(
+        "update runs set status = 'done', finished_at = $2, metrics = $3, days_total = $4, \
+         days_done = $4, cost_rows_unverified = $5, cost_table_as_of = coalesce(started_at, $2), \
+         results_bytes = $6, error = null where id = $1",
+    )
+    .bind(id)
+    .bind(now)
+    .bind(&summary["metrics"])
+    .bind(days)
+    .bind(summary["cost_rows_unverified"].as_bool())
+    .bind(summary["results_bytes"].as_i64())
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+pub async fn set_progress(pool: &PgPool, id: Uuid, done: u32, total: u32) -> sqlx::Result<()> {
+    sqlx::query("update runs set days_done = $2, days_total = $3 where id = $1")
+        .bind(id)
+        .bind(done as i32)
+        .bind(total as i32)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn cancel(
     connection: &mut PgConnection,
     owner: Uuid,

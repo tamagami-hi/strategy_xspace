@@ -1,10 +1,11 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::isolation::caller_of;
-use crate::run_folder::{DAY_1, DAY_2, Finished, finished_run, run_folder, write_view};
+use crate::run_folder::{DAY_1, DAY_2, Finished, finished_run, write_view};
 use crate::runs::{RUNS, started, strategy_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::db::tables;
+use ssp_app::jobs::builder::run_folder;
 use ssp_core::metrics::trades::trade_metrics;
 use ssp_core::results::settings::{DayOfWeek, Settings};
 use uuid::Uuid;

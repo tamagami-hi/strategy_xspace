@@ -1,7 +1,7 @@
 use crate::db::page::{Cursor, Page, PageRequest};
 use serde_json::Value;
 use sqlx::types::Json;
-use sqlx::{FromRow, PgConnection, PgPool};
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
@@ -137,6 +137,8 @@ where j.status = 'queued' and j.kind = any($1)
             < l.builder_jobs
         and (select count(*) from busy where kind in ('builder_run', 'sweep', 'walk_forward')
              and owner_id = j.owner_id) < l.jobs_per_user
+        and not exists (select 1 from jobs r where r.kind = 'registry_check'
+                        and r.status in ('queued', 'claimed', 'running'))
     when j.kind = 'analysis' then
         (select count(*) from busy where kind = 'analysis') < l.analysis_jobs
     else (select count(*) from busy where kind in ('transcode', 'registry_check')) < 1
@@ -186,14 +188,18 @@ pub async fn claim(
     Ok(Some(job))
 }
 
-pub async fn mark_running(pool: &PgPool, id: Uuid, worker: &str) -> sqlx::Result<bool> {
+pub async fn mark_running<'e>(
+    executor: impl PgExecutor<'e>,
+    id: Uuid,
+    worker: &str,
+) -> sqlx::Result<bool> {
     let marked = sqlx::query(
         "update jobs set status = 'running' where id = $1 and claimed_by = $2 \
          and status = 'claimed'",
     )
     .bind(id)
     .bind(worker)
-    .execute(pool)
+    .execute(executor)
     .await?;
     Ok(marked.rows_affected() == 1)
 }
@@ -248,7 +254,12 @@ pub async fn finish(
     Ok(finished.rows_affected() == 1)
 }
 
-pub async fn requeue(pool: &PgPool, id: Uuid, worker: &str, reason: &str) -> sqlx::Result<bool> {
+pub async fn requeue<'e>(
+    executor: impl PgExecutor<'e>,
+    id: Uuid,
+    worker: &str,
+    reason: &str,
+) -> sqlx::Result<bool> {
     let requeued = sqlx::query(
         "update jobs set status = 'queued', claimed_by = null, lease_until = null, \
          last_reason = $3, requeues = requeues + case when $3 = 'requeued_at_open' then 1 else 0 end \
@@ -257,7 +268,7 @@ pub async fn requeue(pool: &PgPool, id: Uuid, worker: &str, reason: &str) -> sql
     .bind(id)
     .bind(worker)
     .bind(reason)
-    .execute(pool)
+    .execute(executor)
     .await?;
     Ok(requeued.rows_affected() == 1)
 }
@@ -344,6 +355,32 @@ pub async fn ahead_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<i
     .bind(id)
     .fetch_one(connection)
     .await
+}
+
+pub async fn last_done(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<OffsetDateTime>> {
+    sqlx::query_scalar("select max(finished_at) from jobs where kind = $1 and status = 'done'")
+        .bind(kind.name())
+        .fetch_one(pool)
+        .await
+}
+
+pub async fn has_pending(pool: &PgPool, kind: Kind) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "select exists (select 1 from jobs where kind = $1 \
+         and status in ('queued', 'claimed', 'running'))",
+    )
+    .bind(kind.name())
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn set_progress(pool: &PgPool, id: Uuid, progress: &Value) -> sqlx::Result<()> {
+    sqlx::query("update jobs set progress = $2 where id = $1")
+        .bind(id)
+        .bind(progress)
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 pub async fn has_queued(pool: &PgPool, kind: Kind) -> sqlx::Result<bool> {
