@@ -201,6 +201,14 @@ async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
         .clock
         .advance(Duration::hours(6) + Duration::minutes(25));
     harness.wait_for(job, "running").await;
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(5);
+    while harness.started.load(Ordering::SeqCst) < 2 {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the handler did not start again"
+        );
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
     assert_eq!(harness.started.load(Ordering::SeqCst), 2);
     harness.stop().await;
 }
