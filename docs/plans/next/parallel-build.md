@@ -63,7 +63,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 4. **`costs`** (A4), once `data`'s task 1 is on `main`: charges exact in nano-paise per component and rounded per day, brokerage plans, lot sizes by the contract's expiry, all from the `tables` rows for the underlying's exchange.
 5. **`sim`** (A4), once `data`'s view (task 6) is on `main`.
 6. **`adjust`** (A4), and A4's docs commit.
-7. **The interpreter and `backtest::run`** (A5, [simulator](../../engine/next/simulator.md) §1), once `data`'s clock (task 5) is on `main`.
+7. **The interpreter and `backtest::run`** (A5, [simulator](../../engine/next/simulator.md) §1), once `data`'s clock (task 5) is on `main`, and its refusal of what the catalogue cannot back (`RunError::NotBacktestable`, with `RunInput`'s catalogue) once `data`'s catalogue (task 9) is.
 8. **A5's tests:** example A over fixture days built for it, in `tests/fixtures/examples/` with a generator of its own that calls tickvault's writer as `generate.py` does; the range entry, `E_ENTRY_WINDOW`, the after-run filters' class test; and, once `data`'s SENSEX day (task 3) and catalogue (task 9) are on `main`, the resolution per underlying, `E_UNDERLYING` and `W_NOT_BACKTESTABLE` (build-order A5). Then A5's docs commit.
 
 **Then stop at the gate.** After it: B4 (the simulator in full, without the replay session's `ssp-app` part), B5 (the builder in full, its indicators' oracle values in `tests/fixtures/indicators/`), and B7's `ssp-core` part (the per-run metrics in full; `sweep`, its trials in waves sharing each open day, [simulator](../../engine/next/simulator.md) §2).
@@ -73,7 +73,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 - `tests/fixtures/examples/**` and `tests/fixtures/indicators/**`, each with its own generator and manifest;
 - `docs/engine/**`, except `next/analytics-worker.md` (`product`'s).
 
-**Needs**, from `data`: task 1 before `costs`; tasks 5 and 6 before `sim` and the interpreter; tasks 3 and 9 before A5's resolution tests; B1 and B3 (on `main` before the gate) before B4's and B5's futures and stock legs. From `product`: nothing.
+**Needs**, from `data`: task 1 before `costs`; tasks 5 and 6 before `sim` and the interpreter; task 9 before `backtest::run`'s refusal; tasks 3 and 9 before A5's resolution tests; B1 and B3 (on `main` before the gate) before B4's and B5's futures and stock legs. From `product`: nothing.
 
 **Migrations:** none planned; `0060` to `0069` if one is ever needed.
 
@@ -114,7 +114,7 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
 | **The exchange classifier:** `ssp_core::exchange::{Exchange, UnderlyingKind, exchange_of}`; `Exchange::Nse` and `Bse` named `NSE` and `BSE`, each with its segment `NFO` or `BFO`, replacing A2's `calendar::market::Exchange`; the six indices' and `INDIAVIX`'s rows; every stock NSE's | `data` 1 | `engine` (`costs`), `product` (the forms, the routes) | [architecture](architecture.md) §2 |
 | **The underlying's name:** `ssp_core::archive::layout::Underlying`, `Copy`, ordered by its name's bytes; `from_name(&str) -> Option<Underlying>` for capital letters and digits, 1 to 31 bytes; `name(&self) -> &str`; no list of names | `data` 1 | every track | [security-id-plan](../../market_data/next/security-id-plan.md) §3 |
 | **The admin rows:** `ssp_core::tables::{SessionRow, HolidayRow, LotSizeRow, ChargeRow, RiskFreeRateRow, BrokeragePlanRow}`, one field per column of their tables, and the lookup of the row in force | `data` 1 | `engine` (`costs`), `product` (loads them) | [data-model](data-model.md) §2, [architecture](architecture.md) §2 |
-| **The catalogue:** the object, its order, its reasons and their exact messages; `ssp_core::catalogue` builds it | `data` 9 | `product` (A6, A7), `engine` (`spec`) | [http-api](http-api.md) §8 |
+| **The catalogue:** the object, its order, its reasons and their exact messages; `ssp_core::catalogue` builds it | `data` 9 | `product` (A6, A7), `engine` (`spec`, `backtest`) | [http-api](http-api.md) §8 |
 | **A run's files and a view's files:** fills, trades, daily, equity, events, `metrics.json`, `run.json`, with `ssp_schema` 1; `view/` | `engine` 1 | `product` (routes, B6) | [data-model](data-model.md) §3, [analytics-worker](../../engine/next/analytics-worker.md) §3 |
 | **The strategy document, its validation and its JSON Schema** | `engine` 3 | `product` (A6, A7) | [strategy-spec](../../engine/next/strategy-spec.md), [http-api](http-api.md) §3 |
 | **The run's entry point:** `ssp_core::backtest::run(input, progress, stop)`, its input, summary and errors | `engine` 7 | `product` (the runner, `check run`) | [simulator](../../engine/next/simulator.md) §1 |
