@@ -104,6 +104,12 @@ impl ApiError {
         error
     }
 
+    pub fn invalid(message: impl Into<String>, details: Vec<Value>) -> Self {
+        let mut error = Self::new(StatusCode::BAD_REQUEST, "validation_failed", message);
+        error.details = details;
+        error
+    }
+
     pub fn unconfigured(message: impl Into<String>) -> Self {
         Self::new(StatusCode::UNPROCESSABLE_ENTITY, "unconfigured", message)
     }

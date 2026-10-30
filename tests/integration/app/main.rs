@@ -29,3 +29,4 @@ mod seed;
 mod seeds;
 mod server;
 mod sessions;
+mod strategies;

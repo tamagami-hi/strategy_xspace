@@ -7,6 +7,7 @@ pub mod page;
 pub mod sessions;
 pub mod settings;
 pub mod shares;
+pub mod strategies;
 pub mod tables;
 pub mod users;
 

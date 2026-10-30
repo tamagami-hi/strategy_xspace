@@ -2,6 +2,7 @@ pub mod error;
 pub mod extract;
 pub mod jobs;
 pub mod shares;
+pub mod strategies;
 
 use crate::admin;
 use crate::admin::{plans, rates};
@@ -81,6 +82,29 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/admin/brokerage-plans/{id}/verify",
             post(plans::verify),
+        )
+        .route(
+            "/api/v1/strategies",
+            get(strategies::list).post(strategies::create),
+        )
+        .route("/api/v1/strategies/validate", post(strategies::check))
+        .route(
+            "/api/v1/strategies/schema",
+            get(strategies::document_schema),
+        )
+        .route(
+            "/api/v1/strategies/{id}",
+            get(strategies::read)
+                .patch(strategies::change)
+                .delete(strategies::delete),
+        )
+        .route(
+            "/api/v1/strategies/{id}/versions",
+            post(strategies::add_version),
+        )
+        .route(
+            "/api/v1/strategies/{id}/versions/{version}",
+            get(strategies::read_version),
         )
         .route("/api/v1/market/status", get(jobs::market_status))
         .route("/api/v1/jobs", get(jobs::list))
