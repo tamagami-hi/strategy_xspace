@@ -7,11 +7,13 @@ use crate::archive::chain::day::{
 use crate::archive::chain::frame::ChainFrame;
 use crate::archive::chain::scan::{SegmentScan, scan_stream_with};
 use crate::archive::error::{DayError, FileError};
-use crate::archive::layout::{ChainDayFiles, SegmentFile};
+use crate::archive::layout::{ChainDayFiles, SegmentFile, Underlying, chain_day_files};
 use crate::archive::order::FrameRef;
 use crate::archive::source;
 use std::io::{self, Read};
 use std::mem::size_of;
+use std::path::Path;
+use time::Date;
 
 #[derive(Debug)]
 pub struct DayPlan {
@@ -55,6 +57,19 @@ impl DayPlan {
         day.wide_quantities.shrink_to_fit();
         Ok(day)
     }
+}
+
+pub fn files_of_day(
+    root: &Path,
+    underlying: Underlying,
+    date: Date,
+) -> Result<ChainDayFiles, DayError> {
+    chain_day_files(root, underlying, date)
+        .map_err(|error| DayError::Listing(error.to_string()))?
+        .ok_or_else(|| DayError::Missing {
+            underlying: underlying.name().to_string(),
+            date,
+        })
 }
 
 pub fn plan_day(files: ChainDayFiles, columns: &[Column]) -> Result<DayPlan, DayError> {

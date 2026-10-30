@@ -1,6 +1,7 @@
 pub mod access;
 pub mod archive;
 pub mod calendar;
+pub mod clock;
 pub mod exchange;
 pub mod metrics;
 pub mod registry;

@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
-use crate::archive::chain::plan::plan_day;
+use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::error::DayError;
-use crate::archive::layout::{Underlying, chain_day_files};
+use crate::archive::layout::Underlying;
 use std::mem::size_of;
 use std::path::Path;
 use time::Date;
@@ -67,13 +67,7 @@ impl DayColumns {
         date: Date,
         columns: &[Column],
     ) -> Result<Self, DayError> {
-        let files = chain_day_files(root, underlying, date)
-            .map_err(|error| DayError::Listing(error.to_string()))?
-            .ok_or_else(|| DayError::Missing {
-                underlying: underlying.name().to_string(),
-                date,
-            })?;
-        plan_day(files, columns)?.build()
+        plan_day(files_of_day(root, underlying, date)?, columns)?.build()
     }
 
     pub fn underlying(&self) -> Underlying {
@@ -174,6 +168,11 @@ impl DayColumns {
         self.frames
             .binary_search_by_key(&second, |row| row.timestamp_ms / 1000)
             .ok()
+    }
+
+    pub fn first_from(&self, second: u64) -> usize {
+        self.frames
+            .partition_point(|row| row.timestamp_ms / 1000 < second)
     }
 
     pub fn at_or_before(&self, second: u64) -> Option<usize> {
