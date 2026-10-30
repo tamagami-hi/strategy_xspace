@@ -1,18 +1,19 @@
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::backtest::days::Simulated;
 use crate::backtest::support::{Bench, edited, fields, strategy};
+use crate::clock::unix_second;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::support::{plans, seeded_charges};
 use crate::exchange::Exchange;
 use crate::results::daily::DayStatus;
-use crate::results::fills::Fill;
+use crate::results::fills::{Fill, FillReason};
 use crate::results::settings::Settings;
 use crate::spec::document::Document;
 use crate::tables::InstrumentKind;
 use serde_json::{Value, json};
-use time::Date;
-use time::macros::date;
+use time::macros::{date, time};
+use time::{Date, Time};
 
 const FIRST: Date = date!(2026 - 10 - 19);
 const LAST: Date = date!(2026 - 10 - 28);
@@ -119,6 +120,19 @@ fn both_ways(bench: &Bench, document: &Document) -> (Adjusted, Adjusted) {
         kept_fills(&inside_view, &inside)
     );
     assert_eq!(after_view.metrics, inside_view.metrics);
+    let aside: Vec<Date> = inside
+        .days
+        .iter()
+        .filter(|day| day.status == DayStatus::Filtered)
+        .map(|day| day.date)
+        .collect();
+    let filled_aside: Vec<(Date, u16, i64)> = inside
+        .fills
+        .iter()
+        .filter(|fill| aside.contains(&fill.date))
+        .map(|fill| (fill.date, fill.leg, fill.decision_ts))
+        .collect();
+    assert_eq!(filled_aside, []);
     (after_view, inside_view)
 }
 
@@ -197,4 +211,58 @@ fn weekdays_and_excluded_dates_after_the_run_equal_them_inside_it() {
     );
     assert_eq!(after.record.removed_days.get("excluded_dates"), Some(&1));
     assert_eq!(after.record.removed_days.get("weekdays"), Some(&2));
+}
+
+#[test]
+fn a_range_entry_whose_first_trigger_fails_the_vix_stands_aside_though_a_later_one_would_pass() {
+    use DayStatus::{Filtered, NoTrade, Traded};
+    let bench = Bench::examples();
+    let day = date!(2026 - 10 - 26);
+    let document = edited(|json| {
+        json["timing"]["entry"] = json!({ "between": ["09:20:00", "09:30:00"] });
+        json["timing"]["exit_time"] = Value::from("09:45:00");
+        json["parameters"] = json!({});
+        json["overall_risk"] = Value::Null;
+        json["filters"] = json!({
+            "dte": null, "weekdays": null, "regimes": null, "excluded_dates": null,
+            "vix": { "op": "above", "value_x100": 1525, "at": "entry" }
+        });
+        let moves = [("pct_down", json!(0.09)), ("pct_up", json!(5))];
+        for (leg, (kind, value)) in moves.into_iter().enumerate() {
+            let leg = &mut json["legs"][leg];
+            leg["risk"]["stop_loss"] = Value::Null;
+            leg["reentry"] = Value::Null;
+            leg["momentum"] = json!({ "type": kind, "value": value });
+        }
+    });
+    let ms = |at: Time| unix_second(day, at) as i64 * 1000;
+    let unfiltered = bench.simulate(&document, fields(day, day), None);
+    let entries: Vec<(u16, i64)> = unfiltered
+        .fills
+        .iter()
+        .filter(|fill| fill.reason == FillReason::Entry)
+        .map(|fill| (fill.leg, fill.decision_ts))
+        .collect();
+    assert_eq!(
+        entries,
+        [(0, ms(time!(09:20:01))), (1, ms(time!(09:24:12)))]
+    );
+    let stored = &unfiltered.days[0];
+    assert_eq!(
+        (stored.status, stored.first_entry_ts, stored.vix_entry),
+        (Traded, Some(ms(time!(09:20:01))), Some(1_525))
+    );
+    let (after, inside) = both_ways(&bench, &document);
+    let want = [
+        (date!(2026 - 10 - 19), Traded),
+        (date!(2026 - 10 - 20), NoTrade),
+        (date!(2026 - 10 - 21), Filtered),
+        (date!(2026 - 10 - 22), Filtered),
+        (date!(2026 - 10 - 23), Filtered),
+        (day, Filtered),
+        (date!(2026 - 10 - 28), NoTrade),
+    ];
+    assert_eq!(statuses(&after), want);
+    assert_eq!(statuses(&inside), want);
+    assert_eq!(after.record.removed_days.get("vix"), Some(&4));
 }

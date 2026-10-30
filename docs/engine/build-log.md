@@ -87,6 +87,7 @@ What was built in the engine, newest last. Each section: what was built, what wa
   - **`Progress`** is reported after a day when the last report is a second old or none was made.
   - **`run.json`** names its code by `ssp_core_version`, as `view.json` does; nothing adds a commit hash.
   - **`W_NOT_BACKTESTABLE`** carries the catalogue's reasons in its message, each as `code: message`.
+  - **Each range of the class test keeps a day that trades on both paths.** A view carries its run's "charges from unverified rates" ([simulator](next/simulator.md) §6) even when it keeps no charged fill, and a run that charged nothing does not, so over a range where only removed days traded the two paths' metrics differ in that label alone.
 - **Corrected:**
   - `costs::charges` listed the brokerage plan's row among the charge rows (`39c1cf7`), and ids of the two tables collide: 7 is both in the test tables. `Charged.brokerage_row`, `DayTotals.charge_rows` and `brokerage_rows` keep them apart (`65d05dd`). A search of `ssp-core` for other sets of row ids found none mixing two tables.
   - Rule 20: [simulator](next/simulator.md) §1's "As built" (`65d05dd`), the interface fixed for the `product` track.
