@@ -7,12 +7,12 @@
 [Build-order](build-order.md) §4 already lets A6 be built beside A3 to A5, and the data steps (B1, then B3, then B2) beside the engine. The operator added, on 2026-10-30, the self-contained parts of A4 and A5 (costs, results, metrics, the strategy document's parsing) beside A3, and the Python worker (B6) against [data-model](data-model.md) §3's fixed Parquet schema. Three tracks follow from that:
 
 ```
-data     A3 ─────────────────────► B1 ─► B3 ─► B2   ║ gate ║   B10
+data     A3 ─────────────────────► B1 ─► B3         ║ gate ║   B2 ─► B10
 engine   results, metrics, spec ─► A4 ─► A5         ║ gate ║   B4 ─► B5 ─► B7 (ssp-core)
 product  A6 ─► B6 ─► A7 and the gate's evidence     ║ gate ║   B9 ─► B7 (ssp-app, Python) ─► B8
 ```
 
-- **Stage A's gate stays the operator's** ([build-prompts](build-prompts.md) §2). B1, B3, B2 and B6 are the Stage B steps allowed before it. B4, B5, B7, B8, B9 and B10 start only once the operator has read A7's evidence and said so.
+- **Stage A's gate stays the operator's** ([build-prompts](build-prompts.md) §2). B1, B3 and B6 are the Stage B steps the operator allowed before it. B2, B4, B5, B7, B8, B9 and B10 start only once the operator has read A7's evidence and said so.
 - **A track has two stops:** the gate, and the end of its list. It stops there and reports, and the same prompt (§7) is sent again to go on.
 - **B8 is last,** after B7, B9 and B10, as build-order §4 has it.
 - **Three milestones are split between tracks, by files,** because their parts live in crates different tracks own. B4's replay session in `ssp-app` (its `replay` module and [http-api](http-api.md) §7's routes) is `product`'s, built with B8; the rest of B4 is `engine`'s. B7's `ssp-core` part (the per-run metrics in full, `sweep`'s grids, draws, walk-forward splits and trial waves) is `engine`'s; its `ssp-app` part (the sweep and walk-forward jobs and routes, the trial ledger's rows, the hold-out's lock and spend) and its Python analyses and figures are `product`'s. B2's `ssp-core::store` is `data`'s; the `transcode` job's handler and the admin's storage routes in `ssp-app` are `product`'s, with B9. Each part writes its own section of the milestone in its build log, naming the other.
@@ -23,7 +23,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 
 ### 2.1 `data`: the market data library, and A3
 
-**Milestones:** A3, B1, B3, B2, then the gate, then B10.
+**Milestones:** A3, B1, B3, then the gate, then B2 and B10.
 
 **A3's tasks** ([build-order](build-order.md) A3; its first task is what the other two tracks wait on, so it lands first, alone):
 
@@ -38,7 +38,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 9. **The catalogue** (`ssp-core::catalogue`, [http-api](http-api.md) §8) for the index chains and India VIX.
 10. A3's docs commit.
 
-**Then** B1 (the matrix files), B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), B2 (`ssp-core::store`, its reader filling `DayColumns`, its evidence through a headless `ssp-app check` runner), and **stop at the gate**. After it, B10 (`ssp-feed` in full, `GET /api/feed/v1/underlyings` among its routes).
+**Then** B1 (the matrix files) and B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), and **stop at the gate**. After it, B2 (`ssp-core::store`, its reader filling `DayColumns`, its evidence through a headless `ssp-app check` runner) and B10 (`ssp-feed` in full, `GET /api/feed/v1/underlyings` among its routes).
 
 **Owns:**
 - `crates/ssp-core/src/` modules `exchange`, `tables`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
