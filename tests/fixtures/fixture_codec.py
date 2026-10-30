@@ -61,7 +61,7 @@ class Codec:
         return self.layout.IndexFrame(
             frame.ts,
             frame.seq,
-            0 if frame.spot_zero else 2_456_705 + frame.mark,
+            0 if frame.spot_zero else frame.spot_base + frame.mark,
             0 if frame.vix_zero else 1_234 + frame.mark,
             self.block(frame, 0),
             np.asarray(frame.strikes, dtype=np.int64),

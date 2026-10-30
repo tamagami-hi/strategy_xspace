@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::header::{MAX_STRIKES_PER_FRAME, parse_header};
 use crate::archive::support::{
-    file, files, flag, price_value, quantity_value, records, strikes_of, zero_cell,
+    file, files, flag, price_value, quantity_value, records, spot_value, strikes_of, zero_cell,
 };
 use serde_json::Value;
 use time::macros::date;
@@ -82,7 +82,7 @@ fn every_record_is_valid_or_refused_with_the_kind_the_manifest_names() {
             }
         }
     }
-    assert_eq!((valid, refused), (170, 17));
+    assert_eq!((valid, refused), (173, 17));
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn every_value_of_every_valid_frame_is_the_one_written() {
             assert_eq!(view.sequence(), frame["sequence"].as_u64().unwrap());
             assert_eq!(view.width(), strikes.len());
             assert_eq!(view.strikes().collect::<Vec<_>>(), strikes);
-            let spot = (!flag(frame, "spot_zero")).then_some(2_456_705 + mark);
+            let spot = (!flag(frame, "spot_zero")).then_some(spot_value(frame, mark));
             let vix = (!flag(frame, "vix_zero")).then_some(1_234 + mark);
             assert_eq!((view.spot(), view.vix()), (spot, vix));
             for (side, side_name, k) in SIDES {
@@ -170,7 +170,7 @@ fn every_value_of_every_valid_frame_is_the_one_written() {
             }
         }
     }
-    assert_eq!(cells, 30 * 1_342);
+    assert_eq!(cells, 30 * 1_363);
 }
 
 #[test]

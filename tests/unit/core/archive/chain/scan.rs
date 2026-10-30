@@ -81,7 +81,7 @@ fn every_file_counts_as_tickvaults_scan_counts_it() {
             "{path}"
         );
     });
-    assert_eq!(seen, 27);
+    assert_eq!(seen, 28);
 }
 
 #[test]
@@ -319,7 +319,7 @@ fn scan_header_reads_every_file_s_header_as_the_manifest_has_it() {
         }
         read += 1;
     }
-    assert_eq!(read, 21);
+    assert_eq!(read, 22);
 }
 
 #[test]

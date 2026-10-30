@@ -14,10 +14,11 @@ them. Frames its writer would refuse go through a port of
 compressed by ``compress.compress_file`` (zstd level 17, one thread, no
 content size), then read back by tickvault's ``reader`` and ``scan``.
 
-The codec and its ports are in fixture_codec.py, the days in archive_days.py and
-the broken copies in broken_cases.py. The
-script replaces archive/, broken/ and manifest.json beside itself and writes
-nothing else outside its temporary folder. Its output must not change when it
+The codec and its ports are in fixture_codec.py, the days in archive_days.py,
+the broken copies in broken_cases.py, and the days added later, each in a root
+of its own, in later_days.py. The script replaces archive/, broken/, sensex/
+and manifest.json beside itself and writes nothing else outside its temporary
+folder. Its output must not change when it
 is run again, and tickvault's tree must not change at all.
 """
 
@@ -52,6 +53,9 @@ COMMAND = (
 VALID = ("kept", "duplicate")
 NOT_VALIDATED = "not_read"
 DOTFILE = "INDICES/NIFTY/.2026-10-29.bin.zst.k3j2.tmp"
+SPOT_BASE = 2_456_705
+LATER_ROOTS = ("sensex",)
+READ_BACK = ("archive",) + LATER_ROOTS
 DOTFILE_BYTES = b"\x28\xb5\x2f\xfd interrupted"
 
 
@@ -78,6 +82,7 @@ class Frame:
     spot_zero: bool = False
     vix_zero: bool = False
     zero_cells: tuple[tuple[str, str, int], ...] = ()
+    spot_base: int = SPOT_BASE
 
     def entry(self, ordinal: int, tag: int = 1, expect: str | None = None) -> dict:
         found = {
@@ -98,6 +103,8 @@ class Frame:
             found["spot_zero"] = True
         if self.vix_zero:
             found["vix_zero"] = True
+        if self.spot_base != SPOT_BASE:
+            found["spot_base"] = self.spot_base
         if self.zero_cells:
             found["zero_cells"] = [
                 {"side": side, "column": column, "position": position}
@@ -181,7 +188,7 @@ def tickvault_checks(scan, reader, built: list[Built], raw: Path, out: Path) -> 
         found[item.path] = {
             "tickvault_scan": None if item.cut_compressed else scanned,
             "tickvault_reader": read_back(reader, item, out)
-            if item.root == "archive"
+            if item.root in READ_BACK
             else None,
         }
     return found
@@ -253,7 +260,7 @@ def file_entry(item: Built, out: Path, checks: dict) -> dict:
 def check_tickvault(tickvault: Path) -> str:
     def git(*args: str) -> str:
         return subprocess.run(
-            ["git", "-C", str(tickvault), *args],
+            ["git", "--no-optional-locks", "-C", str(tickvault), *args],
             check=True,
             capture_output=True,
             text=True,
@@ -295,7 +302,8 @@ def manifest(commit, layout, compress, built, days, cases, checks, out) -> dict:
             "(0 calls, 1 puts): strike_i + 100 m + 10 p + k",
             "quantity": "quantity column q (0-7, wire order among the 8 quantities): "
             "1,000,000 (q + 1) + 10,000 m + 10 i + k",
-            "spot": "2,456,705 + m, or 0 where spot_zero",
+            "spot": "spot_base + m, where spot_base is 2,456,705 unless the frame "
+            "lists its own, or 0 where spot_zero",
             "vix": "1,234 + m, or 0 where vix_zero",
             "zero_cells": "each listed (side, column, position) is written as 0",
             "ordinal": "a record's position after the header, from 1",
@@ -327,6 +335,7 @@ def main() -> None:
     fixture_codec = importlib.import_module("fixture_codec")
     archive_days = importlib.import_module("archive_days")
     broken_cases = importlib.import_module("broken_cases")
+    later_days = importlib.import_module("later_days")
     codec = fixture_codec.Codec(layout, writer)
     probe = Frame(ist_ms("2026-09-01", "09:15:00.000"), 0, 1, axis(24_500, 11, 50))
     if codec.v2_frame_unchecked(codec.index_frame(probe)) != codec.v2_frame(probe):
@@ -352,11 +361,14 @@ def main() -> None:
         for case in cases:
             built.extend(case["files"])
             days.append(case["day"])
+        later_built, later_defs = later_days.days(kit)
+        built += later_built
+        days += later_defs
         compress_all(compress, built, raw, out)
         (out / "archive" / DOTFILE).write_bytes(DOTFILE_BYTES)
         checks = tickvault_checks(scan, reader, built, raw, out)
         written = manifest(commit, layout, compress, built, days, cases, checks, out)
-        for folder in ("archive", "broken"):
+        for folder in ("archive", "broken") + LATER_ROOTS:
             shutil.rmtree(HERE / folder, ignore_errors=True)
             shutil.copytree(out / folder, HERE / folder)
         text = json.dumps(written, indent=2, sort_keys=True) + "\n"

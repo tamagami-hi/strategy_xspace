@@ -65,7 +65,7 @@ fn every_fixture_header_is_the_one_tickvault_wrote() {
         assert_eq!(header.check_path(underlying, day), Ok(()));
         checked += 1;
     }
-    assert_eq!(checked, 21);
+    assert_eq!(checked, 22);
 }
 
 #[test]

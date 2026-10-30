@@ -13,6 +13,9 @@ pub mod writer;
 #[path = "../../../../tests/unit/core/registry/golden.rs"]
 mod golden;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/golden_sensex.rs"]
+mod golden_sensex;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/handmade.rs"]
 mod handmade;
 #[cfg(test)]

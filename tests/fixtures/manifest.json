@@ -1195,6 +1195,36 @@
         "INDICES/NIFTY/2026-09-02.p2.bin.zst"
       ],
       "underlying": "NIFTY"
+    },
+    {
+      "axis_untrusted": false,
+      "date": "2026-10-29",
+      "day_error": null,
+      "duplicates": 0,
+      "expiry_date": "2026-10-29",
+      "kept": [
+        {
+          "mark": 1,
+          "timestamp_ms": 1793245500600
+        },
+        {
+          "mark": 2,
+          "timestamp_ms": 1793245501600
+        },
+        {
+          "mark": 3,
+          "timestamp_ms": 1793245502600
+        }
+      ],
+      "refused": {},
+      "root": "sensex",
+      "schema_versions": [
+        2
+      ],
+      "segments": [
+        "INDICES/SENSEX/2026-10-29.bin.zst"
+      ],
+      "underlying": "SENSEX"
     }
   ],
   "files": [
@@ -4915,6 +4945,85 @@
         "truncated": false
       },
       "torn_tail": null
+    },
+    {
+      "compressed_bytes": 1198,
+      "file": "INDICES/SENSEX/2026-10-29.bin.zst",
+      "file_error": null,
+      "frames": [
+        {
+          "expect": "kept",
+          "first_strike": 8170000,
+          "mark": 1,
+          "ordinal": 1,
+          "sequence": 0,
+          "spot_base": 8204500,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1793245500600,
+          "width": 7
+        },
+        {
+          "expect": "kept",
+          "first_strike": 8170000,
+          "mark": 2,
+          "ordinal": 2,
+          "sequence": 1,
+          "spot_base": 8204500,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1793245501600,
+          "width": 7
+        },
+        {
+          "expect": "kept",
+          "first_strike": 8170000,
+          "mark": 3,
+          "ordinal": 3,
+          "sequence": 2,
+          "spot_base": 8204500,
+          "step": 10000,
+          "tag": 1,
+          "timestamp_ms": 1793245502600,
+          "width": 7
+        }
+      ],
+      "header": {
+        "expiry_date": "2026-10-29",
+        "risk_free_rate": 0.052603,
+        "risk_free_rate_bits": "46cd57c9c7eeaa3f",
+        "schema_version": 2,
+        "strikes": null,
+        "trading_date": "2026-10-29",
+        "underlying": "SENSEX"
+      },
+      "path": "sensex/INDICES/SENSEX/2026-10-29.bin.zst",
+      "raw_bytes": 6142,
+      "records": 4,
+      "root": "sensex",
+      "sequence_resets": 0,
+      "sha256": "e4d9f803aababd78d64ca2910aa3548602293e0098212c4c7a6276e2dcf60124",
+      "tickvault_reader": {
+        "column_widths": [
+          7,
+          7,
+          7
+        ],
+        "frames": 3,
+        "schema_version": 2,
+        "strike_widths": [
+          7,
+          7,
+          7
+        ]
+      },
+      "tickvault_scan": {
+        "first_timestamp_ms": 1793245500600,
+        "frames": 3,
+        "last_timestamp_ms": 1793245502600,
+        "truncated": false
+      },
+      "torn_tail": null
     }
   ],
   "ignored": [
@@ -5001,7 +5110,7 @@
     "ordinal": "a record's position after the header, from 1",
     "price": "price column p (0-6, wire order among the 7 prices) at position i, side k (0 calls, 1 puts): strike_i + 100 m + 10 p + k",
     "quantity": "quantity column q (0-7, wire order among the 8 quantities): 1,000,000 (q + 1) + 10,000 m + 10 i + k",
-    "spot": "2,456,705 + m, or 0 where spot_zero",
+    "spot": "spot_base + m, where spot_base is 2,456,705 unless the frame lists its own, or 0 where spot_zero",
     "strikes": "a frame's axis is first_strike + step k for k below width, or the listed strikes",
     "vix": "1,234 + m, or 0 where vix_zero",
     "zero_cells": "each listed (side, column, position) is written as 0"

@@ -4,7 +4,7 @@ use crate::archive::chain::scan::scan_day;
 use crate::archive::error::FileError;
 use crate::archive::support::{
     day, day_files, day_identity, days, flag, mark_of, named, named_counts, price_value,
-    quantity_value, strikes_of,
+    quantity_value, spot_value, strikes_of,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -86,7 +86,7 @@ fn every_day_keeps_exactly_the_frames_the_manifest_names() {
             }
         }
     }
-    assert_eq!((open, refused), (18, 7));
+    assert_eq!((open, refused), (19, 7));
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn every_kept_frame_holds_the_values_its_frame_was_written_with() {
             let strikes = strikes_of(source);
             assert_eq!(frame.strikes().collect::<Vec<_>>(), strikes);
             assert_eq!(frame.sequence(), source["sequence"].as_u64().unwrap());
-            let spot = (!flag(source, "spot_zero")).then_some(2_456_705 + mark);
+            let spot = (!flag(source, "spot_zero")).then_some(spot_value(source, mark));
             assert_eq!(frame.spot(), spot);
             for (position, strike) in strikes.iter().enumerate() {
                 let close = price_value(*strike, mark, 6, 1);
@@ -139,7 +139,7 @@ fn every_kept_frame_holds_the_values_its_frame_was_written_with() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 156);
+    assert_eq!(checked, 159);
 }
 
 #[test]

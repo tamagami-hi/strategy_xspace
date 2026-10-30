@@ -151,6 +151,10 @@ pub fn zero_cell(frame: &Value, side: &str, column: &str, position: usize) -> bo
     })
 }
 
+pub fn spot_value(frame: &Value, mark: i64) -> i64 {
+    frame["spot_base"].as_i64().unwrap_or(2_456_705) + mark
+}
+
 pub fn price_value(strike: i64, mark: i64, price_index: i64, side: i64) -> i64 {
     strike + 100 * mark + 10 * price_index + side
 }

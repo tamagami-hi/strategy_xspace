@@ -26,8 +26,10 @@ ui/blob-report/
 
 # Local data: market data never enters git; the synthetic fixtures under
 # tests/fixtures/ are written by tests/fixtures/generate.py and committed,
-# as is the golden registry tests/fixtures/registry/registry.v1.log, written
-# by ssp-app check register over tests/fixtures/archive (negated under *.log)
+# as are the golden registries in tests/fixtures/registry/: registry.v1.log,
+# written by ssp-app check register over tests/fixtures/archive, and
+# registry.v1.sensex.log, appended to a copy of it with tests/fixtures/sensex
+# beside the archive (each negated under *.log)
 /data
 *.bin
 *.bin.zst
@@ -36,6 +38,7 @@ ui/blob-report/
 # Logs and editors
 *.log
 !tests/fixtures/registry/registry.v1.log
+!tests/fixtures/registry/registry.v1.sensex.log
 .idea/
 .vscode/
 .DS_Store

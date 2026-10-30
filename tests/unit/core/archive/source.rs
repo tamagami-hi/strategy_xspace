@@ -21,7 +21,7 @@ fn each_fixture_streams_to_exactly_its_raw_bytes() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 26);
+    assert_eq!(checked, 27);
 }
 
 #[test]

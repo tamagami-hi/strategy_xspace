@@ -56,7 +56,7 @@ fn every_kept_frames_axis_is_the_one_chain_day_and_the_manifest_give() {
         assert_eq!(streamed, manifest_kept_axes(day), "{label}");
         frames += streamed.len();
     }
-    assert_eq!(frames, 156);
+    assert_eq!(frames, 159);
 }
 
 #[test]
