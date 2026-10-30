@@ -340,3 +340,61 @@ async fn validate_answers_the_warnings_and_the_resolved_document_or_the_problems
     assert_eq!(schema.body, ssp_core::spec::schema::schema());
     app.stop().await;
 }
+
+#[tokio::test]
+async fn validate_names_an_underlying_the_archive_lacks_and_one_it_cannot_back() {
+    let archive = crate::archive::fixtures();
+    let root = archive.to_str().unwrap();
+    let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await;
+    let admin = app.admin().await;
+    let path = format!("{STRATEGIES}/validate");
+    let named = |name: &str| edited(|spec| spec["underlying"]["name"] = json!(name));
+    let nifty = app
+        .call(
+            Method::POST,
+            &path,
+            &admin,
+            Some(json!({"spec": named("NIFTY")})),
+        )
+        .await;
+    assert_eq!(nifty.body["warnings"], json!([]), "{}", nifty.text);
+    let absent = app
+        .call(
+            Method::POST,
+            &path,
+            &admin,
+            Some(json!({"spec": named("FINNIFTY")})),
+        )
+        .await;
+    assert_eq!(
+        code(&absent),
+        (400, Some("validation_failed")),
+        "{}",
+        absent.text
+    );
+    assert_eq!(
+        problems(&absent),
+        [("/underlying/name".to_string(), "E_UNDERLYING".to_string())]
+    );
+    let vix = app
+        .call(
+            Method::POST,
+            &path,
+            &admin,
+            Some(json!({"spec": named("INDIAVIX")})),
+        )
+        .await;
+    assert_eq!(vix.status, 200, "{}", vix.text);
+    let warning = &vix.body["warnings"][0];
+    assert_eq!(
+        (&warning["code"], &warning["path"]),
+        (&json!("W_NOT_BACKTESTABLE"), &json!("/underlying"))
+    );
+    assert!(
+        warning["message"]
+            .as_str()
+            .unwrap()
+            .contains("no_tradable_instrument")
+    );
+    app.stop().await;
+}

@@ -13,10 +13,12 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::catalogue::build::Query;
 use ssp_core::spec::issue::Issue;
 use ssp_core::spec::read_params::defaults;
 use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::schema::schema;
+use ssp_core::spec::underlying::check_underlying;
 use ssp_core::spec::validate::{Validation, validate};
 use uuid::Uuid;
 
@@ -277,8 +279,18 @@ pub async fn add_version(
     Ok((StatusCode::CREATED, Json(json!({ "version": version }))))
 }
 
-pub async fn check(_: SignedIn, Body(body): Body<SpecBody>) -> Result<Json<Value>, ApiError> {
-    let validation = validate(&body.spec.to_string());
+pub async fn check(
+    State(state): State<AppState>,
+    _: SignedIn,
+    Body(body): Body<SpecBody>,
+) -> Result<Json<Value>, ApiError> {
+    let mut validation = validate(&body.spec.to_string());
+    if let Some(document) = &validation.document
+        && let Some(catalogue) = state.catalogues.answer(&Query::default())
+    {
+        let found = check_underlying(document, &catalogue);
+        validation.issues.extend(found);
+    }
     let Some(document) = validation.document.as_ref().filter(|_| validation.valid()) else {
         return Err(refused(&validation));
     };
