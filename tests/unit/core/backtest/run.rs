@@ -2,6 +2,8 @@ use super::*;
 use crate::backtest::input::{FillModel, LeftOut, RunFields};
 use crate::backtest::record::RunRecord;
 use crate::backtest::support::{Bench, edited, fields, files_in, opening_second, strategy};
+use crate::costs::support::seeded_charges;
+use crate::exchange::Exchange;
 use crate::metrics::report::{METRICS_FILE, Metrics};
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::equity::{EQUITY_FILE, EquityPoint};
@@ -12,6 +14,7 @@ use crate::results::table::read_table;
 use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::{ViewDay, ViewRecord};
 use crate::spec::series::{BarTimeframe, DataMode};
+use crate::tables::{ChargeComponent, InstrumentKind};
 use serde_json::Value;
 use std::path::Path;
 use time::macros::date;
@@ -234,6 +237,26 @@ fn a_range_the_catalogue_cannot_back_is_refused_with_its_reasons_and_writes_noth
         codes(&error),
         [("no_days".to_string(), "options".to_string())]
     );
+    let nse_txn = (
+        Exchange::Nse,
+        InstrumentKind::IndexOption,
+        ChargeComponent::ExchangeTxn,
+    );
+    for row in &mut bench.charges {
+        if (row.exchange, row.instrument_kind, row.component) == nse_txn {
+            row.effective_from = date!(2027 - 01 - 01);
+        }
+    }
+    let error = refused(
+        &bench,
+        &nifty,
+        fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29)),
+    );
+    assert_eq!(
+        codes(&error),
+        [("no_charge_rate".to_string(), "options".to_string())]
+    );
+    bench.charges = seeded_charges().to_vec();
     bench.lot_sizes.retain(|row| row.underlying != "SENSEX");
     let error = refused(
         &bench,

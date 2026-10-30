@@ -21,7 +21,7 @@ use crate::spec::read::Reader;
 use crate::spec::read_document::document;
 use crate::spec::series::DataMode;
 use crate::spec::support::{EXAMPLE_A, example_a};
-use crate::tables::{InstrumentKind, LotSizeRow, Segment, SessionRow};
+use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,6 +39,7 @@ pub struct Bench {
     _registry: Option<TempDir>,
     pub sessions: Vec<SessionRow>,
     pub lot_sizes: Vec<LotSizeRow>,
+    pub charges: Vec<ChargeRow>,
     pub plan: bool,
 }
 
@@ -103,6 +104,7 @@ impl Bench {
             _registry: None,
             sessions: sessions(),
             lot_sizes: lot_sizes(),
+            charges: seeded_charges().to_vec(),
             plan: false,
         }
     }
@@ -117,6 +119,7 @@ impl Bench {
             _registry: Some(folder),
             sessions: sessions(),
             lot_sizes: lot_sizes(),
+            charges: seeded_charges().to_vec(),
             plan: true,
         }
     }
@@ -127,7 +130,7 @@ impl Bench {
             days: &days,
             registry: &self.registry,
             lot_sizes: &self.lot_sizes,
-            charges: seeded_charges(),
+            charges: &self.charges,
             sessions: &self.sessions,
         };
         let query = Query {
@@ -158,7 +161,7 @@ impl Bench {
             tables: AdminRows {
                 sessions: &self.sessions,
                 lot_sizes: &self.lot_sizes,
-                charges: seeded_charges(),
+                charges: &self.charges,
             },
             catalogue,
             folder,
