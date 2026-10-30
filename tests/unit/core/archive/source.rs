@@ -1,5 +1,5 @@
 use super::*;
-use crate::archive::support::{file, files, fixtures, read_failed};
+use crate::archive::support::{files, fixtures, read_failed};
 use std::io::Read;
 
 #[test]
@@ -37,21 +37,12 @@ fn every_fixture_frame_declares_no_content_size_as_the_archive_does() {
 }
 
 #[test]
-fn read_all_decompresses_a_whole_file() {
-    let entry = file("archive/INDICES/NIFTY/2026-09-01.bin.zst");
-    let path = fixtures().join("archive/INDICES/NIFTY/2026-09-01.bin.zst");
-    let raw = open(&path).unwrap().read_all().unwrap();
-    assert_eq!(raw.len() as u64, entry["raw_bytes"].as_u64().unwrap());
-}
-
-#[test]
 fn a_zstd_stream_cut_short_fails_with_an_error() {
     let path = fixtures().join("broken/zstd_truncated/INDICES/NIFTY/2026-09-02.bin.zst");
     let mut source = open(&path).unwrap();
     let mut raw = Vec::new();
     let error = source.reader.read_to_end(&mut raw).unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
-    assert!(open(&path).unwrap().read_all().is_err());
 }
 
 #[test]

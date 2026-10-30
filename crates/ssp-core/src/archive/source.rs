@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, BufReader, Read};
+use std::io::{self, BufReader};
 use std::path::Path;
 use zstd::stream::read::Decoder;
 
@@ -15,14 +15,6 @@ pub fn open(path: &Path) -> io::Result<Source> {
         reader: Decoder::new(file)?,
         compressed_bytes,
     })
-}
-
-impl Source {
-    pub fn read_all(mut self) -> io::Result<Vec<u8>> {
-        let mut raw = Vec::new();
-        self.reader.read_to_end(&mut raw)?;
-        Ok(raw)
-    }
 }
 
 #[cfg(test)]

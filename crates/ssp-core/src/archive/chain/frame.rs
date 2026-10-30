@@ -6,7 +6,6 @@ use crate::archive::error::FrameRefusal;
 use crate::archive::wire::{WORD, Wire, array};
 
 const TIMESTAMP_AT: usize = 4;
-const SEQUENCE_AT: usize = 12;
 const SPOT_AT: usize = 20;
 const VIX_AT: usize = 28;
 const VECTORS_AT: usize = 36;
@@ -115,10 +114,6 @@ impl<'a> ChainFrame<'a> {
 
     pub fn second(&self) -> u64 {
         self.timestamp_ms() / 1000
-    }
-
-    pub fn sequence(&self) -> u64 {
-        u64::from_le_bytes(self.word(SEQUENCE_AT))
     }
 
     pub fn spot(&self) -> Option<i64> {

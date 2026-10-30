@@ -1,10 +1,10 @@
 use super::*;
-use crate::archive::chain::day::ChainDay;
+use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::scan::{DayScan, scan_day};
 use crate::archive::error::{DayError, FileError};
-use crate::archive::source;
 use crate::archive::support::{
-    Fails, day, day_file, day_files, day_identity, days, manifest_kept_axes, strikes_of,
+    Fails, day, day_file, day_files, day_identity, days, decompressed, manifest_kept_axes,
+    strikes_of,
 };
 use serde_json::Value;
 use std::io::Read;
@@ -49,8 +49,10 @@ fn every_kept_frames_axis_is_the_one_chain_day_and_the_manifest_give() {
     for day in days().iter().filter(|d| d["day_error"].is_null()) {
         let label = format!("{} {}", day["root"], day["date"]);
         let (root, underlying, date) = day_identity(day);
-        let chain = ChainDay::open(&root, underlying, date).unwrap();
-        let in_memory: Vec<Vec<i64>> = chain.frames().map(|f| f.strikes().collect()).collect();
+        let columns = DayColumns::open(&root, underlying, date, &[]).unwrap();
+        let in_memory: Vec<Vec<i64>> = (0..columns.len())
+            .map(|frame| columns.strikes(frame).to_vec())
+            .collect();
         let streamed = kept_axes(day);
         assert_eq!(streamed, in_memory, "{label}");
         assert_eq!(streamed, manifest_kept_axes(day), "{label}");
@@ -90,7 +92,7 @@ fn a_file_that_fails_part_way_keeps_no_axes() {
     let (whole, whole_axes) = scan_segment_axes(file, files.underlying, files.date);
     assert_eq!(whole.error, None);
     assert_eq!(whole_axes.distinct(), 3);
-    let raw = source::open(&file.path).unwrap().read_all().unwrap();
+    let raw = decompressed(&file.path);
     let mut failing = SegmentScan::empty(file);
     let axes = scan_stream_axes(
         &mut failing,

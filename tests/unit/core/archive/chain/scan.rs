@@ -1,7 +1,8 @@
 use super::*;
 use crate::archive::layout::SegmentFile;
 use crate::archive::support::{
-    Fails, day, day_file, day_files, days, files, named, named_counts, refusal_counts, strikes_of,
+    Fails, day, day_file, day_files, days, decompressed, files, named, named_counts,
+    refusal_counts, strikes_of,
 };
 use serde_json::Value;
 use time::macros::date;
@@ -28,7 +29,7 @@ fn whole_then_failing(day: &Value) -> (SegmentScan, SegmentScan) {
     let files = day_files(day);
     let file = &files.segments[0];
     let whole = scan_segment(file, files.underlying, files.date);
-    let raw = source::open(&file.path).unwrap().read_all().unwrap();
+    let raw = decompressed(&file.path);
     let mut failing = SegmentScan::empty(file);
     let reader = raw.as_slice().chain(Fails);
     scan_stream(&mut failing, reader, files.underlying, files.date);

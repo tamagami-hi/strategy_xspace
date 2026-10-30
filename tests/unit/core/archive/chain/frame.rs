@@ -138,7 +138,6 @@ fn every_value_of_every_valid_frame_is_the_one_written() {
             let strikes = strikes_of(frame);
             assert_eq!(view.timestamp_ms(), frame["timestamp_ms"].as_u64().unwrap());
             assert_eq!(view.second(), view.timestamp_ms() / 1000);
-            assert_eq!(view.sequence(), frame["sequence"].as_u64().unwrap());
             assert_eq!(view.width(), strikes.len());
             assert_eq!(view.strikes().collect::<Vec<_>>(), strikes);
             let spot = (!flag(frame, "spot_zero")).then_some(spot_value(frame, mark));
