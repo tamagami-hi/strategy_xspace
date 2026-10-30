@@ -1,0 +1,87 @@
+use crate::auth::login::unix_ms;
+use crate::db::tables;
+use sqlx::PgPool;
+use ssp_core::archive::layout::INDICES;
+use ssp_core::calendar::days::{IndexDay, index_days};
+use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
+use ssp_core::catalogue::object::Catalogue;
+use ssp_core::registry::log::{LOG_FILE, read_log};
+use ssp_core::registry::table::Registry;
+use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, PoisonError, RwLock};
+use time::OffsetDateTime;
+
+#[derive(Debug, Clone)]
+pub struct Sources {
+    pub archive: PathBuf,
+    pub registry: PathBuf,
+}
+
+struct Read {
+    days: Vec<IndexDay>,
+    registry: Registry,
+    lot_sizes: Vec<LotSizeRow>,
+    charges: Vec<ChargeRow>,
+    sessions: Vec<SessionRow>,
+    built_ts: u64,
+}
+
+#[derive(Default)]
+pub struct Catalogues {
+    current: RwLock<Option<Arc<Read>>>,
+}
+
+fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay>, Registry)> {
+    let days = if archive.join(INDICES).is_dir() {
+        index_days(archive)?
+    } else {
+        Vec::new()
+    };
+    let registry = match std::fs::read(registry.join(LOG_FILE)) {
+        Ok(bytes) => read_log(&bytes).registry,
+        Err(error) if error.kind() == ErrorKind::NotFound => Registry::default(),
+        Err(error) => return Err(error.into()),
+    };
+    Ok((days, registry))
+}
+
+impl Catalogues {
+    pub async fn rebuild(
+        &self,
+        pool: &PgPool,
+        sources: &Sources,
+        now: OffsetDateTime,
+    ) -> anyhow::Result<()> {
+        let (archive, registry) = (sources.archive.clone(), sources.registry.clone());
+        let (days, registry) =
+            tokio::task::spawn_blocking(move || read_sources(&archive, &registry)).await??;
+        let read = Read {
+            days,
+            registry,
+            lot_sizes: tables::lot_sizes(pool).await?,
+            charges: tables::charges(pool).await?,
+            sessions: tables::sessions(pool).await?,
+            built_ts: unix_ms(now).max(0) as u64,
+        };
+        *self.current.write().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(read));
+        Ok(())
+    }
+
+    pub fn answer(&self, query: &Query) -> Option<Catalogue> {
+        let read = self
+            .current
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        let inputs = Inputs {
+            days: &read.days,
+            registry: &read.registry,
+            lot_sizes: &read.lot_sizes,
+            charges: &read.charges,
+            sessions: &read.sessions,
+        };
+        Some(build_catalogue(&inputs, query, read.built_ts))
+    }
+}

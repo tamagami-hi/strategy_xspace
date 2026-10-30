@@ -22,6 +22,7 @@ fn routes() -> Vec<(&'static str, String)> {
         ("DELETE", format!("{shares}/{GRANTEE}")),
         ("GET", "/api/v1/shared".into()),
         ("GET", "/api/v1/market/status".into()),
+        ("GET", "/api/v1/market/underlyings".into()),
         ("GET", "/api/v1/jobs".into()),
         ("GET", "/api/v1/jobs/stream".into()),
     ]

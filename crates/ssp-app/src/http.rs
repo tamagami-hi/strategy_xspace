@@ -1,6 +1,7 @@
 pub mod error;
 pub mod extract;
 pub mod jobs;
+pub mod market;
 pub mod shares;
 pub mod strategies;
 
@@ -8,6 +9,7 @@ use crate::admin;
 use crate::admin::{plans, rates};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
+use crate::catalogue::Catalogues;
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use axum::extract::{DefaultBodyLimit, State};
@@ -30,6 +32,7 @@ pub struct AppState {
     pub gate: Arc<AccessGate>,
     pub clock: Arc<dyn Clock>,
     pub session_days: i64,
+    pub catalogues: Arc<Catalogues>,
 }
 
 impl AppState {
@@ -107,6 +110,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             get(strategies::read_version),
         )
         .route("/api/v1/market/status", get(jobs::market_status))
+        .route("/api/v1/market/underlyings", get(market::underlyings))
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))
         .route("/api/{*rest}", any(not_found))

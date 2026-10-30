@@ -1,6 +1,9 @@
 use sqlx::PgPool;
 use ssp_core::exchange::Exchange;
-use ssp_core::tables::{HolidayRow, Segment, SessionRow};
+use ssp_core::tables::{
+    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow, InstrumentKind, LotSizeRow,
+    Segment, SessionRow,
+};
 use time::{Date, Time};
 
 #[derive(Debug, thiserror::Error)]
@@ -69,5 +72,124 @@ pub async fn holidays(pool: &PgPool) -> Result<Vec<HolidayRow>, TablesError> {
                 exchange: exchange("exchange_holidays", id, exchange_name)?,
             })
         })
+        .collect()
+}
+
+pub const GST_ON_BROKERAGE: &str = "brokerage";
+
+fn named<T>(
+    table: &'static str,
+    id: i64,
+    what: &'static str,
+    value: &str,
+    from_name: impl Fn(&str) -> Option<T>,
+) -> Result<T, TablesError> {
+    from_name(value).ok_or_else(|| TablesError::Unknown {
+        table,
+        id,
+        what,
+        value: value.to_string(),
+    })
+}
+
+pub async fn lot_sizes(pool: &PgPool) -> Result<Vec<LotSizeRow>, TablesError> {
+    let rows: Vec<(i64, String, String, i32, Date, bool)> = sqlx::query_as(
+        "select id, underlying, instrument_kind, lot_size, first_expiry, verified from lot_sizes \
+         order by id",
+    )
+    .fetch_all(pool)
+    .await?;
+    rows.into_iter()
+        .map(|(id, underlying, kind, lot_size, first_expiry, verified)| {
+            Ok(LotSizeRow {
+                id,
+                underlying,
+                instrument_kind: named(
+                    "lot_sizes",
+                    id,
+                    "instrument kind",
+                    &kind,
+                    InstrumentKind::from_name,
+                )?,
+                lot_size,
+                first_expiry,
+                verified,
+            })
+        })
+        .collect()
+}
+
+type ChargeColumns = (
+    i64,
+    String,
+    String,
+    String,
+    String,
+    String,
+    i64,
+    Option<Vec<String>>,
+    Date,
+    bool,
+);
+
+pub async fn charges(pool: &PgPool) -> Result<Vec<ChargeRow>, TablesError> {
+    let rows: Vec<ChargeColumns> = sqlx::query_as(
+        "select id, exchange, instrument_kind, component, side, basis, rate_ppb, applies_to, \
+         effective_from, verified from charge_rates order by id",
+    )
+    .fetch_all(pool)
+    .await?;
+    rows.into_iter()
+        .map(
+            |(
+                id,
+                exchange_name,
+                kind,
+                component,
+                side,
+                basis,
+                rate_ppb,
+                applies_to,
+                from,
+                verified,
+            )| {
+                let table = "charge_rates";
+                let applies_to = applies_to
+                    .map(|names| {
+                        names
+                            .iter()
+                            .filter(|name| name.as_str() != GST_ON_BROKERAGE)
+                            .map(|name| {
+                                named(table, id, "component", name, ChargeComponent::from_name)
+                            })
+                            .collect::<Result<Vec<_>, _>>()
+                    })
+                    .transpose()?;
+                Ok(ChargeRow {
+                    id,
+                    exchange: exchange(table, id, exchange_name)?,
+                    instrument_kind: named(
+                        table,
+                        id,
+                        "instrument kind",
+                        &kind,
+                        InstrumentKind::from_name,
+                    )?,
+                    component: named(
+                        table,
+                        id,
+                        "component",
+                        &component,
+                        ChargeComponent::from_name,
+                    )?,
+                    side: named(table, id, "side", &side, ChargeSide::from_name)?,
+                    basis: named(table, id, "basis", &basis, ChargeBasis::from_name)?,
+                    rate_ppb,
+                    applies_to,
+                    effective_from: from,
+                    verified,
+                })
+            },
+        )
         .collect()
 }

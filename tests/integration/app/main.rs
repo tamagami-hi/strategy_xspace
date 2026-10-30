@@ -1,5 +1,7 @@
 #[path = "../support/app.rs"]
 mod app;
+#[path = "../support/archive.rs"]
+mod archive;
 #[path = "../support/db.rs"]
 mod db;
 #[path = "../support/http.rs"]
@@ -30,3 +32,4 @@ mod seeds;
 mod server;
 mod sessions;
 mod strategies;
+mod underlyings;

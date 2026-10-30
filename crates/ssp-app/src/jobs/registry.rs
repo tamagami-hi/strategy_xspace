@@ -1,5 +1,8 @@
+use crate::catalogue::{Catalogues, Sources};
+use crate::clock::Clock;
 use crate::jobs::runner::{Handler, Outcome};
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use ssp_core::registry::register::register_index_chains;
 use ssp_core::registry::writer::RegistryWriter;
 use std::fs;
@@ -12,12 +15,31 @@ pub fn folder(app_data: &Path) -> PathBuf {
     app_data.join(FOLDER)
 }
 
-pub fn handler(archive: PathBuf, registry: PathBuf) -> Handler {
+pub struct Registration {
+    pub sources: Sources,
+    pub catalogues: Arc<Catalogues>,
+    pub pool: PgPool,
+    pub clock: Arc<dyn Clock>,
+}
+
+pub fn handler(registration: Arc<Registration>) -> Handler {
     Arc::new(move |job| {
-        let (archive, registry) = (archive.clone(), registry.clone());
+        let registration = registration.clone();
         Box::pin(async move {
             tracing::info!("registry_check: started, queued {}", job.target.0);
-            match tokio::task::spawn_blocking(move || register(&archive, &registry)).await {
+            let sources = registration.sources.clone();
+            let registered =
+                tokio::task::spawn_blocking(move || register(&sources.archive, &sources.registry))
+                    .await;
+            let now = registration.clock.now();
+            let catalogues = &registration.catalogues;
+            if let Err(error) = catalogues
+                .rebuild(&registration.pool, &registration.sources, now)
+                .await
+            {
+                tracing::warn!("registry_check: the catalogue was not rebuilt: {error}");
+            }
+            match registered {
                 Ok(Ok(summary)) => Outcome::Done(Some(summary)),
                 Ok(Err(error)) => Outcome::Failed(error),
                 Err(error) => Outcome::Failed(format!("registration failed: {error}")),

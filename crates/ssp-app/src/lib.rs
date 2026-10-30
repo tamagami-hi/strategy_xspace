@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod auth;
+pub mod catalogue;
 pub mod check;
 pub mod cli;
 pub mod clock;
@@ -11,11 +12,12 @@ pub mod register;
 
 use auth::gate::AccessGate;
 use auth::seed::{Seeded, seed_admin};
+use catalogue::{Catalogues, Sources};
 use clock::{Clock, SystemClock};
 use config::{AccessMode, AppConfig};
 use http::AppState;
 use jobs::queue::{self, Kind};
-use jobs::registry;
+use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
 use serde_json::json;
 use sqlx::PgPool;
@@ -92,8 +94,9 @@ pub async fn run_with(
         }
         None => None,
     };
+    let catalogues = Arc::new(Catalogues::default());
     let jobs = match &pool {
-        Some(pool) => start_jobs(&config, pool, &runtime).await?,
+        Some(pool) => start_jobs(&config, pool, &runtime, &catalogues).await?,
         None => None,
     };
     if !config.ui_dir.join("index.html").is_file() {
@@ -109,6 +112,7 @@ pub async fn run_with(
         gate: Arc::new(AccessGate::from_mode(&config.access)?),
         clock,
         session_days: config.session_days,
+        catalogues,
     };
     let app = http::router(state, &config.ui_dir);
     let served = axum::serve(
@@ -127,6 +131,7 @@ async fn start_jobs(
     config: &AppConfig,
     pool: &PgPool,
     runtime: &Runtime,
+    catalogues: &Arc<Catalogues>,
 ) -> anyhow::Result<Option<JoinHandle<()>>> {
     let (Some(archive), Some(app_data)) = (&config.archive_dir, &config.app_data_dir) else {
         tracing::warn!("jobs: no runner, since SSP_ARCHIVE_DIR or SSP_APP_DATA_DIR is unset");
@@ -138,9 +143,25 @@ async fn start_jobs(
         queue::enqueue(&mut connection, None, Kind::RegistryCheck, &json!({}), now).await?;
         tracing::info!("jobs: registry_check queued at start");
     }
+    let sources = Sources {
+        archive: archive.clone(),
+        registry: registry::folder(app_data),
+    };
+    if let Err(error) = catalogues
+        .rebuild(pool, &sources, runtime.clock.now())
+        .await
+    {
+        tracing::warn!("the catalogue was not built at start: {error}");
+    }
+    let registration = Registration {
+        sources,
+        catalogues: catalogues.clone(),
+        pool: pool.clone(),
+        clock: runtime.clock.clone(),
+    };
     let handlers = HashMap::from([(
         Kind::RegistryCheck,
-        registry::handler(archive.clone(), registry::folder(app_data)),
+        registry::handler(Arc::new(registration)),
     )]);
     let runner = Runner {
         pool: pool.clone(),
