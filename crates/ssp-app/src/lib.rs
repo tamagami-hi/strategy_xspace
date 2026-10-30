@@ -79,6 +79,15 @@ pub async fn run_with(
                 Seeded::Existing { .. } => {}
             }
             db::settings::seed_limits(&pool, &config.limits).await?;
+            match &config.feed_login {
+                Some(login) => {
+                    let made = db::feed_role::ensure(&pool, login).await?;
+                    tracing::info!("the feed's role {} is {made:?}", login.role);
+                }
+                None => {
+                    tracing::warn!("SSP_FEED_DATABASE_URL is unset: the feed's role is not made")
+                }
+            }
             Some(pool)
         }
         None => None,

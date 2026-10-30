@@ -257,6 +257,28 @@ fn a_job_limit_that_is_not_a_positive_number_is_refused_naming_it() {
 }
 
 #[test]
+fn the_feeds_login_is_read_from_its_url_and_a_malformed_one_is_refused() {
+    let set = AppConfig::from_lookup(lookup(&with(&[(
+        "SSP_FEED_DATABASE_URL",
+        "postgres://ssp_feed:feed%20pw@ssp-postgres/strategy_space",
+    )])))
+    .unwrap();
+    let login = set.feed_login.as_ref();
+    let named = login.map(|login| (login.role.as_str(), login.password.0.as_str()));
+    assert_eq!(named, Some(("ssp_feed", "feed pw")));
+    let unset = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(unset.feed_login, None);
+    let refused = AppConfig::from_lookup(lookup(&[(
+        "SSP_FEED_DATABASE_URL",
+        "postgres://ssp_feed@ssp-postgres/strategy_space",
+    )]));
+    assert_eq!(
+        refused.err(),
+        Some(ConfigError::FeedUrl(FeedUrlError::NoPassword))
+    );
+}
+
+#[test]
 fn the_archive_and_the_data_folder_are_read() {
     let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
     assert_eq!(config.archive_dir, Some(PathBuf::from("/data/archive")));

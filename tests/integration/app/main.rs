@@ -14,6 +14,7 @@ mod admin_users;
 mod binary;
 mod check;
 mod console;
+mod feed_role;
 mod hold;
 mod isolation;
 mod jobs;

@@ -19,6 +19,21 @@ fn maintenance_url() -> String {
     })
 }
 
+pub async fn drop_role(name: &str) {
+    let maintenance = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&maintenance_url())
+        .await
+        .unwrap();
+    let statement: String = sqlx::query_scalar("select format('drop role if exists %I', $1::text)")
+        .bind(name)
+        .fetch_one(&maintenance)
+        .await
+        .unwrap();
+    maintenance.execute(AssertSqlSafe(statement)).await.unwrap();
+    maintenance.close().await;
+}
+
 impl TestDatabase {
     pub async fn empty() -> Self {
         let maintenance_url = maintenance_url();

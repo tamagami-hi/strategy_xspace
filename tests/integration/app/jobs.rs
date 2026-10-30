@@ -63,6 +63,13 @@ async fn market_status_reports_the_hold_and_when_queued_work_starts() {
     let admin = app.admin().await;
     let user = app.user(&admin, "ann").await;
     enqueue(&app, user_id(&app, "ann").await).await;
+    let mut connection = app.pool.acquire().await.unwrap();
+    let system = Kind::RegistryCheck;
+    let now = app.clock.now();
+    queue::enqueue(&mut connection, None, system, &json!({}), now)
+        .await
+        .unwrap();
+    drop(connection);
     let status = app
         .call(Method::GET, "/api/v1/market/status", &user, None)
         .await;

@@ -20,7 +20,7 @@ pub const ADMIN_USERNAME: &str = "admin";
 pub const ADMIN_PASSWORD: &str = "the admin's password";
 pub const ADMIN_EMAIL: &str = "admin@example.com";
 pub const START: OffsetDateTime = datetime!(2026-10-31 18:00:00 +05:30);
-pub const JOB_TICK: std::time::Duration = std::time::Duration::from_millis(50);
+pub const JOB_TICK: std::time::Duration = std::time::Duration::from_millis(200);
 
 pub struct TestClock(Mutex<OffsetDateTime>);
 
@@ -102,7 +102,6 @@ impl Auth {
 pub fn base_vars(database_url: &str, jwks: &Jwks, data: &str) -> HashMap<&'static str, String> {
     HashMap::from([
         ("SSP_DATABASE_URL", database_url.to_string()),
-        ("SSP_ARCHIVE_DIR", format!("{data}/archive")),
         ("SSP_APP_DATA_DIR", data.to_string()),
         ("SSP_ACCESS_TEAM_DOMAIN", jwks.team_domain.clone()),
         ("SSP_ACCESS_AUD", AUDIENCE.to_string()),
@@ -122,10 +121,26 @@ impl TestApp {
     }
 
     pub async fn start_at(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
+        Self::launch(at, changes, None).await
+    }
+
+    pub async fn start_with_feed(role: &str, password: &str) -> Self {
+        Self::launch(START, &[], Some((role, password))).await
+    }
+
+    async fn launch(
+        at: OffsetDateTime,
+        changes: &[(&'static str, Option<&str>)],
+        feed: Option<(&str, &str)>,
+    ) -> Self {
         let database = TestDatabase::empty().await;
         let jwks = Jwks::start().await;
         let data = tempfile::tempdir().unwrap();
         let mut vars = base_vars(&database.url, &jwks, data.path().to_str().unwrap());
+        if let Some((role, password)) = feed {
+            let url = feed_url(&database.url, role, password);
+            vars.insert("SSP_FEED_DATABASE_URL", url);
+        }
         for (name, value) in changes {
             match value {
                 Some(value) => vars.insert(name, value.to_string()),
@@ -311,6 +326,13 @@ impl TestApp {
         self.server.await.unwrap().unwrap();
         self.database.drop(Some(self.pool)).await;
     }
+}
+
+pub fn feed_url(database_url: &str, role: &str, password: &str) -> String {
+    let (scheme, rest) = database_url.split_once("://").unwrap();
+    let (_, place) = rest.rsplit_once('@').unwrap();
+    let password = password.replace('\'', "%27").replace(' ', "%20");
+    format!("{scheme}://{role}:{password}@{place}")
 }
 
 pub fn session_cookie(headers: &HeaderMap) -> Option<String> {

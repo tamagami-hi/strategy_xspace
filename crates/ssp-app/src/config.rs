@@ -1,3 +1,4 @@
+use crate::db::feed_role::{FeedLogin, FeedUrlError, parse_login};
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -55,6 +56,7 @@ pub struct AppConfig {
     pub http_addr: SocketAddr,
     pub ui_dir: PathBuf,
     pub database_url: Option<String>,
+    pub feed_login: Option<FeedLogin>,
     pub archive_dir: Option<PathBuf>,
     pub app_data_dir: Option<PathBuf>,
     pub access: AccessMode,
@@ -77,6 +79,8 @@ pub enum ConfigError {
     BadTeamDomain(String),
     #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
     BadSessionDays(String),
+    #[error(transparent)]
+    FeedUrl(#[from] FeedUrlError),
     #[error("{name} is not a whole number from 1: {value}")]
     BadLimit { name: &'static str, value: String },
 }
@@ -146,6 +150,9 @@ impl AppConfig {
             http_addr,
             ui_dir: home.join("ui").join("dist"),
             database_url: get("SSP_DATABASE_URL"),
+            feed_login: get("SSP_FEED_DATABASE_URL")
+                .map(|url| parse_login(&url))
+                .transpose()?,
             archive_dir: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
             app_data_dir: get("SSP_APP_DATA_DIR").map(PathBuf::from),
             dev_access_email_ignored: require_access && dev_email.is_some(),
