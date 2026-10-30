@@ -241,3 +241,49 @@ fn check_alone_names_both_checks() {
         "check needs what to check: decode or register"
     );
 }
+
+#[test]
+fn admin_reset_password_takes_no_argument_so_no_password_is_ever_one() {
+    assert_eq!(
+        parsed(&["admin", "reset-password"]),
+        Ok(Command::AdminResetPassword)
+    );
+    let refused = parsed(&["admin", "reset-password", "hunter2hunter2"]).unwrap_err();
+    assert_eq!(refused, UsageError::PasswordArgument);
+    assert_eq!(
+        refused.to_string(),
+        "admin reset-password takes no argument: the password is typed at its prompt"
+    );
+}
+
+#[test]
+fn admin_set_email_takes_exactly_the_email() {
+    assert_eq!(
+        parsed(&["admin", "set-email", "Ops@Example.com"]),
+        Ok(Command::AdminSetEmail("Ops@Example.com".to_string()))
+    );
+    assert_eq!(
+        parsed(&["admin", "set-email"]),
+        Err(UsageError::MissingValue("set-email"))
+    );
+    assert_eq!(
+        parsed(&["admin", "set-email", "a@b.com", "c@d.com"]),
+        Err(UsageError::UnexpectedArgument("c@d.com".to_string()))
+    );
+}
+
+#[test]
+fn admin_alone_or_with_another_word_names_its_two_actions() {
+    assert_eq!(parsed(&["admin"]), Err(UsageError::MissingAdminAction));
+    assert_eq!(
+        parsed(&["admin", "delete"]),
+        Err(UsageError::UnknownAdminAction("delete".to_string()))
+    );
+    assert_eq!(
+        UsageError::MissingAdminAction.to_string(),
+        "admin needs what to do: reset-password or set-email"
+    );
+    for words in ["admin reset-password", "admin set-email <email>"] {
+        assert!(USAGE.contains(words), "{words}");
+    }
+}

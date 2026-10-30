@@ -169,6 +169,10 @@ impl TestApp {
         panic!("ssp-app did not start serving on {}", self.addr);
     }
 
+    pub fn database_url(&self) -> &str {
+        &self.database.url
+    }
+
     pub fn url(&self, path: &str) -> String {
         format!("http://{}{path}", self.addr)
     }

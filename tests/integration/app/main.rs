@@ -13,6 +13,7 @@ mod access;
 mod admin_users;
 mod binary;
 mod check;
+mod console;
 mod login;
 mod migrations;
 mod register;

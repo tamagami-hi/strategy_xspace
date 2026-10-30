@@ -4,13 +4,16 @@ use time::Date;
 
 pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
-                         | check register --archive <dir> --registry <dir>]";
+                         | check register --archive <dir> --registry <dir> \
+                         | admin reset-password | admin set-email <email>]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Serve,
     CheckDecode(DecodeArgs),
     CheckRegister(RegisterArgs),
+    AdminResetPassword,
+    AdminSetEmail(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +57,14 @@ pub enum UsageError {
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
     FromAfterTo { from: Date, to: Date },
+    #[error("admin needs what to do: reset-password or set-email")]
+    MissingAdminAction,
+    #[error("unknown admin action: {0}")]
+    UnknownAdminAction(String),
+    #[error("unexpected argument: {0}")]
+    UnexpectedArgument(String),
+    #[error("admin reset-password takes no argument: the password is typed at its prompt")]
+    PasswordArgument,
 }
 
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, UsageError> {
@@ -61,14 +72,36 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, UsageErr
     let Some(command) = args.next() else {
         return Ok(Command::Serve);
     };
-    if command != "check" {
-        return Err(UsageError::UnknownCommand(command));
+    match command.as_str() {
+        "check" => parse_check(args),
+        "admin" => parse_admin(args),
+        _ => Err(UsageError::UnknownCommand(command)),
     }
+}
+
+fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
     match args.next().as_deref() {
         None => Err(UsageError::MissingCheck),
         Some("decode") => parse_decode(args).map(Command::CheckDecode),
         Some("register") => parse_register(args).map(Command::CheckRegister),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
+    }
+}
+
+fn parse_admin(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
+    let command = match args.next().as_deref() {
+        None => return Err(UsageError::MissingAdminAction),
+        Some("reset-password") => Command::AdminResetPassword,
+        Some("set-email") => {
+            let email = args.next().ok_or(UsageError::MissingValue("set-email"))?;
+            Command::AdminSetEmail(email)
+        }
+        Some(other) => return Err(UsageError::UnknownAdminAction(other.to_string())),
+    };
+    match args.next() {
+        Some(_) if command == Command::AdminResetPassword => Err(UsageError::PasswordArgument),
+        Some(extra) => Err(UsageError::UnexpectedArgument(extra)),
+        None => Ok(command),
     }
 }
 

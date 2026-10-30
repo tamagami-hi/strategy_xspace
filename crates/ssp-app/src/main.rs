@@ -1,3 +1,4 @@
+use ssp_app::admin::console;
 use ssp_app::check;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
@@ -28,6 +29,10 @@ fn main() -> ExitCode {
         Ok(Command::CheckRegister(args)) => {
             ExitCode::from(register::run_register(&args, &mut std::io::stdout().lock()))
         }
+        Ok(Command::AdminResetPassword) => {
+            ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
+        }
+        Ok(Command::AdminSetEmail(email)) => ExitCode::from(console::run_set_email(&email)),
         Err(error) => {
             eprintln!("ssp-app: {error}\n{USAGE}");
             ExitCode::from(check::USAGE_ERROR)

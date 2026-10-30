@@ -103,6 +103,31 @@ pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<UserRow>> {
     .await
 }
 
+pub async fn the_admin(pool: &PgPool) -> sqlx::Result<Option<UserRow>> {
+    sqlx::query_as(concat!(
+        "select ",
+        user_columns!(),
+        " from users where role = 'admin'"
+    ))
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn set_email(
+    connection: &mut PgConnection,
+    id: Uuid,
+    email: &str,
+    at: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query("update users set email = $2, updated_at = $3 where id = $1")
+        .bind(id)
+        .bind(email)
+        .bind(at)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn set_password(
     connection: &mut PgConnection,
     id: Uuid,
