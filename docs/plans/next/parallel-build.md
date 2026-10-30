@@ -123,7 +123,7 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
 | **The feed's role:** `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` | `product` 4 | `data` (B10) | [architecture](architecture.md) §5, §7 |
 | **The Access check:** `ssp_core::access` | `product` 1 | `data` (B10) | [accounts-and-access](accounts-and-access.md) §2, §6 |
 
-The clock's and the view's own calls are not fixed here: `engine` starts `sim` and the interpreter only once `data`'s tasks 5 and 6 are on `main`, and then codes against what they built, which A3's docs commit writes into simulator §2 and §3.
+The clock's and the view's own calls are not fixed here: `engine` starts `sim` and the interpreter only once `data`'s tasks 5 and 6 are on `main`, and then codes against what they built, which `data` writes into simulator §2 and §3 in A3's docs commit, under §4's row for another track's files.
 
 ## 4. The files every track touches: who edits each, and when
 
@@ -140,6 +140,7 @@ The clock's and the view's own calls are not fixed here: `engine` starts `sim` a
 | **The build logs** | the market data library's: `data`; the engine's: `engine`, and `product` for B6 and B7's Python part; the platform's: `product`. A milestone's section is appended to its group's log, never inserted; the lines at the top of a log are never edited | the milestone's docs commit |
 | `architecture.md`, `build-order.md`, `build-prompts.md` | each track: only the rows and sentences about its own modules and milestones, and its milestone's entry in a status line | the docs commit, or first when its code depends on it (rule 20) |
 | the decisions and questions files | whoever the operator answers, the same day; a new question row takes the next free number on `main`, renumbered at a rebase if another track took it first | when it arises (rule 18) |
+| another track's plan or decisions file, where this track's work must be written: the section of a plan that fixes or describes this track's interface or module (§3's last column, and simulator §3 and §8 for the view and Greeks), the status of a decision this track builds (ENG-7 and ENG-9 at A3, PRJ-9 by every track), and, with a question row this track adds, every "next row" sentence (the three questions files, build-prompts §1 item 8, architecture §9, build-order §5, `docs/README.md`) and CLAUDE.md's "Open questions" | this track, and only those lines, even where a row above says otherwise; the file's owner edits the rest | the commit that needs it, landed alone on a fresh rebase: before the code that depends on it (rule 20), with the row it adds, or in the milestone's docs commit |
 | `Cargo.toml`, `crates/ssp-core/Cargo.toml`, `crates/ssp-core/src/lib.rs` | any track, in the commit that first needs the line (a dependency, a `pub mod`) | that commit, landed alone and at once |
 | `Cargo.lock` | never by hand: `cargo` writes it in the commit that changes a manifest; at a rebase conflict, take `main`'s and run `cargo check --workspace --all-targets` | with the manifest |
 | `crates/ssp-app/Cargo.toml`, `crates/ssp-feed/Cargo.toml` | `product`'s and `data`'s, each its own | any commit of its owner's |
