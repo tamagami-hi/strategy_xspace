@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::layout::SegmentFile;
 use crate::archive::support::{
-    Fails, day, day_file, day_files, days, named_counts, refusal_counts,
+    Fails, day, day_file, day_files, days, files, named_counts, refusal_counts, strikes_of,
 };
 use serde_json::Value;
 use time::macros::date;
@@ -258,6 +258,105 @@ fn every_day_scan_matches_the_manifest_day() {
             assert_eq!(scanned.schema_versions(), day_versions(day), "{path}");
         }
     }
+}
+
+fn header_of(entry: &Value) -> Result<ChainHeader, FileError> {
+    let path = entry["path"].as_str().unwrap();
+    days()
+        .iter()
+        .find_map(|day| {
+            let root = day["root"].as_str().unwrap();
+            let files = day_files(day);
+            let file = files
+                .segments
+                .iter()
+                .find(|s| format!("{root}/{}", s.relative) == path)?;
+            Some(scan_header(file, files.underlying, files.date))
+        })
+        .unwrap_or_else(|| panic!("{path} is in no manifest day"))
+}
+
+#[test]
+fn scan_header_reads_every_file_s_header_as_the_manifest_has_it() {
+    let mut read = 0;
+    for entry in files() {
+        let path = entry["path"].as_str().unwrap();
+        let found = header_of(entry);
+        if let Some(kind) = entry["file_error"].as_str() {
+            assert_eq!(
+                found.err().as_ref().map(FileError::kind),
+                Some(kind),
+                "{path}"
+            );
+            continue;
+        }
+        let header = found.unwrap();
+        let manifest = &entry["header"];
+        assert_eq!(
+            u64::from(header.schema_version),
+            manifest["schema_version"].as_u64().unwrap(),
+            "{path}"
+        );
+        assert_eq!(
+            header.trading_date.to_string(),
+            manifest["trading_date"],
+            "{path}"
+        );
+        assert_eq!(header.underlying, manifest["underlying"].as_str().unwrap());
+        assert_eq!(
+            header.expiry_date.to_string(),
+            manifest["expiry_date"],
+            "{path}"
+        );
+        assert_eq!(
+            format!("{:016x}", header.tickvault_rate.to_bits().swap_bytes()),
+            manifest["risk_free_rate_bits"].as_str().unwrap(),
+            "{path}"
+        );
+        match header.schema_version {
+            SCHEMA_HEADER_AXIS => assert_eq!(header.header_axis, Some(strikes_of(manifest))),
+            _ => assert_eq!(header.header_axis, None),
+        }
+        read += 1;
+    }
+    assert_eq!(read, 21);
+}
+
+#[test]
+fn scan_header_refuses_a_missing_header_a_wrong_date_and_a_cut_stream() {
+    let first = |root: &str| {
+        let files = day_files(day(root, "NIFTY", "2026-09-02"));
+        scan_header(&files.segments[0], files.underlying, files.date)
+    };
+    assert_eq!(first("broken/no_header"), Err(FileError::NoHeader));
+    assert_eq!(
+        first("broken/date_mismatch"),
+        Err(FileError::HeaderMismatch {
+            field: "trading_date",
+            found: "2026-09-01".to_string(),
+            expected: "2026-09-02".to_string(),
+        })
+    );
+    assert_eq!(
+        first("broken/zstd_truncated")
+            .err()
+            .as_ref()
+            .map(FileError::kind),
+        Some("read")
+    );
+    let header = first("broken/torn_payload").unwrap();
+    assert_eq!(header.expiry_date, date!(2026 - 09 - 08));
+}
+
+#[test]
+fn scan_header_of_a_file_that_cannot_be_opened_is_a_read_error() {
+    let file = SegmentFile {
+        path: "/nonexistent/INDICES/NIFTY/2026-09-01.bin.zst".into(),
+        relative: "INDICES/NIFTY/2026-09-01.bin.zst".to_string(),
+        segment: 1,
+    };
+    let missing = scan_header(&file, Underlying::Nifty, date!(2026 - 09 - 01));
+    assert_eq!(missing.err().as_ref().map(FileError::kind), Some("read"));
 }
 
 fn day_versions(day: &Value) -> Vec<u32> {

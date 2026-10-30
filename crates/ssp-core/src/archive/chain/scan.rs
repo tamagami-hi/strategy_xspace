@@ -175,6 +175,22 @@ pub fn scan_segment_with(
     scan
 }
 
+pub fn scan_header(
+    file: &SegmentFile,
+    underlying: Underlying,
+    date: Date,
+) -> Result<ChainHeader, FileError> {
+    let read = |error: std::io::Error| FileError::Read(error.to_string());
+    let opened = source::open(&file.path).map_err(read)?;
+    let mut framer = Framer::new(opened.reader);
+    let header = match framer.next_step().map_err(read)? {
+        Step::Record(record) => parse_header(record.payload)?,
+        Step::Torn(_) | Step::End => return Err(FileError::NoHeader),
+    };
+    header.check_path(underlying, date)?;
+    Ok(header)
+}
+
 #[derive(Debug, Clone)]
 pub struct DayScan {
     pub underlying: Underlying,
@@ -290,24 +306,32 @@ fn day_error(segments: &[SegmentScan]) -> Option<DayError> {
             });
         }
     }
-    let identity = |segment: &SegmentScan| {
-        segment
-            .header
-            .as_ref()
-            .map(|h| (h.trading_date, h.underlying.clone(), h.expiry_date))
+    let headers: Vec<(&str, &ChainHeader)> = segments
+        .iter()
+        .filter_map(|segment| Some((segment.relative.as_str(), segment.header.as_ref()?)))
+        .collect();
+    headers_disagree(&headers)
+}
+
+pub fn headers_disagree(headers: &[(&str, &ChainHeader)]) -> Option<DayError> {
+    let identity = |header: &ChainHeader| {
+        (
+            header.trading_date,
+            header.underlying.clone(),
+            header.expiry_date,
+        )
     };
-    let first = identity(segments.first()?);
-    if segments.iter().all(|segment| identity(segment) == first) {
+    let first = identity(headers.first()?.1);
+    if headers.iter().all(|(_, header)| identity(header) == first) {
         return None;
     }
-    let named: Vec<String> = segments
+    let named: Vec<String> = headers
         .iter()
-        .filter_map(|segment| {
-            let header = segment.header.as_ref()?;
-            Some(format!(
-                "{} names {} {} expiring {}",
-                segment.relative, header.underlying, header.trading_date, header.expiry_date
-            ))
+        .map(|(relative, header)| {
+            format!(
+                "{relative} names {} {} expiring {}",
+                header.underlying, header.trading_date, header.expiry_date
+            )
         })
         .collect();
     Some(DayError::SegmentsDisagree(named.join("; ")))
