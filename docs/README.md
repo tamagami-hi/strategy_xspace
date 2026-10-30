@@ -14,6 +14,8 @@ Only documents that describe this project as it is, or that it was verified agai
 | [engine/](engine/README.md) | **the backtest engine** | planned | the strategy builder, the simulator, the analytics and the Python worker that prepares them after every run, and the research on validation, risk and regimes |
 | [strategies/](strategies/README.md) | **the strategies** | none yet | one folder per strategy, each with its own `decisions.md`, `questions.md`, `build-log.md`, `next/`, `completed/`, `reference/` and `reports/` |
 
+**The code as last verified** is [code-checks.md](code-checks.md): the code fingerprint, every check's result, every suite's count, and each module's files, coverage, tests and open gaps. It is replaced whole after each verified code change, never appended to; while its fingerprint matches, it is the verification, and nothing is re-run (RULES.md "The code-check record").
+
 **Moving a document.** When a plan in a `next/` folder is built, `git mv` it to the same group's `completed/<topic>/`, update its status line and the index that lists it (this file, or the group's front page), and name the commits in the group's build log. A report is never rewritten.
 
 ## plans/: planned

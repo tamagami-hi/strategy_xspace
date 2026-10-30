@@ -136,6 +136,7 @@ The clock's and the view's own calls are not fixed here: `engine` starts `sim` a
 | `docs/README.md` | each track: only the rows of the documents it adds, moves or adds sections to | the milestone's docs commit |
 | `docs/market_data/README.md` | `data` | its docs commits |
 | `docs/engine/README.md` | `engine`; `product` adds the lines for B6 and B7's Python part | its docs commits |
+| `docs/code-checks.md` | each track at its milestone: it runs the sweep only after the milestone's last code commit has landed on `main`, and names that commit as the fingerprint; it rewrites the header and every table from that sweep, and the prose of its own modules' sections; another track's prose is kept as it is | the milestone's docs commit |
 | **The build logs** | the market data library's: `data`; the engine's: `engine`, and `product` for B6 and B7's Python part; the platform's: `product`. A milestone's section is appended to its group's log, never inserted; the lines at the top of a log are never edited | the milestone's docs commit |
 | `architecture.md`, `build-order.md`, `build-prompts.md` | each track: only the rows and sentences about its own modules and milestones, and its milestone's entry in a status line | the docs commit, or first when its code depends on it (rule 20) |
 | the decisions and questions files | whoever the operator answers, the same day; a new question row takes the next free number on `main`, renumbered at a rebase if another track took it first | when it arises (rule 18) |
@@ -173,6 +174,17 @@ A1 left two names in `ssp-core::archive` that nothing in `src` reads (rule 15), 
 ## 7. The prompts
 
 Send each once the operator has answered row 31, all three at once; send one again to resume its track after a stop. Each finds where its track stands from `git log` and the build logs (build-prompts §1 item 2).
+
+**If one session cannot run three tracks at once,** its report says so. Then the operator gives each track its own session:
+
+1. Create the three worktrees as §5 item 2 says, unless they already exist (`git worktree list` shows them):
+
+   ```bash
+   cd /home/nethunter07/PROJECTS/strategy_xspace && for t in data engine product; do git worktree add .temp/worktrees/$t -b track/$t main; done
+   ```
+
+2. Open one Kiro session in each folder: `.temp/worktrees/data`, `.temp/worktrees/engine` and `.temp/worktrees/product`.
+3. Paste that track's prompt below into its session. Each session works only in its own folder, and lands on `main` from the operator's checkout as §5 item 4 says.
 
 **`data`:**
 

@@ -10,7 +10,7 @@ Highest first:
 
 1. **This file.**
 2. **The decisions files:** [platform](docs/plans/decisions.md) (with the map of every group's), [market data](docs/market_data/decisions.md) and [engine](docs/engine/decisions.md): what is decided.
-3. Each group's **`build-log.md`:** what is built, what was verified, what was corrected.
+3. **[docs/code-checks.md](docs/code-checks.md):** the code as last verified, and every check's current result. Each group's **`build-log.md`:** what is built, what was verified, what was corrected.
 4. The **`git log` bodies:** why the code is as it is, since the source carries no comments (rule 11).
 5. Each group's **`questions.md`:** what is open, and what the code does meanwhile.
 6. **The plans** in each group's `next/`, and [docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md) with the phases and their gates: what is intended, not built.
@@ -81,15 +81,30 @@ The rules above say what correct work is. These say how to reach it without goin
 - **Decide once.** A choice recorded in a decisions file, under a build log's "Decided", or by the Authority table is not reopened on opinion by a later step or agent. Evidence reopens it: when a failing test or a measurement shows a builder's choice wrong, correct it and record that under the build log's "Corrected"; when it shows a decision wrong, add a question row.
 - **Record once.** Each fact has one home: a decision in its decisions file; an open question in `questions.md`; what was built, measured and corrected in the build log; why, in the commit body. Other documents link to that home instead of copying it, so each number is checked in one place. [CLAUDE.md](CLAUDE.md)'s "Where the project stands" gives each milestone one line and a link.
 - **Read once.** Read what "Preparing context" lists, not every document. Hand a sub-agent this file and the paths and § numbers it needs, never "read everything".
-- **Check once.** While working, run the tests and clippy of the crate you changed; before each commit, `cargo test --locked` (rule 16). Run the whole sweep ("Verification") once before the milestone's last commit and before review.
+- **Check once.** Before running any check, compare the code fingerprint with [docs/code-checks.md](docs/code-checks.md): while they match, the record is the verification, and nothing is re-run ("The code-check record"). While working, run the tests and clippy of the crate you changed; before each commit, `cargo test --locked` (rule 16). Run the whole sweep ("Verification") once before the milestone's last commit and before review.
 - **Review once, against the plan.** A review is where gaps are caught, so it checks four things, in this order:
   1. **Completeness:** every "Delivers", "Tests" and "Evidence" item in the milestone's section of build-order, and every test its plans name, exists, by path and test name. A missing one blocks.
   2. **The rules that tests cannot see:** the diff read against rules 5, 6, 7 and 9, and every new test recorded as seen failing on its assertion (rule 12); where a record is missing for a rule 12 area, the reviewer breaks the code once and checks.
-  3. **The sweep, once at HEAD,** in the shared target directory (a green CI run on HEAD counts).
+  3. **The sweep, once at HEAD,** in the shared target directory (a green CI run on HEAD counts). When the code fingerprint equals the record's, the record stands in for the sweep, and the review cites it.
   4. **The numbers a gate or a decision rests on,** re-measured, plus any that look wrong.
 
   It blocks only on a missing item, a failing check, a broken rule, behaviour that differs from a decision or a plan, or a wrong number. It fixes wording itself or lists it as non-blocking. A follow-up looks only at the fix commits.
 - **Three attempts, then move on.** When the same failure survives three different attempts, stop that path: write what was tried and the error in the build log, add a question row if only the operator can unblock it, and go on with the next task that does not depend on it. The stopped task stays open: the milestone is not done, and its report names the task.
+
+## The code-check record
+
+[docs/code-checks.md](docs/code-checks.md) is the one record of the code as last verified:
+- the code fingerprint, the commit or CI run that verified it, and every check's result;
+- every test suite's count, and coverage for every file;
+- every module, with its files, tests, entry points and the gaps still open.
+
+- **Only code changes it.** Code is every path the sweep checks except Markdown: `crates/`, `python/`, `ui/`, `tests/`, `migrations/`, `docker/`, `config/`, `release_manager/`, `.github/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `.dockerignore`. The fingerprint is the last commit that touched any of them, and the record prints the command that finds it.
+- **While the fingerprint equals the record's, the record is the verification.** Docs work, planning, reviews and gate reports cite it and run no test, coverage, clippy or CI check again.
+- **When code changes, re-check only what changed,** using `git diff --stat <the record's commit>..HEAD` over the code paths, then the whole sweep before the milestone's last commit, as "Check once" says. A green CI run counts as the check for the code it ran on; record its run id.
+- **The record is replaced, never appended to.** It is rewritten from measured output only (rule 19), in the milestone's docs commit, once the checks pass:
+  - the new fingerprint (a commit on `main`), new numbers, the modules that changed rewritten;
+  - a module whose files did not change keeps its section as it is;
+  - nothing old is kept beside the new, because its history is in git and the build logs.
 
 ## Scratch space
 
@@ -119,6 +134,7 @@ Touch a document only when its trigger fires, in the milestone's docs commit (ru
 | the operator decides | the group's `decisions.md`, the same day. A changed decision takes the old row's place, and the old one moves to "Replaced" with the date and the reason; when a decision is built, its status names the commit. Only the operator makes or changes a decision; an agent records it. |
 | a choice is the operator's (rule 10) | a row in the group's `questions.md`, with the conservative behaviour taken meanwhile. Row numbers are one sequence across every group's file and are never reused; when the operator answers, the decision cites the row and the row leaves the list. |
 | a milestone ends | a dated section of the group's `build-log.md`: what was built, verified (numbers and commands), decided and corrected; and one line in CLAUDE.md's "Where the project stands". |
+| code changed, and its checks passed | [docs/code-checks.md](docs/code-checks.md), rewritten whole from the measured output ("The code-check record"). A docs-only change never touches it. |
 | a plan is fully built | `git mv` it from its group's `next/` to the same group's `completed/<topic>/`, and set its status line to the commits. |
 | a route, environment variable, command, deployment step or module path changes | `docs/manual/`. |
 | a finding from the VPS or the data | a new `reports/<date>/` in the group it concerns; never rewrite an old one. |
@@ -128,7 +144,7 @@ Touch a document only when its trigger fires, in the milestone's docs commit (ru
 
 ## Verification
 
-Run the whole sweep once before a milestone's last commit and before review. While working, run `cargo test -p <crate>` and `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate you changed, and `cargo test --locked` before each commit (rule 16). Coverage runs once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage).
+Run the whole sweep once before a milestone's last commit and before review, never on code that [docs/code-checks.md](docs/code-checks.md) already records. While working, run `cargo test -p <crate>` and `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate you changed, and `cargo test --locked` before each commit (rule 16). Coverage runs once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage).
 
 ```bash
 cargo fmt --check

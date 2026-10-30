@@ -22,6 +22,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 | Task | Read |
 | --- | --- |
 | any build work | [build-prompts.md](docs/plans/next/build-prompts.md) §1 (the standing orders), [build-order.md](docs/plans/next/build-order.md), then [architecture.md](docs/plans/next/architecture.md) (every name is fixed there) |
+| what is verified: checks, tests, coverage, each module's gaps | [docs/code-checks.md](docs/code-checks.md); while its fingerprint matches, cite it and re-run nothing |
 | reading the archive | [tickvault-archive.md](docs/market_data/reference/tickvault-archive.md), then tickvault's `docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/` in `~/PROJECTS/market_data_dwndr` |
 | the replay store, security ids, candles | [replay-store-plan](docs/market_data/next/replay-store-plan.md), [security-id-plan](docs/market_data/next/security-id-plan.md), [candles-plan](docs/market_data/next/candles-plan.md), [the survey](docs/market_data/reports/2026-10-28/archive-survey.md) |
 | the market data API | [feed-api-plan](docs/market_data/next/feed-api-plan.md) |
