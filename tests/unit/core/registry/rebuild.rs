@@ -1,9 +1,10 @@
 use super::*;
 use crate::archive::layout::Underlying;
+use crate::archive::support::fixtures;
 use crate::registry::handmade::call;
 use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::record::Batch;
+use crate::registry::record::{AttributeRecord, Batch};
 use crate::registry::support::{
     archive_copy, archive_files_except, fixture_archive, log_file, registered,
 };
@@ -106,6 +107,130 @@ fn a_batch_the_archive_does_not_give_is_reported_at_its_day() {
         );
         assert!(difference.detail.contains(field), "{}", difference.detail);
     }
+}
+
+#[test]
+fn every_other_field_of_a_batch_is_compared_with_the_archive() {
+    let batches = fixture_batches();
+    let mut fewer_keys = batches.clone();
+    let last = fewer_keys.last_mut().unwrap();
+    let dropped = last.keys.pop().unwrap();
+    last.day.ids.retain(|id| *id != dropped.id);
+    let mut with_attribute = batches.clone();
+    with_attribute[0].attributes.push(AttributeRecord {
+        id: 1,
+        name: "kite_token".to_string(),
+        value: "256265".to_string(),
+        first_date: Some(date!(2026 - 08 - 27)),
+        last_date: Some(date!(2026 - 08 - 27)),
+    });
+    let mut changed_expiry = batches.clone();
+    changed_expiry[1].day.expiry_date = Some(date!(2026 - 09 - 08));
+    let mut changed_duplicates = batches.clone();
+    changed_duplicates[2].day.duplicates += 1;
+    let mut changed_refused = batches.clone();
+    changed_refused[0].day.refused += 1;
+    let mut changed_trust = batches.clone();
+    changed_trust[4].day.axis_untrusted = true;
+    let cases = [
+        (
+            fewer_keys,
+            date!(2026 - 10 - 29),
+            "INDICES/NIFTY",
+            "number of new keys",
+        ),
+        (
+            with_attribute,
+            date!(2026 - 08 - 27),
+            "INDICES/NIFTY",
+            "attributes",
+        ),
+        (
+            changed_expiry,
+            date!(2026 - 08 - 31),
+            "INDICES/NIFTY",
+            "expiry_date",
+        ),
+        (
+            changed_duplicates,
+            date!(2026 - 09 - 01),
+            "INDICES/BANKNIFTY",
+            "duplicates",
+        ),
+        (
+            changed_refused,
+            date!(2026 - 08 - 27),
+            "INDICES/NIFTY",
+            "refused",
+        ),
+        (
+            changed_trust,
+            date!(2026 - 10 - 29),
+            "INDICES/NIFTY",
+            "axis_untrusted",
+        ),
+    ];
+    for (changed, date, source, field) in cases {
+        let folder = written(&changed);
+        let rebuild = rebuild_check(&fixture_archive(), folder.path());
+        let difference = rebuild.difference.unwrap();
+        assert_eq!(
+            (difference.date, difference.source.as_deref()),
+            (Some(date), Some(source)),
+            "{field}"
+        );
+        assert!(difference.detail.contains(field), "{}", difference.detail);
+    }
+}
+
+#[test]
+fn a_day_the_archive_now_refuses_or_a_source_that_is_no_index_chain_is_reported() {
+    let (folder, _) = registered(&fixtures().join("broken/axis_too_wide"));
+    let rebuild = rebuild_check(&fixtures().join("broken/zstd_truncated"), folder.path());
+    assert_eq!((rebuild.source_days, rebuild.keys), (0, 0));
+    let difference = rebuild.difference.unwrap();
+    assert_eq!(
+        (difference.date, difference.source.as_deref()),
+        (Some(date!(2026 - 09 - 02)), Some("INDICES/NIFTY"))
+    );
+    assert!(
+        difference.detail.contains("the archive refuses the day"),
+        "{}",
+        difference.detail
+    );
+    let mut stocks = fixture_batches();
+    stocks[0].day.source = "STOCKS".to_string();
+    let folder = written(&stocks);
+    let difference = rebuild_check(&fixture_archive(), folder.path())
+        .difference
+        .unwrap();
+    assert_eq!(
+        (difference.date, difference.source.as_deref()),
+        (Some(date!(2026 - 08 - 27)), Some("STOCKS"))
+    );
+    assert!(
+        difference.detail.contains("not an index chain source"),
+        "{}",
+        difference.detail
+    );
+}
+
+#[test]
+fn a_log_ending_in_an_unfinished_batch_is_not_reproduced_and_says_why() {
+    let batches = fixture_batches();
+    let folder = written(&batches[..4]);
+    let path = folder.path().join(LOG_FILE);
+    let mut bytes = fs::read(&path).unwrap();
+    let committed = bytes.len();
+    batches[4].keys[0].encode_into(&mut bytes);
+    fs::write(&path, &bytes).unwrap();
+    let rebuild = rebuild_check(&fixture_archive(), folder.path());
+    assert_eq!((rebuild.source_days, rebuild.keys), (4, 43));
+    let difference = rebuild.difference.unwrap();
+    assert_eq!((difference.date, difference.source), (None, None));
+    let detail = difference.detail;
+    assert!(detail.contains("unfinished batch"), "{detail}");
+    assert!(detail.contains(&format!("offset {committed}")), "{detail}");
 }
 
 #[test]
