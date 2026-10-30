@@ -6,5 +6,6 @@ pub mod exchange;
 pub mod metrics;
 pub mod registry;
 pub mod results;
+pub mod spec;
 pub mod tables;
 pub mod view;

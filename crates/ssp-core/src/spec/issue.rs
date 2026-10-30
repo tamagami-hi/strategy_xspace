@@ -1,0 +1,100 @@
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Code {
+    SchemaVersion,
+    UnknownField,
+    Type,
+    Session,
+    TimeOrder,
+    EntryWindow,
+    NoLegs,
+    TooManyLegs,
+    LegId,
+    StockOption,
+    ParamUnknown,
+    ParamType,
+    Sweep,
+    Dte,
+    Filter,
+    Slippage,
+    SlippageUnset,
+    BarTimeframe,
+    SeriesForMode,
+}
+
+impl Code {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::SchemaVersion => "E_SCHEMA_VERSION",
+            Self::UnknownField => "E_UNKNOWN_FIELD",
+            Self::Type => "E_TYPE",
+            Self::Session => "E_SESSION",
+            Self::TimeOrder => "E_TIME_ORDER",
+            Self::EntryWindow => "E_ENTRY_WINDOW",
+            Self::NoLegs => "E_NO_LEGS",
+            Self::TooManyLegs => "E_TOO_MANY_LEGS",
+            Self::LegId => "E_LEG_ID",
+            Self::StockOption => "E_STOCK_OPTION",
+            Self::ParamUnknown => "E_PARAM_UNKNOWN",
+            Self::ParamType => "E_PARAM_TYPE",
+            Self::Sweep => "E_SWEEP",
+            Self::Dte => "E_DTE",
+            Self::Filter => "E_FILTER",
+            Self::Slippage => "E_SLIPPAGE",
+            Self::SlippageUnset => "W_SLIPPAGE_UNSET",
+            Self::BarTimeframe => "E_BAR_TIMEFRAME",
+            Self::SeriesForMode => "E_SERIES_FOR_MODE",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Issue {
+    pub code: &'static str,
+    pub path: String,
+    pub message: String,
+}
+
+impl Issue {
+    pub fn new(code: Code, path: &Pointer, message: impl Into<String>) -> Self {
+        Self {
+            code: code.name(),
+            path: path.text(),
+            message: message.into(),
+        }
+    }
+
+    pub fn is_warning(&self) -> bool {
+        self.code.starts_with("W_")
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Pointer(Vec<String>);
+
+impl Pointer {
+    pub fn root() -> Self {
+        Self::default()
+    }
+
+    pub fn key(&self, key: &str) -> Self {
+        let mut next = self.clone();
+        next.0.push(key.replace('~', "~0").replace('/', "~1"));
+        next
+    }
+
+    pub fn index(&self, index: usize) -> Self {
+        let mut next = self.clone();
+        next.0.push(index.to_string());
+        next
+    }
+
+    pub fn text(&self) -> String {
+        self.0.iter().map(|part| format!("/{part}")).collect()
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/issue.rs"]
+mod tests;

@@ -1,0 +1,60 @@
+use super::*;
+use crate::spec::support::edited;
+
+fn example() -> Document {
+    edited(|_| {}).document.unwrap()
+}
+
+#[test]
+fn example_a_reads_seconds_and_the_five_columns_a_fill_needs() {
+    assert_eq!(series(&example()), BTreeSet::from([Series::Seconds]));
+    assert_eq!(columns(&example()), BTreeSet::from(FILL_COLUMNS));
+    assert_eq!(columns(&example()).len() * 2, 10);
+}
+
+#[test]
+fn a_run_s_timeframe_fits_its_mode() {
+    let document = example();
+    assert_eq!(check_run(&document, DataMode::PerSecond, None), []);
+    let set = check_run(&document, DataMode::PerSecond, Some(BarTimeframe::M5));
+    assert_eq!(set.len(), 1);
+    assert_eq!(set[0].code, "E_BAR_TIMEFRAME");
+    assert_eq!(set[0].path, "/bar_timeframe");
+    for mode in [DataMode::Ohlc, DataMode::Hybrid] {
+        let missing = check_run(&document, mode, None);
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].code, "E_BAR_TIMEFRAME");
+        assert_eq!(check_run(&document, mode, Some(BarTimeframe::M1)), []);
+    }
+}
+
+#[test]
+fn bars_in_an_ohlc_run_and_candles_in_a_per_second_run_are_e_series_for_mode() {
+    let read = BTreeSet::from([
+        Series::Seconds,
+        Series::Bars(BarTimeframe::M5),
+        Series::Candles(BarTimeframe::M15),
+    ]);
+    let ohlc = check_series(&read, DataMode::Ohlc);
+    assert_eq!(ohlc.len(), 1);
+    assert_eq!(ohlc[0].code, "E_SERIES_FOR_MODE");
+    assert_eq!(
+        ohlc[0].message,
+        "bar(…, \"5m\") reads derived bars, which an ohlc run has not"
+    );
+    let seconds = check_series(&read, DataMode::PerSecond);
+    assert_eq!(seconds.len(), 1);
+    assert!(seconds[0].message.starts_with("candles(…, \"15m\")"));
+    assert_eq!(check_series(&read, DataMode::Hybrid), []);
+}
+
+#[test]
+fn modes_and_timeframes_have_the_run_s_names() {
+    for mode in DataMode::ALL {
+        assert_eq!(DataMode::from_name(mode.name()), Some(mode));
+    }
+    let names: Vec<&str> = BarTimeframe::ALL.iter().map(|t| t.name()).collect();
+    assert_eq!(names, ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"]);
+    assert_eq!(BarTimeframe::from_name("2m"), None);
+    assert_eq!(DataMode::from_name("ticks"), None);
+}

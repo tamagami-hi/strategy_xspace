@@ -1,3 +1,4 @@
+use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
 use time::macros::format_description;
@@ -5,7 +6,9 @@ use time::{Date, Weekday};
 
 time::serde::format_description!(pub iso_date, Date, "[year]-[month]-[day]");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum DayOfWeek {
     Mon,
@@ -83,21 +86,21 @@ pub enum SlippageScope {
     ExitOnly,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum VixOp {
     Above,
     Below,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum VixAt {
     Entry,
     DayOpen,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct VixFilter {
     pub op: VixOp,
@@ -120,7 +123,7 @@ pub struct Settings {
     pub regimes: Option<BTreeMap<String, Vec<String>>>,
 }
 
-mod optional_dates {
+pub mod optional_dates {
     use super::*;
 
     pub fn serialize<S: Serializer>(dates: &Option<Vec<Date>>, to: S) -> Result<S::Ok, S::Error> {
