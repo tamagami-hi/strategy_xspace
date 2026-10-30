@@ -1,0 +1,71 @@
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Catalogue {
+    pub as_of_ts: u64,
+    pub range: Option<RangeAsked>,
+    pub include_untrusted_days: bool,
+    pub underlyings: Vec<UnderlyingEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RangeAsked {
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnderlyingEntry {
+    pub name: String,
+    pub kind: &'static str,
+    pub exchange: Option<&'static str>,
+    pub derivatives_segment: Option<&'static str>,
+    pub instruments: Vec<InstrumentEntry>,
+    pub untrusted_days: Vec<String>,
+    pub unregistered_days: Vec<String>,
+    pub backtestable: bool,
+    pub reasons: Vec<Reason>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InstrumentEntry {
+    pub instrument: &'static str,
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub canonical: Option<bool>,
+    pub first_date: Option<String>,
+    pub last_date: Option<String>,
+    pub days: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trusted_days: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backtestable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasons: Option<Vec<Reason>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reason {
+    pub code: &'static str,
+    pub instrument: Option<&'static str>,
+    pub message: String,
+    #[serde(flatten)]
+    pub fields: BTreeMap<&'static str, String>,
+}
+
+impl Reason {
+    pub fn new(code: &'static str, instrument: Option<&'static str>, message: String) -> Self {
+        Self {
+            code,
+            instrument,
+            message,
+            fields: BTreeMap::new(),
+        }
+    }
+
+    pub fn with(mut self, name: &'static str, value: impl ToString) -> Self {
+        self.fields.insert(name, value.to_string());
+        self
+    }
+}

@@ -12,12 +12,7 @@ pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
 }
 
-pub fn one_frame_day(
-    underlying: &str,
-    date: &str,
-    expiry: &str,
-    frame: &[u8],
-) -> tempfile::TempDir {
+pub fn write_day_file(root: &Path, underlying: &str, date: &str, expiry: &str, frames: &[&[u8]]) {
     let mut header = 0u32.to_le_bytes().to_vec();
     header.extend(2u32.to_le_bytes());
     for text in [date, underlying, expiry] {
@@ -26,15 +21,24 @@ pub fn one_frame_day(
     }
     header.extend(0.052603f64.to_le_bytes());
     let mut raw = Vec::new();
-    for record in [&header[..], frame] {
+    for record in std::iter::once(&header[..]).chain(frames.iter().copied()) {
         raw.extend((record.len() as u32).to_le_bytes());
         raw.extend(record);
     }
-    let root = tempfile::tempdir().unwrap();
-    let folder = root.path().join("INDICES").join(underlying);
+    let folder = root.join("INDICES").join(underlying);
     std::fs::create_dir_all(&folder).unwrap();
     let compressed = zstd::encode_all(&raw[..], 3).unwrap();
     std::fs::write(folder.join(format!("{date}.bin.zst")), compressed).unwrap();
+}
+
+pub fn one_frame_day(
+    underlying: &str,
+    date: &str,
+    expiry: &str,
+    frame: &[u8],
+) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    write_day_file(root.path(), underlying, date, expiry, &[frame]);
     root
 }
 

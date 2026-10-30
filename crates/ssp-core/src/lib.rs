@@ -1,6 +1,7 @@
 pub mod access;
 pub mod archive;
 pub mod calendar;
+pub mod catalogue;
 pub mod clock;
 pub mod costs;
 pub mod exchange;

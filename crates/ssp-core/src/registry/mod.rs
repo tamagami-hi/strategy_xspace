@@ -21,4 +21,4 @@ mod golden_sensex;
 mod handmade;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/support.rs"]
-mod support;
+pub(crate) mod support;
