@@ -1,3 +1,5 @@
+use time::Date;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum BadRecord {
     #[error("the file does not begin with SSPREG")]
@@ -18,6 +20,16 @@ pub enum BadRecord {
     Spelling { stored: String, spelled: String },
     #[error("the day record's ids are not strictly ascending")]
     IdsNotAscending,
+    #[error("key id {id} where {expected} comes next")]
+    IdOutOfOrder { id: u32, expected: u32 },
+    #[error("the key {key} already has id {id}")]
+    KeyRepeated { key: String, id: u32 },
+    #[error("id {0} is not assigned")]
+    UnassignedId(u32),
+    #[error("{1} {0} is already registered")]
+    DayRepeated(Date, String),
+    #[error("the day record does not list id {0}, which its batch added")]
+    DayMissesId(u32),
 }
 
 impl BadRecord {
@@ -32,6 +44,44 @@ impl BadRecord {
             Self::KeyParts(_) => "key_parts",
             Self::Spelling { .. } => "spelling",
             Self::IdsNotAscending => "ids_not_ascending",
+            Self::IdOutOfOrder { .. } => "id_out_of_order",
+            Self::KeyRepeated { .. } => "key_repeated",
+            Self::UnassignedId(_) => "unassigned_id",
+            Self::DayRepeated(..) => "day_repeated",
+            Self::DayMissesId(_) => "day_misses_id",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RegistryError {
+    #[error("the registry folder {0} does not exist")]
+    NoFolder(String),
+    #[error("the registry is locked: {0} is held by another writer")]
+    Locked(String),
+    #[error("the registry is refused: the record at offset {offset} of {file} is bad: {error}")]
+    Refused {
+        file: String,
+        offset: u64,
+        error: BadRecord,
+    },
+    #[error("the batch is refused: {0}")]
+    Batch(BadRecord),
+    #[error("{0}")]
+    Io(String),
+    #[error("the registry takes no more appends: an earlier write or fsync failed")]
+    Broken,
+}
+
+impl RegistryError {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::NoFolder(_) => "no_folder",
+            Self::Locked(_) => "locked",
+            Self::Refused { .. } => "refused",
+            Self::Batch(_) => "batch",
+            Self::Io(_) => "io",
+            Self::Broken => "broken",
         }
     }
 }
