@@ -207,5 +207,8 @@ fn inputs(
 }
 
 #[cfg(test)]
+#[path = "../../../tests/unit/core/greeks_priced.rs"]
+pub(crate) mod priced;
+#[cfg(test)]
 #[path = "../../../tests/unit/core/greeks.rs"]
 mod tests;

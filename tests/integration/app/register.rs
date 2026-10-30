@@ -75,6 +75,27 @@ fn the_fixture_archive_registers_and_the_rebuild_reproduces_it() {
     assert_eq!(report["already_registered"], 0);
     assert_eq!(report["refused"], json!([]));
     assert_eq!(report["unclassified"], json!([]));
+    let registered: Vec<(&str, &str)> = report["registered_source_days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| {
+            (
+                day["underlying"].as_str().unwrap(),
+                day["date"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        registered,
+        [
+            ("NIFTY", "2026-08-27"),
+            ("NIFTY", "2026-08-31"),
+            ("BANKNIFTY", "2026-09-01"),
+            ("NIFTY", "2026-09-01"),
+            ("NIFTY", "2026-10-29"),
+        ]
+    );
     assert_eq!(report["ignored"][0]["reason"], "dotfile");
     assert_eq!(report["ids"]["total"], 245);
     let groups: Vec<(&str, &str, u64, u64, u64)> = report["ids"]["groups"]
@@ -157,6 +178,7 @@ fn a_second_run_registers_nothing_and_leaves_the_file_unchanged() {
         json!({"dates": 0, "source_days": 0, "new_keys": 0})
     );
     assert_eq!(report["already_registered"], 5);
+    assert_eq!(report["registered_source_days"], json!([]));
     assert_eq!(report["rebuild"]["reproduced"], true);
     assert_eq!(fs::read(folder.path().join(LOG)).unwrap(), before);
 }

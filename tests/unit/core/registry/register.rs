@@ -69,6 +69,21 @@ fn the_fixture_archive_registers_the_keys_and_days_the_manifest_derives() {
     );
     assert_eq!(registration.already_registered, 0);
     assert!(registration.refused.is_empty());
+    let registered: Vec<(&str, time::Date)> = registration
+        .registered
+        .iter()
+        .map(|day| (day.underlying.name(), day.date))
+        .collect();
+    assert_eq!(
+        registered,
+        [
+            ("NIFTY", date!(2026 - 08 - 27)),
+            ("NIFTY", date!(2026 - 08 - 31)),
+            ("BANKNIFTY", date!(2026 - 09 - 01)),
+            ("NIFTY", date!(2026 - 09 - 01)),
+            ("NIFTY", date!(2026 - 10 - 29)),
+        ]
+    );
     let ignored: Vec<(&str, IgnoredReason)> = registration
         .ignored
         .iter()
@@ -100,6 +115,7 @@ fn registering_again_appends_nothing() {
     let before = log_file(folder.path());
     let again = register_index_chains(&fixture_archive(), &mut writer).unwrap();
     assert_eq!((again.source_days, again.already_registered), (0, 5));
+    assert!(again.registered.is_empty());
     drop(writer);
     let mut reopened = RegistryWriter::open(folder.path()).unwrap();
     let after_reopening = register_index_chains(&fixture_archive(), &mut reopened).unwrap();

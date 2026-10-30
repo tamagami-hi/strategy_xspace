@@ -5,7 +5,7 @@ use ssp_core::archive::check::{ErrorReport, IgnoredReport};
 use ssp_core::archive::layout::INDICES;
 use ssp_core::registry::log::{LogRead, read_log};
 use ssp_core::registry::rebuild::{Rebuild, rebuild_check};
-use ssp_core::registry::register::{Registration, register_index_chains};
+use ssp_core::registry::register::{Registration, SourceDay, register_index_chains};
 use ssp_core::registry::summary::{Group, groups};
 use ssp_core::registry::writer::{Opened, RegistryWriter};
 use std::fs;
@@ -24,8 +24,9 @@ pub struct Report {
     pub indices_found: bool,
     pub registered: Registered,
     pub already_registered: u64,
+    pub registered_source_days: Vec<SourceDayReport>,
     pub refused: Vec<RefusedReport>,
-    pub unclassified: Vec<UnclassifiedReport>,
+    pub unclassified: Vec<SourceDayReport>,
     pub ignored: Vec<IgnoredReport>,
     pub log: Option<LogReport>,
     pub ids: Option<IdsReport>,
@@ -49,7 +50,7 @@ pub struct RefusedReport {
 }
 
 #[derive(Debug, Serialize)]
-pub struct UnclassifiedReport {
+pub struct SourceDayReport {
     pub underlying: String,
     pub date: String,
 }
@@ -126,6 +127,7 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         indices_found: args.archive.join(INDICES).is_dir(),
         registered: Registered::default(),
         already_registered: 0,
+        registered_source_days: Vec::new(),
         refused: Vec::new(),
         unclassified: Vec::new(),
         ignored: Vec::new(),
@@ -213,14 +215,8 @@ fn add_registration(report: &mut Report, registration: Registration) {
             },
         })
         .collect();
-    report.unclassified = registration
-        .unclassified
-        .iter()
-        .map(|day| UnclassifiedReport {
-            underlying: day.underlying.name().to_string(),
-            date: day.date.to_string(),
-        })
-        .collect();
+    report.registered_source_days = registration.registered.iter().map(source_day).collect();
+    report.unclassified = registration.unclassified.iter().map(source_day).collect();
     report.ignored = registration
         .ignored
         .iter()
@@ -229,6 +225,13 @@ fn add_registration(report: &mut Report, registration: Registration) {
             reason: ignored.reason.name(),
         })
         .collect();
+}
+
+fn source_day(day: &SourceDay) -> SourceDayReport {
+    SourceDayReport {
+        underlying: day.underlying.name().to_string(),
+        date: day.date.to_string(),
+    }
 }
 
 fn log_report(path: &Path, read: &LogRead, opened: Opened) -> LogReport {

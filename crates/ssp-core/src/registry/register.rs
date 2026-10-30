@@ -23,7 +23,7 @@ pub struct RefusedDay {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct UnclassifiedDay {
+pub struct SourceDay {
     pub underlying: Underlying,
     pub date: Date,
 }
@@ -35,8 +35,9 @@ pub struct Registration {
     pub source_days: u64,
     pub new_keys: u64,
     pub already_registered: u64,
+    pub registered: Vec<SourceDay>,
     pub refused: Vec<RefusedDay>,
-    pub unclassified: Vec<UnclassifiedDay>,
+    pub unclassified: Vec<SourceDay>,
     pub ignored: Vec<Ignored>,
 }
 
@@ -67,13 +68,14 @@ pub fn register_index_chains(
     for sources in days.chunk_by(|a, b| a.date == b.date) {
         let mut registry = writer.registry().clone();
         let mut batches = Vec::new();
+        let mut added = Vec::new();
         for files in sources {
             if registry.is_registered(files.date, &source_of(files.underlying)) {
                 registration.already_registered += 1;
                 continue;
             }
             let Some(index) = Index::classified(files.underlying) else {
-                registration.unclassified.push(UnclassifiedDay {
+                registration.unclassified.push(SourceDay {
                     underlying: files.underlying,
                     date: files.date,
                 });
@@ -84,6 +86,10 @@ pub fn register_index_chains(
                     registry.apply_batch(&batch).map_err(RegistryError::Batch)?;
                     registration.new_keys += batch.keys.len() as u64;
                     batches.push(batch);
+                    added.push(SourceDay {
+                        underlying: files.underlying,
+                        date: files.date,
+                    });
                 }
                 Err(error) => registration.refused.push(RefusedDay {
                     underlying: files.underlying,
@@ -94,6 +100,7 @@ pub fn register_index_chains(
         }
         if !batches.is_empty() {
             writer.append(&batches)?;
+            registration.registered.extend(added);
             registration.dates += 1;
             registration.source_days += batches.len() as u64;
         }
