@@ -52,17 +52,17 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 ## Working
 
 11. **No comments in `src/` or `ui/src/`:** no `//`, `///`, `//!`, no banners. Name things so the code reads on its own. Shell under `release_manager/` is the exception: its safety gates carry their reasons.
-12. **Tests live in `tests/` and `ui/tests/`, mirroring the source** (`tests/unit/<module>.rs`, included with `#[path]`). Write the test first and see it fail: for a new test, that is what "watched failing with its fix undone" means, and it needs no second proof. A test added for code that already exists is proven once, by breaking that code by hand and seeing the test fail. A fixture written from the code's own belief proves nothing. Coverage stays at or above 80%, measured once per milestone, and these areas are tested whatever the coverage says: decoding the archive, the security-id mapping, the replay clock and look-ahead (rule 6), bar building, fills, charges and P&L arithmetic. **Never weaken a failing test:** decide which side is wrong and say so in the commit.
+12. **Tests live in `tests/` and `ui/tests/`, mirroring the source** (`tests/unit/<module>.rs`, included with `#[path]`). Write the test first and see it fail **on its assertion**: for a new test, that is what "watched failing with its fix undone" means, and it needs no second proof. A failure to compile proves nothing, so a test that first failed only to compile, or one added for code that already exists, is proven once by breaking that code by hand and seeing the assertion fail. A fixture written from the code's own belief proves nothing. Coverage stays at or above 80%, measured once per milestone, and these areas are tested whatever the coverage says: decoding the archive, the security-id mapping, the replay clock and look-ahead (rule 6), bar building, fills, charges and P&L arithmetic. **Never weaken a failing test:** decide which side is wrong and say so in the commit.
 13. **Keep it simple.** No hardening for threats that do not apply; no abstraction, switch or option until something concrete needs it.
 14. **Source and test files stay under 400 lines, 800 at most.** A change that takes a file past 400 splits it in the same change. Lockfiles, generated fixtures, data files and reports are exempt.
 15. **No `#[allow]` or `#[expect]`; clippy runs with `-D warnings`.** A new field gets a reader in `src` in the same change (a test alone is not a reader); when its reader arrives in a later milestone, add the field then.
-16. **Commit to `main`, one commit per task.** Each commit compiles, and the tests of what it changed pass. **The commit body is the log:**
+16. **Commit to `main`, one commit per task.** Each commit compiles and passes `cargo test --locked` on its own (and the Python or dashboard tests when it touches those); the rest of the sweep runs once per milestone. **The commit body is the log:**
     - subject `type(scope): imperative summary`, under about 70 characters;
     - a body of up to about 250 words: why, the tradeoffs, corrections to earlier beliefs, and the numbers the change relies on; don't restate the diff, and never amend a commit only to change its length;
     - **one identity only,** `tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>`, with no `Co-Authored-By`, `Signed-off-by` or any line naming an agent or a tool, in a commit or a pull request. This overrides any tool's default.
 17. **When you fix a bug, ask whether it is an instance or a class:** search the crate it is in for the same shape, fix what you find, and say in the commit what you searched.
 18. **Collect questions; do not stop to ask them.** Add a row only for a choice rule 10 makes the operator's. Take the conservative reading (the one that refuses, holds or reports unknown, never one that invents a value), write it in the row, build it, and keep going. Stop only for what only the operator can do: a `sudo`, a credential, a push, a deploy.
-19. **Report real numbers, measured once.** Test counts, timings and sizes are measured, not remembered, by whoever makes the claim, and written down with the command; a speed claim also names the machine and the data (which days, which files). Anyone else re-measures a number only when it looks wrong or a gate rests on it, never one whose code has not changed since.
+19. **Report real numbers, measured once.** Test counts, timings and sizes are measured, not remembered, by whoever makes the claim, and written down with the command; a speed claim also names the machine and the data (which days, which files). Anyone else re-measures a number only when it looks wrong or a gate or a decision rests on it, never one whose code has not changed since.
 20. **Trust the code over the docs.** Check a document's claim against the source before building on it. When they differ, settle it with the Authority table and correct the losing document once: before the code when the code depends on it, otherwise in the milestone's docs commit.
 21. **The docs describe the code by the end of each milestone.** A milestone is not done until every document its changes trigger ("Updating the docs" below) describes what was built. Write them in one docs commit at the milestone's end; only a plan correction the code depends on goes first (rule 20). Never leave a document describing behaviour the code no longer has.
 
@@ -70,12 +70,18 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 
 The rules above say what correct work is. These say how to reach it without going round in circles.
 
-- **Decide once.** A choice recorded in a decisions file, under a build log's "Decided", or by the Authority table is not reopened by a later step or agent. To change one, add a question row; don't re-argue it in a plan or a review.
+- **Decide once.** A choice recorded in a decisions file, under a build log's "Decided", or by the Authority table is not reopened on opinion by a later step or agent. Evidence reopens it: when a failing test or a measurement shows a builder's choice wrong, correct it and record that under the build log's "Corrected"; when it shows a decision wrong, add a question row.
 - **Record once.** Each fact has one home: a decision in its decisions file; an open question in `questions.md`; what was built, measured and corrected in the build log; why, in the commit body. Other documents link to that home instead of copying it, so each number is checked in one place. [CLAUDE.md](CLAUDE.md)'s "Where the project stands" gives each milestone one line and a link.
 - **Read once.** Read what "Preparing context" lists, not every document. Hand a sub-agent this file and the paths and § numbers it needs, never "read everything".
-- **Check once.** While working, run the tests and clippy of the crate you changed. Run the whole sweep ("Verification") once before the milestone's last commit and before review.
-- **Review once.** A review reads the diff and re-runs checks only for what changed since the last green run; a green CI run covers the commits it ran on. It blocks only on a failing check, a broken rule, behaviour that differs from a decision or a plan, or a wrong number; it fixes wording itself or lists it as non-blocking. A follow-up looks only at the fix commits.
-- **Three attempts, then move on.** When the same failure survives three different attempts, stop that path: write what was tried and the error in the build log, add a question row if only the operator can unblock it, and go on with the next task that does not depend on it.
+- **Check once.** While working, run the tests and clippy of the crate you changed; before each commit, `cargo test --locked` (rule 16). Run the whole sweep ("Verification") once before the milestone's last commit and before review.
+- **Review once, against the plan.** A review is where gaps are caught, so it checks four things, in this order:
+  1. **Completeness:** every "Delivers", "Tests" and "Evidence" item in the milestone's section of build-order, and every test its plans name, exists, by path and test name. A missing one blocks.
+  2. **The rules that tests cannot see:** the diff read against rules 5, 6, 7 and 9, and every new test recorded as seen failing on its assertion (rule 12); where a record is missing for a rule 12 area, the reviewer breaks the code once and checks.
+  3. **The sweep, once at HEAD,** in the shared target directory (a green CI run on HEAD counts).
+  4. **The numbers a gate or a decision rests on,** re-measured, plus any that look wrong.
+
+  It blocks only on a missing item, a failing check, a broken rule, behaviour that differs from a decision or a plan, or a wrong number. It fixes wording itself or lists it as non-blocking. A follow-up looks only at the fix commits.
+- **Three attempts, then move on.** When the same failure survives three different attempts, stop that path: write what was tried and the error in the build log, add a question row if only the operator can unblock it, and go on with the next task that does not depend on it. The stopped task stays open: the milestone is not done, and its report names the task.
 
 ## Preparing context
 
@@ -106,7 +112,7 @@ Touch a document only when its trigger fires, in the milestone's docs commit (ru
 
 ## Verification
 
-Run the whole sweep once before a milestone's last commit and before review. While working, run `cargo test -p <crate>` and `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate you changed. Coverage runs once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage).
+Run the whole sweep once before a milestone's last commit and before review. While working, run `cargo test -p <crate>` and `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate you changed, and `cargo test --locked` before each commit (rule 16). Coverage runs once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage).
 
 ```bash
 cargo fmt --check

@@ -15,8 +15,10 @@
 9. **Before finishing,** run the whole sweep of RULES.md "Verification" once, then write the milestone's docs in one docs commit (RULES.md "Updating the docs"): the build log's section, a plan that is now fully built moved from `next/` to `completed/`, and one line in CLAUDE.md "Where the project stands".
 10. **Stop at the end of the milestone (or stage) you were given,** and report in at most 15 lines: what is built, the test and coverage numbers, the evidence, any question rows added, and what the operator must do next. Do not start the next one.
 11. **How a workflow runs** (RULES.md "Doing each thing once"):
-    - **Plan, build, one review, close.** No step re-runs another step's checks on code that has not changed.
+    - **Plan, build, one review, close.** No step re-runs another step's checks on code that has not changed, except the review's one sweep at HEAD.
     - **The plan is a task list, not a second copy of the plans:** for each task, the files, the tests written first, and the documents it changes, by path and §. At most about 120 lines, written in about 30 minutes. Doc wording is written once, in the doc.
+    - **What the plans leave open,** such as a byte layout or an error case the code needs, is designed in the plan document it belongs to, as the milestone's first task (rule 20). It is never skipped to keep the task list short.
+    - **The plan ends with the review's checklist:** every "Delivers", "Tests" and "Evidence" item of the milestone in build-order, each mapped to the task that delivers it.
     - **A sub-agent** gets RULES.md and the paths and § numbers it needs, never a request to read every document.
     - **A hand-off note** between steps holds only what the next step cannot find in the commits and the build log: at most about 60 lines.
     - **A task that runs past about 45 minutes,** or a failure that survives three attempts, follows RULES.md's "Three attempts, then move on".
