@@ -27,7 +27,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 
 **A3's tasks** ([build-order](build-order.md) A3; its first task is what the other two tracks wait on, so it lands first, alone):
 
-1. **The classifier and the names:** `ssp-core::exchange`, `ssp-core::admin` (A2's `SessionRow` and `HolidayRow` moved there, the other rows added, the one lookup of the row in force), `Underlying` as the folder's name (no `ALL`), `registry::key` spelled from the classifier and read without it, registration's `unclassified` list, and what `check decode` and `check register` print about names ([architecture](architecture.md) §2; [security-id-plan](../../market_data/next/security-id-plan.md) §2, §3).
+1. **The classifier and the names:** `ssp-core::exchange`, `ssp-core::tables` (A2's `SessionRow` and `HolidayRow` moved there, the other rows added, the one lookup of the row in force), `Underlying` as the folder's name (no `ALL`), `registry::key` spelled from the classifier and read without it, registration's `unclassified` list, and what `check decode` and `check register` print about names ([architecture](architecture.md) §2; [security-id-plan](../../market_data/next/security-id-plan.md) §2, §3).
 2. **Rule 15's leftovers from A1** (§6).
 3. **The SENSEX day and the second golden registry** ([security-id-plan](../../market_data/next/security-id-plan.md) §3, "The golden registries").
 4. **`DayColumns`,** replacing `ChainDay` ([simulator](../../engine/next/simulator.md) §2).
@@ -41,7 +41,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 **Then** B1 (the matrix files), B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), B2 (`ssp-core::store`, its reader filling `DayColumns`, its evidence through a headless `ssp-app check` runner), and **stop at the gate**. After it, B10 (`ssp-feed` in full, `GET /api/feed/v1/underlyings` among its routes).
 
 **Owns:**
-- `crates/ssp-core/src/` modules `exchange`, `admin`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
+- `crates/ssp-core/src/` modules `exchange`, `tables`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
 - `crates/ssp-feed/**`, `tests/unit/feed/**`, `tests/integration/feed/**`;
 - the headless runners of the archive, the registry and the store in `ssp-app`: `crates/ssp-app/src/check.rs`, `register.rs` and any `check` runner it adds, with `tests/integration/app/check.rs` and `register.rs` (`cli.rs`, which parses every subcommand, is shared, §4);
 - `tests/fixtures/**`, except `examples/` and `indicators/` (`engine`'s);
@@ -60,7 +60,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 1. **`results`** (A4): the files of [data-model](data-model.md) §3 written and read back (`ssp_schema` 1), each run's `.partial` folder renamed when complete, and the view of [analytics-worker](../../engine/next/analytics-worker.md) §3 (`view.json`, `daily.parquet`, `trades.parquet`).
 2. **`metrics`** (A4): the thin slice's rows of [analytics-plan](../../engine/next/analytics-plan.md) §2.
 3. **`spec`, the document** (A5's parsing): its types (unknown fields refused), parameters, [strategy-spec](../../engine/next/strategy-spec.md) §9's codes, the JSON Schema of `GET /strategies/schema`, and the series and columns a document reads.
-4. **`costs`** (A4), once `data`'s task 1 is on `main`: charges exact in nano-paise per component and rounded per day, brokerage plans, lot sizes by the contract's expiry, all from `admin`'s rows for the underlying's exchange.
+4. **`costs`** (A4), once `data`'s task 1 is on `main`: charges exact in nano-paise per component and rounded per day, brokerage plans, lot sizes by the contract's expiry, all from the `tables` rows for the underlying's exchange.
 5. **`sim`** (A4), once `data`'s view (task 6) is on `main`.
 6. **`adjust`** (A4), and A4's docs commit.
 7. **The interpreter and `backtest::run`** (A5, [simulator](../../engine/next/simulator.md) §1), once `data`'s clock (task 5) is on `main`.
@@ -85,7 +85,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 
 1. **Accounts:** `ssp-core::access` (the Access JWT check), the development sign-in, login, sessions and CSRF, the admin seeded from the `.env`, creating a user, and `ssp-app admin reset-password` and `admin set-email`, whose commit to `cli.rs` waits until `data`'s task 1, which changes `cli.rs` first, is on `main`.
 2. **The repository layer:** ownership, shares, the admin's read-only view.
-3. **Jobs:** the queue, claims and leases, `NOTIFY`, the market-hours hold over `admin`'s rows, `GET /market/status`, the job stream, `registry_check` queued at start and after each close.
+3. **Jobs:** the queue, claims and leases, `NOTIFY`, the market-hours hold over the `tables` rows, `GET /market/status`, the job stream, `registry_check` queued at start and after each close.
 4. **The feed's role** with its four grants ([architecture](architecture.md) §7).
 5. **The admin's forms:** the risk-free rate and its reminder, holidays, brokerage plans.
 6. **Strategies and versions,** once `engine`'s task 3 is on `main`.
@@ -103,7 +103,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 - `config/env.example` and `release_manager/stacks/strategy_space/.env.example`;
 - `docs/plans/**` and `docs/manual/**`, except what §4 shares and the feed's manual page (`data`'s); and `docs/engine/next/analytics-worker.md`.
 
-**Needs:** from `data`, task 1 (before `cli.rs` and `admin`'s rows) and task 9 (before A6's task 7), B2's `ssp-core::store` (before its `transcode` handler, with B9), then B10's `ssp-core::feed` (before B8's chain panel and charts); from `engine`, tasks 3, 1, 6 and 7 as A6's tasks name them, B7's `sweep` before B7's `ssp-app` part, and B4 before B8's replay session.
+**Needs:** from `data`, task 1 (before `cli.rs` and the `tables` rows) and task 9 (before A6's task 7), B2's `ssp-core::store` (before its `transcode` handler, with B9), then B10's `ssp-core::feed` (before B8's chain panel and charts); from `engine`, tasks 3, 1, 6 and 7 as A6's tasks name them, B7's `sweep` before B7's `ssp-app` part, and B4 before B8's replay session.
 
 ## 3. The interfaces fixed before either side codes
 
@@ -111,9 +111,9 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
 
 | Interface | Producer | Consumers | Fixed in |
 | --- | --- | --- | --- |
-| **The exchange classifier:** `ssp_core::exchange::{Exchange, UnderlyingKind, exchange_of}`; `Exchange::Nse` and `Bse` named `NSE` and `BSE`, each with its segment `NFO` or `BFO`; the six indices' and `INDIAVIX`'s rows; every stock NSE's | `data` 1 | `engine` (`costs`), `product` (the forms, the routes) | [architecture](architecture.md) §2 |
+| **The exchange classifier:** `ssp_core::exchange::{Exchange, UnderlyingKind, exchange_of}`; `Exchange::Nse` and `Bse` named `NSE` and `BSE`, each with its segment `NFO` or `BFO`, replacing A2's `calendar::market::Exchange`; the six indices' and `INDIAVIX`'s rows; every stock NSE's | `data` 1 | `engine` (`costs`), `product` (the forms, the routes) | [architecture](architecture.md) §2 |
 | **The underlying's name:** `ssp_core::archive::layout::Underlying`, `Copy`, ordered by its name's bytes; `from_name(&str) -> Option<Underlying>` for capital letters and digits, 1 to 31 bytes; `name(&self) -> &str`; no list of names | `data` 1 | every track | [security-id-plan](../../market_data/next/security-id-plan.md) §3 |
-| **The admin rows:** `ssp_core::admin::{SessionRow, HolidayRow, LotSizeRow, ChargeRow, RiskFreeRateRow, BrokeragePlanRow}`, one field per column of their tables, and the lookup of the row in force | `data` 1 | `engine` (`costs`), `product` (loads them) | [data-model](data-model.md) §2, [architecture](architecture.md) §2 |
+| **The admin rows:** `ssp_core::tables::{SessionRow, HolidayRow, LotSizeRow, ChargeRow, RiskFreeRateRow, BrokeragePlanRow}`, one field per column of their tables, and the lookup of the row in force | `data` 1 | `engine` (`costs`), `product` (loads them) | [data-model](data-model.md) §2, [architecture](architecture.md) §2 |
 | **The catalogue:** the object, its order, its reasons and their exact messages; `ssp_core::catalogue` builds it | `data` 9 | `product` (A6, A7), `engine` (`spec`) | [http-api](http-api.md) §8 |
 | **A run's files and a view's files:** fills, trades, daily, equity, events, `metrics.json`, `run.json`, with `ssp_schema` 1; `view/` | `engine` 1 | `product` (routes, B6) | [data-model](data-model.md) §3, [analytics-worker](../../engine/next/analytics-worker.md) §3 |
 | **The strategy document, its validation and its JSON Schema** | `engine` 3 | `product` (A6, A7) | [strategy-spec](../../engine/next/strategy-spec.md), [http-api](http-api.md) §3 |
