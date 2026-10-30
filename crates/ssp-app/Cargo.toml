@@ -15,7 +15,11 @@ path = "../../tests/integration/app/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+argon2.workspace = true
+aws-lc-rs.workspace = true
 axum.workspace = true
+base64.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
@@ -26,11 +30,12 @@ tokio.workspace = true
 tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
+reqwest = { workspace = true, features = ["json"] }
 tempfile.workspace = true
 tower.workspace = true
-uuid.workspace = true
 
 [lints]
 workspace = true

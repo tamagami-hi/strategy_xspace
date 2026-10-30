@@ -9,25 +9,43 @@ fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
     move |name| map.get(name).cloned()
 }
 
-const REQUIRED_SET: [(&str, &str); 3] = [
+const REQUIRED_SET: [(&str, &str); 5] = [
     (
         "SSP_DATABASE_URL",
         "postgres://ssp@ssp-postgres/strategy_space",
     ),
     ("SSP_ARCHIVE_DIR", "/data/archive"),
     ("SSP_APP_DATA_DIR", "/app/data"),
+    (
+        "SSP_ACCESS_TEAM_DOMAIN",
+        "https://summer-wave-bff1.cloudflareaccess.com/",
+    ),
+    ("SSP_ACCESS_AUD", "aud-tag"),
 ];
 
+fn with(extra: &[(&'static str, &'static str)]) -> Vec<(&'static str, &'static str)> {
+    REQUIRED_SET.iter().chain(extra).copied().collect()
+}
+
 #[test]
-fn nothing_set_lists_the_three_required_names_and_takes_the_image_defaults() {
+fn nothing_set_lists_the_required_names_and_takes_the_image_defaults() {
     let config = AppConfig::from_lookup(lookup(&[])).unwrap();
     assert_eq!(
         config.missing,
-        ["SSP_DATABASE_URL", "SSP_ARCHIVE_DIR", "SSP_APP_DATA_DIR"]
+        [
+            "SSP_DATABASE_URL",
+            "SSP_ARCHIVE_DIR",
+            "SSP_APP_DATA_DIR",
+            "SSP_ACCESS_TEAM_DOMAIN",
+            "SSP_ACCESS_AUD"
+        ]
     );
     assert!(!config.is_complete());
     assert_eq!(config.http_addr.to_string(), "0.0.0.0:47450");
     assert_eq!(config.ui_dir, PathBuf::from("/app/ui/dist"));
+    assert_eq!(config.access, AccessMode::Required(None));
+    assert_eq!(config.session_days, 7);
+    assert_eq!(config.admin, AdminSeed::default());
 }
 
 #[test]
@@ -57,6 +75,8 @@ fn a_blank_value_counts_as_missing() {
         ),
         ("SSP_ARCHIVE_DIR", "   "),
         ("SSP_APP_DATA_DIR", ""),
+        ("SSP_REQUIRE_ACCESS", "false"),
+        ("SSP_HTTP_ADDR", "127.0.0.1:47450"),
     ]))
     .unwrap();
     assert_eq!(config.missing, ["SSP_ARCHIVE_DIR", "SSP_APP_DATA_DIR"]);
@@ -82,4 +102,119 @@ fn a_set_address_is_the_listener() {
 fn the_dashboard_is_served_from_the_home_ui_dist() {
     let config = AppConfig::from_lookup(lookup(&[("SSP_HOME", "/repo")])).unwrap();
     assert_eq!(config.ui_dir, PathBuf::from("/repo/ui/dist"));
+}
+
+#[test]
+fn access_is_required_by_default_with_the_team_domain_trimmed() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(
+        config.access,
+        AccessMode::Required(Some(AccessSettings {
+            team_domain: "https://summer-wave-bff1.cloudflareaccess.com".to_string(),
+            audience: "aud-tag".to_string(),
+        }))
+    );
+    let explicit =
+        AppConfig::from_lookup(lookup(&with(&[("SSP_REQUIRE_ACCESS", "true")]))).unwrap();
+    assert_eq!(explicit.access, config.access);
+}
+
+#[test]
+fn a_team_domain_that_is_not_https_is_refused_unless_on_loopback() {
+    for domain in [
+        "http://team.cloudflareaccess.com",
+        "team.cloudflareaccess.com",
+        "https://",
+        "https://team.cloudflareaccess.com/cdn-cgi",
+    ] {
+        let pairs = [("SSP_ACCESS_TEAM_DOMAIN", domain), ("SSP_ACCESS_AUD", "a")];
+        let error = AppConfig::from_lookup(lookup(&pairs)).unwrap_err();
+        assert_eq!(error, ConfigError::BadTeamDomain(domain.to_string()));
+    }
+    let local = [
+        ("SSP_ACCESS_TEAM_DOMAIN", "http://127.0.0.1:4100"),
+        ("SSP_ACCESS_AUD", "a"),
+    ];
+    let config = AppConfig::from_lookup(lookup(&local)).unwrap();
+    let AccessMode::Required(Some(settings)) = config.access else {
+        panic!("{:?}", config.access);
+    };
+    assert_eq!(settings.team_domain, "http://127.0.0.1:4100");
+}
+
+#[test]
+fn access_off_on_loopback_takes_the_development_email_lower_cased() {
+    let config = AppConfig::from_lookup(lookup(&[
+        ("SSP_REQUIRE_ACCESS", "false"),
+        ("SSP_HTTP_ADDR", "127.0.0.1:47450"),
+        ("SSP_DEV_ACCESS_EMAIL", " Dev@Example.com "),
+    ]))
+    .unwrap();
+    assert_eq!(
+        config.access,
+        AccessMode::Development(Some("dev@example.com".to_string()))
+    );
+    assert!(!config.dev_access_email_ignored);
+    assert!(!config.missing.contains(&"SSP_ACCESS_TEAM_DOMAIN"));
+    let without = AppConfig::from_lookup(lookup(&[
+        ("SSP_REQUIRE_ACCESS", "false"),
+        ("SSP_HTTP_ADDR", "[::1]:47450"),
+    ]))
+    .unwrap();
+    assert_eq!(without.access, AccessMode::Development(None));
+}
+
+#[test]
+fn access_off_on_another_address_is_refused() {
+    let error = AppConfig::from_lookup(lookup(&[("SSP_REQUIRE_ACCESS", "false")])).unwrap_err();
+    assert_eq!(
+        error,
+        ConfigError::AccessOffOffLoopback("0.0.0.0:47450".parse().unwrap())
+    );
+}
+
+#[test]
+fn the_development_email_is_ignored_while_access_is_required() {
+    let config = AppConfig::from_lookup(lookup(&with(&[
+        ("SSP_DEV_ACCESS_EMAIL", "dev@example.com"),
+        ("SSP_HTTP_ADDR", "127.0.0.1:47450"),
+    ])))
+    .unwrap();
+    assert!(config.dev_access_email_ignored);
+    assert!(matches!(config.access, AccessMode::Required(Some(_))));
+}
+
+#[test]
+fn a_switch_that_is_neither_true_nor_false_is_refused() {
+    let error = AppConfig::from_lookup(lookup(&[("SSP_REQUIRE_ACCESS", "no")])).unwrap_err();
+    assert_eq!(error, ConfigError::BadSwitch("no".to_string()));
+}
+
+#[test]
+fn the_admin_seed_and_session_days_are_read() {
+    let config = AppConfig::from_lookup(lookup(&with(&[
+        ("SSP_ADMIN_USERNAME", "operator"),
+        ("SSP_ADMIN_PASSWORD", "a long enough password"),
+        ("SSP_ADMIN_EMAIL", "beonedgellp@gmail.com"),
+        ("SSP_SESSION_DAYS", "3"),
+    ])))
+    .unwrap();
+    assert_eq!(
+        config.admin,
+        AdminSeed {
+            username: Some("operator".to_string()),
+            password: Some(Secret("a long enough password".to_string())),
+            email: Some("beonedgellp@gmail.com".to_string()),
+        }
+    );
+    assert_eq!(config.session_days, 3);
+    assert!(!format!("{config:?}").contains("a long enough password"));
+}
+
+#[test]
+fn session_days_that_are_not_a_positive_number_are_refused() {
+    for days in ["0", "-1", "seven"] {
+        let error = AppConfig::from_lookup(lookup(&[("SSP_SESSION_DAYS", days)])).unwrap_err();
+        assert_eq!(error, ConfigError::BadSessionDays(days.to_string()));
+    }
 }

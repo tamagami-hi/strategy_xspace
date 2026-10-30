@@ -1,14 +1,24 @@
+#[path = "../support/app.rs"]
+mod app;
 #[path = "../support/db.rs"]
 mod db;
 #[path = "../support/http.rs"]
 mod http;
+#[path = "../support/keys.rs"]
+mod keys;
 #[path = "../support/process.rs"]
 mod process;
 
+mod access;
+mod admin_users;
 mod binary;
 mod check;
+mod login;
 mod migrations;
 mod register;
 mod schema;
+mod secrets;
+mod seed;
 mod seeds;
 mod server;
+mod sessions;

@@ -1,26 +1,68 @@
-use axum::extract::State;
-use axum::routing::get;
-use axum::{Json, Router};
+pub mod error;
+pub mod extract;
+
+use crate::admin;
+use crate::auth::gate::{AccessGate, require_access};
+use crate::auth::login;
+use crate::clock::Clock;
+use crate::http::error::ApiError;
+use axum::extract::{DefaultBodyLimit, State};
+use axum::routing::{any, get, post};
+use axum::{Json, Router, middleware};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 use tower_http::services::{ServeDir, ServeFile};
 
 const DB_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
+pub const BODY_LIMIT: usize = 1024 * 1024;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct AppState {
     pub configured: bool,
     pub db: Option<PgPool>,
+    pub gate: Arc<AccessGate>,
+    pub clock: Arc<dyn Clock>,
+    pub session_days: i64,
+}
+
+impl AppState {
+    pub fn pool(&self) -> Result<&PgPool, ApiError> {
+        self.db
+            .as_ref()
+            .ok_or_else(|| ApiError::unconfigured("the database is not configured"))
+    }
 }
 
 pub fn router(state: AppState, ui_dir: &Path) -> Router {
     let dashboard = ServeDir::new(ui_dir).fallback(ServeFile::new(ui_dir.join("index.html")));
+    let api = Router::new()
+        .route("/api/v1/auth/identity", get(login::identity))
+        .route("/api/v1/auth/login", post(login::login))
+        .route("/api/v1/auth/logout", post(login::logout))
+        .route("/api/v1/auth/me", get(login::me))
+        .route("/api/v1/auth/change-password", post(login::change_password))
+        .route(
+            "/api/v1/admin/users",
+            get(admin::users::list).post(admin::users::create),
+        )
+        .route("/api/{*rest}", any(not_found))
+        .fallback_service(dashboard)
+        .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            require_access,
+        ));
     Router::new()
         .route("/health", get(health))
-        .fallback_service(dashboard)
+        .merge(api)
         .with_state(state)
+}
+
+async fn not_found() -> ApiError {
+    ApiError::not_found()
 }
 
 async fn health(State(state): State<AppState>) -> Json<Value> {

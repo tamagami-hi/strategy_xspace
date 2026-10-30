@@ -1,15 +1,50 @@
+use std::fmt;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
 pub const DEFAULT_HTTP_ADDR: &str = "0.0.0.0:47450";
 pub const DEFAULT_HOME: &str = "/app";
+pub const DEFAULT_SESSION_DAYS: i64 = 7;
 pub const REQUIRED: [&str; 3] = ["SSP_DATABASE_URL", "SSP_ARCHIVE_DIR", "SSP_APP_DATA_DIR"];
+pub const ACCESS_REQUIRED: [&str; 2] = ["SSP_ACCESS_TEAM_DOMAIN", "SSP_ACCESS_AUD"];
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(pub String);
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Secret(…)")
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessSettings {
+    pub team_domain: String,
+    pub audience: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AccessMode {
+    Required(Option<AccessSettings>),
+    Development(Option<String>),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AdminSeed {
+    pub username: Option<String>,
+    pub password: Option<Secret>,
+    pub email: Option<String>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppConfig {
     pub http_addr: SocketAddr,
     pub ui_dir: PathBuf,
     pub database_url: Option<String>,
+    pub access: AccessMode,
+    pub dev_access_email_ignored: bool,
+    pub admin: AdminSeed,
+    pub session_days: i64,
     pub missing: Vec<&'static str>,
 }
 
@@ -17,6 +52,14 @@ pub struct AppConfig {
 pub enum ConfigError {
     #[error("SSP_HTTP_ADDR is not an address: {0}")]
     BadAddress(String),
+    #[error("SSP_REQUIRE_ACCESS is neither true nor false: {0}")]
+    BadSwitch(String),
+    #[error("SSP_REQUIRE_ACCESS=false needs a loopback SSP_HTTP_ADDR, not {0}")]
+    AccessOffOffLoopback(SocketAddr),
+    #[error("SSP_ACCESS_TEAM_DOMAIN must be https://<team>.cloudflareaccess.com: {0}")]
+    BadTeamDomain(String),
+    #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
+    BadSessionDays(String),
 }
 
 impl AppConfig {
@@ -27,18 +70,58 @@ impl AppConfig {
                 .filter(|value| !value.is_empty())
         };
         let http_addr_text = get("SSP_HTTP_ADDR").unwrap_or_else(|| DEFAULT_HTTP_ADDR.to_string());
-        let http_addr = http_addr_text
+        let http_addr: SocketAddr = http_addr_text
             .parse()
             .map_err(|_| ConfigError::BadAddress(http_addr_text.clone()))?;
         let home = PathBuf::from(get("SSP_HOME").unwrap_or_else(|| DEFAULT_HOME.to_string()));
-        let missing = REQUIRED
+        let mut missing: Vec<&'static str> = REQUIRED
             .into_iter()
             .filter(|name| get(name).is_none())
             .collect();
+        let require_access = match get("SSP_REQUIRE_ACCESS").as_deref() {
+            None | Some("true") => true,
+            Some("false") => false,
+            Some(other) => return Err(ConfigError::BadSwitch(other.to_string())),
+        };
+        let dev_email = get("SSP_DEV_ACCESS_EMAIL").map(|email| email.to_lowercase());
+        let access = if require_access {
+            missing.extend(
+                ACCESS_REQUIRED
+                    .into_iter()
+                    .filter(|name| get(name).is_none()),
+            );
+            let team_domain = get("SSP_ACCESS_TEAM_DOMAIN").map(team_domain).transpose()?;
+            AccessMode::Required(team_domain.zip(get("SSP_ACCESS_AUD")).map(
+                |(team_domain, audience)| AccessSettings {
+                    team_domain,
+                    audience,
+                },
+            ))
+        } else if http_addr.ip().is_loopback() {
+            AccessMode::Development(dev_email.clone())
+        } else {
+            return Err(ConfigError::AccessOffOffLoopback(http_addr));
+        };
+        let session_days = match get("SSP_SESSION_DAYS") {
+            None => DEFAULT_SESSION_DAYS,
+            Some(text) => text
+                .parse()
+                .ok()
+                .filter(|days| *days >= 1)
+                .ok_or(ConfigError::BadSessionDays(text))?,
+        };
         Ok(Self {
             http_addr,
             ui_dir: home.join("ui").join("dist"),
             database_url: get("SSP_DATABASE_URL"),
+            dev_access_email_ignored: require_access && dev_email.is_some(),
+            access,
+            admin: AdminSeed {
+                username: get("SSP_ADMIN_USERNAME"),
+                password: get("SSP_ADMIN_PASSWORD").map(Secret),
+                email: get("SSP_ADMIN_EMAIL"),
+            },
+            session_days,
             missing,
         })
     }
@@ -46,6 +129,24 @@ impl AppConfig {
     pub fn is_complete(&self) -> bool {
         self.missing.is_empty()
     }
+}
+
+fn team_domain(text: String) -> Result<String, ConfigError> {
+    let trimmed = text.trim_end_matches('/').to_string();
+    let host = trimmed.strip_prefix("https://").or_else(|| {
+        trimmed
+            .strip_prefix("http://")
+            .filter(|host| loopback(host))
+    });
+    match host {
+        Some(host) if !host.is_empty() && !host.contains('/') => Ok(trimmed),
+        _ => Err(ConfigError::BadTeamDomain(text)),
+    }
+}
+
+fn loopback(host: &str) -> bool {
+    host.parse::<SocketAddr>()
+        .is_ok_and(|addr| addr.ip().is_loopback())
 }
 
 #[cfg(test)]

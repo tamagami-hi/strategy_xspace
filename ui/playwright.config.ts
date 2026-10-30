@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: '../target/debug/ssp-app',
     url: 'http://127.0.0.1:47450/health',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: {
       SSP_HTTP_ADDR: '127.0.0.1:47450',
       SSP_HOME: repository,
@@ -28,6 +28,9 @@ export default defineConfig({
       SSP_DATABASE_URL: databaseUrl,
       SSP_REQUIRE_ACCESS: 'false',
       SSP_DEV_ACCESS_EMAIL: 'e2e@strategyspace.test',
+      SSP_ADMIN_USERNAME: 'e2e-admin',
+      SSP_ADMIN_PASSWORD: 'the end-to-end admin password',
+      SSP_ADMIN_EMAIL: 'e2e@strategyspace.test',
       SSP_LOG: 'info',
     },
   },

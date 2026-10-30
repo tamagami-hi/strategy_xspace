@@ -1,3 +1,9 @@
+pub mod attempts;
+pub mod audit;
+pub mod page;
+pub mod sessions;
+pub mod users;
+
 use anyhow::Context;
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;

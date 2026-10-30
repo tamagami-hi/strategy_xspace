@@ -25,11 +25,21 @@ fn built_dashboard() -> tempfile::TempDir {
     dir
 }
 
-fn state(configured: bool) -> AppState {
+fn state_with(configured: bool, gate: AccessGate) -> AppState {
     AppState {
         configured,
         db: None,
+        gate: Arc::new(gate),
+        clock: Arc::new(crate::clock::SystemClock),
+        session_days: 7,
     }
+}
+
+fn state(configured: bool) -> AppState {
+    state_with(
+        configured,
+        AccessGate::Development("dev@example.com".to_string()),
+    )
 }
 
 #[tokio::test]
@@ -58,10 +68,8 @@ async fn health_says_the_database_is_unreachable_within_three_seconds() {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://u:p@127.0.0.1:1/x")
         .unwrap();
-    let state = AppState {
-        configured: true,
-        db: Some(pool),
-    };
+    let mut state = state(true);
+    state.db = Some(pool);
     let started = Instant::now();
     let (status, body) = get(router(state, ui.path()), "/health").await;
     assert!(started.elapsed() < Duration::from_secs(3));
@@ -99,4 +107,39 @@ async fn without_a_built_dashboard_the_root_is_not_found() {
     let ui = tempfile::tempdir().unwrap();
     let (status, _) = get(router(state(false), ui.path()), "/").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn health_needs_no_access_but_the_dashboard_and_the_api_do() {
+    let ui = built_dashboard();
+    let closed = || router(state_with(true, AccessGate::Closed), ui.path());
+    assert_eq!(get(closed(), "/health").await.0, StatusCode::OK);
+    for path in ["/", "/runs/7", "/api/v1/auth/identity", "/api/v1/nowhere"] {
+        let (status, body) = get(closed(), path).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&body).unwrap(),
+            json!({"error": {"code": "access_required", "message": ""}}),
+            "{path}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_unknown_api_path_is_not_found_not_the_dashboard() {
+    let ui = built_dashboard();
+    let (status, body) = get(router(state(true), ui.path()), "/api/v1/nowhere").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&body).unwrap()["error"]["code"],
+        "not_found"
+    );
+}
+
+#[tokio::test]
+async fn without_a_database_an_api_route_is_unconfigured() {
+    let ui = built_dashboard();
+    let (status, body) = get(router(state(true), ui.path()), "/api/v1/auth/me").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains(r#""code":"unconfigured""#), "{body}");
 }

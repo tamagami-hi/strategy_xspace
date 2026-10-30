@@ -52,6 +52,11 @@ async fn configured_on_a_fresh_database_it_migrates_and_answers_ok() {
         "SSP_DATABASE_URL" => Some(url.clone()),
         "SSP_ARCHIVE_DIR" => Some("/data/archive".to_string()),
         "SSP_APP_DATA_DIR" => Some("/app/data".to_string()),
+        "SSP_REQUIRE_ACCESS" => Some("false".to_string()),
+        "SSP_HTTP_ADDR" => Some("127.0.0.1:47450".to_string()),
+        "SSP_ADMIN_USERNAME" => Some("admin".to_string()),
+        "SSP_ADMIN_PASSWORD" => Some("the admin's password".to_string()),
+        "SSP_ADMIN_EMAIL" => Some("admin@example.com".to_string()),
         _ => None,
     })
     .unwrap();

@@ -1,0 +1,151 @@
+use axum::Json;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Detail {
+    pub path: String,
+    pub problem: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ApiError {
+    pub status: StatusCode,
+    pub code: &'static str,
+    pub message: String,
+    pub details: Vec<Value>,
+    pub request_id: Option<String>,
+}
+
+impl ApiError {
+    fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            status,
+            code,
+            message: message.into(),
+            details: Vec::new(),
+            request_id: None,
+        }
+    }
+
+    pub fn access_required() -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, "access_required", "")
+    }
+
+    pub fn invalid_credentials() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "invalid_credentials",
+            "the username or the password is wrong, or this account is bound to another email",
+        )
+    }
+
+    pub fn session_expired() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "session_expired",
+            "no session is signed in",
+        )
+    }
+
+    pub fn identity_mismatch() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "identity_mismatch",
+            "this account is bound to another Google email",
+        )
+    }
+
+    pub fn account_disabled() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "account_disabled",
+            "this account is disabled",
+        )
+    }
+
+    pub fn csrf() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "csrf",
+            "the request lacks this session's X-SSP-CSRF header",
+        )
+    }
+
+    pub fn password_change_required() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "password_change_required",
+            "change the password first",
+        )
+    }
+
+    pub fn forbidden() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "forbidden", "the admin's route")
+    }
+
+    pub fn not_found() -> Self {
+        Self::new(StatusCode::NOT_FOUND, "not_found", "not found")
+    }
+
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::CONFLICT, "conflict", message)
+    }
+
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::BAD_REQUEST, "bad_request", message)
+    }
+
+    pub fn validation(message: impl Into<String>, details: Vec<Detail>) -> Self {
+        let mut error = Self::new(StatusCode::BAD_REQUEST, "validation_failed", message);
+        error.details = details.iter().map(|detail| json!(detail)).collect();
+        error
+    }
+
+    pub fn unconfigured(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY, "unconfigured", message)
+    }
+
+    pub fn internal(error: impl std::fmt::Display) -> Self {
+        let request_id = uuid::Uuid::now_v7().to_string();
+        tracing::error!(request_id = %request_id, "internal error: {error}");
+        let mut internal = Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "internal error",
+        );
+        internal.request_id = Some(request_id);
+        internal
+    }
+
+    pub fn body(&self) -> Value {
+        let mut error = Map::new();
+        error.insert("code".into(), json!(self.code));
+        error.insert("message".into(), json!(self.message));
+        if !self.details.is_empty() {
+            error.insert("details".into(), Value::Array(self.details.clone()));
+        }
+        if let Some(request_id) = &self.request_id {
+            error.insert("request_id".into(), json!(request_id));
+        }
+        json!({ "error": error })
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.status, Json(self.body())).into_response()
+    }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::internal(error)
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/error.rs"]
+mod tests;
