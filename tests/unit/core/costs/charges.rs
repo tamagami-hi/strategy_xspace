@@ -1,0 +1,172 @@
+use super::*;
+use crate::costs::day::DayCharges;
+use crate::costs::support::{NANO, day, tables, trade};
+use crate::costs::units::E27;
+use time::macros::date;
+
+const OPTION: InstrumentKind = InstrumentKind::IndexOption;
+const FUTURE: InstrumentKind = InstrumentKind::IndexFuture;
+
+fn example_a(on: Date, plan: bool) -> (Charged, Charged) {
+    let tables = tables(plan);
+    let sell = trade(on, Exchange::Nse, OPTION, Side::Sell, 10_000, 65);
+    let buy = trade(on, Exchange::Nse, OPTION, Side::Buy, 8_000, 65);
+    (charge(&tables, &sell), charge(&tables, &buy))
+}
+
+fn example_b(on: Date) -> (Charged, Charged) {
+    let tables = tables(true);
+    let buy = trade(on, Exchange::Nse, FUTURE, Side::Buy, 2_500_000, 65);
+    let sell = trade(on, Exchange::Nse, FUTURE, Side::Sell, 2_500_000, 65);
+    (charge(&tables, &buy), charge(&tables, &sell))
+}
+
+fn exact(pair: &(Charged, Charged)) -> i128 {
+    pair.0.exact_e27.unwrap() + pair.1.exact_e27.unwrap()
+}
+
+fn day_total(pair: &(Charged, Charged), kind: InstrumentKind) -> Option<i64> {
+    let mut day = DayCharges::default();
+    day.add(Exchange::Nse, kind, &pair.0);
+    day.add(Exchange::Nse, kind, &pair.1);
+    day.total_paise()
+}
+
+#[test]
+fn the_reference_s_example_a_is_62_0251_unrounded_and_62_03_for_the_day() {
+    let pair = example_a(date!(2026 - 10 - 29), true);
+    let sell = pair.0.components;
+    assert_eq!(sell.stt, Some(975 * NANO));
+    assert_eq!(sell.exchange_txn, Some(230_944_350_000));
+    assert_eq!(sell.sebi_fee, Some(650_000_000));
+    assert_eq!(sell.ipft, Some(650_000));
+    assert_eq!(sell.stamp_duty, Some(0));
+    assert_eq!(sell.stt_on_exercise, Some(0));
+    assert_eq!(sell.clearing, Some(0));
+    assert_eq!(sell.brokerage, Some(2_000 * NANO));
+    assert_eq!(sell.gst, Some(401_687_100_000));
+    let buy = pair.1.components;
+    assert_eq!(buy.stt, Some(0));
+    assert_eq!(buy.exchange_txn, Some(184_755_480_000));
+    assert_eq!(buy.stamp_duty, Some(15_600_000_000));
+    assert_eq!(buy.gst, Some(393_349_680_000));
+    assert_eq!(exact(&pair), 6_202_507_780_000 * NANO * NANO);
+    assert_eq!(
+        sell.total().unwrap() + buy.total().unwrap(),
+        6_202_507_780_000
+    );
+    let rupees = exact(&pair) as f64 / E27 as f64 / 100.0;
+    assert_eq!(format!("{rupees:.4}"), "62.0251");
+    assert_eq!(day_total(&pair, OPTION), Some(6_203));
+    assert_eq!(130_000 - day_total(&pair, OPTION).unwrap(), 123_797);
+}
+
+#[test]
+fn the_reference_s_example_b_is_966_2155_unrounded_and_966_22_for_the_day() {
+    let pair = example_b(date!(2026 - 10 - 29));
+    let buy = pair.0.components;
+    assert_eq!(buy.exchange_txn, Some(2_973_587_500_000));
+    assert_eq!(buy.stamp_duty, Some(3_250 * NANO));
+    assert_eq!(buy.ipft, Some(162_500_000));
+    assert_eq!(buy.brokerage, Some(2_000 * NANO));
+    assert_eq!(pair.1.components.stt, Some(81_250 * NANO));
+    assert_eq!(exact(&pair), 9_662_155 * E27 / 100);
+    assert_eq!(day_total(&pair, FUTURE), Some(96_622));
+}
+
+#[test]
+fn the_same_trades_on_2026_03_15_take_that_day_s_stt() {
+    let a = example_a(date!(2026 - 03 - 15), true);
+    assert_eq!(a.0.components.stt, Some(650 * NANO));
+    assert_eq!(exact(&a), 5_877_507_780_000 * NANO * NANO);
+    let b = example_b(date!(2026 - 03 - 15));
+    assert_eq!(b.1.components.stt, Some(32_500 * NANO));
+    assert_eq!(exact(&b), 4_787_155 * E27 / 100);
+}
+
+#[test]
+fn a_sensex_fill_is_charged_from_bse_s_rows_and_a_nifty_one_from_nse_s() {
+    let tables = tables(true);
+    let on = date!(2026 - 10 - 29);
+    let sensex = charge(
+        &tables,
+        &trade(on, Exchange::Bse, OPTION, Side::Sell, 20_000, 20),
+    );
+    assert_eq!(sensex.components.exchange_txn, Some(130 * NANO));
+    assert_eq!(sensex.components.ipft, Some(0));
+    assert_eq!(sensex.components.stt, Some(600 * NANO));
+    assert_eq!(sensex.components.sebi_fee, Some(400_000_000));
+    assert_eq!(sensex.components.gst, Some(383_472_000_000));
+    assert_eq!(sensex.exact_e27, Some(3_113_872 * E27 / 1_000));
+    let nifty = charge(
+        &tables,
+        &trade(on, Exchange::Nse, OPTION, Side::Sell, 20_000, 20),
+    );
+    assert_eq!(nifty.components.exchange_txn, Some(142_119_600_000));
+    assert_eq!(nifty.components.ipft, Some(400_000));
+    assert_eq!(nifty.components.gst, Some(385_653_600_000));
+}
+
+#[test]
+fn with_no_brokerage_plan_none_is_booked_or_taxed() {
+    let (sell, buy) = example_a(date!(2026 - 10 - 29), false);
+    assert_eq!(sell.components.brokerage, Some(0));
+    assert_eq!(sell.components.gst, Some(41_687_100_000));
+    assert_eq!(buy.components.gst, Some(33_349_680_000));
+    assert!(sell.unknown.is_empty());
+}
+
+#[test]
+fn a_fill_before_a_component_s_first_row_has_that_component_unknown() {
+    let tables = tables(true);
+    let early = charge(
+        &tables,
+        &trade(
+            day("2019-01-01"),
+            Exchange::Nse,
+            OPTION,
+            Side::Buy,
+            10_000,
+            65,
+        ),
+    );
+    assert_eq!(early.components.exchange_txn, None);
+    assert_eq!(early.components.sebi_fee, None);
+    assert_eq!(early.components.stamp_duty, None);
+    assert_eq!(early.components.stt, Some(0));
+    assert_eq!(early.exact_e27, None);
+    assert_eq!(
+        early.unknown,
+        [
+            "exchange_txn",
+            "sebi_fee",
+            "stamp_duty",
+            "ipft",
+            "brokerage",
+            "gst"
+        ]
+    );
+    let mut day = DayCharges::default();
+    day.add(Exchange::Nse, OPTION, &early);
+    assert_eq!(day.total_paise(), None);
+}
+
+#[test]
+fn rows_used_are_listed_and_an_unverified_one_labels_the_fill() {
+    let (sell, _) = example_a(date!(2026 - 10 - 29), true);
+    assert!(sell.unverified);
+    assert_eq!(sell.rows.len(), 6);
+    assert!(sell.rows.contains(&7));
+}
+
+#[test]
+fn a_moved_price_is_charged_exactly_and_each_part_rounded_up_to_the_nano_paisa() {
+    let tables = tables(true);
+    let on = date!(2026 - 10 - 29);
+    let mut moved = trade(on, Exchange::Nse, OPTION, Side::Sell, 10_140, 65);
+    moved.price_nano = 10_140 * (NANO - 5_000_000);
+    let charged = charge(&tables, &moved);
+    assert_eq!(charged.components.exchange_txn, Some(233_006_683_046));
+    assert_eq!(charged.components.stt, Some(983_706_750_000));
+    assert_eq!(charged.exact_e27, Some(3_619_429_259_153 * NANO * NANO));
+}

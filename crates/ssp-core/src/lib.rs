@@ -2,6 +2,7 @@ pub mod access;
 pub mod archive;
 pub mod calendar;
 pub mod clock;
+pub mod costs;
 pub mod exchange;
 pub mod greeks;
 pub mod metrics;

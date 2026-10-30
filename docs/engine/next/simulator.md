@@ -180,6 +180,8 @@ A plan row with neither F nor P is refused when it is saved. **A run with no pla
 
 **The worked examples** of the reference §9 are reproduced by a `costs` test (§11).
 
+**As built (A4, `ssp-core::costs`).** A fill is charged from its price in nano-paise, so a price the percentage moved (§5) is charged exactly too: each component is `rate_ppb × turnover` in units of 10^-18 paise and GST is in 10^-27 paise; a fill's columns hold each part rounded up to the nano-paisa (exact when the price is a whole paisa), and each exchange segment's day total is the exact sum rounded up to the paisa. A component is not levied when no row of the fill's side (or `both`) exists for its exchange and kind, or when its rows' basis is the settlement value (exercise, B4). **GST's base is the components its row's `applies_to` names, plus the brokerage:** `tables::ChargeComponent` has no brokerage, which the seed's `applies_to` lists, so the base adds it as the reference §5 says. A fill's result lists the rows it used, names each unknown component, and says when a row is unverified.
+
 ## 7. Runs and replays
 
 **A run** (ENG-5) is a background job: it updates its job row's progress (days done of days total, the current day, the trades and the net P&L so far) **at most once a second**, and the dashboard reads that over server-sent events. It sends no frames.
