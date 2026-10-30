@@ -14,6 +14,24 @@ fn archive(root: &str) -> String {
     fixtures().join(root).display().to_string()
 }
 
+fn archive_without(left_out: &str) -> tempfile::TempDir {
+    let copy = tempfile::tempdir().unwrap();
+    let indices = fixtures().join("archive").join("INDICES");
+    for folder in fs::read_dir(&indices).unwrap() {
+        let folder = folder.unwrap().path();
+        let underlying = folder.file_name().unwrap().to_string_lossy().into_owned();
+        let target = copy.path().join("INDICES").join(&underlying);
+        fs::create_dir_all(&target).unwrap();
+        for file in fs::read_dir(&folder).unwrap() {
+            let name = file.unwrap().file_name().to_string_lossy().into_owned();
+            if !name.starts_with('.') && format!("{underlying}/{name}") != left_out {
+                fs::copy(folder.join(&name), target.join(&name)).unwrap();
+            }
+        }
+    }
+    copy
+}
+
 fn register(archive: &str, registry: &Path) -> (Option<i32>, Value, String) {
     let registry = registry.display().to_string();
     let args = [
@@ -214,6 +232,46 @@ fn a_day_refused_whole_exits_1_and_is_listed() {
     assert_eq!(report["log"]["bytes"], 16);
     assert_eq!(report["rebuild"]["reproduced"], true);
     assert!(stderr.contains("(0 already, 1 refused)"), "{stderr}");
+}
+
+#[test]
+fn a_rebuild_that_differs_exits_1_and_names_the_day() {
+    let folder = tempfile::tempdir().unwrap();
+    assert_eq!(register(&archive("archive"), folder.path()).0, Some(0));
+    let before = fs::read(folder.path().join(LOG)).unwrap();
+    let without = archive_without("NIFTY/2026-10-29.bin.zst");
+    let (code, report, stderr) = register(&without.path().display().to_string(), folder.path());
+    assert_eq!(code, Some(1), "{stderr}");
+    assert_eq!(
+        report["registered"],
+        json!({"dates": 0, "source_days": 0, "new_keys": 0})
+    );
+    assert_eq!(report["already_registered"], 4);
+    assert_eq!(report["refused"], json!([]));
+    assert_eq!(report["ids"]["total"], 245);
+    let rebuild = &report["rebuild"];
+    assert_eq!(rebuild["reproduced"], false);
+    assert_eq!(
+        (&rebuild["source_days"], &rebuild["keys"]),
+        (&json!(4), &json!(43))
+    );
+    let difference = &rebuild["difference"];
+    assert_eq!(
+        (&difference["date"], &difference["source"]),
+        (&json!("2026-10-29"), &json!("INDICES/NIFTY"))
+    );
+    assert!(
+        difference["detail"]
+            .as_str()
+            .unwrap()
+            .contains("no INDICES/NIFTY file for 2026-10-29"),
+        "{difference}"
+    );
+    assert!(
+        stderr.contains("rebuild differs over 4 source-days"),
+        "{stderr}"
+    );
+    assert_eq!(fs::read(folder.path().join(LOG)).unwrap(), before);
 }
 
 #[test]
