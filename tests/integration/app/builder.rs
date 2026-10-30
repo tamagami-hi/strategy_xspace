@@ -252,3 +252,48 @@ async fn a_leftover_partial_folder_is_removed_and_a_refused_run_fails_with_the_r
     assert!(!folder.with_file_name(refused.to_string()).exists());
     app.stop().await;
 }
+
+#[tokio::test]
+async fn a_run_with_a_brokerage_plan_charges_it_and_so_do_its_adjustments() {
+    let app = start(crate::app::START, &examples()).await;
+    let admin = app.admin().await;
+    let plan = json!({"name": "flat 20", "instrument_kind": "index_option",
+                      "per_order_paise": 2000, "effective_from": "2024-01-01"});
+    let plans = "/api/v1/admin/brokerage-plans";
+    let added = app.call(Method::POST, plans, &admin, Some(plan)).await;
+    assert_eq!(added.status, 201, "{}", added.text);
+    let plan_id = added.body["id"].as_i64().unwrap();
+    let created = create(&app, &admin, "example A", example_a()).await;
+    let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
+    let mut body = run_body(strategy, "2026-10-26", "2026-10-28");
+    body["brokerage_plan_id"] = json!(plan_id);
+    let reply = post_run(&app, &admin, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let admin_id = caller_of(&app, "admin").await.id;
+    let folder = run_folder(app.data_path(), admin_id, run);
+    let record: RunRecord = read_json(&folder.join(RUN_FILE)).unwrap();
+    assert_eq!(record.brokerage_plan.as_deref(), Some("flat 20"));
+    assert!(
+        record.rows.brokerage.contains(&plan_id),
+        "{:?}",
+        record.rows
+    );
+    let metrics: Metrics = read_json(&folder.join(METRICS_FILE)).unwrap();
+    let excluded = |labels: &Value| {
+        let labels = labels.as_array().unwrap();
+        labels.iter().any(|label| label == "excl. brokerage")
+    };
+    assert!(!excluded(&serde_json::to_value(&metrics.labels).unwrap()));
+    let path = format!("{RUNS}/{run}/adjustments");
+    let settings = json!({"settings": {"slippage_pct": "0.1"}});
+    let adjusted = app.call(Method::POST, &path, &admin, Some(settings)).await;
+    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    assert!(
+        !excluded(&adjusted.body["metrics"]["labels"]),
+        "{}",
+        adjusted.text
+    );
+    app.stop().await;
+}
