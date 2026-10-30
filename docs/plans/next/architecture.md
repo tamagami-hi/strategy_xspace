@@ -249,4 +249,4 @@ Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables ab
 
 ## 9. What this plan does not decide
 
-Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) is open, with its conservative reading built in: such days are marked `axis_untrusted` and left out of runs unless asked for. Row 31 (whether the build may run in parallel tracks, changing rule 16) is open, with rule 16 as written meanwhile. A question the build meets goes into its group's `questions.md` from row 32, with its conservative reading (RULES.md rule 18).
+Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) is open, with its conservative reading built in: such days are marked `axis_untrusted` and left out of runs unless asked for. A question the build meets goes into its group's `questions.md` from row 32, with its conservative reading (RULES.md rule 18).

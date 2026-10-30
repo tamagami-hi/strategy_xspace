@@ -1,6 +1,6 @@
 # Building in parallel: three tracks
 
-**Status: proposed 2026-10-30 at the operator's request (Part 3 of that day's prompt); not started.** It splits what remains of [build-order](build-order.md), A3 to A7 and then Stage B, into three tracks that run at the same time, each in its own git worktree on a branch `track/<name>`, rebased on `main` and landed by fast-forward. That changes RULES.md rule 16 ("Commit to `main`") and the platform's REL-3 ("One branch, `main`"). The replacement is written in [RULES.md](../../../RULES.md), marked proposed and not in force, and **no track starts until the operator approves it** (row 31, [questions.md](../questions.md)). The milestones, their deliverables, tests and evidence stay build-order's; this plan says who builds which part, in which order, and how three sessions share one repository.
+**Status: proposed 2026-10-30 at the operator's request (Part 3 of that day's prompt), and approved as written the same day (row 31), with no memory cap (§5 item 6).** It splits what remains of [build-order](build-order.md), A3 to A7 and then Stage B, into three tracks that run at the same time, each in its own git worktree on a branch `track/<name>`, rebased on `main` and landed by fast-forward. That changed RULES.md rule 16 ("Commit to `main`") and the platform's REL-3 ("One branch, `main`"), which now read as [RULES.md](../../../RULES.md) and [decisions.md](../decisions.md) have them. The milestones, their deliverables, tests and evidence stay build-order's; this plan says who builds which part, in which order, and how three sessions share one repository.
 
 ## 1. What runs at once
 
@@ -153,7 +153,7 @@ The clock's and the view's own calls are not fixed here: `engine` starts `sim` a
 
 ## 5. The mechanism
 
-1. **Approval first.** The operator answers row 31. Until then rule 16 and REL-3 stand, and none of this starts.
+1. **Approval first:** done. The operator approved row 31 as written on 2026-10-30, and rule 16 and REL-3 say so.
 2. **One worktree per track**, inside the operator's checkout under `.temp/`, which git and docker already ignore, so no new hidden folder is added (RULES.md "Scratch space"):
 
    ```bash
@@ -164,7 +164,7 @@ The clock's and the view's own calls are not fixed here: `engine` starts `sim` a
 3. **Commits** go to `track/<name>`, one per task, each passing `cargo test --locked` (and the Python or dashboard tests it touches), with the operator's identity only, as rule 16 says.
 4. **Landing, after every task:** `git -C <worktree> rebase main`, `cargo test --locked` again, then from the operator's checkout `git -C /home/nethunter07/PROJECTS/strategy_xspace merge --ff-only track/<name>`. A fast-forward that fails means another track landed first: rebase and land again. `main` never holds a merge commit, and nobody rewrites `main`.
 5. **The operator's checkout** stays on `main` with a clean tree while tracks run; only landings change it. **The operator pushes `main`; no branch `track/*` is ever pushed.**
-6. **Checks:** each track runs RULES.md's sweep once per milestone in its worktree. On `falcon` (22 cores, 15 GiB) each track sets `CARGO_BUILD_JOBS=6`, so three builds fit at once. The test database `ssp-test-postgres` (127.0.0.1:54329) is shared: every test makes its own database and its own feed role, and nobody removes the container while any track runs.
+6. **Checks:** each track runs RULES.md's sweep once per milestone in its worktree. On `falcon` (22 cores, 15 GiB) `CARGO_BUILD_JOBS` stays at cargo's default, with no memory cap (the operator, 2026-10-30): a build or test killed for memory (OOM, signal 9) is retried once and reported, and if the retry is killed too, the track reports it and waits while the operator frees memory. The test database `ssp-test-postgres` (127.0.0.1:54329) is shared: every test makes its own database and its own feed role, and nobody removes the container while any track runs.
 7. **Reviews and evidence:** each milestone is reviewed once (RULES.md "Doing each thing once") at its track's HEAD. Evidence on `beonedge` runs as [build-prompts](build-prompts.md) §1 item 7 says, one `ssp-check-<milestone>` container at a time across all tracks, only while tickvault is idle.
 8. **Ending:** when a track's last milestone has landed, `git -C /home/nethunter07/PROJECTS/strategy_xspace worktree remove .temp/worktrees/<name>` and `git -C /home/nethunter07/PROJECTS/strategy_xspace branch -d track/<name>` (which refuses a branch not fully landed).
 
@@ -174,7 +174,7 @@ A1 left two names in `ssp-core::archive` that nothing in `src` reads (rule 15), 
 
 ## 7. The prompts
 
-Send each once the operator has answered row 31, all three at once; send one again to resume its track after a stop. Each finds where its track stands from `git log` and the build logs (build-prompts §1 item 2).
+Send all three at once (the operator approved row 31 on 2026-10-30); send one again to resume its track after a stop. Once every track has stopped at the gate, send the stage gate's prompt, last below. Each finds where its track stands from `git log` and the build logs (build-prompts §1 item 2).
 
 **If one session cannot run three tracks at once,** its report says so. Then the operator gives each track its own session:
 
@@ -203,4 +203,10 @@ Build track engine of docs/plans/next/parallel-build.md, from where it stands to
 
 ```text
 Build track product of docs/plans/next/parallel-build.md, from where it stands to its next stop, in worktree .temp/worktrees/product on branch track/product, landing each task on main as its §5 says. Follow the standing orders in docs/plans/next/build-prompts.md §1. Report at the stop.
+```
+
+**The stage gate** (once every track has stopped at the gate; one session, in the operator's checkout):
+
+```text
+Run the stage gate of docs/plans/next/parallel-build.md on main in the operator's checkout: every track has stopped at the gate. Once, at main's HEAD, run RULES.md's whole sweep, coverage and the Playwright journey, and check every milestone's review checklist (its Delivers, Tests and Evidence in build-order) again on main. Then ask me to push; once I have, read CI for that exact HEAD with gh, read-only, and write the gate report with both results in docs/reports/<date>/. Follow the standing orders in docs/plans/next/build-prompts.md §1. Report; I close the gate.
 ```

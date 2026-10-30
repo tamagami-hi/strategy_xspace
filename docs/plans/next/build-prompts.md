@@ -5,15 +5,15 @@
 ## 1. Standing orders (the agent reads these before any milestone)
 
 1. **Read** what [RULES.md](../../../RULES.md) "Preparing context" lists, then [build-order.md](build-order.md), [architecture.md](architecture.md) (every name is fixed there) and the plans the milestone names. Where documents disagree, settle it once with RULES.md's Authority table.
-2. **Find where the build stands** from `git log` and the build logs, and what is verified from [docs/code-checks.md](../../code-checks.md): while its fingerprint matches, re-run none of its checks. Never redo a finished milestone; finish a half-done one first.
+2. **Find where the build stands** from `git log` and the build logs, and what is verified from [docs/code-checks.md](../../code-checks.md): while its fingerprint matches, re-run none of its checks. Never redo a finished milestone; finish your own half-done one first (another track's is not yours).
 3. **Tests first, in `tests/`** (rule 12): write the failing test, see it fail, then the code. Coverage at or above 80%, measured once per milestone (`cargo llvm-cov`, `pytest --cov`, Vitest's coverage). Never weaken a failing test.
 4. **The code's rules:** no comments in source (rule 11); no `#[allow]` and every field wired (rule 15); files under 400 lines, 800 at most (rule 14); no invented defaults (rule 7); unknown stays unknown (rule 5); no look-ahead (rule 6).
-5. **Commits:** one per task, on `main`, each compiling and passing on its own; a conventional subject; the body is the log; the operator's git identity only, no attribution or co-author lines (rule 16). **Never push**: the operator pushes.
+5. **Commits:** one per task, on `main` when working alone, or on your track's branch `track/<name>`, landed on `main` by fast-forward ([parallel-build](parallel-build.md) §5), each compiling and passing on its own; a conventional subject; the body is the log; the operator's git identity only, no attribution or co-author lines (rule 16). **Never push**: the operator pushes.
 6. **Never:** an order path (rule 1); a deploy, an export or a `sudo` (rule 2); reading any `.env` (rule 3); a write to the archive or to tickvault's live folder (rule 4); a docker command on `beonedge` outside the names `strategy_space` and `ssp-*` (rule 8).
 7. **Evidence on `beonedge`** (when a milestone asks for it) runs in a throwaway container named `ssp-check-<milestone>` from the `ssp-app` image: built locally, loaded with `docker save … | ssh beonedge docker load`, run `--rm --user 10001:10001 --network none` with the archive mounted read-only, executing the headless runners `ssp-app check decode`, `ssp-app check register` or `ssp-app check run` ([architecture](architecture.md) §2), the image removed afterwards. **Only when tickvault is idle:** before 09:00 IST, or after that day's file has appeared in the archive (tickvault compresses the day at the close), or on a weekend or holiday (PRJ-6). Record the command, the machine and the numbers (rule 19).
-8. **When a plan is silent or wrong,** settle it with RULES.md's Authority table and rule 10. A builder's choice is made and recorded in one line under the build log's "Decided". An operator's choice gets a question row in the group's `questions.md` (rows 28 and 31 are open; the next number is 32), with the conservative reading built meanwhile (rule 18). Either way, keep going. Stop and ask only for something only the operator can do.
-9. **Before finishing,** run the whole sweep of RULES.md "Verification" once, then write the milestone's docs in one docs commit (RULES.md "Updating the docs"): the build log's section, a plan that is now fully built moved from `next/` to `completed/`, [docs/code-checks.md](../../code-checks.md) rewritten whole from the sweep's output, and one line in CLAUDE.md "Where the project stands".
-10. **Stop at the end of the milestone (or stage) you were given,** and report in at most 15 lines: what is built, the test and coverage numbers, the evidence, any question rows added, and what the operator must do next. Do not start the next one.
+8. **When a plan is silent or wrong,** settle it with RULES.md's Authority table and rule 10. A builder's choice is made and recorded in one line under the build log's "Decided". An operator's choice gets a question row in the group's `questions.md` (row 28 is open; the next number is 32), with the conservative reading built meanwhile (rule 18). Either way, keep going. Stop and ask only for something only the operator can do.
+9. **Before finishing,** run the whole sweep of RULES.md "Verification" once, then write the milestone's docs in one docs commit (RULES.md "Updating the docs"): the build log's section, a plan that is now fully built moved from `next/` to `completed/`, [docs/code-checks.md](../../code-checks.md) rewritten whole from the sweep's output, and one line in CLAUDE.md "Where the project stands". A track writes these shared files as [parallel-build](parallel-build.md) §4 assigns them.
+10. **Stop at the end of the milestone (or stage) you were given,** and report in at most 15 lines: what is built, the test and coverage numbers, the evidence, any question rows added, and what the operator must do next. Do not start the next one. A track instead goes on through its milestones and stops when they are done (at the gate or the end of its list, [parallel-build](parallel-build.md) §1), or when every task left to it waits on another track, and reports the same way.
 11. **How a workflow runs** (RULES.md "Doing each thing once"):
     - **Plan, build, one review, close.** No step re-runs another step's checks on code that has not changed, except the review's one sweep at HEAD.
     - **The plan is a task list, not a second copy of the plans:** for each task, the files, the tests written first, and the documents it changes, by path and §. At most about 120 lines, written in about 30 minutes. Doc wording is written once, in the doc.
@@ -22,12 +22,13 @@
     - **A sub-agent** gets RULES.md and the paths and § numbers it needs, never a request to read every document.
     - **A hand-off note** between steps holds only what the next step cannot find in the commits and the build log: at most about 60 lines.
     - **A task that runs past about 45 minutes,** or a failure that survives three attempts, follows RULES.md's "Three attempts, then move on".
+12. **Alone or a track:** say at the start whether you are working alone on `main` or as a track in its worktree, and read [parallel-build.md](parallel-build.md).
 
 **The machine** (checked 2026-10-29): Rust 1.98 stable with clippy, rustfmt and `cargo-llvm-cov`; Node 24 with npm 12 (the project uses npm and `npm ci`; pnpm 11 is also installed and unused); uv 0.10 with Python 3.13; Docker 28 with Compose 2.40, which runs the local Postgres for the integration tests. `shellcheck` is not installed locally; CI runs it. Local sign-in uses `SSP_DEV_ACCESS_EMAIL` with Access off on loopback ([accounts-and-access](accounts-and-access.md) §2).
 
 ## 2. One stage at a time (fewest prompts)
 
-Send one prompt; the agent works through the whole stage, committing as it goes, and stops at the stage's gate.
+Send one prompt; the agent works through the whole stage alone on `main`, committing as it goes, and stops at the stage's gate. To build in tracks instead, send each track its [parallel-build](parallel-build.md) §7 prompt.
 
 **Stage A** (the thin slice, A0 to A7):
 
@@ -49,7 +50,7 @@ Build Stage B of docs/plans/next/build-order.md, B1 to B10, in the order and ove
 
 ## 3. One milestone at a time (most control)
 
-The same template for every milestone; replace `<M>` with A0, A1 … A7, then B1 … B10:
+The same template for every milestone, for a session working alone on `main` (a track starts with its [parallel-build](parallel-build.md) §7 prompt); replace `<M>` with A0, A1 … A7, then B1 … B10:
 
 ```text
 Build milestone <M> of docs/plans/next/build-order.md. Follow the standing orders in docs/plans/next/build-prompts.md §1. Stop when <M> is done and report.
@@ -67,10 +68,10 @@ Milestones that run on `beonedge` for their evidence: **A1** (every index chain 
 
 ## 5. When a session ends early
 
-If the agent's session runs out or is stopped, start a new one with:
+If the agent's session runs out or is stopped, start a new one where it worked (the operator's checkout when alone on `main`, or the track's worktree) with:
 
 ```text
-Continue the build of StrategySpace where it stopped. Find the point from git log and the build logs, finish the milestone in progress, and follow the standing orders in docs/plans/next/build-prompts.md §1.
+Continue the build of StrategySpace where the last session in this role stopped: alone on main, or the same track in its worktree. Find the point from git log and the build logs, finish only that role's milestone in progress, and follow the standing orders in docs/plans/next/build-prompts.md §1.
 ```
 
 ## 6. Before the first prompt (the operator)

@@ -5,7 +5,7 @@
 ## How to use this
 
 - **Read first:** what [build-prompts](build-prompts.md) §1 item 1 lists.
-- **One milestone at a time, in order,** except where §4 says two may overlap. One commit per task inside a milestone (rule 16), each compiling and passing on its own.
+- **One milestone at a time, in order, within a track:** a session working alone takes them in this order on `main`; tracks run side by side as [parallel-build](parallel-build.md) splits them; and §4's overlaps decide what may run at once. One commit per task inside a milestone (rule 16), each compiling and passing on its own.
 - **A milestone is done** when its tests exist and pass, its evidence is recorded in the group's `build-log.md` with real numbers and the command that produced them (rule 19), and every document it touches describes the code (rule 21). Report the evidence; the operator closes a gate (rule 10).
 - **When a plan is wrong or silent:** [build-prompts](build-prompts.md) §1 item 8.
 - **Never:** an order path (rule 1); a deploy, an export or a sudo unasked (rule 2); a read of the `.env` (rule 3); a write to the archive or to tickvault's live folder (rule 4); a filled gap or a repaired frame (rule 5); a look-ahead (rule 6); an invented default (rule 7: no charge, lot size, slippage, risk-free rate or holiday is made up); an unscoped docker command on the VPS (rule 8). **Measurements on `beonedge` run only when tickvault is idle** (PRJ-6): before 09:00 IST, after that day's file is in the archive, or on a weekend or holiday, in the throwaway container of [build-prompts](build-prompts.md) §1 item 7, with the `ssp-app check` runners of [architecture](architecture.md) §2.
@@ -95,7 +95,7 @@ B1 ─► B3 ─► B2  (data)             │   B4 ─► B5 ─► B6 ─► B
 B9 and B10 after B3 and B2; B8 last, after B7 and B9.
 ```
 
-A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside them. In Stage B, the data steps and the engine steps touch different modules and may alternate. **To build in parallel** (the operator, 2026-10-30), [parallel-build](parallel-build.md) splits A3 to A7 and Stage B into three tracks (`data`, `engine`, `product`) that also run the self-contained parts of A4 and A5 beside A3 and the Python worker (B6) before A7, each in its own worktree and landed by fast-forward; it waits on the operator's answer to row 31, since it changes rule 16.
+A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside them. In Stage B, the data steps and the engine steps touch different modules and may alternate. **To build in parallel** (the operator, 2026-10-30), [parallel-build](parallel-build.md) splits A3 to A7 and Stage B into three tracks (`data`, `engine`, `product`) that also run the self-contained parts of A4 and A5 beside A3 and the Python worker (B6) before A7, each in its own worktree and landed by fast-forward; the operator approved it on 2026-10-30 (row 31, rule 16 and REL-3).
 
 ## 5. Done, for the whole build
 
@@ -103,4 +103,4 @@ A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside th
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, `ruff check`, `pytest`, the dashboard's typecheck, tests and build, and `./release_manager/status.sh --do validate` all pass (RULES.md "Verification").
 - Coverage at or above 80% for Rust, Python and the dashboard, and the areas rule 12 names tested whatever the coverage says.
 - Every document describes the code; every plan built is moved from `next/` to `completed/` with its commits.
-- Row 28 is open with its conservative reading built in (schema-1 index days left out unless asked for); row 31 (the parallel tracks' branch rule) is open, with rule 16 as written meanwhile; any question the build meets is recorded from row 32 with its conservative reading.
+- Row 28 is open with its conservative reading built in (schema-1 index days left out unless asked for); any question the build meets is recorded from row 32 with its conservative reading.
