@@ -12,6 +12,32 @@ pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
 }
 
+pub fn one_frame_day(
+    underlying: &str,
+    date: &str,
+    expiry: &str,
+    frame: &[u8],
+) -> tempfile::TempDir {
+    let mut header = 0u32.to_le_bytes().to_vec();
+    header.extend(2u32.to_le_bytes());
+    for text in [date, underlying, expiry] {
+        header.extend((text.len() as u64).to_le_bytes());
+        header.extend(text.as_bytes());
+    }
+    header.extend(0.052603f64.to_le_bytes());
+    let mut raw = Vec::new();
+    for record in [&header[..], frame] {
+        raw.extend((record.len() as u32).to_le_bytes());
+        raw.extend(record);
+    }
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("INDICES").join(underlying);
+    std::fs::create_dir_all(&folder).unwrap();
+    let compressed = zstd::encode_all(&raw[..], 3).unwrap();
+    std::fs::write(folder.join(format!("{date}.bin.zst")), compressed).unwrap();
+    root
+}
+
 pub fn decompressed(path: &Path) -> Vec<u8> {
     zstd::decode_all(std::fs::File::open(path).unwrap()).unwrap()
 }

@@ -1,8 +1,10 @@
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
+use crate::archive::layout::Underlying;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
 use std::sync::Arc;
+use time::Date;
 
 #[derive(Debug, Clone)]
 pub struct View<'r> {
@@ -77,6 +79,18 @@ impl<'r> View<'r> {
 }
 
 impl Snapshot<'_> {
+    pub fn underlying(&self) -> Underlying {
+        self.day.underlying()
+    }
+
+    pub fn date(&self) -> Date {
+        self.day.date()
+    }
+
+    pub fn expiry_date(&self) -> Date {
+        self.day.expiry_date()
+    }
+
     pub fn timestamp_ms(&self) -> u64 {
         self.day.timestamp_ms(self.frame)
     }

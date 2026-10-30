@@ -2,8 +2,8 @@ use super::*;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side, WIRE_ORDER};
 use crate::archive::chain::scan::scan_day;
 use crate::archive::support::{
-    day, day_files, day_identity, days, fixtures, flag, named, named_counts, price_value,
-    quantity_value, spot_value, strikes_of, zero_cell,
+    day, day_files, day_identity, days, fixtures, flag, named, named_counts, one_frame_day,
+    price_value, quantity_value, spot_value, strikes_of, zero_cell,
 };
 use serde_json::Value;
 use std::sync::Arc;
@@ -163,11 +163,6 @@ fn a_column_the_day_does_not_hold_is_never_read_as_unknown() {
     columns.quantity(0, Side::Call, QuantityField::Oi, 0);
 }
 
-fn string(out: &mut Vec<u8>, text: &str) {
-    out.extend((text.len() as u64).to_le_bytes());
-    out.extend(text.as_bytes());
-}
-
 fn wide_frame(calls: &[(usize, [i64; 2])]) -> Vec<u8> {
     let mut out = 1u32.to_le_bytes().to_vec();
     out.extend(IN_SESSION_MS.to_le_bytes());
@@ -190,26 +185,6 @@ fn wide_frame(calls: &[(usize, [i64; 2])]) -> Vec<u8> {
     out
 }
 
-fn archive_with_one_frame(frame: &[u8]) -> tempfile::TempDir {
-    let mut header = 0u32.to_le_bytes().to_vec();
-    header.extend(2u32.to_le_bytes());
-    for text in ["2026-09-01", "NIFTY", "2026-09-01"] {
-        string(&mut header, text);
-    }
-    header.extend(0.052603f64.to_le_bytes());
-    let mut raw = Vec::new();
-    for record in [&header[..], frame] {
-        raw.extend((record.len() as u32).to_le_bytes());
-        raw.extend(record);
-    }
-    let root = tempfile::tempdir().unwrap();
-    let folder = root.path().join("INDICES/NIFTY");
-    std::fs::create_dir_all(&folder).unwrap();
-    let compressed = zstd::encode_all(&raw[..], 3).unwrap();
-    std::fs::write(folder.join("2026-09-01.bin.zst"), compressed).unwrap();
-    root
-}
-
 #[test]
 fn a_quantity_above_u32_max_and_a_price_outside_i32_read_back_exactly() {
     let above = 5_000_000_000_i64;
@@ -219,7 +194,7 @@ fn a_quantity_above_u32_max_and_a_price_outside_i32_read_back_exactly() {
         (1, [above, i64::from(u32::MAX)]),
         (2, [i64::from(u32::MAX) - 1, 7]),
     ]);
-    let root = archive_with_one_frame(&frame);
+    let root = one_frame_day("NIFTY", "2026-09-01", "2026-09-01", &frame);
     let columns = [
         Column::Price(PriceField::Ltp),
         Column::Price(PriceField::Bid),
