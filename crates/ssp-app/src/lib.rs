@@ -113,6 +113,7 @@ pub async fn run_with(
         clock,
         session_days: config.session_days,
         catalogues,
+        app_data: config.app_data_dir.clone(),
     };
     let app = http::router(state, &config.ui_dir);
     let served = axum::serve(

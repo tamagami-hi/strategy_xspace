@@ -1,7 +1,10 @@
 pub mod error;
 pub mod extract;
+pub mod filters;
 pub mod jobs;
 pub mod market;
+pub mod results;
+pub mod rows;
 pub mod runs;
 pub mod shares;
 pub mod strategies;
@@ -18,7 +21,7 @@ use axum::routing::{any, delete, get, patch, post};
 use axum::{Json, Router, middleware};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tower_http::services::{ServeDir, ServeFile};
@@ -34,6 +37,7 @@ pub struct AppState {
     pub clock: Arc<dyn Clock>,
     pub session_days: i64,
     pub catalogues: Arc<Catalogues>,
+    pub app_data: Option<PathBuf>,
 }
 
 impl AppState {
@@ -59,6 +63,12 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs", get(runs::list).post(runs::create))
         .route("/api/v1/runs/{id}", get(runs::read))
         .route("/api/v1/runs/{id}/cancel", post(runs::cancel))
+        .route("/api/v1/runs/{id}/metrics", get(results::metrics))
+        .route("/api/v1/runs/{id}/daily", get(results::daily))
+        .route("/api/v1/runs/{id}/trades", get(results::trades))
+        .route("/api/v1/runs/{id}/fills", get(results::fills))
+        .route("/api/v1/runs/{id}/equity", get(results::equity))
+        .route("/api/v1/runs/{id}/events", get(results::events))
         .route(
             "/api/v1/runs/{id}/shares",
             get(shares::list).post(shares::create),

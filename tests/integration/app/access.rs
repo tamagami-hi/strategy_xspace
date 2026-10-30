@@ -47,6 +47,12 @@ fn run_routes() -> Vec<(&'static str, String)> {
         ("POST", "/api/v1/runs".into()),
         ("GET", run.clone()),
         ("POST", format!("{run}/cancel")),
+        ("GET", format!("{run}/metrics")),
+        ("GET", format!("{run}/daily")),
+        ("GET", format!("{run}/trades")),
+        ("GET", format!("{run}/fills")),
+        ("GET", format!("{run}/equity")),
+        ("GET", format!("{run}/events")),
     ]
 }
 

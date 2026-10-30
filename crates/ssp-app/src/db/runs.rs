@@ -24,6 +24,7 @@ pub struct NewRun<'a> {
 #[derive(Debug, Clone, PartialEq, FromRow)]
 pub struct RunRow {
     pub id: Uuid,
+    pub owner_id: Uuid,
     pub owner_username: String,
     pub strategy_id: Uuid,
     pub strategy_name: String,
@@ -60,7 +61,7 @@ pub enum Cancelled {
 
 macro_rules! run_select {
     () => {
-        "select r.id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
+        "select r.id, r.owner_id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
          r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
          r.fill_model, r.capital_paise, r.brokerage_plan_id, r.include_untrusted_days, \
          r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
@@ -160,6 +161,25 @@ pub async fn holdout_touching(
     .bind(to)
     .fetch_optional(pool)
     .await
+}
+
+pub async fn has_adjustment(pool: &PgPool, run: Uuid, adjustment: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "select exists (select 1 from run_adjustments where id = $2 and run_id = $1)",
+    )
+    .bind(run)
+    .bind(adjustment)
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn adjustment_metrics(pool: &PgPool, adjustment: Uuid) -> sqlx::Result<Option<Value>> {
+    let metrics: Option<Json<Value>> =
+        sqlx::query_scalar("select metrics from run_adjustments where id = $1")
+            .bind(adjustment)
+            .fetch_optional(pool)
+            .await?;
+    Ok(metrics.map(|metrics| metrics.0))
 }
 
 pub async fn analyses(
