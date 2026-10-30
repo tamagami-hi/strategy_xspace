@@ -23,7 +23,7 @@ Only documents that describe this project as it is, or that it was verified agai
 | document | what it is for |
 | --- | --- |
 | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
-| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 30 (PRJ-8) and 31 (REL-3: parallel tracks) were answered on 2026-10-30, and rows 1, 8, 21 and 22 on 2026-10-29. A new question starts at row 32. |
+| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 30 (PRJ-8) and 31 (REL-3: parallel tracks) were answered on 2026-10-30, and rows 1, 8, 21 and 22 on 2026-10-29. Row 32 is the market data library's; a new question starts at row 33. |
 | [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers; P0f, the readiness review, the edge and a placeholder; A0, the workspace and CI; A0a, its review's corrections; A2, the platform's part of A2 (the market data library's log holds the milestone); A2a, the operator's answers of 2026-10-30; A2b, the scope applied to the plans and the parallel build's plan. |
 | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
 
