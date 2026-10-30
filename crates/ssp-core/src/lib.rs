@@ -9,6 +9,7 @@ pub mod greeks;
 pub mod metrics;
 pub mod registry;
 pub mod results;
+pub mod sim;
 pub mod spec;
 pub mod tables;
 pub mod view;

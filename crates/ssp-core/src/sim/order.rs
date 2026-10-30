@@ -1,0 +1,92 @@
+use super::quote::{Instrument, Quote, Quotes};
+use crate::costs::charges::Tables;
+use crate::costs::lots::Lot;
+use crate::exchange::Exchange;
+use crate::results::fills::{DecisionPrices, FillReason, Side};
+use time::Date;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Context<'a> {
+    pub date: Date,
+    pub exchange: Exchange,
+    pub close_second: u64,
+    pub tables: Tables<'a>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Order {
+    pub leg: u16,
+    pub instrument: Instrument,
+    pub side: Side,
+    pub lots: i32,
+    pub lot: Lot,
+    pub reason: FillReason,
+    pub re_entry_count: i16,
+    pub vix: Option<i64>,
+}
+
+impl Order {
+    pub fn quantity(&self) -> i64 {
+        i64::from(self.lots) * i64::from(self.lot.size)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    Pending,
+    NotOpen,
+    WrongSide,
+    WrongQuantity,
+}
+
+impl Refusal {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::NotOpen => "not_open",
+            Self::WrongSide => "wrong_side",
+            Self::WrongQuantity => "wrong_quantity",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pending {
+    pub order: Order,
+    pub decided: u64,
+    pub decision: DecisionPrices,
+    pub opens: bool,
+}
+
+pub fn decision_prices(quotes: &impl Quotes, instrument: &Instrument, now: u64) -> DecisionPrices {
+    let quote: Option<Quote> = quotes.at(instrument, now);
+    DecisionPrices {
+        ltp: quote.and_then(|quote| quote.ltp),
+        bid: quote.and_then(|quote| quote.bid),
+        ask: quote.and_then(|quote| quote.ask),
+    }
+}
+
+pub fn decision_touch(pending: &Pending) -> Option<i64> {
+    match pending.order.side {
+        Side::Buy => pending.decision.ask,
+        Side::Sell => pending.decision.bid,
+    }
+}
+
+pub fn spread_slippage(
+    side: Side,
+    fill: i64,
+    reference: Option<i64>,
+    quantity: i64,
+) -> Option<i64> {
+    let against = match side {
+        Side::Buy => fill.checked_sub(reference?)?,
+        Side::Sell => reference?.checked_sub(fill)?,
+    };
+    i64::try_from(i128::from(against) * i128::from(quantity)).ok()
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/order.rs"]
+mod tests;

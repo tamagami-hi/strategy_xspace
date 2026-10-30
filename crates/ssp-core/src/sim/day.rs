@@ -1,0 +1,56 @@
+use crate::results::events::Event;
+use crate::results::fills::Fill;
+use crate::results::trades::Trade;
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DayTotals {
+    pub trades: i32,
+    pub gross_pnl: Option<i64>,
+    pub spread_slippage: Option<i64>,
+    pub charges: Option<i64>,
+    pub net_pnl: Option<i64>,
+    pub max_open_profit: i64,
+    pub max_open_loss: i64,
+    pub max_profit_ts: Option<i64>,
+    pub max_loss_ts: Option<i64>,
+    pub first_entry_ts: Option<i64>,
+    pub unknown_charges: BTreeSet<&'static str>,
+    pub unverified_rates: bool,
+    pub rows_used: BTreeSet<i64>,
+}
+
+impl DayTotals {
+    pub fn start() -> Self {
+        Self {
+            trades: 0,
+            gross_pnl: Some(0),
+            spread_slippage: Some(0),
+            charges: None,
+            net_pnl: None,
+            max_open_profit: 0,
+            max_open_loss: 0,
+            max_profit_ts: None,
+            max_loss_ts: None,
+            first_entry_ts: None,
+            unknown_charges: BTreeSet::new(),
+            unverified_rates: false,
+            rows_used: BTreeSet::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Day {
+    pub fills: Vec<Fill>,
+    pub trades: Vec<Trade>,
+    pub events: Vec<Event>,
+    pub totals: DayTotals,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mark {
+    pub realised: Option<i64>,
+    pub unrealised: Option<i64>,
+    pub open_positions: i16,
+}

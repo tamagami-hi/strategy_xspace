@@ -31,6 +31,10 @@ impl DayCharges {
             .and_then(|(sum, part)| sum.checked_add(part));
     }
 
+    pub fn add_unknown(&mut self, exchange: Exchange, kind: InstrumentKind) {
+        self.segments.insert((exchange, segment_of(kind)), None);
+    }
+
     pub fn segment_paise(&self, exchange: Exchange, segment: Segment) -> Option<i64> {
         let exact = self
             .segments

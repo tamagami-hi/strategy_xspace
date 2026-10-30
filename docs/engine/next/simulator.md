@@ -121,6 +121,8 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 **Order of events at a second:** fills in the order their orders were decided, then the strategy's steps (spec §1). An order on an instrument that has settled (§9) is refused with an event.
 
+**As built (A4, `ssp-core::sim`, `next_touch` market orders on index options).** It reads an instrument's quote through `view` at a second exactly (a captured frame) or its latest. A decision keeps that second's LTP, bid and ask, each null when 0 or not captured; it is refused while the leg has an order pending (`pending`), and an exit must be the open position's opposite side and whole quantity (`wrong_side`, `wrong_quantity`: no partial exit in v1). Nothing fills at or after the session's close in force. At the close, an entry still waiting is dropped (`entry_unfilled`); an exit fills at its decision second's touch, with that second's timestamp; else its row is `unfilled_at_close`, valued at the last LTP captured at or after the decision, with its charges unknown, so the day's charges and net P&L are unknown; with no such LTP the trade has no exit and its P&L is unknown. The caller passes each order's lot (by the contract's expiry, `costs`) and India VIX at the decision, from its canonical source.
+
 ## 5. Slippage
 
 Slippage has two parts, one measured inside the run and one applied after it.
