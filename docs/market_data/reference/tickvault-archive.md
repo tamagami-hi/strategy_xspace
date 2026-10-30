@@ -79,7 +79,7 @@ uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 \
 - **The broken copies** through a port of `writer.encode_index_frame` without its `validate()` call, checked byte-equal to the real encoder on a valid frame.
 - **Every file** compressed by `compress.compress_file` (level 17, one thread, no content size), then read back with tickvault's `reader.IndexBinReader` and `scan.scan_frames`.
 
-`tests/fixtures/manifest.json` records tickvault's commit, the versions and the command, each frame's verdict annotated by hand, what `scan_frames` and tickvault's reader returned, and every day's expected frames. The bytes are committed (`.gitignore` excepts `tests/fixtures/**/*.bin.zst`), so CI reads only them and never needs `market_data_dwndr`; running the script again must not change them. The matrix files' fixtures come with B1.
+`tests/fixtures/manifest.json` records tickvault's commit, the versions and the command, each frame's verdict annotated by hand, what `scan_frames` and tickvault's reader returned, and every day's expected frames. The bytes are committed (`.gitignore` excepts `tests/fixtures/**/*.bin.zst`), so CI reads only them and never needs `market_data_dwndr`; running the script again must not change them. **`tests/fixtures/archive/` gains no file after A2,** whose golden registry is its rebuild: a day added later gets a root of its own beside it. A3 adds a BSE chain this way, SENSEX's 2026-10-29 in `tests/fixtures/sensex/`, through `IndexBinWriter` like the other schema-2 days ([security-id-plan](../next/security-id-plan.md) §3, "The golden registries"). The matrix files' fixtures come with B1, in a root of their own too.
 
 ## Sizes (2026-10-28, raw)
 
