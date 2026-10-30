@@ -124,6 +124,7 @@ The `ssp-feed` skeleton came with the platform's A0 and is recorded in [its buil
   - **Coverage** is unchanged, since no source changed. `cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80` gives 98.62% of 1,377 lines, 96.37% of regions and 98.17% of functions. `pytest --cov=ssp_worker` gives 85.29% of 34 statements, and `npm run coverage` 100% of 31 lines and 94.73% of 19 branches.
   - **Nothing ran on `beonedge`:** the findings needed no new evidence, and the market was open (PRJ-6). No `ssp-*` image or container is left on `falcon`.
   - The relative links in the two touched documents resolve.
+  - **A1's "CI on GitHub runs when the operator pushes":** it has run. The operator pushed `b5efbe3` and `cb2443e`, and runs 41000229894 and 41000722187 passed all eight jobs (`gh run view`). On `cb2443e`, CI's Rust job ran the same 133 tests, `cargo audit` scanned 230 crates, and CI's coverage total equals the local one, 98.62% of 1,377 lines.
 - **Not done:**
   - The review's two notes, which it did not count as findings: `FrameRefusal::ALL` has no reader, and `FrameRef.sequence` is read only by tests (rules 13 and 15). Both are source changes, left for the next change to `archive/`.
-  - CI on GitHub runs when the operator pushes. No question row was added; the next is 29.
+  - No question row was added; the next is 29.
