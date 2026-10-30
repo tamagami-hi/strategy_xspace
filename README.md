@@ -136,6 +136,9 @@ SSP_HOME=$PWD SSP_HTTP_ADDR=127.0.0.1:47450 SSP_ARCHIVE_DIR=$PWD/tests/fixtures/
 # decode every index chain file of an archive and report each day as JSON (exit 0: nothing refused whole)
 cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive
 
+# register every index chain day of an archive into a registry folder, then check that a rebuild reproduces the log
+cargo run -q -p ssp-app -- check register --archive tests/fixtures/archive --registry "$(mktemp -d)"
+
 # rewrite the archive fixtures with tickvault's own codec (needs tickvault's repository); its output must not change
 uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 \
   python tests/fixtures/generate.py --tickvault ~/PROJECTS/market_data_dwndr

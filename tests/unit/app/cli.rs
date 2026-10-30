@@ -74,7 +74,10 @@ fn each_usage_error_is_refused_with_its_reason() {
         refused(&["check", "frobnicate"]),
         UsageError::UnknownCheck("frobnicate".to_string())
     );
-    assert_eq!(refused(&["check", "decode"]), UsageError::MissingArchive);
+    assert_eq!(
+        refused(&["check", "decode"]),
+        UsageError::MissingArchive("decode")
+    );
     assert_eq!(
         refused(&["check", "decode", "--archive", "a", "--verbose"]),
         UsageError::UnknownFlag("--verbose".to_string())
@@ -141,14 +144,90 @@ fn an_underlying_that_is_none_of_the_six_is_refused_naming_them() {
 }
 
 #[test]
-fn the_usage_line_names_every_flag() {
+fn the_usage_line_names_both_checks_and_every_flag() {
     for flag in [
         "check decode",
+        "check register",
         "--archive",
         "--underlying",
         "--from",
         "--to",
+        "--registry",
     ] {
         assert!(USAGE.contains(flag), "{flag}");
     }
+}
+
+fn register(args: &[&str]) -> RegisterArgs {
+    match parsed(args).unwrap() {
+        Command::CheckRegister(register) => register,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn check_register_takes_the_archive_and_the_registry_in_either_order() {
+    let expected = RegisterArgs {
+        archive: PathBuf::from("a"),
+        registry: PathBuf::from("r"),
+    };
+    assert_eq!(
+        register(&["check", "register", "--archive", "a", "--registry", "r"]),
+        expected
+    );
+    assert_eq!(
+        register(&["check", "register", "--registry", "r", "--archive", "a"]),
+        expected
+    );
+}
+
+#[test]
+fn check_register_needs_each_flag_once_with_a_value() {
+    let refused = |args: &[&str]| {
+        let mut all = vec!["check", "register"];
+        all.extend_from_slice(args);
+        parsed(&all).unwrap_err()
+    };
+    assert_eq!(refused(&["--archive", "a"]), UsageError::MissingRegistry);
+    assert_eq!(
+        refused(&["--registry", "r"]),
+        UsageError::MissingArchive("register")
+    );
+    assert_eq!(refused(&[]), UsageError::MissingArchive("register"));
+    assert_eq!(
+        refused(&["--archive", "a", "--registry", "r", "--registry", "s"]),
+        UsageError::Repeated("--registry")
+    );
+    assert_eq!(
+        refused(&["--archive", "a", "--archive", "b", "--registry", "r"]),
+        UsageError::Repeated("--archive")
+    );
+    assert_eq!(
+        refused(&["--archive", "a", "--registry"]),
+        UsageError::MissingValue("--registry")
+    );
+    assert_eq!(
+        refused(&["--registry", "--archive", "a"]),
+        UsageError::MissingValue("--registry")
+    );
+    assert_eq!(
+        refused(&["--archive", "a", "--registry", "r", "--underlying", "NIFTY"]),
+        UsageError::UnknownFlag("--underlying".to_string())
+    );
+    assert_eq!(
+        UsageError::MissingRegistry.to_string(),
+        "check register needs --registry"
+    );
+    assert_eq!(
+        UsageError::MissingArchive("register").to_string(),
+        "check register needs --archive"
+    );
+}
+
+#[test]
+fn check_alone_names_both_checks() {
+    assert_eq!(
+        UsageError::MissingCheck.to_string(),
+        "check needs what to check: decode or register"
+    );
 }

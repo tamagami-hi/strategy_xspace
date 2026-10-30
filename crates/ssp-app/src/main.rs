@@ -1,6 +1,7 @@
 use ssp_app::check;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
+use ssp_app::register;
 use std::process::ExitCode;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -23,6 +24,9 @@ fn main() -> ExitCode {
         Ok(Command::Serve) => serve(),
         Ok(Command::CheckDecode(args)) => {
             ExitCode::from(check::run_decode(&args, &mut std::io::stdout().lock()))
+        }
+        Ok(Command::CheckRegister(args)) => {
+            ExitCode::from(register::run_register(&args, &mut std::io::stdout().lock()))
         }
         Err(error) => {
             eprintln!("ssp-app: {error}\n{USAGE}");

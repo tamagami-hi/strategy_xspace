@@ -110,6 +110,27 @@ docker image rm ssp-app:<tag>
 
 On 2026-10-30 it read all 386 index chain files (214.8 GB raw) in 66 s ([the report](../market_data/reports/2026-10-30/a1-decode.md)). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
 
+## Registering the archive (`ssp-app check register`)
+
+`ssp-app check register` registers every index chain day of an archive that the folder's `registry.v1.log` does not hold yet, in archive order (dates, then BANKEX to SENSEX), and then runs the rebuild check over the whole log ([security-id-plan](../market_data/next/security-id-plan.md) §3). It creates the log with its header when the folder has none, holds `registry.lock` while it runs, truncates a torn tail with its unfinished batch, and refuses a log holding a bad record without touching it. The JSON on stdout gives the dates and source-days registered, those already registered, those refused with their reasons, the entries it ignored, the log's bytes and records, the ids per underlying and kind with their first and last keys and days seen, the rebuild's result, each phase's time and `peak_rss_kib` (`VmHWM` from `/proc/self/status`). One summary line goes to stderr. It exits 0 when nothing was refused and the rebuild reproduced the log; 1 when a source-day or the registry was refused (a bad record, or the lock held by another writer), the rebuild differs, or the archive has no `INDICES/` (then no registry file is made); 2 on a usage error, a registry folder that does not exist among them. It needs no `.env`, database or network ([architecture](../plans/next/architecture.md) §2). Locally, into a fresh folder:
+
+```bash
+cargo run -q -p ssp-app -- check register --archive tests/fixtures/archive --registry "$(mktemp -d)"
+```
+
+Over the test archive it registers 5 source-days on 4 dates as 245 ids, and the rebuild reproduces them.
+
+**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), with the registry on a tmpfs inside the container so that nothing is written on the host:
+
+```bash
+docker run --rm --pull never --name ssp-check-a2 --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --tmpfs /registry:rw,size=64m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true --cpus 1.5 --memory 1280m \
+  -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro ssp-app:<tag> check register --archive /data/archive --registry /registry > register.json
+docker image rm ssp-app:<tag>
+```
+
+Its numbers on `beonedge` come with A2's evidence, in the [market data build log](../market_data/build-log.md). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
+
 ## Hardening (when the app exists)
 
 - **Security → Bots:** Bot Fight Mode on. Access already keeps everything else out.
