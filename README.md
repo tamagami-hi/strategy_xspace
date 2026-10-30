@@ -79,7 +79,9 @@ Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames a
 Cargo.toml             the Rust workspace (edition 2024); rust-toolchain.toml pins Rust 1.98
 crates/
   ssp-core/            the engine, a library, so far: archive (tickvault's index chain files), registry (the security
-                       ids) and calendar (days, expiries, DTE, market hours)
+                       ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier), tables
+                       (the admin tables' rows), clock, view and greeks (a run's days, what a strategy sees at a
+                       second, IV and Greeks) and catalogue (what can be backtested)
   ssp-app/             the dashboard's service: library ssp_app and binary ssp-app
   ssp-feed/            the market data API: library ssp_feed and binary ssp-feed
 python/                the analytics worker, ssp_worker (uv, uv.lock)
@@ -87,8 +89,9 @@ ui/                    the dashboard: React, Vite, TypeScript (.nvmrc: Node 24)
 migrations/            the Postgres schema and its seeds, embedded in ssp-app
 docker/                app.Dockerfile, feed.Dockerfile, worker.Dockerfile, each running as uid 10001
 tests/                 unit/<crate>/ (included by #[path]), integration/<crate>/, python/, and fixtures/ (archive days written
-                       by tickvault's own codec, tests/fixtures/generate.py; the golden registry/registry.v1.log, written
-                       by ssp-app check register); the dashboard's are in ui/tests/
+                       by tickvault's own codec, tests/fixtures/generate.py, SENSEX's in sensex/; the golden registries
+                       registry/registry.v1.log and registry.v1.sensex.log, written by ssp-app check register; greeks/,
+                       a Black-76 reference); the dashboard's are in ui/tests/
 docs/                  decisions, questions, plans, references, manuals and reports (indexed in docs/README.md)
   plans/               the platform: architecture, build order, accounts, data model, API, dashboard
   market_data/         the archive format, the replay store, security ids, candles, the market data API
@@ -169,7 +172,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | --- | --- | --- |
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
-| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0, A1 and A2 built) |
+| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0 to A3 built) |
 | B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API with today's stream | planned |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 
