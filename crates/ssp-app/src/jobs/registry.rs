@@ -1,5 +1,6 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
+use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -17,6 +18,7 @@ pub fn folder(app_data: &Path) -> PathBuf {
 
 pub struct Registration {
     pub sources: Sources,
+    pub app_data: PathBuf,
     pub catalogues: Arc<Catalogues>,
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
@@ -27,10 +29,16 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
         let registration = registration.clone();
         Box::pin(async move {
             tracing::info!("registry_check: started, queued {}", job.target.0);
+            let pool = &registration.pool;
+            let inputs = match market::inputs(pool, &registration.app_data, &job.target.0).await {
+                Ok(inputs) => inputs,
+                Err(error) => return Outcome::Failed(error),
+            };
             let sources = registration.sources.clone();
-            let registered =
-                tokio::task::spawn_blocking(move || register(&sources.archive, &sources.registry))
-                    .await;
+            let registered = tokio::task::spawn_blocking(move || {
+                register(&sources.archive, &sources.registry, &inputs)
+            })
+            .await;
             let now = registration.clock.now();
             let catalogues = &registration.catalogues;
             if let Err(error) = catalogues
@@ -48,7 +56,7 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
     })
 }
 
-pub fn register(archive: &Path, registry: &Path) -> Result<Value, String> {
+pub fn register(archive: &Path, registry: &Path, inputs: &MarketInputs) -> Result<Value, String> {
     fs::create_dir_all(registry)
         .map_err(|error| format!("could not make {}: {error}", registry.display()))?;
     let mut writer = RegistryWriter::open(registry).map_err(|error| error.to_string())?;
@@ -63,6 +71,18 @@ pub fn register(archive: &Path, registry: &Path) -> Result<Value, String> {
             archive.display()
         );
     }
+    let mut days = registration.registered.clone();
+    if let Some(span) = inputs.again {
+        let registered = &registration.registered;
+        days.extend(market::days_again(
+            archive,
+            writer.registry(),
+            span,
+            registered,
+        )?);
+    }
+    drop(writer);
+    let market = market::write(archive, inputs, &days);
     let refused: Vec<Value> = registration
         .refused
         .iter()
@@ -81,13 +101,14 @@ pub fn register(archive: &Path, registry: &Path) -> Result<Value, String> {
         .collect();
     tracing::info!(
         "registry_check: {} source-days registered on {} dates, {} new keys, {} already, \
-         {} refused, {} unclassified",
+         {} refused, {} unclassified; {} market rows written",
         registration.source_days,
         registration.dates,
         registration.new_keys,
         registration.already_registered,
         refused.len(),
         unclassified.len(),
+        market["rows"],
     );
     Ok(json!({
         "indices_found": registration.indices_found,
@@ -97,5 +118,6 @@ pub fn register(archive: &Path, registry: &Path) -> Result<Value, String> {
         "already_registered": registration.already_registered,
         "refused": refused,
         "unclassified": unclassified,
+        "market": market,
     }))
 }

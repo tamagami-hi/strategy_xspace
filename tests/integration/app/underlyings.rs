@@ -1,5 +1,5 @@
 use crate::app::{Auth, Reply, TestApp};
-use crate::archive::{archive_copy, fixtures, write_empty_day};
+use crate::archive::{archive_copy, fixtures, write_day};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
@@ -174,7 +174,7 @@ async fn a_range_narrows_the_catalogue_and_a_bad_range_is_refused() {
 async fn the_route_answers_each_reason_of_the_catalogue() {
     let archive = archive_copy();
     for date in ["2026-10-28", "2026-10-29"] {
-        write_empty_day(archive.path(), "NIFTYNXT50", date, "2026-10-29");
+        write_day(archive.path(), "NIFTYNXT50", date, "2026-10-29", &[]);
     }
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await;

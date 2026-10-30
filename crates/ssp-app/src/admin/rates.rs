@@ -6,6 +6,8 @@ use crate::db::audit;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids};
+use crate::jobs::market::{self, Span};
+use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -86,6 +88,22 @@ fn holiday_view(row: &HolidayRow) -> Value {
     })
 }
 
+async fn write_days_again(
+    state: &AppState,
+    effective_from: Date,
+    transaction: &mut sqlx::PgConnection,
+) -> sqlx::Result<()> {
+    let next = admin_rows::next_rate_after(transaction, effective_from).await?;
+    let span = Span {
+        from: effective_from,
+        to: next.and_then(Date::previous_day),
+    };
+    let target = market::target(span);
+    let now = state.clock.now();
+    queue::enqueue(transaction, None, Kind::RegistryCheck, &target, now).await?;
+    Ok(())
+}
+
 async fn record(
     state: &AppState,
     admin: &SignedIn,
@@ -148,6 +166,7 @@ pub async fn enter_rate(
         &mut transaction,
     )
     .await?;
+    write_days_again(&state, date, &mut transaction).await?;
     transaction.commit().await?;
     let row = admin_rows::rate(pool, id)
         .await?
@@ -187,6 +206,7 @@ pub async fn correct_rate(
         &mut transaction,
     )
     .await?;
+    write_days_again(&state, old.effective_from, &mut transaction).await?;
     transaction.commit().await?;
     let row = admin_rows::rate(pool, id)
         .await?

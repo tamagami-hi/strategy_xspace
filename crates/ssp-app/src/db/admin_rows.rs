@@ -129,6 +129,16 @@ pub async fn correct_rate(
     Ok(corrected.rows_affected() == 1)
 }
 
+pub async fn next_rate_after(
+    connection: &mut PgConnection,
+    effective_from: Date,
+) -> sqlx::Result<Option<Date>> {
+    sqlx::query_scalar("select min(effective_from) from risk_free_rates where effective_from > $1")
+        .bind(effective_from)
+        .fetch_one(connection)
+        .await
+}
+
 pub async fn holidays(pool: &PgPool) -> sqlx::Result<Vec<HolidayRow>> {
     sqlx::query_as(
         "select h.id, h.date, h.exchange, h.description, h.source, \

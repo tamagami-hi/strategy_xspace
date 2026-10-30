@@ -1,0 +1,114 @@
+use crate::db::tables;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use ssp_core::archive::layout::{list_chain_days, parse_date};
+use ssp_core::registry::market::write_market_days;
+use ssp_core::registry::register::{SourceDay, source_of};
+use ssp_core::registry::table::Registry;
+use ssp_core::tables::{RiskFreeRateRow, SessionRow};
+use std::path::{Path, PathBuf};
+use time::Date;
+
+pub const MARKET_DAYS: &str = "market_days";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    pub from: Date,
+    pub to: Option<Date>,
+}
+
+impl Span {
+    fn holds(&self, date: Date) -> bool {
+        date >= self.from && self.to.is_none_or(|to| date <= to)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct MarketInputs {
+    pub data: PathBuf,
+    pub sessions: Vec<SessionRow>,
+    pub rates: Vec<RiskFreeRateRow>,
+    pub again: Option<Span>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Asked {
+    from: String,
+    to: Option<String>,
+}
+
+pub fn target(span: Span) -> Value {
+    let to = span.to.map(|to| to.to_string());
+    json!({ MARKET_DAYS: { "from": span.from.to_string(), "to": to } })
+}
+
+pub fn span_of(target: &Value) -> Result<Option<Span>, String> {
+    let Some(asked) = target.get(MARKET_DAYS) else {
+        return Ok(None);
+    };
+    let asked = Asked::deserialize(asked)
+        .map_err(|error| format!("{MARKET_DAYS} is not a range of dates: {error}"))?;
+    let date =
+        |text: &str| parse_date(text).ok_or_else(|| format!("{MARKET_DAYS}: {text} is not a date"));
+    Ok(Some(Span {
+        from: date(&asked.from)?,
+        to: asked.to.as_deref().map(date).transpose()?,
+    }))
+}
+
+pub async fn inputs(pool: &PgPool, data: &Path, target: &Value) -> Result<MarketInputs, String> {
+    let again = span_of(target)?;
+    let unread = |error: tables::TablesError| format!("the admin rows were not read: {error}");
+    Ok(MarketInputs {
+        data: data.to_path_buf(),
+        sessions: tables::sessions(pool).await.map_err(unread)?,
+        rates: tables::risk_free_rates(pool).await.map_err(unread)?,
+        again,
+    })
+}
+
+pub fn days_again(
+    archive: &Path,
+    registry: &Registry,
+    span: Span,
+    registered: &[SourceDay],
+) -> Result<Vec<SourceDay>, String> {
+    let listing = list_chain_days(archive, None)
+        .map_err(|error| format!("could not list {}: {error}", archive.display()))?;
+    Ok(listing
+        .days
+        .iter()
+        .filter(|day| span.holds(day.date))
+        .filter(|day| registry.is_registered(day.date, &source_of(day.underlying)))
+        .map(|day| SourceDay {
+            underlying: day.underlying,
+            date: day.date,
+        })
+        .filter(|day| !registered.contains(day))
+        .collect())
+}
+
+pub fn write(archive: &Path, inputs: &MarketInputs, days: &[SourceDay]) -> Value {
+    let mut rows = 0;
+    let mut refused = Vec::new();
+    for day in days {
+        let one = std::slice::from_ref(day);
+        match write_market_days(archive, &inputs.data, one, &inputs.sessions, &inputs.rates) {
+            Ok(written) => rows += written.rows,
+            Err(error) => {
+                tracing::warn!("registry_check: no market row written: {error}");
+                refused.push(json!({
+                    "underlying": day.underlying.name(),
+                    "date": day.date.to_string(),
+                    "error": error.to_string(),
+                }));
+            }
+        }
+    }
+    json!({ "rows": rows, "refused": refused })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/market.rs"]
+mod tests;

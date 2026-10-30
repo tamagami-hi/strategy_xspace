@@ -155,6 +155,7 @@ async fn start_jobs(
     }
     let registration = Registration {
         sources,
+        app_data: app_data.clone(),
         catalogues: catalogues.clone(),
         pool: pool.clone(),
         clock: runtime.clock.clone(),

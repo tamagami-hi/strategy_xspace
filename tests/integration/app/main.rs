@@ -24,6 +24,7 @@ mod hold;
 mod isolation;
 mod jobs;
 mod login;
+mod market_days;
 mod migrations;
 mod queue;
 mod register;

@@ -2,7 +2,7 @@ use sqlx::PgPool;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow, InstrumentKind, LotSizeRow,
-    Segment, SessionRow,
+    RiskFreeRateRow, Segment, SessionRow,
 };
 use time::{Date, Time};
 
@@ -73,6 +73,22 @@ pub async fn holidays(pool: &PgPool) -> Result<Vec<HolidayRow>, TablesError> {
             })
         })
         .collect()
+}
+
+pub async fn risk_free_rates(pool: &PgPool) -> Result<Vec<RiskFreeRateRow>, TablesError> {
+    let rows: Vec<(i64, Date, i64)> = sqlx::query_as(
+        "select id, effective_from, rate_ppb from risk_free_rates order by effective_from, id",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, effective_from, rate_ppb)| RiskFreeRateRow {
+            id,
+            effective_from,
+            rate_ppb,
+        })
+        .collect())
 }
 
 pub const GST_ON_BROKERAGE: &str = "brokerage";
