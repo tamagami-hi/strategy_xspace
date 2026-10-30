@@ -1,5 +1,5 @@
 use sqlx::postgres::PgPoolOptions;
-use sqlx::{AssertSqlSafe, Executor, PgPool};
+use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection, PgPool};
 use std::time::Duration;
 
 const CLOSE_WAIT: Duration = Duration::from_secs(10);
@@ -8,6 +8,7 @@ pub struct TestDatabase {
     pub url: String,
     name: String,
     maintenance: PgPool,
+    dropped: bool,
 }
 
 fn maintenance_url() -> String {
@@ -34,6 +35,24 @@ pub async fn drop_role(name: &str) {
     maintenance.close().await;
 }
 
+fn drop_left_behind(name: &str) -> Result<(), String> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| error.to_string())?;
+    runtime
+        .block_on(async {
+            let mut connection = PgConnection::connect(&maintenance_url()).await?;
+            connection
+                .execute(AssertSqlSafe(format!(
+                    "drop database if exists {name} with (force)"
+                )))
+                .await?;
+            connection.close().await
+        })
+        .map_err(|error| error.to_string())
+}
+
 impl TestDatabase {
     pub async fn empty() -> Self {
         let maintenance_url = maintenance_url();
@@ -52,7 +71,12 @@ impl TestDatabase {
             url: format!("{server}/{name}"),
             name,
             maintenance,
+            dropped: false,
         }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     pub async fn migrated() -> (Self, PgPool) {
@@ -63,7 +87,7 @@ impl TestDatabase {
         (database, pool)
     }
 
-    pub async fn drop(self, pool: Option<PgPool>) {
+    pub async fn drop(mut self, pool: Option<PgPool>) {
         let closed = match pool {
             Some(pool) => tokio::time::timeout(CLOSE_WAIT, pool.close()).await.is_ok(),
             None => true,
@@ -75,11 +99,27 @@ impl TestDatabase {
             )))
             .await
             .unwrap();
+        self.dropped = true;
         self.maintenance.close().await;
         assert!(
             closed,
             "the test's pool still lent a connection {CLOSE_WAIT:?} after the test ended: \
              a listener or a task still holds one"
         );
+    }
+}
+
+impl Drop for TestDatabase {
+    fn drop(&mut self) {
+        if self.dropped {
+            return;
+        }
+        let name = self.name.clone();
+        let outcome = std::thread::spawn(move || drop_left_behind(&name)).join();
+        match outcome {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => eprintln!("{} was left behind: {error}", self.name),
+            Err(_) => eprintln!("{} was left behind: dropping it panicked", self.name),
+        }
     }
 }
