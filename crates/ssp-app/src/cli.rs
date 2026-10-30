@@ -1,4 +1,4 @@
-use ssp_core::archive::layout::parse_date;
+use ssp_core::archive::layout::{Underlying, parse_date};
 use std::path::PathBuf;
 use time::Date;
 
@@ -14,7 +14,7 @@ pub enum Command {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecodeArgs {
     pub archive: PathBuf,
-    pub underlying: Option<String>,
+    pub underlying: Option<Underlying>,
     pub from: Option<Date>,
     pub to: Option<Date>,
 }
@@ -35,6 +35,8 @@ pub enum UsageError {
     Repeated(&'static str),
     #[error("check decode needs --archive")]
     MissingArchive,
+    #[error("{0} is not one of the six underlyings: {names}", names = underlying_names())]
+    UnknownUnderlying(String),
     #[error("{flag} is not a date (YYYY-MM-DD): {value}")]
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
@@ -75,7 +77,7 @@ fn parse_decode(mut args: impl Iterator<Item = String>) -> Result<DecodeArgs, Us
             .ok_or(UsageError::MissingValue(name))?;
         match name {
             "--archive" => once(&mut archive, PathBuf::from(value), name)?,
-            "--underlying" => once(&mut underlying, value, name)?,
+            "--underlying" => once(&mut underlying, known_underlying(value)?, name)?,
             "--from" => once(&mut from, date(name, value)?, name)?,
             _ => once(&mut to, date(name, value)?, name)?,
         }
@@ -99,6 +101,14 @@ fn once<T>(slot: &mut Option<T>, value: T, flag: &'static str) -> Result<(), Usa
         return Err(UsageError::Repeated(flag));
     }
     Ok(())
+}
+
+fn known_underlying(value: String) -> Result<Underlying, UsageError> {
+    Underlying::from_name(&value).ok_or(UsageError::UnknownUnderlying(value))
+}
+
+fn underlying_names() -> String {
+    Underlying::ALL.map(Underlying::name).join(", ")
 }
 
 fn date(flag: &'static str, value: String) -> Result<Date, UsageError> {

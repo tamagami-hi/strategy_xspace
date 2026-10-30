@@ -46,7 +46,7 @@ fn every_flag_parses_in_any_order() {
         "2026-07-23",
     ]);
     assert_eq!(found.archive, PathBuf::from("tests/fixtures/archive"));
-    assert_eq!(found.underlying.as_deref(), Some("NIFTY"));
+    assert_eq!(found.underlying, Some(Underlying::Nifty));
     assert_eq!(found.from, Some(date!(2026 - 07 - 23)));
     assert_eq!(found.to, Some(date!(2026 - 10 - 29)));
     let one_day = decode(&[
@@ -120,6 +120,23 @@ fn each_usage_error_is_refused_with_its_reason() {
     assert_eq!(
         backwards.to_string(),
         "--from 2026-09-02 is after --to 2026-09-01"
+    );
+}
+
+#[test]
+fn an_underlying_that_is_none_of_the_six_is_refused_naming_them() {
+    let refused = |name: &str| {
+        parsed(&["check", "decode", "--archive", "a", "--underlying", name]).unwrap_err()
+    };
+    let unknown = refused("FOO");
+    assert_eq!(unknown, UsageError::UnknownUnderlying("FOO".to_string()));
+    assert_eq!(
+        unknown.to_string(),
+        "FOO is not one of the six underlyings: BANKEX, BANKNIFTY, FINNIFTY, MIDCPNIFTY, NIFTY, SENSEX"
+    );
+    assert_eq!(
+        refused("nifty"),
+        UsageError::UnknownUnderlying("nifty".to_string())
     );
 }
 

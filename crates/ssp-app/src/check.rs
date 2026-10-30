@@ -1,6 +1,5 @@
 use crate::cli::{DecodeArgs, USAGE};
 use ssp_core::archive::check::{CheckError, Filter, Report, decode_archive};
-use ssp_core::archive::layout::Underlying;
 use std::io::{self, Write};
 
 pub const COMPLETE: u8 = 0;
@@ -8,15 +7,8 @@ pub const REFUSED: u8 = 1;
 pub const USAGE_ERROR: u8 = 2;
 
 pub fn run_decode(args: &DecodeArgs, out: &mut impl Write) -> u8 {
-    let underlying = match args.underlying.as_deref() {
-        None => None,
-        Some(name) => match Underlying::from_name(name) {
-            Some(underlying) => Some(underlying),
-            None => return usage(&format!("the archive has no folder INDICES/{name}")),
-        },
-    };
     let filter = Filter {
-        underlying,
+        underlying: args.underlying,
         from: args.from,
         to: args.to,
     };

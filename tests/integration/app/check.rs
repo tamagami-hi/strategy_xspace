@@ -162,6 +162,34 @@ fn usage_errors_exit_2_and_print_no_report() {
 }
 
 #[test]
+fn an_unknown_underlying_names_the_six_and_not_a_folder() {
+    let fixture = archive("archive");
+    let (code, report, stderr) = check(&["--archive", &fixture, "--underlying", "FOO"]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(report.is_null());
+    assert!(
+        stderr.contains(
+            "FOO is not one of the six underlyings: \
+             BANKEX, BANKNIFTY, FINNIFTY, MIDCPNIFTY, NIFTY, SENSEX"
+        ),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("no folder"), "{stderr}");
+}
+
+#[test]
+fn a_real_underlying_without_a_folder_names_the_missing_folder() {
+    let fixture = archive("archive");
+    let (code, report, stderr) = check(&["--archive", &fixture, "--underlying", "SENSEX"]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(report.is_null());
+    assert!(
+        stderr.contains("the archive has no folder INDICES/SENSEX"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn one_underlying_and_one_day_give_one_day() {
     let (code, report, _) = check(&[
         "--archive",
