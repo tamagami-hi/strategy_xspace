@@ -22,5 +22,8 @@ mod example_a;
 #[path = "../../../../tests/unit/core/backtest/filters.rs"]
 mod filters;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/legs.rs"]
+mod legs;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/resolution.rs"]
 mod resolution;
