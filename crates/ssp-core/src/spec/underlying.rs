@@ -1,0 +1,76 @@
+use super::document::{Document, Instrument, Underlying};
+use super::issue::{Code, Issue, Pointer};
+use crate::catalogue::object::{Catalogue, Reason, UnderlyingEntry};
+use std::collections::BTreeSet;
+
+pub const INDEX: &str = "index";
+pub const STOCK: &str = "stock";
+pub const OPTIONS: &str = "options";
+
+fn kind_and_name(document: &Document) -> (&'static str, &str, &'static str) {
+    match &document.underlying {
+        Underlying::Index { name } => (INDEX, name, "name"),
+        Underlying::Stock { symbol } => (STOCK, symbol, "symbol"),
+    }
+}
+
+pub fn listed<'c>(document: &Document, catalogue: &'c Catalogue) -> Option<&'c UnderlyingEntry> {
+    let (kind, name, _) = kind_and_name(document);
+    catalogue
+        .underlyings
+        .iter()
+        .find(|entry| entry.kind == kind && entry.name == name)
+}
+
+pub fn traded(document: &Document) -> BTreeSet<&'static str> {
+    document
+        .legs
+        .iter()
+        .map(|leg| match leg.instrument {
+            Instrument::Option { .. } => OPTIONS,
+        })
+        .collect()
+}
+
+pub fn reasons(document: &Document, entry: &UnderlyingEntry) -> Vec<Reason> {
+    let mut found: Vec<Reason> = Vec::new();
+    for instrument in traded(document) {
+        let listed = entry
+            .instruments
+            .iter()
+            .find(|listed| listed.instrument == instrument);
+        let held = match listed {
+            Some(listed) => listed.reasons.clone().unwrap_or_default(),
+            None => entry.reasons.clone(),
+        };
+        for reason in held {
+            if !found.contains(&reason) {
+                found.push(reason);
+            }
+        }
+    }
+    found
+}
+
+pub fn check_underlying(document: &Document, catalogue: &Catalogue) -> Vec<Issue> {
+    let (kind, name, key) = kind_and_name(document);
+    let path = Pointer::root().key("underlying");
+    let Some(entry) = listed(document, catalogue) else {
+        let message = format!("the archive holds no {kind} named {name}");
+        return vec![Issue::new(Code::Underlying, &path.key(key), message)];
+    };
+    let held = reasons(document, entry);
+    if held.is_empty() {
+        return Vec::new();
+    }
+    let named: Vec<String> = held
+        .iter()
+        .map(|reason| format!("{}: {}", reason.code, reason.message))
+        .collect();
+    let message = format!("{name} cannot be backtested: {}", named.join("; "));
+    vec![Issue::new(Code::NotBacktestable, &path, message)]
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/underlying.rs"]
+mod tests;

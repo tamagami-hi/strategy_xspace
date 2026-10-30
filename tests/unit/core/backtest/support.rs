@@ -1,0 +1,220 @@
+use crate::archive::support::fixtures;
+use crate::backtest::input::{AdminRows, FillModel, RunError, RunFields, RunInput, RunSummary};
+use crate::backtest::run::run;
+use crate::calendar::days::index_days;
+use crate::catalogue::build::{Inputs, Query, build_catalogue};
+use crate::catalogue::object::Catalogue;
+use crate::costs::brokerage::Plan;
+use crate::costs::support::{plans, seeded_charges};
+use crate::exchange::Exchange;
+use crate::registry::log::read_log;
+use crate::registry::support::{ARCHIVE_FILES, archive_copy};
+use crate::registry::table::Registry;
+use crate::results::view::StrategyVersion;
+use crate::spec::document::Document;
+use crate::spec::json::parse;
+use crate::spec::read::Reader;
+use crate::spec::read_document::document;
+use crate::spec::series::DataMode;
+use crate::spec::support::{EXAMPLE_A, example_a};
+use crate::tables::{InstrumentKind, LotSizeRow, Segment, SessionRow};
+use serde_json::Value;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use tempfile::TempDir;
+use time::Date;
+use time::macros::{date, time};
+
+pub const SENSEX_DAY: &str = "sensex/INDICES/SENSEX/2026-10-29.bin.zst";
+
+pub struct Bench {
+    pub archive: PathBuf,
+    _archive: Option<TempDir>,
+    pub registry: Registry,
+    _registry: Option<TempDir>,
+    pub sessions: Vec<SessionRow>,
+    pub lot_sizes: Vec<LotSizeRow>,
+    pub plan: bool,
+}
+
+pub fn session(id: i64, exchange: Exchange, close: time::Time, from: Date) -> SessionRow {
+    SessionRow {
+        id,
+        exchange,
+        segment: Segment::Fo,
+        open: time!(09:15),
+        close,
+        expiring_index_close: None,
+        effective_from: from,
+        verified: false,
+    }
+}
+
+pub fn sessions() -> Vec<SessionRow> {
+    vec![
+        session(11, Exchange::Nse, time!(15:30), date!(2024 - 10 - 01)),
+        session(12, Exchange::Bse, time!(15:30), date!(2024 - 10 - 01)),
+        session(21, Exchange::Nse, time!(15:40), date!(2026 - 08 - 03)),
+        session(22, Exchange::Bse, time!(15:40), date!(2026 - 08 - 03)),
+    ]
+}
+
+pub fn lot_sizes() -> Vec<LotSizeRow> {
+    [
+        ("NIFTY", 75, date!(2025 - 01 - 02)),
+        ("NIFTY", 65, date!(2026 - 01 - 06)),
+        ("BANKNIFTY", 30, date!(2026 - 01 - 27)),
+        ("SENSEX", 20, date!(2025 - 01 - 07)),
+        ("SENSEX", 25, date!(2027 - 01 - 01)),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, (underlying, lot_size, first_expiry))| LotSizeRow {
+        id: index as i64 + 1,
+        underlying: underlying.to_string(),
+        instrument_kind: InstrumentKind::IndexOption,
+        lot_size,
+        first_expiry,
+        verified: false,
+    })
+    .collect()
+}
+
+impl Bench {
+    pub fn archive() -> Self {
+        let mut files = ARCHIVE_FILES.to_vec();
+        files.push(SENSEX_DAY);
+        let archive = archive_copy(&files);
+        let golden = fixtures().join("registry");
+        let registry = read_log(&fs::read(golden.join("registry.v1.sensex.log")).unwrap()).registry;
+        Self {
+            archive: archive.path().to_path_buf(),
+            _archive: Some(archive),
+            registry,
+            _registry: None,
+            sessions: sessions(),
+            lot_sizes: lot_sizes(),
+            plan: false,
+        }
+    }
+
+    pub fn catalogue(&self, fields: &RunFields) -> Catalogue {
+        let days = index_days(&self.archive).unwrap();
+        let inputs = Inputs {
+            days: &days,
+            registry: &self.registry,
+            lot_sizes: &self.lot_sizes,
+            charges: seeded_charges(),
+            sessions: &self.sessions,
+        };
+        let query = Query {
+            from: Some(fields.date_from),
+            to: Some(fields.date_to),
+            include_untrusted_days: fields.include_untrusted_days,
+        };
+        build_catalogue(&inputs, &query, 0)
+    }
+
+    pub fn input<'a>(
+        &'a self,
+        document: &'a Document,
+        fields: RunFields,
+        catalogue: &'a Catalogue,
+        folder: &'a Path,
+    ) -> RunInput<'a> {
+        RunInput {
+            document,
+            strategy: strategy(),
+            fields,
+            brokerage: self.plan.then(|| Plan {
+                name: "flat 20",
+                rows: plans(),
+            }),
+            archive: &self.archive,
+            registry: &self.registry,
+            tables: AdminRows {
+                sessions: &self.sessions,
+                lot_sizes: &self.lot_sizes,
+                charges: seeded_charges(),
+            },
+            catalogue,
+            folder,
+        }
+    }
+
+    pub fn run(
+        &self,
+        document: &Document,
+        fields: RunFields,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
+        let catalogue = self.catalogue(&fields);
+        let folder = tempfile::tempdir().unwrap();
+        let input = self.input(document, fields, &catalogue, folder.path());
+        let result = run(&input, &mut |_| {}, &AtomicBool::new(false));
+        (folder, result)
+    }
+}
+
+pub fn strategy() -> &'static StrategyVersion {
+    static VERSION: std::sync::OnceLock<StrategyVersion> = std::sync::OnceLock::new();
+    VERSION.get_or_init(|| StrategyVersion {
+        strategy_id: "6f1c0c1e-5b0a-4c1e-9a43-000000000a05".to_string(),
+        version: 3,
+    })
+}
+
+pub fn fields(from: Date, to: Date) -> RunFields {
+    RunFields {
+        date_from: from,
+        date_to: to,
+        data_mode: DataMode::PerSecond,
+        bar_timeframe: None,
+        fill_model: FillModel::NextTouch,
+        capital_paise: Some(50_000_000),
+        include_untrusted_days: false,
+    }
+}
+
+pub fn read_only(json: &Value) -> Document {
+    let mut reader = Reader::default();
+    let read = document(&mut reader, &parse(&json.to_string()).unwrap());
+    assert!(reader.issues.is_empty(), "{:?}", reader.issues);
+    read.unwrap()
+}
+
+pub fn edited(edit: impl FnOnce(&mut Value)) -> Document {
+    let mut json = example_a();
+    edit(&mut json);
+    read_only(&json)
+}
+
+pub fn example() -> Document {
+    read_only(&serde_json::from_str(EXAMPLE_A).unwrap())
+}
+
+pub fn opening_second(underlying: &str) -> Document {
+    edited(|json| {
+        json["underlying"]["name"] = Value::from(underlying);
+        json["timing"]["entry"]["at"] = Value::from("09:15:00");
+        json["timing"]["exit_time"] = Value::from("09:15:01");
+    })
+}
+
+pub fn files_in(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![folder.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        for entry in fs::read_dir(&next).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let relative = path.strip_prefix(folder).unwrap();
+                found.push(relative.to_string_lossy().into_owned());
+            }
+        }
+    }
+    found.sort();
+    found
+}

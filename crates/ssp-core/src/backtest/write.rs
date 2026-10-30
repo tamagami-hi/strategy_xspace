@@ -1,0 +1,36 @@
+use super::days::Simulated;
+use super::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
+use crate::adjust::view::Adjusted;
+use crate::metrics::report::METRICS_FILE;
+use crate::results::ResultsError;
+use crate::results::daily::DAILY_FILE;
+use crate::results::equity::EQUITY_FILE;
+use crate::results::events::EVENTS_FILE;
+use crate::results::fills::FILLS_FILE;
+use crate::results::json::write_json;
+use crate::results::table::write_table;
+use crate::results::trades::TRADES_FILE;
+use crate::results::view::{VIEW_DIR, VIEW_FILE};
+use std::fs;
+use std::path::Path;
+
+pub fn write_run(
+    folder: &Path,
+    simulated: &Simulated,
+    record: &RunRecord,
+    base: &Adjusted,
+) -> Result<(), ResultsError> {
+    write_table(&folder.join(FILLS_FILE), &simulated.fills)?;
+    write_table(&folder.join(TRADES_FILE), &simulated.trades)?;
+    write_table(&folder.join(DAILY_FILE), &simulated.days)?;
+    write_table(&folder.join(EQUITY_FILE), &simulated.equity)?;
+    write_table(&folder.join(EVENTS_FILE), &simulated.events)?;
+    write_json(&folder.join(RUN_FILE), record)?;
+    write_json(&folder.join(METRICS_FILE), &base.metrics)?;
+    let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
+    fs::create_dir_all(&view)?;
+    write_json(&view.join(VIEW_FILE), &base.record)?;
+    write_table(&view.join(DAILY_FILE), &base.days)?;
+    write_table(&view.join(TRADES_FILE), &base.trades)?;
+    Ok(())
+}

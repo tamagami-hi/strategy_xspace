@@ -1,0 +1,193 @@
+use super::document::{Document, EntryTime};
+use super::values::Clock;
+use crate::adjust::filters::{DayKeys, filtered_by};
+use crate::clock::unix_second;
+use crate::costs::lots::Lot;
+use crate::results::events::Event;
+use crate::results::fills::FillReason;
+use crate::results::settings::{DayOfWeek, Settings};
+use crate::sim::book::Sim;
+use crate::sim::quote::Instrument as Contract;
+use crate::view::View;
+use std::collections::BTreeMap;
+use time::Date;
+
+pub const ENTRY_AT_MAX_DELAY: u64 = 60;
+
+#[derive(Debug, Clone, Copy)]
+pub struct DayRules<'a> {
+    pub document: &'a Document,
+    pub date: Date,
+    pub dte: Option<i16>,
+    pub lot: Option<Lot>,
+    pub session_end: u64,
+    pub in_run: Option<&'a Settings>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moment {
+    pub second: u64,
+    pub realised: Option<i64>,
+    pub vix: Option<i64>,
+    pub vix_open: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Outcome {
+    pub events: Vec<Event>,
+    pub filtered_by: Option<&'static str>,
+    pub vix_entry: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum EntrySeconds {
+    At(u64),
+    Between(u64, u64),
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct LegDay {
+    pub(super) contract: Option<Contract>,
+    pub(super) noted: Option<i64>,
+    pub(super) first_fill: Option<i64>,
+    pub(super) entered: bool,
+    pub(super) reentries: u32,
+    pub(super) armed: bool,
+}
+
+#[derive(Debug)]
+pub struct Strategy<'a> {
+    pub(super) rules: DayRules<'a>,
+    pub(super) entry: EntrySeconds,
+    pub(super) exit: u64,
+    pub(super) no_reentry_after: Option<u64>,
+    pub(super) legs: Vec<LegDay>,
+    pub(super) started: bool,
+    pub(super) entered_any: bool,
+    pub(super) closed_all: bool,
+    pub(super) time_exited: bool,
+    pub(super) aside: Option<&'static str>,
+    pub(super) vix_entry: Option<i64>,
+    pub(super) labels: BTreeMap<String, String>,
+    pub(super) events: Vec<Event>,
+}
+
+impl<'a> Strategy<'a> {
+    pub fn new(rules: DayRules<'a>) -> Self {
+        let timing = &rules.document.timing;
+        let second = |clock: Clock| unix_second(rules.date, clock.0);
+        let literal = |clock: &super::values::ParamOr<Clock>| clock.literal().map(second);
+        let entry = match &timing.entry {
+            EntryTime::At(at) => EntrySeconds::At(literal(at).unwrap_or(rules.session_end)),
+            EntryTime::Between([start, end]) => EntrySeconds::Between(
+                literal(start).unwrap_or(rules.session_end),
+                literal(end).unwrap_or(rules.session_end),
+            ),
+        };
+        let last = rules.session_end.saturating_sub(1);
+        let exit = timing
+            .exit_time
+            .as_ref()
+            .and_then(literal)
+            .map_or(last, |exit| exit.min(last));
+        Self {
+            entry,
+            exit,
+            no_reentry_after: timing.no_reentry_after.as_ref().and_then(literal),
+            legs: vec![LegDay::default(); rules.document.legs.len()],
+            rules,
+            started: false,
+            entered_any: false,
+            closed_all: false,
+            time_exited: false,
+            aside: None,
+            vix_entry: None,
+            labels: BTreeMap::new(),
+            events: Vec::new(),
+        }
+    }
+
+    pub fn step(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+        self.note_first_fills(sim);
+        let acting = self.aside.is_none() && !self.time_exited;
+        if acting {
+            self.leg_risk(view, sim, now.second);
+            self.overall_risk(view, sim, now);
+        }
+        if acting && !self.closed_all && now.second < self.exit {
+            self.reentries(view, sim, now);
+            self.entries(view, sim, now);
+        }
+        if now.second >= self.exit {
+            self.time_exited = true;
+            sim.square_off(view, now.second, FillReason::TimeExit);
+        }
+    }
+
+    pub fn finish(mut self, view: &mut View<'_>, sim: &mut Sim<'_>, now: Moment) -> Outcome {
+        if !self.started {
+            self.missed();
+        }
+        if !self.time_exited {
+            view.advance(self.exit);
+            sim.square_off(view, self.exit, FillReason::TimeExit);
+        }
+        let filtered_by = self.aside.or_else(|| {
+            let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
+            filtered_by(settings, &self.keys(now, false))
+        });
+        Outcome {
+            events: self.events,
+            filtered_by,
+            vix_entry: self.vix_entry,
+        }
+    }
+
+    pub(super) fn keys(&self, now: Moment, entering: bool) -> DayKeys<'_> {
+        DayKeys {
+            date: self.rules.date,
+            dte: self.rules.dte,
+            weekday: DayOfWeek::of(self.rules.date),
+            entered: entering,
+            vix_open: now.vix_open,
+            vix_entry: if entering { now.vix } else { None },
+            regime_labels: &self.labels,
+        }
+    }
+
+    pub(super) fn event(
+        &mut self,
+        second: u64,
+        kind: &str,
+        leg: Option<usize>,
+        detail: serde_json::Value,
+    ) {
+        self.events.push(Event {
+            ts: (second * 1000) as i64,
+            date: self.rules.date,
+            kind: kind.to_string(),
+            leg: leg.map(|leg| leg as u16),
+            security_id: leg
+                .and_then(|leg| self.legs[leg].contract)
+                .map(|contract| contract.security_id),
+            detail: detail.to_string(),
+        });
+    }
+
+    fn note_first_fills(&mut self, sim: &Sim<'_>) {
+        for (index, leg) in self.legs.iter_mut().enumerate() {
+            if leg.first_fill.is_none()
+                && let Some(position) = sim.position(index as u16)
+            {
+                leg.first_fill = Some(position.entry.fill_price);
+            }
+        }
+    }
+
+    pub(super) fn close_all(&mut self) {
+        self.closed_all = true;
+        for leg in &mut self.legs {
+            leg.armed = false;
+        }
+    }
+}

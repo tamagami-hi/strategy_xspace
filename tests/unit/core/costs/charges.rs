@@ -155,8 +155,10 @@ fn a_fill_before_a_component_s_first_row_has_that_component_unknown() {
 fn rows_used_are_listed_and_an_unverified_one_labels_the_fill() {
     let (sell, _) = example_a(date!(2026 - 10 - 29), true);
     assert!(sell.unverified);
-    assert_eq!(sell.rows.len(), 6);
-    assert!(sell.rows.contains(&7));
+    assert_eq!(sell.rows, [2, 10, 3, 11, 5]);
+    assert_eq!(sell.brokerage_row, Some(7));
+    let (unplanned, _) = example_a(date!(2026 - 10 - 29), false);
+    assert_eq!(unplanned.brokerage_row, None);
 }
 
 #[test]

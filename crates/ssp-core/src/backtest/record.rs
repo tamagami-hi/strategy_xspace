@@ -1,0 +1,35 @@
+use super::input::{LeftOut, RowsUsed};
+use crate::results::settings::iso_date;
+use crate::results::view::StrategyVersion;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use time::Date;
+
+pub const RUN_FILE: &str = "run.json";
+pub const ANALYSIS_DIR: &str = "analysis";
+pub const BASE_VIEW: &str = "base";
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunRecord {
+    pub strategy: StrategyVersion,
+    pub document: serde_json::Value,
+    pub underlying: String,
+    pub exchange: String,
+    #[serde(with = "iso_date")]
+    pub date_from: Date,
+    #[serde(with = "iso_date")]
+    pub date_to: Date,
+    pub data_mode: String,
+    pub bar_timeframe: Option<String>,
+    pub fill_model: String,
+    pub capital_paise: Option<i64>,
+    pub include_untrusted_days: bool,
+    pub brokerage_plan: Option<String>,
+    pub days_total: u32,
+    pub days_traded: u32,
+    pub left_out: Vec<LeftOut>,
+    pub rows: RowsUsed,
+    pub unknown_charges: BTreeSet<String>,
+    pub ssp_core_version: String,
+}

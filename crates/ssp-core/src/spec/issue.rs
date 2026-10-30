@@ -21,6 +21,8 @@ pub enum Code {
     SlippageUnset,
     BarTimeframe,
     SeriesForMode,
+    Underlying,
+    NotBacktestable,
 }
 
 impl Code {
@@ -45,6 +47,8 @@ impl Code {
             Self::SlippageUnset => "W_SLIPPAGE_UNSET",
             Self::BarTimeframe => "E_BAR_TIMEFRAME",
             Self::SeriesForMode => "E_SERIES_FOR_MODE",
+            Self::Underlying => "E_UNDERLYING",
+            Self::NotBacktestable => "W_NOT_BACKTESTABLE",
         }
     }
 }

@@ -55,6 +55,10 @@ impl<'a> Sim<'a> {
         self.open.iter().find(|position| position.leg == leg)
     }
 
+    pub fn fill_count(&self) -> usize {
+        self.fills.len()
+    }
+
     pub fn decide(&mut self, quotes: &impl Quotes, now: u64, order: Order) -> Result<(), Refusal> {
         if self.has_pending(order.leg) {
             return Err(Refusal::Pending);
@@ -288,7 +292,8 @@ impl<'a> Sim<'a> {
                 .unknown_charges
                 .extend(charged.unknown.iter().copied());
             self.totals.unverified_rates |= charged.unverified;
-            self.totals.rows_used.extend(charged.rows.iter().copied());
+            self.totals.charge_rows.extend(charged.rows.iter().copied());
+            self.totals.brokerage_rows.extend(charged.brokerage_row);
         } else {
             self.charges
                 .add_unknown(self.context.exchange, InstrumentKind::IndexOption);

@@ -1,0 +1,164 @@
+use crate::catalogue::object::{Catalogue, Reason};
+use crate::costs::brokerage::Plan;
+use crate::metrics::report::Metrics;
+use crate::registry::table::Registry;
+use crate::results::ResultsError;
+use crate::results::daily::DayStatus;
+use crate::results::settings::iso_date;
+use crate::results::view::StrategyVersion;
+use crate::spec::document::Document;
+use crate::spec::issue::Issue;
+use crate::spec::series::{BarTimeframe, DataMode};
+use crate::tables::{ChargeRow, LotSizeRow, SessionRow};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use std::path::Path;
+use time::Date;
+
+pub const DAY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FillModel {
+    NextTouch,
+    SameTouch,
+    Ltp,
+    NextBarOpen,
+}
+
+impl FillModel {
+    pub const ALL: [Self; 4] = [
+        Self::NextTouch,
+        Self::SameTouch,
+        Self::Ltp,
+        Self::NextBarOpen,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::NextTouch => "next_touch",
+            Self::SameTouch => "same_touch",
+            Self::Ltp => "ltp",
+            Self::NextBarOpen => "next_bar_open",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|model| model.name() == name)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunFields {
+    pub date_from: Date,
+    pub date_to: Date,
+    pub data_mode: DataMode,
+    pub bar_timeframe: Option<BarTimeframe>,
+    pub fill_model: FillModel,
+    pub capital_paise: Option<i64>,
+    pub include_untrusted_days: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct AdminRows<'a> {
+    pub sessions: &'a [SessionRow],
+    pub lot_sizes: &'a [LotSizeRow],
+    pub charges: &'a [ChargeRow],
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct RunInput<'a> {
+    pub document: &'a Document,
+    pub strategy: &'a StrategyVersion,
+    pub fields: RunFields,
+    pub brokerage: Option<Plan<'a>>,
+    pub archive: &'a Path,
+    pub registry: &'a Registry,
+    pub tables: AdminRows<'a>,
+    pub catalogue: &'a Catalogue,
+    pub folder: &'a Path,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Progress {
+    pub days_done: u32,
+    pub days_total: u32,
+    pub pnl_paise: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeftOut {
+    #[serde(with = "iso_date")]
+    pub date: Date,
+    pub status: String,
+    pub detail: String,
+}
+
+impl LeftOut {
+    pub fn new(date: Date, status: DayStatus, detail: impl Into<String>) -> Self {
+        Self {
+            date,
+            status: status.name().to_string(),
+            detail: detail.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RowsUsed {
+    pub sessions: BTreeSet<i64>,
+    pub charges: BTreeSet<i64>,
+    pub brokerage: BTreeSet<i64>,
+    pub lot_sizes: BTreeSet<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunSummary {
+    pub days_total: u32,
+    pub days_traded: u32,
+    pub left_out: Vec<LeftOut>,
+    pub metrics: Metrics,
+    pub rows: RowsUsed,
+    pub unknown_charges: BTreeSet<String>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum RunError {
+    #[error("the strategy cannot run as asked: {}", codes(.0))]
+    Invalid(Vec<Issue>),
+    #[error("the catalogue cannot back the run: {}", reasons(.0))]
+    NotBacktestable(Vec<Reason>),
+    #[error("{0}")]
+    Unsupported(String),
+    #[error("the catalogue was built for {found}, not for the run's {asked}")]
+    CatalogueRange { asked: String, found: String },
+    #[error("{date}: the day needs {bytes} bytes open, more than the {budget} a day may hold")]
+    OverBudget {
+        date: Date,
+        bytes: usize,
+        budget: usize,
+    },
+    #[error("the archive could not be listed: {0}")]
+    Archive(String),
+    #[error(transparent)]
+    Results(#[from] ResultsError),
+    #[error("the run was stopped")]
+    Stopped,
+}
+
+fn codes(issues: &[Issue]) -> String {
+    let named: Vec<String> = issues
+        .iter()
+        .map(|issue| format!("{} at {}", issue.code, issue.path))
+        .collect();
+    named.join(", ")
+}
+
+fn reasons(reasons: &[Reason]) -> String {
+    let named: Vec<&str> = reasons
+        .iter()
+        .map(|reason| reason.message.as_str())
+        .collect();
+    named.join("; ")
+}

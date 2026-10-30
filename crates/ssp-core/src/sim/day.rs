@@ -17,7 +17,8 @@ pub struct DayTotals {
     pub first_entry_ts: Option<i64>,
     pub unknown_charges: BTreeSet<&'static str>,
     pub unverified_rates: bool,
-    pub rows_used: BTreeSet<i64>,
+    pub charge_rows: BTreeSet<i64>,
+    pub brokerage_rows: BTreeSet<i64>,
 }
 
 impl DayTotals {
@@ -35,7 +36,8 @@ impl DayTotals {
             first_entry_ts: None,
             unknown_charges: BTreeSet::new(),
             unverified_rates: false,
-            rows_used: BTreeSet::new(),
+            charge_rows: BTreeSet::new(),
+            brokerage_rows: BTreeSet::new(),
         }
     }
 }

@@ -46,6 +46,7 @@ pub struct Charged {
     pub unknown: Vec<&'static str>,
     pub unverified: bool,
     pub rows: Vec<i64>,
+    pub brokerage_row: Option<i64>,
 }
 
 enum Levy<'a> {
@@ -106,11 +107,13 @@ pub fn charge(tables: &Tables<'_>, trade: &Trade) -> Charged {
             unknown.push(component.name());
         }
     }
+    let mut brokerage_row = None;
+    let mut brokerage_unverified = false;
     let brokerage_e18 =
         match turnover.map(|turnover| brokerage(tables.plan, trade.kind, trade.date, turnover)) {
             Some(Brokerage::None) => Some(0),
             Some(Brokerage::Charged { e18, row, verified }) => {
-                used.push((row, verified));
+                (brokerage_row, brokerage_unverified) = (Some(row), !verified);
                 Some(e18)
             }
             Some(Brokerage::Unknown) | None => None,
@@ -150,8 +153,9 @@ pub fn charge(tables: &Tables<'_>, trade: &Trade) -> Charged {
         },
         exact_e27,
         unknown,
-        unverified: used.iter().any(|(_, verified)| !verified),
+        unverified: brokerage_unverified || used.iter().any(|(_, verified)| !verified),
         rows: used.into_iter().map(|(row, _)| row).collect(),
+        brokerage_row,
     }
 }
 
