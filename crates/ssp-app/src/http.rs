@@ -1,5 +1,6 @@
 pub mod error;
 pub mod extract;
+pub mod shares;
 
 use crate::admin;
 use crate::auth::gate::{AccessGate, require_access};
@@ -7,7 +8,7 @@ use crate::auth::login;
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use axum::extract::{DefaultBodyLimit, State};
-use axum::routing::{any, get, post};
+use axum::routing::{any, delete, get, post};
 use axum::{Json, Router, middleware};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -48,6 +49,15 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/users",
             get(admin::users::list).post(admin::users::create),
         )
+        .route(
+            "/api/v1/runs/{id}/shares",
+            get(shares::list).post(shares::create),
+        )
+        .route(
+            "/api/v1/runs/{id}/shares/{user_id}",
+            delete(shares::withdraw),
+        )
+        .route("/api/v1/shared", get(shares::shared_with_me))
         .route("/api/{*rest}", any(not_found))
         .fallback_service(dashboard)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))

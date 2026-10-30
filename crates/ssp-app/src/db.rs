@@ -1,7 +1,9 @@
 pub mod attempts;
 pub mod audit;
+pub mod caller;
 pub mod page;
 pub mod sessions;
+pub mod shares;
 pub mod users;
 
 use anyhow::Context;
