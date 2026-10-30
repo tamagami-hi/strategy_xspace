@@ -3,7 +3,6 @@ pub struct FrameRef {
     pub segment: usize,
     pub entry: usize,
     pub timestamp_ms: u64,
-    pub sequence: u64,
 }
 
 impl FrameRef {

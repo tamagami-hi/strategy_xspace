@@ -14,20 +14,6 @@ pub enum FrameRefusal {
 }
 
 impl FrameRefusal {
-    pub const ALL: [Self; 11] = [
-        Self::ShortPayload,
-        Self::VectorLengthMismatch,
-        Self::TrailingBytes,
-        Self::AxisEmpty,
-        Self::AxisTooWide,
-        Self::AxisNotPositive,
-        Self::AxisNotAscending,
-        Self::HeaderAxisMismatch,
-        Self::OffDate,
-        Self::UnknownTag,
-        Self::UnexpectedHeader,
-    ];
-
     pub fn name(self) -> &'static str {
         match self {
             Self::ShortPayload => "short_payload",

@@ -290,7 +290,6 @@ fn frame_refs(segments: &[SegmentScan]) -> Vec<FrameRef> {
                 segment,
                 entry,
                 timestamp_ms: found.timestamp_ms,
-                sequence: found.sequence,
             });
         }
     }
