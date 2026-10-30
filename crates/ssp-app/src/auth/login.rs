@@ -3,6 +3,7 @@ use crate::auth::gate::AccessEmail;
 use crate::auth::password::{self, PasswordProblem};
 use crate::auth::session::{Changing, Client};
 use crate::auth::token::{random_token, sha256};
+use crate::db::admin_rows;
 use crate::db::attempts;
 use crate::db::audit::{self, AuditEvent};
 use crate::db::sessions::{self, NewSession};
@@ -17,8 +18,11 @@ use axum::http::header::SET_COOKIE;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
+
+pub const RATE_STALE_AFTER: Duration = Duration::days(7);
 
 #[derive(Debug, Deserialize)]
 pub struct Credentials {
@@ -161,13 +165,33 @@ pub async fn logout(
     Ok((StatusCode::NO_CONTENT, clear).into_response())
 }
 
-pub async fn me(Changing(signed): Changing) -> Json<Value> {
-    Json(json!({
+pub async fn me(
+    State(state): State<AppState>,
+    Changing(signed): Changing,
+) -> Result<Json<Value>, ApiError> {
+    let reminders = if signed.user.is_admin() {
+        rate_reminder(state.pool()?, state.clock.now()).await?
+    } else {
+        Vec::new()
+    };
+    Ok(Json(json!({
         "user": UserView::of(&signed.user),
         "csrf_token": signed.session.csrf_token,
         "access_email": signed.access_email,
         "session_expires_ts": unix_ms(signed.session.expires_at),
-    }))
+        "reminders": reminders,
+    })))
+}
+
+async fn rate_reminder(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<Value>> {
+    let newest = admin_rows::newest_rate_entry(pool).await?;
+    if newest.is_some_and(|entered| now - entered <= RATE_STALE_AFTER) {
+        return Ok(Vec::new());
+    }
+    Ok(vec![json!({
+        "kind": "risk_free_rate_stale",
+        "last_entered_ts": newest.map(unix_ms),
+    })])
 }
 
 pub async fn change_password(

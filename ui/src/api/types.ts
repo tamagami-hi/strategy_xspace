@@ -8,10 +8,76 @@ export interface Health {
   db: DatabaseStatus
 }
 
+export interface Problem {
+  path: string
+  problem: string
+}
 export interface ErrorEnvelope {
   error: {
     code: string
     message: string
+    details?: Problem[]
     request_id?: string
   }
+}
+export interface Reminder {
+  kind: 'risk_free_rate_stale'
+  last_entered_ts: number | null
+}
+export interface Me {
+  user: { id: string; username: string; email: string; role: 'admin' | 'user'; must_change_password: boolean }
+  csrf_token: string
+  access_email: string
+  session_expires_ts: number
+  reminders: Reminder[]
+}
+export interface Account {
+  id: string
+  username: string
+  email: string
+  role: string
+  active: boolean
+  must_change_password: boolean
+  created_ts: number
+  last_login_ts: number | null
+}
+export interface Page<T> {
+  items: T[]
+  next_cursor: string | null
+  total: number | null
+}
+export interface Items<T> {
+  items: T[]
+}
+export interface RateRow {
+  id: number
+  effective_from: string
+  rate_pct: string
+  rate_ppb: number
+  entered_by: { id: string; username: string }
+  entered_ts: number
+  note: string | null
+}
+export interface HolidayRow {
+  id: number
+  date: string
+  exchange: 'NSE' | 'BSE'
+  description: string
+  source: string
+  entered_by: { username: string }
+  entered_ts: number
+}
+export interface PlanRow {
+  id: number
+  name: string
+  instrument_kind: string
+  per_order_paise: number | null
+  pct: string | null
+  pct_ppb: number | null
+  cap_paise: number | null
+  effective_from: string
+  source: string
+  verified: boolean
+  verified_ts: number | null
+  note: string
 }

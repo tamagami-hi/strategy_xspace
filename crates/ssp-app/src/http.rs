@@ -4,12 +4,13 @@ pub mod jobs;
 pub mod shares;
 
 use crate::admin;
+use crate::admin::{plans, rates};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use axum::extract::{DefaultBodyLimit, State};
-use axum::routing::{any, delete, get, post};
+use axum::routing::{any, delete, get, patch, post};
 use axum::{Json, Router, middleware};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -59,6 +60,28 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             delete(shares::withdraw),
         )
         .route("/api/v1/shared", get(shares::shared_with_me))
+        .route(
+            "/api/v1/admin/risk-free-rates",
+            get(rates::list_rates).post(rates::enter_rate),
+        )
+        .route(
+            "/api/v1/admin/risk-free-rates/{id}",
+            patch(rates::correct_rate),
+        )
+        .route(
+            "/api/v1/admin/holidays",
+            get(rates::list_holidays).post(rates::add_holiday),
+        )
+        .route("/api/v1/admin/holidays/{id}", delete(rates::remove_holiday))
+        .route(
+            "/api/v1/admin/brokerage-plans",
+            get(plans::list).post(plans::add),
+        )
+        .route("/api/v1/admin/brokerage-plans/{id}", patch(plans::change))
+        .route(
+            "/api/v1/admin/brokerage-plans/{id}/verify",
+            post(plans::verify),
+        )
         .route("/api/v1/market/status", get(jobs::market_status))
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))

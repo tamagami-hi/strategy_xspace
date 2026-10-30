@@ -10,6 +10,7 @@ mod keys;
 mod process;
 
 mod access;
+mod admin_forms;
 mod admin_users;
 mod binary;
 mod check;

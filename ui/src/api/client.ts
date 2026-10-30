@@ -1,14 +1,16 @@
-import type { ErrorEnvelope } from './types'
+import type { ErrorEnvelope, Problem } from './types'
 
 export class ApiError extends Error {
   readonly status: number
   readonly code: string | null
+  readonly details: Problem[]
 
-  constructor(status: number, code: string | null, message: string) {
+  constructor(status: number, code: string | null, message: string, details: Problem[] = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -24,7 +26,8 @@ async function errorFrom(response: Response): Promise<ApiError> {
   const fallback = `${response.status} ${response.statusText}`.trim()
   const body: unknown = await response.json().catch(() => null)
   if (isEnvelope(body)) {
-    return new ApiError(response.status, body.error.code, body.error.message || fallback)
+    const { code, message, details } = body.error
+    return new ApiError(response.status, code, message || fallback, details ?? [])
   }
   return new ApiError(response.status, null, fallback)
 }
@@ -38,4 +41,18 @@ export async function getJson<T>(path: string): Promise<T> {
     throw await errorFrom(response)
   }
   return (await response.json()) as T
+}
+
+export type Change = 'POST' | 'PATCH' | 'DELETE'
+export async function sendJson<T>(method: Change, path: string, csrf: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-SSP-CSRF': csrf },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw await errorFrom(response)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
 }

@@ -1,0 +1,65 @@
+import { fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
+import { RateReminder, reminderText } from '../../../src/pages/admin/RateReminder'
+import { changes, json, me, renderWithClient, serve } from './serve'
+const RATES = '/api/v1/admin/risk-free-rates'
+const row = (id: number, from: string, pct: string, note: string | null) => ({
+  id,
+  effective_from: from,
+  rate_pct: pct,
+  rate_ppb: 0,
+  entered_by: { id: 'u1', username: 'admin' },
+  entered_ts: 0,
+  note,
+})
+const DAY = 86_400_000
+describe('AdminRatesPage', () => {
+  it('enters a rate as typed and lists the rows with who entered them', async () => {
+    const sent = serve({
+      'GET /api/v1/auth/me': me(),
+      [`GET ${RATES}`]: json({ items: [row(7, '2026-10-01', '5.25', 'policy'), row(3, '2026-06-06', '5.50', null)] }),
+      [`POST ${RATES}`]: json(row(8, '2026-10-30', '5.50', null), 201),
+    })
+    renderWithClient(<AdminRatesPage />)
+    expect(await screen.findByText('5.25%')).toBeInTheDocument()
+    expect(screen.getByText('policy')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-30' } })
+    await userEvent.type(screen.getByLabelText('Rate, %'), '5.50')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter the rate' }))
+    await screen.findByText('5.25%')
+    expect(changes(sent)).toEqual([
+      { method: 'POST', path: RATES, csrf: 'the-csrf', body: { effective_from: '2026-10-30', rate_pct: '5.50', note: null } },
+    ])
+  })
+  it('corrects a row with its reason', async () => {
+    const sent = serve({
+      'GET /api/v1/auth/me': me(),
+      [`GET ${RATES}`]: json({ items: [row(7, '2026-10-01', '5.25', null)] }),
+      [`PATCH ${RATES}/7`]: json(row(7, '2026-10-01', '5.20', 'typo')),
+    })
+    renderWithClient(<AdminRatesPage />)
+    await userEvent.type(await screen.findByLabelText('Corrected rate, %'), '5.20')
+    await userEvent.type(screen.getByLabelText('Why'), 'typo')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct the rate' }))
+    await screen.findByText('5.25%')
+    expect(changes(sent)).toEqual([
+      { method: 'PATCH', path: `${RATES}/7`, csrf: 'the-csrf', body: { rate_pct: '5.20', note: 'typo' } },
+    ])
+  })
+})
+describe('RateReminder', () => {
+  it('reminds the admin how many days ago the rate was entered', async () => {
+    const now = 1_793_449_800_000
+    serve({ 'GET /api/v1/auth/me': me([{ kind: 'risk_free_rate_stale', last_entered_ts: now - 9 * DAY - 5 }]) })
+    renderWithClient(<RateReminder now={now} />)
+    expect(await screen.findByRole('status')).toHaveTextContent('Update the repo rate: last entered 9 days ago')
+  })
+  it('asks for a first rate when none is entered and says nothing when none is due', () => {
+    expect(reminderText(null, 0)).toBe('Enter the repo rate: none is entered yet')
+    serve({ 'GET /api/v1/auth/me': me() })
+    renderWithClient(<RateReminder />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})

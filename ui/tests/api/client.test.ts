@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, getJson } from '../../src/api/client'
+import { ApiError, getJson, sendJson } from '../../src/api/client'
 
 function respond(body: string, status: number, contentType = 'application/json') {
   const fetch = vi.fn(
@@ -45,5 +45,28 @@ describe('getJson', () => {
     const error = await failure('/health')
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 502, code: null })
+  })
+})
+
+describe('sendJson', () => {
+  it('sends the method, the CSRF header and the body, and reads the answer', async () => {
+    const fetch = vi.fn(async () => Response.json({ id: 1 }, { status: 201 }))
+    vi.stubGlobal('fetch', fetch)
+    expect(await sendJson('POST', '/api/v1/x', 'token', { a: 1 })).toEqual({ id: 1 })
+    expect(fetch).toHaveBeenCalledWith('/api/v1/x', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-SSP-CSRF': 'token' },
+      body: '{"a":1}',
+    })
+  })
+  it('answers nothing for a 204 and raises the envelope with its details on a refusal', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
+    expect(await sendJson('DELETE', '/api/v1/x/1', 'token')).toBeUndefined()
+    const refusal = { error: { code: 'validation_failed', message: 'refused', details: [{ path: 'a', problem: 'b' }] } }
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(refusal, { status: 400 })))
+    const error = await sendJson('POST', '/api/v1/x', 'token', {}).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 400, code: 'validation_failed', details: [{ path: 'a', problem: 'b' }] })
   })
 })

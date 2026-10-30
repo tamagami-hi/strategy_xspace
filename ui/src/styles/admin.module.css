@@ -1,0 +1,46 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+}
+.page h2 {
+  margin: 0;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.form label {
+  display: grid;
+  gap: var(--space-1);
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+.reminder {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-problem);
+  border-radius: var(--radius);
+  color: var(--color-problem);
+  font-weight: 600;
+}
+.problem {
+  margin: 0;
+  color: var(--color-problem);
+}
+.secret {
+  font-family: var(--font-mono);
+}
