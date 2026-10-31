@@ -10,6 +10,8 @@ function SignedIn({ username, admin }: { username: string; admin: boolean }) {
   return (
     <>
       <nav className={styles.nav} aria-label="Pages">
+        <Link to="/strategies">Strategies</Link>
+        <Link to="/strategies/new">New strategy</Link>
         {admin && <Link to="/admin/users">Admin</Link>}
       </nav>
       <span className={styles.user}>{username}</span>

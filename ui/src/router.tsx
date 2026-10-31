@@ -8,6 +8,8 @@ import { ChangePasswordPage } from './pages/login/ChangePasswordPage'
 import { LoginPage } from './pages/login/LoginPage'
 import { AppShell } from './pages/shell/AppShell'
 import { RequireSession } from './pages/shell/RequireSession'
+import { StrategyEditorPage } from './pages/strategies/StrategyEditorPage'
+import { StrategyListPage } from './pages/strategies/StrategyListPage'
 const rootRoute = createRootRoute({ component: AppShell })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
 const changePasswordRoute = createRoute({
@@ -21,7 +23,9 @@ const homeRoute = createRoute({
   path: '/',
   component: HomePage,
 })
-const adminRoutes = [
+const pageRoutes = [
+  ['/strategies', StrategyListPage],
+  ['/strategies/new', StrategyEditorPage],
   ['/admin/users', AdminUsersPage],
   ['/admin/rates', AdminRatesPage],
   ['/admin/holidays', AdminHolidaysPage],
@@ -32,7 +36,7 @@ const routeTree = rootRoute.addChildren([
   changePasswordRoute,
   signedRoute.addChildren([
     homeRoute,
-    ...adminRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
+    ...pageRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
   ]),
 ])
 export function createAppRouter(history?: RouterHistory) {

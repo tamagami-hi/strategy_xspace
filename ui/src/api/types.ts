@@ -9,8 +9,10 @@ export interface Health {
 }
 
 export interface Problem {
-  path: string
-  problem: string
+  path?: string
+  problem?: string
+  code?: string
+  message?: string
 }
 export interface ErrorEnvelope {
   error: {
@@ -96,4 +98,46 @@ export interface MarketStatus {
   held_jobs: number
   queued_work_starts_ts: number | null
   holidays_entered: boolean
+}
+export interface Reason {
+  code: string
+  instrument: string | null
+  message: string
+}
+export interface InstrumentEntry {
+  instrument: 'spot' | 'options' | 'futures' | 'equity'
+  source: string
+  first_date: string | null
+  last_date: string | null
+  days: number
+  trusted_days?: number
+  backtestable?: boolean
+  reasons?: Reason[]
+}
+export interface UnderlyingEntry {
+  name: string
+  kind: 'index' | 'stock'
+  exchange: string | null
+  instruments: InstrumentEntry[]
+  untrusted_days: string[]
+  unregistered_days: string[]
+  backtestable: boolean
+  reasons: Reason[]
+}
+export interface Catalogue {
+  as_of_ts: number
+  range: { from: string | null; to: string | null } | null
+  include_untrusted_days: boolean
+  underlyings: UnderlyingEntry[]
+}
+export interface Validated {
+  valid: true
+  warnings: { code: string; path: string; message: string }[]
+}
+export interface StrategySummary {
+  id: string
+  name: string
+  latest_version: number
+  updated_ts: number
+  runs: number
 }
