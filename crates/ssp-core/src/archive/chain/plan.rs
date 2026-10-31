@@ -242,7 +242,11 @@ impl DayColumns {
     }
 }
 
-fn kept_positions(kept: &[FrameRef], segment: usize, entries: usize) -> Vec<Option<usize>> {
+pub(crate) fn kept_positions(
+    kept: &[FrameRef],
+    segment: usize,
+    entries: usize,
+) -> Vec<Option<usize>> {
     let mut positions = vec![None; entries];
     for (position, frame) in kept.iter().enumerate() {
         if frame.segment == segment {
@@ -252,7 +256,7 @@ fn kept_positions(kept: &[FrameRef], segment: usize, entries: usize) -> Vec<Opti
     positions
 }
 
-fn refused(file: &SegmentFile, detail: String) -> DayError {
+pub(crate) fn refused(file: &SegmentFile, detail: String) -> DayError {
     DayError::FileRefused {
         file: file.relative.clone(),
         error: FileError::Read(detail),

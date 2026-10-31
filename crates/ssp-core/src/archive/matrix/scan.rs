@@ -42,13 +42,9 @@ pub fn scan_matrix_stream(
     reader: impl Read,
     kind: MatrixKind,
     date: Date,
+    visit: &mut impl FnMut(&FrameEntry, &[u8], &MatrixHeader),
 ) {
-    segment::scan_stream_with(
-        scan,
-        reader,
-        &MatrixFormat { kind, date },
-        &mut |_, _, _| {},
-    );
+    segment::scan_stream_with(scan, reader, &MatrixFormat { kind, date }, visit);
 }
 
 pub fn scan_matrix_segment(file: &SegmentFile, kind: MatrixKind, date: Date) -> MatrixSegmentScan {

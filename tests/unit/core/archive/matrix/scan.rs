@@ -250,6 +250,7 @@ fn a_matrix_file_that_fails_part_way_keeps_none_of_its_frames() {
         raw.as_slice().chain(Fails),
         MatrixKind::Stocks,
         date_of(good),
+        &mut |_, _, _| {},
     );
     assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
     assert_eq!(failing.valid_frames(), 0);
@@ -263,6 +264,7 @@ fn a_matrix_file_that_fails_part_way_keeps_none_of_its_frames() {
         raw.as_slice().chain(Fails),
         MatrixKind::Stocks,
         date_of(refused),
+        &mut |_, _, _| {},
     );
     assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
 }

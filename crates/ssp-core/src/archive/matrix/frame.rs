@@ -92,10 +92,14 @@ pub struct MatrixFrame<'a> {
 impl<'a> MatrixFrame<'a> {
     pub fn parse(payload: &'a [u8], header: &'a MatrixHeader) -> Result<Self, FrameRefusal> {
         validate_record(0, payload, header)?;
-        Ok(Self {
+        Ok(Self::validated(payload, header))
+    }
+
+    pub(crate) fn validated(payload: &'a [u8], header: &'a MatrixHeader) -> Self {
+        Self {
             payload,
             rows: &header.rows,
-        })
+        }
     }
 
     pub fn timestamp_ms(&self) -> u64 {
