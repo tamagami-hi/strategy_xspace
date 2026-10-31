@@ -1,4 +1,5 @@
 use super::fill::Model;
+use super::intent::{Intent, Triggered};
 use super::quote::{Instrument, Quote};
 use super::record::Filled;
 use crate::costs::charges::Tables;
@@ -60,6 +61,15 @@ pub struct Pending {
     pub decision: DecisionPrices,
     pub opens: bool,
     pub priced: Option<Filled>,
+    pub intent: Intent,
+    pub triggered: Option<Triggered>,
+}
+
+impl Pending {
+    pub fn ready(&self) -> u64 {
+        self.triggered
+            .map_or(self.decided, |triggered| triggered.second)
+    }
 }
 
 pub fn decision_prices(quote: Option<Quote>) -> DecisionPrices {

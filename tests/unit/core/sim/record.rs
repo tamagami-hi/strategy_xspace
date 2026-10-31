@@ -14,6 +14,8 @@ fn pending() -> Pending {
         },
         opens: true,
         priced: None,
+        intent: crate::sim::intent::Intent::Market,
+        triggered: None,
     }
 }
 

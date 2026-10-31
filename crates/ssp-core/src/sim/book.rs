@@ -1,6 +1,6 @@
-use super::day::{Day, DayTotals, Mark};
-use super::fill::Model;
-use super::order::{Context, Order, Pending, Refusal, decision_prices, decision_touch};
+use super::day::{DayTotals, Mark};
+use super::intent::{Intent, evaluate};
+use super::order::{Context, Order, Pending, Refusal, decision_prices};
 use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
 use crate::costs::day::DayCharges;
@@ -12,18 +12,18 @@ use serde_json::json;
 
 #[derive(Debug)]
 pub struct Sim<'a> {
-    context: Context<'a>,
-    underlying: String,
-    pending: Vec<Pending>,
-    open: Vec<Position>,
-    fills: Vec<Fill>,
-    trades: Vec<Trade>,
-    events: Vec<Event>,
-    charges: DayCharges,
-    totals: DayTotals,
-    realised: Option<i64>,
-    next_fill: u32,
-    next_trade: u32,
+    pub(super) context: Context<'a>,
+    pub(super) underlying: String,
+    pub(super) pending: Vec<Pending>,
+    pub(super) open: Vec<Position>,
+    pub(super) fills: Vec<Fill>,
+    pub(super) trades: Vec<Trade>,
+    pub(super) events: Vec<Event>,
+    pub(super) charges: DayCharges,
+    pub(super) totals: DayTotals,
+    pub(super) realised: Option<i64>,
+    pub(super) next_fill: u32,
+    pub(super) next_trade: u32,
 }
 
 impl<'a> Sim<'a> {
@@ -61,6 +61,16 @@ impl<'a> Sim<'a> {
     }
 
     pub fn decide(&mut self, quotes: &impl Quotes, now: u64, order: Order) -> Result<(), Refusal> {
+        self.place(quotes, now, order, Intent::Market)
+    }
+
+    pub fn place(
+        &mut self,
+        quotes: &impl Quotes,
+        now: u64,
+        order: Order,
+        intent: Intent,
+    ) -> Result<(), Refusal> {
         if self.has_pending(order.leg) {
             return Err(Refusal::Pending);
         }
@@ -73,38 +83,36 @@ impl<'a> Sim<'a> {
             Some(_) => false,
         };
         let quote = quotes.at(&order.instrument, now);
-        let decision = decision_prices(quote);
+        let mut waiting = Pending {
+            order,
+            decided: now,
+            decision: decision_prices(quote),
+            opens,
+            priced: None,
+            intent,
+            triggered: None,
+        };
         let model = self.context.model;
-        let priced = quote
-            .filter(|_| model.latency() == 0)
-            .and_then(|quote| model.price(&quote, order.side))
-            .map(|(price, displayed)| Filled {
-                second: now,
-                price,
-                displayed,
-                at_decision_touch: false,
-                unfilled_at_close: false,
-            });
+        if model.latency() == 0 {
+            waiting.priced = evaluate(model, &mut waiting, quote, now);
+        }
         if opens && self.totals.first_entry_ts.is_none() {
             self.totals.first_entry_ts = Some((now * 1000) as i64);
         }
-        self.event(
-            now,
-            "order",
-            Some(&order),
-            json!({
-                "side": format!("{:?}", order.side).to_lowercase(),
-                "quantity": order.quantity(),
-                "reason": order.reason.name(),
-            }),
-        );
-        self.pending.push(Pending {
-            order,
-            decided: now,
-            decision,
-            opens,
-            priced,
+        let mut detail = json!({
+            "side": format!("{:?}", order.side).to_lowercase(),
+            "quantity": order.quantity(),
+            "reason": order.reason.name(),
         });
+        match intent {
+            Intent::Market => {}
+            Intent::Limit { price_paise } => detail["limit_paise"] = json!(price_paise),
+            Intent::StopMarket { trigger_paise, .. } => {
+                detail["trigger_paise"] = json!(trigger_paise)
+            }
+        }
+        self.event(now, "order", Some(&order), detail);
+        self.pending.push(waiting);
         Ok(())
     }
 
@@ -147,26 +155,16 @@ impl<'a> Sim<'a> {
         }
         let model = self.context.model;
         let pending = std::mem::take(&mut self.pending);
-        for waiting in pending {
+        for mut waiting in pending {
             if let Some(priced) = waiting.priced {
                 self.filled(waiting, priced);
                 continue;
             }
-            let price = (waiting.decided < now)
+            let quote = (waiting.decided < now)
                 .then(|| quotes.at(&waiting.order.instrument, now))
-                .flatten()
-                .and_then(|quote| model.price(&quote, waiting.order.side));
-            match price {
-                Some((price, displayed)) => self.filled(
-                    waiting,
-                    Filled {
-                        second: now,
-                        price,
-                        displayed,
-                        at_decision_touch: false,
-                        unfilled_at_close: false,
-                    },
-                ),
+                .flatten();
+            match evaluate(model, &mut waiting, quote, now) {
+                Some(filled) => self.filled(waiting, filled),
                 None => self.pending.push(waiting),
             }
         }
@@ -210,104 +208,7 @@ impl<'a> Sim<'a> {
         }
     }
 
-    pub fn close_day(mut self) -> Day {
-        let pending = std::mem::take(&mut self.pending);
-        for waiting in pending {
-            if let Some(priced) = waiting.priced {
-                self.filled(waiting, priced);
-                continue;
-            }
-            if waiting.opens {
-                self.event(
-                    waiting.decided,
-                    "entry_unfilled",
-                    Some(&waiting.order),
-                    json!({}),
-                );
-                continue;
-            }
-            let fallback =
-                decision_touch(&waiting).filter(|_| self.context.model == Model::NextTouch);
-            if let Some(price) = fallback {
-                self.event(
-                    waiting.decided,
-                    "filled_at_decision_touch",
-                    Some(&waiting.order),
-                    json!({}),
-                );
-                self.filled(
-                    waiting,
-                    Filled {
-                        second: waiting.decided,
-                        price,
-                        displayed: None,
-                        at_decision_touch: true,
-                        unfilled_at_close: false,
-                    },
-                );
-                continue;
-            }
-            self.unfilled(waiting);
-        }
-        self.totals.charges = self.charges.total_paise();
-        self.totals.net_pnl = self
-            .totals
-            .gross_pnl
-            .zip(self.totals.charges)
-            .and_then(|(gross, charges)| gross.checked_sub(charges));
-        Day {
-            fills: self.fills,
-            trades: self.trades,
-            events: self.events,
-            totals: self.totals,
-        }
-    }
-
-    fn unfilled(&mut self, waiting: Pending) {
-        let valued = self
-            .position(waiting.order.leg)
-            .and_then(|position| position.last_ltp)
-            .filter(|(second, _)| *second >= waiting.decided);
-        self.event(
-            waiting.decided,
-            "unfilled_at_close",
-            Some(&waiting.order),
-            json!({ "valued": valued.is_some() }),
-        );
-        match valued {
-            Some((second, price)) => self.filled(
-                waiting,
-                Filled {
-                    second,
-                    price,
-                    displayed: None,
-                    at_decision_touch: false,
-                    unfilled_at_close: true,
-                },
-            ),
-            None => {
-                let Some(index) = self
-                    .open
-                    .iter()
-                    .position(|position| position.leg == waiting.order.leg)
-                else {
-                    return;
-                };
-                let position = self.open.remove(index);
-                let trade = trade_row(
-                    &self.underlying,
-                    &position,
-                    None,
-                    waiting.order.reason,
-                    self.next_trade,
-                );
-                self.next_trade += 1;
-                self.book_trade(trade);
-            }
-        }
-    }
-
-    fn filled(&mut self, waiting: Pending, filled: Filled) {
+    pub(super) fn filled(&mut self, waiting: Pending, filled: Filled) {
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
         if let Some(charged) = &charged {
@@ -363,7 +264,7 @@ impl<'a> Sim<'a> {
         self.fills.push(fill);
     }
 
-    fn book_trade(&mut self, trade: Trade) {
+    pub(super) fn book_trade(&mut self, trade: Trade) {
         self.totals.trades += 1;
         self.totals.gross_pnl = self
             .totals
@@ -374,7 +275,13 @@ impl<'a> Sim<'a> {
         self.trades.push(trade);
     }
 
-    fn event(&mut self, second: u64, kind: &str, order: Option<&Order>, detail: serde_json::Value) {
+    pub(super) fn event(
+        &mut self,
+        second: u64,
+        kind: &str,
+        order: Option<&Order>,
+        detail: serde_json::Value,
+    ) {
         self.events.push(Event {
             ts: (second * 1000) as i64,
             date: self.context.date,
