@@ -1,0 +1,154 @@
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+from conftest import LIMITS, job_row, queue_analysis, set_limit, write_job
+from test_supervisor import children_of, drive, ended, supervisor
+
+from ssp_worker.supervisor import Limits, environment
+
+GIB = 2**30
+
+
+def blocked(queued):
+    daily = queued.folder / "view" / "daily.parquet"
+    daily.unlink()
+    os.mkfifo(daily)
+
+
+def proc_limits(pid):
+    found = {}
+    with open(f"/proc/{pid}/limits") as file:
+        for line in file.readlines()[1:]:
+            name = line[:26].strip()
+            found[name] = line[26:].split()[:2]
+    return found
+
+
+def wait_for(condition, seconds=30):
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline, "it did not happen in time"
+        time.sleep(0.05)
+
+
+def test_the_child_sets_the_limits_job_json_names_once_its_libraries_are_in(folder):
+    limits = {"cpu_seconds": 7, "memory_mib": 3000, "open_files": 256}
+    limits["file_size_bytes"] = 2 * GIB
+    write_job(folder, limits=limits)
+    daily = folder / "view" / "daily.parquet"
+    daily.unlink()
+    os.mkfifo(daily)
+    child = subprocess.Popen(
+        [sys.executable, "-I", "-m", "ssp_worker.child", str(folder)],
+        cwd=folder,
+        env=environment(folder),
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        wait_for(lambda: proc_limits(child.pid)["Max open files"] == ["256", "256"])
+        found = proc_limits(child.pid)
+        assert found["Max address space"] == [str(3000 * 2**20)] * 2
+        assert found["Max cpu time"] == ["7", "8"]
+        assert found["Max file size"] == [str(2 * GIB)] * 2
+        assert found["Max core file size"] == ["0", "0"]
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_a_job_json_without_limits_is_refused(folder):
+    write_job(folder, limits=None)
+    ran = subprocess.run(
+        [sys.executable, "-I", "-m", "ssp_worker.child", str(folder)],
+        cwd=folder,
+        env={"PATH": os.environ.get("PATH", "")},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert ran.returncode == 4
+    assert "job.json names no limits" in ran.stderr
+
+
+def test_an_analysis_past_its_memory_limit_fails_naming_it_and_the_next_runs(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    first = queue_analysis(database, tmp_path)
+    worker = supervisor(database, tmp_path, limits=Limits(memory_mib=64))
+    worker.prepare()
+    drive(worker, ended(database, first.job))
+    row = job_row(database, first.job)
+    assert (row["status"], row["error"]) == (
+        "failed",
+        "the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64",
+    )
+    worker.limits = Limits()
+    second = queue_analysis(database, tmp_path)
+    drive(worker, ended(database, second.job))
+    assert job_row(database, second.job)["status"] == "done"
+
+
+def test_a_child_killed_for_its_cpu_time_fails_the_job_naming_the_limit(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    queued = queue_analysis(database, tmp_path)
+    blocked(queued)
+    worker = supervisor(database, tmp_path, limits=Limits(cpu_seconds=5))
+    worker.prepare()
+    drive(worker, lambda: children_of(queued.folder) != [])
+    os.kill(children_of(queued.folder)[0], signal.SIGXCPU)
+    drive(worker, ended(database, queued.job))
+    assert job_row(database, queued.job)["error"] == (
+        "the analysis exceeded its CPU limit, SSP_WORKER_CPU_SECONDS=5"
+    )
+
+
+def test_a_child_past_its_wall_clock_is_killed_naming_the_limit_and_the_next_runs(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    first = queue_analysis(database, tmp_path)
+    blocked(first)
+    worker = supervisor(database, tmp_path, limits=Limits(wall_seconds=1))
+    worker.prepare()
+    started = time.monotonic()
+    drive(worker, ended(database, first.job))
+    assert 1 <= time.monotonic() - started < 30
+    row = job_row(database, first.job)
+    assert (row["status"], row["error"]) == (
+        "failed",
+        "the analysis exceeded its wall-clock limit, SSP_WORKER_WALL_SECONDS=1",
+    )
+    assert children_of(first.folder) == []
+    worker.limits = Limits()
+    second = queue_analysis(database, tmp_path)
+    drive(worker, ended(database, second.job))
+    assert job_row(database, second.job)["status"] == "done"
+
+
+def test_job_json_carries_the_limits_the_child_sets(database, tmp_path):
+    set_limit(database, 2)
+    queued = queue_analysis(database, tmp_path)
+    limits = Limits(cpu_seconds=11, memory_mib=900, wall_seconds=50)
+    worker = supervisor(database, tmp_path, limits=limits)
+    worker.prepare()
+    drive(worker, ended(database, queued.job))
+    assert job_row(database, queued.job)["status"] == "done"
+    job = json.loads((queued.folder / "job.json").read_text())
+    assert job["limits"] == {
+        "cpu_seconds": 11,
+        "memory_mib": 900,
+        "open_files": 256,
+        "file_size_bytes": 2 * GIB,
+    }
+
+
+def test_the_limits_when_unset_are_the_measured_targets():
+    assert Limits() == Limits(cpu_seconds=30, memory_mib=1024, wall_seconds=60)
+    assert LIMITS["open_files"] == 256

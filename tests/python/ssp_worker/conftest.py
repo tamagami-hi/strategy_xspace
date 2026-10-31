@@ -13,12 +13,20 @@ import pytest
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from ssp_worker.supervisor import environment
+
 RESULTS = Path(__file__).resolve().parents[1] / "fixtures" / "results"
 BASE = RESULTS / "run" / "analysis" / "base"
 MIGRATIONS = Path(__file__).resolve().parents[3] / "migrations"
 SEED = "12345678901234567890"
 RUN_ID = "0192f5a0-0000-7000-8000-0000000000a1"
 CLOSED = datetime(2026, 10, 31, 6, 30, tzinfo=UTC)
+LIMITS = {
+    "cpu_seconds": 120,
+    "memory_mib": 4096,
+    "open_files": 256,
+    "file_size_bytes": 2**31,
+}
 SQLX = """create table _sqlx_migrations (
     version bigint primary key, description text not null,
     installed_on timestamptz not null default now(), success bool not null,
@@ -146,7 +154,9 @@ def folder(tmp_path):
     return copy_view(tmp_path / "analysis" / "base")
 
 
-def write_job(target: Path, analyses=("permutation",), seed=SEED, **changed) -> dict:
+def write_job(
+    target: Path, analyses=("permutation",), seed=SEED, limits=LIMITS, **changed
+) -> dict:
     job = {
         "ssp_schema": 1,
         "analysis_id": "0192f5a0-0000-7000-8000-0000000000b1",
@@ -158,25 +168,18 @@ def write_job(target: Path, analyses=("permutation",), seed=SEED, **changed) -> 
         "parameters": {},
         "seed": seed,
     }
+    if limits is not None:
+        job["limits"] = limits
     job.update(changed)
     (target / "job.json").write_text(json.dumps(job))
     return job
 
 
 def run_child(folder: Path, python=sys.executable) -> subprocess.CompletedProcess:
-    environment = {
-        "PATH": os.environ.get("PATH", ""),
-        "HOME": str(folder),
-        "PYTHONHASHSEED": "0",
-        "OMP_NUM_THREADS": "1",
-        "OPENBLAS_NUM_THREADS": "1",
-        "MKL_NUM_THREADS": "1",
-        "SSP_JOB_DIR": str(folder),
-    }
     return subprocess.run(
         [python, "-I", "-m", "ssp_worker.child", str(folder)],
         cwd=folder,
-        env=environment,
+        env=environment(folder),
         capture_output=True,
         text=True,
         timeout=120,

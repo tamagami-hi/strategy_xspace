@@ -1,7 +1,9 @@
 import hashlib
 import importlib.metadata
 import logging
+import os
 import platform
+import resource
 import sys
 import time
 from pathlib import Path
@@ -11,6 +13,7 @@ import numpy as np
 from ssp_worker.analyses import ANALYSES, Seeded
 from ssp_worker.inputs import (
     INPUT_REFUSED,
+    MEMORY_EXCEEDED,
     InputRefused,
     View,
     read_bytes,
@@ -118,14 +121,37 @@ def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     return report
 
 
+def limits_of(job: dict) -> dict:
+    limits = job.get("limits")
+    names = ("cpu_seconds", "memory_mib", "open_files", "file_size_bytes")
+    if not isinstance(limits, dict) or not all(
+        type(limits.get(name)) is int and limits[name] > 0 for name in names
+    ):
+        raise InputRefused(f"{JOB} names no limits ({', '.join(names)})")
+    return limits
+
+
+def apply_limits(limits: dict) -> None:
+    cpu, memory = limits["cpu_seconds"], limits["memory_mib"] * 2**20
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (limits["open_files"],) * 2)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_size_bytes"],) * 2)
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
+    resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+
+
 def main(argv: list[str]) -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(message)s")
     folder = Path(argv[0])
     try:
-        run(folder, read_json(folder / JOB))
+        job = read_json(folder / JOB)
+        apply_limits(limits_of(job))
+        run(folder, job)
     except InputRefused as refused:
         print(f"input refused: {refused}", file=sys.stderr)
         return INPUT_REFUSED
+    except MemoryError:
+        os._exit(MEMORY_EXCEEDED)
     return 0
 
 

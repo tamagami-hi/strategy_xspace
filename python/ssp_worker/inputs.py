@@ -8,6 +8,7 @@ import pyarrow.parquet as pq
 
 SSP_SCHEMA = 1
 SCHEMA_KEY = "ssp_schema"
+MEMORY_EXCEEDED = 3
 INPUT_REFUSED = 4
 NANO = pa.decimal128(38, 0)
 LABELS = pa.map_(pa.string(), pa.field("value", pa.string(), nullable=False))

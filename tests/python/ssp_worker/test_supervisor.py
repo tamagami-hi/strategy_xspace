@@ -66,6 +66,12 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         "analyses": list(FULL),
         "parameters": {},
         "seed": SEED,
+        "limits": {
+            "cpu_seconds": 30,
+            "memory_mib": 1024,
+            "open_files": 256,
+            "file_size_bytes": 2**31,
+        },
     }
     report = json.loads((queued.folder / "report.json").read_text())
     assert report["items"]["permutation.p_value"]["value"] == 28 / 256

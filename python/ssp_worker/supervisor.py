@@ -1,9 +1,11 @@
 import logging
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,11 +16,13 @@ from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
 from ssp_worker.analyses import FULL
-from ssp_worker.inputs import INPUT_REFUSED
+from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
 from ssp_worker.report import OutputRefused, checked, write_json
 
 TAIL_BYTES = 4096
 STOP_WAIT = 5
+OPEN_FILES = 256
+FILE_SIZE_BYTES = 2 * 2**30
 ANALYSIS = (
     "select id, subject_kind, subject_ids, adjustment_id, kind, parameters, "
     "seed::text as seed, output_path from analyses where id = %s"
@@ -33,6 +37,21 @@ class NotReady(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class Limits:
+    cpu_seconds: int = 30
+    memory_mib: int = 1024
+    wall_seconds: int = 60
+
+    def for_child(self) -> dict:
+        return {
+            "cpu_seconds": self.cpu_seconds,
+            "memory_mib": self.memory_mib,
+            "open_files": OPEN_FILES,
+            "file_size_bytes": FILE_SIZE_BYTES,
+        }
+
+
 @dataclass
 class Child:
     claimed: jobs.Claimed
@@ -40,6 +59,7 @@ class Child:
     folder: Path
     stderr: Path
     renewed: datetime
+    started: float
 
 
 def utc_now() -> datetime:
@@ -68,7 +88,7 @@ def clear(folder: Path) -> None:
             entry.unlink()
 
 
-def job_record(claimed: jobs.Claimed, row: dict, folder: Path) -> dict:
+def job_record(claimed: jobs.Claimed, row: dict, folder: Path, limits: Limits) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     if row["subject_kind"] == "run":
         view = row["adjustment_id"]
@@ -85,6 +105,7 @@ def job_record(claimed: jobs.Claimed, row: dict, folder: Path) -> dict:
         "analyses": list(FULL) if row["kind"] == "full" else [row["kind"]],
         "parameters": row["parameters"],
         "seed": row["seed"],
+        "limits": limits.for_child(),
     }
 
 
@@ -100,9 +121,21 @@ def last_line(path: Path) -> tuple[str, str]:
     return tail, (lines[-1].strip() if lines else "")
 
 
-def ended_with(code: int, line: str) -> str:
+def ended_with(code: int, line: str, limits: Limits) -> str:
     if code == INPUT_REFUSED and line:
         return line
+    if code == MEMORY_EXCEEDED:
+        return (
+            "the analysis exceeded its memory limit, "
+            f"SSP_WORKER_MEMORY_MIB={limits.memory_mib}"
+        )
+    if code == -signal.SIGXCPU:
+        return (
+            "the analysis exceeded its CPU limit, "
+            f"SSP_WORKER_CPU_SECONDS={limits.cpu_seconds}"
+        )
+    if code == -signal.SIGXFSZ:
+        return "the analysis exceeded its file size limit, 2 GiB"
     if code < 0:
         return f"the child was killed by signal {-code}"
     said = f": {line}" if line else ""
@@ -120,13 +153,11 @@ class Supervisor:
         python: str = sys.executable,
         analysis_jobs: int = 2,
         log: logging.Logger | None = None,
+        limits: Limits | None = None,
     ):
-        self.url, self.data, self.clock, self.tick_seconds = (
-            url,
-            Path(data),
-            clock,
-            tick,
-        )
+        self.url, self.data, self.clock = url, Path(data), clock
+        self.tick_seconds = tick
+        self.limits = limits or Limits()
         self.worker = worker or f"ssp-worker:{uuid.uuid4()}"
         self.python, self.analysis_jobs = python, analysis_jobs
         self.log = log or logging.getLogger("ssp_worker")
@@ -198,7 +229,7 @@ class Supervisor:
             self.fail(claimed, now, f"input refused: {folder / 'view'} is missing")
             return
         clear(folder)
-        write_json(folder / "job.json", job_record(claimed, row, folder))
+        write_json(folder / "job.json", job_record(claimed, row, folder, self.limits))
         if not jobs.mark_running(self.connection, claimed, self.worker):
             return
         stderr = self.data / "tmp" / f"{claimed.id}.stderr"
@@ -212,7 +243,10 @@ class Supervisor:
                 stdout=subprocess.DEVNULL,
                 stderr=sink,
             )
-        self.children[claimed.id] = Child(claimed, process, folder, stderr, now)
+        started = time.monotonic()
+        self.children[claimed.id] = Child(
+            claimed, process, folder, stderr, now, started
+        )
         self.log.info("analysis job %s started in %s", claimed.id, folder)
 
     def watch(self, now: datetime) -> None:
@@ -220,6 +254,14 @@ class Supervisor:
             code = child.process.poll()
             if code is not None:
                 self.settle(child, code, now)
+            elif time.monotonic() - child.started > self.limits.wall_seconds:
+                self.drop(child)
+                self.fail(
+                    child.claimed,
+                    now,
+                    "the analysis exceeded its wall-clock limit, "
+                    f"SSP_WORKER_WALL_SECONDS={self.limits.wall_seconds}",
+                )
             elif now - child.renewed >= jobs.RENEW_EVERY:
                 if jobs.renew(self.connection, child.claimed, self.worker, now):
                     child.renewed = now
@@ -244,7 +286,7 @@ class Supervisor:
         if tail.strip():
             self.log.info("analysis job %s said:\n%s", child.claimed.id, tail.rstrip())
         if code != 0:
-            self.fail(child.claimed, now, ended_with(code, line))
+            self.fail(child.claimed, now, ended_with(code, line, self.limits))
             return
         try:
             summary = checked(child.folder)

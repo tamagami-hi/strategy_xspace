@@ -9,6 +9,7 @@ from pathlib import Path
 from conftest import write_job
 
 import ssp_worker
+from ssp_worker.supervisor import environment
 
 AUDITED = """
 import json, runpy, sys
@@ -46,7 +47,7 @@ def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(
     ran = subprocess.run(
         [sys.executable, "-I", "-c", AUDITED, str(folder)],
         cwd=folder,
-        env={"PATH": os.environ.get("PATH", ""), "HOME": str(folder)},
+        env=environment(folder),
         capture_output=True,
         text=True,
         timeout=120,

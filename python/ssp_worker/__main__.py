@@ -4,10 +4,10 @@ import signal
 import sys
 import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from ssp_worker.supervisor import Refused, Supervisor
+from ssp_worker.supervisor import Limits, Refused, Supervisor
 
 REQUIRED = ("SSP_DATABASE_URL", "SSP_APP_DATA_DIR")
 DEFAULT_ANALYSIS_JOBS = 2
@@ -23,6 +23,7 @@ class WorkerConfig:
     database_url: str | None = None
     data_dir: Path | None = None
     analysis_jobs: int = DEFAULT_ANALYSIS_JOBS
+    limits: Limits = field(default_factory=Limits)
 
     @property
     def complete(self) -> bool:
@@ -49,6 +50,17 @@ def read_config(environ: Mapping[str, str]) -> WorkerConfig:
         analysis_jobs=whole_number(
             environ, "SSP_MAX_ANALYSIS_JOBS", DEFAULT_ANALYSIS_JOBS
         ),
+        limits=Limits(
+            cpu_seconds=whole_number(
+                environ, "SSP_WORKER_CPU_SECONDS", Limits.cpu_seconds
+            ),
+            memory_mib=whole_number(
+                environ, "SSP_WORKER_MEMORY_MIB", Limits.memory_mib
+            ),
+            wall_seconds=whole_number(
+                environ, "SSP_WORKER_WALL_SECONDS", Limits.wall_seconds
+            ),
+        ),
     )
 
 
@@ -66,6 +78,7 @@ def run(config: WorkerConfig, stop: threading.Event, log: logging.Logger) -> int
         config.data_dir,
         analysis_jobs=config.analysis_jobs,
         log=log,
+        limits=config.limits,
     )
     try:
         supervisor.run(stop)

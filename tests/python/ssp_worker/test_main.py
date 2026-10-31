@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from ssp_worker.__main__ import REQUIRED, ConfigError, main, read_config, run
+from ssp_worker.supervisor import Limits
 
 INCOMPLETE = "worker configuration incomplete"
 WAITING = "worker waiting for jobs"
@@ -45,6 +46,19 @@ def test_the_analysis_limit_is_a_whole_number_from_1_and_2_when_unset():
     for text in ("0", "-1", "two", "1.5"):
         with pytest.raises(ConfigError, match=f"SSP_MAX_ANALYSIS_JOBS .*: {text}"):
             read_config(COMPLETE | {"SSP_MAX_ANALYSIS_JOBS": text})
+
+
+def test_the_worker_s_limits_are_whole_numbers_from_1_and_the_targets_when_unset():
+    assert read_config(COMPLETE).limits == Limits()
+    set_all = {
+        "SSP_WORKER_CPU_SECONDS": "45",
+        "SSP_WORKER_MEMORY_MIB": "1536",
+        "SSP_WORKER_WALL_SECONDS": "90",
+    }
+    assert read_config(COMPLETE | set_all).limits == Limits(45, 1536, 90)
+    for name in set_all:
+        with pytest.raises(ConfigError, match=f"{name} is not a whole number from 1"):
+            read_config(COMPLETE | {name: "0"})
 
 
 def test_the_configuration_names_the_database_and_the_data_folder():
