@@ -3,11 +3,14 @@ use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection, PgPool};
 use std::time::Duration;
 
 const CLOSE_WAIT: Duration = Duration::from_secs(10);
+const SLOTS: i32 = 6;
+const SLOT_CLASS: i32 = 0x5353_5054;
+const SLOT_WAIT: Duration = Duration::from_millis(250);
 
 pub struct TestDatabase {
     pub url: String,
     name: String,
-    maintenance: PgPool,
+    maintenance: Option<PgConnection>,
     dropped: bool,
 }
 
@@ -18,6 +21,32 @@ fn maintenance_url() -> String {
              start the throwaway one README.md's Getting started names"
         )
     })
+}
+
+async fn holds_a_slot(connection: &mut PgConnection) -> bool {
+    for slot in 0..SLOTS {
+        let taken = sqlx::query_scalar("select pg_try_advisory_lock($1, $2)")
+            .bind(SLOT_CLASS)
+            .bind(slot)
+            .fetch_one(&mut *connection)
+            .await;
+        if taken.unwrap_or(false) {
+            return true;
+        }
+    }
+    false
+}
+
+async fn take_slot(url: &str) -> PgConnection {
+    loop {
+        if let Ok(mut connection) = PgConnection::connect(url).await {
+            if holds_a_slot(&mut connection).await {
+                return connection;
+            }
+            connection.close().await.ok();
+        }
+        tokio::time::sleep(SLOT_WAIT).await;
+    }
 }
 
 pub async fn drop_role(name: &str) {
@@ -56,11 +85,7 @@ fn drop_left_behind(name: &str) -> Result<(), String> {
 impl TestDatabase {
     pub async fn empty() -> Self {
         let maintenance_url = maintenance_url();
-        let maintenance = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&maintenance_url)
-            .await
-            .unwrap();
+        let mut maintenance = take_slot(&maintenance_url).await;
         let name = format!("ssp_test_{}", uuid::Uuid::now_v7().simple());
         maintenance
             .execute(AssertSqlSafe(format!("create database {name}")))
@@ -70,7 +95,7 @@ impl TestDatabase {
         Self {
             url: format!("{server}/{name}"),
             name,
-            maintenance,
+            maintenance: Some(maintenance),
             dropped: false,
         }
     }
@@ -92,7 +117,8 @@ impl TestDatabase {
             Some(pool) => tokio::time::timeout(CLOSE_WAIT, pool.close()).await.is_ok(),
             None => true,
         };
-        self.maintenance
+        let mut maintenance = self.maintenance.take().unwrap();
+        maintenance
             .execute(AssertSqlSafe(format!(
                 "drop database {} with (force)",
                 self.name
@@ -100,7 +126,7 @@ impl TestDatabase {
             .await
             .unwrap();
         self.dropped = true;
-        self.maintenance.close().await;
+        maintenance.close().await.unwrap();
         assert!(
             closed,
             "the test's pool still lent a connection {CLOSE_WAIT:?} after the test ended: \
