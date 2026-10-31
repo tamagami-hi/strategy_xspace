@@ -1,3 +1,5 @@
+pub mod sources;
+
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::header::IST;
@@ -29,24 +31,30 @@ pub enum ClockError {
     Prefetch,
 }
 
-pub type Opened = Result<Arc<DayColumns>, ClockError>;
+pub trait Opens: Send + Sync + 'static {
+    type Day: Send + Sync + std::fmt::Debug + 'static;
+
+    fn open(&self, date: Date) -> Result<Self::Day, ClockError>;
+}
+
+pub type Opened<D = DayColumns> = Result<Arc<D>, ClockError>;
 
 #[derive(Debug)]
-struct Prefetch {
+struct Prefetch<D> {
     date: Date,
-    opening: JoinHandle<Opened>,
+    opening: JoinHandle<Result<D, ClockError>>,
 }
 
 #[derive(Debug)]
-pub struct Clock {
-    source: Arc<DaySource>,
+pub struct Clock<S: Opens = DaySource> {
+    source: Arc<S>,
     days: VecDeque<Date>,
-    current: Weak<DayColumns>,
-    prefetch: Option<Prefetch>,
+    current: Weak<S::Day>,
+    prefetch: Option<Prefetch<S::Day>>,
 }
 
-impl Clock {
-    pub fn new(source: DaySource, days: impl IntoIterator<Item = Date>) -> Self {
+impl<S: Opens> Clock<S> {
+    pub fn new(source: S, days: impl IntoIterator<Item = Date>) -> Self {
         Self {
             source: Arc::new(source),
             days: days.into_iter().collect(),
@@ -55,21 +63,22 @@ impl Clock {
         }
     }
 
-    pub fn next_day(&mut self) -> Option<(Date, Opened)> {
+    pub fn next_day(&mut self) -> Option<(Date, Opened<S::Day>)> {
         let date = self.days.pop_front()?;
         let opened = match self.prefetch.take() {
             Some(prefetch) if prefetch.date == date => {
                 prefetch.opening.join().unwrap_or(Err(ClockError::Prefetch))
             }
-            _ => open(&self.source, date),
-        };
+            _ => self.source.open(date),
+        }
+        .map(Arc::new);
         let previous_released = self.current.strong_count() == 0;
         self.current = opened.as_ref().map(Arc::downgrade).unwrap_or_default();
         if previous_released && let Some(&next) = self.days.front() {
             let source = Arc::clone(&self.source);
             self.prefetch = Some(Prefetch {
                 date: next,
-                opening: thread::spawn(move || open(&source, next)),
+                opening: thread::spawn(move || source.open(next)),
             });
         }
         Some((date, opened))
@@ -78,6 +87,26 @@ impl Clock {
     pub fn open_days(&self) -> usize {
         usize::from(self.current.strong_count() > 0) + usize::from(self.prefetch.is_some())
     }
+}
+
+impl Opens for DaySource {
+    type Day = DayColumns;
+
+    fn open(&self, date: Date) -> Result<DayColumns, ClockError> {
+        let plan = plan_day(
+            files_of_day(&self.archive, self.underlying, date)?,
+            &self.columns,
+        )?;
+        within_budget(plan.heap_bytes(), self.day_budget_bytes)?;
+        Ok(plan.build()?)
+    }
+}
+
+pub(crate) fn within_budget(bytes: usize, budget: usize) -> Result<(), ClockError> {
+    if bytes > budget {
+        return Err(ClockError::OverBudget { bytes, budget });
+    }
+    Ok(())
 }
 
 pub fn session_frames(day: &DayColumns, open: Time, close: Time) -> Range<usize> {
@@ -90,21 +119,6 @@ pub fn unix_second(date: Date, time: Time) -> u64 {
     PrimitiveDateTime::new(date, time)
         .assume_offset(IST)
         .unix_timestamp() as u64
-}
-
-fn open(source: &DaySource, date: Date) -> Opened {
-    let plan = plan_day(
-        files_of_day(&source.archive, source.underlying, date)?,
-        &source.columns,
-    )?;
-    let bytes = plan.heap_bytes();
-    if bytes > source.day_budget_bytes {
-        return Err(ClockError::OverBudget {
-            bytes,
-            budget: source.day_budget_bytes,
-        });
-    }
-    Ok(Arc::new(plan.build()?))
 }
 
 #[cfg(test)]

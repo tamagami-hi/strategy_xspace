@@ -1,0 +1,103 @@
+use crate::archive::chain::columns::Column;
+use crate::archive::chain::day::DayColumns;
+use crate::archive::chain::plan::{files_of_day, plan_day};
+use crate::archive::layout::{MatrixKind, Underlying};
+use crate::archive::matrix::day::MatrixDay;
+use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::clock::{ClockError, Opens, within_budget};
+use std::path::PathBuf;
+use time::Date;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChainSource {
+    pub underlying: Underlying,
+    pub columns: Vec<Column>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MatrixSource {
+    pub kind: MatrixKind,
+    pub symbols: Vec<String>,
+    pub columns: Vec<Column>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sources {
+    pub archive: PathBuf,
+    pub chain: Option<ChainSource>,
+    pub matrices: Vec<MatrixSource>,
+    pub day_budget_bytes: usize,
+}
+
+#[derive(Debug)]
+pub struct SourceDays {
+    date: Date,
+    chain: Option<DayColumns>,
+    matrices: Vec<MatrixDay>,
+}
+
+impl SourceDays {
+    pub fn date(&self) -> Date {
+        self.date
+    }
+
+    pub fn chain(&self) -> Option<&DayColumns> {
+        self.chain.as_ref()
+    }
+
+    pub fn matrices(&self) -> &[MatrixDay] {
+        &self.matrices
+    }
+
+    pub fn matrix(&self, kind: MatrixKind) -> Option<&MatrixDay> {
+        self.matrices.iter().find(|day| day.kind() == kind)
+    }
+
+    pub fn heap_bytes(&self) -> usize {
+        self.chain.as_ref().map_or(0, DayColumns::heap_bytes)
+            + self
+                .matrices
+                .iter()
+                .map(MatrixDay::heap_bytes)
+                .sum::<usize>()
+    }
+}
+
+impl Opens for Sources {
+    type Day = SourceDays;
+
+    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
+        let chain = match &self.chain {
+            Some(source) => Some(plan_day(
+                files_of_day(&self.archive, source.underlying, date)?,
+                &source.columns,
+            )?),
+            None => None,
+        };
+        let mut matrices = Vec::with_capacity(self.matrices.len());
+        for source in &self.matrices {
+            let files = matrix_files_of_day(&self.archive, source.kind, date)?;
+            matrices.push(plan_matrix_day(files, &source.symbols, &source.columns)?);
+        }
+        let bytes = chain.as_ref().map_or(0, |plan| plan.heap_bytes())
+            + matrices.iter().map(|plan| plan.heap_bytes()).sum::<usize>();
+        within_budget(bytes, self.day_budget_bytes)?;
+        let chain = match chain {
+            Some(plan) => Some(plan.build()?),
+            None => None,
+        };
+        let mut built = Vec::with_capacity(matrices.len());
+        for plan in matrices {
+            built.push(plan.build()?);
+        }
+        Ok(SourceDays {
+            date,
+            chain,
+            matrices: built,
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/clock/sources.rs"]
+mod tests;
