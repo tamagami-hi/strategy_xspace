@@ -1,4 +1,4 @@
-use crate::jobs::queue::{self, Kind};
+use crate::jobs::queue::{self, JobRow, Kind};
 use aws_lc_rs::digest::{SHA256, digest};
 use serde_json::json;
 use sqlx::PgConnection;
@@ -7,6 +7,35 @@ use uuid::Uuid;
 
 pub const FULL: &str = "full";
 pub const BASE: &str = "base";
+pub const FAILED: &str = "failed";
+
+pub fn analysis_of(row: &JobRow) -> Option<Uuid> {
+    if row.kind != Kind::Analysis.name() {
+        return None;
+    }
+    row.target.0.get("analysis_id")?.as_str()?.parse().ok()
+}
+
+pub async fn mirror(
+    connection: &mut PgConnection,
+    analysis: Uuid,
+    job: &JobRow,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    let failed = job.status == FAILED;
+    let summary = failed.then(|| json!({ "error": job.error }));
+    sqlx::query(
+        "update analyses set status = $2, summary = coalesce($3, summary), finished_at = $4 \
+         where id = $1",
+    )
+    .bind(analysis)
+    .bind(&job.status)
+    .bind(summary)
+    .bind(failed.then_some(now))
+    .execute(connection)
+    .await?;
+    Ok(())
+}
 
 pub fn seed(run: Uuid, adjustment: Option<Uuid>, analysis: &str) -> u64 {
     let view = adjustment.map_or(BASE.to_string(), |id| id.to_string());

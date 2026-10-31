@@ -1,10 +1,11 @@
 use crate::app::{START, TestClock};
 use crate::queue::{queue_db, user};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_app::clock::Clock;
 use ssp_app::config::DEFAULT_LIMITS;
 use ssp_app::db::runs::{self, NewRun};
+use ssp_app::jobs::analysis;
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_app::jobs::runner::Runner;
 use std::collections::HashMap;
@@ -79,6 +80,81 @@ async fn once_not_running(pool: &PgPool, run: Uuid) -> (String, Option<String>, 
         }
         tokio::time::sleep(Wait::from_millis(10)).await;
     }
+}
+
+async fn analysis_state(pool: &PgPool, analysis: Uuid) -> (String, Option<Value>, bool) {
+    sqlx::query_as("select status, summary, finished_at is not null from analyses where id = $1")
+        .bind(analysis)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn once_released(pool: &PgPool, analysis: Uuid) -> (String, Option<Value>, bool) {
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(5);
+    loop {
+        let state = analysis_state(pool, analysis).await;
+        if state.0 != "running" || tokio::time::Instant::now() >= deadline {
+            return state;
+        }
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
+}
+
+#[tokio::test]
+async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
+    let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    let owner = user(&pool, "ann").await;
+    let (run, _) = run_and_its_job(&pool, owner).await;
+    let mut connection = pool.acquire().await.unwrap();
+    let base = format!("users/{owner}/runs/{run}/analysis/base");
+    let (analysis, job) = analysis::queue_full(&mut connection, run, None, &base, START)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(connection);
+    let clock = TestClock::at(START);
+    let runner = Runner {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        worker: "ssp-app:stayed".to_string(),
+        handlers: HashMap::new(),
+        tick: Wait::from_millis(20),
+        archive: None,
+    };
+    let ticking = tokio::spawn(runner.run());
+    for attempt in 1..=3 {
+        let claimed = queue::claim(&pool, &[Kind::Analysis], "ssp-worker:lost", clock.now())
+            .await
+            .unwrap();
+        assert_eq!(claimed.map(|row| row.id), Some(job), "attempt {attempt}");
+        let mut transaction = pool.begin().await.unwrap();
+        assert!(
+            queue::mark_running(&mut *transaction, job, "ssp-worker:lost")
+                .await
+                .unwrap()
+        );
+        sqlx::query("update analyses set status = 'running' where id = $1")
+            .bind(analysis)
+            .execute(&mut *transaction)
+            .await
+            .unwrap();
+        transaction.commit().await.unwrap();
+        clock.advance(Duration::seconds(61));
+        let lapsed = json!({ "error": "its lease lapsed on each of 3 attempts" });
+        let want = match attempt {
+            3 => ("failed".to_string(), Some(lapsed), true),
+            _ => ("queued".to_string(), None, false),
+        };
+        assert_eq!(
+            once_released(&pool, analysis).await,
+            want,
+            "attempt {attempt}"
+        );
+    }
+    ticking.abort();
+    let _ = ticking.await;
+    database.drop(Some(pool)).await;
 }
 
 #[tokio::test]

@@ -1,8 +1,8 @@
 use crate::clock::Clock;
 use crate::db::runs;
 use crate::jobs::builder::{self, RunEnd};
-use crate::jobs::hold;
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
+use crate::jobs::{analysis, hold};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::PgListener;
@@ -134,6 +134,10 @@ impl Runner {
     async fn release_lapsed(&self, now: OffsetDateTime) -> sqlx::Result<()> {
         let mut transaction = self.pool.begin().await?;
         for job in queue::release_lapsed(&mut *transaction, now).await? {
+            if let Some(analysis) = analysis::analysis_of(&job) {
+                analysis::mirror(&mut transaction, analysis, &job, now).await?;
+                continue;
+            }
             let Some(run) = builder::run_of(&job) else {
                 continue;
             };
