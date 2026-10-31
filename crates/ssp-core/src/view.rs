@@ -1,3 +1,5 @@
+pub mod bars;
+
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
