@@ -20,6 +20,17 @@ pub fn matrix_file(path: &str) -> &'static Value {
         .unwrap_or_else(|| panic!("{path} is not in the manifest's matrix files"))
 }
 
+pub fn matrix_days() -> &'static [Value] {
+    matrix()["days"].as_array().unwrap()
+}
+
+pub fn matrix_day(root: &str, kind: &str) -> &'static Value {
+    matrix_days()
+        .iter()
+        .find(|day| day["root"] == root && day["kind"] == kind)
+        .unwrap_or_else(|| panic!("{root} {kind} is not in the manifest's matrix days"))
+}
+
 pub fn kind_of(file: &Value) -> MatrixKind {
     match file["kind"].as_str().unwrap() {
         "STOCKS" => MatrixKind::Stocks,

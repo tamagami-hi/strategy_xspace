@@ -292,7 +292,7 @@ fn the_json_has_the_planned_fields_and_dates_as_strings() {
     let value = serde_json::to_value(report(&Filter::default())).unwrap();
     assert_eq!(
         keys(&value),
-        listed("archive version filter days ignored totals")
+        listed("archive version filter days matrix_days ignored totals")
     );
     assert_eq!(value["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(keys(&value["filter"]), listed("underlying from to"));

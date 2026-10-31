@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use time::{Date, Month};
 
 pub const INDICES: &str = "INDICES";
+pub const INDICES_FNO: &str = "INDICES_FnO";
+pub const STOCKS: &str = "STOCKS";
 pub const NAME_BYTES: usize = 31;
 const DAY_FILE_SUFFIX: &str = ".bin.zst";
 
@@ -54,6 +56,17 @@ pub enum MatrixKind {
     IndexFno,
 }
 
+impl MatrixKind {
+    pub const ALL: [Self; 2] = [Self::IndexFno, Self::Stocks];
+
+    pub fn folder(self) -> &'static str {
+        match self {
+            Self::Stocks => STOCKS,
+            Self::IndexFno => INDICES_FNO,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DayFileName {
     pub date: Date,
@@ -70,6 +83,13 @@ pub struct SegmentFile {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChainDayFiles {
     pub underlying: Underlying,
+    pub date: Date,
+    pub segments: Vec<SegmentFile>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MatrixDayFiles {
+    pub kind: MatrixKind,
     pub date: Date,
     pub segments: Vec<SegmentFile>,
 }
@@ -100,6 +120,12 @@ pub struct Ignored {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChainListing {
     pub days: Vec<ChainDayFiles>,
+    pub ignored: Vec<Ignored>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MatrixListing {
+    pub days: Vec<MatrixDayFiles>,
     pub ignored: Vec<Ignored>,
 }
 
@@ -180,18 +206,45 @@ pub fn chain_day_files(
     Ok(listing.days.into_iter().find(|day| day.date == date))
 }
 
+pub fn list_matrix_days(root: &Path, kind: MatrixKind) -> io::Result<MatrixListing> {
+    let mut listing = MatrixListing::default();
+    for (date, segments) in day_files(root, kind.folder(), &mut listing.ignored)? {
+        listing.days.push(MatrixDayFiles {
+            kind,
+            date,
+            segments,
+        });
+    }
+    Ok(listing)
+}
+
 fn list_underlying(
     root: &Path,
     underlying: Underlying,
     listing: &mut ChainListing,
 ) -> io::Result<()> {
     let folder = format!("{INDICES}/{}", underlying.name());
+    for (date, segments) in day_files(root, &folder, &mut listing.ignored)? {
+        listing.days.push(ChainDayFiles {
+            underlying,
+            date,
+            segments,
+        });
+    }
+    Ok(())
+}
+
+fn day_files(
+    root: &Path,
+    folder: &str,
+    ignored: &mut Vec<Ignored>,
+) -> io::Result<BTreeMap<Date, Vec<SegmentFile>>> {
     let mut days: BTreeMap<Date, Vec<SegmentFile>> = BTreeMap::new();
-    for (name, path) in entries(&root.join(&folder))? {
+    for (name, path) in entries(&root.join(folder))? {
         let relative = format!("{folder}/{name}");
         let parsed = parse_day_file_name(&name).filter(|_| !path.is_dir());
         match parsed {
-            _ if name.starts_with('.') => listing.ignored.push(Ignored {
+            _ if name.starts_with('.') => ignored.push(Ignored {
                 relative,
                 reason: IgnoredReason::Dotfile,
             }),
@@ -200,21 +253,16 @@ fn list_underlying(
                 relative,
                 segment: parsed.segment,
             }),
-            None => listing.ignored.push(Ignored {
+            None => ignored.push(Ignored {
                 relative,
                 reason: IgnoredReason::NotADayFile,
             }),
         }
     }
-    for (date, mut segments) in days {
+    for segments in days.values_mut() {
         segments.sort_by_key(|segment| segment.segment);
-        listing.days.push(ChainDayFiles {
-            underlying,
-            date,
-            segments,
-        });
     }
-    Ok(())
+    Ok(days)
 }
 
 fn entries(folder: &Path) -> io::Result<Vec<(String, PathBuf)>> {

@@ -212,3 +212,85 @@ fn one_underlying_and_one_day_give_one_day() {
     assert_eq!(report["days"][0]["date"], "2026-09-01");
     assert_eq!(report["filter"]["underlying"], "NIFTY");
 }
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+fn whole_archive(stocks: &str) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    copy_tree(&fixtures().join("archive"), root.path());
+    copy_tree(
+        &fixtures().join("matrix/INDICES_FnO"),
+        &root.path().join("INDICES_FnO"),
+    );
+    copy_tree(
+        &fixtures().join(stocks).join("STOCKS"),
+        &root.path().join("STOCKS"),
+    );
+    root
+}
+
+#[test]
+fn an_archive_with_every_folder_decodes_whole_matrices_among_them() {
+    let root = whole_archive("matrix");
+    let (code, report, stderr) = check(&["--archive", &root.path().display().to_string()]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(
+        stderr.contains("check decode: 9 files (0 refused), 7 days (0 refused), 47 frames kept"),
+        "{stderr}"
+    );
+    let sources: Vec<&str> = report["matrix_days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| day["source"].as_str().unwrap())
+        .collect();
+    assert_eq!(sources, ["INDICES_FnO", "STOCKS"]);
+    assert_eq!(report["matrix_days"][1]["duplicates"], 1);
+    assert_eq!(report["days"].as_array().unwrap().len(), 5);
+    let ignored: Vec<&str> = report["ignored"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ignored,
+        [
+            "INDICES/NIFTY/.2026-10-29.bin.zst.k3j2.tmp",
+            "STOCKS/.2026-10-29.bin.zst.q7w1.tmp"
+        ]
+    );
+}
+
+#[test]
+fn an_underlying_decodes_its_chain_and_no_matrix() {
+    let root = whole_archive("matrix");
+    let archive = root.path().display().to_string();
+    let (code, report, stderr) = check(&["--archive", &archive, "--underlying", "NIFTY"]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert_eq!(report["matrix_days"], serde_json::json!([]));
+    assert_eq!(report["days"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn a_refused_matrix_file_exits_1_naming_it() {
+    let root = whole_archive("matrix_broken/unknown_schema");
+    let (code, report, stderr) = check(&["--archive", &root.path().display().to_string()]);
+    assert_eq!(code, Some(1), "{stderr}");
+    let stocks = &report["matrix_days"][1];
+    assert_eq!(stocks["source"], "STOCKS");
+    assert_eq!(stocks["error"]["kind"], "file_refused");
+    assert_eq!(stocks["segments"][0]["error"]["kind"], "unknown_schema");
+    assert!(stderr.contains("(1 refused)"), "{stderr}");
+}

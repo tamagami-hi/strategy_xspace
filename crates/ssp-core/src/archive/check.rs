@@ -1,7 +1,12 @@
 use crate::archive::chain::scan::{DayScan, SegmentScan, scan_day};
 use crate::archive::error::{DayError, FileError};
 use crate::archive::framing::TornTail;
-use crate::archive::layout::{INDICES, Ignored, Underlying, list_chain_days};
+use crate::archive::layout::{
+    INDICES, Ignored, MatrixKind, Underlying, list_chain_days, list_matrix_days,
+};
+use crate::archive::matrix::report::{MatrixDayReport, matrix_day_report};
+use crate::archive::matrix::scan::{MatrixDayScan, scan_matrix_day};
+use crate::archive::segment;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::io;
@@ -30,6 +35,7 @@ pub struct Report {
     pub version: &'static str,
     pub filter: FilterReport,
     pub days: Vec<DayReport>,
+    pub matrix_days: Vec<MatrixDayReport>,
     pub ignored: Vec<IgnoredReport>,
     pub totals: Totals,
     #[serde(skip)]
@@ -141,29 +147,44 @@ pub fn decode_archive(root: &Path, filter: &Filter) -> Result<Report, CheckError
             to: filter.to.map(|date| date.to_string()),
         },
         days: Vec::new(),
+        matrix_days: Vec::new(),
         ignored: Vec::new(),
         totals: Totals::default(),
         indices_found: indices.is_dir(),
     };
-    if !report.indices_found {
-        return Ok(report);
-    }
-    if let Some(underlying) = filter.underlying
-        && !indices.join(underlying.name()).is_dir()
-    {
-        return Err(CheckError::NoUnderlyingFolder(
-            underlying.name().to_string(),
-        ));
-    }
-    let listing = list_chain_days(root, filter.underlying)?;
     let mut decode_time = Duration::ZERO;
-    for files in listing.days.iter().filter(|day| within(day.date, filter)) {
-        let scanned = scan_day(files);
-        decode_time += scanned.decode_time();
-        add_day(&mut report.totals, &scanned);
-        report.days.push(day_report(&scanned));
+    let mut ignored = Vec::new();
+    if report.indices_found {
+        if let Some(underlying) = filter.underlying
+            && !indices.join(underlying.name()).is_dir()
+        {
+            return Err(CheckError::NoUnderlyingFolder(
+                underlying.name().to_string(),
+            ));
+        }
+        let listing = list_chain_days(root, filter.underlying)?;
+        for files in listing.days.iter().filter(|day| within(day.date, filter)) {
+            let scanned = scan_day(files);
+            decode_time += scanned.decode_time();
+            add_day(&mut report.totals, &scanned);
+            report.days.push(day_report(&scanned));
+        }
+        ignored = listing.ignored;
     }
-    report.ignored = listing.ignored.iter().map(ignored_report).collect();
+    let matrices = MatrixKind::ALL
+        .into_iter()
+        .filter(|_| filter.underlying.is_none());
+    for kind in matrices.filter(|kind| root.join(kind.folder()).is_dir()) {
+        let listing = list_matrix_days(root, kind)?;
+        for files in listing.days.iter().filter(|day| within(day.date, filter)) {
+            let scanned = scan_matrix_day(files);
+            decode_time += scanned.decode_time();
+            add_matrix_day(&mut report.totals, &scanned);
+            report.matrix_days.push(matrix_day_report(&scanned));
+        }
+        ignored.extend(listing.ignored);
+    }
+    report.ignored = ignored.iter().map(ignored_report).collect();
     report.totals.decode_ms = millis(decode_time);
     report.totals.raw_mb_per_s = rate(report.totals.raw_bytes, decode_time);
     Ok(report)
@@ -185,7 +206,20 @@ fn add_day(totals: &mut Totals, day: &DayScan) {
             .entry(day.underlying.name().to_string());
         dates.or_default().push(day.date.to_string());
     }
-    for segment in &day.segments {
+    add_segments(totals, &day.segments);
+}
+
+fn add_matrix_day(totals: &mut Totals, day: &MatrixDayScan) {
+    totals.days += 1;
+    totals.days_refused += u64::from(day.error.is_some());
+    totals.kept_frames += day.kept.len() as u64;
+    totals.duplicates += day.duplicates;
+    totals.refused_frames += day.refused_frames();
+    add_segments(totals, &day.segments);
+}
+
+fn add_segments<H>(totals: &mut Totals, segments: &[segment::SegmentScan<H>]) {
+    for segment in segments {
         totals.files += 1;
         totals.files_refused += u64::from(segment.error.is_some());
         totals.records += segment.records;
@@ -250,14 +284,14 @@ fn segment_report(segment: &SegmentScan) -> SegmentReport {
     }
 }
 
-fn file_error_report(error: &FileError) -> ErrorReport {
+pub(crate) fn file_error_report(error: &FileError) -> ErrorReport {
     ErrorReport {
         kind: error.kind(),
         detail: error.to_string(),
     }
 }
 
-fn day_error_report(error: &DayError) -> ErrorReport {
+pub(crate) fn day_error_report(error: &DayError) -> ErrorReport {
     ErrorReport {
         kind: error.kind(),
         detail: error.to_string(),
@@ -271,11 +305,11 @@ fn ignored_report(ignored: &Ignored) -> IgnoredReport {
     }
 }
 
-fn millis(time: Duration) -> f64 {
+pub(crate) fn millis(time: Duration) -> f64 {
     (time.as_secs_f64() * 1e6).round() / 1e3
 }
 
-fn rate(raw_bytes: u64, time: Duration) -> Option<f64> {
+pub(crate) fn rate(raw_bytes: u64, time: Duration) -> Option<f64> {
     let seconds = time.as_secs_f64();
     (seconds > 0.0).then(|| (raw_bytes as f64 / 1e6 / seconds * 10.0).round() / 10.0)
 }

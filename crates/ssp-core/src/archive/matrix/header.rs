@@ -15,6 +15,7 @@ pub struct MatrixRow {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatrixHeader {
     pub trading_date: Date,
+    pub tickvault_rate: f64,
     pub rows: Vec<MatrixRow>,
 }
 
@@ -41,7 +42,7 @@ pub fn parse_header(kind: MatrixKind, payload: &[u8]) -> Result<MatrixHeader, Fi
         return Err(FileError::UnknownSchema(schema_version));
     }
     let trading_date = date_field(&mut wire, "trading_date")?;
-    field(wire.f64(), "risk_free_rate")?;
+    let tickvault_rate = field(wire.f64(), "risk_free_rate")?;
     let count = field(wire.u64(), "rows")?;
     let mut rows = Vec::new();
     for _ in 0..count {
@@ -50,7 +51,11 @@ pub fn parse_header(kind: MatrixKind, payload: &[u8]) -> Result<MatrixHeader, Fi
     if wire.remaining() > 0 {
         return Err(FileError::BadHeader("trailing bytes"));
     }
-    Ok(MatrixHeader { trading_date, rows })
+    Ok(MatrixHeader {
+        trading_date,
+        tickvault_rate,
+        rows,
+    })
 }
 
 fn parse_row(kind: MatrixKind, wire: &mut Wire<'_>) -> Result<MatrixRow, FileError> {

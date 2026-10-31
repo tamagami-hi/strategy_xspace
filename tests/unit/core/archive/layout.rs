@@ -278,3 +278,44 @@ fn an_archive_without_indices_has_no_listing() {
     let root = tempfile::tempdir().unwrap();
     assert!(list_chain_days(root.path(), None).is_err());
 }
+#[test]
+fn a_matrix_folder_lists_its_days_with_their_segments_and_sets_dotfiles_apart() {
+    let root = fixtures().join("matrix");
+    let stocks = list_matrix_days(&root, MatrixKind::Stocks).unwrap();
+    assert_eq!(stocks.days.len(), 1);
+    let day = &stocks.days[0];
+    assert_eq!(
+        (day.kind, day.date),
+        (MatrixKind::Stocks, date!(2026 - 10 - 29))
+    );
+    let segments: Vec<(&str, u32)> = day
+        .segments
+        .iter()
+        .map(|s| (s.relative.as_str(), s.segment))
+        .collect();
+    assert_eq!(
+        segments,
+        [
+            ("STOCKS/2026-10-29.bin.zst", 1),
+            ("STOCKS/2026-10-29.p2.bin.zst", 2)
+        ]
+    );
+    assert_eq!(
+        stocks.ignored,
+        [Ignored {
+            relative: "STOCKS/.2026-10-29.bin.zst.q7w1.tmp".to_string(),
+            reason: IgnoredReason::Dotfile,
+        }]
+    );
+    let index = list_matrix_days(&root, MatrixKind::IndexFno).unwrap();
+    assert_eq!(index.days.len(), 1);
+    assert_eq!(
+        index.days[0].segments[0].relative,
+        "INDICES_FnO/2026-10-29.bin.zst"
+    );
+    assert!(index.ignored.is_empty());
+    let chains = fixtures().join("archive");
+    assert!(list_matrix_days(&chains, MatrixKind::Stocks).is_err());
+    let folders: Vec<&str> = MatrixKind::ALL.iter().map(|kind| kind.folder()).collect();
+    assert_eq!(folders, ["INDICES_FnO", "STOCKS"]);
+}
