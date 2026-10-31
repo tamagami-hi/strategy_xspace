@@ -230,7 +230,6 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 | `SSP_DEV_ACCESS_EMAIL` | app | local development and tests only: the Access email assumed when `SSP_REQUIRE_ACCESS=false` and `SSP_HTTP_ADDR` is a loopback address; ignored, and logged as ignored, otherwise ([accounts-and-access](accounts-and-access.md) §2) |
 | `SSP_FEED_BIND` | feed | `0.0.0.0:47451` in compose and when unset (the container's port, so the image started with no configuration stays up, §2); a loopback address locally |
 | `SSP_FEED_ACCESS_AUD` | feed | the feed's Access application |
-| `SSP_LIVE_DIR` | feed | `/live`, tickvault's live raw files (FEED-3); empty means archived days only. Set by compose; already in both `.env.example` files |
 | `SSP_CANDLES_DIR` | app, feed | `/data/candles`; empty until tickvault writes candles (BAR-4) |
 | `SSP_APP_DATA_DIR` | app, worker | `/app/data` |
 | `SSP_CACHE_BUDGET_GIB` | app | the store's budget at first start; the admin page changes it after (CACHE-3) |
