@@ -1,9 +1,10 @@
-use crate::archive::chain::frame::{ChainFrame, FrameEntry};
+use crate::archive::chain::frame::ChainFrame;
 use crate::archive::chain::header::ChainHeader;
 use crate::archive::chain::scan::{
     DayScan, SegmentScan, assemble_day, scan_segment_with, scan_stream_with,
 };
 use crate::archive::layout::{ChainDayFiles, SegmentFile, Underlying};
+use crate::archive::segment::FrameEntry;
 use std::io::Read;
 use time::Date;
 

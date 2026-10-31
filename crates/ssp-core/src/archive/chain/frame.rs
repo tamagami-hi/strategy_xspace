@@ -3,6 +3,7 @@ use crate::archive::chain::header::{
     ChainHeader, SCHEMA_FRAME_AXIS, TAG_DATA, TAG_HEADER, check_axis, ist_date,
 };
 use crate::archive::error::FrameRefusal;
+use crate::archive::segment::FrameEntry;
 use crate::archive::wire::{WORD, Wire, array};
 
 const TIMESTAMP_AT: usize = 4;
@@ -10,15 +11,6 @@ const SPOT_AT: usize = 20;
 const VIX_AT: usize = 28;
 const VECTORS_AT: usize = 36;
 const STRIKE_VECTOR: usize = COLUMNS_PER_SIDE;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FrameEntry {
-    pub offset: u64,
-    pub length: usize,
-    pub timestamp_ms: u64,
-    pub sequence: u64,
-    pub width: usize,
-}
 
 pub fn validate_record(
     offset: u64,

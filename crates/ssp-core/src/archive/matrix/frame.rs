@@ -1,4 +1,3 @@
-use crate::archive::chain::frame::FrameEntry;
 use crate::archive::chain::header::{TAG_DATA, TAG_HEADER, ist_date};
 use crate::archive::error::FrameRefusal;
 use crate::archive::matrix::columns::{
@@ -6,6 +5,7 @@ use crate::archive::matrix::columns::{
     SCALAR_COLUMNS,
 };
 use crate::archive::matrix::header::{MatrixHeader, MatrixRow};
+use crate::archive::segment::FrameEntry;
 use crate::archive::wire::{WORD, Wire, WireError, array};
 
 const TIMESTAMP_AT: usize = 4;
