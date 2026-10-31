@@ -26,11 +26,11 @@ fn hashed_seed(text: &str) -> u64 {
     u64::from_be_bytes(hashed.as_ref()[..8].try_into().unwrap())
 }
 
-fn examples() -> PathBuf {
+pub fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples")
 }
 
-fn copied(from: &Path, to: &Path) {
+pub fn copied(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
     for entry in std::fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
@@ -43,7 +43,7 @@ fn copied(from: &Path, to: &Path) {
     }
 }
 
-async fn start(at: OffsetDateTime, archive: &Path) -> TestApp {
+pub async fn start(at: OffsetDateTime, archive: &Path) -> TestApp {
     let root = archive.to_str().unwrap();
     TestApp::start_at(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await
 }
@@ -55,14 +55,14 @@ async fn posted(app: &TestApp, auth: &Auth, strategy: Uuid) -> Uuid {
     reply.body["run_id"].as_str().unwrap().parse().unwrap()
 }
 
-async fn queued(app: &TestApp, auth: &Auth) -> (Uuid, Uuid) {
+pub async fn queued(app: &TestApp, auth: &Auth) -> (Uuid, Uuid) {
     let created = create(app, auth, "example A", example_a()).await;
     assert_eq!(created.status, 201, "{}", created.text);
     let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
     (strategy, posted(app, auth, strategy).await)
 }
 
-async fn ended(app: &TestApp, run: Uuid) -> (String, Option<String>) {
+pub async fn ended(app: &TestApp, run: Uuid) -> (String, Option<String>) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(30);
     loop {
         let found: (String, Option<String>) =
@@ -243,7 +243,7 @@ async fn a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other() {
     app.stop().await;
 }
 
-async fn registry_checks_done(app: &TestApp) -> i64 {
+pub async fn registry_checks_done(app: &TestApp) -> i64 {
     sqlx::query_scalar(
         "select count(*) from jobs where kind = 'registry_check' and status = 'done'",
     )

@@ -31,6 +31,7 @@ mod lapsed;
 mod login;
 mod market_days;
 mod migrations;
+mod open;
 mod queue;
 mod register;
 mod register_matrix;
