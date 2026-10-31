@@ -1,5 +1,6 @@
 pub mod book;
 pub mod day;
+pub mod fill;
 pub mod order;
 pub mod quote;
 pub mod record;

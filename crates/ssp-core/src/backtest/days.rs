@@ -230,6 +230,7 @@ impl Runner<'_> {
                 charges: input.tables.charges,
                 plan: input.brokerage,
             },
+            model: input.fields.fill_model.per_second()?,
         };
         let next_fill = self.out.fills.len() as u32 + 1;
         let next_trade = self.out.trades.len() as u32 + 1;

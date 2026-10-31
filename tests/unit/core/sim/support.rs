@@ -3,6 +3,7 @@ use crate::costs::support::tables;
 use crate::exchange::Exchange;
 use crate::results::fills::{FillReason, Side};
 use crate::results::trades::OptionType;
+use crate::sim::fill::Model;
 use crate::sim::order::{Context, Order};
 use crate::sim::quote::{Instrument, Quote, Quotes};
 use std::cell::Cell;
@@ -74,6 +75,7 @@ pub fn context() -> Context<'static> {
         exchange: Exchange::Nse,
         close_second: CLOSE,
         tables: tables(true),
+        model: Model::NextTouch,
     }
 }
 

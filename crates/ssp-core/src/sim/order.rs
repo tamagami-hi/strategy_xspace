@@ -1,4 +1,6 @@
-use super::quote::{Instrument, Quote, Quotes};
+use super::fill::Model;
+use super::quote::{Instrument, Quote};
+use super::record::Filled;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
 use crate::exchange::Exchange;
@@ -11,6 +13,7 @@ pub struct Context<'a> {
     pub exchange: Exchange,
     pub close_second: u64,
     pub tables: Tables<'a>,
+    pub model: Model,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,10 +59,10 @@ pub struct Pending {
     pub decided: u64,
     pub decision: DecisionPrices,
     pub opens: bool,
+    pub priced: Option<Filled>,
 }
 
-pub fn decision_prices(quotes: &impl Quotes, instrument: &Instrument, now: u64) -> DecisionPrices {
-    let quote: Option<Quote> = quotes.at(instrument, now);
+pub fn decision_prices(quote: Option<Quote>) -> DecisionPrices {
     DecisionPrices {
         ltp: quote.and_then(|quote| quote.ltp),
         bid: quote.and_then(|quote| quote.bid),

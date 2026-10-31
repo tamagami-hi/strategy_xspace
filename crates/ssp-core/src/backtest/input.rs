@@ -6,6 +6,7 @@ use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::settings::iso_date;
 use crate::results::view::StrategyVersion;
+use crate::sim::fill::Model;
 use crate::spec::document::Document;
 use crate::spec::issue::Issue;
 use crate::spec::series::{BarTimeframe, DataMode};
@@ -44,6 +45,21 @@ impl FillModel {
 
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|model| model.name() == name)
+    }
+
+    pub fn per_second(self) -> Result<Model, RunError> {
+        match self {
+            Self::NextTouch => Ok(Model::NextTouch),
+            Self::SameTouch => Ok(Model::SameTouch),
+            Self::Ltp => Ok(Model::Ltp),
+            Self::NextBarOpen => Err(RunError::Unsupported(
+                "the next_bar_open fill model is an ohlc run's, which waits on tickvault's candle files (BAR-4)".to_string(),
+            )),
+        }
+    }
+
+    pub fn optimistic(self) -> bool {
+        matches!(self, Self::SameTouch | Self::Ltp)
     }
 }
 

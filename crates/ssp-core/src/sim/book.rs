@@ -1,4 +1,5 @@
 use super::day::{Day, DayTotals, Mark};
+use super::fill::Model;
 use super::order::{Context, Order, Pending, Refusal, decision_prices, decision_touch};
 use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
@@ -71,7 +72,19 @@ impl<'a> Sim<'a> {
             }
             Some(_) => false,
         };
-        let decision = decision_prices(quotes, &order.instrument, now);
+        let quote = quotes.at(&order.instrument, now);
+        let decision = decision_prices(quote);
+        let model = self.context.model;
+        let priced = quote
+            .filter(|_| model.latency() == 0)
+            .and_then(|quote| model.price(&quote, order.side))
+            .map(|(price, displayed)| Filled {
+                second: now,
+                price,
+                displayed,
+                at_decision_touch: false,
+                unfilled_at_close: false,
+            });
         if opens && self.totals.first_entry_ts.is_none() {
             self.totals.first_entry_ts = Some((now * 1000) as i64);
         }
@@ -90,6 +103,7 @@ impl<'a> Sim<'a> {
             decided: now,
             decision,
             opens,
+            priced,
         });
         Ok(())
     }
@@ -131,19 +145,24 @@ impl<'a> Sim<'a> {
         if now >= self.context.close_second {
             return;
         }
+        let model = self.context.model;
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
-            let touch = (waiting.decided < now)
+            if let Some(priced) = waiting.priced {
+                self.filled(waiting, priced);
+                continue;
+            }
+            let price = (waiting.decided < now)
                 .then(|| quotes.at(&waiting.order.instrument, now))
                 .flatten()
-                .and_then(|quote| quote.touch(waiting.order.side));
-            match touch {
+                .and_then(|quote| model.price(&quote, waiting.order.side));
+            match price {
                 Some((price, displayed)) => self.filled(
                     waiting,
                     Filled {
                         second: now,
                         price,
-                        displayed: Some(displayed),
+                        displayed,
                         at_decision_touch: false,
                         unfilled_at_close: false,
                     },
@@ -194,6 +213,10 @@ impl<'a> Sim<'a> {
     pub fn close_day(mut self) -> Day {
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
+            if let Some(priced) = waiting.priced {
+                self.filled(waiting, priced);
+                continue;
+            }
             if waiting.opens {
                 self.event(
                     waiting.decided,
@@ -203,7 +226,9 @@ impl<'a> Sim<'a> {
                 );
                 continue;
             }
-            if let Some(price) = decision_touch(&waiting) {
+            let fallback =
+                decision_touch(&waiting).filter(|_| self.context.model == Model::NextTouch);
+            if let Some(price) = fallback {
                 self.event(
                     waiting.decided,
                     "filled_at_decision_touch",

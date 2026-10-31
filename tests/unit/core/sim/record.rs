@@ -13,6 +13,7 @@ fn pending() -> Pending {
             ask: Some(10_190),
         },
         opens: true,
+        priced: None,
     }
 }
 

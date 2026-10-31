@@ -1,11 +1,12 @@
 use super::days::{Simulated, simulate};
-use super::input::{FillModel, Progress, RunError, RunFields, RunInput, RunSummary};
+use super::input::{Progress, RunError, RunFields, RunInput, RunSummary};
 use super::record::RunRecord;
 use super::session::traded_underlying;
 use super::write::write_run;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::catalogue::object::Catalogue;
 use crate::costs::charges::Tables;
+use crate::metrics::report::OPTIMISTIC_FILLS;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::spec::document::Document;
@@ -25,7 +26,10 @@ pub fn run(
 ) -> Result<RunSummary, RunError> {
     let document = refuse(input)?;
     let simulated = simulate(input, &document, None, progress, stop)?;
-    let base = base_view(input, &document, &simulated)?;
+    let mut base = base_view(input, &document, &simulated)?;
+    if input.fields.fill_model.optimistic() {
+        base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;
     Ok(RunSummary {
@@ -93,12 +97,7 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
             fields.data_mode.name()
         )));
     }
-    if fields.fill_model != FillModel::NextTouch {
-        return Err(RunError::Unsupported(format!(
-            "the {} fill model is built in B4",
-            fields.fill_model.name()
-        )));
-    }
+    fields.fill_model.per_second()?;
     let held = entry
         .map(|entry| reasons(&document, entry))
         .unwrap_or_default();

@@ -171,7 +171,7 @@ fn a_run_its_document_does_not_fit_is_refused_with_its_codes_and_writes_nothing(
 }
 
 #[test]
-fn ohlc_and_hybrid_runs_and_fill_models_but_next_touch_are_unsupported() {
+fn ohlc_and_hybrid_runs_and_the_next_bar_open_model_are_unsupported() {
     let bench = Bench::archive();
     let document = opening_second("NIFTY");
     for (mode, timeframe) in [
@@ -186,15 +186,13 @@ fn ohlc_and_hybrid_runs_and_fill_models_but_next_touch_are_unsupported() {
             "{error}"
         );
     }
-    for model in [FillModel::SameTouch, FillModel::Ltp, FillModel::NextBarOpen] {
-        let mut asked = fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29));
-        asked.fill_model = model;
-        let error = refused(&bench, &document, asked);
-        assert!(
-            matches!(&error, RunError::Unsupported(message) if message.contains(model.name())),
-            "{error}"
-        );
-    }
+    let mut asked = fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29));
+    asked.fill_model = FillModel::NextBarOpen;
+    let error = refused(&bench, &document, asked);
+    assert!(
+        matches!(&error, RunError::Unsupported(message) if message.contains("next_bar_open")),
+        "{error}"
+    );
 }
 
 #[test]
