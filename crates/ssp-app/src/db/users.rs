@@ -128,6 +128,21 @@ pub async fn set_email(
     Ok(())
 }
 
+pub async fn set_active(
+    connection: &mut PgConnection,
+    id: Uuid,
+    active: bool,
+    at: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query("update users set active = $2, updated_at = $3 where id = $1")
+        .bind(id)
+        .bind(active)
+        .bind(at)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn set_password(
     connection: &mut PgConnection,
     id: Uuid,

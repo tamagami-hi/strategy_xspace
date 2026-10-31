@@ -19,6 +19,7 @@ mod worker_rows;
 
 mod access;
 mod adjustments;
+mod admin_accounts;
 mod admin_forms;
 mod admin_users;
 mod binary;

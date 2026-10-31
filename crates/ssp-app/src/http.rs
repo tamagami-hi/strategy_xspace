@@ -61,6 +61,11 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/users",
             get(admin::users::list).post(admin::users::create),
         )
+        .route("/api/v1/admin/users/{id}", patch(admin::users::change))
+        .route(
+            "/api/v1/admin/users/{id}/reset-password",
+            post(admin::users::reset_password),
+        )
         .route("/api/v1/runs", get(runs::list).post(runs::create))
         .route("/api/v1/runs/{id}", get(runs::read))
         .route("/api/v1/runs/{id}/cancel", post(runs::cancel))
