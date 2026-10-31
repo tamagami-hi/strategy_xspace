@@ -2,9 +2,18 @@
 
 **A backtesting platform for trading strategies on the Indian market: write a strategy in a visual builder, test it on second-by-second market data or on OHLC candles, and find out whether its edge is real.**
 
-StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It is served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
+StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It will be served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
 
-> **Status: Stage A in progress, A0, A1 and A2 built.** The rules, the decisions, the release pipeline and CI are in place, the data source has been surveyed and measured, and every part of the application is planned. A0 has laid the workspace: the Rust crates, the database schema and its seeds, the Python worker's and the dashboard's scaffolds, the three images and CI. A1 reads the archive's index option chains: `ssp-app check decode` decoded all 386 of tickvault's index chain files on the server and matched tickvault's own scan of them. A2 gives every index, India VIX and option of the index chains a permanent id in an append-only registry (`ssp-app check register`, which registered all 390 of the server's index chain days and rebuilt the same registry from the archive) and adds the calendar: days, expiries, days to expiry and whether the market is open. See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
+> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3 and B6 built. Nothing is deployed yet.**
+> - **A0** laid the workspace: the Rust crates, the database schema and its seeds, the worker's and the dashboard's scaffolds, the three images and CI.
+> - **A1 and A2** read the archive's index option chains, decoding all 386 files on the server as tickvault's own scan does. They gave every index, India VIX and option a permanent id: all 390 index chain days registered, and the registry rebuilt the same from the archive. They added the calendar: days, expiries, days to expiry and market hours.
+> - **A3 to A5** built the engine's thin slice: the clock, the view and Greeks; charges and fills at the next second's touch; a run's files and metrics; and the builder's first features.
+> - **A6 and A7** built the service and the first dashboard: sign-in and sessions; the job queue, held during market hours; strategies, runs, results and adjustments; the admin's forms; and `ssp-app check run`.
+> - **Stage A's gate:** on the server, example A ran over every NIFTY day from 2026-07-23 to 2026-10-30 in 36.6 s, peaking at 176.3 MiB.
+> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker.
+> - **Tests:** 808 Rust, 94 Python and 76 dashboard tests pass, with 96.95% of Rust lines covered ([code checks](docs/code-checks.md)), and CI is green on `d0ff4a5`.
+>
+> See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
 
 ## Features
 
@@ -18,7 +27,7 @@ StrategySpace replays a full trading session of the Indian market one second at 
 | **Analytics that test the result** | Sharpe, Sortino, Calmar, drawdown depth and length, win rate, per-day extremes, DTE 0–6 and weekday breakdowns; Monte Carlo, bootstrap, Kelly, regime and volatility-clustering analysis; walk-forward, out-of-sample validation, the deflated Sharpe ratio and the probability of backtest overfitting. The analyses and their charts are prepared in Python automatically after every run |
 | **Adjust without rerunning** | Change a finished run's VIX threshold, DTE set, weekdays or slippage percentage and see the results at once, without running the test again; each setting tried is counted, so overfitting stays visible |
 | **Our own security ids** | Every option, future, stock and index gets a stable id; strategies subscribe the way they would to a broker's feed |
-| **A market data API** | A separate service hands the same data, up to a requested time, to other applications holding a Cloudflare service token, and serves and streams today's session while it is being captured |
+| **A market data API** | A separate service hands the same data, up to a requested time, to other applications holding a Cloudflare service token, for every day the archive holds; today's data comes from the broker's API in those applications |
 | **Accounts and sharing** | Each user's strategies and results are their own; a result can be shared read-only and a strategy handed over as an editable copy. An admin manages users, storage, lot sizes, charges and the risk-free rate (the RBI repo rate, with a weekly reminder to update it), and can see everyone's work |
 | **Safe by construction** | Read-only access to the market data, no look-ahead, no invented defaults, no broker credentials or order placement anywhere, and no backtesting while the market is open, so the server's capture is never disturbed |
 
@@ -40,7 +49,7 @@ ssp-core (Rust): clock · view · Greeks · builder · simulator · charges · m
         └──────────── ssp-postgres ────────────────┘
 
   ssp-feed (axum, ssp-core): the market data API for other applications,
-  from the archive, the store, the candles, and tickvault's live files for today
+  from the archive, the store and the candles: archived days only
 
                                    all behind Cloudflare Access → nginx → loopback
 ```
@@ -53,9 +62,9 @@ The market data is captured by **tickvault**, a separate application on the same
 | --- | --- | --- |
 | Index option chains (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX) | spot, India VIX, ATM ± 50 strikes of the nearest expiry, 15 fields per side | 26 MB → 585 MB (NIFTY) |
 | Index futures and spot | every index's spot and three futures, five-level depth | 8 MB → 191 MB |
-| F&O stocks | about 200 stocks: spot and three futures, five-level depth | 213 MB → 5.8 GB |
+| F&O stocks | 223 stocks when B3 registered them (2026-10-31): spot and three futures, five-level depth | 213 MB → 5.8 GB |
 
-Prices are stored as integer paise, so nothing is rounded. The archive held 502 files covering 68 trading days when it was surveyed (2026-07-23 to 2026-10-28), and it grows every session. During the session tickvault writes the day raw, and the market data API reads those files to serve and stream today. tickvault is being extended to download the broker's historical candles as well, one file per day; StrategySpace will read them for its OHLC mode once they exist.
+Prices are stored as integer paise, so nothing is rounded. The archive held 502 files covering 68 trading days when it was surveyed (2026-07-23 to 2026-10-28), and it grows every session. StrategySpace reads only what tickvault has saved: a day exists for it once its file is in the archive, and it never reads tickvault's live files. tickvault is being extended to download the broker's historical candles as well, one file per day; StrategySpace will read them for its OHLC mode once they exist.
 
 ### Why a replay store
 
@@ -78,13 +87,16 @@ Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames a
 ```
 Cargo.toml             the Rust workspace (edition 2024); rust-toolchain.toml pins Rust 1.98
 crates/
-  ssp-core/            the engine, a library, so far: archive (tickvault's index chain files), registry (the security
-                       ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier), tables
-                       (the admin tables' rows), clock, view and greeks (a run's days, what a strategy sees at a
-                       second, IV and Greeks) and catalogue (what can be backtested)
-  ssp-app/             the dashboard's service: library ssp_app and binary ssp-app
-  ssp-feed/            the market data API: library ssp_feed and binary ssp-feed
-python/                the analytics worker, ssp_worker (uv, uv.lock)
+  ssp-core/            the engine, a library, so far: archive (tickvault's index chain and matrix files), registry (the
+                       security ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier),
+                       tables (the admin tables' rows), catalogue (what can be backtested), clock, view and greeks (a
+                       run's days, what a strategy sees at a second, IV and Greeks), spec (the strategy document),
+                       backtest (a run's one entry point), sim (fills), costs (charges), results (a run's files),
+                       metrics, adjust (a finished run seen through a view) and access (the Access JWT check)
+  ssp-app/             the dashboard's service (accounts, jobs, runs, results, admin) and the headless check runners:
+                       library ssp_app and binary ssp-app
+  ssp-feed/            the market data API: library ssp_feed and binary ssp-feed (serving /health until B10)
+python/                the analytics worker, ssp_worker: its supervisor, child and analyses (uv, uv.lock)
 ui/                    the dashboard: React, Vite, TypeScript (.nvmrc: Node 24)
 migrations/            the Postgres schema and its seeds, embedded in ssp-app
 docker/                app.Dockerfile, feed.Dockerfile, worker.Dockerfile, each running as uid 10001
@@ -186,8 +198,8 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | --- | --- | --- |
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
-| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0 to A6 built) |
-| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API with today's stream | planned |
+| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | **done** (A0 to A7; its gate 2026-10-31) |
+| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3 and B6 built) |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 
 Details are in the [build order](docs/plans/next/build-order.md).
