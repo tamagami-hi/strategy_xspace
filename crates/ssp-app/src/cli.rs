@@ -5,6 +5,7 @@ use time::Date;
 pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | check register --archive <dir> --registry <dir> \
+                         [--admin <file>] [--data <dir>] \
                          | admin reset-password | admin set-email <email>]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +29,8 @@ pub struct DecodeArgs {
 pub struct RegisterArgs {
     pub archive: PathBuf,
     pub registry: PathBuf,
+    pub admin: Option<PathBuf>,
+    pub data: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -48,6 +51,8 @@ pub enum UsageError {
     MissingArchive(&'static str),
     #[error("check register needs --registry")]
     MissingRegistry,
+    #[error("check register --data needs --admin: a market row needs the sessions and the rates")]
+    DataWithoutAdmin,
     #[error(
         "{0} is not an underlying's name: capital letters and digits, 1 to {most} bytes",
         most = NAME_BYTES
@@ -141,20 +146,28 @@ fn parse_decode(mut args: impl Iterator<Item = String>) -> Result<DecodeArgs, Us
 }
 
 fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs, UsageError> {
-    let mut archive = None;
-    let mut registry = None;
+    let (mut archive, mut registry, mut admin, mut data) = (None, None, None, None);
     while let Some(flag) = args.next() {
         let (slot, name) = match flag.as_str() {
             "--archive" => (&mut archive, "--archive"),
             "--registry" => (&mut registry, "--registry"),
+            "--admin" => (&mut admin, "--admin"),
+            "--data" => (&mut data, "--data"),
             _ => return Err(UsageError::UnknownFlag(flag)),
         };
         let value = value_of(&mut args, name)?;
         once(slot, PathBuf::from(value), name)?;
     }
+    let archive = archive.ok_or(UsageError::MissingArchive("register"))?;
+    let registry = registry.ok_or(UsageError::MissingRegistry)?;
+    if data.is_some() && admin.is_none() {
+        return Err(UsageError::DataWithoutAdmin);
+    }
     Ok(RegisterArgs {
-        archive: archive.ok_or(UsageError::MissingArchive("register"))?,
-        registry: registry.ok_or(UsageError::MissingRegistry)?,
+        archive,
+        registry,
+        admin,
+        data,
     })
 }
 

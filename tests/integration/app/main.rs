@@ -34,6 +34,7 @@ mod migrations;
 mod open;
 mod queue;
 mod register;
+mod register_market;
 mod register_matrix;
 mod results;
 mod runs;

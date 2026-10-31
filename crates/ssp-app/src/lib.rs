@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod admin_rows;
 pub mod auth;
 pub mod catalogue;
 pub mod check;
@@ -9,6 +10,7 @@ pub mod db;
 pub mod http;
 pub mod jobs;
 pub mod register;
+pub mod register_report;
 
 use auth::gate::AccessGate;
 use auth::seed::{Seeded, seed_admin};

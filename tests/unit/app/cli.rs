@@ -163,6 +163,8 @@ fn the_usage_line_names_both_checks_and_every_flag() {
         "--from",
         "--to",
         "--registry",
+        "--admin",
+        "--data",
     ] {
         assert!(USAGE.contains(flag), "{flag}");
     }
@@ -180,6 +182,8 @@ fn check_register_takes_the_archive_and_the_registry_in_either_order() {
     let expected = RegisterArgs {
         archive: PathBuf::from("a"),
         registry: PathBuf::from("r"),
+        admin: None,
+        data: None,
     };
     assert_eq!(
         register(&["check", "register", "--archive", "a", "--registry", "r"]),
@@ -231,6 +235,37 @@ fn check_register_needs_each_flag_once_with_a_value() {
     assert_eq!(
         UsageError::MissingArchive("register").to_string(),
         "check register needs --archive"
+    );
+}
+
+#[test]
+fn check_register_takes_the_admin_rows_and_a_data_folder_only_with_them() {
+    let args = ["check", "register", "--archive", "a", "--registry", "r"];
+    let with = |extra: &[&str]| {
+        let mut all = args.to_vec();
+        all.extend_from_slice(extra);
+        parsed(&all)
+    };
+    let both = with(&["--data", "d", "--admin", "rows.json"]);
+    assert_eq!(
+        both,
+        Ok(Command::CheckRegister(RegisterArgs {
+            archive: PathBuf::from("a"),
+            registry: PathBuf::from("r"),
+            admin: Some(PathBuf::from("rows.json")),
+            data: Some(PathBuf::from("d")),
+        }))
+    );
+    let admin = register(&[&args[..], &["--admin", "rows.json"]].concat());
+    assert_eq!((admin.admin.is_some(), admin.data), (true, None));
+    assert_eq!(with(&["--data", "d"]), Err(UsageError::DataWithoutAdmin));
+    assert_eq!(
+        with(&["--admin", "x", "--admin", "y"]),
+        Err(UsageError::Repeated("--admin"))
+    );
+    assert_eq!(
+        UsageError::DataWithoutAdmin.to_string(),
+        "check register --data needs --admin: a market row needs the sessions and the rates"
     );
 }
 

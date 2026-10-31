@@ -10,7 +10,7 @@ fn copy_beside(archive: &tempfile::TempDir, files: &[(&str, &str)]) {
     }
 }
 
-fn three_roots() -> tempfile::TempDir {
+pub(crate) fn three_roots() -> tempfile::TempDir {
     let archive = archive_without("");
     copy_beside(
         &archive,

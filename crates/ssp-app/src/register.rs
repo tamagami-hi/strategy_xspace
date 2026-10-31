@@ -1,6 +1,10 @@
+use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
 use crate::cli::{RegisterArgs, USAGE};
-use serde::Serialize;
+use crate::register_report::{
+    DifferenceReport, GroupReport, IdsReport, LogReport, RebuildReport, Records, RefusedReport,
+    Registered, Report, SourceDayReport, Timing, catalogue_report, market_report,
+};
 use ssp_core::archive::check::{ErrorReport, IgnoredReport};
 use ssp_core::archive::layout::INDICES;
 use ssp_core::registry::log::{LogRead, read_log};
@@ -11,113 +15,10 @@ use ssp_core::registry::writer::{Opened, RegistryWriter};
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use time::Date;
 
 const STATUS: &str = "/proc/self/status";
-
-#[derive(Debug, Serialize)]
-pub struct Report {
-    pub archive: String,
-    pub registry: String,
-    pub version: &'static str,
-    pub indices_found: bool,
-    pub registered: Registered,
-    pub already_registered: u64,
-    pub registered_source_days: Vec<SourceDayReport>,
-    pub refused: Vec<RefusedReport>,
-    pub unclassified: Vec<SourceDayReport>,
-    pub ignored: Vec<IgnoredReport>,
-    pub log: Option<LogReport>,
-    pub ids: Option<IdsReport>,
-    pub rebuild: Option<RebuildReport>,
-    pub timing: Timing,
-    pub peak_rss_kib: Option<u64>,
-}
-
-#[derive(Debug, Default, Serialize)]
-pub struct Registered {
-    pub dates: u64,
-    pub source_days: u64,
-    pub new_keys: u64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct RefusedReport {
-    pub source: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub underlying: Option<String>,
-    pub date: String,
-    pub error: ErrorReport,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SourceDayReport {
-    pub source: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub underlying: Option<String>,
-    pub date: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub underlyings: Option<Vec<String>>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LogReport {
-    pub file: String,
-    pub bytes: u64,
-    pub created_unix_ms: u64,
-    pub truncated_bytes: u64,
-    pub records: Records,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Records {
-    pub key: u64,
-    pub day: u64,
-    pub attribute: u64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct IdsReport {
-    pub total: u32,
-    pub groups: Vec<GroupReport>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct GroupReport {
-    pub underlying: String,
-    pub kind: &'static str,
-    pub ids: u64,
-    pub first_id: u32,
-    pub last_id: u32,
-    pub first_key: String,
-    pub last_key: String,
-    pub first_day_seen: Option<String>,
-    pub last_day_seen: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct RebuildReport {
-    pub reproduced: bool,
-    pub source_days: u64,
-    pub keys: u64,
-    pub difference: Option<DifferenceReport>,
-    pub ms: f64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct DifferenceReport {
-    pub date: Option<String>,
-    pub source: Option<String>,
-    pub detail: String,
-}
-
-#[derive(Debug, Default, Serialize)]
-pub struct Timing {
-    pub register_ms: f64,
-    pub rebuild_ms: f64,
-    pub wall_ms: f64,
-}
 
 pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
     let started = Instant::now();
@@ -126,6 +27,13 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         eprintln!("ssp-app: the registry folder {folder} does not exist\n{USAGE}");
         return USAGE_ERROR;
     }
+    let rows = match args.admin.as_deref().map(read_admin_rows).transpose() {
+        Ok(rows) => rows.unwrap_or_default(),
+        Err(error) => {
+            eprintln!("ssp-app: {error}\n{USAGE}");
+            return USAGE_ERROR;
+        }
+    };
     let mut report = Report {
         archive: args.archive.display().to_string(),
         registry: args.registry.display().to_string(),
@@ -140,6 +48,8 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         log: None,
         ids: None,
         rebuild: None,
+        market: None,
+        catalogue: None,
         timing: Timing::default(),
         peak_rss_kib: None,
     };
@@ -178,6 +88,10 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
     report.log = Some(log_report(writer.log_path(), &read, writer.opened()));
     report.ids = Some(ids_report(&read));
     report.rebuild = Some(rebuild_report(&rebuild, report.timing.rebuild_ms));
+    if let Err(error) = add_market_and_catalogue(&mut report, args, &read, &rows) {
+        tracing::error!("check register: {error}");
+        return REFUSED;
+    }
     let code = finish(report, started, out);
     drop(writer);
     code
@@ -195,11 +109,37 @@ fn finish(mut report: Report, started: Instant, out: &mut impl Write) -> u8 {
         .rebuild
         .as_ref()
         .is_some_and(|rebuild| rebuild.reproduced);
-    if report.indices_found && report.refused.is_empty() && reproduced {
+    let rows_missing = report
+        .market
+        .as_ref()
+        .is_some_and(|market| market.days_without_a_row > 0);
+    if report.indices_found && report.refused.is_empty() && reproduced && !rows_missing {
         COMPLETE
     } else {
         REFUSED
     }
+}
+
+fn add_market_and_catalogue(
+    report: &mut Report,
+    args: &RegisterArgs,
+    read: &LogRead,
+    rows: &AdminRows,
+) -> Result<(), String> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let as_of_ts = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
+    report.catalogue = Some(catalogue_report(
+        &args.archive,
+        &read.registry,
+        rows,
+        as_of_ts,
+    )?);
+    if let Some(data) = &args.data {
+        report.market = Some(market_report(&args.archive, &read.registry, data, rows)?);
+    }
+    Ok(())
 }
 
 fn add_registration(report: &mut Report, registration: Registration) {
