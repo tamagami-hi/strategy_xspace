@@ -151,3 +151,50 @@ async fn the_admin_lists_the_accounts_a_page_at_a_time() {
     assert_eq!(bad.status, 400);
     app.stop().await;
 }
+
+#[tokio::test]
+async fn rows_inserted_between_pages_neither_repeat_nor_skip_a_row_the_cursor_passes() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    for name in ["first", "second", "third", "fourth"] {
+        app.create_user(&admin, name, &format!("{name}@example.com"))
+            .await;
+    }
+    let page = async |cursor: Option<&str>| {
+        let path = match cursor {
+            None => "/api/v1/admin/users?limit=2".to_string(),
+            Some(cursor) => format!("/api/v1/admin/users?limit=2&cursor={cursor}"),
+        };
+        let reply = app.call(Method::GET, &path, &admin, None).await;
+        assert_eq!(reply.status, 200, "{}", reply.text);
+        let names: Vec<String> = reply.body["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["username"].as_str().unwrap().to_string())
+            .collect();
+        (
+            names,
+            reply.body["next_cursor"].as_str().map(str::to_string),
+        )
+    };
+    let (mut seen, mut cursor) = page(None).await;
+    assert_eq!(seen, ["admin", "first"]);
+    let (early, _) = app.create_user(&admin, "early", "early@example.com").await;
+    sqlx::query("update users set created_at = created_at - interval '1 day' where id = $1")
+        .bind(early["id"].as_str().unwrap().parse::<uuid::Uuid>().unwrap())
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    app.create_user(&admin, "late", "late@example.com").await;
+    while let Some(next) = cursor {
+        let (names, after) = page(Some(&next)).await;
+        seen.extend(names);
+        cursor = after;
+    }
+    assert_eq!(
+        seen,
+        ["admin", "first", "second", "third", "fourth", "late"]
+    );
+    app.stop().await;
+}
