@@ -2,12 +2,15 @@ use crate::db::tables;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::archive::layout::{list_chain_days, parse_date};
-use ssp_core::registry::market::write_market_days;
+use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
+use ssp_core::registry::market::{MarketRow, market_file, write_market_days};
 use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::registry::table::Registry;
+use ssp_core::results::table::read_table;
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use time::Date;
 
 pub const MARKET_DAYS: &str = "market_days";
@@ -68,31 +71,79 @@ pub async fn inputs(pool: &PgPool, data: &Path, target: &Value) -> Result<Market
     })
 }
 
+fn registered_days(archive: &Path, registry: &Registry) -> Result<Vec<SourceDay>, String> {
+    let listing = list_chain_days(archive, None)
+        .map_err(|error| format!("could not list {}: {error}", archive.display()))?;
+    Ok(listing
+        .days
+        .iter()
+        .filter(|day| registry.is_registered(day.date, &source_of(day.underlying)))
+        .map(|day| SourceDay {
+            underlying: day.underlying,
+            date: day.date,
+        })
+        .collect())
+}
+
 pub fn days_again(
     archive: &Path,
     registry: &Registry,
     span: Span,
     registered: &[SourceDay],
 ) -> Result<Vec<SourceDay>, String> {
-    let listing = list_chain_days(archive, None)
-        .map_err(|error| format!("could not list {}: {error}", archive.display()))?;
-    Ok(listing
-        .days
-        .iter()
+    Ok(registered_days(archive, registry)?
+        .into_iter()
         .filter(|day| span.holds(day.date))
-        .filter(|day| registry.is_registered(day.date, &source_of(day.underlying)))
-        .map(|day| SourceDay {
-            underlying: day.underlying,
-            date: day.date,
-        })
         .filter(|day| !registered.contains(day))
         .collect())
 }
 
-pub fn write(archive: &Path, inputs: &MarketInputs, days: &[SourceDay]) -> Value {
+fn dates_written(data: &Path, underlying: Underlying) -> Option<BTreeSet<Date>> {
+    let file = market_file(data, underlying);
+    if !file.exists() {
+        return Some(BTreeSet::new());
+    }
+    match read_table::<MarketRow>(&file) {
+        Ok(rows) => Some(rows.into_iter().map(|row| row.date).collect()),
+        Err(error) => {
+            tracing::warn!("registry_check: {} was not read: {error}", file.display());
+            None
+        }
+    }
+}
+
+pub fn days_without_a_row(
+    archive: &Path,
+    registry: &Registry,
+    data: &Path,
+    listed: &[SourceDay],
+) -> Result<Vec<SourceDay>, String> {
+    let mut written: BTreeMap<Underlying, Option<BTreeSet<Date>>> = BTreeMap::new();
+    Ok(registered_days(archive, registry)?
+        .into_iter()
+        .filter(|day| !listed.contains(day))
+        .filter(|day| {
+            written
+                .entry(day.underlying)
+                .or_insert_with(|| dates_written(data, day.underlying))
+                .as_ref()
+                .is_some_and(|dates| !dates.contains(&day.date))
+        })
+        .collect())
+}
+
+pub fn write(
+    archive: &Path,
+    inputs: &MarketInputs,
+    days: &[SourceDay],
+    stop: &AtomicBool,
+) -> Value {
     let mut rows = 0;
     let mut refused = Vec::new();
     for day in days {
+        if stop.load(Ordering::Relaxed) {
+            break;
+        }
         let one = std::slice::from_ref(day);
         match write_market_days(archive, &inputs.data, one, &inputs.sessions, &inputs.rates) {
             Ok(written) => rows += written.rows,

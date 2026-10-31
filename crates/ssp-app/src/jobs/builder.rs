@@ -4,7 +4,7 @@ use crate::db::runs::{self, RunRow};
 use crate::db::{strategies, tables, trials};
 use crate::jobs::analysis;
 use crate::jobs::queue::{self, JobRow, Kind};
-use crate::jobs::runner::{Handler, Outcome};
+use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days};
@@ -24,7 +24,7 @@ use ssp_core::spec::validate::validate;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use time::OffsetDateTime;
 use tokio::sync::watch;
 use uuid::Uuid;
@@ -44,14 +44,6 @@ pub enum RunEnd<'a> {
     Failed(&'a str),
     Cancelled,
     Queued,
-}
-
-struct StopOnDrop(Arc<AtomicBool>);
-
-impl Drop for StopOnDrop {
-    fn drop(&mut self) {
-        self.0.store(true, Ordering::Relaxed);
-    }
 }
 
 pub fn run_folder(data: &Path, owner: Uuid, run: Uuid) -> PathBuf {

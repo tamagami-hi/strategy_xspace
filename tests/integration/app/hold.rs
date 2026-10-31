@@ -6,10 +6,10 @@ use ssp_app::clock::Clock;
 use ssp_app::config::DEFAULT_LIMITS;
 use ssp_app::db::settings::seed_limits;
 use ssp_app::jobs::queue::{self, JobRow, Kind};
-use ssp_app::jobs::runner::{Handler, Outcome, Runner};
+use ssp_app::jobs::runner::{Handler, Outcome, Runner, StopOnDrop};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration as Wait;
 use time::macros::datetime;
 use time::{Duration, OffsetDateTime};
@@ -37,6 +37,34 @@ fn forever(started: Arc<AtomicUsize>) -> Handler {
             std::future::pending::<Outcome>().await
         })
     })
+}
+
+fn blocking_until_stopped(running: Arc<AtomicUsize>) -> Handler {
+    Arc::new(move |_job| {
+        let running = running.clone();
+        Box::pin(async move {
+            let stop = Arc::new(AtomicBool::new(false));
+            let _stop_on_drop = StopOnDrop(stop.clone());
+            let work = tokio::task::spawn_blocking(move || {
+                running.fetch_add(1, Ordering::SeqCst);
+                let given_up = std::time::Instant::now() + PATIENCE * 2;
+                while !stop.load(Ordering::SeqCst) && std::time::Instant::now() < given_up {
+                    std::thread::sleep(Wait::from_millis(5));
+                }
+                running.fetch_sub(1, Ordering::SeqCst);
+            });
+            let _ = work.await;
+            Outcome::Done(None)
+        })
+    })
+}
+
+async fn until_counted(counter: &AtomicUsize, count: usize, what: &str) {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while counter.load(Ordering::SeqCst) != count {
+        assert!(tokio::time::Instant::now() < deadline, "{what}");
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
 }
 
 fn at_once(started: Arc<AtomicUsize>, outcome: Outcome) -> Handler {
@@ -232,6 +260,20 @@ async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
         tokio::time::sleep(Wait::from_millis(10)).await;
     }
     assert_eq!(harness.started.load(Ordering::SeqCst), 2);
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn blocking_work_running_at_the_open_is_told_to_stop_and_ends() {
+    let harness = harness(datetime!(2026-10-30 09:14 +05:30), blocking_until_stopped).await;
+    let job = harness.enqueue().await;
+    harness.wait_for(job, "running").await;
+    let running = &harness.started;
+    until_counted(running, 1, "the blocking work never started").await;
+    harness.clock.advance(Duration::minutes(1));
+    let requeued = harness.wait_for(job, "queued").await;
+    assert_eq!(requeued.last_reason.as_deref(), Some("requeued_at_open"));
+    until_counted(running, 0, "the blocking work kept running after the open").await;
     harness.stop().await;
 }
 

@@ -1,7 +1,7 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::jobs::market::{self, MarketInputs};
-use crate::jobs::runner::{Handler, Outcome};
+use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::registry::register::register_index_chains;
@@ -9,8 +9,10 @@ use ssp_core::registry::writer::RegistryWriter;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const FOLDER: &str = "registry";
+pub const STOPPED: &str = "registry_check stopped before it wrote every market row";
 
 pub fn folder(app_data: &Path) -> PathBuf {
     app_data.join(FOLDER)
@@ -35,8 +37,10 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
                 Err(error) => return Outcome::Failed(error),
             };
             let sources = registration.sources.clone();
+            let stop = Arc::new(AtomicBool::new(false));
+            let _stop_on_drop = StopOnDrop(stop.clone());
             let registered = tokio::task::spawn_blocking(move || {
-                register(&sources.archive, &sources.registry, &inputs)
+                register(&sources.archive, &sources.registry, &inputs, &stop)
             })
             .await;
             let now = registration.clock.now();
@@ -56,7 +60,12 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
     })
 }
 
-pub fn register(archive: &Path, registry: &Path, inputs: &MarketInputs) -> Result<Value, String> {
+pub fn register(
+    archive: &Path,
+    registry: &Path,
+    inputs: &MarketInputs,
+    stop: &AtomicBool,
+) -> Result<Value, String> {
     fs::create_dir_all(registry)
         .map_err(|error| format!("could not make {}: {error}", registry.display()))?;
     let mut writer = RegistryWriter::open(registry).map_err(|error| error.to_string())?;
@@ -81,8 +90,13 @@ pub fn register(archive: &Path, registry: &Path, inputs: &MarketInputs) -> Resul
             registered,
         )?);
     }
+    let unwritten = market::days_without_a_row(archive, writer.registry(), &inputs.data, &days)?;
+    days.extend(unwritten);
     drop(writer);
-    let market = market::write(archive, inputs, &days);
+    let market = market::write(archive, inputs, &days, stop);
+    if stop.load(Ordering::Relaxed) {
+        return Err(STOPPED.to_string());
+    }
     let refused: Vec<Value> = registration
         .refused
         .iter()

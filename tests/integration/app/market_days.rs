@@ -1,15 +1,19 @@
 use crate::app::{Auth, TestApp};
 use crate::archive::{PRICED_DAY, archive_copy, write_day, write_priced_day};
+use crate::db::TestDatabase;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
 use ssp_app::db::tables;
 use ssp_app::jobs::queue::{self, Kind};
+use ssp_app::jobs::{market as job_market, registry};
 use ssp_core::archive::layout::Underlying;
+use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::market::{MarketRow, market_file, merge_into, write_market_days};
-use ssp_core::registry::register::SourceDay;
+use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::results::table::read_table;
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration as Wait;
 use time::Date;
 use time::macros::date;
@@ -158,6 +162,36 @@ async fn registry_check_writes_the_market_row_of_each_day_it_registers() {
     assert_eq!(market(&second[1]), &json!({"rows": 0, "refused": []}));
     assert_eq!(rows(data, "NIFTY"), nifty);
     app.stop().await;
+}
+
+#[tokio::test]
+async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() {
+    let archive = archive_copy();
+    write_priced_day(archive.path());
+    let (database, pool) = TestDatabase::migrated().await;
+    let data = tempfile::tempdir().unwrap();
+    let folder = registry::folder(data.path());
+    let inputs = job_market::inputs(&pool, data.path(), &json!({}))
+        .await
+        .unwrap();
+    let stopped = registry::register(archive.path(), &folder, &inputs, &AtomicBool::new(true));
+    assert_eq!(stopped, Err(registry::STOPPED.to_string()));
+    let log = read_log(&std::fs::read(folder.join(LOG_FILE)).unwrap()).registry;
+    for day in every_day() {
+        let source = source_of(day.underlying);
+        assert!(log.is_registered(day.date, &source), "{day:?}");
+    }
+    for name in ["NIFTY", "BANKNIFTY"] {
+        let file = market_file(data.path(), named(name));
+        assert!(!file.exists(), "{name}'s rows were written after the stop");
+    }
+    let next = registry::register(archive.path(), &folder, &inputs, &AtomicBool::new(false));
+    let next = next.unwrap();
+    assert_eq!(next["source_days"], 0);
+    assert_eq!(next["market"], json!({"rows": 6, "refused": []}));
+    assert_eq!(dates(&rows(data.path(), "NIFTY")), NIFTY_DAYS);
+    assert_eq!(dates(&rows(data.path(), "BANKNIFTY")), [BANKNIFTY_DAY]);
+    database.drop(Some(pool)).await;
 }
 
 #[tokio::test]
