@@ -19,10 +19,12 @@ the broken copies in broken_cases.py, and the days added later, each in a root
 of its own, in later_days.py. The stock and index F&O matrices (B1) go through
 tickvault's StockBinWriter and IndexFnoBinWriter: their codec is in
 matrix_codec.py, their days in matrix_days.py, their broken copies in
-matrix_cases.py, and their manifest is the key "matrix". The script replaces
-archive/, broken/, sensex/, matrix/, matrix_broken/ and manifest.json beside
-itself and writes nothing else outside its temporary folder. Its output must
-not change when it is run again, and tickvault's tree must not change at all.
+matrix_cases.py, and their manifest is the key "matrix". The matrix days
+whose rows registration cannot key (B3) are in matrix_names.py, under the key
+"matrix_names". The script replaces archive/, broken/, sensex/, matrix/,
+matrix_broken/, matrix_names/ and manifest.json beside itself and writes
+nothing else outside its temporary folder. Its output must not change when it
+is run again, and tickvault's tree must not change at all.
 """
 
 from __future__ import annotations
@@ -341,6 +343,7 @@ def main() -> None:
     later_days = importlib.import_module("later_days")
     matrix_days = importlib.import_module("matrix_days")
     matrix_broken = importlib.import_module("matrix_cases")
+    matrix_names = importlib.import_module("matrix_names")
     codec = fixture_codec.Codec(layout, writer)
     probe = Frame(ist_ms("2026-09-01", "09:15:00.000"), 0, 1, axis(24_500, 11, 50))
     if codec.v2_frame_unchecked(codec.index_frame(probe)) != codec.v2_frame(probe):
@@ -373,7 +376,8 @@ def main() -> None:
         broken_files, broken_defs, matrix_cases = matrix_broken.cases(kit)
         matrix_files += broken_files
         matrix_defs += broken_defs
-        compress_all(compress, built + matrix_files, raw, out)
+        names_files = matrix_names.build(kit)
+        compress_all(compress, built + matrix_files + names_files, raw, out)
         (out / "archive" / DOTFILE).write_bytes(DOTFILE_BYTES)
         (out / matrix_days.ROOT / matrix_days.DOTFILE).write_bytes(DOTFILE_BYTES)
         checks = tickvault_checks(scan, reader, built, raw, out)
@@ -381,14 +385,17 @@ def main() -> None:
         written["matrix"] = matrix_days.section(
             scan, reader, layout, kit, matrix_files, matrix_defs, matrix_cases, raw, out
         )
-        for folder in ("archive", "broken") + LATER_ROOTS + matrix_days.ROOTS:
+        written["matrix_names"] = matrix_names.section(reader, kit, names_files, out)
+        roots = ("archive", "broken") + LATER_ROOTS + matrix_days.ROOTS + matrix_names.ROOTS
+        for folder in roots:
             shutil.rmtree(HERE / folder, ignore_errors=True)
             shutil.copytree(out / folder, HERE / folder)
         text = json.dumps(written, indent=2, sort_keys=True) + "\n"
         (HERE / "manifest.json").write_text(text, encoding="utf-8")
     print(
         f"wrote {len(built)} chain files and {len(days)} days, {len(matrix_files)} matrix "
-        f"files and {len(matrix_defs)} days, with tickvault {commit[:7]}"
+        f"files and {len(matrix_defs)} days, {len(names_files)} naming cases, "
+        f"with tickvault {commit[:7]}"
     )
 
 

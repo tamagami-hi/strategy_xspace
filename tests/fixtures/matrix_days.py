@@ -165,6 +165,20 @@ def read_back(reader, codec, item, out) -> dict:
         "frames": len(got),
         "rows": [ref.tradingsymbol if kind == STOCKS else ref.underlying for ref in refs],
         "futures": [len(ref.futures) for ref in refs],
+        "refs": [ref_entry(kind, ref) for ref in refs],
+    }
+
+
+def ref_entry(kind: str, ref) -> dict:
+    """A header row as tickvault's reader reads it: the names, tokens, lots and expiries."""
+    return {
+        "symbol": ref.tradingsymbol if kind == STOCKS else ref.underlying,
+        "spot_token": int(ref.spot_token),
+        "lot_size": int(ref.lot_size) if kind == STOCKS else None,
+        "futures": [
+            {"token": int(f.token), "expiry": str(f.expiry), "lot_size": int(f.lot_size)}
+            for f in ref.futures
+        ],
     }
 
 

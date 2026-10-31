@@ -5858,6 +5858,69 @@
             3,
             2
           ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 200,
+                  "token": 14200001
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 200,
+                  "token": 14200002
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 200,
+                  "token": 14200003
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 519937,
+              "symbol": "M&M"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 500,
+                  "token": 14200011
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 500,
+                  "token": 14200012
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 500,
+                  "token": 14200013
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 738561,
+              "symbol": "RELIANCE"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 900,
+                  "token": 14200021
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 900,
+                  "token": 14200022
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 2029825,
+              "symbol": "ZYDUSLIFE"
+            }
+          ],
           "rows": [
             "M&M",
             "RELIANCE",
@@ -5986,6 +6049,81 @@
             3,
             2
           ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 125,
+                  "token": 14200031
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 3329,
+              "symbol": "ABB"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 200,
+                  "token": 14200001
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 200,
+                  "token": 14200002
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 200,
+                  "token": 14200003
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 519937,
+              "symbol": "M&M"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 500,
+                  "token": 14200011
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 500,
+                  "token": 14200012
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 500,
+                  "token": 14200013
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 738561,
+              "symbol": "RELIANCE"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 900,
+                  "token": 14200021
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 900,
+                  "token": 14200022
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 2029825,
+              "symbol": "ZYDUSLIFE"
+            }
+          ],
           "rows": [
             "ABB",
             "M&M",
@@ -6093,6 +6231,69 @@
             3,
             3,
             2
+          ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 65,
+                  "token": 9500001
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 65,
+                  "token": 9500002
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 65,
+                  "token": 9500003
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 256265,
+              "symbol": "NIFTY"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 30,
+                  "token": 9500011
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 30,
+                  "token": 9500012
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 30,
+                  "token": 9500013
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 260105,
+              "symbol": "BANKNIFTY"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-26",
+                  "lot_size": 20,
+                  "token": 298000001
+                },
+                {
+                  "expiry": "2026-12-31",
+                  "lot_size": 20,
+                  "token": 298000002
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 265,
+              "symbol": "SENSEX"
+            }
           ],
           "rows": [
             "NIFTY",
@@ -7976,6 +8177,189 @@
       "unused_slots": "a future slot beyond a row's futures holds the scheme's values too; only the header says it is undefined",
       "zero_cells": "each listed (leg, column, level, position) is written as 0; level null is a scalar"
     }
+  },
+  "matrix_names": {
+    "cases": [
+      {
+        "case": "unclassified",
+        "date": "2026-10-29",
+        "expect": {
+          "registration": "unclassified",
+          "underlyings": [
+            "NIFTYNXT50"
+          ]
+        },
+        "frames": 2,
+        "kind": "INDICES_FnO",
+        "path": "matrix_names/unclassified/INDICES_FnO/2026-10-29.bin.zst",
+        "root": "matrix_names/unclassified",
+        "rows": [
+          "NIFTY",
+          "NIFTYNXT50"
+        ],
+        "sha256": "faf14d40f064a03920e587ae9ddae44cf5cfdb6618669aea8551ef004249ec06",
+        "tickvault_reader": {
+          "frames": 2,
+          "futures": [
+            3,
+            3
+          ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 65,
+                  "token": 9500001
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 65,
+                  "token": 9500002
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 65,
+                  "token": 9500003
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 256265,
+              "symbol": "NIFTY"
+            },
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 25,
+                  "token": 9500021
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 25,
+                  "token": 9500022
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 25,
+                  "token": 9500023
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 270857,
+              "symbol": "NIFTYNXT50"
+            }
+          ],
+          "rows": [
+            "NIFTY",
+            "NIFTYNXT50"
+          ],
+          "schema_version": 1
+        }
+      },
+      {
+        "case": "not_a_name",
+        "date": "2026-10-29",
+        "expect": {
+          "kind": "not_an_index_name",
+          "name": "NIFTY 50",
+          "registration": "refused"
+        },
+        "frames": 2,
+        "kind": "INDICES_FnO",
+        "path": "matrix_names/not_a_name/INDICES_FnO/2026-10-29.bin.zst",
+        "root": "matrix_names/not_a_name",
+        "rows": [
+          "NIFTY 50"
+        ],
+        "sha256": "93a7265c5a6e101c4e3390cb441e0f1e8e3d82f8beef4d6449d9ee82301c6c55",
+        "tickvault_reader": {
+          "frames": 2,
+          "futures": [
+            3
+          ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 65,
+                  "token": 9500031
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 65,
+                  "token": 9500032
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 65,
+                  "token": 9500033
+                }
+              ],
+              "lot_size": null,
+              "spot_token": 256265,
+              "symbol": "NIFTY 50"
+            }
+          ],
+          "rows": [
+            "NIFTY 50"
+          ],
+          "schema_version": 1
+        }
+      },
+      {
+        "case": "colon",
+        "date": "2026-10-29",
+        "expect": {
+          "kind": "not_a_tradingsymbol",
+          "name": "M:M",
+          "registration": "refused"
+        },
+        "frames": 2,
+        "kind": "STOCKS",
+        "path": "matrix_names/colon/STOCKS/2026-10-29.bin.zst",
+        "root": "matrix_names/colon",
+        "rows": [
+          "M:M"
+        ],
+        "sha256": "870a053c7b4d11f5a556020104ce869b1ea4562e6866fbada99ba0ffb0857741",
+        "tickvault_reader": {
+          "frames": 2,
+          "futures": [
+            3
+          ],
+          "refs": [
+            {
+              "futures": [
+                {
+                  "expiry": "2026-11-24",
+                  "lot_size": 200,
+                  "token": 14200041
+                },
+                {
+                  "expiry": "2026-12-29",
+                  "lot_size": 200,
+                  "token": 14200042
+                },
+                {
+                  "expiry": "2027-01-26",
+                  "lot_size": 200,
+                  "token": 14200043
+                }
+              ],
+              "lot_size": 1,
+              "spot_token": 519937,
+              "symbol": "M:M"
+            }
+          ],
+          "rows": [
+            "M:M"
+          ],
+          "schema_version": 1
+        }
+      }
+    ]
   },
   "max_strikes_per_frame": 101,
   "raw_block_columns": [
