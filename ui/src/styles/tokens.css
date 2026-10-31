@@ -13,6 +13,8 @@
   --color-muted: #5f5f5a;
   --color-border: #deddd8;
   --color-problem: #a61b1b;
+  --color-held: #fff3c4;
+  --color-gain: #1d6b36;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +25,8 @@
     --color-muted: #a3a29c;
     --color-border: #34332f;
     --color-problem: #f07c7c;
+    --color-held: #4a3d10;
+    --color-gain: #6fcf8e;
   }
 }
 

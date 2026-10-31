@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 24rem;
+}
+.page h2 {
+  margin: 0;
+}
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+.form label {
+  display: grid;
+  gap: var(--space-1);
+}
+.note {
+  margin: 0;
+  color: var(--color-muted);
+}
+.problem {
+  margin: 0;
+  color: var(--color-problem);
+  font-weight: 600;
+}

@@ -4,16 +4,23 @@ import { AdminHolidaysPage } from './pages/admin/AdminHolidaysPage'
 import { AdminRatesPage } from './pages/admin/AdminRatesPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { HomePage } from './pages/home/HomePage'
+import { ChangePasswordPage } from './pages/login/ChangePasswordPage'
+import { LoginPage } from './pages/login/LoginPage'
 import { AppShell } from './pages/shell/AppShell'
-
+import { RequireSession } from './pages/shell/RequireSession'
 const rootRoute = createRootRoute({ component: AppShell })
-
-const homeRoute = createRoute({
+const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
+const changePasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
+  path: '/change-password',
+  component: ChangePasswordPage,
+})
+const signedRoute = createRoute({ getParentRoute: () => rootRoute, id: 'signed', component: RequireSession })
+const homeRoute = createRoute({
+  getParentRoute: () => signedRoute,
   path: '/',
   component: HomePage,
 })
-
 const adminRoutes = [
   ['/admin/users', AdminUsersPage],
   ['/admin/rates', AdminRatesPage],
@@ -21,14 +28,16 @@ const adminRoutes = [
   ['/admin/costs', AdminCostsPage],
 ] as const
 const routeTree = rootRoute.addChildren([
-  homeRoute,
-  ...adminRoutes.map(([path, component]) => createRoute({ getParentRoute: () => rootRoute, path, component })),
+  loginRoute,
+  changePasswordRoute,
+  signedRoute.addChildren([
+    homeRoute,
+    ...adminRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
+  ]),
 ])
-
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, history })
 }
-
 declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof createAppRouter>

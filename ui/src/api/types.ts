@@ -81,3 +81,19 @@ export interface PlanRow {
   verified_ts: number | null
   note: string
 }
+export interface Identity {
+  access_email: string | null
+}
+export interface LoginReply {
+  user: Me['user']
+  csrf_token: string
+}
+export interface MarketStatus {
+  trading_day: boolean
+  session_open: boolean
+  opens_ts: number | null
+  closes_ts: number | null
+  held_jobs: number
+  queued_work_starts_ts: number | null
+  holidays_entered: boolean
+}
