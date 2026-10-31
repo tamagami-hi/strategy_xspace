@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| **Code fingerprint** | `e68b992` (2026-10-31 03:05 IST, the `product` track's `feat(results)`, the results routes), the last commit that changed code. A5's last code commit is the `engine` track's `bab6019`, A4's its `ea29696`, and A3's the `data` track's `648196d`. |
-| **Verified by** | the `engine` worktree, 2026-10-31: the whole sweep and coverage at `c04ba80` (02:55 to 02:56 IST); then the Rust checks and coverage at `e68b992` (03:10 to 03:11 IST), with `track/engine` rebased onto it. `python/`, `ui/`, `release_manager/`, `config/`, `migrations/`, `docker/` and `.github/` are identical at the two commits. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
-| **Recorded** | 2026-10-31, by the `engine` track at A5's docs commit ([engine build log](engine/build-log.md) A5): the totals, the fingerprint, every table's rows at `e68b992`, and the `engine` track's modules. The other tracks' prose is kept from their last records. |
-| **Stale when** | the command below prints anything other than `e68b992`. Then re-check only the code that changed (`git diff --stat e68b992..HEAD -- <the paths>`) and replace this page. |
+| **Code fingerprint** | `a965216` (2026-10-31 05:56 IST, the `product` track's `fix(jobs)`: a job a tick claimed just before the open is put back unstarted), the last commit that changed code. A6's code is the `product` track's `12310c2` to `a965216`. A5's last code commit is the `engine` track's `d44edd7`, A4's its `ea29696`, and A3's the `data` track's `648196d`. The `data` track's B1 matrix reader (`6752fe4` to `dd43951`) is in the tables below, but `data` has not recorded it yet. |
+| **Verified by** | the `product` worktree, 2026-10-31, at `a965216`: fmt, clippy, `cargo audit`, the Python, dashboard and release-script checks and the Playwright journey from 05:57 to 06:00 IST; `cargo test` and Rust coverage from 06:01 to 06:04 IST. The first test and coverage runs, at 05:57 to 05:59 while the `data` track's sweep shared `ssp-test-postgres`, failed 37 and 1 integration tests on its connection limit (`sorry, too many clients already`, `PoolTimedOut`), and were run again once with the database idle. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
+| **Recorded** | 2026-10-31, by the `product` track at A6's docs commit ([platform build log](plans/build-log.md) A6): the totals, the fingerprint, every table's rows at `a965216`, and the prose of the `product` track's sections (`ssp-core::access`, `ssp-app`'s A6 files, the worker and the dashboard). The other tracks' prose is kept from their last records. |
+| **Stale when** | the command below prints anything other than `a965216`. Then re-check only the code that changed (`git diff --stat a965216..HEAD -- <the paths>`) and replace this page. |
 
 ```bash
 git log -1 --format=%h -- crates python ui tests migrations docker config release_manager .github Cargo.toml Cargo.lock rust-toolchain.toml .dockerignore ':(exclude)*.md'
@@ -22,15 +22,15 @@ git log -1 --format=%h -- crates python ui tests migrations docker config releas
 | `cargo fmt --check` | pass |
 | `cargo clippy --all-targets --locked -- -D warnings` | pass, no warnings |
 | `cargo audit` (dependency advisories) | pass. One allowed warning: RUSTSEC-2024-0436, `paste` 1.0.15 unmaintained, through `simba`, `nalgebra`, `statrs` and `blackscholes` in `ssp-core`, the `data` track's (`ed3eada`). 357 crates, 1,395 advisories. RUSTSEC-2026-0383 is gone since the `product` track's `a4dca4e` (`webpki-root-certs` 1.0.11). |
-| `cargo test --locked` | **715 passed**, 0 failed, 0 ignored |
-| Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80`) | **lines 97.24%** (14,577, 402 missed); regions 94.08% (24,070, 1,426 missed); functions 96.69% (1,961, 65 missed) |
+| `cargo test --locked` | **758 passed**, 0 failed, 0 ignored |
+| Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80`) | **lines 97.21%** (15,935, 444 missed); regions 93.85% (26,211, 1,612 missed); functions 96.31% (2,142, 79 missed) |
 | Python: `uv run --locked ruff check` | all checks passed |
 | Python: `pytest` with coverage (at least 80%) | 7 passed; **85.29%** (34 statements, 5 missed) |
 | Dashboard: `npm run typecheck` | pass |
 | Dashboard: `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
 | Dashboard: Vitest with coverage (`npm run coverage`, at least 80%) | 19 passed in 7 files; statements 100% (138), branches 89.61% (69 of 77), functions 100% (67), **lines 100%** (119) |
 | Dashboard: `npm run build` | JS 341.28 kB (107.81 kB gzip), CSS 2.36 kB, `index.html` 0.39 kB |
-| End to end (Playwright, against `ssp-app`) | not run at this fingerprint; `ssp-app` and `ui/` changed since CI last ran it |
+| End to end (Playwright, against `ssp-app`) | **1 passed** (998 ms): `ssp-app` built at `a965216`, on 127.0.0.1:47450, against the database `ssp_e2e_product` |
 | Release scripts: `bash -n`, ShellCheck at error severity, the path contract, the two env examples' keys | `bash -n` passes on 17 files, `./release_manager/status.sh --do validate` passes, and the two env examples hold the same 34 keys; ShellCheck was not run (not installed locally), and the scripts are unchanged since CI passed it at `e2eb4ad` |
 | Images `app`, `feed`, `worker` | not built at this fingerprint |
 
@@ -38,14 +38,14 @@ git log -1 --format=%h -- crates python ui tests migrations docker config releas
 
 | Suite | Where | Tests |
 | --- | --- | --- |
-| `ssp-core` unit | `tests/unit/core/`, included in `ssp_core`'s library | 476 |
+| `ssp-core` unit | `tests/unit/core/`, included in `ssp_core`'s library | 506 |
 | `ssp-app` unit | `tests/unit/app/` | 91 |
-| `ssp-app` integration (needs Postgres) | `tests/integration/app/` | 139 |
+| `ssp-app` integration (needs Postgres) | `tests/integration/app/` | 152 |
 | `ssp-feed` unit | `tests/unit/feed/` | 6 |
 | `ssp-feed` integration | `tests/integration/feed/` | 3 |
 | Python worker | `tests/python/ssp_worker/` | 7 |
 | Dashboard (Vitest) | `ui/tests/` | 19, in 7 files |
-| End to end (Playwright) | `ui/tests/e2e/smoke.spec.ts` | 1, not run at this fingerprint |
+| End to end (Playwright) | `ui/tests/e2e/smoke.spec.ts` | 1 |
 
 ## The modules
 
@@ -54,26 +54,32 @@ Lines are the file's length; "covered" is llvm-cov's line coverage from the run 
 Not in the tables:
 - `ssp-core/src/lib.rs`, each `mod.rs`, and `ssp-app`'s `admin.rs`, `auth.rs` and `jobs.rs` only declare modules (and include the tests by `#[path]`), so llvm-cov reports no lines for them.
 - `ssp-app/build.rs` reruns the build when `migrations/` changes.
-- The test helpers hold no tests of their own: the `support.rs` of `tests/unit/core/` `access`, `adjust`, `archive`, `backtest`, `costs`, `metrics`, `registry`, `results`, `sim` and `spec`; `registry/handmade.rs`; `greeks_priced.rs`; and `tests/integration/support/`.
+- The test helpers hold no tests of their own: the `support.rs` of `tests/unit/core/` `access`, `adjust`, `archive`, `archive/matrix`, `backtest`, `costs`, `metrics`, `registry`, `results`, `sim` and `spec`; `registry/handmade.rs`; `greeks_priced.rs`; and `tests/integration/support/`.
 
 ### `ssp-core::archive`: reading tickvault's index chain files (A1; `chain::axes` in A2; `DayColumns` in A3)
 
 | File | Lines | Covered | Tests |
 | --- | --- | --- | --- |
 | `archive/framing.rs` | 108 | 100% | `framing.rs` 8 |
-| `archive/wire.rs` | 137 | 100% | `wire.rs` 8 |
-| `archive/layout.rs` | 229 | 100% | `layout.rs` 11 |
+| `archive/wire.rs` | 145 | 100% | `wire.rs` 9 |
+| `archive/layout.rs` | 283 | 100% | `layout.rs` 12 |
 | `archive/source.rs` | 22 | 100% | `source.rs` 4 |
 | `archive/order.rs` | 38 | 100% | `order.rs` 6 |
-| `archive/check.rs` | 285 | 100% | `check.rs` 9 |
-| `archive/error.rs` | 91 | 93.33% | none of its own |
+| `archive/check.rs` | 319 | 100% | `check.rs` 9 |
+| `archive/error.rs` | 93 | 96.77% | none of its own |
 | `archive/chain/header.rs` | 119 | 100% | `chain/header.rs` 6 |
-| `archive/chain/frame.rs` | 185 | 100% | `chain/frame.rs` 11 |
+| `archive/chain/frame.rs` | 177 | 100% | `chain/frame.rs` 11 |
 | `archive/chain/columns.rs` | 137 | 100% | `chain/columns.rs` 2 |
-| `archive/chain/scan.rs` | 341 | 99.21% | `chain/scan.rs` 13 |
+| `archive/chain/scan.rs` | 204 | 99.32% | `chain/scan.rs` 13 |
 | `archive/chain/day.rs` | 226 | 100% | `chain/day.rs` 9 |
-| `archive/chain/axes.rs` | 112 | 100% | `chain/axes.rs` 5 |
+| `archive/chain/axes.rs` | 113 | 100% | `chain/axes.rs` 5 |
 | `archive/chain/plan.rs` | 264 | 96.12% | `chain/plan.rs` 2 |
+| `archive/segment.rs` | 222 | 99.31% | none of its own |
+| `archive/matrix/header.rs` | 91 | 100% | `matrix/header.rs` 5 |
+| `archive/matrix/frame.rs` | 219 | 100% | `matrix/frame.rs` 9 |
+| `archive/matrix/columns.rs` | 127 | 100% | `matrix/columns.rs` 3 |
+| `archive/matrix/scan.rs` | 124 | 100% | `matrix/scan.rs` 6 |
+| `archive/matrix/report.rs` | 99 | 100% | `matrix/report.rs` 4 |
 
 - **Does:** framing and streaming zstd; schemas 1 and 2; `.pN` segments merged by the one timestamp rule; malformed frames refused; schema-1 days `axis_untrusted`; a streaming axis reader that never holds a day; the underlying as its folder's name, ordered by its bytes. **`DayColumns`** holds a day as the columns a run reads, 4 bytes a cell, a value that does not fit kept whole beside its column. It is built in two streaming reads, and its size, [simulator](engine/next/simulator.md) §2's formula, is known before any cell exists.
 - **Evidence:** all 386 files on `beonedge` decoded and matched tickvault's `scan_frames` ([a1-decode](market_data/reports/2026-10-30/a1-decode.md)).
@@ -89,7 +95,7 @@ Not in the tables:
 | `registry/record.rs` | 253 | 100% | `record.rs` 13 |
 | `registry/log.rs` | 126 | 100% | `log.rs` 9 |
 | `registry/table.rs` | 131 | 100% | `table.rs` 9 |
-| `registry/writer.rs` | 163 | 91.80% (regions 78.65%, functions 66.67%) | `writer.rs` 10 |
+| `registry/writer.rs` | 163 | 88.52% (regions 74.48%, functions 55.56%) | `writer.rs` 10 |
 | `registry/register.rs` | 211 | 97.28% | `register.rs` 11 |
 | `registry/rebuild.rs` | 174 | 97.69% | `rebuild.rs` 8 |
 | `registry/summary.rs` | 67 | 97.30% | `summary.rs` 3 |
@@ -153,7 +159,9 @@ Not in the tables:
 | `access/keys.rs` | 87 | 100% | `keys.rs` 8 |
 | `access/token.rs` | 140 | 88.73% | `token.rs` 17 |
 
-Its prose is the `product` track's, written at A6's docs commit.
+- **Does:** the Cloudflare Access check of [accounts-and-access](plans/next/accounts-and-access.md) §2. `jsonwebtoken` (with `aws_lc_rs`) checks only the RS256 signature against the team's key set; this module's own code checks the audience (a string or a list), the issuer, `exp`, `nbf` and `iat` with 60 s of leeway, refuses `alg: none` and every other malformed token as `malformed`, and lower-cases the email. The key set is fetched over rustls (`reqwest` 0.13.5), and fetched again for an unknown key id at most once a minute, after a failed fetch too.
+- **Read by:** `ssp-app`'s gate, on every request but `/health` (A6). The feed's service tokens are B10's.
+- **Weakest file:** `token.rs`: the names `AccessError::kind` gives seven of its refusals (lines 42 to 49) and one branch of a malformed header (line 134) are never run.
 
 ### `ssp-core::results`: a run's and a view's files (A4)
 
@@ -211,8 +219,8 @@ Its prose is the `product` track's, written at A6's docs commit.
 | `spec/underlying.rs` | 76 | 100% | `underlying.rs` 3 |
 | `spec/strike.rs` | 82 | 90.91% | `strike.rs` 3 |
 | `spec/levels.rs` | 81 | 100% | `levels.rs` 5 |
-| `spec/strategy.rs` | 193 | 99.12% | through `backtest`'s tests |
-| `spec/entries.rs` | 237 | 94.06% | through `backtest`'s tests |
+| `spec/strategy.rs` | 193 | 100% | through `backtest`'s tests |
+| `spec/entries.rs` | 237 | 94.55% | through `backtest`'s tests |
 | `spec/risk.rs` | 114 | 88.51% | through `backtest`'s tests |
 
 - **Does:** reads the document from its text, keeping each number's decimal text; refuses unknown fields; resolves parameters; reports [strategy-spec](engine/next/strategy-spec.md) §9's codes, `E_UNDERLYING` and `W_NOT_BACKTESTABLE` against a catalogue among them (`underlying`); gives the JSON Schema of `GET /strategies/schema` and the series and columns a document reads. **The interpreter** (`strategy`, `entries`, `risk`, `strike`, `levels`) runs spec §1's steps 3 to 7 for example A's features and a leg's simple momentum, at each captured second `backtest` steps it on. Only those features are typed; every other documented key is accepted only when null or empty.
@@ -263,7 +271,7 @@ Its prose is the `product` track's, written at A6's docs commit.
 
 | File | Lines | Covered | Tests |
 | --- | --- | --- | --- |
-| `backtest/input.rs` | 164 | 41.18% | none of its own |
+| `backtest/input.rs` | 164 | 76.47% | none of its own |
 | `backtest/run.rs` | 175 | 95.86% | `run.rs` 8 |
 | `backtest/session.rs` | 127 | 79.12% | none of its own |
 | `backtest/days.rs` | 344 | 94.64% | none of its own |
@@ -282,23 +290,23 @@ Its prose is the `product` track's, written at A6's docs commit.
 | File | Lines | Covered | Tests |
 | --- | --- | --- | --- |
 | `main.rs` | 70 | 98.21% | integration `binary.rs` 5 |
-| `lib.rs` | 194 | 93.02% | |
+| `lib.rs` | 205 | 93.53% | |
 | `config.rs` | 196 | 100% | unit `config.rs` 19 |
-| `http.rs` | 168 | 99.00% | unit `http.rs` 10, integration `server.rs` 3 |
-| `db.rs` | 39 | 100% | integration `migrations.rs` 7, `schema.rs` 1, `seeds.rs` 4 |
+| `http.rs` | 173 | 99.03% | unit `http.rs` 10, integration `server.rs` 3 |
+| `db.rs` | 41 | 100% | integration `migrations.rs` 7, `schema.rs` 1, `seeds.rs` 4 |
 | `cli.rs` | 187 | 100% | unit `cli.rs` 12 |
-| `check.rs` | 66 | 82.50% | integration `check.rs` 8 |
+| `check.rs` | 66 | 82.50% | integration `check.rs` 11 |
 | `register.rs` | 348 | 93.81% | unit `register.rs` 3, integration `register.rs` 9 |
 
 - **Entry points:** serving on 47450 with `GET /health`; `ssp-app check decode` and `ssp-app check register`, with the flags `--archive`, `--registry`, `--underlying` (any index folder's name, capital letters and digits, 1 to 31 bytes), `--from` and `--to`.
 - **Weakest files (the `check` runners):** `check.rs`: a decode error other than a missing folder, a report that cannot be written, an unmeasured rate, and one argument of the summary line; `register.rs`: a failed registration, log read or report write, and two arguments of the summary line. The summary lines' arguments are marked unrun although tests check those lines.
 - **The schema:** `migrations/0001_init.sql` (every table) and `0002_seed_costs.sql` (sessions, index lots and charges, all unverified). They are migrated at start and tested by the integration tests above.
 
-### `ssp-app`: the A6 files so far (the `product` track's)
+### `ssp-app`: accounts, jobs, runs and results (A6, the `product` track's)
 
 | File | Lines | Covered | Tests |
 | --- | --- | --- | --- |
-| `admin/console.rs` | 199 | 93.38% | |
+| `admin/console.rs` | 199 | 93.38% (regions 79.17%) | |
 | `admin/percent.rs` | 55 | 100% | unit `admin/percent.rs` 4 |
 | `admin/plans.rs` | 202 | 94.01% | |
 | `admin/rates.rs` | 308 | 98.82% | |
@@ -311,38 +319,62 @@ Its prose is the `product` track's, written at A6's docs commit.
 | `auth/seed.rs` | 80 | 98.44% | |
 | `auth/session.rs` | 156 | 98.99% | |
 | `auth/token.rs` | 23 | 100% | |
-| `catalogue.rs` | 130 | 98.84% | |
+| `catalogue.rs` | 96 | 98.15% | |
 | `clock.rs` | 14 | 100% | |
+| `db/adjustments.rs` | 95 | 96.55% | |
 | `db/admin_rows.rs` | 273 | 95.59% | |
 | `db/attempts.rs` | 66 | 100% | |
 | `db/audit.rs` | 39 | 100% | |
 | `db/caller.rs` | 142 | 100% | |
 | `db/feed_role.rs` | 193 | 100% | unit `db/feed_role.rs` 3 |
 | `db/page.rs` | 118 | 100% | unit `db/page.rs` 4 |
-| `db/runs.rs` | 242 | 98.19% | |
+| `db/runs.rs` | 328 | 98.81% | |
 | `db/sessions.rs` | 95 | 100% | |
 | `db/settings.rs` | 26 | 100% | |
 | `db/shares.rs` | 160 | 97.35% | |
 | `db/strategies.rs` | 259 | 97.38% | |
-| `db/tables.rs` | 211 | 94.63% | |
+| `db/tables.rs` | 270 | 94.76% | |
+| `db/trials.rs` | 52 | 100% | |
 | `db/users.rs` | 179 | 100% | |
+| `http/adjustments.rs` | 336 | 88.59% (functions 61.11%) | |
 | `http/error.rs` | 188 | 97.03% | unit `http/error.rs` 5 |
 | `http/extract.rs` | 55 | 96.30% | |
 | `http/filters.rs` | 315 | 97.92% | unit `http/filters.rs` 4 |
 | `http/jobs.rs` | 142 | 95.96% | |
 | `http/market.rs` | 53 | 100% | |
-| `http/results.rs` | 345 | 97.71% | |
+| `http/results.rs` | 338 | 97.67% | |
 | `http/rows.rs` | 151 | 99.26% | |
-| `http/runs.rs` | 356 | 98.28% | |
+| `http/runs.rs` | 358 | 98.61% | |
 | `http/shares.rs` | 104 | 98.48% | |
-| `http/strategies.rs` | 296 | 97.05% | |
+| `http/strategies.rs` | 308 | 97.17% | |
+| `jobs/analysis.rs` | 49 | 97.44% | |
+| `jobs/builder.rs` | 329 | 94.98% | |
 | `jobs/hold.rs` | 64 | 100% | unit `jobs/hold.rs` 6 |
 | `jobs/market.rs` | 114 | 97.14% | unit `jobs/market.rs` 3 |
-| `jobs/queue.rs` | 358 | 98.52% | unit `jobs/queue.rs` 2 |
-| `jobs/registry.rs` | 123 | 80.85% (regions 76.10%, functions 72.73%) | |
-| `jobs/runner.rs` | 246 | 85.16% | |
+| `jobs/queue.rs` | 396 | 98.70% | unit `jobs/queue.rs` 2 |
+| `jobs/registry.rs` | 123 | 79.79% (regions 74.21%, functions 63.64%) | |
+| `jobs/runner.rs` | 283 | 87.17% | |
 
-The other integration tests (`tests/integration/app/`, 67): `access.rs` 5, `admin_users.rs` 5, `console.rs` 5, `feed_role.rs` 3, `hold.rs` 7, `isolation.rs` 5, `jobs.rs` 6, `login.rs` 6, `queue.rs` 11, `secrets.rs` 1, `seed.rs` 4, `sessions.rs` 9. Their prose is the `product` track's, written at A6's docs commit.
+The integration tests of these files (`tests/integration/app/`, 112): `access.rs` 5, `adjustments.rs` 2, `admin_forms.rs` 6, `admin_users.rs` 5, `builder.rs` 4, `console.rs` 5, `feed_role.rs` 3, `hold.rs` 8, `isolation.rs` 5, `jobs.rs` 6, `login.rs` 6, `market_days.rs` 3, `queue.rs` 12, `results.rs` 4, `runs.rs` 7, `runs_reads.rs` 3, `secrets.rs` 1, `seed.rs` 4, `sessions.rs` 9, `strategies.rs` 8, `teardown.rs` 1 and `underlyings.rs` 5. `teardown.rs` tests the test support: a test that fails before its own drop still drops its database.
+
+- **Does:**
+  - **Accounts** ([accounts-and-access](plans/next/accounts-and-access.md)): every request but `/health` needs the Access JWT (`ssp-core::access`), or, with `SSP_REQUIRE_ACCESS=false` on a loopback address only, the development sign-in as `SSP_DEV_ACCESS_EMAIL`; then the app's own session, bound to the account's email. Passwords are Argon2id (m=19456, t=2, p=1). A session is a 32-byte cookie stored as its SHA-256, with a CSRF token on every write. Failed sign-ins lock a username and an address. The admin is seeded at the first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and creates every other account with a one-time password.
+  - **Isolation:** every read takes the caller (the owner, a grantee of a shared run, or the admin, read-only and audited as `admin_opened`), and every write the owner; another user's row answers 404, as a missing one does.
+  - **Jobs:** the queue in Postgres (`NOTIFY ssp_jobs`; claims under one advisory lock with `SKIP LOCKED` and the limits in `settings`; 60 s leases renewed every 20 s; a lapsed lease claimed again until `max_attempts`). The runner's 1 s tick holds every job while either exchange's session is open, stops a running job at the open and queues it again, puts back unstarted a job it claimed just before the open, and acts on a cancel within a tick. `registry_check` is queued at start and after each close. `GET /market/status`, `GET /jobs` and the job stream (server-sent events) show them.
+  - **`registry_check`** registers the archive's new days, writes each registered day's row of `market/daily/<UNDERLYING>.parquet` with the risk-free rate in force (a day whose columns cannot be opened gets no row, and the job's progress says why), and rebuilds the catalogue. A risk-free rate entered or corrected queues one that rewrites the rows that rate covers.
+  - **The feed's role** is made at start from `SSP_FEED_DATABASE_URL`'s user, with `SELECT` on its four tables and nothing else.
+  - **The admin's rows:** risk-free rates (with the reminder when the latest is more than a week old or none is entered), holidays and brokerage plans, each change audited. The dashboard's plain forms are `/admin/users`, `/admin/rates`, `/admin/holidays` and `/admin/costs`.
+  - **Strategies** are saved as immutable versions and validated by `spec`; `validate` also checks the underlying against the catalogue.
+  - **The catalogue** (`GET /api/v1/market/underlyings`) is answered from a snapshot in memory, rebuilt after each `registry_check`.
+  - **Runs:** `POST /runs` checks the fields, the caller's version, `spec`'s run checks, the data mode, the fill model, a locked hold-out and the catalogue, in that order, then writes the run and its job in one transaction. The builder runner calls `backtest::run` on a blocking thread with a stop flag, renames the run's folder when it is done, and in one transaction marks the run done with its metrics, records its trial and queues its analysis.
+  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`: each new setting is one trial with its own analysis, and a repeated one records none.
+- **Entry points:** the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`.
+- **Weakest files:**
+  - `jobs/registry.rs` (79.79%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line.
+  - `jobs/runner.rs` (87.17%): a listener that fails (the runner then polls), a job that cannot be marked running, put back or settled, a lease lost or not renewed, and a job that is no longer the runner's when it ends.
+  - `http/adjustments.rs` (88.59%, functions 61.11%): the sorting of the weekday, excluded-date and regime lists (the tests send DTE lists), an unset `SSP_APP_DATA_DIR`, and the race in which another request stores the same setting first.
+- **Closed by A6,** of the "Open" notes above: `write_market_days` (`f3baf4d`); `build_catalogue` (`45bf79e`); the `tables` enums' `from_name`, read by the loaders of lot sizes, charge rates and brokerage plans (`45bf79e`, `f3baf4d`); `PartialFolder` (`b64c068`, `a3c22d0`); `check_underlying` (`b64c068`, `d9f2433`); `backtest::run` and `FillModel::from_name` (`b64c068`); and the adjustment routes over `adjust` (`a3c22d0`). Those sections keep their tracks' words until those tracks record them again.
+- **Open:** `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`; the catalogue rebuilt on an admin change of lot sizes, charges or sessions, whose routes are B9's; strategy copies (B9); the worker that runs the queued `analysis` jobs (B6); sweeps, walk-forwards and the hold-out's routes (B7); the risk-free rate in a run's Greeks (B5); `SSP_MAX_EVENTS_PER_RUN`, which nothing reads yet; and `registry_check`'s memory on a real archive day, not measured.
 
 ### `ssp-feed`: the market data API (A0 skeleton)
 
@@ -361,9 +393,9 @@ The other integration tests (`tests/integration/app/`, 67): `access.rs` 5, `admi
 - `__init__.py` is empty.
 - Waits for jobs; no analysis is built (B6).
 
-### `ui/`: the dashboard (A0 scaffold)
+### `ui/`: the dashboard (the A0 scaffold, and the admin's plain forms in A6)
 
-- `src/`: `main.tsx`, `router.tsx`, `api/client.ts`, `api/types.ts`, `api/queries/health.ts`, `pages/shell/AppShell.tsx` and `pages/home/HomePage.tsx`, 147 lines in all, 100% of lines covered.
-- `src/styles/`: `tokens.css`, `shell.module.css` and `home.module.css`, 91 lines.
-- Tests: `api/client`, `pages/home/HomePage` and `router` (7 tests), and the end-to-end smoke test (1).
-- Nothing beyond the shell is built (A7).
+- `src/`: `main.tsx`, `router.tsx`, `api/client.ts` (which sends the CSRF header on every write), `api/types.ts`, `api/queries/health.ts` and `api/queries/admin.ts`, `pages/shell/AppShell.tsx`, `pages/home/HomePage.tsx`, and A6's `pages/admin/`: `AdminUsersPage`, `AdminRatesPage`, `AdminHolidaysPage`, `AdminCostsPage` (brokerage plans only until B9), `Problems` and `RateReminder`. 707 lines in all; 100% of lines covered.
+- `src/styles/`: `tokens.css`, `shell.module.css`, `home.module.css` and `admin.module.css`, 137 lines.
+- Tests: `api/client` 5, `pages/home/HomePage` 3, `router` 1 and `pages/admin/` 10 (users 2, rates 4, holidays 2, costs 2), with the helpers `tests/setup.ts` and `tests/pages/admin/serve.tsx`; and the end-to-end smoke test (1).
+- The builder, the run setup and the results pages are A7's.

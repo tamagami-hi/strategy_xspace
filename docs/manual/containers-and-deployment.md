@@ -91,6 +91,17 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it. Among its values, set `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, from which `ssp-app` seeds the admin at its first start (ACC-3; the password may then leave the file), and choose a password for the market data API's read-only database role and put it in `SSP_FEED_DATABASE_URL`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates, the sessions, the lot sizes and the charge rates ([architecture](../plans/next/architecture.md) §7), the last two for what can be backtested ([underlyings.md](underlyings.md)).
 2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C3). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
 
+## The admin's account (`ssp-app admin`)
+
+`ssp-app` seeds the admin at its first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and refuses to start without them while no admin exists. A later start with other values changes nothing, so the password may then leave the `.env` ([accounts-and-access](../plans/next/accounts-and-access.md) §4). Afterwards two subcommands of the same binary change the admin, against `SSP_DATABASE_URL`; each revokes every session of the admin and writes an audit event:
+
+```bash
+docker exec -it ssp-app ssp-app admin reset-password      # prompts twice, with echo off
+docker exec ssp-app ssp-app admin set-email <email>        # the Google email Access admits
+```
+
+`reset-password` never takes the password as an argument: given one, it is a usage error. The password must be 12 to 256 characters long, and neither the username nor the email's local part. Each exits 0 when done; 1 when it cannot or may not (no `SSP_DATABASE_URL`, no admin yet, an empty or mismatched entry, a password the rule refuses, an address that is not an email or is another account's); and 2 on a usage error. Locally: `cargo run -q -p ssp-app -- admin reset-password`.
+
 ## Checking the archive (`ssp-app check decode`)
 
 `ssp-app check decode` decodes every index chain file of an archive and reports each day and file as JSON on stdout: the frames kept, refused and duplicated, the schema-1 days (`axis_untrusted`), the torn tails, the counts tickvault's `scan_frames` gives, and the decode rate. One summary line goes to stderr. It exits 0 when no file or day was refused whole, 1 when one was (or the folder has no `INDICES/`), and 2 on a usage error. It needs no `.env`, database or network ([architecture](../plans/next/architecture.md) §2). Locally:

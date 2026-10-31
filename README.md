@@ -133,9 +133,17 @@ cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-
 (cd python && uv run pytest ../tests/python --cov=ssp_worker)
 (cd ui && npm run coverage)
 
-# the app and its dashboard on http://127.0.0.1:47450 (build the dashboard first: cd ui && npm run build)
+# the app and its dashboard on http://127.0.0.1:47450 (build the dashboard first: cd ui && npm run build);
+# without Cloudflare Access (allowed on a loopback address only) every request comes as SSP_DEV_ACCESS_EMAIL,
+# and the first start seeds the admin from the three SSP_ADMIN_* variables, so sign in as that admin
 SSP_HOME=$PWD SSP_HTTP_ADDR=127.0.0.1:47450 SSP_ARCHIVE_DIR=$PWD/tests/fixtures/archive \
-  SSP_APP_DATA_DIR=$PWD/target/dev-data cargo run -p ssp-app
+  SSP_APP_DATA_DIR=$PWD/target/dev-data SSP_REQUIRE_ACCESS=false SSP_DEV_ACCESS_EMAIL=you@example.com \
+  SSP_ADMIN_USERNAME=admin SSP_ADMIN_PASSWORD='a local password of 12 or more' SSP_ADMIN_EMAIL=you@example.com \
+  cargo run -p ssp-app
+
+# reset the admin's password (typed twice at the prompt, never an argument) or rebind its email
+cargo run -q -p ssp-app -- admin reset-password
+cargo run -q -p ssp-app -- admin set-email you@example.com
 (cd ui && npm run dev)     # the dashboard's dev server, proxying /api and /health to 47450
 
 # decode every index chain file of an archive and report each day as JSON (exit 0: nothing refused whole)
@@ -172,7 +180,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | --- | --- | --- |
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
-| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0 to A3 built) |
+| A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | in progress (A0 to A6 built) |
 | B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API with today's stream | planned |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 

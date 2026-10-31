@@ -1,6 +1,6 @@
 # What can be backtested: the underlyings
 
-**Status: planned 2026-10-30 (the platform's [PRJ-9](../plans/decisions.md)); nothing serves it yet.** The dashboard's API answers it from A6 and the market data API from B10 ([build-order](../plans/next/build-order.md)). This page says what they will answer, and is corrected to the code as each ships (RULES.md rule 21). The full field list is [http-api](../plans/next/http-api.md) §8.
+**Status: planned 2026-10-30 (the platform's [PRJ-9](../plans/decisions.md)); the dashboard's API serves it since A6 (2026-10-31, `45bf79e`), and the market data API will from B10 ([build-order](../plans/next/build-order.md)).** This page says what they answer, and is corrected to the code as each ships (RULES.md rule 21). The full field list is [http-api](../plans/next/http-api.md) §8.
 
 StrategySpace backtests whatever tickvault saves: every index chain (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX today), India VIX, the index futures, and the F&O stocks with their futures. The exchange matters only where it changes a number or a name: the key's spelling, the charges, the session hours and the holidays. It comes from one classifier compiled into the code ([architecture](../plans/next/architecture.md) §2): BANKEX and SENSEX are BSE's (their options and futures on BFO), every other index and India VIX are NSE's (NFO), and every F&O stock is NSE's. A strategy never names an exchange.
 
@@ -17,6 +17,8 @@ From another application, with its Cloudflare Access service token ([feed-api-pl
 ```bash
 curl -s "${AUTH[@]}" "$FEED/underlyings?from=2026-09-01&to=2026-10-29"
 ```
+
+The dashboard's route answers from memory: `ssp-app` reads the archive's listing, the registry and the admin rows at its start and again after each registration, so a request opens no file. Until that first read succeeds, or with no archive configured, it answers `422 unconfigured`; a `from` after `to` is `400`.
 
 Both ranges are optional; without them each instrument is checked over every day the archive holds. `include_untrusted_days=true` (the feed's `allow_untrusted=1`) counts the schema-1 index days of row 28 as usable, as a run that asks for them does.
 

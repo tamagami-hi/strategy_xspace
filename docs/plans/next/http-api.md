@@ -1,6 +1,6 @@
 # The dashboard's HTTP API: a plan
 
-**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-3: the data mode chosen per run; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun; VAL-3: the hold-out); the routes and payloads are the planning agent's build choices, revised after the readiness reviews of 2026-10-29, and on 2026-10-30 for the operator's scope (PRJ-9): what can be backtested, `GET /api/v1/market/underlyings` (§8), and `422 not_backtestable` (§1, §4). Built so far: `GET /health` (A0, 2026-10-29).** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
+**Status: decided 2026-10-29 (STK-6: one origin served by axum; PRJ-6: no backtesting while the market is open; ACC-5: sharing; the engine's ENG-5: background runs never stream frames, replays update at most three times a second; ENG-3: the data mode chosen per run; ENG-8: the admin's risk-free rate; ANA-6: results adjusted without a rerun; VAL-3: the hold-out); the routes and payloads are the planning agent's build choices, revised after the readiness reviews of 2026-10-29, and on 2026-10-30 for the operator's scope (PRJ-9): what can be backtested, `GET /api/v1/market/underlyings` (§8), and `422 not_backtestable` (§1, §4). Built so far: `GET /health` (A0, 2026-10-29); and in A6 (2026-10-31, the `product` track, [the build log](../build-log.md) A6) §2's session routes, §3's strategies and versions (but `copy`), §4's runs, results and adjustments (but `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`) and sharing, §8's `GET /api/v1/market/underlyings` and `GET /api/v1/market/status`, §9's user list and creation, risk-free rates, holidays and brokerage plans, and §10's job routes.** This is `ssp-app`'s API, under `/api/v1`, for the dashboard only. The market data API for other applications is `ssp-feed`'s, under `/api/feed/v1` ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Authentication and isolation are [accounts-and-access](accounts-and-access.md); the tables are [data-model](data-model.md).
 
 ## 1. Conventions
 
@@ -57,13 +57,13 @@ Every strategy is a builder document (ENG-2).
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `GET /api/v1/strategies` | `?archived=false&limit&cursor` (admin: `&owner_id`) | page of `{"id","name","latest_version","updated_at","runs":12,"copied_from":{"strategy_id","version","owner_username"}|null}` |
+| `GET /api/v1/strategies` | `?archived=false&limit&cursor` (admin: `&owner_id`) | page of `{"id","name","latest_version","updated_ts","runs":12,"copied_from":{"strategy_id","version","owner_username"}|null}` |
 | `POST /api/v1/strategies` | `{"name","description","spec":{…}}` | `201 {"id","version":1}`; the first version is validated and saved |
-| `GET /api/v1/strategies/{id}` | | `{"id","name","description","latest_version","versions":[{"version","created_at"}],"copied_from"}` |
+| `GET /api/v1/strategies/{id}` | | `{"id","name","description","latest_version","versions":[{"version","created_ts"}],"copied_from"}` |
 | `PATCH /api/v1/strategies/{id}` | `{"name"?, "description"?, "archived"?}` | the strategy; never changes a version |
 | `DELETE /api/v1/strategies/{id}` | | `204`, only when no run cites it (`409 conflict` otherwise: archive it instead) |
 | `POST /api/v1/strategies/{id}/versions` | `{"spec"}` | `201 {"version":n}`; a new immutable version (SPEC-3) |
-| `GET /api/v1/strategies/{id}/versions/{version}` | | `{"version","spec","schema_version","created_at"}` |
+| `GET /api/v1/strategies/{id}/versions/{version}` | | `{"version","spec","schema_version","created_ts"}` |
 | `POST /api/v1/strategies/{id}/copy` | `{"grantee_username","version"?}` (the latest when absent) | `201 {"strategy_id","version":1}`: a new strategy owned by the grantee (ACC-5); the owner only; `404` when no active account has that username |
 | `POST /api/v1/strategies/validate` | `{"spec"}` | `200 {"valid":true,"warnings":[…],"resolved":{…}}` or `400 validation_failed` with paths, checked against [strategy-spec](../../engine/next/strategy-spec.md), its underlying against the catalogue of §8 (`E_UNDERLYING`, `W_NOT_BACKTESTABLE` with the catalogue's reasons) |
 | `GET /api/v1/strategies/schema` | | the builder's JSON Schema, which the builder form is generated from |
@@ -87,14 +87,14 @@ Every strategy is a builder document (ENG-2).
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `GET /api/v1/runs` | `?strategy_id&status&limit&cursor` (admin: `&owner_id`) | page of `{"id","name","strategy":{…},"date_from","date_to","status","days_done","days_total","metrics":{headline}}` |
-| `GET /api/v1/runs/{id}` | | the run's configuration, its base view (the version's `filters` and slippage percentage), status, `current_adjustment_id`, the base view's `metrics` summary, `cost_rows_unverified`, `rate_table_as_of`, its analyses by adjustment, the days it left out and why (`axis_untrusted`, `no_data`), `shared_by` (the owner's username when it is shared with the caller), links to its results |
-| `POST /api/v1/runs/{id}/cancel` | | `202`; `409` if already finished |
+| `GET /api/v1/runs/{id}` | | the run's configuration, its base view (the version's `filters` and slippage percentage), status, `current_adjustment_id`, the base view's `metrics` summary, `cost_rows_unverified`, `rate_table_as_of_ts`, its analyses by adjustment, its job as `GET /api/v1/jobs` shows it, whose `progress.left_out` gives the days the run left out and why once it is done, and `shared_by` (the owner's username when it is shared with the caller); no links, since each result is the run's own path below |
+| `POST /api/v1/runs/{id}/cancel` | | `202 {"run_id","cancelled"}`: `true` when a queued run is cancelled at once, `false` when a running one is asked to stop; `409` if already finished |
 | `DELETE /api/v1/runs/{id}` | | `204`; `409` if a sweep or an analysis cites it; its shares and adjustments go with it, its trials stay counted (VAL-1) |
 | `GET /api/v1/runs/{id}/metrics` | `?adjustment` | `metrics.json` whole, keyed as [analytics-plan](../../engine/next/analytics-plan.md) §2's metric table (which also marks the headline set and the keys a sweep may optimise): each metric with its value, unit, sample size and interval where one exists. `{headline}` in the routes below is that table's headline set |
 | `GET /api/v1/runs/{id}/trades` | `?adjustment` + filters below | page of trade rows ([data-model](data-model.md) §3 `trades.parquet`), with `pct_slippage` under an adjustment |
 | `GET /api/v1/runs/{id}/fills` | `?adjustment&trade_id&limit&cursor` | page of fill rows |
 | `GET /api/v1/runs/{id}/daily` | `?adjustment&format=json|arrow` + the day filters | every day of the run, with `kept` under an adjustment |
-| `GET /api/v1/runs/{id}/equity` | `?adjustment&format=json|arrow&date` | the downsampled curve, or one day's |
+| `GET /api/v1/runs/{id}/equity` | `?adjustment&format=json|arrow&date` | the downsampled curve, or one day's; under an adjustment, the curve at day resolution (`"resolution":"day"`), since a view keeps no intraday curve |
 | `GET /api/v1/runs/{id}/events` | `?date&kind&limit&cursor` | page of events |
 | `GET /api/v1/runs/{id}/breakdown` | `?adjustment&by=dte|weekday|month|hour|exit_reason|leg|vix_band` + filters | `{"by","rows":[{"key","trades","win_rate","net_pnl_paise","avg_win_paise","avg_loss_paise","max_profit_paise","max_loss_paise"}]}` |
 | `POST /api/v1/runs/compare` | `{"run_ids":[…≤ 6],"adjustments"?:{run_id: adjustment_id}}` | the headline metrics side by side and their daily series aligned by date |
@@ -108,7 +108,7 @@ Every strategy is a builder document (ENG-2).
 | Method and path | Who | Request | Response |
 | --- | --- | --- | --- |
 | `POST /api/v1/runs/{id}/adjustments` | the owner | `{"settings":{…}}`, the shape of [data-model](data-model.md) §2 and the simulator's §10 (the spec's `filters`, whose `vix` takes an optional `origin` index, plus `slippage_pct_ppb` and `slippage_scope`; `slippage_pct` may be sent as a decimal string in place of `slippage_pct_ppb`) | `201 {"adjustment_id","settings","metrics":{headline},"trial_recorded":true,"analysis_id","analysis_starts_after_ts"}`, computed in the request; settings the run already has answer `200` with that row and `"trial_recorded":false`. Either way it becomes the run's current adjustment. `400 validation_failed` for day keys on a BTST or positional strategy |
-| `GET /api/v1/runs/{id}/adjustments` | owner, grantee, admin | | `{"current_adjustment_id","items":[{"adjustment_id","settings","created_at","created_by","metrics":{headline},"analysis_status"}]}` |
+| `GET /api/v1/runs/{id}/adjustments` | owner, grantee, admin | | `{"current_adjustment_id","items":[{"adjustment_id","settings","created_ts","created_by","metrics":{headline},"analysis_status"}]}` |
 
 Each new adjustment counts as a trial of the strategy's family (VAL-1), and the response's headline metrics carry the family's new trial count, so the user sees what the search cost. A grantee or the admin may read adjustments but not apply them.
 
