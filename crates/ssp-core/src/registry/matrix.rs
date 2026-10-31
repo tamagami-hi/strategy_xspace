@@ -1,7 +1,8 @@
 use crate::archive::error::DayError;
 use crate::archive::layout::{MatrixKind, Underlying};
-use crate::archive::matrix::header::{MatrixHeader, MatrixRow, SCHEMA_MATRIX};
+use crate::archive::matrix::header::{MatrixFuture, MatrixHeader, MatrixRow, SCHEMA_MATRIX};
 use crate::archive::matrix::scan::{MatrixDayScan, MatrixSegmentScan};
+use crate::registry::attributes::{Attributes, KITE_TOKEN, LOT_SIZE};
 use crate::registry::key::{Index, Key, is_tradingsymbol};
 use crate::registry::record::{Batch, DayRecord, SegmentRecord};
 use crate::registry::register::{Assigner, file_name};
@@ -61,8 +62,13 @@ pub enum MatrixDerived {
     Unclassified(Vec<Underlying>),
 }
 
+struct Instrument {
+    key: Key,
+    values: Vec<(&'static str, String)>,
+}
+
 enum RowKeys {
-    Keys(Vec<Key>),
+    Keys(Vec<Instrument>),
     Unclassified(Underlying),
 }
 
@@ -73,7 +79,7 @@ pub fn derive_matrix(
     if let Some(error) = &scan.error {
         return Err(MatrixRefusal::Day(error.clone()));
     }
-    let mut keyed: BTreeMap<usize, Vec<Key>> = BTreeMap::new();
+    let mut keyed: BTreeMap<usize, Vec<Instrument>> = BTreeMap::new();
     let mut unclassified = BTreeSet::new();
     for frame in &scan.kept {
         if keyed.contains_key(&frame.segment) {
@@ -97,25 +103,40 @@ pub fn derive_matrix(
         ));
     }
     let mut assigner = Assigner::new(registry);
+    let mut attributes = Attributes::new(registry, scan.date);
     let mut ids = BTreeSet::new();
     let mut previous = None;
     for frame in &scan.kept {
         if previous.replace(frame.segment) == Some(frame.segment) {
             continue;
         }
-        for key in &keyed[&frame.segment] {
-            ids.insert(assigner.id_of(key.clone()));
+        for instrument in &keyed[&frame.segment] {
+            let id = assigner.id_of(instrument.key.clone());
+            ids.insert(id);
+            for (name, value) in &instrument.values {
+                attributes.see(id, name, value);
+            }
         }
     }
     Ok(MatrixDerived::Batch(Batch {
         keys: assigner.added(),
-        attributes: Vec::new(),
+        attributes: attributes.records(),
         day: day_record(scan, ids),
     }))
 }
 
+fn future_of(key: Key, future: &MatrixFuture) -> Instrument {
+    let values = vec![
+        (KITE_TOKEN, future.token.to_string()),
+        (LOT_SIZE, future.lot_size.to_string()),
+    ];
+    Instrument { key, values }
+}
+
 fn row_keys(kind: MatrixKind, row: &MatrixRow, file: &str) -> Result<RowKeys, MatrixRefusal> {
-    let expiries = row.futures.iter().map(|future| future.expiry);
+    let mut values = vec![(KITE_TOKEN, row.spot_token.to_string())];
+    values.extend(row.lot_size.map(|lot| (LOT_SIZE, lot.to_string())));
+    let spot = |key: Key| Instrument { key, values };
     match kind {
         MatrixKind::IndexFno => {
             let underlying = Underlying::from_name(&row.symbol).ok_or_else(|| {
@@ -127,8 +148,11 @@ fn row_keys(kind: MatrixKind, row: &MatrixRow, file: &str) -> Result<RowKeys, Ma
             let Some(index) = Index::classified(underlying) else {
                 return Ok(RowKeys::Unclassified(underlying));
             };
-            let mut keys = vec![Key::IndexSpot(index)];
-            keys.extend(expiries.map(|expiry| Key::IndexFuture { index, expiry }));
+            let mut keys = vec![spot(Key::IndexSpot(index))];
+            keys.extend(row.futures.iter().map(|future| {
+                let expiry = future.expiry;
+                future_of(Key::IndexFuture { index, expiry }, future)
+            }));
             Ok(RowKeys::Keys(keys))
         }
         MatrixKind::Stocks => {
@@ -139,12 +163,12 @@ fn row_keys(kind: MatrixKind, row: &MatrixRow, file: &str) -> Result<RowKeys, Ma
                 });
             }
             let symbol = &row.symbol;
-            let mut keys = vec![Key::Stock {
+            let mut keys = vec![spot(Key::Stock {
                 symbol: symbol.clone(),
-            }];
-            keys.extend(expiries.map(|expiry| Key::StockFuture {
-                symbol: symbol.clone(),
-                expiry,
+            })];
+            keys.extend(row.futures.iter().map(|future| {
+                let (symbol, expiry) = (symbol.clone(), future.expiry);
+                future_of(Key::StockFuture { symbol, expiry }, future)
             }));
             Ok(RowKeys::Keys(keys))
         }

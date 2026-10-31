@@ -9,12 +9,16 @@ pub const MAX_FUTURES: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MatrixFuture {
+    pub token: u64,
     pub expiry: Date,
+    pub lot_size: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatrixRow {
     pub symbol: String,
+    pub spot_token: u64,
+    pub lot_size: Option<u32>,
     pub futures: Vec<MatrixFuture>,
 }
 
@@ -65,19 +69,19 @@ pub fn parse_header(kind: MatrixKind, payload: &[u8]) -> Result<MatrixHeader, Fi
 }
 
 fn parse_row(kind: MatrixKind, wire: &mut Wire<'_>) -> Result<MatrixRow, FileError> {
-    let symbol = match kind {
+    let (symbol, spot_token, lot_size) = match kind {
         MatrixKind::Stocks => {
             let symbol = field(wire.string(), "tradingsymbol")?;
             field(wire.string(), "name")?;
-            field(wire.u64(), "spot_token")?;
-            field(wire.u32(), "lot_size")?;
-            symbol
+            let spot_token = field(wire.u64(), "spot_token")?;
+            let lot_size = field(wire.u32(), "lot_size")?;
+            (symbol, spot_token, Some(lot_size))
         }
         MatrixKind::IndexFno => {
             let symbol = field(wire.string(), "underlying")?;
             field(wire.string(), "spot_symbol")?;
-            field(wire.u64(), "spot_token")?;
-            symbol
+            let spot_token = field(wire.u64(), "spot_token")?;
+            (symbol, spot_token, None)
         }
     };
     let count = field(wire.u64(), "futures")?;
@@ -86,13 +90,19 @@ fn parse_row(kind: MatrixKind, wire: &mut Wire<'_>) -> Result<MatrixRow, FileErr
     }
     let mut futures = Vec::new();
     for _ in 0..count {
-        field(wire.u64(), "future_token")?;
+        let token = field(wire.u64(), "future_token")?;
         let expiry = date_field(wire, "expiry")?;
-        field(wire.u32(), "future_lot_size")?;
-        futures.push(MatrixFuture { expiry });
+        let lot_size = field(wire.u32(), "future_lot_size")?;
+        futures.push(MatrixFuture {
+            token,
+            expiry,
+            lot_size,
+        });
     }
     Ok(MatrixRow {
         symbol: symbol.to_string(),
+        spot_token,
+        lot_size,
         futures,
     })
 }

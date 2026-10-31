@@ -1,3 +1,4 @@
+pub mod attributes;
 pub mod bytes;
 pub mod error;
 pub mod key;

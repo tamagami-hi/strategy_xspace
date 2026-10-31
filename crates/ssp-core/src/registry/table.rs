@@ -10,6 +10,8 @@ pub struct Registry {
     ids: HashMap<Key, u32>,
     seen: Vec<Option<(Date, Date)>>,
     registered: HashSet<(Date, String)>,
+    attributes: HashMap<(u32, String), String>,
+    unfinished: Vec<AttributeRecord>,
     committed: usize,
 }
 
@@ -38,6 +40,12 @@ impl Registry {
         self.registered.contains(&(date, source.to_string()))
     }
 
+    pub fn attribute(&self, id: u32, name: &str) -> Option<&str> {
+        self.attributes
+            .get(&(id, name.to_string()))
+            .map(String::as_str)
+    }
+
     pub fn apply(&mut self, record: &Record) -> Result<(), BadRecord> {
         match record {
             Record::Key(key) => self.apply_key(key),
@@ -61,6 +69,7 @@ impl Registry {
             self.ids.remove(&key);
         }
         self.seen.truncate(self.committed);
+        self.unfinished.clear();
     }
 
     fn apply_key(&mut self, record: &KeyRecord) -> Result<(), BadRecord> {
@@ -83,8 +92,10 @@ impl Registry {
         Ok(())
     }
 
-    fn apply_attribute(&self, record: &AttributeRecord) -> Result<(), BadRecord> {
-        self.check_assigned(record.id)
+    fn apply_attribute(&mut self, record: &AttributeRecord) -> Result<(), BadRecord> {
+        self.check_assigned(record.id)?;
+        self.unfinished.push(record.clone());
+        Ok(())
     }
 
     fn apply_day(&mut self, record: &DayRecord) -> Result<(), BadRecord> {
@@ -110,6 +121,10 @@ impl Registry {
             });
         }
         self.registered.insert(day);
+        for attribute in self.unfinished.drain(..) {
+            self.attributes
+                .insert((attribute.id, attribute.name), attribute.value);
+        }
         self.committed = self.keys.len();
         Ok(())
     }

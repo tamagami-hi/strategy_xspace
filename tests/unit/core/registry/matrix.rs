@@ -1,4 +1,4 @@
-use crate::archive::layout::MatrixKind;
+use super::*;
 use crate::archive::matrix::support::matrix_day;
 use crate::archive::support::{fixtures, manifest, named};
 use crate::registry::rebuild::rebuild_check;
@@ -10,7 +10,6 @@ use crate::registry::support::{
 use crate::registry::writer::RegistryWriter;
 use serde_json::Value;
 use std::fs;
-use time::Date;
 use time::macros::date;
 
 const OCTOBER_29: Date = date!(2026 - 10 - 29);

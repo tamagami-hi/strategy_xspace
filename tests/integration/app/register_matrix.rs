@@ -90,6 +90,10 @@ fn the_matrices_register_after_the_chains_and_the_rebuild_reproduces_them() {
     }
     assert_eq!(group(&report, "M&M", "stock")["first_key"], "EQ:NSE:M&M");
     assert_eq!(
+        report["log"]["records"],
+        json!({"key": 281, "day": 8, "attribute": 45})
+    );
+    assert_eq!(
         report["ignored"],
         json!([{"path": "STOCKS/.2026-10-29.bin.zst.q7w1.tmp", "reason": "dotfile"}])
     );

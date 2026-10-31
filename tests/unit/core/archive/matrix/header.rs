@@ -81,6 +81,42 @@ fn every_row_names_its_instrument_and_its_futures_expiries_as_tickvault_reads_th
 }
 
 #[test]
+fn every_row_reads_its_kite_tokens_and_lot_sizes_as_tickvault_reads_them() {
+    let mut futures = 0;
+    for file in matrix_files() {
+        let Some(refs) = file["tickvault_reader"]["refs"].as_array() else {
+            continue;
+        };
+        let path = file["path"].as_str().unwrap();
+        let header = parse_header(kind_of(file), &records(file)[0]).unwrap();
+        for (row, listed) in header.rows.iter().zip(refs) {
+            assert_eq!(
+                Some(row.spot_token),
+                listed["spot_token"].as_u64(),
+                "{path}"
+            );
+            let lot = listed["lot_size"].as_u64().map(|lot| lot as u32);
+            assert_eq!(row.lot_size, lot, "{path} {}", row.symbol);
+            let written: Vec<(u64, u32)> = listed["futures"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|f| {
+                    (
+                        f["token"].as_u64().unwrap(),
+                        f["lot_size"].as_u64().unwrap() as u32,
+                    )
+                })
+                .collect();
+            let read: Vec<(u64, u32)> = row.futures.iter().map(|f| (f.token, f.lot_size)).collect();
+            assert_eq!(read, written, "{path} {}", row.symbol);
+            futures += read.len();
+        }
+    }
+    assert_eq!(futures, 25);
+}
+
+#[test]
 fn a_row_with_fewer_than_three_futures_says_how_many_it_has() {
     let header = parse_header(MatrixKind::Stocks, &stock_header()).unwrap();
     let futures: Vec<usize> = header.rows.iter().map(|row| row.futures.len()).collect();

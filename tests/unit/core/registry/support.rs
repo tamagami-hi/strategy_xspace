@@ -159,9 +159,12 @@ pub fn matrix_rows(path: &str) -> &'static [Value] {
         .unwrap()
 }
 
-pub fn matrix_keys(day: &Value) -> Vec<String> {
+pub type Instrument = (String, Vec<(&'static str, String)>);
+
+pub fn matrix_instruments(day: &Value) -> Vec<Instrument> {
     let root = day["root"].as_str().unwrap();
     let stocks = day["kind"] == "STOCKS";
+    let text = |value: &Value| value.as_u64().unwrap().to_string();
     let mut contributed = Vec::new();
     let mut previous = None;
     for kept in day["kept"].as_array().unwrap() {
@@ -176,14 +179,29 @@ pub fn matrix_keys(day: &Value) -> Vec<String> {
                 false => exchanges(symbol),
             };
             let kind = if stocks { "EQ" } else { "IDX" };
-            contributed.push(format!("{kind}:{exchange}:{symbol}"));
+            let mut values = vec![("kite_token", text(&row["spot_token"]))];
+            if stocks {
+                values.push(("lot_size", text(&row["lot_size"])));
+            }
+            contributed.push((format!("{kind}:{exchange}:{symbol}"), values));
             for future in row["futures"].as_array().unwrap() {
                 let expiry = future["expiry"].as_str().unwrap();
-                contributed.push(format!("FUT:{derivatives}:{symbol}:{expiry}"));
+                let values = vec![
+                    ("kite_token", text(&future["token"])),
+                    ("lot_size", text(&future["lot_size"])),
+                ];
+                contributed.push((format!("FUT:{derivatives}:{symbol}:{expiry}"), values));
             }
         }
     }
     contributed
+}
+
+pub fn matrix_keys(day: &Value) -> Vec<String> {
+    matrix_instruments(day)
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect()
 }
 
 fn expected_matrix_day(day: &Value, ids: BTreeSet<u32>) -> ExpectedDay {
