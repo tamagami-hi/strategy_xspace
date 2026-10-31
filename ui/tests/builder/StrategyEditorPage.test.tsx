@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { straddle, toDocument } from '../../src/builder/draft'
@@ -66,8 +66,8 @@ describe('the strategy builder', () => {
     expect(screen.queryByRole('list', { name: 'Legs: problems' })).not.toBeInTheDocument()
   })
 
-  it('saves the document as version 1 with its name, adding and removing legs on the way', async () => {
-    const { sent } = renderAt('/strategies/new', {
+  it('saves the document as version 1 with its name and goes to its run setup', async () => {
+    const { sent, router } = renderAt('/strategies/new', {
       'GET /api/v1/market/underlyings': json(CATALOGUE),
       [`POST ${STRATEGIES}`]: json({ id: 's1', version: 1 }, 201),
     })
@@ -80,7 +80,8 @@ describe('the strategy builder', () => {
     expect(preview().legs).toHaveLength(3)
     await userEvent.click(screen.getByRole('button', { name: 'Remove leg 3' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save as version 1' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved as version 1')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs/new'))
+    expect(router.state.location.search).toEqual({ strategy: 's1', version: 1 })
     const spec = { ...toDocument({ ...straddle(), name: 'my straddle', slippage: '0.5' }) }
     expect(changes(sent)).toEqual([
       { method: 'POST', path: STRATEGIES, csrf: 'the-csrf', body: { name: 'my straddle', description: '', spec } },

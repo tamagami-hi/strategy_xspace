@@ -41,7 +41,7 @@ describe('the shell', () => {
       },
     })
     expect(await screen.findByText('ann')).toBeInTheDocument()
-    for (const name of ['StrategySpace', 'Strategies', 'New strategy', 'Admin']) {
+    for (const name of ['StrategySpace', 'Strategies', 'New strategy', 'Jobs', 'Admin']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))

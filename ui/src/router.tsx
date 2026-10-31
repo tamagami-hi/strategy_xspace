@@ -4,8 +4,10 @@ import { AdminHolidaysPage } from './pages/admin/AdminHolidaysPage'
 import { AdminRatesPage } from './pages/admin/AdminRatesPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { HomePage } from './pages/home/HomePage'
+import { JobsPage } from './pages/jobs/JobsPage'
 import { ChangePasswordPage } from './pages/login/ChangePasswordPage'
 import { LoginPage } from './pages/login/LoginPage'
+import { RunSetupPage } from './pages/runs/RunSetupPage'
 import { AppShell } from './pages/shell/AppShell'
 import { RequireSession } from './pages/shell/RequireSession'
 import { StrategyEditorPage } from './pages/strategies/StrategyEditorPage'
@@ -23,7 +25,17 @@ const homeRoute = createRoute({
   path: '/',
   component: HomePage,
 })
+const runSetupRoute = createRoute({
+  getParentRoute: () => signedRoute,
+  path: '/runs/new',
+  component: RunSetupPage,
+  validateSearch: (search: Record<string, unknown>): { strategy: string; version?: number } => ({
+    strategy: typeof search.strategy === 'string' ? search.strategy : '',
+    version: Number.isInteger(search.version) ? Number(search.version) : undefined,
+  }),
+})
 const pageRoutes = [
+  ['/jobs', JobsPage],
   ['/strategies', StrategyListPage],
   ['/strategies/new', StrategyEditorPage],
   ['/admin/users', AdminUsersPage],
@@ -36,6 +48,7 @@ const routeTree = rootRoute.addChildren([
   changePasswordRoute,
   signedRoute.addChildren([
     homeRoute,
+    runSetupRoute,
     ...pageRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
   ]),
 ])

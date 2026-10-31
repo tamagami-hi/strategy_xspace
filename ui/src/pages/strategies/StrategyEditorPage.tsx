@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useCreateStrategy, useValidate } from '../../api/queries/strategies'
@@ -14,11 +14,11 @@ export function StrategyEditorPage() {
   const [draft, setDraft] = useState<Draft>(straddle)
   const validate = useValidate()
   const create = useCreateStrategy()
+  const navigate = useNavigate()
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
   const spec = toDocument(draft)
   const failed = create.error ?? validate.error
   const issues = issuesOf(failed)
-  const saved = create.data
   return (
     <section className={styles.page} aria-label="The strategy builder">
       <h2>New strategy</h2>
@@ -29,8 +29,13 @@ export function StrategyEditorPage() {
         </button>
         <button
           type="button"
-          onClick={() => create.mutate({ name: draft.name, description: draft.description, spec })}
-          disabled={create.isPending || saved !== undefined}
+          onClick={() =>
+            create.mutate(
+              { name: draft.name, description: draft.description, spec },
+              { onSuccess: (made) => navigate({ to: '/runs/new', search: { strategy: made.id, version: made.version } }) },
+            )
+          }
+          disabled={create.isPending}
         >
           Save as version 1
         </button>
@@ -59,11 +64,6 @@ export function StrategyEditorPage() {
             ))}
           </ul>
         </div>
-      )}
-      {saved && (
-        <p role="status">
-          Saved as version {saved.version}. <Link to="/strategies">Your strategies</Link>
-        </p>
       )}
       <details className={styles.preview}>
         <summary>The document</summary>

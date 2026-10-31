@@ -141,3 +141,57 @@ export interface StrategySummary {
   updated_ts: number
   runs: number
 }
+export interface StrategyDetail {
+  id: string
+  name: string
+  latest_version: number
+  versions: { version: number; created_ts: number }[]
+}
+export interface VixRule {
+  op: 'above' | 'below'
+  value_x100: number
+  at: 'entry' | 'day_open'
+}
+export interface BaseFilters {
+  dte: number[] | null
+  weekdays: string[] | null
+  vix: VixRule | null
+}
+export interface StrategyVersion {
+  version: number
+  spec: {
+    underlying: { type: string; name: string }
+    strategy_type: { type: string }
+    filters: BaseFilters
+    slippage: { pct_of_premium: number | null }
+  }
+}
+export interface NewRun {
+  strategy_id: string
+  strategy_version: number
+  name: string
+  date_from: string
+  date_to: string
+  data_mode: 'per_second'
+  bar_timeframe: null
+  fill_model: 'next_touch'
+  capital_paise: number | null
+  brokerage_plan_id: number | null
+  include_untrusted_days: boolean
+}
+export interface RunCreated {
+  run_id: string
+  job_id: string
+  position_in_queue: number
+  starts_after_ts: number | null
+}
+export interface Job {
+  job_id: string
+  kind: string
+  target: { run_id?: string }
+  status: string
+  progress: { days_done?: number; days_total?: number; days_traded?: number } | null
+  reason: string | null
+  starts_after_ts: number | null
+  error: string | null
+}

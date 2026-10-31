@@ -20,6 +20,7 @@ export function StrategyListPage() {
             <th>Name</th>
             <th>Latest version</th>
             <th>Runs</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -28,6 +29,11 @@ export function StrategyListPage() {
               <td>{row.name}</td>
               <td>{row.latest_version}</td>
               <td>{row.runs}</td>
+              <td>
+                <Link to="/runs/new" search={{ strategy: row.id, version: row.latest_version }}>
+                  Set up a run of {row.name}
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>
