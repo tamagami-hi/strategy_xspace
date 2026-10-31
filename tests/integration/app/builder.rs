@@ -333,3 +333,50 @@ async fn a_run_with_a_brokerage_plan_charges_it_and_so_do_its_adjustments() {
     );
     app.stop().await;
 }
+
+#[tokio::test]
+async fn an_edit_of_the_plan_after_the_run_leaves_its_adjustments_charged_as_it_was() {
+    let app = start(crate::app::START, &examples()).await;
+    let admin = app.admin().await;
+    let plans = "/api/v1/admin/brokerage-plans";
+    let row = |name: &str, paise: i64| {
+        json!({"name": name, "instrument_kind": "index_option", "per_order_paise": paise,
+               "effective_from": "2024-01-01"})
+    };
+    let added = app
+        .call(Method::POST, plans, &admin, Some(row("flat 20", 2000)))
+        .await;
+    let plan_id = added.body["id"].as_i64().unwrap();
+    let created = create(&app, &admin, "example A", example_a()).await;
+    let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
+    let mut body = run_body(strategy, "2026-10-26", "2026-10-28");
+    body["brokerage_plan_id"] = json!(plan_id);
+    let reply = post_run(&app, &admin, body).await;
+    let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let admin_id = caller_of(&app, "admin").await.id;
+    let folder = run_folder(app.data_path(), admin_id, run);
+    let base: Metrics = read_json(&folder.join(METRICS_FILE)).unwrap();
+    let base = serde_json::to_value(&base).unwrap();
+    let edit = format!("{plans}/{plan_id}");
+    let path = format!("{RUNS}/{run}/adjustments");
+    for (edited, excluded) in [
+        (row("flat 20", 9000), "2026-01-01"),
+        (row("flat 90", 9000), "2026-01-02"),
+    ] {
+        let changed = app.call(Method::PATCH, &edit, &admin, Some(edited)).await;
+        assert_eq!(changed.status, 200, "{}", changed.text);
+        let settings = json!({"settings": {"slippage_pct": "0.5", "dte": [0, 1, 2, 3, 4, 5, 6],
+                                           "excluded_dates": [excluded]}});
+        let adjusted = app.call(Method::POST, &path, &admin, Some(settings)).await;
+        assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+        let mut metrics = adjusted.body["metrics"].clone();
+        metrics.as_object_mut().unwrap().remove("family_trials");
+        assert_eq!(
+            metrics, base,
+            "after the plan's row became {}",
+            changed.text
+        );
+    }
+    app.stop().await;
+}

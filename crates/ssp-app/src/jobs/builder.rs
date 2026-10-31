@@ -3,6 +3,7 @@ use crate::clock::Clock;
 use crate::db::runs::{self, RunRow};
 use crate::db::{strategies, tables, trials};
 use crate::jobs::analysis;
+use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
@@ -21,6 +22,7 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use ssp_core::spec::validate::validate;
+use ssp_core::tables::{BrokeragePlanRow, ChargeRow};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -100,19 +102,32 @@ fn bytes_under(folder: &Path) -> u64 {
         .sum()
 }
 
-fn summary_of(summary: &RunSummary, folder: &str, bytes: u64) -> Result<Value, String> {
+struct Charged {
+    charges: Vec<ChargeRow>,
+    brokerage: Vec<BrokeragePlanRow>,
+}
+
+fn summary_of(
+    summary: &RunSummary,
+    folder: &str,
+    bytes: u64,
+    charged: &Charged,
+) -> Result<Value, String> {
     let unverified = summary
         .metrics
         .labels
         .iter()
         .any(|label| label == UNVERIFIED_RATES);
+    let used = &summary.rows;
     Ok(json!({
         "folder": folder,
         "days_total": summary.days_total,
         "days_traded": summary.days_traded,
         "left_out": serde_json::to_value(&summary.left_out).map_err(text)?,
         "metrics": serde_json::to_value(&summary.metrics).map_err(text)?,
-        "rows": serde_json::to_value(&summary.rows).map_err(text)?,
+        "rows": serde_json::to_value(used).map_err(text)?,
+        CHARGE_ROWS: charged::charges_used(&charged.charges, &used.charges)?,
+        BROKERAGE_ROWS: charged::brokerage_used(&charged.brokerage, &used.brokerage)?,
         "unknown_charges": summary.unknown_charges,
         "cost_rows_unverified": unverified,
         "results_bytes": bytes,
@@ -218,6 +233,13 @@ impl Builder {
             fs::remove_dir_all(&leftover).map_err(text)?;
         }
         let partial = PartialFolder::create(&parent, &id.to_string()).map_err(text)?;
+        let charged = Charged {
+            charges: charges.clone(),
+            brokerage: plan
+                .as_ref()
+                .map(|(_, rows)| rows.clone())
+                .unwrap_or_default(),
+        };
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<Progress>);
@@ -278,7 +300,8 @@ impl Builder {
         let (summary, folder) = ran?;
         let relative = relative(run.owner_id, id);
         let bytes = bytes_under(&folder);
-        Ok(Outcome::Done(Some(summary_of(&summary, &relative, bytes)?)))
+        let done = summary_of(&summary, &relative, bytes, &charged)?;
+        Ok(Outcome::Done(Some(done)))
     }
 
     async fn report(&self, job: &JobRow, run: Uuid, step: &Progress) {

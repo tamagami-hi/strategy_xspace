@@ -4,12 +4,12 @@ use crate::auth::session::SignedIn;
 use crate::db::adjustments::{self, AdjustmentRow, NewAdjustment};
 use crate::db::admin_rows::RowError;
 use crate::db::caller::{self, Caller};
-use crate::db::{runs, tables, trials};
+use crate::db::{runs, trials};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
 use crate::jobs::builder::run_folder;
-use crate::jobs::{analysis, hold};
+use crate::jobs::{analysis, charged, hold, queue};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::Json;
 use axum::extract::State;
@@ -104,25 +104,18 @@ fn settings_of(asked: &Value) -> Result<Settings, ApiError> {
     Ok(normalised(settings))
 }
 
-async fn context_of(pool: &PgPool, folder: &Path) -> Result<Context, ApiError> {
+async fn context_of(pool: &PgPool, run: Uuid, folder: &Path) -> Result<Context, ApiError> {
     let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let base: Metrics = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
-    let used = &record.rows;
-    let charges = tables::charges(pool)
-        .await
-        .map_err(ApiError::internal)?
-        .into_iter()
-        .filter(|row| used.charges.contains(&row.id))
-        .collect();
+    let job = queue::for_run(pool, run)
+        .await?
+        .ok_or_else(|| ApiError::internal("the run has no builder job"))?;
+    let summary = job.progress.map(|progress| progress.0).unwrap_or_default();
+    let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
     let plan = match &record.brokerage_plan {
         None => None,
         Some(name) => {
-            let rows = tables::plan_rows(pool, name)
-                .await
-                .map_err(ApiError::internal)?
-                .into_iter()
-                .filter(|row| used.brokerage.contains(&row.id))
-                .collect();
+            let rows = charged::brokerage_of(&summary).map_err(ApiError::internal)?;
             Some((name.clone(), rows))
         }
     };
@@ -237,7 +230,7 @@ pub async fn apply(
         ApiError::unconfigured("SSP_APP_DATA_DIR is unset, so no results are kept")
     })?;
     let folder: PathBuf = run_folder(data, run.owner_id, id);
-    let context = context_of(pool, &folder).await?;
+    let context = context_of(pool, id, &folder).await?;
     let adjustment = Uuid::now_v7();
     let (inside, asked) = (folder.clone(), settings.clone());
     let adjusted =
