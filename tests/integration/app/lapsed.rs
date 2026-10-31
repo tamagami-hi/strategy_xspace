@@ -1,0 +1,134 @@
+use crate::app::{START, TestClock};
+use crate::queue::{queue_db, user};
+use serde_json::json;
+use sqlx::PgPool;
+use ssp_app::clock::Clock;
+use ssp_app::config::DEFAULT_LIMITS;
+use ssp_app::db::runs::{self, NewRun};
+use ssp_app::jobs::queue::{self, Kind};
+use ssp_app::jobs::runner::Runner;
+use std::collections::HashMap;
+use std::time::Duration as Wait;
+use time::Duration;
+use time::macros::date;
+use uuid::Uuid;
+
+async fn run_and_its_job(pool: &PgPool, owner: Uuid) -> (Uuid, Uuid) {
+    let strategy = Uuid::now_v7();
+    sqlx::query(
+        "insert into strategies (id, owner_id, name, latest_version, archived) \
+         values ($1, $2, 'straddle', 1, false)",
+    )
+    .bind(strategy)
+    .bind(owner)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into strategy_versions (strategy_id, version, owner_id, created_by, spec, \
+         schema_version) values ($1, 1, $2, $2, '{}', 1)",
+    )
+    .bind(strategy)
+    .bind(owner)
+    .execute(pool)
+    .await
+    .unwrap();
+    let new = NewRun {
+        owner,
+        strategy_id: strategy,
+        strategy_version: 1,
+        name: "October",
+        date_from: date!(2026 - 10 - 01),
+        date_to: date!(2026 - 10 - 29),
+        data_mode: "per_second",
+        bar_timeframe: None,
+        fill_model: "next_touch",
+        capital_paise: None,
+        brokerage_plan_id: None,
+        include_untrusted_days: false,
+    };
+    let mut connection = pool.acquire().await.unwrap();
+    let run = runs::insert(&mut connection, &new, START).await.unwrap();
+    let target = json!({ "run_id": run });
+    let job = queue::enqueue(
+        &mut connection,
+        Some(owner),
+        Kind::BuilderRun,
+        &target,
+        START,
+    )
+    .await
+    .unwrap();
+    (run, job.id)
+}
+
+async fn run_state(pool: &PgPool, run: Uuid) -> (String, Option<String>, bool) {
+    sqlx::query_as("select status, error, finished_at is not null from runs where id = $1")
+        .bind(run)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn once_not_running(pool: &PgPool, run: Uuid) -> (String, Option<String>, bool) {
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(5);
+    loop {
+        let state = run_state(pool, run).await;
+        if state.0 != "running" || tokio::time::Instant::now() >= deadline {
+            return state;
+        }
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
+}
+
+#[tokio::test]
+async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
+    let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    let owner = user(&pool, "ann").await;
+    let (run, job) = run_and_its_job(&pool, owner).await;
+    let clock = TestClock::at(START);
+    let runner = Runner {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        worker: "the-runner-that-stayed".to_string(),
+        handlers: HashMap::new(),
+        tick: Wait::from_millis(20),
+        archive: None,
+    };
+    let ticking = tokio::spawn(runner.run());
+    for attempt in 1..=3 {
+        let now = clock.now();
+        let claimed = queue::claim(&pool, &[Kind::BuilderRun], "lost", now)
+            .await
+            .unwrap();
+        assert_eq!(claimed.map(|row| row.id), Some(job), "attempt {attempt}");
+        let mut transaction = pool.begin().await.unwrap();
+        assert!(
+            queue::mark_running(&mut *transaction, job, "lost")
+                .await
+                .unwrap()
+        );
+        runs::mark_running(&mut transaction, run, now)
+            .await
+            .unwrap();
+        transaction.commit().await.unwrap();
+        clock.advance(Duration::seconds(61));
+        let want = match attempt {
+            3 => (
+                "failed",
+                Some("its lease lapsed on each of 3 attempts"),
+                true,
+            ),
+            _ => ("queued", None, false),
+        };
+        let (status, error, finished) = once_not_running(&pool, run).await;
+        assert_eq!(
+            (status.as_str(), error.as_deref(), finished),
+            want,
+            "attempt {attempt}"
+        );
+    }
+    ticking.abort();
+    let _ = ticking.await;
+    database.drop(Some(pool)).await;
+}

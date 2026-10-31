@@ -102,20 +102,23 @@ pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<JobRow>> {
     .await
 }
 
-pub async fn release_lapsed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<u64> {
-    let released = sqlx::query(
+pub async fn release_lapsed<'e>(
+    executor: impl PgExecutor<'e>,
+    now: OffsetDateTime,
+) -> sqlx::Result<Vec<JobRow>> {
+    sqlx::query_as(concat!(
         "update jobs set attempts = attempts + 1, claimed_by = null, lease_until = null, \
          last_reason = 'lease_lapsed', \
          status = case when attempts + 1 >= max_attempts then 'failed' else 'queued' end, \
          error = case when attempts + 1 >= max_attempts \
                  then 'its lease lapsed on each of ' || max_attempts || ' attempts' end, \
          finished_at = case when attempts + 1 >= max_attempts then $1 end \
-         where status in ('claimed', 'running') and lease_until < $1",
-    )
+         where status in ('claimed', 'running') and lease_until < $1 returning ",
+        job_columns!()
+    ))
     .bind(now)
-    .execute(pool)
-    .await?;
-    Ok(released.rows_affected())
+    .fetch_all(executor)
+    .await
 }
 
 const CLAIM: &str = "with limit_of as (

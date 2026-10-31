@@ -131,9 +131,24 @@ impl Runner {
         }
     }
 
+    async fn release_lapsed(&self, now: OffsetDateTime) -> sqlx::Result<()> {
+        let mut transaction = self.pool.begin().await?;
+        for job in queue::release_lapsed(&mut *transaction, now).await? {
+            let Some(run) = builder::run_of(&job) else {
+                continue;
+            };
+            let end = match job.error.as_deref() {
+                Some(error) if job.status == "failed" => RunEnd::Failed(error),
+                _ => RunEnd::Queued,
+            };
+            builder::mirror(&mut transaction, run, end, now).await?;
+        }
+        transaction.commit().await
+    }
+
     async fn tick_once(&self, running: &mut JoinSet<()>, watch: &mut Watch) -> anyhow::Result<()> {
         let now = self.clock.now();
-        queue::release_lapsed(&self.pool, now).await?;
+        self.release_lapsed(now).await?;
         let hold = hold::current(&self.pool, now).await?;
         if let Some(date) = hold.closed_after_session(now)
             && watch.due(now)

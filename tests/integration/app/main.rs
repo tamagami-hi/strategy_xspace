@@ -27,6 +27,7 @@ mod feed_role;
 mod hold;
 mod isolation;
 mod jobs;
+mod lapsed;
 mod login;
 mod market_days;
 mod migrations;

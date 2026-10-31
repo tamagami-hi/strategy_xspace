@@ -10,13 +10,13 @@ use std::collections::HashSet;
 use time::Duration;
 use uuid::Uuid;
 
-async fn queue_db(limits: Limits) -> (TestDatabase, PgPool) {
+pub async fn queue_db(limits: Limits) -> (TestDatabase, PgPool) {
     let (database, pool) = TestDatabase::migrated().await;
     seed_limits(&pool, &limits).await.unwrap();
     (database, pool)
 }
 
-async fn user(pool: &PgPool, name: &str) -> Uuid {
+pub async fn user(pool: &PgPool, name: &str) -> Uuid {
     let id = Uuid::now_v7();
     sqlx::query(
         "insert into users (id, username, email, role, password_hash, must_change_password, \
@@ -111,7 +111,7 @@ async fn a_job_left_by_a_crash_is_claimed_again_after_its_lease_and_counts_an_at
         .unwrap()
         .unwrap();
     let almost = START + Duration::seconds(59);
-    assert_eq!(queue::release_lapsed(&pool, almost).await.unwrap(), 0);
+    assert_eq!(queue::release_lapsed(&pool, almost).await.unwrap().len(), 0);
     assert!(
         queue::claim(&pool, &kinds, "next", almost)
             .await
@@ -119,7 +119,7 @@ async fn a_job_left_by_a_crash_is_claimed_again_after_its_lease_and_counts_an_at
             .is_none()
     );
     let lapsed = START + Duration::seconds(61);
-    assert_eq!(queue::release_lapsed(&pool, lapsed).await.unwrap(), 1);
+    assert_eq!(queue::release_lapsed(&pool, lapsed).await.unwrap().len(), 1);
     assert_eq!(
         status_of(&pool, job).await,
         ("queued".into(), 1, None, Some("lease_lapsed".into()))
@@ -152,7 +152,8 @@ async fn a_renewed_lease_does_not_lapse() {
     assert_eq!(
         queue::release_lapsed(&pool, after_first_lease)
             .await
-            .unwrap(),
+            .unwrap()
+            .len(),
         0
     );
     assert_eq!(status_of(&pool, job).await.0, "claimed");
@@ -171,7 +172,7 @@ async fn a_job_whose_lease_lapses_on_every_attempt_fails() {
             .unwrap();
         now += Duration::seconds(61);
         assert_eq!(
-            queue::release_lapsed(&pool, now).await.unwrap(),
+            queue::release_lapsed(&pool, now).await.unwrap().len(),
             1,
             "attempt {attempt}"
         );
