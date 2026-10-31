@@ -1,6 +1,10 @@
+pub mod charges;
 pub mod console;
+pub mod costs;
 pub mod jobs;
+pub mod lots;
 pub mod percent;
 pub mod plans;
 pub mod rates;
+pub mod sessions;
 pub mod users;

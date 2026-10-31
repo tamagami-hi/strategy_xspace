@@ -11,10 +11,10 @@ pub mod shares;
 pub mod strategies;
 
 use crate::admin;
-use crate::admin::{plans, rates};
+use crate::admin::{charges, lots, plans, rates, sessions};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
-use crate::catalogue::Catalogues;
+use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use axum::extract::{DefaultBodyLimit, State};
@@ -38,6 +38,7 @@ pub struct AppState {
     pub clock: Arc<dyn Clock>,
     pub session_days: i64,
     pub catalogues: Arc<Catalogues>,
+    pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
 }
 
@@ -109,6 +110,21 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             get(plans::list).post(plans::add),
         )
         .route("/api/v1/admin/brokerage-plans/{id}", patch(plans::change))
+        .route("/api/v1/admin/lot-sizes", get(lots::list).post(lots::add))
+        .route("/api/v1/admin/lot-sizes/{id}", patch(lots::change_row))
+        .route("/api/v1/admin/lot-sizes/{id}/verify", post(lots::verify))
+        .route(
+            "/api/v1/admin/charges",
+            get(charges::list).post(charges::add),
+        )
+        .route("/api/v1/admin/charges/{id}", patch(charges::change_row))
+        .route("/api/v1/admin/charges/{id}/verify", post(charges::verify))
+        .route(
+            "/api/v1/admin/sessions",
+            get(sessions::list).post(sessions::add),
+        )
+        .route("/api/v1/admin/sessions/{id}", patch(sessions::change_row))
+        .route("/api/v1/admin/sessions/{id}/verify", post(sessions::verify))
         .route(
             "/api/v1/admin/brokerage-plans/{id}/verify",
             post(plans::verify),

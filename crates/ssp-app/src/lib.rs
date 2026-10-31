@@ -29,6 +29,7 @@ use sqlx::PgPool;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -100,9 +101,22 @@ pub async fn run_with(
         None => None,
     };
     let catalogues = Arc::new(Catalogues::default());
-    let jobs = match &pool {
-        Some(pool) => start_jobs(&config, pool, &runtime, &catalogues).await?,
-        None => None,
+    let sources = match (&config.archive_dir, &config.app_data_dir) {
+        (Some(archive), Some(app_data)) => Some(Sources {
+            archive: archive.clone(),
+            registry: registry::folder(app_data),
+        }),
+        _ => None,
+    };
+    let jobs = match (&pool, &sources, &config.app_data_dir) {
+        (Some(pool), Some(sources), Some(app_data)) => {
+            Some(start_jobs(pool, &runtime, &catalogues, sources, app_data).await?)
+        }
+        (Some(_), _, _) => {
+            tracing::warn!("jobs: no runner, since SSP_ARCHIVE_DIR or SSP_APP_DATA_DIR is unset");
+            None
+        }
+        (None, _, _) => None,
     };
     if !config.ui_dir.join("index.html").is_file() {
         tracing::warn!(
@@ -118,6 +132,7 @@ pub async fn run_with(
         clock,
         session_days: config.session_days,
         catalogues,
+        sources,
         app_data: config.app_data_dir.clone(),
     };
     let app = http::router(state, &config.ui_dir);
@@ -134,34 +149,25 @@ pub async fn run_with(
 }
 
 async fn start_jobs(
-    config: &AppConfig,
     pool: &PgPool,
     runtime: &Runtime,
     catalogues: &Arc<Catalogues>,
-) -> anyhow::Result<Option<JoinHandle<()>>> {
-    let (Some(archive), Some(app_data)) = (&config.archive_dir, &config.app_data_dir) else {
-        tracing::warn!("jobs: no runner, since SSP_ARCHIVE_DIR or SSP_APP_DATA_DIR is unset");
-        return Ok(None);
-    };
+    sources: &Sources,
+    app_data: &Path,
+) -> anyhow::Result<JoinHandle<()>> {
+    let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::RegistryCheck).await? {
         let mut connection = pool.acquire().await?;
         let now = runtime.clock.now();
         queue::enqueue(&mut connection, None, Kind::RegistryCheck, &json!({}), now).await?;
         tracing::info!("jobs: registry_check queued at start");
     }
-    let sources = Sources {
-        archive: archive.clone(),
-        registry: registry::folder(app_data),
-    };
-    if let Err(error) = catalogues
-        .rebuild(pool, &sources, runtime.clock.now())
-        .await
-    {
+    if let Err(error) = catalogues.rebuild(pool, sources, runtime.clock.now()).await {
         tracing::warn!("the catalogue was not built at start: {error}");
     }
     let registration = Registration {
-        sources,
-        app_data: app_data.clone(),
+        sources: sources.clone(),
+        app_data: app_data.to_path_buf(),
         catalogues: catalogues.clone(),
         pool: pool.clone(),
         clock: runtime.clock.clone(),
@@ -169,7 +175,7 @@ async fn start_jobs(
     let builder = Builder {
         pool: pool.clone(),
         archive: archive.clone(),
-        app_data: app_data.clone(),
+        app_data: app_data.to_path_buf(),
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
     };
@@ -188,7 +194,7 @@ async fn start_jobs(
         tick: runtime.job_tick,
         archive: Some(archive.clone()),
     };
-    Ok(Some(tokio::spawn(runner.run())))
+    Ok(tokio::spawn(runner.run()))
 }
 
 fn log_access(config: &AppConfig) {

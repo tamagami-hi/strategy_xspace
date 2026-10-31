@@ -3,6 +3,7 @@ pub mod admin_rows;
 pub mod attempts;
 pub mod audit;
 pub mod caller;
+pub mod cost_rows;
 pub mod feed_role;
 pub mod jobs;
 pub mod page;

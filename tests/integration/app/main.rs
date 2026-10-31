@@ -22,6 +22,7 @@ mod adjustments;
 mod admin_accounts;
 mod admin_forms;
 mod admin_jobs;
+mod admin_tables;
 mod admin_users;
 mod binary;
 mod builder;

@@ -33,6 +33,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         clock: Arc::new(crate::clock::SystemClock),
         session_days: 7,
         catalogues: Arc::new(crate::catalogue::Catalogues::default()),
+        sources: None,
         app_data: None,
     }
 }
