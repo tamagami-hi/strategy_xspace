@@ -121,6 +121,18 @@ describe('the strategy builder', () => {
     expect(preview().filters.dte).toEqual([0])
   })
 
+  it('writes the excluded dates typed, and names one that is no date without dropping it', async () => {
+    renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
+    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    expect(preview().filters.excluded_dates).toBeNull()
+    await userEvent.type(screen.getByLabelText('Excluded dates'), '2026-08-15, 2026-01-26 2026-02-30')
+    expect(preview().filters.excluded_dates).toEqual(['2026-01-26', '2026-02-30', '2026-08-15'])
+    expect(screen.queryByText('Not a date: 2026-02-30. Write each as YYYY-MM-DD.')).toBeInTheDocument()
+    await userEvent.clear(screen.getByLabelText('Excluded dates'))
+    expect(preview().filters.excluded_dates).toBeNull()
+    expect(screen.queryByText(/Not a date/)).not.toBeInTheDocument()
+  })
+
   it("marks the section each refused path belongs to and shows the server's message", async () => {
     renderAt('/strategies/new', {
       'GET /api/v1/market/underlyings': json(CATALOGUE),

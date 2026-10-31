@@ -1,6 +1,6 @@
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
-import { DTES, type Draft, WEEKDAYS } from './draft'
+import { DTES, type Draft, WEEKDAYS, notDates } from './draft'
 import { Chips, Choose, Section, Text } from './fields'
 import { LegRows } from './LegRows'
 import { UnderlyingPicker } from './UnderlyingPicker'
@@ -55,6 +55,7 @@ function Timing({ draft, update, issues }: FormProps) {
 }
 
 function Filters({ draft, update, issues }: FormProps) {
+  const wrongDates = notDates(draft.excludedDates)
   return (
     <Section title="Filters" prefix="/filters" issues={issues}>
       <p className={styles.note}>
@@ -88,6 +89,11 @@ function Filters({ draft, update, issues }: FormProps) {
             onChange={(vixAt) => update({ vixAt })}
           />
         </>
+      )}
+      <Text label="Excluded dates" value={draft.excludedDates} onChange={(excludedDates) => update({ excludedDates })} />
+      <p className={styles.note}>Each date as YYYY-MM-DD, separated by commas or spaces.</p>
+      {wrongDates.length > 0 && (
+        <p className={styles.problem}>{`Not a date: ${wrongDates.join(', ')}. Write each as YYYY-MM-DD.`}</p>
       )}
     </Section>
   )

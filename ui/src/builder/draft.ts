@@ -39,6 +39,7 @@ export interface Draft {
   vixOp: 'off' | 'above' | 'below'
   vixValue: string
   vixAt: 'entry' | 'day_open'
+  excludedDates: string
   legs: LegDraft[]
   overallStop: string
   slippage: string
@@ -83,6 +84,7 @@ export function straddle(): Draft {
     vixOp: 'off',
     vixValue: '',
     vixAt: 'entry',
+    excludedDates: '',
     legs: [leg('ce_short', 'CE'), leg('pe_short', 'PE')],
     overallStop: '6000',
     slippage: '',
@@ -103,6 +105,31 @@ export function number(text: string): number | string | null {
   }
   const value = Number(trimmed)
   return Number.isFinite(value) ? value : trimmed
+}
+
+function words(text: string) {
+  return text.split(/[\s,]+/).filter((word) => word !== '')
+}
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+
+function isDate(text: string) {
+  const found = DATE.exec(text)
+  if (!found) {
+    return false
+  }
+  const [year, month, day] = found.slice(1).map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+export function notDates(text: string) {
+  return words(text).filter((word) => !isDate(word))
+}
+
+function datesOf(text: string) {
+  const dates = [...new Set(words(text))].sort()
+  return dates.length === 0 ? null : dates
 }
 
 const RUPEES = /^(-?)(\d+)(?:\.(\d{1,2}))?$/
@@ -202,7 +229,7 @@ export function toDocument(draft: Draft) {
       weekdays: draft.weekdays.length === WEEKDAYS.length ? null : WEEKDAYS.filter((day) => draft.weekdays.includes(day)),
       vix: vixOf(draft),
       regimes: null,
-      excluded_dates: null,
+      excluded_dates: datesOf(draft.excludedDates),
     },
     legs: draft.legs.map(legOf),
     lazy_legs: [],

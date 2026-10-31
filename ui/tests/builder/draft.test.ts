@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Draft, leg, number, paise, seconds, straddle, toDocument } from '../../src/builder/draft'
+import { type Draft, leg, notDates, number, paise, seconds, straddle, toDocument } from '../../src/builder/draft'
 
 const EXAMPLE_A_CE_LEG = {
   id: 'ce_short',
@@ -60,6 +60,16 @@ describe('the builder document', () => {
     expect(filters.vix).toEqual({ op: 'above', value_x100: 1450, at: 'day_open' })
     expect(edited({ slippage: '0.5' }).slippage).toEqual({ pct_of_premium: 0.5 })
     expect(edited({ overallStop: '' }).overall_risk.stop_loss).toBeNull()
+  })
+
+  it('writes the excluded dates sorted and once each, null when none, and keeps text that is no date', () => {
+    expect(edited({ excludedDates: '2026-08-15, 2026-01-26\n2026-08-15' }).filters.excluded_dates).toEqual([
+      '2026-01-26',
+      '2026-08-15',
+    ])
+    expect(edited({ excludedDates: ' , ' }).filters.excluded_dates).toBeNull()
+    expect(edited({ excludedDates: '2026-02-30 26-01-2026' }).filters.excluded_dates).toEqual(['2026-02-30', '26-01-2026'])
+    expect(notDates('2026-02-30, 2026-08-15 26-01-2026 2024-02-29')).toEqual(['2026-02-30', '26-01-2026'])
   })
 
   it('writes each strike rule, level and momentum in its unit', () => {
