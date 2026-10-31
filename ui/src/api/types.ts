@@ -195,3 +195,109 @@ export interface Job {
   starts_after_ts: number | null
   error: string | null
 }
+export interface Metric {
+  value: number | null
+  n: number
+  unit: 'paise' | 'count' | 'ratio'
+  date?: string
+  episode?: { start: string | null; trough: string | null; recovery: string | null }
+  censored?: boolean
+}
+export type MetricKey =
+  | 'gross_pnl'
+  | 'slippage_measured'
+  | 'slippage_pct'
+  | 'charges'
+  | 'net_pnl'
+  | 'trades'
+  | 'days_total'
+  | 'days_traded'
+  | 'pi'
+  | 'win_rate'
+  | 'avg_win'
+  | 'avg_loss'
+  | 'best_day'
+  | 'worst_day'
+  | 'max_drawdown'
+  | 'max_drawdown_trading_days'
+  | 'max_drawdown_calendar_days'
+export type Metrics = Record<MetricKey, Metric> & { labels: string[]; family_trials?: number }
+export interface ChargeRowUsed {
+  id: number
+  exchange: string
+  instrument_kind: string
+  component: string
+  side: string
+  effective_from: string
+  verified: boolean
+}
+export interface RunDetail {
+  id: string
+  name: string
+  strategy: { id: string; name: string; version: number }
+  date_from: string
+  date_to: string
+  status: string
+  current_adjustment_id: string | null
+  days_done: number | null
+  days_total: number | null
+  shared_by: string | null
+  error: string | null
+  job: (Job & { progress: { charge_rows?: ChargeRowUsed[] } | null }) | null
+}
+export interface DayRow {
+  date: string
+  status: string
+  trades: number
+  net_pnl_paise: number | null
+  kept?: boolean
+}
+export interface TradeRow {
+  trade_id: number
+  leg: number
+  option_type: string
+  strike_paise: number
+  dte: number
+  weekday: string
+  side: string
+  quantity: number
+  entry_ts: number
+  exit_ts: number | null
+  entry_price_paise: number
+  exit_price_paise: number | null
+  gross_pnl_paise: number | null
+  charges_nano_paise: string | null
+  net_pnl_nano_paise: string | null
+  exit_reason: string | null
+}
+export interface TradesPage {
+  view: string
+  items: TradeRow[]
+  next_cursor: string | null
+  total: number | null
+  metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'>
+}
+export interface EquityPoint {
+  date: string
+  equity_paise: number | null
+}
+export interface Settings {
+  slippage_pct_ppb: number | null
+  slippage_scope: 'every_fill' | 'entry_only' | 'exit_only'
+  vix: VixRule | null
+  dte: number[] | null
+  weekdays: string[] | null
+}
+export interface AdjustmentRow {
+  adjustment_id: string
+  settings: Settings
+  created_ts: number
+  created_by: string
+  metrics: Metrics
+}
+export interface Applied {
+  adjustment_id: string
+  settings: Settings
+  metrics: Metrics
+  trial_recorded: boolean
+}

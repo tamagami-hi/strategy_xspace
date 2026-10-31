@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { straddle, toDocument } from '../../src/builder/draft'
@@ -42,6 +42,83 @@ describe('the strategy builder', () => {
     await userEvent.type(within(first).getByLabelText('Momentum value'), '10')
     expect(preview().timing.entry).toEqual({ between: ['09:20:00', '09:30:00'] })
     expect(preview().legs[0].momentum).toEqual({ type: 'pct_up', value: 10 })
+  })
+
+  it('writes every field of the form into the document', async () => {
+    renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
+    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    const typeInto = async (label: string, text: string, scope: Pick<typeof screen, 'getByLabelText'> = screen) => {
+      const field = scope.getByLabelText(label)
+      await userEvent.clear(field)
+      await userEvent.type(field, text)
+    }
+    await typeInto('Description', 'two legs')
+    fireEvent.change(screen.getByLabelText('Enters at'), { target: { value: '09:25:00' } })
+    fireEvent.change(screen.getByLabelText('Exit time'), { target: { value: '15:00:00' } })
+    fireEvent.change(screen.getByLabelText('No re-entry after'), { target: { value: '14:00:00' } })
+    await userEvent.click(within(screen.getByRole('group', { name: 'DTE' })).getByLabelText('6'))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Weekdays' })).getByLabelText('fri'))
+    await userEvent.selectOptions(screen.getByLabelText('VIX'), 'above')
+    await typeInto('India VIX', '15.5')
+    await userEvent.selectOptions(screen.getByLabelText('VIX read at'), 'day_open')
+    await typeInto('Overall stop-loss, ₹ of MTM loss', '5000')
+    await userEvent.selectOptions(screen.getByLabelText("A leg's stop or target squares off"), 'complete')
+    await typeInto('Slippage, % of premium', '0.25')
+    await userEvent.selectOptions(screen.getByLabelText('Strikes chosen by'), 'mid')
+    await userEvent.selectOptions(screen.getByLabelText('A leg that cannot be resolved'), 'skip_leg')
+    const leg = within(screen.getByRole('group', { name: 'Leg 2' }))
+    await userEvent.selectOptions(leg.getByLabelText('Action'), 'buy')
+    await userEvent.selectOptions(leg.getByLabelText('Option'), 'CE')
+    await typeInto('Lots', '2', leg)
+    await userEvent.selectOptions(leg.getByLabelText('Strike'), 'OTM')
+    await typeInto('Strikes away', '2', leg)
+    await userEvent.selectOptions(leg.getByLabelText('Stop-loss'), 'points')
+    await typeInto('Stop-loss value', '20', leg)
+    await userEvent.selectOptions(leg.getByLabelText('Target'), 'pct')
+    await typeInto('Target value', '50', leg)
+    await userEvent.selectOptions(leg.getByLabelText('Checked on'), 'touch')
+    await typeInto('Re-entries at cost', '0', leg)
+    const first = within(screen.getByRole('group', { name: 'Leg 1' }))
+    await userEvent.selectOptions(first.getByLabelText('Strike'), 'exact')
+    await typeInto('Strike, ₹', '25000', first)
+    const base = straddle()
+    const expected = toDocument({
+      ...base,
+      description: 'two legs',
+      at: '09:25:00',
+      exitTime: '15:00:00',
+      noReentryAfter: '14:00:00',
+      dte: [0, 1, 2, 3, 4, 5],
+      weekdays: ['mon', 'tue', 'wed', 'thu'],
+      vixOp: 'above',
+      vixValue: '15.5',
+      vixAt: 'day_open',
+      overallStop: '5000',
+      squareOff: 'complete',
+      slippage: '0.25',
+      selectionPrice: 'mid',
+      onUnresolved: 'skip_leg',
+      legs: [
+        { ...base.legs[0], strike: 'exact', strikeRupees: '25000' },
+        {
+          ...base.legs[1],
+          action: 'buy',
+          side: 'CE',
+          lots: '2',
+          strike: 'OTM',
+          steps: '2',
+          stopKind: 'points',
+          stopValue: '20',
+          targetKind: 'pct',
+          targetValue: '50',
+          checkOn: 'touch',
+          reentries: '0',
+        },
+      ],
+    })
+    expect(preview()).toEqual(expected)
+    await userEvent.click(screen.getByRole('button', { name: 'Expiry day only' }))
+    expect(preview().filters.dte).toEqual([0])
   })
 
   it("marks the section each refused path belongs to and shows the server's message", async () => {

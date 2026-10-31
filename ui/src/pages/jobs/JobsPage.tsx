@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useCancelRun, useJobs } from '../../api/queries/runs'
 import type { Job } from '../../api/types'
 import { istTime } from '../../format/time'
@@ -71,7 +72,15 @@ export function JobsPage() {
           {rows.map((job) => (
             <tr key={job.job_id} aria-label={`${kindName(job.kind)} ${job.status}`}>
               <td>{kindName(job.kind)}</td>
-              <td>{job.target.run_id ?? ''}</td>
+              <td>
+                {job.kind === 'builder_run' && job.target.run_id ? (
+                  <Link to="/runs/$id" params={{ id: job.target.run_id }}>
+                    {job.status === 'done' ? 'Results' : 'The run'}
+                  </Link>
+                ) : (
+                  ''
+                )}
+              </td>
               <td>{job.status}</td>
               <td>{progressText(job)}</td>
               <td>{noteOf(job)}</td>

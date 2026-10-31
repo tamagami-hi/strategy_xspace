@@ -38,13 +38,18 @@ describe('the jobs list', () => {
     const rows = screen.getAllByRole('row')
     const cells = rows.map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
     expect(cells.filter((each) => each.length > 0)).toEqual([
-      ['Run', 'run-1', 'queued', '', 'starts after 15:40', 'Cancel'],
-      ['Run', 'run-2', 'running', '3 of 7 days', '', 'Cancel'],
-      ['Run', 'run-3', 'queued', '', 'requeued at the open', 'Cancel'],
-      ['Run', 'run-4', 'done', '6 of 7 days traded', '', ''],
+      ['Run', 'The run', 'queued', '', 'starts after 15:40', 'Cancel'],
+      ['Run', 'The run', 'running', '3 of 7 days', '', 'Cancel'],
+      ['Run', 'The run', 'queued', '', 'requeued at the open', 'Cancel'],
+      ['Run', 'Results', 'done', '6 of 7 days traded', '', ''],
       ['Analysis', '', 'queued', '', '', ''],
-      ['Run', 'run-6', 'failed', '', 'the run was stopped', ''],
+      ['Run', 'The run', 'failed', '', 'the run was stopped', ''],
     ])
+  })
+
+  it('links each run to its result', async () => {
+    renderAt('/jobs', { 'GET /api/v1/jobs?limit=100': json({ items: JOBS, next_cursor: null, total: 6 }) })
+    expect(await screen.findByRole('link', { name: 'Results' })).toHaveAttribute('href', '/runs/run-4')
   })
 
   it('cancels a queued run through its run', async () => {

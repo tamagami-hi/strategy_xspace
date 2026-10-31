@@ -7,6 +7,7 @@ import { HomePage } from './pages/home/HomePage'
 import { JobsPage } from './pages/jobs/JobsPage'
 import { ChangePasswordPage } from './pages/login/ChangePasswordPage'
 import { LoginPage } from './pages/login/LoginPage'
+import { RunResultPage } from './pages/runs/RunResultPage'
 import { RunSetupPage } from './pages/runs/RunSetupPage'
 import { AppShell } from './pages/shell/AppShell'
 import { RequireSession } from './pages/shell/RequireSession'
@@ -34,6 +35,7 @@ const runSetupRoute = createRoute({
     version: Number.isInteger(search.version) ? Number(search.version) : undefined,
   }),
 })
+const runResultRoute = createRoute({ getParentRoute: () => signedRoute, path: '/runs/$id', component: RunResultPage })
 const pageRoutes = [
   ['/jobs', JobsPage],
   ['/strategies', StrategyListPage],
@@ -49,6 +51,7 @@ const routeTree = rootRoute.addChildren([
   signedRoute.addChildren([
     homeRoute,
     runSetupRoute,
+    runResultRoute,
     ...pageRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
   ]),
 ])
