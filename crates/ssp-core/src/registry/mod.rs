@@ -16,6 +16,9 @@ pub mod writer;
 #[path = "../../../../tests/unit/core/registry/golden.rs"]
 mod golden;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/golden_matrix.rs"]
+mod golden_matrix;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/golden_sensex.rs"]
 mod golden_sensex;
 #[cfg(test)]
