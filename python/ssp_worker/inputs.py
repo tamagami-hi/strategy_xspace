@@ -1,0 +1,155 @@
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+SSP_SCHEMA = 1
+SCHEMA_KEY = "ssp_schema"
+NANO = pa.decimal128(38, 0)
+LABELS = pa.map_(pa.string(), pa.field("value", pa.string(), nullable=False))
+
+DAILY = (
+    ("date", pa.date32()),
+    ("status", pa.string()),
+    ("trades", pa.int32()),
+    ("gross_pnl", pa.int64()),
+    ("spread_slippage", pa.int64()),
+    ("charges", pa.int64()),
+    ("net_pnl", pa.int64()),
+    ("max_open_profit", pa.int64()),
+    ("max_open_loss", pa.int64()),
+    ("max_profit_ts", pa.int64()),
+    ("max_loss_ts", pa.int64()),
+    ("dte_nearest", pa.int16()),
+    ("weekday", pa.string()),
+    ("first_entry_ts", pa.int64()),
+    ("vix_open", pa.int64()),
+    ("vix_entry", pa.int64()),
+    ("vix_close", pa.int64()),
+    ("regime_labels", LABELS),
+    ("spot_open", pa.int64()),
+    ("spot_close", pa.int64()),
+    ("gaps", pa.int32()),
+    ("data_source", pa.string()),
+)
+VIEW_DAILY = DAILY + (
+    ("kept", pa.bool_()),
+    ("removed_by", pa.string()),
+    ("pct_slippage", pa.int64()),
+)
+TRADES = (
+    ("trade_id", pa.uint32()),
+    ("leg", pa.uint16()),
+    ("security_id", pa.uint32()),
+    ("underlying", pa.string()),
+    ("option_type", pa.string()),
+    ("strike", pa.int64()),
+    ("expiry", pa.date32()),
+    ("dte", pa.int16()),
+    ("entry_ts", pa.int64()),
+    ("exit_ts", pa.int64()),
+    ("entry_date", pa.date32()),
+    ("weekday", pa.int8()),
+    ("side", pa.int8()),
+    ("quantity", pa.int64()),
+    ("entry_price", pa.int64()),
+    ("exit_price", pa.int64()),
+    ("gross_pnl", pa.int64()),
+    ("spread_slippage", pa.int64()),
+    ("charges", NANO),
+    ("net_pnl", NANO),
+    ("mae", pa.int64()),
+    ("mfe", pa.int64()),
+    ("holding_seconds", pa.int32()),
+    ("exit_reason", pa.string()),
+    ("re_entry_count", pa.int16()),
+    ("entry_fill_id", pa.uint32()),
+    ("exit_fill_id", pa.uint32()),
+    ("vix_entry", pa.int64()),
+)
+VIEW_TRADES = TRADES + (("pct_slippage", NANO),)
+VIEW_RECORD = (
+    "settings",
+    "capital_paise",
+    "risk_free_rates",
+    "sessions_per_year",
+    "kept_days",
+    "removed_days",
+    "gap_days",
+    "strategy",
+    "ssp_core_version",
+)
+
+
+class InputRefused(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class View:
+    record: dict
+    daily: pa.Table
+    trades: pa.Table
+
+
+def read_bytes(path: Path) -> bytes:
+    try:
+        with open(path, "rb") as file:
+            return file.read()
+    except FileNotFoundError:
+        raise InputRefused(f"{path} is missing") from None
+
+
+def refuse_version(path: Path, found: str | None) -> None:
+    if found is None:
+        raise InputRefused(f"{path} carries no {SCHEMA_KEY}")
+    raise InputRefused(
+        f"{path} is {SCHEMA_KEY} {found}; this worker reads {SSP_SCHEMA}"
+    )
+
+
+def read_json(path: Path) -> dict:
+    try:
+        record = json.loads(read_bytes(path))
+    except ValueError as error:
+        raise InputRefused(f"{path} is not JSON: {error}") from None
+    if not isinstance(record, dict):
+        raise InputRefused(f"{path} is not a JSON object")
+    found = record.pop(SCHEMA_KEY, None)
+    if type(found) is not int or found != SSP_SCHEMA:
+        refuse_version(path, None if found is None else json.dumps(found))
+    return record
+
+
+def read_table(path: Path, columns) -> pa.Table:
+    try:
+        file = pq.ParquetFile(pa.BufferReader(read_bytes(path)))
+    except pa.ArrowException as error:
+        raise InputRefused(f"{path} is not Parquet: {error}") from None
+    found = (file.metadata.metadata or {}).get(SCHEMA_KEY.encode())
+    if found != str(SSP_SCHEMA).encode():
+        refuse_version(path, None if found is None else found.decode(errors="replace"))
+    schema = file.schema_arrow
+    if [(field.name, field.type) for field in schema] != list(columns):
+        names = ", ".join(field.name for field in schema)
+        raise InputRefused(
+            f"{path}'s columns are not {SCHEMA_KEY} {SSP_SCHEMA}'s: {names}"
+        )
+    return file.read()
+
+
+def read_view(folder: Path) -> View:
+    view = folder / "view"
+    record = read_json(view / "view.json")
+    if sorted(record) != sorted(VIEW_RECORD):
+        names = ", ".join(sorted(set(record) ^ set(VIEW_RECORD)))
+        raise InputRefused(
+            f"{view / 'view.json'} differs from {SCHEMA_KEY} 1 in: {names}"
+        )
+    return View(
+        record=record,
+        daily=read_table(view / "daily.parquet", VIEW_DAILY),
+        trades=read_table(view / "trades.parquet", VIEW_TRADES),
+    )

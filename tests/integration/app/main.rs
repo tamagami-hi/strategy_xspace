@@ -14,6 +14,8 @@ mod process;
 mod run_folder;
 #[path = "../support/strategy.rs"]
 mod strategy;
+#[path = "../support/worker_rows.rs"]
+mod worker_rows;
 
 mod access;
 mod adjustments;
@@ -48,3 +50,4 @@ mod sessions;
 mod strategies;
 mod teardown;
 mod underlyings;
+mod worker_files;
