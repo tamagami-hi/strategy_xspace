@@ -61,10 +61,29 @@ function Filters({ draft, update, issues }: FormProps) {
       <p className={styles.note}>
         The run's base view: applied after the run, and changeable on its results without running it again.
       </p>
-      <Chips label="DTE" all={DTES} chosen={draft.dte} onChange={(dte) => update({ dte })} />
-      <button type="button" onClick={() => update({ dte: [0] })}>
-        Expiry day only
-      </button>
+      <Chips label="DTE" all={DTES} chosen={draft.dte} onChange={(dte) => update({ dte })} disabled={draft.dteEvery} />
+      <Text
+        label="Further DTEs, 7 to 40"
+        value={draft.dteMore}
+        onChange={(dteMore) => update({ dteMore })}
+        disabled={draft.dteEvery}
+      />
+      <div className={styles.row}>
+        <button type="button" disabled={draft.dteEvery} onClick={() => update({ dte: [...DTES], dteMore: '' })}>
+          0–6
+        </button>
+        <button type="button" disabled={draft.dteEvery} onClick={() => update({ dte: [0], dteMore: '' })}>
+          Expiry day only
+        </button>
+        <label>
+          <input
+            type="checkbox"
+            checked={draft.dteEvery}
+            onChange={(event) => update({ dteEvery: event.target.checked })}
+          />
+          Every DTE
+        </label>
+      </div>
       <Chips label="Weekdays" all={WEEKDAYS} chosen={draft.weekdays} onChange={(weekdays) => update({ weekdays })} />
       <Choose
         label="VIX"

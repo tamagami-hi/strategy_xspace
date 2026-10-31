@@ -36,11 +36,13 @@ export function Text({
   value,
   onChange,
   type = 'text',
+  disabled = false,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   type?: 'text' | 'time'
+  disabled?: boolean
 }) {
   return (
     <label>
@@ -49,6 +51,7 @@ export function Text({
         type={type}
         step={type === 'time' ? 1 : undefined}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
@@ -85,11 +88,13 @@ export function Chips<T extends string | number>({
   all,
   chosen,
   onChange,
+  disabled = false,
 }: {
   label: string
   all: readonly T[]
   chosen: readonly T[]
   onChange: (chosen: T[]) => void
+  disabled?: boolean
 }) {
   return (
     <div role="group" aria-label={label} className={styles.chips}>
@@ -99,6 +104,7 @@ export function Chips<T extends string | number>({
           <input
             type="checkbox"
             checked={chosen.includes(each)}
+            disabled={disabled}
             onChange={(event) =>
               onChange(event.target.checked ? all.filter((one) => one === each || chosen.includes(one)) : chosen.filter((one) => one !== each))
             }

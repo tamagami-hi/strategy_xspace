@@ -62,6 +62,12 @@ describe('the builder document', () => {
     expect(edited({ overallStop: '' }).overall_risk.stop_loss).toBeNull()
   })
 
+  it('writes every DTE as null, and further DTEs typed joined to the chosen ones', () => {
+    expect(edited({ dteEvery: true }).filters.dte).toBeNull()
+    expect(edited({ dte: [1, 0], dteMore: '28, 7 7 1' }).filters.dte).toEqual([0, 1, 7, 28])
+    expect(edited({ dte: [0], dteMore: '41 x x' }).filters.dte).toEqual([0, 41, 'x'])
+  })
+
   it('writes the excluded dates sorted and once each, null when none, and keeps text that is no date', () => {
     expect(edited({ excludedDates: '2026-08-15, 2026-01-26\n2026-08-15' }).filters.excluded_dates).toEqual([
       '2026-01-26',

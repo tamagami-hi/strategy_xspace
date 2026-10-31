@@ -35,6 +35,8 @@ export interface Draft {
   exitTime: string
   noReentryAfter: string
   dte: number[]
+  dteEvery: boolean
+  dteMore: string
   weekdays: Weekday[]
   vixOp: 'off' | 'above' | 'below'
   vixValue: string
@@ -80,6 +82,8 @@ export function straddle(): Draft {
     exitTime: '15:15:00',
     noReentryAfter: '14:30:00',
     dte: [...DTES],
+    dteEvery: false,
+    dteMore: '',
     weekdays: [...WEEKDAYS],
     vixOp: 'off',
     vixValue: '',
@@ -197,6 +201,16 @@ function legOf(draft: LegDraft) {
   }
 }
 
+function dteOf(draft: Draft) {
+  if (draft.dteEvery) {
+    return null
+  }
+  const typed = words(draft.dteMore).map(number)
+  const chosen = new Set([...draft.dte, ...typed.filter((each) => typeof each === 'number')])
+  const others = new Set(typed.filter((each) => typeof each === 'string'))
+  return [...[...chosen].sort((left, right) => left - right), ...others]
+}
+
 function vixOf(draft: Draft) {
   if (draft.vixOp === 'off') {
     return null
@@ -225,7 +239,7 @@ export function toDocument(draft: Draft) {
       no_reentry_after: draft.noReentryAfter.trim() === '' ? null : seconds(draft.noReentryAfter),
     },
     filters: {
-      dte: [...draft.dte].sort((left, right) => left - right),
+      dte: dteOf(draft),
       weekdays: draft.weekdays.length === WEEKDAYS.length ? null : WEEKDAYS.filter((day) => draft.weekdays.includes(day)),
       vix: vixOf(draft),
       regimes: null,
