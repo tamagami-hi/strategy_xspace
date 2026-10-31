@@ -105,11 +105,11 @@ pub fn ist_date(timestamp_ms: u64) -> Option<Date> {
     Some(moment.to_offset(IST).date())
 }
 
-fn field<T>(value: Result<T, WireError>, name: &'static str) -> Result<T, FileError> {
+pub(crate) fn field<T>(value: Result<T, WireError>, name: &'static str) -> Result<T, FileError> {
     value.map_err(|_| FileError::BadHeader(name))
 }
 
-fn date_field(wire: &mut Wire<'_>, name: &'static str) -> Result<Date, FileError> {
+pub(crate) fn date_field(wire: &mut Wire<'_>, name: &'static str) -> Result<Date, FileError> {
     let text = field(wire.string(), name)?;
     parse_date(text).ok_or(FileError::BadHeader(name))
 }

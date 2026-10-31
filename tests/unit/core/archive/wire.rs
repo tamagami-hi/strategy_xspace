@@ -110,3 +110,21 @@ fn a_vector_count_beyond_the_bytes_left_is_short_before_anything_is_read() {
         );
     }
 }
+#[test]
+fn a_skipped_vector_of_either_width_gives_its_count_and_moves_past_it() {
+    let mut bytes = counted(2, &[7u8; 16]);
+    bytes.extend_from_slice(&counted(3, &[9u8; 12]));
+    bytes.push(0xAA);
+    let mut wire = Wire::new(&bytes);
+    assert_eq!(wire.skip_vector(WORD), Ok(2));
+    assert_eq!(wire.position(), 24);
+    assert_eq!(wire.skip_vector(4), Ok(3));
+    assert_eq!(wire.remaining(), 1);
+    assert_eq!(wire.u8(), Ok(0xAA));
+    for count in [3u64, 1 << 62, u64::MAX] {
+        let bytes = counted(count, &[0u8; 8]);
+        let mut wire = Wire::new(&bytes);
+        assert_eq!(wire.skip_vector(4), Err(WireError::Short), "{count}");
+        assert_eq!(wire.position(), 0, "{count}");
+    }
+}

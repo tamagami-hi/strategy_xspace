@@ -8,6 +8,7 @@ pub enum FrameRefusal {
     AxisNotPositive,
     AxisNotAscending,
     HeaderAxisMismatch,
+    DepthLevels,
     OffDate,
     UnknownTag,
     UnexpectedHeader,
@@ -24,6 +25,7 @@ impl FrameRefusal {
             Self::AxisNotPositive => "axis_not_positive",
             Self::AxisNotAscending => "axis_not_ascending",
             Self::HeaderAxisMismatch => "header_axis_mismatch",
+            Self::DepthLevels => "depth_levels",
             Self::OffDate => "off_date",
             Self::UnknownTag => "unknown_tag",
             Self::UnexpectedHeader => "unexpected_header",
@@ -37,7 +39,7 @@ pub enum FileError {
     Read(String),
     #[error("the file has no header record")]
     NoHeader,
-    #[error("the header names schema {0}, neither 1 nor 2")]
+    #[error("the header names schema {0}, which the reader does not know")]
     UnknownSchema(u32),
     #[error("the header's {0} is malformed")]
     BadHeader(&'static str),

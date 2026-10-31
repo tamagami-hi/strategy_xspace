@@ -3,6 +3,7 @@ pub mod check;
 pub mod error;
 pub mod framing;
 pub mod layout;
+pub mod matrix;
 pub mod order;
 pub mod source;
 pub mod wire;

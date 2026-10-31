@@ -48,6 +48,12 @@ impl fmt::Debug for Underlying {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MatrixKind {
+    Stocks,
+    IndexFno,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DayFileName {
     pub date: Date,

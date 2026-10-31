@@ -83,6 +83,14 @@ impl<'a> Wire<'a> {
         Ok(Vector { bytes })
     }
 
+    pub fn skip_vector(&mut self, element_size: usize) -> Result<usize, WireError> {
+        let mut ahead = self.clone();
+        let count = ahead.count(element_size)?;
+        ahead.take(count * element_size)?;
+        *self = ahead;
+        Ok(count)
+    }
+
     pub fn u32s(&mut self) -> Result<Vec<u32>, WireError> {
         let mut ahead = self.clone();
         let count = ahead.count(4)?;
