@@ -137,3 +137,10 @@ What was built in the engine, newest last. Each section: what was built, what wa
   - The worker image was not built at this fingerprint (CI's images job builds it, and its acceptance lines are unchanged), and analytics-plan §10's budgets were not measured on `beonedge`; B6 asks for no evidence there.
   - No question row was added; the next is 33.
 - **Hand-off:** one pytest run of this milestone wrote its temporary folders to `/tmp`, because the half-hourly `cargo clean` had removed `TMPDIR`'s folder under `target/`, and its failing test left a child blocked on a FIFO; the child was killed and the folder removed, and every run since creates `TMPDIR` first.
+
+## B6a. CI's Python job at Stage A's gate, 2026-10-31
+
+**Asked by the operator:** fix the Python worker job that failed on the pushed `d51fb60` ([CI run 41187840222](https://github.com/tamagami-hi/strategy_xspace/actions/runs/41187840222)), the only red job of the gate's first push, in a session working alone on `main` while every track was stopped at the gate.
+
+- **Corrected:** `f090b54`. `test_child_audit.py` found `/dev/urandom` opened outside the child's folder. The child's code never opens it; CPython reads it through its own audited open when `getrandom()` is not ready, as on a freshly booted CI machine, and locally it was always ready. The test's list of the interpreter's files lacked its entropy source: the audit hook now records each open's flags, and `/dev/urandom` is allowed only when opened read-only. Every other path outside the folder and the interpreter's roots, and a write to `/dev/urandom`, still fail (rule 12).
+- **Verified:** a read-only `os.open` of `/dev/urandom` in the child failed the old test with CI's assertion and passes the new one; opening it for writing, or `/dev/zero` read-only, fails both. From `python/`: `uv run --locked ruff check` passes; `uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80` gives 94 passed, 90.86% (722 statements, 66 missed). The rest of CI's run was green on the same code ([code checks](../code-checks.md)).
