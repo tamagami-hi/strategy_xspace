@@ -6,12 +6,15 @@ module imports nothing of tickvault's itself. Schema-2 frames go through
 ``_write_v1_file`` from backend/tests/test_index_frame_axis.py (lines 304-336)
 for schema 1, and ``encode_index_frame`` without its ``validate()`` call for
 the frames tickvault's writer would refuse. Both use tickvault's own
-``layout.put_*`` primitives in tickvault's order.
+``layout.put_*`` primitives in tickvault's order. ``check_tickvault`` runs
+before anything of tickvault's is imported: it refuses a tree whose codec or
+that test file has local changes, and gives tickvault's commit.
 """
 
 from __future__ import annotations
 
 import struct
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +22,29 @@ import numpy as np
 # The header rate of tickvault's own tests. This project decodes it and never uses it.
 RATE = 0.052603
 SIDES = {"call": 0, "put": 1}
+
+
+def check_tickvault(tickvault: Path) -> str:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "--no-optional-locks", "-C", str(tickvault), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    dirty = git(
+        "status",
+        "--porcelain",
+        "--",
+        "backend/app",
+        "backend/tests/test_index_frame_axis.py",
+    )
+    if dirty:
+        raise SystemExit(
+            f"tickvault's codec has local changes; refusing to run:\n{dirty}"
+        )
+    return git("rev-parse", "HEAD")
 
 
 def header_entry(schema, trading_date, underlying, expiry, strikes=None):

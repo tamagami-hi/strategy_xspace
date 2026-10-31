@@ -14,7 +14,8 @@ them. Frames its writer would refuse go through a port of
 compressed by ``compress.compress_file`` (zstd level 17, one thread, no
 content size), then read back by tickvault's ``reader`` and ``scan``.
 
-The codec and its ports are in fixture_codec.py, the days in archive_days.py,
+The codec and its ports are in fixture_codec.py, with the check that refuses
+to run while tickvault's codec has local changes, the days in archive_days.py,
 the broken copies in broken_cases.py, and the days added later, each in a root
 of its own, in later_days.py. The stock and index F&O matrices (B1) go through
 tickvault's StockBinWriter and IndexFnoBinWriter: their codec is in
@@ -35,7 +36,6 @@ import importlib
 import json
 import platform
 import shutil
-import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -262,29 +262,6 @@ def file_entry(item: Built, out: Path, checks: dict) -> dict:
     }
 
 
-def check_tickvault(tickvault: Path) -> str:
-    def git(*args: str) -> str:
-        return subprocess.run(
-            ["git", "--no-optional-locks", "-C", str(tickvault), *args],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-
-    dirty = git(
-        "status",
-        "--porcelain",
-        "--",
-        "backend/app",
-        "backend/tests/test_index_frame_axis.py",
-    )
-    if dirty:
-        raise SystemExit(
-            f"tickvault's codec has local changes; refusing to run:\n{dirty}"
-        )
-    return git("rev-parse", "HEAD")
-
-
 def manifest(commit, layout, compress, built, days, cases, checks, out) -> dict:
     return {
         "command": COMMAND,
@@ -330,14 +307,14 @@ def main() -> None:
     tickvault = parser.parse_args().tickvault.resolve()
     if HERE.name != "fixtures" or HERE.parent.name != "tests":
         raise SystemExit(f"run from the repository's tests/fixtures, not {HERE}")
-    commit = check_tickvault(tickvault)
+    fixture_codec = importlib.import_module("fixture_codec")
+    commit = fixture_codec.check_tickvault(tickvault)
     sys.path.insert(0, str(tickvault / "backend"))
     layout = importlib.import_module("app.bin_codec.layout")
     writer = importlib.import_module("app.bin_codec.writer")
     compress = importlib.import_module("app.bin_codec.compress")
     scan = importlib.import_module("app.bin_codec.scan")
     reader = importlib.import_module("app.bin_codec.reader")
-    fixture_codec = importlib.import_module("fixture_codec")
     archive_days = importlib.import_module("archive_days")
     broken_cases = importlib.import_module("broken_cases")
     later_days = importlib.import_module("later_days")
