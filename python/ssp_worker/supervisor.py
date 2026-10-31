@@ -12,7 +12,7 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 
-from ssp_worker import jobs
+from ssp_worker import jobs, market_hours
 from ssp_worker.analyses import FULL
 from ssp_worker.inputs import INPUT_REFUSED
 from ssp_worker.report import OutputRefused, checked, write_json
@@ -168,8 +168,18 @@ class Supervisor:
     def tick(self) -> None:
         now = self.clock()
         self.watch(now)
+        if market_hours.current(self.connection, now).holds_work:
+            self.stop_at_the_open()
+            return
         while (claimed := jobs.claim(self.connection, self.worker, now)) is not None:
             self.start(claimed, now)
+
+    def stop_at_the_open(self) -> None:
+        for child in list(self.children.values()):
+            self.drop(child)
+            reason = jobs.REQUEUED_AT_OPEN
+            if jobs.requeue(self.connection, child.claimed, self.worker, reason):
+                self.log.info("analysis job %s stopped at the open", child.claimed.id)
 
     def fail(self, claimed: jobs.Claimed, now: datetime, error: str) -> None:
         self.log.warning("analysis job %s failed: %s", claimed.id, error)
