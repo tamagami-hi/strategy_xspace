@@ -89,9 +89,10 @@ ui/                    the dashboard: React, Vite, TypeScript (.nvmrc: Node 24)
 migrations/            the Postgres schema and its seeds, embedded in ssp-app
 docker/                app.Dockerfile, feed.Dockerfile, worker.Dockerfile, each running as uid 10001
 tests/                 unit/<crate>/ (included by #[path]), integration/<crate>/, python/, and fixtures/ (archive days written
-                       by tickvault's own codec, tests/fixtures/generate.py, SENSEX's in sensex/; the golden registries
-                       registry/registry.v1.log and registry.v1.sensex.log, written by ssp-app check register; greeks/,
-                       a Black-76 reference); the dashboard's are in ui/tests/
+                       by tickvault's own codec, tests/fixtures/generate.py, SENSEX's in sensex/, the stock and index F&O
+                       matrices in matrix/ and matrix_broken/; the golden registries registry/registry.v1.log and
+                       registry.v1.sensex.log, written by ssp-app check register; greeks/, a Black-76 reference); the
+                       dashboard's are in ui/tests/
 docs/                  decisions, questions, plans, references, manuals and reports (indexed in docs/README.md)
   plans/               the platform: architecture, build order, accounts, data model, API, dashboard
   market_data/         the archive format, the replay store, security ids, candles, the market data API

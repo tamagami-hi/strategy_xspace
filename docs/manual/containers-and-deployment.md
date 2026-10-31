@@ -104,13 +104,13 @@ docker exec ssp-app ssp-app admin set-email <email>        # the Google email Ac
 
 ## Checking the archive (`ssp-app check decode`)
 
-`ssp-app check decode` decodes every index chain file of an archive and reports each day and file as JSON on stdout: the frames kept, refused and duplicated, the schema-1 days (`axis_untrusted`), the torn tails, the counts tickvault's `scan_frames` gives, and the decode rate. One summary line goes to stderr. It exits 0 when no file or day was refused whole, 1 when one was (or the folder has no `INDICES/`), and 2 on a usage error. It needs no `.env`, database or network ([architecture](../plans/next/architecture.md) §2). Locally:
+`ssp-app check decode` decodes every index chain file of an archive, and every stock and index F&O matrix file under `STOCKS/` and `INDICES_FnO/` (B1), and reports each day and file as JSON on stdout: the frames kept, refused and duplicated, the schema-1 days (`axis_untrusted`), the torn tails, the counts tickvault's `scan_frames` gives, and the decode rate. The matrices are under `matrix_days`, each file with its header's rows and futures. One summary line goes to stderr. It exits 0 when no file or day was refused whole, 1 when one was (or the folder has no `INDICES/`), and 2 on a usage error. It needs no `.env`, database or network ([architecture](../plans/next/architecture.md) §2). Locally:
 
 ```bash
 cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive [--underlying NIFTY] [--from 2026-09-01] [--to 2026-09-01]
 ```
 
-`--underlying` takes an index's folder name under `INDICES/`, of capital letters and digits, 1 to 31 bytes. A name of another form, or one with no folder, is a usage error.
+`--underlying` takes an index's folder name under `INDICES/`, of capital letters and digits, 1 to 31 bytes; with it, only that index's chain days are decoded, and no matrix file. A name of another form, or one with no folder, is a usage error. `--from` and `--to` apply to the matrix files too.
 
 **On `beonedge`, only while tickvault is idle** (PRJ-6): before 08:30 IST, after the close once that day's six chain files are in the archive and no raw file under `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` has been written for 5 minutes, or on a weekend or exchange holiday. Build the image locally, load it with `docker save ssp-app:<tag> | ssh -o BatchMode=yes beonedge docker load`, and run it as uid 10001 with the archive read-only and no network, within the app's share of the box:
 
@@ -121,7 +121,7 @@ docker run --rm --pull never --name ssp-check-a1 --user 10001:10001 --network no
 docker image rm ssp-app:<tag>
 ```
 
-On 2026-10-30 it read all 386 index chain files (214.8 GB raw) in 66 s ([the report](../market_data/reports/2026-10-30/a1-decode.md)). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
+On 2026-10-30 it read all 386 index chain files (214.8 GB raw) in 66 s ([the report](../market_data/reports/2026-10-30/a1-decode.md)), and on 2026-10-31 all 518 files of the archive, the 69 STOCKS and 57 INDICES_FnO files among them (611.4 GB raw), in 211 s ([the report](../market_data/reports/2026-10-31/b1-decode.md)). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
 
 ## Registering the archive (`ssp-app check register`)
 
