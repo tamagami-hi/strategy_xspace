@@ -7,8 +7,8 @@
 | | |
 | --- | --- |
 | **Code fingerprint** | `526140e` (2026-10-31 09:54 IST, the `product` track's `feat(jobs)`: a lapsed analysis job mirrored into its analyses row), the last commit that changed code. B3's code is the `data` track's `6b6b4a4` to `3037548`, with its review's fix `f2380c7`; B1's is its `6752fe4` to `dd43951`, and A3's its `648196d`. The `product` track's B6 commits so far are `fbcafb9` to `526140e`. A6's is the `product` track's `12310c2` to `a965216`, with its review's fixes `37cddcb` to `d82f056`. A5's last code commit is the `engine` track's `d44edd7`, and A4's its `ea29696`. |
-| **Verified by** | the `data` worktree, 2026-10-31, each check run once on the code it covers: the whole sweep with coverage and audits at `f2380c7`, then `main`'s HEAD (09:38 to 09:42 IST, `ssp-test-postgres` at 6 or 7 connections; every step passed on its first run); at `10cae1f`, which changed only the Python worker and the two env examples, ruff, pytest with coverage, the env examples' keys, `validate` and `bash -n` (09:54 to 09:56; pytest's first run failed one test on the shared database's "too many clients already", and its one retry passed whole); and at `526140e`, which changed only `ssp-app`'s `jobs/analysis.rs` and `jobs/runner.rs` and an integration test, fmt, clippy, `cargo test` and `llvm-cov` (09:59 to 10:00). The inputs of `cargo audit` (`Cargo.lock`), the dashboard's checks (`ui/`) and the release scripts are unchanged since `f2380c7`. The Playwright journey was not run at this fingerprint: it last passed at `a965216`, and no file under `ui/` has changed since. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
-| **Recorded** | 2026-10-31, by the `data` track at B3's docs commit: the header, every table from those runs, and the prose of the `data` track's modules (`ssp-core::archive`, `registry` and `catalogue`, and `ssp-app`'s `check` runners). The other tracks' prose is kept from their last records, so the Python worker's section still describes its A0 scaffold; B6's worker files so far (the `product` track's, from `fbcafb9`) are counted in "The checks" and "The test suites", and that section is the `product` track's to rewrite. |
+| **Verified by** | the `product` worktree's whole sweep at `526140e`, 2026-10-31, 09:57 to 10:02 IST: fmt, clippy, `cargo test` and Rust coverage, `cargo audit`, the Python, dashboard and release-script checks and the Playwright journey, every step passing on its first run but `pytest`'s, which failed 1 test on `ssp-test-postgres`'s connection limit (`sorry, too many clients already`) while other tracks' tests shared it and passed whole when run again once (10:01). Its numbers are the `data` worktree's at this fingerprint (09:38 to 10:00 IST: the whole sweep at `f2380c7`, then each later commit checked where it changed), which did not run the Playwright journey. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
+| **Recorded** | 2026-10-31, by the `data` track at B3's docs commit (the header, every table, and the prose of the `data` track's modules: `ssp-core::archive`, `registry` and `catalogue`, and `ssp-app`'s `check` runners), then by the `product` track at B6's docs commit ([the engine's build log](engine/build-log.md) B6) at the same fingerprint: the header's verification, the Playwright row, the `jobs/charged.rs` row, and the prose of the `product` track's sections (`ssp-app`'s A6 and B6 files and the worker). The other tracks' prose is kept from their last records. |
 | **Stale when** | the command below prints anything other than `526140e`. Then re-check only the code that changed (`git diff --stat 526140e..HEAD -- <the paths>`) and replace this page. |
 
 ```bash
@@ -30,7 +30,7 @@ git log -1 --format=%h -- crates python ui tests migrations docker config releas
 | Dashboard: `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
 | Dashboard: Vitest with coverage (`npm run coverage`, at least 80%) | 19 passed in 7 files; statements 100% (138), branches 89.61% (69 of 77), functions 100% (67), **lines 100%** (119) |
 | Dashboard: `npm run build` | JS 341.28 kB (107.81 kB gzip), CSS 2.36 kB, `index.html` 0.39 kB |
-| End to end (Playwright, against `ssp-app`) | not run at this fingerprint; **1 passed** at `a965216` (998 ms, `ssp-app` on 127.0.0.1:47450 against the database `ssp_e2e_product`) |
+| End to end (Playwright, against `ssp-app`) | **1 passed** (341 ms): `ssp-app` built at `526140e`, on 127.0.0.1:47450, against the database `ssp_e2e_product` |
 | Release scripts: `bash -n`, ShellCheck at error severity, the path contract, the two env examples' keys | `bash -n` passes on 17 files, `./release_manager/status.sh --do validate` passes, and the two env examples hold the same 33 keys; ShellCheck was not run (not installed locally), and the scripts are unchanged since CI passed it at `e2eb4ad` |
 | Images `app`, `feed`, `worker` | none built at this fingerprint; `app` was built at `3037548` for B3's evidence (`ssp-app:b3-3037548`, 117 MB, removed after it) |
 
@@ -43,7 +43,7 @@ git log -1 --format=%h -- crates python ui tests migrations docker config releas
 | `ssp-app` integration (needs Postgres) | `tests/integration/app/` | 166 |
 | `ssp-feed` unit | `tests/unit/feed/` | 6 |
 | `ssp-feed` integration | `tests/integration/feed/` | 3 |
-| Python worker | `tests/python/ssp_worker/` | 94 |
+| Python worker (needs Postgres) | `tests/python/ssp_worker/` | 94 |
 | Dashboard (Vitest) | `ui/tests/` | 19, in 7 files |
 | End to end (Playwright) | `ui/tests/e2e/smoke.spec.ts` | 1 |
 
@@ -358,32 +358,33 @@ Not in the tables:
 | `http/strategies.rs` | 308 | 97.17% | |
 | `jobs/analysis.rs` | 78 | 98.51% | |
 | `jobs/builder.rs` | 344 | 95.59% | |
+| `jobs/charged.rs` | 162 | 94.69% (functions 72.73%) | |
 | `jobs/hold.rs` | 64 | 100% | unit `jobs/hold.rs` 6 |
 | `jobs/market.rs` | 165 | 95.73% | unit `jobs/market.rs` 3 |
 | `jobs/queue.rs` | 399 | 99.03% | unit `jobs/queue.rs` 2 |
 | `jobs/registry.rs` | 149 | 76.67% (regions 70.00%, functions 57.14%) | |
 | `jobs/runner.rs` | 311 | 87.86% | |
 
-The integration tests of these files (`tests/integration/app/`, 112): `access.rs` 5, `adjustments.rs` 2, `admin_forms.rs` 6, `admin_users.rs` 5, `builder.rs` 4, `console.rs` 5, `feed_role.rs` 3, `hold.rs` 8, `isolation.rs` 5, `jobs.rs` 6, `login.rs` 6, `market_days.rs` 3, `queue.rs` 12, `results.rs` 4, `runs.rs` 7, `runs_reads.rs` 3, `secrets.rs` 1, `seed.rs` 4, `sessions.rs` 9, `strategies.rs` 8, `teardown.rs` 1 and `underlyings.rs` 5. `teardown.rs` tests the test support: a test that fails before its own drop still drops its database.
+The integration tests of these files (`tests/integration/app/`, 121): `access.rs` 5, `adjustments.rs` 2, `admin_forms.rs` 6, `admin_users.rs` 6, `builder.rs` 6, `console.rs` 5, `feed_role.rs` 3, `hold.rs` 9, `isolation.rs` 5, `jobs.rs` 6, `lapsed.rs` 2, `login.rs` 6, `market_days.rs` 4, `open.rs` 1, `queue.rs` 12, `results.rs` 4, `runs.rs` 7, `runs_reads.rs` 3, `secrets.rs` 1, `seed.rs` 4, `sessions.rs` 9, `strategies.rs` 8, `teardown.rs` 1, `underlyings.rs` 5 and `worker_files.rs` 1. `worker_files.rs` writes the worker's fixtures with `ssp-core`'s writers and fails when the committed bytes under `tests/python/fixtures/results/` differ. `teardown.rs` tests the test support: a test that fails before its own drop still drops its database.
 
 - **Does:**
   - **Accounts** ([accounts-and-access](plans/next/accounts-and-access.md)): every request but `/health` needs the Access JWT (`ssp-core::access`), or, with `SSP_REQUIRE_ACCESS=false` on a loopback address only, the development sign-in as `SSP_DEV_ACCESS_EMAIL`; then the app's own session, bound to the account's email. Passwords are Argon2id (m=19456, t=2, p=1). A session is a 32-byte cookie stored as its SHA-256, with a CSRF token on every write. Failed sign-ins lock a username and an address. The admin is seeded at the first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and creates every other account with a one-time password.
   - **Isolation:** every read takes the caller (the owner, a grantee of a shared run, or the admin, read-only and audited as `admin_opened`), and every write the owner; another user's row answers 404, as a missing one does.
-  - **Jobs:** the queue in Postgres (`NOTIFY ssp_jobs`; claims under one advisory lock with `SKIP LOCKED` and the limits in `settings`; 60 s leases renewed every 20 s; a lapsed lease claimed again until `max_attempts`). The runner's 1 s tick holds every job while either exchange's session is open, stops a running job at the open and queues it again, puts back unstarted a job it claimed just before the open, and acts on a cancel within a tick. `registry_check` is queued at start and after each close. `GET /market/status`, `GET /jobs` and the job stream (server-sent events) show them.
+  - **Jobs:** the queue in Postgres (`NOTIFY ssp_jobs`; claims under one advisory lock with `SKIP LOCKED` and the limits in `settings`; 60 s leases renewed every 20 s; a lapsed lease claimed again until `max_attempts`, the run or the analysis it was for mirrored in the same transaction, B6's `526140e` for analyses). The runner's 1 s tick holds every job while either exchange's session is open, stops a running job at the open and queues it again, puts back unstarted a job it claimed just before the open, and acts on a cancel within a tick. `registry_check` is queued at start and after each close. `GET /market/status`, `GET /jobs` and the job stream (server-sent events) show them.
   - **`registry_check`** registers the archive's new days, writes each registered day's row of `market/daily/<UNDERLYING>.parquet` with the risk-free rate in force (a day whose columns cannot be opened gets no row, and the job's progress says why), and rebuilds the catalogue. A risk-free rate entered or corrected queues one that rewrites the rows that rate covers.
   - **The feed's role** is made at start from `SSP_FEED_DATABASE_URL`'s user, with `SELECT` on its four tables and nothing else.
   - **The admin's rows:** risk-free rates (with the reminder when the latest is more than a week old or none is entered), holidays and brokerage plans, each change audited. The dashboard's plain forms are `/admin/users`, `/admin/rates`, `/admin/holidays` and `/admin/costs`.
   - **Strategies** are saved as immutable versions and validated by `spec`; `validate` also checks the underlying against the catalogue.
   - **The catalogue** (`GET /api/v1/market/underlyings`) is answered from a snapshot in memory, rebuilt after each `registry_check`.
   - **Runs:** `POST /runs` checks the fields, the caller's version, `spec`'s run checks, the data mode, the fill model, a locked hold-out and the catalogue, in that order, then writes the run and its job in one transaction. The builder runner calls `backtest::run` on a blocking thread with a stop flag, renames the run's folder when it is done, and in one transaction marks the run done with its metrics, records its trial and queues its analysis.
-  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`: each new setting is one trial with its own analysis, and a repeated one records none.
+  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`, with the charge and brokerage rows the run was charged with, kept in its job's done summary (`jobs/charged.rs`): each new setting is one trial with its own analysis, and a repeated one records none.
 - **Entry points:** the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`.
 - **Weakest files:**
-  - `jobs/registry.rs` (79.79%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line.
-  - `jobs/runner.rs` (87.17%): a listener that fails (the runner then polls), a job that cannot be marked running, put back or settled, a lease lost or not renewed, and a job that is no longer the runner's when it ends.
-  - `http/adjustments.rs` (88.59%, functions 61.11%): the sorting of the weekday, excluded-date and regime lists (the tests send DTE lists), an unset `SSP_APP_DATA_DIR`, and the race in which another request stores the same setting first.
+  - `jobs/registry.rs` (76.67%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line.
+  - `jobs/runner.rs` (87.86%): a listener that fails (the runner then polls), a job that cannot be marked running, put back or settled, a lease lost or not renewed, and a job that is no longer the runner's when it ends.
+  - `http/adjustments.rs` (88.62%, functions 57.14%): the sorting of the weekday, excluded-date and regime lists (the tests send DTE lists), an unset `SSP_APP_DATA_DIR`, and the race in which another request stores the same setting first.
 - **Closed by A6,** of the "Open" notes above: `write_market_days` (`f3baf4d`); `build_catalogue` (`45bf79e`); the `tables` enums' `from_name`, read by the loaders of lot sizes, charge rates and brokerage plans (`45bf79e`, `f3baf4d`); `PartialFolder` (`b64c068`, `a3c22d0`); `check_underlying` (`b64c068`, `d9f2433`); `backtest::run` and `FillModel::from_name` (`b64c068`); and the adjustment routes over `adjust` (`a3c22d0`). Those sections keep their tracks' words until those tracks record them again.
-- **Open:** `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`; the catalogue rebuilt on an admin change of lot sizes, charges or sessions, whose routes are B9's; strategy copies (B9); the worker that runs the queued `analysis` jobs (B6); sweeps, walk-forwards and the hold-out's routes (B7); the risk-free rate in a run's Greeks (B5); `SSP_MAX_EVENTS_PER_RUN`, which nothing reads yet; and `registry_check`'s memory on a real archive day, not measured.
+- **Open:** `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`; the catalogue rebuilt on an admin change of lot sizes, charges or sessions, whose routes are B9's; strategy copies (B9); a user's request for an analysis and the routes that serve its outputs (http-api §6, B7); sweeps, walk-forwards and the hold-out's routes (B7); the risk-free rate in a run's Greeks (B5); `SSP_MAX_EVENTS_PER_RUN`, which nothing reads yet; and `registry_check`'s memory on a real archive day, not measured.
 
 ### `ssp-feed`: the market data API (A0 skeleton)
 
@@ -396,11 +397,27 @@ The integration tests of these files (`tests/integration/app/`, 112): `access.rs
 
 - **Entry point:** serving on 47451 with `GET /health`. Nothing else is built (B10).
 
-### `python/ssp_worker`: the analytics worker (A0 scaffold)
+### `python/ssp_worker`: the analytics worker (A0 scaffold, B6, the `product` track's)
 
-- `__main__.py`, 50 lines (34 statements), 85% covered; lines 31, 42–44 and 50 are not run. 7 tests.
-- `__init__.py` is empty.
-- Waits for jobs; no analysis is built (B6).
+| File | Lines | Statements covered | Tests |
+| --- | --- | --- | --- |
+| `__main__.py` | 111 | 88% of 66 | `test_main.py` 11 |
+| `supervisor.py` | 318 | 90% of 210 | `test_supervisor.py` 15, `test_hold.py` 3, `test_limits.py` 5 |
+| `jobs.py` | 136 | 99% of 67 | `test_jobs.py` 9 |
+| `market_hours.py` | 64 | 100% of 47 | `test_market_hours.py` 9 |
+| `child.py` | 159 | 73% of 102 | `test_child.py` 8, `test_child_audit.py` 1, `test_limits.py` 2 |
+| `inputs.py` | 175 | 100% of 75 | `test_inputs.py` 21 |
+| `report.py` | 118 | 93% of 70 | through the child's and the supervisor's |
+| `series.py` | 16 | 100% of 6 | `test_series.py` 2 |
+| `analyses/permutation.py` | 70 | 95% of 41 | `analyses/test_permutation.py` 8 |
+| `analyses/base.py`, `analyses/__init__.py` | 35 | 100% of 26 | |
+| `figures/distribution.py` | 32 | 100% of 12 | through `test_child.py` |
+| fixtures | `tests/python/fixtures/results/`, written by `ssp-core` (`worker_files.rs`) | | |
+
+- **Does:** [analytics-worker](engine/next/analytics-worker.md) §4 to §6 for a run's view. `python -m ssp_worker` claims `analysis` jobs only, under `ssp-app`'s claim lock and `max_analysis_jobs` (seeded from `SSP_MAX_ANALYSIS_JOBS`), leases them for 60 s and renews them every 20 s, wakes on `LISTEN ssp_jobs` or its 1 s tick, and claims nothing while either exchange's session in force is open; a child running at the open is stopped and its job queued as `requeued_at_open`. For each job it clears what an earlier attempt left beside `view/`, writes `job.json` and starts `python -I -m ssp_worker.child` in a fresh environment. The child sets its limits from `job.json` once its libraries are loaded (RLIMIT_AS, RLIMIT_CPU, RLIMIT_NOFILE 256, RLIMIT_FSIZE 2 GiB, RLIMIT_CORE 0), reads only `job.json` and its view, runs each analysis in its own `try`, and writes `report.json`, `tables/`, `figures/` and `manifest.json`. The supervisor checks them, kills a child past its wall clock, names each limit in the job's error, and mirrors the job into its `analyses` row. The one analysis is the sign-flip permutation test of the mean daily net P&L (SciPy's, exact when the 2^n flips fit in 9,999 reps), with its null distribution's quantiles and a Plotly figure.
+- **Evidence:** over the engine's example days and example A, a run and an adjustment each gave one analysis, done by the worker, and the base view analysed again gave byte-identical `report.json`, table and figure (the engine's build log, B6).
+- **Weakest file:** `child.py` (73%): its `main`, the limits and the exits run only in the child's own process, which the tests start but coverage does not follow.
+- **Open:** the market table and the ledger as inputs, sweeps' and walk-forwards' analyses, a user's request and the rest of §7's analyses and figures (B7); the dashboard drawing the figures (B8).
 
 ### `ui/`: the dashboard (the A0 scaffold, and the admin's plain forms in A6)
 

@@ -328,7 +328,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 | `SSP_MAX_REPLAYS_PER_USER` → `max_replays_per_user` | live replay sessions per user | 1 |
 | `SSP_CACHE_BUDGET_GIB` → `cache_budget_gib` | the replay store's budget (CACHE-3) | none: unset means the store is unconfigured and days replay from the archive |
 | `SSP_SESSION_DAYS` | app session length (ACC-1) | 7 |
-| `SSP_WORKER_CPU_SECONDS`, `SSP_WORKER_MEMORY_MIB`, `SSP_WORKER_WALL_SECONDS` | each analysis job's limits (PY-2) | targets set by the build after measuring; no value is invented here |
+| `SSP_WORKER_CPU_SECONDS`, `SSP_WORKER_MEMORY_MIB`, `SSP_WORKER_WALL_SECONDS` | each analysis job's limits (PY-2) | 30, 1,024 and 60, set in B6 from its measured child ([the engine's build log](../../engine/build-log.md) B6); B7 measures again with its analyses |
 | `SSP_MAX_EVENTS_PER_RUN` | §3 | 1,000,000 (a target) |
 | `SSP_MAX_TRIALS_PER_SWEEP` → `max_trials_per_sweep` | trials in one sweep or walk-forward; above it `413 too_large` | 5,000 (a target) |
 | `max_queued_jobs_per_user` (a `settings` row only) | jobs a user may have queued at once; above it `409 limit_reached` | 50 |

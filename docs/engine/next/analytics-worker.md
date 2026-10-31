@@ -1,6 +1,6 @@
 # The analytics worker: a plan
 
-**Status: planned 2026-10-29 from the operator's decisions ENG-2, PY-1, PY-2 and ANA-6 ([decisions.md](../decisions.md)) and the platform's PRJ-6 ([its decisions](../../plans/decisions.md)); it replaces the plan for Python strategies of the same morning, which the operator withdrew ("we are not going to write python code"; the engine's Replaced table). The process model, the paths and the failure handling are the planning agent's build choices. Built so far: the package skeleton and its acceptance lines (A0, 2026-10-29).** What the analyses compute is [analytics-plan.md](analytics-plan.md); this plan is how they run: what starts them, what they read, what they write, and what stops them.
+**Status: planned 2026-10-29 from the operator's decisions ENG-2, PY-1, PY-2 and ANA-6 ([decisions.md](../decisions.md)) and the platform's PRJ-6 ([its decisions](../../plans/decisions.md)); it replaces the plan for Python strategies of the same morning, which the operator withdrew ("we are not going to write python code"; the engine's Replaced table). The process model, the paths and the failure handling are the planning agent's build choices. Built so far: the package skeleton and its acceptance lines (A0, 2026-10-29); the supervisor, the child, the market-hours hold and the limits, with one analysis, the permutation test, over a run's view (B6, 2026-10-31, `fbcafb9` to `526140e`, by the `product` track; [the build log](../build-log.md) B6, and "As built" in §4). Sweeps' and walk-forwards' analyses, a user's request, the routes that serve the outputs and the rest of §7 are B7's.** What the analyses compute is [analytics-plan.md](analytics-plan.md); this plan is how they run: what starts them, what they read, what they write, and what stops them.
 
 ## 1. What it is
 
@@ -93,6 +93,13 @@ python/
 tests/python/          the tests of §8; fixtures in tests/fixtures/
 ```
 
+**As built (B6, `fbcafb9` to `526140e`):**
+
+- **The package:** `__main__.py` holds the configuration and the acceptance lines, and the loop is `supervisor.py`; `jobs.py`, `market_hours.py`, `inputs.py`, `report.py` and `child.py` are as listed; `series.py` gives a view's daily series as Rust's metrics take it (every day but the gaps, a removed day flat). `analyses/` holds `permutation.py` and `base.py` (an analysis's declared items, tables and figures), `figures/` holds `distribution.py`. The fixtures are in `tests/python/fixtures/results/`, written by `ssp-core` through the app integration test `worker_files.rs`, which fails when the committed bytes go stale.
+- **`job.json`** holds `analysis_id`, `job_id`, `kind`, `scope` (for a run its `run_id` and its `view`, `base` or the adjustment's id), `folder`, `analyses` (every built one for kind `full`, else the kind), `parameters`, the `seed` as a decimal string, and `limits`. Each analysis draws from PCG64 seeded by the seed and the first four bytes of SHA-256 of its name.
+- **The limits** are set by the child itself once its libraries are loaded, from `job.json`'s `limits`; set before, RLIMIT_AS refuses pyarrow's and SciPy's shared objects as an `ImportError`. A `MemoryError` exits 3, a refused input 4 with its reason on stderr's last line; the stderr goes to `tmp/<job>.stderr` and is logged when the child ends. Unset, the limits are 30 CPU seconds, 1,024 MiB of address space and 60 s of wall clock, set from the child measured in B6.
+- **The job row** is mirrored into the `analyses` row at every change (running, queued, done with its summary, failed with `{"error"}`), and `ssp-app`'s runner, which releases lapsed leases, mirrors a lapsed one too. Stopped, the worker queues its running jobs again as `worker_stopped`, counting no attempt. At start it refuses a database past the newest migration it knows and seeds `max_analysis_jobs` from `SSP_MAX_ANALYSIS_JOBS` when absent.
+
 **The states an analysis shows** are its job's ([data-model](../../plans/next/data-model.md) `jobs`):
 
 | State | Means | The dashboard shows |
@@ -142,6 +149,8 @@ An illustrative `report.json` (the numbers are not from the archive):
   }
 }
 ```
+
+**As built (B6):** `report.json` also carries `ssp_schema`, the `scope` with `days_kept`, `days_removed` and `days_gap`, the `tables` and `figures` written, the `failed` analyses and the `missing` tables and figures they declared; an item's `seed` is a decimal string, null when no draw was random. `manifest.json` holds `analysis_id`, the SHA-256 of each input read, the seed, the versions of Python and of every installed distribution, and each analysis's wall seconds. A figure is Plotly's JSON with `ssp_schema` beside `data` and `layout`, template `none`, plain lists. JSON is written with sorted keys and no NaN, Parquet with zstd and `ssp_schema` in its key-value metadata. The job's summary, in its progress and the `analyses` row, is `{status, failed, tables, figures}`.
 
 **One analysis failing does not fail the report.** Each analysis runs in its own `try`: an exception makes its items `{"value": null, "error": "<exception type>: <message>"}`, its figures absent and listed as missing, and the report `partial`. The traceback goes to the job's log, capped; the dashboard shows which analyses failed and why.
 

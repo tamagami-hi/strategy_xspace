@@ -120,7 +120,7 @@ export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgr
 export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_space        # the app, locally and end to end
 ```
 
-`cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset. Remove the container with `docker rm -f ssp-test-postgres`.
+`cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`.
 
 ```bash
 # the verification sweep (RULES.md, "Verification")
