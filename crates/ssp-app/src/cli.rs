@@ -6,6 +6,9 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | check register --archive <dir> --registry <dir> \
                          [--admin <file>] [--data <dir>] \
+                         | check run --archive <dir> --registry <dir> --admin <file> \
+                         --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
+                         [--adjustment <file>] \
                          | admin reset-password | admin set-email <email>]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,6 +16,7 @@ pub enum Command {
     Serve,
     CheckDecode(DecodeArgs),
     CheckRegister(RegisterArgs),
+    CheckRun(RunArgs),
     AdminResetPassword,
     AdminSetEmail(String),
 }
@@ -33,11 +37,23 @@ pub struct RegisterArgs {
     pub data: Option<PathBuf>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunArgs {
+    pub archive: PathBuf,
+    pub registry: PathBuf,
+    pub admin: PathBuf,
+    pub strategy: PathBuf,
+    pub from: Date,
+    pub to: Date,
+    pub out: PathBuf,
+    pub adjustment: Option<PathBuf>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
-    #[error("check needs what to check: decode or register")]
+    #[error("check needs what to check: decode, register or run")]
     MissingCheck,
     #[error("unknown check: {0}")]
     UnknownCheck(String),
@@ -51,6 +67,8 @@ pub enum UsageError {
     MissingArchive(&'static str),
     #[error("check register needs --registry")]
     MissingRegistry,
+    #[error("check run needs {0}")]
+    MissingRunFlag(&'static str),
     #[error("check register --data needs --admin: a market row needs the sessions and the rates")]
     DataWithoutAdmin,
     #[error(
@@ -89,6 +107,7 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         None => Err(UsageError::MissingCheck),
         Some("decode") => parse_decode(args).map(Command::CheckDecode),
         Some("register") => parse_register(args).map(Command::CheckRegister),
+        Some("run") => parse_run(args).map(Command::CheckRun),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
     }
 }
@@ -171,6 +190,64 @@ fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs
     })
 }
 
+fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
+    let mut paths: [Option<PathBuf>; 6] = Default::default();
+    let (mut from, mut to) = (None, None);
+    while let Some(flag) = args.next() {
+        let Some(at) = RUN_PATHS.iter().position(|name| *name == flag) else {
+            let name = match flag.as_str() {
+                "--from" => "--from",
+                "--to" => "--to",
+                _ => return Err(UsageError::UnknownFlag(flag)),
+            };
+            let value = date(name, value_of(&mut args, name)?)?;
+            once(
+                if name == "--from" { &mut from } else { &mut to },
+                value,
+                name,
+            )?;
+            continue;
+        };
+        let name = RUN_PATHS[at];
+        let value = value_of(&mut args, name)?;
+        once(&mut paths[at], PathBuf::from(value), name)?;
+    }
+    let [archive, registry, admin, strategy, out, adjustment] = paths;
+    let needed =
+        |path: Option<PathBuf>, at: usize| path.ok_or(UsageError::MissingRunFlag(RUN_PATHS[at]));
+    let (archive, registry, admin, strategy) = (
+        needed(archive, 0)?,
+        needed(registry, 1)?,
+        needed(admin, 2)?,
+        needed(strategy, 3)?,
+    );
+    let from = from.ok_or(UsageError::MissingRunFlag("--from"))?;
+    let to = to.ok_or(UsageError::MissingRunFlag("--to"))?;
+    let out = needed(out, 4)?;
+    if from > to {
+        return Err(UsageError::FromAfterTo { from, to });
+    }
+    Ok(RunArgs {
+        archive,
+        registry,
+        admin,
+        strategy,
+        from,
+        to,
+        out,
+        adjustment,
+    })
+}
+
+const RUN_PATHS: [&str; 6] = [
+    "--archive",
+    "--registry",
+    "--admin",
+    "--strategy",
+    "--out",
+    "--adjustment",
+];
+
 fn value_of(
     args: &mut impl Iterator<Item = String>,
     flag: &'static str,
@@ -198,3 +275,7 @@ fn date(flag: &'static str, value: String) -> Result<Date, UsageError> {
 #[cfg(test)]
 #[path = "../../../tests/unit/app/cli.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/cli_run.rs"]
+mod run_tests;

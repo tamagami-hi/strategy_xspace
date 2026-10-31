@@ -24,6 +24,7 @@ mod admin_users;
 mod binary;
 mod builder;
 mod check;
+mod check_run;
 mod console;
 mod feed_role;
 mod hold;
