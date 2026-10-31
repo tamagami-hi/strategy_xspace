@@ -149,7 +149,7 @@ impl Builder {
         if !pending {
             return Ok(false);
         }
-        let last = queue::last_done(&self.pool, Kind::RegistryCheck)
+        let last = queue::last_finished(&self.pool, Kind::RegistryCheck)
             .await
             .map_err(text)?;
         if last.is_some_and(|last| last >= job.created_at) {

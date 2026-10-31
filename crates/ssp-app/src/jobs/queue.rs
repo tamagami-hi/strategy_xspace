@@ -361,8 +361,8 @@ pub async fn ahead_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<i
     .await
 }
 
-pub async fn last_done(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<OffsetDateTime>> {
-    sqlx::query_scalar("select max(finished_at) from jobs where kind = $1 and status = 'done'")
+pub async fn last_finished(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<OffsetDateTime>> {
+    sqlx::query_scalar("select max(finished_at) from jobs where kind = $1")
         .bind(kind.name())
         .fetch_one(pool)
         .await

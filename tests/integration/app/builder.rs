@@ -8,8 +8,10 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::registry;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::report::{METRICS_FILE, Metrics};
+use ssp_core::registry::writer::LOCK_FILE;
 use ssp_core::results::json::read_json;
 use std::path::{Path, PathBuf};
 use std::time::Duration as Wait;
@@ -204,6 +206,40 @@ async fn a_run_over_a_day_not_yet_registered_waits_for_a_registry_check() {
     .await
     .unwrap();
     assert_eq!(awaited, ("done".to_string(), json!({ "for_run": run })));
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other() {
+    let archive = tempfile::tempdir().unwrap();
+    copied(&examples(), archive.path());
+    let app = start(crate::app::START, archive.path()).await;
+    let admin = app.admin().await;
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
+    while registry_checks_done(&app).await == 0 {
+        assert!(tokio::time::Instant::now() < deadline, "no registry_check");
+        tokio::time::sleep(Wait::from_millis(20)).await;
+    }
+    write_day(archive.path(), "NIFTY", "2026-10-27", "2026-10-27", &[]);
+    let lock = registry::folder(app.data_path()).join(LOCK_FILE);
+    let held = std::fs::OpenOptions::new().write(true).open(&lock).unwrap();
+    held.lock().unwrap();
+    app.clock.advance(Duration::seconds(1));
+    let (_, run) = queued(&app, &admin).await;
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let (_, reason, _) = job_of(&app, run).await;
+    assert_eq!(reason.as_deref(), Some("awaiting_registration"));
+    let awaited: Vec<(String, Option<String>)> = sqlx::query_as(
+        "select status, error from jobs where kind = 'registry_check' and target ? 'for_run'",
+    )
+    .fetch_all(&app.pool)
+    .await
+    .unwrap();
+    assert_eq!(awaited.len(), 1, "{awaited:?}");
+    assert_eq!(awaited[0].0, "failed");
+    let error = awaited[0].1.as_deref().unwrap_or_default();
+    assert!(error.contains("held by another writer"), "{error}");
+    drop(held);
     app.stop().await;
 }
 
