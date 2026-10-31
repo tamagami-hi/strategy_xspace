@@ -16,7 +16,7 @@ import json, runpy, sys
 opened = []
 def hook(event, args):
     if event == "open" and isinstance(args[0], str):
-        opened.append([args[0], args[1] or ""])
+        opened.append([args[0], args[1] or "", args[2]])
 sys.addaudithook(hook)
 code = 0
 try:
@@ -26,6 +26,7 @@ except SystemExit as stopped:
 sys.stdout.write(json.dumps({"code": code, "opened": opened}))
 """
 INPUTS = {"job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"}
+ENTROPY = Path("/dev/urandom")
 
 
 def interpreter_roots():
@@ -42,6 +43,10 @@ def under(path: Path, root: Path) -> bool:
     return path == root or root in path.parents
 
 
+def interpreter_entropy(path: Path, flags: int) -> bool:
+    return path == ENTROPY and flags & os.O_ACCMODE == os.O_RDONLY
+
+
 def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(folder):
     write_job(folder)
     ran = subprocess.run(
@@ -54,17 +59,21 @@ def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(
     )
     record = json.loads(ran.stdout)
     assert record["code"] == 0, ran.stderr
-    opened = [(Path(path).resolve(), mode) for path, mode in record["opened"]]
+    opened = [
+        (Path(path).resolve(), mode, flags) for path, mode, flags in record["opened"]
+    ]
     roots = interpreter_roots()
     outside = [
         str(path)
-        for path, _ in opened
-        if not under(path, folder.resolve()) and not any(under(path, r) for r in roots)
+        for path, _, flags in opened
+        if not under(path, folder.resolve())
+        and not any(under(path, r) for r in roots)
+        and not interpreter_entropy(path, flags)
     ]
     assert outside == []
     read = {
         path.relative_to(folder.resolve()).as_posix()
-        for path, mode in opened
+        for path, mode, _ in opened
         if under(path, folder.resolve()) and "r" in mode and "+" not in mode
     }
     assert read == INPUTS
