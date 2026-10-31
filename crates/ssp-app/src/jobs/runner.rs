@@ -205,6 +205,15 @@ impl Runner {
     }
 
     async fn start(&self, row: &JobRow) -> sqlx::Result<bool> {
+        if hold::current(&self.pool, self.clock.now())
+            .await
+            .is_ok_and(|hold| hold.holds_work())
+        {
+            if let Err(error) = queue::requeue(&self.pool, row.id, &self.worker, None).await {
+                tracing::warn!("jobs: {} could not go back to the queue: {error}", row.id);
+            }
+            return Ok(false);
+        }
         let mut transaction = self.pool.begin().await?;
         let marked = queue::mark_running(&mut *transaction, row.id, &self.worker).await?;
         if marked && let Some(run) = builder::run_of(row) {
@@ -242,14 +251,14 @@ impl Runner {
                 queue::finish(&mut transaction, id, worker, "failed", error, None, now).await?
             }
             Ended::Finished(Outcome::Requeue(reason)) => {
-                queue::requeue(&mut *transaction, id, worker, reason).await?
+                queue::requeue(&mut *transaction, id, worker, Some(reason)).await?
             }
             Ended::Stopped(Stop::Cancel) => {
                 queue::finish(&mut transaction, id, worker, "cancelled", None, None, now).await?
             }
             Ended::Stopped(Stop::Open) => {
                 let requeued =
-                    queue::requeue(&mut *transaction, id, worker, REQUEUED_AT_OPEN).await?;
+                    queue::requeue(&mut *transaction, id, worker, Some(REQUEUED_AT_OPEN)).await?;
                 if requeued {
                     tracing::info!("jobs: {id} stopped at the open and queued again");
                 }

@@ -258,11 +258,12 @@ pub async fn requeue<'e>(
     executor: impl PgExecutor<'e>,
     id: Uuid,
     worker: &str,
-    reason: &str,
+    reason: Option<&str>,
 ) -> sqlx::Result<bool> {
     let requeued = sqlx::query(
         "update jobs set status = 'queued', claimed_by = null, lease_until = null, \
-         last_reason = $3, requeues = requeues + case when $3 = 'requeued_at_open' then 1 else 0 end \
+         last_reason = coalesce($3, last_reason), \
+         requeues = requeues + case when $3 = 'requeued_at_open' then 1 else 0 end \
          where id = $1 and claimed_by = $2 and status in ('claimed', 'running')",
     )
     .bind(id)

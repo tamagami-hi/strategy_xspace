@@ -329,7 +329,7 @@ async fn a_requeue_at_the_open_counts_a_requeue_and_no_attempt() {
         .await
         .unwrap();
     assert!(
-        queue::requeue(&pool, job, "w", "requeued_at_open")
+        queue::requeue(&pool, job, "w", Some("requeued_at_open"))
             .await
             .unwrap()
     );
@@ -344,7 +344,7 @@ async fn a_requeue_at_the_open_counts_a_requeue_and_no_attempt() {
         ("queued".into(), 0, 1, Some("requeued_at_open".into()))
     );
     assert!(
-        !queue::requeue(&pool, job, "w", "requeued_at_open")
+        !queue::requeue(&pool, job, "w", Some("requeued_at_open"))
             .await
             .unwrap()
     );

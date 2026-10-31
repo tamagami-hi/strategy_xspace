@@ -57,6 +57,28 @@ fn failing(started: Arc<AtomicUsize>) -> Handler {
     at_once(started, Outcome::Failed("the fixture refused".to_string()))
 }
 
+async fn claimed_once(pool: &PgPool, job: Uuid) -> bool {
+    sqlx::query_scalar("select started_at is not null from jobs where id = $1")
+        .bind(job)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+struct FirstReadASecondEarly {
+    reads: AtomicUsize,
+    then: Arc<TestClock>,
+}
+
+impl Clock for FirstReadASecondEarly {
+    fn now(&self) -> OffsetDateTime {
+        match self.reads.fetch_add(1, Ordering::SeqCst) {
+            0 => self.then.now() - Duration::seconds(1),
+            _ => self.then.now(),
+        }
+    }
+}
+
 async fn harness(at: OffsetDateTime, handler: fn(Arc<AtomicUsize>) -> Handler) -> Harness {
     let (database, pool) = TestDatabase::migrated().await;
     seed_limits(&pool, &DEFAULT_LIMITS).await.unwrap();
@@ -210,6 +232,44 @@ async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
         tokio::time::sleep(Wait::from_millis(10)).await;
     }
     assert_eq!(harness.started.load(Ordering::SeqCst), 2);
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_job_claimed_by_a_tick_that_read_the_clock_before_the_open_goes_back_unstarted() {
+    let harness = harness(datetime!(2026-10-30 09:15 +05:30), forever).await;
+    let job = harness.enqueue().await;
+    harness.stays(job, "queued").await;
+    let late = Runner {
+        pool: harness.pool.clone(),
+        clock: Arc::new(FirstReadASecondEarly {
+            reads: AtomicUsize::new(0),
+            then: harness.clock.clone(),
+        }),
+        worker: "late-runner".to_string(),
+        handlers: HashMap::from([(Kind::BuilderRun, forever(harness.started.clone()))]),
+        tick: TICK,
+        archive: None,
+    };
+    let late = tokio::spawn(late.run());
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while !claimed_once(&harness.pool, job).await {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the late runner never claimed the job"
+        );
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
+    harness.wait_for(job, "queued").await;
+    harness.stays(job, "queued").await;
+    assert_eq!(harness.started.load(Ordering::SeqCst), 0);
+    assert_eq!(harness.counts(job).await, (0, 0));
+    late.abort();
+    let _ = late.await;
+    harness
+        .clock
+        .advance(Duration::hours(6) + Duration::minutes(25));
+    harness.wait_for(job, "running").await;
     harness.stop().await;
 }
 
