@@ -1,27 +1,19 @@
+use super::day::{DayRun, DaySetup, Start};
 use super::input::{DAY_BUDGET_BYTES, LeftOut, Progress, RowsUsed, RunError, RunInput};
-use super::session::{DayWindow, RunDays, run_days, traded_underlying, window};
+use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::{VixDay, VixSource};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::chain::day::DayColumns;
-use crate::archive::layout::Underlying;
-use crate::calendar::days::{IndexDay, dte};
+use crate::calendar::days::IndexDay;
 use crate::clock::{Clock, ClockError, DaySource};
-use crate::costs::charges::Tables;
-use crate::costs::lots::lot_size;
-use crate::exchange::Exchange;
-use crate::results::daily::{DailyRow, DataSource, DayStatus};
-use crate::results::equity::{EquityCurve, EquityPoint};
+use crate::results::daily::{DailyRow, DayStatus};
+use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
-use crate::sim::book::Sim;
-use crate::sim::order::Context;
 use crate::spec::document::Document;
 use crate::spec::series::{ChainColumn, columns};
-use crate::spec::strategy::{DayRules, Moment, Strategy};
-use crate::tables::InstrumentKind;
-use crate::view::View;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -59,10 +51,7 @@ struct Runner<'a> {
     input: &'a RunInput<'a>,
     document: &'a Document,
     in_run: Option<&'a Settings>,
-    underlying: Underlying,
-    exchange: Exchange,
     out: Simulated,
-    curve: EquityCurve,
     realised_before: Option<i64>,
 }
 
@@ -73,7 +62,7 @@ pub fn simulate(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Simulated, RunError> {
-    let (underlying, exchange) = traded_underlying(document)?;
+    let (underlying, _) = traded_underlying(document)?;
     let RunDays {
         dates,
         mut days,
@@ -101,10 +90,7 @@ pub fn simulate(
         input,
         document,
         in_run,
-        underlying,
-        exchange,
         out: Simulated::default(),
-        curve: EquityCurve::default(),
         realised_before: Some(0),
     };
     let total = dates.len() as u32;
@@ -121,7 +107,7 @@ pub fn simulate(
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
                 let vix_day = vix.next_day(opened.as_ref().ok());
                 match opened {
-                    Ok(day) => runner.day(*date, day, &vix_day, stop)?,
+                    Ok(day) => runner.day(day, vix_day, stop)?,
                     Err(ClockError::OverBudget { bytes, budget }) => {
                         return Err(RunError::OverBudget {
                             date: *date,
@@ -151,9 +137,7 @@ pub fn simulate(
             });
         }
     }
-    let Runner { mut out, curve, .. } = runner;
-    out.equity = curve.finish();
-    Ok(out)
+    Ok(runner.out)
 }
 
 impl Runner<'_> {
@@ -191,155 +175,41 @@ impl Runner<'_> {
 
     fn day(
         &mut self,
-        date: Date,
         day: Arc<DayColumns>,
-        vix: &VixDay,
+        vix: VixDay,
         stop: &AtomicBool,
     ) -> Result<(), RunError> {
         let input = self.input;
-        let shape = window(input, self.document, self.exchange, &day)?;
-        let DayWindow {
-            session,
-            open,
-            close,
-            start,
-            end,
-        } = shape;
-        let lot = lot_size(
-            input.tables.lot_sizes,
-            self.underlying.name(),
-            InstrumentKind::IndexOption,
-            day.expiry_date(),
-        );
-        let dte = i16::try_from(dte(day.expiry_date(), date)).ok();
-        let rules = DayRules {
+        let setup = DaySetup {
             document: self.document,
-            date,
-            dte,
-            lot,
-            session_end: end,
+            registry: input.registry,
+            tables: input.tables,
+            brokerage: input.brokerage,
+            model: input.fields.fill_model.per_second()?,
             in_run: self.in_run,
         };
-        let mut strategy = Strategy::new(rules);
-        let mut view = View::new(Arc::clone(&day), input.registry);
-        let context = Context {
-            date,
-            exchange: self.exchange,
-            close_second: close,
-            tables: Tables {
-                charges: input.tables.charges,
-                plan: input.brokerage,
-            },
-            model: input.fields.fill_model.per_second()?,
+        let start = Start {
+            first_fill: self.out.fills.len() as u32 + 1,
+            first_trade: self.out.trades.len() as u32 + 1,
+            realised_before: self.realised_before,
         };
-        let next_fill = self.out.fills.len() as u32 + 1;
-        let next_trade = self.out.trades.len() as u32 + 1;
-        let mut sim = Sim::new(context, self.underlying.name(), next_fill, next_trade);
-        let opening = vix.first_from(open);
-        let vix_open = opening.and_then(|(_, vix)| vix);
-        let (first, after) = (
-            day.first_from(start),
-            day.first_from(end).max(day.first_from(start)),
-        );
-        for frame in first..after {
-            if stop.load(Ordering::Relaxed) {
-                return Err(RunError::Stopped);
-            }
-            let t = day.second(frame);
-            view.advance(t);
-            let fills_before = sim.fill_count();
-            sim.fill_pending(&view, t);
-            let mark = sim.mark(&view, t);
-            let realised = self
-                .realised_before
-                .zip(mark.realised)
-                .and_then(|(before, now)| before.checked_add(now));
-            if let (Some(realised), Some(unrealised)) = (realised, mark.unrealised) {
-                let point = EquityPoint {
-                    ts: (t * 1000) as i64,
-                    date,
-                    realised,
-                    unrealised,
-                    equity: realised.saturating_add(unrealised),
-                    open_positions: mark.open_positions,
-                };
-                self.curve.push(point, sim.fill_count() > fills_before);
-            }
-            let now = Moment {
-                second: t,
-                realised: mark.realised,
-                vix: vix.at_or_before(t),
-                vix_open: opening
-                    .filter(|(second, _)| *second <= t)
-                    .and_then(|(_, vix)| vix),
-            };
-            strategy.step(&view, &mut sim, now);
-        }
-        let last = Moment {
-            second: end,
-            realised: None,
-            vix: None,
-            vix_open,
-        };
-        let outcome = strategy.finish(&mut view, &mut sim, last);
-        let result = sim.close_day();
-        let totals = &result.totals;
-        let status = match (outcome.filtered_by, totals.trades) {
-            (Some(_), _) => DayStatus::Filtered,
-            (None, 0) => DayStatus::NoTrade,
-            (None, _) => DayStatus::Traded,
-        };
-        let spot = |frame: Option<usize>| {
-            frame
-                .filter(|frame| *frame < day.len())
-                .and_then(|frame| day.spot(frame))
-        };
-        self.out.days.push(DailyRow {
-            date,
-            status,
-            trades: totals.trades,
-            gross_pnl: totals.gross_pnl,
-            spread_slippage: totals.spread_slippage,
-            charges: totals.charges,
-            net_pnl: totals.net_pnl,
-            max_open_profit: totals.max_open_profit,
-            max_open_loss: totals.max_open_loss,
-            max_profit_ts: totals.max_profit_ts,
-            max_loss_ts: totals.max_loss_ts,
-            dte_nearest: dte,
-            weekday: DayOfWeek::of(date),
-            first_entry_ts: totals.first_entry_ts,
-            vix_open,
-            vix_entry: outcome.vix_entry,
-            vix_close: vix.last_before(close),
-            regime_labels: BTreeMap::new(),
-            spot_open: spot(Some(day.first_from(open))),
-            spot_close: spot(day.first_from(close).checked_sub(1)),
-            gaps: i32::try_from(end.saturating_sub(start)).unwrap_or(i32::MAX)
-                - (after - first) as i32,
-            data_source: Some(DataSource::Archive),
-        });
+        let outcome = DayRun::open(&setup, day, vix, start)?.finish(stop)?;
         let rows = &mut self.out.rows;
-        rows.sessions.insert(session);
-        rows.charges.extend(totals.charge_rows.iter().copied());
-        rows.brokerage.extend(totals.brokerage_rows.iter().copied());
-        if let Some(lot) = lot.filter(|_| !result.fills.is_empty()) {
-            rows.lot_sizes.insert(lot.row);
-        }
-        self.out.unverified_rates |= totals.unverified_rates;
-        self.out
-            .unknown_charges
-            .extend(totals.unknown_charges.iter().map(|name| name.to_string()));
+        rows.sessions.extend(outcome.rows.sessions);
+        rows.charges.extend(outcome.rows.charges);
+        rows.brokerage.extend(outcome.rows.brokerage);
+        rows.lot_sizes.extend(outcome.rows.lot_sizes);
+        self.out.unverified_rates |= outcome.unverified_rates;
+        self.out.unknown_charges.extend(outcome.unknown_charges);
         self.realised_before = self
             .realised_before
-            .zip(totals.gross_pnl)
+            .zip(outcome.row.gross_pnl)
             .and_then(|(sum, day)| sum.checked_add(day));
-        let mut events = result.events;
-        events.extend(outcome.events);
-        events.sort_by_key(|event| event.ts);
-        self.out.events.extend(events);
-        self.out.fills.extend(result.fills);
-        self.out.trades.extend(result.trades);
+        self.out.days.push(outcome.row);
+        self.out.events.extend(outcome.events);
+        self.out.fills.extend(outcome.fills);
+        self.out.trades.extend(outcome.trades);
+        self.out.equity.extend(outcome.equity);
         Ok(())
     }
 }

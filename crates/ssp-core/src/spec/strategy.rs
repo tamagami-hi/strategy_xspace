@@ -143,6 +143,10 @@ impl<'a> Strategy<'a> {
         }
     }
 
+    pub fn events(&self) -> &[Event] {
+        &self.events
+    }
+
     pub(super) fn keys(&self, now: Moment, entering: bool) -> DayKeys<'_> {
         DayKeys {
             date: self.rules.date,

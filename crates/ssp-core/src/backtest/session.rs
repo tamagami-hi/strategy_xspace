@@ -9,7 +9,7 @@ use crate::results::daily::DayStatus;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::underlying::OPTIONS;
-use crate::tables::{Segment, session_in_force};
+use crate::tables::{Segment, SessionRow, session_in_force};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
@@ -90,14 +90,14 @@ pub fn traded_underlying(document: &Document) -> Result<(Folder, Exchange), RunE
 }
 
 pub fn window(
-    input: &RunInput<'_>,
+    sessions: &[SessionRow],
     document: &Document,
     exchange: Exchange,
     day: &DayColumns,
 ) -> Result<DayWindow, RunError> {
     let date = day.date();
     let segment = Segment::Fo;
-    let Some(row) = session_in_force(input.tables.sessions, exchange, segment, date) else {
+    let Some(row) = session_in_force(sessions, exchange, segment, date) else {
         let message = format!(
             "no {} {} session is in force on {date}",
             exchange.name(),

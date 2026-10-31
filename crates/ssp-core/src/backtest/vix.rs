@@ -49,6 +49,10 @@ pub struct VixDay {
 }
 
 impl VixDay {
+    pub fn of(day: Option<Arc<DayColumns>>) -> Self {
+        Self { day }
+    }
+
     pub fn at_or_before(&self, second: u64) -> Option<i64> {
         let day = self.day.as_deref()?;
         day.vix(day.at_or_before(second)?)

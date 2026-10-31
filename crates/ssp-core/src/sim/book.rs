@@ -60,6 +60,30 @@ impl<'a> Sim<'a> {
         self.fills.len()
     }
 
+    pub fn positions(&self) -> &[Position] {
+        &self.open
+    }
+
+    pub fn fills(&self) -> &[Fill] {
+        &self.fills
+    }
+
+    pub fn events(&self) -> &[Event] {
+        &self.events
+    }
+
+    pub fn realised(&self) -> Option<i64> {
+        self.realised
+    }
+
+    pub fn charges_paise(&self) -> Option<i64> {
+        self.charges.total_paise()
+    }
+
+    pub fn spread_slippage(&self) -> Option<i64> {
+        self.totals.spread_slippage
+    }
+
     pub fn decide(&mut self, quotes: &impl Quotes, now: u64, order: Order) -> Result<(), Refusal> {
         self.place(quotes, now, order, Intent::Market)
     }

@@ -1,3 +1,4 @@
+pub mod day;
 pub mod days;
 pub mod input;
 pub mod record;
