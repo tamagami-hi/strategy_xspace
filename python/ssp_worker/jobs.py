@@ -1,0 +1,136 @@
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+CHANNEL = "ssp_jobs"
+CLAIM_LOCK = 0x5350_4A4F_4253
+LEASE = timedelta(seconds=60)
+RENEW_EVERY = timedelta(seconds=20)
+NEWEST_MIGRATION = 2
+MAX_ANALYSIS_JOBS = "max_analysis_jobs"
+REQUEUED_AT_OPEN = "requeued_at_open"
+WORKER_STOPPED = "worker_stopped"
+
+CLAIM = """
+select j.id, j.target ->> 'analysis_id' from jobs j
+where j.status = 'queued' and j.kind = 'analysis'
+  and (select count(*) from jobs b where b.kind = 'analysis'
+       and b.status in ('claimed', 'running'))
+      < (select (value #>> '{}')::int from settings where key = %s)
+order by j.priority desc, j.created_at, j.id
+for update of j skip locked
+limit 1
+"""
+
+
+@dataclass(frozen=True)
+class Claimed:
+    id: uuid.UUID
+    analysis: uuid.UUID | None
+
+
+def analysis_id(text: str | None) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def claim(connection: psycopg.Connection, worker: str, now: datetime):
+    with connection.transaction():
+        connection.execute("select pg_advisory_xact_lock(%s)", (CLAIM_LOCK,))
+        found = connection.execute(CLAIM, (MAX_ANALYSIS_JOBS,)).fetchone()
+        if found is None:
+            return None
+        connection.execute(
+            "update jobs set status = 'claimed', claimed_by = %s, lease_until = %s, "
+            "started_at = coalesce(started_at, %s) where id = %s",
+            (worker, now + LEASE, now, found[0]),
+        )
+    return Claimed(found[0], analysis_id(found[1]))
+
+
+def mirror(connection, claimed: Claimed, status: str, summary=None, finished=None):
+    if claimed.analysis is None:
+        return
+    connection.execute(
+        "update analyses set status = %s, summary = coalesce(%s, summary), "
+        "finished_at = %s where id = %s",
+        (
+            status,
+            None if summary is None else Jsonb(summary),
+            finished,
+            claimed.analysis,
+        ),
+    )
+
+
+def mark_running(connection, claimed: Claimed, worker: str) -> bool:
+    with connection.transaction():
+        marked = connection.execute(
+            "update jobs set status = 'running' where id = %s and claimed_by = %s "
+            "and status = 'claimed'",
+            (claimed.id, worker),
+        ).rowcount
+        if marked:
+            mirror(connection, claimed, "running")
+    return marked == 1
+
+
+def renew(connection, claimed: Claimed, worker: str, now: datetime) -> bool:
+    renewed = connection.execute(
+        "update jobs set lease_until = %s where id = %s and claimed_by = %s "
+        "and status in ('claimed', 'running')",
+        (now + LEASE, claimed.id, worker),
+    ).rowcount
+    return renewed == 1
+
+
+def finish(connection, claimed, worker, status, now, error=None, summary=None) -> bool:
+    progress = None if summary is None else Jsonb(summary)
+    with connection.transaction():
+        finished = connection.execute(
+            "update jobs set status = %s, error = %s, finished_at = %s, "
+            "lease_until = null, progress = coalesce(%s, progress) "
+            "where id = %s and claimed_by = %s and status in ('claimed', 'running')",
+            (status, error, now, progress, claimed.id, worker),
+        ).rowcount
+        if finished:
+            recorded = summary if error is None else {"error": error}
+            mirror(connection, claimed, status, recorded, now)
+    return finished == 1
+
+
+def requeue(connection, claimed: Claimed, worker: str, reason: str) -> bool:
+    with connection.transaction():
+        requeued = connection.execute(
+            "update jobs set status = 'queued', claimed_by = null, lease_until = null, "
+            "last_reason = %s, requeues = requeues + "
+            "case when %s = %s then 1 else 0 end "
+            "where id = %s and claimed_by = %s and status in ('claimed', 'running')",
+            (reason, reason, REQUEUED_AT_OPEN, claimed.id, worker),
+        ).rowcount
+        if requeued:
+            mirror(connection, claimed, "queued")
+    return requeued == 1
+
+
+def migrated_version(connection) -> int | None:
+    try:
+        with connection.transaction():
+            found = connection.execute(
+                "select coalesce(max(version), 0) from _sqlx_migrations where success"
+            ).fetchone()
+    except psycopg.errors.UndefinedTable:
+        return None
+    return found[0]
+
+
+def seed_limit(connection, analyses: int) -> None:
+    connection.execute(
+        "insert into settings (key, value) values (%s, %s) on conflict (key) do nothing",
+        (MAX_ANALYSIS_JOBS, Jsonb(analyses)),
+    )

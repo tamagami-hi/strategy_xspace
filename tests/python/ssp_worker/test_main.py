@@ -6,8 +6,11 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
-from ssp_worker.__main__ import REQUIRED, main, read_config, run
+import pytest
+
+from ssp_worker.__main__ import REQUIRED, ConfigError, main, read_config, run
 
 INCOMPLETE = "worker configuration incomplete"
 WAITING = "worker waiting for jobs"
@@ -34,6 +37,26 @@ def test_nothing_set_lists_both_required_names():
 def test_a_blank_value_counts_as_missing():
     config = read_config({"SSP_DATABASE_URL": "  ", "SSP_APP_DATA_DIR": "/app/data"})
     assert config.missing == ("SSP_DATABASE_URL",)
+
+
+def test_the_analysis_limit_is_a_whole_number_from_1_and_2_when_unset():
+    assert read_config(COMPLETE).analysis_jobs == 2
+    assert read_config(COMPLETE | {"SSP_MAX_ANALYSIS_JOBS": " 3 "}).analysis_jobs == 3
+    for text in ("0", "-1", "two", "1.5"):
+        with pytest.raises(ConfigError, match=f"SSP_MAX_ANALYSIS_JOBS .*: {text}"):
+            read_config(COMPLETE | {"SSP_MAX_ANALYSIS_JOBS": text})
+
+
+def test_the_configuration_names_the_database_and_the_data_folder():
+    config = read_config(COMPLETE)
+    assert config.database_url == COMPLETE["SSP_DATABASE_URL"]
+    assert config.data_dir == Path("/app/data")
+
+
+def test_an_invalid_limit_stops_the_worker_with_exit_2(monkeypatch, caplog):
+    monkeypatch.setenv("SSP_MAX_ANALYSIS_JOBS", "none")
+    assert main(stop=stopped_event()) == 2
+    assert "worker configuration invalid" in caplog.text
 
 
 def test_both_set_is_complete():

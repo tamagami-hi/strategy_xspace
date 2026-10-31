@@ -57,6 +57,22 @@ jobs:
   python:
     name: Python worker
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ssp_test
+          POSTGRES_PASSWORD: ssp_test
+          POSTGRES_DB: strategy_space
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ssp_test -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SSP_TEST_DATABASE_URL: postgres://ssp_test:ssp_test@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - id: worker

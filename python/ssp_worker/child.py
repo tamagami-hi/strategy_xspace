@@ -9,10 +9,16 @@ from pathlib import Path
 import numpy as np
 
 from ssp_worker.analyses import ANALYSES, Seeded
-from ssp_worker.inputs import InputRefused, View, read_bytes, read_json, read_view
+from ssp_worker.inputs import (
+    INPUT_REFUSED,
+    InputRefused,
+    View,
+    read_bytes,
+    read_json,
+    read_view,
+)
 from ssp_worker.report import failed, write_figure, write_json, write_table
 
-INPUT_REFUSED = 4
 JOB = "job.json"
 log = logging.getLogger("ssp_worker.child")
 
