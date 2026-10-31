@@ -146,7 +146,7 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     env:
-      SSP_DATABASE_URL: postgres://ssp_test:ssp_test@127.0.0.1:5432/strategy_space
+      SSP_TEST_DATABASE_URL: postgres://ssp_test:ssp_test@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - id: e2e
