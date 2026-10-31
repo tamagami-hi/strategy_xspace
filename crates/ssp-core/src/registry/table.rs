@@ -1,7 +1,7 @@
 use crate::registry::error::BadRecord;
 use crate::registry::key::Key;
 use crate::registry::record::{AttributeRecord, Batch, DayRecord, KeyRecord, Record};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use time::Date;
 
 #[derive(Debug, Clone, Default)]
@@ -9,7 +9,7 @@ pub struct Registry {
     keys: Vec<Key>,
     ids: HashMap<Key, u32>,
     seen: Vec<Option<(Date, Date)>>,
-    registered: HashSet<(Date, String)>,
+    days: BTreeMap<(String, Date), Vec<u32>>,
     attributes: HashMap<(u32, String), String>,
     unfinished: Vec<AttributeRecord>,
     committed: usize,
@@ -37,7 +37,14 @@ impl Registry {
     }
 
     pub fn is_registered(&self, date: Date, source: &str) -> bool {
-        self.registered.contains(&(date, source.to_string()))
+        self.days.contains_key(&(source.to_string(), date))
+    }
+
+    pub fn source_days(&self, source: &str) -> impl Iterator<Item = (Date, &[u32])> + '_ {
+        let range = (source.to_string(), Date::MIN)..=(source.to_string(), Date::MAX);
+        self.days
+            .range(range)
+            .map(|((_, date), ids)| (*date, ids.as_slice()))
     }
 
     pub fn attribute(&self, id: u32, name: &str) -> Option<&str> {
@@ -99,9 +106,9 @@ impl Registry {
     }
 
     fn apply_day(&mut self, record: &DayRecord) -> Result<(), BadRecord> {
-        let day = (record.date, record.source.clone());
-        if self.registered.contains(&day) {
-            return Err(BadRecord::DayRepeated(day.0, day.1));
+        let day = (record.source.clone(), record.date);
+        if self.days.contains_key(&day) {
+            return Err(BadRecord::DayRepeated(day.1, day.0));
         }
         for id in &record.ids {
             self.check_assigned(*id)?;
@@ -120,7 +127,7 @@ impl Registry {
                 Some((first, last)) => (first.min(record.date), last.max(record.date)),
             });
         }
-        self.registered.insert(day);
+        self.days.insert(day, record.ids.clone());
         for attribute in self.unfinished.drain(..) {
             self.attributes
                 .insert((attribute.id, attribute.name), attribute.value);

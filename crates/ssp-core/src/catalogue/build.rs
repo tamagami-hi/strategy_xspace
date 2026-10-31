@@ -1,25 +1,34 @@
 use crate::archive::layout::{INDICES, Underlying};
 use crate::calendar::days::IndexDay;
+use crate::catalogue::matrix::{
+    EQUITY, FUTURES, Holdings, SPOT, holdings, index_fno_instruments, stock_entry,
+};
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
+use crate::catalogue::reasons::{
+    no_charge_rates, no_days, no_lot_size, no_session, span, unclassified,
+};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::registry::table::Registry;
-use crate::tables::{
-    ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment, SessionRow,
-    charge_in_force, lot_size_in_force, session_in_force,
-};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
+use std::collections::BTreeMap;
 use time::Date;
 
 const INDEX: &str = "index";
-const SPOT: &str = "spot";
 const OPTIONS: &str = "options";
 const NIFTY: &str = "NIFTY";
+const INSTRUMENT_ORDER: [&str; 4] = [SPOT, OPTIONS, FUTURES, EQUITY];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Query {
     pub from: Option<Date>,
     pub to: Option<Date>,
     pub include_untrusted_days: bool,
+}
+
+impl Query {
+    pub fn holds(&self, date: Date) -> bool {
+        self.from.is_none_or(|from| date >= from) && self.to.is_none_or(|to| date <= to)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -34,8 +43,7 @@ pub struct Inputs<'a> {
 pub fn build_catalogue(inputs: &Inputs<'_>, query: &Query, as_of_ts: u64) -> Catalogue {
     let mut by_underlying: BTreeMap<Underlying, Vec<&IndexDay>> = BTreeMap::new();
     for day in inputs.days {
-        let date = day.files.date;
-        if query.from.is_none_or(|from| date >= from) && query.to.is_none_or(|to| date <= to) {
+        if query.holds(day.files.date) {
             by_underlying
                 .entry(day.files.underlying)
                 .or_default()
@@ -43,18 +51,30 @@ pub fn build_catalogue(inputs: &Inputs<'_>, query: &Query, as_of_ts: u64) -> Cat
         }
         by_underlying.entry(day.files.underlying).or_default();
     }
+    let held = holdings(inputs.registry, query);
     let mut underlyings: Vec<UnderlyingEntry> = by_underlying
         .iter_mut()
         .map(|(underlying, days)| {
             days.sort_by_key(|day| day.files.date);
-            index_entry(inputs, query, *underlying, days)
+            index_entry(inputs, query, *underlying, Some(days), &held)
         })
         .collect();
+    for underlying in held.indices() {
+        if !by_underlying.contains_key(&underlying) {
+            underlyings.push(index_entry(inputs, query, underlying, None, &held));
+        }
+    }
     let nifty = Underlying::from_name(NIFTY).expect("NIFTY is an underlying's name");
     if let Some(days) = by_underlying.get(&nifty) {
         underlyings.push(india_vix(nifty, days));
     }
-    underlyings.sort_by(|a, b| a.name.as_bytes().cmp(b.name.as_bytes()));
+    for symbol in held.stocks() {
+        underlyings.push(stock_entry(inputs, query, symbol, &held));
+    }
+    underlyings.sort_by(|a, b| {
+        let order = |entry: &UnderlyingEntry| (entry.kind != INDEX, entry.name.as_bytes().to_vec());
+        order(a).cmp(&order(b))
+    });
     Catalogue {
         as_of_ts,
         range: (query.from.is_some() || query.to.is_some()).then(|| RangeAsked {
@@ -70,19 +90,38 @@ fn index_entry(
     inputs: &Inputs<'_>,
     query: &Query,
     underlying: Underlying,
-    days: &[&IndexDay],
+    days: Option<&[&IndexDay]>,
+    held: &Holdings,
 ) -> UnderlyingEntry {
     let name = underlying.name();
-    let source = format!("{INDICES}/{name}");
     let exchange = exchange_of(UnderlyingKind::Index, name);
-    let trusted = days.iter().filter(|day| !day.axis_untrusted()).count() as u64;
-    let reasons = option_reasons(inputs, query, underlying, exchange, days, trusted);
-    let mut spot = instrument(SPOT, &source, days);
-    spot.canonical = Some(true);
-    let mut options = instrument(OPTIONS, &source, days);
-    options.trusted_days = Some(trusted);
-    options.backtestable = Some(reasons.is_empty());
-    options.reasons = Some(reasons);
+    let mut instruments = Vec::new();
+    let (mut untrusted_days, mut unregistered_days) = (Vec::new(), Vec::new());
+    if let Some(days) = days {
+        let source = format!("{INDICES}/{name}");
+        let trusted = days.iter().filter(|day| !day.axis_untrusted()).count() as u64;
+        let reasons = option_reasons(inputs, query, underlying, exchange, days, trusted);
+        let mut spot = instrument(SPOT, &source, days);
+        spot.canonical = Some(true);
+        let mut options = instrument(OPTIONS, &source, days);
+        options.trusted_days = Some(trusted);
+        options.backtestable = Some(reasons.is_empty());
+        options.reasons = Some(reasons);
+        instruments.extend([spot, options]);
+        untrusted_days = dates(days, |day| day.axis_untrusted());
+        unregistered_days = dates(days, |day| {
+            !inputs.registry.is_registered(day.files.date, &source)
+        });
+    }
+    instruments.extend(index_fno_instruments(
+        inputs, query, underlying, exchange, held,
+    ));
+    instruments.sort_by_key(|found| {
+        let rank = INSTRUMENT_ORDER
+            .iter()
+            .position(|kind| *kind == found.instrument);
+        (rank, found.source.clone())
+    });
     let level = match exchange {
         None => vec![unclassified(name, None)],
         Some(_) => Vec::new(),
@@ -92,12 +131,12 @@ fn index_entry(
         kind: INDEX,
         exchange: exchange.map(Exchange::name),
         derivatives_segment: exchange.map(Exchange::derivatives_segment),
-        untrusted_days: dates(days, |day| day.axis_untrusted()),
-        unregistered_days: dates(days, |day| {
-            !inputs.registry.is_registered(day.files.date, &source)
-        }),
-        backtestable: options.backtestable == Some(true),
-        instruments: vec![spot, options],
+        untrusted_days,
+        unregistered_days,
+        backtestable: instruments
+            .iter()
+            .any(|found| found.backtestable == Some(true)),
+        instruments,
         reasons: level,
     }
 }
@@ -138,16 +177,7 @@ fn option_reasons(
     let (from, to) = (query.from.or(first), query.to.or(last));
     let text = |date: Option<Date>| date.map(|date| date.to_string()).unwrap_or_default();
     if days.is_empty() {
-        let message = format!(
-            "the archive holds no {OPTIONS} day of {name} from {} to {}",
-            text(from),
-            text(to)
-        );
-        reasons.push(span(
-            Reason::new("no_days", Some(OPTIONS), message),
-            from,
-            to,
-        ));
+        reasons.push(no_days(OPTIONS, name, from, to));
     } else if trusted == 0 && !query.include_untrusted_days {
         let message = format!(
             "every {OPTIONS} day of {name} from {} to {} has an untrusted strike axis (row 28)",
@@ -168,57 +198,24 @@ fn option_reasons(
         .iter()
         .filter(|day| query.include_untrusted_days || !day.axis_untrusted())
         .filter_map(|day| day.expiry_date());
-    let unlotted = traded
-        .filter(|expiry| lot_size_in_force(inputs.lot_sizes, name, kind, *expiry).is_none())
-        .min();
-    if let Some(expiry) = unlotted {
-        let message = format!(
-            "no {} lot size of {name} applies to the contract expiring on {expiry}",
-            kind.name()
-        );
-        let reason = Reason::new("no_lot_size", Some(OPTIONS), message);
-        reasons.push(reason.with("kind", kind.name()).with("expiry", expiry));
-    }
+    reasons.extend(no_lot_size(OPTIONS, name, kind, traded, inputs.lot_sizes));
     let Some(date) = from else {
         return reasons;
     };
-    let held: BTreeSet<(ChargeComponent, ChargeSide)> = inputs
-        .charges
-        .iter()
-        .filter(|row| row.exchange == exchange && row.instrument_kind == kind)
-        .map(|row| (row.component, row.side))
-        .collect();
-    for (component, side) in held {
-        if charge_in_force(inputs.charges, exchange, kind, component, side, date).is_none() {
-            let message = format!(
-                "no {} rate for {} on {} {} is in force on {date}",
-                component.name(),
-                side.name(),
-                exchange.name(),
-                kind.name()
-            );
-            let reason = Reason::new("no_charge_rate", Some(OPTIONS), message)
-                .with("exchange", exchange.name())
-                .with("kind", kind.name())
-                .with("component", component.name())
-                .with("side", side.name())
-                .with("date", date);
-            reasons.push(reason);
-        }
-    }
-    let segment = Segment::Fo;
-    if session_in_force(inputs.sessions, exchange, segment, date).is_none() {
-        let message = format!(
-            "no {} {} session is in force on {date}",
-            exchange.name(),
-            segment.name()
-        );
-        let reason = Reason::new("no_session", Some(OPTIONS), message)
-            .with("exchange", exchange.name())
-            .with("segment", segment.name())
-            .with("date", date);
-        reasons.push(reason);
-    }
+    reasons.extend(no_charge_rates(
+        OPTIONS,
+        inputs.charges,
+        exchange,
+        kind,
+        date,
+    ));
+    reasons.extend(no_session(
+        OPTIONS,
+        inputs.sessions,
+        exchange,
+        Segment::Fo,
+        date,
+    ));
     reasons
 }
 
@@ -234,16 +231,6 @@ fn instrument(instrument: &'static str, source: &str, days: &[&IndexDay]) -> Ins
         backtestable: None,
         reasons: None,
     }
-}
-
-fn unclassified(name: &str, instrument: Option<&'static str>) -> Reason {
-    let message = format!("{name} is in the archive, but no exchange is classified for it");
-    Reason::new("unclassified", instrument, message)
-}
-
-fn span(reason: Reason, from: Option<Date>, to: Option<Date>) -> Reason {
-    let text = |date: Option<Date>| date.map(|date| date.to_string()).unwrap_or_default();
-    reason.with("from", text(from)).with("to", text(to))
 }
 
 fn dates(days: &[&IndexDay], keep: impl Fn(&IndexDay) -> bool) -> Vec<String> {

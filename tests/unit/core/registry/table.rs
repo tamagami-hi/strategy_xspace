@@ -227,3 +227,26 @@ fn the_keys_of_an_unfinished_batch_are_discarded() {
         Some((date!(2026 - 10 - 29), date!(2026 - 10 - 29)))
     );
 }
+
+#[test]
+fn each_day_record_s_ids_are_kept_by_its_source_and_its_date() {
+    let registry = applied(&three_batches());
+    let nifty: Vec<(time::Date, Vec<u32>)> = registry
+        .source_days("INDICES/NIFTY")
+        .map(|(date, ids)| (date, ids.to_vec()))
+        .collect();
+    assert_eq!(
+        nifty,
+        [
+            (date!(2026 - 08 - 27), vec![1, 2, 3, 4]),
+            (date!(2026 - 10 - 29), vec![1, 2, 7])
+        ]
+    );
+    let banknifty: Vec<(time::Date, Vec<u32>)> = registry
+        .source_days("INDICES/BANKNIFTY")
+        .map(|(date, ids)| (date, ids.to_vec()))
+        .collect();
+    assert_eq!(banknifty, [(date!(2026 - 09 - 01), vec![2, 5, 6])]);
+    assert_eq!(registry.source_days("INDICES/NIFT").count(), 0);
+    assert_eq!(registry.source_days("STOCKS").count(), 0);
+}

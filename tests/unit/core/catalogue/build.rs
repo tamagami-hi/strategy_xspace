@@ -3,7 +3,7 @@ use crate::archive::support::write_day_file;
 use crate::calendar::days::index_days;
 use crate::registry::log::{LOG_FILE, read_log};
 use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
-use crate::tables::ChargeBasis;
+use crate::tables::{ChargeBasis, ChargeComponent, ChargeSide};
 use serde_json::{Value, json};
 use time::macros::{date, time};
 
