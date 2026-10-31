@@ -152,6 +152,27 @@ docker image rm ssp-app:<tag>
 
 Its numbers on `beonedge` are in the [market data build log](../market_data/build-log.md): A2's over the index chains, and B3's over the whole archive with the market table and the catalogue, where the admin rows file was passed on the container's stdin, since its root is read-only (`-i --entrypoint /bin/sh … -c 'cat > /tmp/admin-rows.json && exec ssp-app check register … --admin /tmp/admin-rows.json --data /tmp/data'`). Use only `ssp-*` names, and remove the image afterwards (RULES.md rule 8).
 
+## Running a strategy headless (`ssp-app check run`)
+
+`ssp-app check run` runs a builder document through `backtest::run`, the function the `builder_run` job calls, over an archive with no database (A7). It reads the registry folder `check register` left (its `registry.v1.log`, never written; no log is an empty registry) and an admin rows file of the shape above, of which it reads `market_sessions`, `lot_sizes` and `charge_rates`. It runs the document's own underlying from `--from` to `--to`, per second, with the fill model `next_touch`, no capital, no brokerage plan and no schema-1 day (row 28), and writes the run's files under `<out>/run/`, which must not exist yet. `--adjustment <file>` names one adjustment's settings as `run_adjustments.settings` stores them, for example `{"slippage_pct_ppb": 15000000, "slippage_scope": "every_fill", "vix": {"op": "above", "value_x100": 1500, "at": "entry"}}`, applied to the finished run as `POST /runs/{id}/adjustments` applies it. The JSON on stdout gives the underlying, the range, `days_total`, `days_traded`, the days `left_out` with why, `base.metrics`, the adjustment's `settings` and `metrics`, the `rows` used, the `largest_day` (its date and heap bytes, found by opening each run day's columns again after the run) beside `day_budget_bytes`, the engine's budget for one day, each phase's time (`run_ms`, `adjust_ms`, `measure_ms`, `wall_ms`) and `peak_rss_kib` (`VmHWM`). A run the engine refuses is reported under `refused`, with its code (`not_backtestable` with the catalogue's reasons, `invalid` with the document's issues, `over_budget`, …). One summary line goes to stderr. It exits 0 when the run finished; 1 when the engine refused it or a file could not be written; 2 on a usage error, a missing folder, an `<out>/run/` that exists, and a strategy, rows or settings file that cannot be read or is not one. Locally, over the examples fixture, after `check register` made `<registry dir>`:
+
+```bash
+cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --registry <registry dir> --admin admin-rows.json \
+  --strategy example-a.json --from 2026-10-19 --to 2026-10-28 --out "$(mktemp -d)" --adjustment settings.json
+```
+
+**On `beonedge`** (Stage A's gate evidence, build-order A7), under the same conditions as above, register and run in one container, with the three input files on its stdin and everything written on its tmpfs:
+
+```bash
+tar -c example-a.json admin-rows.json settings.json | docker run -i --rm --pull never --name ssp-check-a7 --user 10001:10001 \
+  --network none --read-only --tmpfs /tmp:rw,size=256m --tmpfs /registry:rw,size=64m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --cpus 1.5 --memory 1280m -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro \
+  --entrypoint /bin/sh ssp-app:<tag> -c 'tar -x -C /tmp && ssp-app check register --archive /data/archive --registry /registry \
+  --admin /tmp/admin-rows.json > /dev/null && exec ssp-app check run --archive /data/archive --registry /registry \
+  --admin /tmp/admin-rows.json --strategy /tmp/example-a.json --from <first> --to <last> --out /tmp --adjustment /tmp/settings.json' > run.json
+docker image rm ssp-app:<tag>
+```
+
 ## Hardening (when the app exists)
 
 - **Security → Bots:** Bot Fight Mode on. Access already keeps everything else out.

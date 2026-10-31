@@ -116,8 +116,8 @@ The integration tests and the end-to-end run need a Postgres. A throwaway one, w
 ```bash
 docker run -d --name ssp-test-postgres -e POSTGRES_USER=ssp_test -e POSTGRES_PASSWORD=ssp_test \
   -e POSTGRES_DB=strategy_space -p 127.0.0.1:54329:5432 --tmpfs /var/lib/postgresql/data postgres:17-alpine
-export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres         # each test makes its own database
-export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_space        # the app, locally and end to end
+export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres         # each test, and each end-to-end run, makes its own database
+export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_space        # the app, locally
 ```
 
 `cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`.
@@ -153,11 +153,16 @@ cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive
 # register every day of an archive, chains and matrices, into a registry folder, then check that a rebuild reproduces the log
 cargo run -q -p ssp-app -- check register --archive tests/fixtures/archive --registry "$(mktemp -d)"
 
+# run a builder document headless over a registry check register made, with the admin rows from a file (the manual's psql dump)
+cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --registry <registry dir> --admin admin-rows.json \
+  --strategy example-a.json --from 2026-10-19 --to 2026-10-28 --out "$(mktemp -d)" [--adjustment settings.json]
+
 # rewrite the archive fixtures with tickvault's own codec (needs tickvault's repository); its output must not change
 uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 \
   python tests/fixtures/generate.py --tickvault ~/PROJECTS/market_data_dwndr
 
-# the end-to-end run: Playwright starts target/debug/ssp-app itself
+# the end-to-end run: Playwright starts target/debug/ssp-app itself, over tests/fixtures/examples and a database and data folder
+# of its own (ui/tests/e2e/serve.sh), both removed when it stops; 127.0.0.1:47450 must be free
 cargo build --locked -p ssp-app && (cd ui && npm run build && npx playwright install chromium && npm run e2e)
 
 # build an image (likewise feed and worker); CI's images job then starts it unconfigured and
