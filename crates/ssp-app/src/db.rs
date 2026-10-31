@@ -4,6 +4,7 @@ pub mod attempts;
 pub mod audit;
 pub mod caller;
 pub mod feed_role;
+pub mod jobs;
 pub mod page;
 pub mod runs;
 pub mod sessions;
@@ -12,6 +13,7 @@ pub mod shares;
 pub mod strategies;
 pub mod tables;
 pub mod trials;
+pub mod usage;
 pub mod users;
 
 use anyhow::Context;
