@@ -125,6 +125,18 @@ async fn a_run_ends_done_with_its_folder_its_trial_and_its_analysis_queued() {
     let summary = progress.unwrap();
     assert_eq!(summary["folder"], format!("users/{ann_id}/runs/{run}"));
     assert_eq!(summary["days_traded"], record.days_traded);
+    let lot: i64 = sqlx::query_scalar(
+        "select id from lot_sizes where underlying = 'NIFTY' \
+         and instrument_kind = 'index_option' and first_expiry = '2026-01-06'",
+    )
+    .fetch_one(&app.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        summary["lot_size_rows"],
+        json!([{"id": lot, "underlying": "NIFTY", "instrument_kind": "index_option",
+                "lot_size": 65, "first_expiry": "2026-01-06", "verified": false}])
+    );
     let analysis: (Uuid, String, bool, String, String, String) = sqlx::query_as(
         "select id, kind, automatic, seed::text, status, output_path from analyses \
          where $1 = any(subject_ids)",

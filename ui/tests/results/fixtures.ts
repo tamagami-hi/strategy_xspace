@@ -1,4 +1,13 @@
-import type { Metric, Metrics } from '../../src/api/types'
+import type { LotSizeRowUsed, Metric, Metrics } from '../../src/api/types'
+
+export const LOT: LotSizeRowUsed = {
+  id: 3,
+  underlying: 'NIFTY',
+  instrument_kind: 'index_option',
+  lot_size: 65,
+  first_expiry: '2026-01-06',
+  verified: false,
+}
 
 function paise(value: number | null, n: number, extra: Partial<Metric> = {}): Metric {
   return { value, n, unit: 'paise', ...extra }

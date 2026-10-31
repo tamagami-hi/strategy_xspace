@@ -5,12 +5,14 @@ use ssp_core::exchange::Exchange;
 use ssp_core::results::settings::iso_date;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind,
+    LotSizeRow,
 };
 use std::collections::BTreeSet;
 use time::Date;
 
 pub const CHARGE_ROWS: &str = "charge_rows";
 pub const BROKERAGE_ROWS: &str = "brokerage_rows";
+pub const LOT_SIZE_ROWS: &str = "lot_size_rows";
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Charge {
@@ -38,6 +40,30 @@ struct Brokerage {
     #[serde(with = "iso_date")]
     effective_from: Date,
     verified: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct Lot {
+    id: i64,
+    underlying: String,
+    instrument_kind: String,
+    lot_size: i32,
+    #[serde(with = "iso_date")]
+    first_expiry: Date,
+    verified: bool,
+}
+
+impl Lot {
+    fn of(row: &LotSizeRow) -> Self {
+        Self {
+            id: row.id,
+            underlying: row.underlying.clone(),
+            instrument_kind: row.instrument_kind.name().to_string(),
+            lot_size: row.lot_size,
+            first_expiry: row.first_expiry,
+            verified: row.verified,
+        }
+    }
 }
 
 impl Charge {
@@ -130,6 +156,15 @@ pub fn brokerage_used(rows: &[BrokeragePlanRow], used: &BTreeSet<i64>) -> Result
     serde_json::to_value(kept).map_err(|error| error.to_string())
 }
 
+pub fn lots_used(rows: &[LotSizeRow], used: &BTreeSet<i64>) -> Result<Value, String> {
+    let kept: Vec<Lot> = rows
+        .iter()
+        .filter(|row| used.contains(&row.id))
+        .map(Lot::of)
+        .collect();
+    serde_json::to_value(kept).map_err(|error| error.to_string())
+}
+
 fn kept<T: DeserializeOwned>(summary: &Value, key: &str) -> Result<Vec<T>, String> {
     let rows = summary
         .get(key)
@@ -160,3 +195,7 @@ pub fn brokerage_of(summary: &Value) -> Result<Vec<BrokeragePlanRow>, String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/charged.rs"]
+mod tests;

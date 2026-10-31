@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { tradesQuery } from '../../../src/api/queries/results'
-import { metrics } from '../../results/fixtures'
+import { LOT, metrics } from '../../results/fixtures'
 import { json } from '../admin/serve'
 import { renderAt } from '../../support/routed'
 
@@ -139,6 +139,29 @@ describe('the run result', () => {
     await waitFor(() => expect(sent.map((each) => each.path)).toContain(`${RUN}/trades?adjustment=base&limit=100&cursor=next`))
     await userEvent.click(await screen.findByRole('button', { name: 'Previous page' }))
     expect(await screen.findByRole('button', { name: 'Next page' })).toBeInTheDocument()
+  })
+
+  it("names the unverified lot-size row from the run's job", async () => {
+    const job = {
+      job_id: 'j1',
+      kind: 'builder_run',
+      target: { run_id: 'r1' },
+      status: 'done',
+      progress: { charge_rows: [], lot_size_rows: [LOT] },
+      reason: null,
+      starts_after_ts: null,
+      error: null,
+    }
+    renderAt('/runs/r1', {
+      [`GET ${RUN}`]: json({ ...DETAIL, job }),
+      ...results('base', -346903, 13),
+      [`GET ${RUN}/trades?adjustment=base&limit=100`]: trades('base', -346903),
+      [`GET ${RUN}/adjustments`]: json({ current_adjustment_id: null, items: [] }),
+    })
+    await screen.findByRole('group', { name: 'Net P&L' })
+    expect(screen.queryByRole('note')?.textContent).toBe(
+      'Lot size from an unverified row: 65, NIFTY index_option, from the expiry 2026-01-06',
+    )
   })
 
   it('says how far a run that is not done has come', async () => {

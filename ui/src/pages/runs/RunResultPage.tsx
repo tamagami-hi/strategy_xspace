@@ -27,7 +27,11 @@ function Results({ run, view }: { run: string; view: string }) {
       <ViewName run={run} view={view} />
       {metrics.data && (
         <>
-          <Unverified metrics={metrics.data.metrics} rows={detail.data?.job?.progress?.charge_rows ?? []} />
+          <Unverified
+            metrics={metrics.data.metrics}
+            rows={detail.data?.job?.progress?.charge_rows ?? []}
+            lots={detail.data?.job?.progress?.lot_size_rows ?? []}
+          />
           <Tiles metrics={metrics.data.metrics} />
           {metrics.data.metrics.labels.length > 0 && (
             <p className={styles.note}>{metrics.data.metrics.labels.join('; ')}</p>

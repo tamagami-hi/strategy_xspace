@@ -3,7 +3,7 @@ use crate::clock::Clock;
 use crate::db::runs::{self, RunRow};
 use crate::db::{strategies, tables, trials};
 use crate::jobs::analysis;
-use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS};
+use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
@@ -22,7 +22,7 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use ssp_core::spec::validate::validate;
-use ssp_core::tables::{BrokeragePlanRow, ChargeRow};
+use ssp_core::tables::{BrokeragePlanRow, ChargeRow, LotSizeRow};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -105,6 +105,7 @@ fn bytes_under(folder: &Path) -> u64 {
 struct Charged {
     charges: Vec<ChargeRow>,
     brokerage: Vec<BrokeragePlanRow>,
+    lot_sizes: Vec<LotSizeRow>,
 }
 
 fn summary_of(
@@ -128,6 +129,7 @@ fn summary_of(
         "rows": serde_json::to_value(used).map_err(text)?,
         CHARGE_ROWS: charged::charges_used(&charged.charges, &used.charges)?,
         BROKERAGE_ROWS: charged::brokerage_used(&charged.brokerage, &used.brokerage)?,
+        LOT_SIZE_ROWS: charged::lots_used(&charged.lot_sizes, &used.lot_sizes)?,
         "unknown_charges": summary.unknown_charges,
         "cost_rows_unverified": unverified,
         "results_bytes": bytes,
@@ -239,6 +241,7 @@ impl Builder {
                 .as_ref()
                 .map(|(_, rows)| rows.clone())
                 .unwrap_or_default(),
+            lot_sizes: lot_sizes.clone(),
         };
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());

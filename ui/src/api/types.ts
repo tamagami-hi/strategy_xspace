@@ -231,6 +231,14 @@ export interface ChargeRowUsed {
   effective_from: string
   verified: boolean
 }
+export interface LotSizeRowUsed {
+  id: number
+  underlying: string
+  instrument_kind: string
+  lot_size: number
+  first_expiry: string
+  verified: boolean
+}
 export interface RunDetail {
   id: string
   name: string
@@ -243,7 +251,7 @@ export interface RunDetail {
   days_total: number | null
   shared_by: string | null
   error: string | null
-  job: (Job & { progress: { charge_rows?: ChargeRowUsed[] } | null }) | null
+  job: (Job & { progress: { charge_rows?: ChargeRowUsed[]; lot_size_rows?: LotSizeRowUsed[] } | null }) | null
 }
 export interface DayRow {
   date: string
