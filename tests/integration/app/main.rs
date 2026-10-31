@@ -33,6 +33,7 @@ mod market_days;
 mod migrations;
 mod queue;
 mod register;
+mod register_matrix;
 mod results;
 mod runs;
 mod runs_reads;

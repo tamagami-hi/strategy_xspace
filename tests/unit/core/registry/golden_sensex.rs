@@ -5,7 +5,7 @@ use crate::registry::handmade::{index, walk};
 use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::rebuild::rebuild_check;
-use crate::registry::register::register_index_chains;
+use crate::registry::register::register_archive;
 use crate::registry::support::{
     ARCHIVE_FILES, archive_copy, archive_days, as_expected, expected, log_file, manifest_day,
     registered,
@@ -110,7 +110,7 @@ fn appending_to_a2_s_golden_or_registering_from_scratch_reproduces_it() {
     let archive = both_roots();
     let copy = folder_with(&first_golden());
     let mut writer = RegistryWriter::open(copy.path()).unwrap();
-    let appended = register_index_chains(archive.path(), &mut writer).unwrap();
+    let appended = register_archive(archive.path(), &mut writer).unwrap();
     drop(writer);
     assert_eq!(
         (
@@ -156,7 +156,7 @@ fn a_torn_record_in_the_sensex_batch_goes_back_to_a2_s_golden_and_registers_agai
             "{cut}"
         );
         assert_eq!(log_file(folder.path()), first_golden(), "{cut}");
-        let again = register_index_chains(archive.path(), &mut writer).unwrap();
+        let again = register_archive(archive.path(), &mut writer).unwrap();
         assert_eq!((again.source_days, again.new_keys), (1, 15), "{cut}");
         drop(writer);
         assert_eq!(log_file(folder.path()), bytes, "{cut}");

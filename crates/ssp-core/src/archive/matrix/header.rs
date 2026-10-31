@@ -8,8 +8,14 @@ pub const SCHEMA_MATRIX: u32 = 1;
 pub const MAX_FUTURES: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MatrixFuture {
+    pub expiry: Date,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatrixRow {
-    pub futures: usize,
+    pub symbol: String,
+    pub futures: Vec<MatrixFuture>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,30 +65,35 @@ pub fn parse_header(kind: MatrixKind, payload: &[u8]) -> Result<MatrixHeader, Fi
 }
 
 fn parse_row(kind: MatrixKind, wire: &mut Wire<'_>) -> Result<MatrixRow, FileError> {
-    match kind {
+    let symbol = match kind {
         MatrixKind::Stocks => {
-            field(wire.string(), "tradingsymbol")?;
+            let symbol = field(wire.string(), "tradingsymbol")?;
             field(wire.string(), "name")?;
             field(wire.u64(), "spot_token")?;
             field(wire.u32(), "lot_size")?;
+            symbol
         }
         MatrixKind::IndexFno => {
-            field(wire.string(), "underlying")?;
+            let symbol = field(wire.string(), "underlying")?;
             field(wire.string(), "spot_symbol")?;
             field(wire.u64(), "spot_token")?;
+            symbol
         }
-    }
-    let futures = field(wire.u64(), "futures")?;
-    if futures > MAX_FUTURES as u64 {
+    };
+    let count = field(wire.u64(), "futures")?;
+    if count > MAX_FUTURES as u64 {
         return Err(FileError::BadHeader("futures"));
     }
-    for _ in 0..futures {
+    let mut futures = Vec::new();
+    for _ in 0..count {
         field(wire.u64(), "future_token")?;
-        date_field(wire, "expiry")?;
+        let expiry = date_field(wire, "expiry")?;
         field(wire.u32(), "future_lot_size")?;
+        futures.push(MatrixFuture { expiry });
     }
     Ok(MatrixRow {
-        futures: futures as usize,
+        symbol: symbol.to_string(),
+        futures,
     })
 }
 

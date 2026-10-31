@@ -137,7 +137,7 @@ fn an_unused_future_slot_is_unknown_whatever_it_holds() {
     let (header, payloads, file) = opened(GOOD[0]);
     let zydus = 2;
     assert_eq!(header.rows.len(), 3);
-    assert_eq!(header.rows[zydus].futures, 2);
+    assert_eq!(header.rows[zydus].futures.len(), 2);
     let frame = MatrixFrame::parse(&payloads[0], &header).unwrap();
     let want = written(&file["frames"][0]);
     assert!(frame.holds(Leg::FutMid, zydus));
@@ -168,7 +168,7 @@ fn an_unused_future_slot_is_unknown_whatever_it_holds() {
     let (header, payloads, _) = opened(GOOD[1]);
     let frame = MatrixFrame::parse(&payloads[0], &header).unwrap();
     let abb = 0;
-    assert_eq!(header.rows[abb].futures, 1);
+    assert_eq!(header.rows[abb].futures.len(), 1);
     assert!(frame.holds(Leg::FutCurrent, abb));
     assert!(!frame.holds(Leg::FutMid, abb));
     assert_eq!(frame.price(Leg::FutMid, MatrixPrice::OhlcClose, abb), None);

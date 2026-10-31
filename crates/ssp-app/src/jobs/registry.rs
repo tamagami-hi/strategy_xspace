@@ -4,7 +4,7 @@ use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::registry::register::register_index_chains;
+use ssp_core::registry::register::register_archive;
 use ssp_core::registry::writer::RegistryWriter;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -72,8 +72,7 @@ pub fn register(
     if writer.opened().created {
         tracing::info!("registry_check: created {}", writer.log_path().display());
     }
-    let registration =
-        register_index_chains(archive, &mut writer).map_err(|error| error.to_string())?;
+    let registration = register_archive(archive, &mut writer).map_err(|error| error.to_string())?;
     if !registration.indices_found {
         tracing::warn!(
             "registry_check: {} has no INDICES folder, so nothing was registered",
@@ -97,6 +96,13 @@ pub fn register(
     if stop.load(Ordering::Relaxed) {
         return Err(STOPPED.to_string());
     }
+    let matrix_refused = registration.matrix_refused.iter().map(|day| {
+        json!({
+            "source": day.kind.folder(),
+            "date": day.date.to_string(),
+            "error": day.error.to_string(),
+        })
+    });
     let refused: Vec<Value> = registration
         .refused
         .iter()
@@ -107,11 +113,17 @@ pub fn register(
                 "error": day.error.to_string(),
             })
         })
+        .chain(matrix_refused)
         .collect();
+    let matrix_unclassified = registration.matrix_unclassified.iter().map(|day| {
+        let names: Vec<&str> = day.underlyings.iter().map(|name| name.name()).collect();
+        json!({ "source": day.kind.folder(), "date": day.date.to_string(), "underlyings": names })
+    });
     let unclassified: Vec<Value> = registration
         .unclassified
         .iter()
         .map(|day| json!({ "underlying": day.underlying.name(), "date": day.date.to_string() }))
+        .chain(matrix_unclassified)
         .collect();
     tracing::info!(
         "registry_check: {} source-days registered on {} dates, {} new keys, {} already, \

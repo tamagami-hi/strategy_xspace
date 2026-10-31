@@ -65,6 +65,10 @@ impl MatrixKind {
             Self::IndexFno => INDICES_FNO,
         }
     }
+
+    pub fn from_folder(folder: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.folder() == folder)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,6 +207,18 @@ pub fn chain_day_files(
     }
     let mut listing = ChainListing::default();
     list_underlying(root, underlying, &mut listing)?;
+    Ok(listing.days.into_iter().find(|day| day.date == date))
+}
+
+pub fn matrix_day_files(
+    root: &Path,
+    kind: MatrixKind,
+    date: Date,
+) -> io::Result<Option<MatrixDayFiles>> {
+    if !root.join(kind.folder()).is_dir() {
+        return Ok(None);
+    }
+    let listing = list_matrix_days(root, kind)?;
     Ok(listing.days.into_iter().find(|day| day.date == date))
 }
 

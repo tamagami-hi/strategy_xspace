@@ -2,14 +2,21 @@ use crate::archive::chain::axes::{DayAxes, scan_day_axes};
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::scan::{DayScan, SegmentScan};
 use crate::archive::error::DayError;
-use crate::archive::layout::{INDICES, Ignored, Underlying, list_chain_days};
+use crate::archive::layout::{
+    ChainDayFiles, INDICES, Ignored, MatrixDayFiles, MatrixKind, Underlying, list_chain_days,
+    list_matrix_days,
+};
+use crate::archive::matrix::scan::scan_matrix_day;
 use crate::exchange::Exchange;
 use crate::registry::error::RegistryError;
 use crate::registry::key::{Index, Key};
+use crate::registry::matrix::{
+    MatrixDerived, MatrixSourceDay, RefusedMatrixDay, UnclassifiedMatrixDay, derive_matrix,
+};
 use crate::registry::record::{Batch, DayRecord, KeyRecord, SegmentRecord};
 use crate::registry::table::Registry;
 use crate::registry::writer::RegistryWriter;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use time::Date;
 
@@ -38,7 +45,20 @@ pub struct Registration {
     pub registered: Vec<SourceDay>,
     pub refused: Vec<RefusedDay>,
     pub unclassified: Vec<SourceDay>,
+    pub matrix_registered: Vec<MatrixSourceDay>,
+    pub matrix_refused: Vec<RefusedMatrixDay>,
+    pub matrix_unclassified: Vec<UnclassifiedMatrixDay>,
     pub ignored: Vec<Ignored>,
+}
+
+enum SourceFiles {
+    Chain(ChainDayFiles),
+    Matrix(MatrixDayFiles),
+}
+
+enum Added {
+    Chain(SourceDay),
+    Matrix(MatrixSourceDay),
 }
 
 pub fn source_of(underlying: Underlying) -> String {
@@ -50,63 +70,142 @@ pub fn underlying_of(source: &str) -> Option<Underlying> {
     Underlying::from_name(name)
 }
 
-pub fn register_index_chains(
+pub(crate) fn file_name(relative: &str) -> &str {
+    relative.rsplit_once('/').map_or(relative, |(_, name)| name)
+}
+
+pub fn register_archive(
     archive: &Path,
     writer: &mut RegistryWriter,
 ) -> Result<Registration, RegistryError> {
     let mut registration = Registration::default();
-    let indices = archive.join(INDICES);
-    if !indices.is_dir() {
+    if !archive.join(INDICES).is_dir() {
         return Ok(registration);
     }
     registration.indices_found = true;
-    let listing = list_chain_days(archive, None).map_err(|error| {
-        RegistryError::Io(format!("could not list {}: {error}", indices.display()))
-    })?;
-    let mut days = listing.days;
-    days.sort_by_key(|day| (day.date, day.underlying));
-    for sources in days.chunk_by(|a, b| a.date == b.date) {
+    let (by_date, ignored) = list_sources(archive)?;
+    for sources in by_date.values() {
         let mut registry = writer.registry().clone();
         let mut batches = Vec::new();
         let mut added = Vec::new();
-        for files in sources {
-            if registry.is_registered(files.date, &source_of(files.underlying)) {
-                registration.already_registered += 1;
-                continue;
-            }
-            let Some(index) = Index::classified(files.underlying) else {
-                registration.unclassified.push(SourceDay {
-                    underlying: files.underlying,
-                    date: files.date,
-                });
-                continue;
-            };
-            match derive(&scan_day_axes(files), index.exchange, &registry) {
-                Ok(batch) => {
-                    registry.apply_batch(&batch).map_err(RegistryError::Batch)?;
-                    registration.new_keys += batch.keys.len() as u64;
-                    batches.push(batch);
-                    added.push(SourceDay {
-                        underlying: files.underlying,
-                        date: files.date,
-                    });
-                }
-                Err(error) => registration.refused.push(RefusedDay {
-                    underlying: files.underlying,
-                    date: files.date,
-                    error,
-                }),
+        for source in sources {
+            if let Some((batch, day)) = register_source(source, &registry, &mut registration) {
+                registry.apply_batch(&batch).map_err(RegistryError::Batch)?;
+                registration.new_keys += batch.keys.len() as u64;
+                batches.push(batch);
+                added.push(day);
             }
         }
         if !batches.is_empty() {
             writer.append(&batches)?;
-            registration.registered.extend(added);
             registration.dates += 1;
             registration.source_days += batches.len() as u64;
+            for day in added {
+                match day {
+                    Added::Chain(day) => registration.registered.push(day),
+                    Added::Matrix(day) => registration.matrix_registered.push(day),
+                }
+            }
         }
     }
-    registration.ignored = listing.ignored;
+    registration.ignored = ignored;
     Ok(registration)
+}
+
+type Listed = (BTreeMap<Date, Vec<SourceFiles>>, Vec<Ignored>);
+
+fn list_sources(archive: &Path) -> Result<Listed, RegistryError> {
+    let listed = |folder: &str, error: std::io::Error| {
+        let path = archive.join(folder);
+        RegistryError::Io(format!("could not list {}: {error}", path.display()))
+    };
+    let listing = list_chain_days(archive, None).map_err(|error| listed(INDICES, error))?;
+    let mut chains = listing.days;
+    chains.sort_by_key(|day| (day.date, day.underlying));
+    let mut by_date: BTreeMap<Date, Vec<SourceFiles>> = BTreeMap::new();
+    for files in chains {
+        by_date
+            .entry(files.date)
+            .or_default()
+            .push(SourceFiles::Chain(files));
+    }
+    let mut ignored = listing.ignored;
+    for kind in MatrixKind::ALL {
+        if !archive.join(kind.folder()).is_dir() {
+            continue;
+        }
+        let matrices =
+            list_matrix_days(archive, kind).map_err(|error| listed(kind.folder(), error))?;
+        for files in matrices.days {
+            by_date
+                .entry(files.date)
+                .or_default()
+                .push(SourceFiles::Matrix(files));
+        }
+        ignored.extend(matrices.ignored);
+    }
+    ignored.sort_by(|a, b| a.relative.cmp(&b.relative));
+    Ok((by_date, ignored))
+}
+
+fn register_source(
+    source: &SourceFiles,
+    registry: &Registry,
+    registration: &mut Registration,
+) -> Option<(Batch, Added)> {
+    match source {
+        SourceFiles::Chain(files) => {
+            let day = SourceDay {
+                underlying: files.underlying,
+                date: files.date,
+            };
+            if registry.is_registered(files.date, &source_of(files.underlying)) {
+                registration.already_registered += 1;
+                return None;
+            }
+            let Some(index) = Index::classified(files.underlying) else {
+                registration.unclassified.push(day);
+                return None;
+            };
+            match derive(&scan_day_axes(files), index.exchange, registry) {
+                Ok(batch) => Some((batch, Added::Chain(day))),
+                Err(error) => {
+                    registration.refused.push(RefusedDay {
+                        underlying: files.underlying,
+                        date: files.date,
+                        error,
+                    });
+                    None
+                }
+            }
+        }
+        SourceFiles::Matrix(files) => {
+            let (kind, date) = (files.kind, files.date);
+            if registry.is_registered(date, kind.folder()) {
+                registration.already_registered += 1;
+                return None;
+            }
+            match derive_matrix(&scan_matrix_day(files), registry) {
+                Ok(MatrixDerived::Batch(batch)) => {
+                    Some((batch, Added::Matrix(MatrixSourceDay { kind, date })))
+                }
+                Ok(MatrixDerived::Unclassified(underlyings)) => {
+                    let day = UnclassifiedMatrixDay {
+                        kind,
+                        date,
+                        underlyings,
+                    };
+                    registration.matrix_unclassified.push(day);
+                    None
+                }
+                Err(error) => {
+                    let day = RefusedMatrixDay { kind, date, error };
+                    registration.matrix_refused.push(day);
+                    None
+                }
+            }
+        }
+    }
 }
 
 pub fn derive(day: &DayAxes, exchange: Exchange, registry: &Registry) -> Result<Batch, DayError> {
@@ -121,11 +220,7 @@ pub fn derive(day: &DayAxes, exchange: Exchange, registry: &Registry) -> Result<
         underlying: scan.underlying,
         exchange,
     };
-    let mut assigner = Assigner {
-        registry,
-        added: Vec::new(),
-        pending: HashMap::new(),
-    };
+    let mut assigner = Assigner::new(registry);
     let mut ids = BTreeSet::new();
     let mut previous: Option<&[i64]> = None;
     for axis in day.kept_axes() {
@@ -147,20 +242,28 @@ pub fn derive(day: &DayAxes, exchange: Exchange, registry: &Registry) -> Result<
         }
     }
     Ok(Batch {
-        keys: assigner.added,
+        keys: assigner.added(),
         attributes: Vec::new(),
         day: day_record(scan, ids),
     })
 }
 
-struct Assigner<'a> {
+pub(crate) struct Assigner<'a> {
     registry: &'a Registry,
     added: Vec<KeyRecord>,
     pending: HashMap<Key, u32>,
 }
 
-impl Assigner<'_> {
-    fn id_of(&mut self, key: Key) -> u32 {
+impl<'a> Assigner<'a> {
+    pub(crate) fn new(registry: &'a Registry) -> Self {
+        Self {
+            registry,
+            added: Vec::new(),
+            pending: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn id_of(&mut self, key: Key) -> u32 {
         if let Some(id) = self
             .registry
             .id(&key)
@@ -172,6 +275,10 @@ impl Assigner<'_> {
         self.pending.insert(key.clone(), id);
         self.added.push(KeyRecord { id, key });
         id
+    }
+
+    pub(crate) fn added(self) -> Vec<KeyRecord> {
+        self.added
     }
 }
 
@@ -194,12 +301,8 @@ fn segment_record(segment: &SegmentScan) -> SegmentRecord {
         .header
         .as_ref()
         .expect("a segment of a day the scan does not refuse has its header");
-    let name = segment
-        .relative
-        .rsplit_once('/')
-        .map_or(segment.relative.as_str(), |(_, name)| name);
     SegmentRecord {
-        name: name.to_string(),
+        name: file_name(&segment.relative).to_string(),
         schema_version: header.schema_version,
         frames: segment.valid_frames(),
         tickvault_rate: header.tickvault_rate,

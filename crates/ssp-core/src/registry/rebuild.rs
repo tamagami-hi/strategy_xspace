@@ -1,7 +1,9 @@
 use crate::archive::chain::axes::scan_day_axes;
-use crate::archive::layout::chain_day_files;
+use crate::archive::layout::{MatrixKind, Underlying, chain_day_files, matrix_day_files};
+use crate::archive::matrix::scan::scan_matrix_day;
 use crate::registry::key::Index;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
+use crate::registry::matrix::{MatrixDerived, derive_matrix};
 use crate::registry::record::{Batch, DayRecord};
 use crate::registry::register::{derive, underlying_of};
 use crate::registry::table::Registry;
@@ -87,22 +89,43 @@ pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
     }
 }
 
+fn not_classified(source: &str, names: &[&str]) -> String {
+    format!(
+        "{source} cannot be derived again: no exchange is classified for {}",
+        names.join(", ")
+    )
+}
+
+fn derive_again(archive: &Path, day: &DayRecord, registry: &Registry) -> Result<Batch, String> {
+    let listed = |error: std::io::Error| format!("the archive could not be listed: {error}");
+    let missing = || format!("the archive has no {} file for {}", day.source, day.date);
+    let refused = |error: &dyn std::fmt::Display| format!("the archive refuses the day: {error}");
+    if let Some(kind) = MatrixKind::from_folder(&day.source) {
+        let files = matrix_day_files(archive, kind, day.date)
+            .map_err(listed)?
+            .ok_or_else(missing)?;
+        return match derive_matrix(&scan_matrix_day(&files), registry) {
+            Ok(MatrixDerived::Batch(batch)) => Ok(batch),
+            Ok(MatrixDerived::Unclassified(underlyings)) => {
+                let names: Vec<&str> = underlyings.iter().map(Underlying::name).collect();
+                Err(not_classified(&day.source, &names))
+            }
+            Err(error) => Err(refused(&error)),
+        };
+    }
+    let underlying = underlying_of(&day.source)
+        .ok_or_else(|| format!("{} is not a source of the archive", day.source))?;
+    let index = Index::classified(underlying)
+        .ok_or_else(|| not_classified(&day.source, &[underlying.name()]))?;
+    let files = chain_day_files(archive, underlying, day.date)
+        .map_err(listed)?
+        .ok_or_else(missing)?;
+    derive(&scan_day_axes(&files), index.exchange, registry).map_err(|error| refused(&error))
+}
+
 fn check_batch(archive: &Path, logged: &Batch, registry: &Registry) -> Result<(), String> {
     let day = &logged.day;
-    let underlying = underlying_of(&day.source)
-        .ok_or_else(|| format!("{} is not an index chain source", day.source))?;
-    let index = Index::classified(underlying).ok_or_else(|| {
-        format!(
-            "{} cannot be derived again: no exchange is classified for {}",
-            day.source,
-            underlying.name()
-        )
-    })?;
-    let files = chain_day_files(archive, underlying, day.date)
-        .map_err(|error| format!("the archive could not be listed: {error}"))?
-        .ok_or_else(|| format!("the archive has no {} file for {}", day.source, day.date))?;
-    let derived = derive(&scan_day_axes(&files), index.exchange, registry)
-        .map_err(|error| format!("the archive refuses the day: {error}"))?;
+    let derived = derive_again(archive, day, registry)?;
     for (logged, derived) in logged.keys.iter().zip(&derived.keys) {
         if logged != derived {
             return Err(format!(

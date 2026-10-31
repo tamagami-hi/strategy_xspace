@@ -5,7 +5,7 @@ use crate::registry::handmade::{index, nifty_spot_record, walk};
 use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::rebuild::rebuild_check;
-use crate::registry::register::register_index_chains;
+use crate::registry::register::register_archive;
 use crate::registry::support::{
     archive_days, as_expected, expected, fixture_archive, log_file, registered,
 };
@@ -119,7 +119,7 @@ fn a_torn_last_record_is_truncated_with_its_batch_and_registered_again() {
             "{cut}"
         );
         assert_eq!(log_file(folder.path()), bytes[..fourth_end], "{cut}");
-        let again = register_index_chains(&fixture_archive(), &mut writer).unwrap();
+        let again = register_archive(&fixture_archive(), &mut writer).unwrap();
         assert_eq!((again.source_days, again.new_keys), (1, 202), "{cut}");
         drop(writer);
         assert_eq!(log_file(folder.path()), bytes, "{cut}");

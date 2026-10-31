@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 const BINARY: &str = env!("CARGO_BIN_EXE_ssp-app");
 const LOG: &str = "registry.v1.log";
 
-fn fixtures() -> PathBuf {
+pub(crate) fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
 }
 
@@ -14,7 +14,7 @@ fn archive(root: &str) -> String {
     fixtures().join(root).display().to_string()
 }
 
-fn archive_without(left_out: &str) -> tempfile::TempDir {
+pub(crate) fn archive_without(left_out: &str) -> tempfile::TempDir {
     let copy = tempfile::tempdir().unwrap();
     let indices = fixtures().join("archive").join("INDICES");
     for folder in fs::read_dir(&indices).unwrap() {
@@ -32,7 +32,7 @@ fn archive_without(left_out: &str) -> tempfile::TempDir {
     copy
 }
 
-fn register(archive: &str, registry: &Path) -> (Option<i32>, Value, String) {
+pub(crate) fn register(archive: &str, registry: &Path) -> (Option<i32>, Value, String) {
     let registry = registry.display().to_string();
     let args = [
         "check",
@@ -311,7 +311,7 @@ fn an_unclassified_index_is_listed_and_leaves_the_exit_code_alone() {
     assert_eq!(code, Some(0), "{stderr}");
     assert_eq!(
         report["unclassified"],
-        json!([{"underlying": "NIFTYNXT50", "date": "2026-10-29"}])
+        json!([{"source": "INDICES/NIFTYNXT50", "underlying": "NIFTYNXT50", "date": "2026-10-29"}])
     );
     assert_eq!(report["refused"], json!([]));
     assert_eq!(report["ids"]["total"], 245);

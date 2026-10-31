@@ -111,7 +111,7 @@ impl<'a> MatrixFrame<'a> {
     }
 
     pub fn holds(&self, leg: Leg, row: usize) -> bool {
-        let futures = self.rows[self.inside(row)].futures;
+        let futures = self.rows[self.inside(row)].futures.len();
         leg.future_slot().is_none_or(|slot| slot < futures)
     }
 

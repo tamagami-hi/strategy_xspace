@@ -188,7 +188,7 @@ fn every_other_field_of_a_batch_is_compared_with_the_archive() {
 }
 
 #[test]
-fn a_day_the_archive_now_refuses_or_a_source_that_is_no_index_chain_is_reported() {
+fn a_day_the_archive_now_refuses_or_a_source_it_holds_no_folder_for_is_reported() {
     let (folder, _) = registered(&fixtures().join("broken/axis_too_wide"));
     let rebuild = rebuild_check(&fixtures().join("broken/zstd_truncated"), folder.path());
     assert_eq!((rebuild.source_days, rebuild.keys), (0, 0));
@@ -202,21 +202,22 @@ fn a_day_the_archive_now_refuses_or_a_source_that_is_no_index_chain_is_reported(
         "{}",
         difference.detail
     );
-    let mut stocks = fixture_batches();
-    stocks[0].day.source = "STOCKS".to_string();
-    let folder = written(&stocks);
-    let difference = rebuild_check(&fixture_archive(), folder.path())
-        .difference
-        .unwrap();
-    assert_eq!(
-        (difference.date, difference.source.as_deref()),
-        (Some(date!(2026 - 08 - 27)), Some("STOCKS"))
-    );
-    assert!(
-        difference.detail.contains("not an index chain source"),
-        "{}",
-        difference.detail
-    );
+    for (source, detail) in [
+        ("STOCKS", "the archive has no STOCKS file for 2026-08-27"),
+        ("INDICES_HIS", "INDICES_HIS is not a source of the archive"),
+    ] {
+        let mut batches = fixture_batches();
+        batches[0].day.source = source.to_string();
+        let folder = written(&batches);
+        let difference = rebuild_check(&fixture_archive(), folder.path())
+            .difference
+            .unwrap();
+        assert_eq!(
+            (difference.date, difference.source.as_deref()),
+            (Some(date!(2026 - 08 - 27)), Some(source))
+        );
+        assert!(difference.detail.contains(detail), "{}", difference.detail);
+    }
 }
 
 #[test]

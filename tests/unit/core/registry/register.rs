@@ -111,14 +111,14 @@ fn the_same_archive_always_yields_the_same_bytes_after_the_header() {
 fn registering_again_appends_nothing() {
     let folder = tempfile::tempdir().unwrap();
     let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    register_index_chains(&fixture_archive(), &mut writer).unwrap();
+    register_archive(&fixture_archive(), &mut writer).unwrap();
     let before = log_file(folder.path());
-    let again = register_index_chains(&fixture_archive(), &mut writer).unwrap();
+    let again = register_archive(&fixture_archive(), &mut writer).unwrap();
     assert_eq!((again.source_days, again.already_registered), (0, 5));
     assert!(again.registered.is_empty());
     drop(writer);
     let mut reopened = RegistryWriter::open(folder.path()).unwrap();
-    let after_reopening = register_index_chains(&fixture_archive(), &mut reopened).unwrap();
+    let after_reopening = register_archive(&fixture_archive(), &mut reopened).unwrap();
     assert_eq!(
         (
             after_reopening.dates,
@@ -139,7 +139,7 @@ fn a_new_key_gets_the_next_id_and_no_old_id_moves() {
     let before = log_file(folder.path());
     copy_into(archive.path(), &[OCTOBER_29]);
     let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    let second = register_index_chains(archive.path(), &mut writer).unwrap();
+    let second = register_archive(archive.path(), &mut writer).unwrap();
     assert_eq!(
         (
             second.source_days,
@@ -170,7 +170,7 @@ fn an_older_day_added_later_appends_after_the_existing_ids() {
     let (before, _) = logged(folder.path());
     copy_into(archive.path(), &[BANKNIFTY_SEPTEMBER_1]);
     let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    let second = register_index_chains(archive.path(), &mut writer).unwrap();
+    let second = register_archive(archive.path(), &mut writer).unwrap();
     assert_eq!((second.source_days, second.new_keys), (1, 15));
     drop(writer);
     let (keys, days) = logged(folder.path());

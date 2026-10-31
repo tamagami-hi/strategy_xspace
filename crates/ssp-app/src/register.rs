@@ -5,7 +5,7 @@ use ssp_core::archive::check::{ErrorReport, IgnoredReport};
 use ssp_core::archive::layout::INDICES;
 use ssp_core::registry::log::{LogRead, read_log};
 use ssp_core::registry::rebuild::{Rebuild, rebuild_check};
-use ssp_core::registry::register::{Registration, SourceDay, register_index_chains};
+use ssp_core::registry::register::{Registration, SourceDay, register_archive, source_of};
 use ssp_core::registry::summary::{Group, groups};
 use ssp_core::registry::writer::{Opened, RegistryWriter};
 use std::fs;
@@ -44,15 +44,21 @@ pub struct Registered {
 
 #[derive(Debug, Serialize)]
 pub struct RefusedReport {
-    pub underlying: String,
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub underlying: Option<String>,
     pub date: String,
     pub error: ErrorReport,
 }
 
 #[derive(Debug, Serialize)]
 pub struct SourceDayReport {
-    pub underlying: String,
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub underlying: Option<String>,
     pub date: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub underlyings: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -149,7 +155,7 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         }
     };
     let registering = Instant::now();
-    let registration = match register_index_chains(&args.archive, &mut writer) {
+    let registration = match register_archive(&args.archive, &mut writer) {
         Ok(registration) => registration,
         Err(error) => {
             tracing::error!("check register: {error}");
@@ -203,20 +209,52 @@ fn add_registration(report: &mut Report, registration: Registration) {
         new_keys: registration.new_keys,
     };
     report.already_registered = registration.already_registered;
-    report.refused = registration
-        .refused
+    let chains = registration.refused.iter().map(|day| RefusedReport {
+        source: source_of(day.underlying),
+        underlying: Some(day.underlying.name().to_string()),
+        date: day.date.to_string(),
+        error: ErrorReport {
+            kind: day.error.kind(),
+            detail: day.error.to_string(),
+        },
+    });
+    let matrices = registration.matrix_refused.iter().map(|day| RefusedReport {
+        source: day.kind.folder().to_string(),
+        underlying: None,
+        date: day.date.to_string(),
+        error: ErrorReport {
+            kind: day.error.kind(),
+            detail: day.error.to_string(),
+        },
+    });
+    report.refused = chains.chain(matrices).collect();
+    let registered = registration.registered.iter().map(source_day);
+    let matrices = registration
+        .matrix_registered
         .iter()
-        .map(|day| RefusedReport {
-            underlying: day.underlying.name().to_string(),
+        .map(|day| SourceDayReport {
+            source: day.kind.folder().to_string(),
+            underlying: None,
             date: day.date.to_string(),
-            error: ErrorReport {
-                kind: day.error.kind(),
-                detail: day.error.to_string(),
-            },
-        })
-        .collect();
-    report.registered_source_days = registration.registered.iter().map(source_day).collect();
-    report.unclassified = registration.unclassified.iter().map(source_day).collect();
+            underlyings: None,
+        });
+    report.registered_source_days = registered.chain(matrices).collect();
+    let unclassified = registration.unclassified.iter().map(source_day);
+    let matrices = registration
+        .matrix_unclassified
+        .iter()
+        .map(|day| SourceDayReport {
+            source: day.kind.folder().to_string(),
+            underlying: None,
+            date: day.date.to_string(),
+            underlyings: Some(
+                day.underlyings
+                    .iter()
+                    .map(|u| u.name().to_string())
+                    .collect(),
+            ),
+        });
+    report.unclassified = unclassified.chain(matrices).collect();
     report.ignored = registration
         .ignored
         .iter()
@@ -229,8 +267,10 @@ fn add_registration(report: &mut Report, registration: Registration) {
 
 fn source_day(day: &SourceDay) -> SourceDayReport {
     SourceDayReport {
-        underlying: day.underlying.name().to_string(),
+        source: source_of(day.underlying),
+        underlying: Some(day.underlying.name().to_string()),
         date: day.date.to_string(),
+        underlyings: None,
     }
 }
 

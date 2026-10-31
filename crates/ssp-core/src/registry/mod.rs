@@ -3,6 +3,7 @@ pub mod error;
 pub mod key;
 pub mod log;
 pub mod market;
+pub mod matrix;
 pub mod rebuild;
 pub mod record;
 pub mod register;

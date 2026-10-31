@@ -72,7 +72,7 @@ fn segment_report(segment: &MatrixSegmentScan) -> MatrixSegmentReport {
         schema_version: segment.schema_version,
         trading_date: header.map(|h| h.trading_date.to_string()),
         rows: header.map(|h| h.rows.len()),
-        futures: header.map(|h| h.rows.iter().map(|row| row.futures).sum()),
+        futures: header.map(|h| h.rows.iter().map(|row| row.futures.len()).sum()),
         tickvault_rate: header.map(|h| h.tickvault_rate),
         compressed_bytes: segment.compressed_bytes,
         raw_bytes: segment.raw_bytes,

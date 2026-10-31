@@ -39,7 +39,7 @@ fn every_matrix_header_reads_as_the_manifest_lists_it() {
             header
                 .rows
                 .iter()
-                .map(|row| row.futures as u64)
+                .map(|row| row.futures.len() as u64)
                 .collect::<Vec<_>>(),
             futures,
             "{path}"
@@ -55,17 +55,43 @@ fn every_matrix_header_reads_as_the_manifest_lists_it() {
 }
 
 #[test]
+fn every_row_names_its_instrument_and_its_futures_expiries_as_tickvault_reads_them() {
+    let mut rows = 0;
+    for file in matrix_files() {
+        let Some(refs) = file["tickvault_reader"]["refs"].as_array() else {
+            continue;
+        };
+        let path = file["path"].as_str().unwrap();
+        let header = parse_header(kind_of(file), &records(file)[0]).unwrap();
+        assert_eq!(header.rows.len(), refs.len(), "{path}");
+        for (row, listed) in header.rows.iter().zip(refs) {
+            assert_eq!(row.symbol, listed["symbol"].as_str().unwrap(), "{path}");
+            let expiries: Vec<Date> = listed["futures"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|future| parse_date(future["expiry"].as_str().unwrap()).unwrap())
+                .collect();
+            let read: Vec<Date> = row.futures.iter().map(|future| future.expiry).collect();
+            assert_eq!(read, expiries, "{path} {}", row.symbol);
+            rows += 1;
+        }
+    }
+    assert_eq!(rows, 10);
+}
+
+#[test]
 fn a_row_with_fewer_than_three_futures_says_how_many_it_has() {
     let header = parse_header(MatrixKind::Stocks, &stock_header()).unwrap();
-    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures).collect();
+    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures.len()).collect();
     assert_eq!(futures, [3, 3, 2]);
     let p2 = first_record("matrix/STOCKS/2026-10-29.p2.bin.zst");
     let header = parse_header(MatrixKind::Stocks, &p2).unwrap();
-    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures).collect();
+    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures.len()).collect();
     assert_eq!(futures, [1, 3, 3, 2]);
     let index = first_record("matrix/INDICES_FnO/2026-10-29.bin.zst");
     let header = parse_header(MatrixKind::IndexFno, &index).unwrap();
-    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures).collect();
+    let futures: Vec<usize> = header.rows.iter().map(|row| row.futures.len()).collect();
     assert_eq!(futures, [3, 3, 2]);
 }
 

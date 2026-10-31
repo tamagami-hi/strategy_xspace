@@ -318,8 +318,12 @@ fn always_classified(kind: UnderlyingKind, name: &str) -> Exchange {
     exchange_of(kind, name).expect("the classifier has a row for India VIX and one for every stock")
 }
 
+pub fn is_tradingsymbol(symbol: &str) -> bool {
+    !symbol.is_empty() && !symbol.contains(SEPARATOR)
+}
+
 fn tradingsymbol(symbol: &str) -> Result<String, BadRecord> {
-    if symbol.is_empty() || symbol.contains(SEPARATOR) {
+    if !is_tradingsymbol(symbol) {
         return Err(BadRecord::KeyParts(
             "a tradingsymbol is empty or holds a colon",
         ));
