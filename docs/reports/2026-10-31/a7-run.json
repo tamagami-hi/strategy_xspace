@@ -1,0 +1,412 @@
+{
+  "archive": "/data/archive",
+  "registry": "/tmp/registry",
+  "strategy": "/tmp/in/example-a.json",
+  "version": "0.1.0",
+  "underlying": "NIFTY",
+  "date_from": "2026-07-23",
+  "date_to": "2026-10-30",
+  "days_total": 69,
+  "days_traded": 40,
+  "left_out": [
+    {
+      "date": "2026-07-23",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-24",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-27",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-28",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-29",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-30",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-07-31",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-03",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-04",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-05",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-06",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-07",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-10",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-11",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-12",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-13",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-14",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-17",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-18",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-19",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-20",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-21",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-24",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-25",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-26",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-27",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-28",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    },
+    {
+      "date": "2026-08-31",
+      "status": "axis_untrusted",
+      "detail": "a schema-1 day's strike axis is untrusted (row 28)"
+    }
+  ],
+  "refused": null,
+  "base": {
+    "metrics": {
+      "gross_pnl": {
+        "value": 4368325,
+        "n": 41,
+        "unit": "paise"
+      },
+      "slippage_measured": {
+        "value": 189150,
+        "n": 196,
+        "unit": "paise"
+      },
+      "slippage_pct": {
+        "value": 708110,
+        "n": 196,
+        "unit": "paise"
+      },
+      "charges": {
+        "value": 170564,
+        "n": 196,
+        "unit": "paise"
+      },
+      "net_pnl": {
+        "value": 3489651,
+        "n": 41,
+        "unit": "paise"
+      },
+      "trades": {
+        "value": 98,
+        "n": 98,
+        "unit": "count"
+      },
+      "days_total": {
+        "value": 41,
+        "n": 41,
+        "unit": "count"
+      },
+      "days_traded": {
+        "value": 40,
+        "n": 41,
+        "unit": "count"
+      },
+      "pi": {
+        "value": 0.975609756097561,
+        "n": 41,
+        "unit": "ratio"
+      },
+      "win_rate": {
+        "value": 0.3979591836734694,
+        "n": 98,
+        "unit": "ratio"
+      },
+      "avg_win": {
+        "value": 359768.70301167073,
+        "n": 39,
+        "unit": "paise"
+      },
+      "avg_loss": {
+        "value": -178665.93589550987,
+        "n": 59,
+        "unit": "paise"
+      },
+      "best_day": {
+        "value": 493182,
+        "n": 41,
+        "unit": "paise",
+        "date": "2026-10-23"
+      },
+      "worst_day": {
+        "value": -642675,
+        "n": 41,
+        "unit": "paise",
+        "date": "2026-10-07"
+      },
+      "max_drawdown": {
+        "value": 717704,
+        "n": 41,
+        "unit": "paise",
+        "episode": {
+          "start": null,
+          "trough": "2026-09-07",
+          "recovery": "2026-09-15"
+        }
+      },
+      "max_drawdown_trading_days": {
+        "value": 10,
+        "n": 41,
+        "unit": "count",
+        "censored": false
+      },
+      "max_drawdown_calendar_days": {
+        "value": 15,
+        "n": 41,
+        "unit": "count",
+        "censored": false
+      },
+      "labels": [
+        "excl. brokerage",
+        "charges from unverified rates",
+        "risk limits acted on P&L before the slippage percentage"
+      ]
+    }
+  },
+  "adjustment": {
+    "settings": {
+      "slippage_pct_ppb": 2500000,
+      "slippage_scope": "every_fill",
+      "vix": {
+        "op": "above",
+        "value_x100": 1500,
+        "at": "entry",
+        "origin": null
+      },
+      "dte": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "weekdays": null,
+      "excluded_dates": null,
+      "regimes": null
+    },
+    "metrics": {
+      "gross_pnl": {
+        "value": 1620125,
+        "n": 41,
+        "unit": "paise"
+      },
+      "slippage_measured": {
+        "value": -5525,
+        "n": 34,
+        "unit": "paise"
+      },
+      "slippage_pct": {
+        "value": 79627,
+        "n": 34,
+        "unit": "paise"
+      },
+      "charges": {
+        "value": 38887,
+        "n": 34,
+        "unit": "paise"
+      },
+      "net_pnl": {
+        "value": 1501611,
+        "n": 41,
+        "unit": "paise"
+      },
+      "trades": {
+        "value": 17,
+        "n": 17,
+        "unit": "count"
+      },
+      "days_total": {
+        "value": 41,
+        "n": 41,
+        "unit": "count"
+      },
+      "days_traded": {
+        "value": 7,
+        "n": 41,
+        "unit": "count"
+      },
+      "pi": {
+        "value": 0.17073170731707318,
+        "n": 41,
+        "unit": "ratio"
+      },
+      "win_rate": {
+        "value": 0.4117647058823529,
+        "n": 17,
+        "unit": "ratio"
+      },
+      "avg_win": {
+        "value": 575825.8661159483,
+        "n": 7,
+        "unit": "paise"
+      },
+      "avg_loss": {
+        "value": -252916.3404664679,
+        "n": 10,
+        "unit": "paise"
+      },
+      "best_day": {
+        "value": 502421,
+        "n": 41,
+        "unit": "paise",
+        "date": "2026-10-23"
+      },
+      "worst_day": {
+        "value": -235663,
+        "n": 41,
+        "unit": "paise",
+        "date": "2026-10-22"
+      },
+      "max_drawdown": {
+        "value": 235663,
+        "n": 41,
+        "unit": "paise",
+        "episode": {
+          "start": "2026-10-21",
+          "trough": "2026-10-22",
+          "recovery": "2026-10-23"
+        }
+      },
+      "max_drawdown_trading_days": {
+        "value": 2,
+        "n": 41,
+        "unit": "count",
+        "censored": false
+      },
+      "max_drawdown_calendar_days": {
+        "value": 2,
+        "n": 41,
+        "unit": "count",
+        "censored": false
+      },
+      "labels": [
+        "excl. brokerage",
+        "charges from unverified rates",
+        "risk limits acted on P&L before the slippage percentage"
+      ]
+    }
+  },
+  "rows": {
+    "sessions": [
+      2
+    ],
+    "charges": [
+      3,
+      21,
+      31,
+      41,
+      53,
+      54
+    ],
+    "brokerage": [],
+    "lot_sizes": [
+      3
+    ]
+  },
+  "unknown_charges": [],
+  "largest_day": {
+    "date": "2026-10-14",
+    "bytes": 94064016
+  },
+  "day_budget_bytes": 167772160,
+  "timing": {
+    "run_ms": 18590.748,
+    "adjust_ms": 0.089,
+    "measure_ms": 17956.066,
+    "wall_ms": 36567.811
+  },
+  "peak_rss_kib": 180540
+}

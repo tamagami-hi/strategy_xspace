@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| **Code fingerprint** | `5eec747` (2026-10-31 11:23 IST, the `product` track's `test(e2e)`: the journey from sign-in to an adjustment with no new run), the last commit that changed code. A7's build is the `product` track's `0f305ba` to `5eec747`, after its design in architecture §2 (`21e4b73`), made in a second worktree while B6 was reviewed. B6's code is the `product` track's `fbcafb9` to `526140e`. B3's is the `data` track's `6b6b4a4` to `3037548`, with its review's fix `f2380c7`; B1's is its `6752fe4` to `dd43951`, and A3's its `648196d`. A6's is the `product` track's `12310c2` to `a965216`, with its review's fixes `37cddcb` to `d82f056`. A5's last code commit is the `engine` track's `d44edd7`, and A4's its `ea29696`. |
-| **Verified by** | the `product-a7` worktree's whole sweep at `5eec747`, 2026-10-31, 11:24 to 11:27 IST: RULES.md's sweep, Rust, Python and dashboard coverage, `cargo audit`, `npm audit` and the Playwright journey, every step passing on its first run. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
-| **Recorded** | 2026-10-31, by the `product` track at A7's docs commit ([the platform's build log](plans/build-log.md) A7): the header, every table from that sweep (every file's lines and coverage are the last record's but `ssp-app`'s `main.rs`, `lib.rs` and `cli.rs`, and the new `check_run.rs` and `check_run_report.rs`), and the prose of `check run` and the dashboard. The other tracks' prose is kept from their last records. |
-| **Stale when** | the command below prints anything other than `5eec747`. Then re-check only the code that changed (`git diff --stat 5eec747..HEAD -- <the paths>`) and replace this page. |
+| **Code fingerprint** | `19a7c3b` (2026-10-31 12:45 IST, the `product` track's `fix(runs)`: keep a run's lot-size rows and name the unverified ones), the last commit that changed code. A7's build is the `product` track's `0f305ba` to `5eec747`, after its design in architecture §2 (`21e4b73`), made in a second worktree while B6 was reviewed, with its review's fixes `74169e9`, `28fbb5c` and `19a7c3b`. B6's code is the `product` track's `fbcafb9` to `526140e`. B3's is the `data` track's `6b6b4a4` to `3037548`, with its review's fix `f2380c7`; B1's is its `6752fe4` to `dd43951`, and A3's its `648196d`. A6's is the `product` track's `12310c2` to `a965216`, with its review's fixes `37cddcb` to `d82f056`. A5's last code commit is the `engine` track's `d44edd7`, and A4's its `ea29696`. |
+| **Verified by** | the `product` track's whole sweep at `19a7c3b`, 2026-10-31, 12:47 to 12:50 IST: RULES.md's sweep, Rust, Python and dashboard coverage, `cargo audit`, `npm audit` and the Playwright journey. The end-to-end run's first attempt found 127.0.0.1:47450 taken and stopped, as its configuration means it to; run again once with the port free, it passed. Every other step passed on its first run. Not yet by CI: the pushed `main` is `63a9f2d`, whose code is `e2eb4ad`'s. |
+| **Recorded** | 2026-10-31, by the `product` track at A7's second docs commit, after its review's fixes ([the platform's build log](plans/build-log.md) A7): the header, every table from that sweep (every file's lines and coverage are the last record's but `ssp-app`'s `jobs/builder.rs` and `jobs/charged.rs`, and the dashboard's shell, builder and results), and the prose of `ssp-app`'s A6 section and the dashboard. The other tracks' prose is kept from their last records. |
+| **Stale when** | the command below prints anything other than `19a7c3b`. Then re-check only the code that changed (`git diff --stat 19a7c3b..HEAD -- <the paths>`) and replace this page. |
 
 ```bash
 git log -1 --format=%h -- crates python ui tests migrations docker config release_manager .github Cargo.toml Cargo.lock rust-toolchain.toml .dockerignore ':(exclude)*.md'
@@ -22,29 +22,29 @@ git log -1 --format=%h -- crates python ui tests migrations docker config releas
 | `cargo fmt --check` | pass |
 | `cargo clippy --all-targets --locked -- -D warnings` | pass, no warnings |
 | `cargo audit` (dependency advisories) | pass. One allowed warning: RUSTSEC-2024-0436, `paste` 1.0.15 unmaintained, through `simba`, `nalgebra`, `statrs` and `blackscholes` in `ssp-core`, the `data` track's (`ed3eada`). 357 crates, 1,395 advisories. |
-| `cargo test --locked` | **807 passed**, 0 failed, 0 ignored |
-| Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80`) | **lines 96.95%** (17,345, 529 missed); regions 93.57% (28,490, 1,833 missed); functions 95.49% (2,306, 104 missed) |
+| `cargo test --locked` | **808 passed**, 0 failed, 0 ignored |
+| Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-only --fail-under-lines 80`) | **lines 96.95%** (17,367, 530 missed); regions 93.56% (28,523, 1,836 missed); functions 95.45% (2,310, 105 missed) |
 | Python: `uv run --locked ruff check` | all checks passed |
 | Python: `pytest` with coverage (at least 80%) | 94 passed; **90.86%** (722 statements, 66 missed) |
 | Dashboard: `npm run typecheck` | pass |
 | Dashboard: `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
-| Dashboard: Vitest with coverage (`npm run coverage`, at least 80%) | 70 passed in 21 files; statements 99.01% (703 of 710), branches 88.86% (503 of 566), functions 98.78% (325 of 329), **lines 98.93%** (651 of 658) |
-| Dashboard: `npm run build` | JS 382.96 kB (119.17 kB gzip), CSS 6.24 kB, `index.html` 0.39 kB |
-| End to end (Playwright, against `ssp-app`) | **2 passed** (4.2 s): the smoke test and A7's journey, against `ssp-app` built at `5eec747` on 127.0.0.1:47450, over `tests/fixtures/examples` and a database and data folder the run makes and drops (`ui/tests/e2e/serve.sh`) |
+| Dashboard: Vitest with coverage (`npm run coverage`, at least 80%) | 76 passed in 21 files; statements 99.06% (741 of 748), branches 89.43% (525 of 587), functions 98.84% (343 of 347), **lines 98.98%** (683 of 690) |
+| Dashboard: `npm run build` | JS 384.87 kB (119.78 kB gzip), CSS 6.24 kB, `index.html` 0.39 kB |
+| End to end (Playwright, against `ssp-app`) | **2 passed** (4.5 s): the smoke test and A7's journey, against `ssp-app` built at `19a7c3b` on 127.0.0.1:47450, over `tests/fixtures/examples` and a database and data folder the run makes and drops (`ui/tests/e2e/serve.sh`) |
 | Release scripts: `bash -n`, ShellCheck at error severity, the path contract, the two env examples' keys | `bash -n` passes on 17 files, `./release_manager/status.sh --do validate` passes, and the two env examples hold the same 33 keys; ShellCheck was not run (not installed locally), and the scripts are unchanged since CI passed it at `e2eb4ad` |
-| Images `app`, `feed`, `worker` | none built at this fingerprint; `app` was built at `3037548` for B3's evidence (`ssp-app:b3-3037548`, 117 MB, removed after it) |
+| Images `app`, `feed`, `worker` | none built at this fingerprint; `app` was built at `efa76ea` for A7's evidence, Stage A's gate (`ssp-app:a7-efa76ea`, 117 MB, removed after it) |
 
 ## The test suites
 
 | Suite | Where | Tests |
 | --- | --- | --- |
 | `ssp-core` unit | `tests/unit/core/`, included in `ssp_core`'s library | 530 |
-| `ssp-app` unit | `tests/unit/app/` | 99 |
+| `ssp-app` unit | `tests/unit/app/` | 100 |
 | `ssp-app` integration (needs Postgres) | `tests/integration/app/` | 169 |
 | `ssp-feed` unit | `tests/unit/feed/` | 6 |
 | `ssp-feed` integration | `tests/integration/feed/` | 3 |
 | Python worker (needs Postgres) | `tests/python/ssp_worker/` | 94 |
-| Dashboard (Vitest) | `ui/tests/` | 70, in 21 files |
+| Dashboard (Vitest) | `ui/tests/` | 76, in 21 files |
 | End to end (Playwright) | `ui/tests/e2e/`: `smoke.spec.ts` 1, `journey.spec.ts` 1 | 2 |
 
 ## The modules
@@ -361,8 +361,8 @@ Not in the tables:
 | `http/shares.rs` | 104 | 98.48% | |
 | `http/strategies.rs` | 308 | 97.17% | |
 | `jobs/analysis.rs` | 78 | 98.51% | |
-| `jobs/builder.rs` | 344 | 95.59% | |
-| `jobs/charged.rs` | 162 | 94.69% (functions 72.73%) | |
+| `jobs/builder.rs` | 347 | 95.62% | |
+| `jobs/charged.rs` | 201 | 94.74% (functions 73.08%) | unit `jobs/charged.rs` 1 |
 | `jobs/hold.rs` | 64 | 100% | unit `jobs/hold.rs` 6 |
 | `jobs/market.rs` | 165 | 95.73% | unit `jobs/market.rs` 3 |
 | `jobs/queue.rs` | 399 | 99.03% | unit `jobs/queue.rs` 2 |
@@ -381,7 +381,7 @@ The integration tests of these files (`tests/integration/app/`, 121): `access.rs
   - **Strategies** are saved as immutable versions and validated by `spec`; `validate` also checks the underlying against the catalogue.
   - **The catalogue** (`GET /api/v1/market/underlyings`) is answered from a snapshot in memory, rebuilt after each `registry_check`.
   - **Runs:** `POST /runs` checks the fields, the caller's version, `spec`'s run checks, the data mode, the fill model, a locked hold-out and the catalogue, in that order, then writes the run and its job in one transaction. The builder runner calls `backtest::run` on a blocking thread with a stop flag, renames the run's folder when it is done, and in one transaction marks the run done with its metrics, records its trial and queues its analysis.
-  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`, with the charge and brokerage rows the run was charged with, kept in its job's done summary (`jobs/charged.rs`): each new setting is one trial with its own analysis, and a repeated one records none.
+  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`, with the charge and brokerage rows the run was charged with, kept in its job's done summary (`jobs/charged.rs`): each new setting is one trial with its own analysis, and a repeated one records none. The summary also keeps the lot-size rows the run's fills used, as they were (`lot_size_rows`, A7's review), which the results page names while unverified.
 - **Entry points:** the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`.
 - **Weakest files:**
   - `jobs/registry.rs` (76.67%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line.
@@ -427,14 +427,14 @@ The integration tests of these files (`tests/integration/app/`, 121): `access.rs
 
 | Part | Files | Lines | Lines covered | Tests (Vitest) |
 | --- | --- | --- | --- | --- |
-| shell and session | `main.tsx`, `router.tsx`, `pages/shell/` (`AppShell`, `RequireSession`, `MarketBanner`), `pages/login/` (`LoginPage`, `ChangePasswordPage`), `pages/home/HomePage`, `api/client.ts`, `api/types.ts`, `api/queries/session.ts`, `api/queries/health.ts`, `format/time.ts` | 746 | 100%, but `RequireSession` 90% | `router` 1, `pages/shell/AppShell` 4, `pages/login/LoginPage` 5, `ChangePasswordPage` 2, `pages/home/HomePage` 3, `api/client` 5 |
-| the builder | `builder/` (`draft.ts`, `fields.tsx`, `BuilderForm.tsx`, `LegRows.tsx`, `UnderlyingPicker.tsx`), `pages/strategies/` (`StrategyEditorPage`, `StrategyListPage`), `api/queries/strategies.ts` | 839 | 96.82%: `BuilderForm` 88.88%, `UnderlyingPicker` 94.73% | `builder/draft` 5, `builder/UnderlyingPicker` 2, `builder/StrategyEditorPage` 5, `pages/strategies/StrategyListPage` 1 |
+| shell and session | `main.tsx`, `router.tsx`, `pages/shell/` (`AppShell`, `RequireSession`, `MarketBanner`), `pages/login/` (`LoginPage`, `ChangePasswordPage`), `pages/home/HomePage`, `api/client.ts`, `api/types.ts`, `api/queries/session.ts`, `api/queries/health.ts`, `format/time.ts` | 754 | 100%, but `RequireSession` 90% | `router` 1, `pages/shell/AppShell` 4, `pages/login/LoginPage` 5, `ChangePasswordPage` 2, `pages/home/HomePage` 3, `api/client` 5 |
+| the builder | `builder/` (`draft.ts`, `fields.tsx`, `BuilderForm.tsx`, `LegRows.tsx`, `UnderlyingPicker.tsx`), `pages/strategies/` (`StrategyEditorPage`, `StrategyListPage`), `api/queries/strategies.ts` | 911 | 97.77%: `BuilderForm` 90.62%, `UnderlyingPicker` 94.73% | `builder/draft` 7, `builder/UnderlyingPicker` 2, `builder/StrategyEditorPage` 7, `pages/strategies/StrategyListPage` 1 |
 | run setup and jobs | `pages/runs/RunSetupPage.tsx`, `pages/runs/baseView.ts`, `pages/jobs/JobsPage.tsx`, `api/queries/runs.ts` | 364 | `RunSetupPage` 98.07%, the rest 100% | `pages/runs/RunSetupPage` 5, `pages/jobs/JobsPage` 4 |
-| results | `pages/runs/RunResultPage.tsx`, `results/` (`Tiles`, `Charts`, `TradeTable`, `AdjustmentsPanel`), `api/queries/results.ts`, `format/rupees.ts` | 638 | `RunResultPage` 95.23%, the rest 100% | `pages/runs/RunResultPage` 4, `results/Tiles` 3, `results/Charts` 3, `results/AdjustmentsPanel` 4, `format/rupees` 4 |
+| results | `pages/runs/RunResultPage.tsx`, `results/` (`Tiles`, `Charts`, `TradeTable`, `AdjustmentsPanel`), `api/queries/results.ts`, `format/rupees.ts` | 661 | `RunResultPage` 95.23%, the rest 100% | `pages/runs/RunResultPage` 5, `results/Tiles` 4, `results/Charts` 3, `results/AdjustmentsPanel` 4, `format/rupees` 4 |
 | admin (A6) | `pages/admin/` (`AdminUsersPage`, `AdminRatesPage`, `AdminHolidaysPage`, `AdminCostsPage`, `Problems`, `RateReminder`), `api/queries/admin.ts` | 464 | 100% | `pages/admin/` 10 |
 
-- **Sizes:** `ui/src/` holds 3,051 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`.
-- **Does** (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8): sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE, weekday and VIX filters, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment.
+- **Sizes:** `ui/src/` holds 3,154 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`.
+- **Does** (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8): sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE filter by the chips 0 to 6 with further DTEs to 40 or every DTE, the weekday and VIX filters, the excluded dates, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, a banner naming each unverified lot-size and charge row the run used, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment.
 - **End to end:** `tests/e2e/smoke.spec.ts` (sign in, the health) and `tests/e2e/journey.spec.ts` (build-order A7's journey), against `ssp-app` over `tests/fixtures/examples`; `tests/e2e/serve.sh` makes the run's own database (`ssp_test_<32 hex>`) and data folder and drops them when Playwright stops it.
-- **Weakest files:** `BuilderForm.tsx` (88.88%): the "within a range" radio's own change and two lines of the execution section; `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 88.86% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).
+- **Weakest files:** `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).
 - **Open** (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds.
