@@ -1,3 +1,4 @@
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -92,6 +93,7 @@ class View:
     record: dict
     daily: pa.Table
     trades: pa.Table
+    hashes: dict
 
 
 def read_bytes(path: Path) -> bytes:
@@ -111,8 +113,12 @@ def refuse_version(path: Path, found: str | None) -> None:
 
 
 def read_json(path: Path) -> dict:
+    return parse_json(path, read_bytes(path))
+
+
+def parse_json(path: Path, data: bytes) -> dict:
     try:
-        record = json.loads(read_bytes(path))
+        record = json.loads(data)
     except ValueError as error:
         raise InputRefused(f"{path} is not JSON: {error}") from None
     if not isinstance(record, dict):
@@ -124,8 +130,12 @@ def read_json(path: Path) -> dict:
 
 
 def read_table(path: Path, columns) -> pa.Table:
+    return parse_table(path, read_bytes(path), columns)
+
+
+def parse_table(path: Path, data: bytes, columns) -> pa.Table:
     try:
-        file = pq.ParquetFile(pa.BufferReader(read_bytes(path)))
+        file = pq.ParquetFile(pa.BufferReader(data))
     except pa.ArrowException as error:
         raise InputRefused(f"{path} is not Parquet: {error}") from None
     found = (file.metadata.metadata or {}).get(SCHEMA_KEY.encode())
@@ -141,15 +151,23 @@ def read_table(path: Path, columns) -> pa.Table:
 
 
 def read_view(folder: Path) -> View:
-    view = folder / "view"
-    record = read_json(view / "view.json")
+    hashes = {}
+
+    def read(name: str) -> tuple[Path, bytes]:
+        path = folder / name
+        data = read_bytes(path)
+        hashes[name] = hashlib.sha256(data).hexdigest()
+        return path, data
+
+    record = parse_json(*read("view/view.json"))
     if sorted(record) != sorted(VIEW_RECORD):
         names = ", ".join(sorted(set(record) ^ set(VIEW_RECORD)))
         raise InputRefused(
-            f"{view / 'view.json'} differs from {SCHEMA_KEY} 1 in: {names}"
+            f"{folder / 'view' / 'view.json'} differs from {SCHEMA_KEY} 1 in: {names}"
         )
     return View(
         record=record,
-        daily=read_table(view / "daily.parquet", VIEW_DAILY),
-        trades=read_table(view / "trades.parquet", VIEW_TRADES),
+        daily=parse_table(*read("view/daily.parquet"), VIEW_DAILY),
+        trades=parse_table(*read("view/trades.parquet"), VIEW_TRADES),
+        hashes=hashes,
     )

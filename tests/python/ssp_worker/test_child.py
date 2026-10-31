@@ -1,0 +1,153 @@
+import hashlib
+import json
+
+import plotly.graph_objects as go
+import pyarrow.parquet as pq
+import pytest
+from conftest import RUN_ID, SEED, copy_view, run_child, write_job
+
+from ssp_worker.analyses import ANALYSES, Analysis
+from ssp_worker.child import run
+
+ITEM_FIELDS = {"value", "n", "ci", "method", "params", "seed", "unit"}
+INPUTS = ["job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"]
+
+
+def report_of(folder):
+    assert (folder / "report.json").is_file(), "the child wrote no report.json"
+    return json.loads((folder / "report.json").read_text())
+
+
+def outputs(folder):
+    report_of(folder)
+    names = ["report.json"]
+    names += sorted(f"tables/{path.name}" for path in (folder / "tables").iterdir())
+    names += sorted(f"figures/{path.name}" for path in (folder / "figures").iterdir())
+    return {name: (folder / name).read_bytes() for name in names}
+
+
+def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
+    write_job(folder)
+    run(folder, json.loads((folder / "job.json").read_text()))
+    report = report_of(folder)
+    assert report["ssp_schema"] == 1
+    assert report["status"] == "complete"
+    assert report["scope"] == {
+        "subject_kind": "run",
+        "run_id": RUN_ID,
+        "view": "base",
+        "days_kept": 7,
+        "days_removed": {"dte": 1},
+        "days_gap": 2,
+    }
+    p = report["items"]["permutation.p_value"]
+    mean = report["items"]["permutation.mean_daily_net_pnl"]
+    assert set(p) == set(mean) == ITEM_FIELDS
+    assert (p["n"], p["seed"], p["unit"], p["ci"]) == (8, None, "p-value", None)
+    assert p["params"] == {"reps": 9999, "alternative": "greater", "exact": True}
+    assert p["value"] == 28 / 256
+    assert mean["value"] == 1_067_500 / 8
+    assert (mean["n"], mean["seed"]) == (8, None)
+    assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
+    assert report["failed"] == [] and report["missing"] == {"figures": [], "tables": []}
+    table = pq.ParquetFile(folder / "tables" / "permutation.parquet")
+    assert table.metadata.metadata[b"ssp_schema"] == b"1"
+    assert table.read().column_names == ["quantile", "mean_daily_net_pnl"]
+    figure = json.loads((folder / "figures" / "permutation.json").read_text())
+    assert figure.pop("ssp_schema") == 1
+    go.Figure(figure)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    for name in INPUTS:
+        digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+        assert manifest["inputs"][name] == digest
+    assert manifest["seed"] == SEED
+    libraries = {"ssp-worker", "numpy", "scipy", "pyarrow", "plotly"}
+    assert libraries <= set(manifest["versions"])
+    assert set(manifest["wall_seconds"]) == {"permutation"}
+
+
+def broken(view, rng, parameters):
+    raise RuntimeError("no fit within 500 iterations")
+
+
+BROKEN = Analysis("broken", ("broken.value",), ("broken",), ("broken",), broken)
+
+
+def test_an_analysis_that_raises_leaves_the_others_intact_and_the_report_partial(
+    folder,
+):
+    job = write_job(folder, analyses=("broken", "permutation"))
+    run(folder, job, {**ANALYSES, "broken": BROKEN})
+    report = report_of(folder)
+    assert report["status"] == "partial"
+    assert report["items"]["broken.value"] == {
+        "value": None,
+        "error": "RuntimeError: no fit within 500 iterations",
+    }
+    assert report["items"]["permutation.p_value"]["value"] == 28 / 256
+    assert report["failed"] == ["broken"]
+    assert report["missing"] == {"figures": ["broken"], "tables": ["broken"]}
+    assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
+    assert (folder / "figures" / "permutation.json").is_file()
+    assert not (folder / "figures" / "broken.json").exists()
+
+
+def test_the_same_view_and_seed_give_byte_identical_outputs_in_two_processes(tmp_path):
+    first, second = copy_view(tmp_path / "first"), copy_view(tmp_path / "second")
+    for folder in (first, second):
+        write_job(
+            folder,
+            folder="/app/data/users/u/runs/r/analysis/base",
+            parameters={"permutation": {"reps": 99}},
+        )
+        ran = run_child(folder)
+        assert ran.returncode == 0, ran.stderr
+    assert outputs(first) == outputs(second)
+    manifests = [json.loads((f / "manifest.json").read_text()) for f in (first, second)]
+    for manifest in manifests:
+        manifest.pop("wall_seconds")
+    assert manifests[0] == manifests[1]
+
+
+def test_another_seed_draws_another_null_with_the_same_observed_mean(tmp_path):
+    first, second = copy_view(tmp_path / "first"), copy_view(tmp_path / "second")
+    write_job(first, parameters={"permutation": {"reps": 99}})
+    write_job(second, seed="1", parameters={"permutation": {"reps": 99}})
+    for folder in (first, second):
+        run(folder, json.loads((folder / "job.json").read_text()))
+    reports = [report_of(f) for f in (first, second)]
+    p = [report["items"]["permutation.p_value"] for report in reports]
+    assert [item["params"]["exact"] for item in p] == [False, False]
+    assert [item["seed"] for item in p] == [SEED, "1"]
+    tables = [
+        (f / "tables" / "permutation.parquet").read_bytes() for f in (first, second)
+    ]
+    assert tables[0] != tables[1]
+    means = [report["items"]["permutation.mean_daily_net_pnl"] for report in reports]
+    assert means[0] == means[1]
+
+
+def test_a_missing_input_exits_4_naming_it_and_writes_no_report(folder):
+    write_job(folder)
+    (folder / "view" / "daily.parquet").unlink()
+    ran = run_child(folder)
+    assert ran.returncode == 4
+    last = ran.stderr.strip().splitlines()[-1]
+    assert last == f"input refused: {folder / 'view' / 'daily.parquet'} is missing"
+    assert not (folder / "report.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("changed", "named"),
+    [
+        ({"analyses": ["regimes"]}, "regimes"),
+        ({"scope": {"subject_kind": "sweep", "sweep_id": "s"}}, "sweep"),
+        ({"ssp_schema": 2}, "ssp_schema 2"),
+    ],
+)
+def test_a_job_the_child_cannot_do_exits_4_naming_why(folder, changed, named):
+    write_job(folder, **changed)
+    ran = run_child(folder)
+    assert ran.returncode == 4, ran.stderr
+    assert named in ran.stderr.strip().splitlines()[-1]
+    assert not (folder / "report.json").exists()

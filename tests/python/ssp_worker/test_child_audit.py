@@ -1,0 +1,69 @@
+import json
+import os
+import subprocess
+import sys
+import sysconfig
+import zoneinfo
+from pathlib import Path
+
+from conftest import write_job
+
+import ssp_worker
+
+AUDITED = """
+import json, runpy, sys
+opened = []
+def hook(event, args):
+    if event == "open" and isinstance(args[0], str):
+        opened.append([args[0], args[1] or ""])
+sys.addaudithook(hook)
+code = 0
+try:
+    runpy.run_module("ssp_worker.child", run_name="__main__", alter_sys=True)
+except SystemExit as stopped:
+    code = stopped.code
+sys.stdout.write(json.dumps({"code": code, "opened": opened}))
+"""
+INPUTS = {"job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"}
+
+
+def interpreter_roots():
+    paths = sysconfig.get_paths()
+    code = [paths[name] for name in ("stdlib", "platstdlib", "purelib", "platlib")]
+    zipped = [entry for entry in sys.path if entry.endswith(".zip")]
+    roots = code + zipped + list(zoneinfo.TZPATH)
+    return [Path(root).resolve() for root in roots] + [
+        Path(ssp_worker.__file__).resolve().parent
+    ]
+
+
+def under(path: Path, root: Path) -> bool:
+    return path == root or root in path.parents
+
+
+def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(folder):
+    write_job(folder)
+    ran = subprocess.run(
+        [sys.executable, "-I", "-c", AUDITED, str(folder)],
+        cwd=folder,
+        env={"PATH": os.environ.get("PATH", ""), "HOME": str(folder)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    record = json.loads(ran.stdout)
+    assert record["code"] == 0, ran.stderr
+    opened = [(Path(path).resolve(), mode) for path, mode in record["opened"]]
+    roots = interpreter_roots()
+    outside = [
+        str(path)
+        for path, _ in opened
+        if not under(path, folder.resolve()) and not any(under(path, r) for r in roots)
+    ]
+    assert outside == []
+    read = {
+        path.relative_to(folder.resolve()).as_posix()
+        for path, mode in opened
+        if under(path, folder.resolve()) and "r" in mode and "+" not in mode
+    }
+    assert read == INPUTS
