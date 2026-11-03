@@ -1,0 +1,466 @@
+{
+  "schema": 1,
+  "milestone": "B2",
+  "records": [
+    {
+      "id": "6bb432f77bac3c0ca57a3963a59e822c",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "--message",
+        ".temp/data/B2/task1/plan-commit.txt",
+        "--verified-code",
+        "58b59d3",
+        "data",
+        "docs/market_data/next/replay-store-plan.md"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:05:03.741Z",
+      "seconds": 0.16428351402282715,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/plan-landing.log",
+        "sha256": "e99528558fdff18fb07b1358cc37fae81b68c85884ed6654591c986a4afe363f",
+        "bytes": 459
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/plan-landing.json"
+    },
+    {
+      "id": "43dcde10bf30e0311b16d6d5e9b9170b",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python3",
+        "tests/fixtures/store/generate.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:08:09.455Z",
+      "seconds": 0.07772326469421387,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/fixture-generation.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/fixture-generation.json"
+    },
+    {
+      "id": "f33a215c63c4bcaea55c49600ce646f6",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:09:06.940Z",
+      "seconds": 48.61519956588745,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/assertion-red.log",
+        "sha256": "1128e228cae01e3755ef9b7d559ef94d566a84e4d6f846f08547bef26ba26fa0",
+        "bytes": 18478
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 26,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/assertion-red.json"
+    },
+    {
+      "id": "dcc0230ee6ec2cd80ba433e0d688b266",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:12:09.006Z",
+      "seconds": 0.43294739723205566,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/format.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/format.json"
+    },
+    {
+      "id": "71a2394784674e976e3819f1e9057b8e",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:12:19.816Z",
+      "seconds": 13.166259765625,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/core-green.log",
+        "sha256": "5228f6e323f64a22f50e6f93fcf6ab9c5d556fac2562108a4eec45188b99ff06",
+        "bytes": 68512
+      },
+      "summary": {
+        "passed": 725,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/core-green.json"
+    },
+    {
+      "id": "30d940e97eda87753ad70242b198841e",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:14:04.758Z",
+      "seconds": 17.962934970855713,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/core-clippy.log",
+        "sha256": "5ef6773227c490fd4d8872f17d3179673461889dbcccc98049904b614f7dd37e",
+        "bytes": 4208
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/core-clippy.json"
+    },
+    {
+      "id": "fb108c7c0ab0813f9cd9a308f74ba45c",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:14:04.759Z",
+      "seconds": 0.6821274757385254,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/format-check.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/format-check.json"
+    },
+    {
+      "id": "525e187544f02e8c063827ada0868373",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python/.venv/bin/ruff",
+        "check",
+        "--no-cache",
+        "tests/fixtures/store/generate.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:15:04.482Z",
+      "seconds": 0.03462505340576172,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/fixture-lint.log",
+        "sha256": "f606662d7e0424996252f790f3eaaf5f53f0020fb56b097bf6aebcbec1a91184",
+        "bytes": 3300
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/fixture-lint.json"
+    },
+    {
+      "id": "263eaedb5d5951b907444bc819c3a208",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:16:12.522Z",
+      "seconds": 0.3405344486236572,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/format-lint-fix.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/format-lint-fix.json"
+    },
+    {
+      "id": "2cb6eeafde178b18482c854e2e28a5cf",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:16:34.357Z",
+      "seconds": 5.381671667098999,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/core-clippy-green.log",
+        "sha256": "0f69bffa57dad01de60cd7a903f5df841f8f4b90cabdee8d668af19417a65300",
+        "bytes": 183
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/core-clippy-green.json"
+    },
+    {
+      "id": "944561b857fd7ee6d967bb75460761c0",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:16:34.364Z",
+      "seconds": 0.37523841857910156,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/format-check-final.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/format-check-final.json"
+    },
+    {
+      "id": "f072fc6042db84e4ba8bd78138baf4c7",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "python/.venv/bin/ruff",
+        "check",
+        "--no-cache",
+        "tests/fixtures/store/generate.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:16:34.392Z",
+      "seconds": 0.008797645568847656,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/fixture-lint-green.log",
+        "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+        "bytes": 19
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/fixture-lint-green.json"
+    },
+    {
+      "id": "bd669a7a5e20e5d7dd42fb9239ae4294",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/data/B2/task1/inspect.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:20:38.475Z",
+      "seconds": 0.08477258682250977,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/inspection.log",
+        "sha256": "8ef07ef37f9016334fe9933db4b99cb58ff2bae424f05668b3b17c918a79248b",
+        "bytes": 215
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/inspection.json"
+    },
+    {
+      "id": "7f56c45251823f1bb04bdc4251ea7f57",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:20:38.664Z",
+      "seconds": 0.004514455795288086,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/whitespace.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/whitespace.json"
+    },
+    {
+      "id": "3ef5cfb4dac97a536f4a27cba7a6ce1b",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "--message",
+        ".temp/data/B2/task1/task-commit.txt",
+        "data",
+        "Cargo.toml",
+        "Cargo.lock",
+        "crates/ssp-core/Cargo.toml",
+        "crates/ssp-core/src/lib.rs",
+        "crates/ssp-core/src/store/mod.rs",
+        "crates/ssp-core/src/store/error.rs",
+        "crates/ssp-core/src/store/layout.rs",
+        "crates/ssp-core/src/store/codec.rs",
+        "crates/ssp-core/src/store/block.rs",
+        "crates/ssp-core/src/store/wire.rs",
+        "tests/unit/core/store/layout.rs",
+        "tests/unit/core/store/block.rs",
+        "tests/unit/core/store/wire.rs",
+        "tests/fixtures/store/generate.py",
+        "tests/fixtures/store/blocks.json",
+        "tests/fixtures/store/README.md"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:21:02.028Z",
+      "seconds": 90.0267288684845,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/landing.log",
+        "sha256": "c30d3de51c5fab105f1649fb3390794986e4ee129a070064c40fe1fd7b1580d6",
+        "bytes": 110940
+      },
+      "summary": {
+        "passed": 1099,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/landing.json"
+    },
+    {
+      "id": "9e931846c1fea2754015f8abf211234a",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/data/B2/task1/inspect.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:24:32.712Z",
+      "seconds": 0.10739850997924805,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/inspection-final.log",
+        "sha256": "8ef07ef37f9016334fe9933db4b99cb58ff2bae424f05668b3b17c918a79248b",
+        "bytes": 215
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/inspection-final.json"
+    },
+    {
+      "id": "54c470a7893566d3521cba7d7479d940",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tracks/ledger.py",
+        "land",
+        "B2",
+        "2 block/codec primitives",
+        "6b746e664478d1bdec2c6c5b4210d5136f192945"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:25:21.958Z",
+      "seconds": 0.07578325271606445,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/ledger-land.log",
+        "sha256": "e6c553ae5bed77fff91fd20ed1048a399490cdb1bc8b59e5e63f0bb0f7badb14",
+        "bytes": 49
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/ledger-land.json"
+    },
+    {
+      "id": "e84f973f2bdd3d1b208ae8bfa0459b8e",
+      "task": "2 block/codec primitives",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tracks/ledger.py",
+        "check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T13:25:44.068Z",
+      "seconds": 0.06684565544128418,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task1/ledger-check.log",
+        "sha256": "7cf4106389934f6082b6ed70dc8a355d80d71a8321f46ee4afc394a8e1717d44",
+        "bytes": 39
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/ledger-check.json"
+    }
+  ]
+}
