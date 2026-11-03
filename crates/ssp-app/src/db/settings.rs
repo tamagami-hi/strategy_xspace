@@ -1,10 +1,41 @@
 use crate::config::Limits;
-use serde_json::json;
-use sqlx::PgPool;
+use crate::db::key_page::KeyPage;
+use crate::db::page::Page;
+use crate::jobs::queue::CLAIM_LOCK;
+use serde_json::{Value, json};
+use sqlx::types::Json;
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
+use time::OffsetDateTime;
+use uuid::Uuid;
 
 pub const MAX_JOBS_PER_USER: &str = "max_jobs_per_user";
 pub const MAX_BUILDER_JOBS: &str = "max_builder_jobs";
 pub const MAX_ANALYSIS_JOBS: &str = "max_analysis_jobs";
+pub const CACHE_BUDGET: &str = "cache_budget_gib";
+pub const DEFAULT_QUOTA: &str = "default_user_quota_bytes";
+pub const MAX_REPLAYS: &str = "max_replays_per_user";
+pub const MAX_TRIALS: &str = "max_trials_per_sweep";
+pub const MAX_QUEUED: &str = "max_queued_jobs_per_user";
+pub const DEFAULT_QUEUED: i64 = 50;
+pub const KEYS: [&str; 8] = [
+    CACHE_BUDGET,
+    DEFAULT_QUOTA,
+    MAX_ANALYSIS_JOBS,
+    MAX_BUILDER_JOBS,
+    MAX_JOBS_PER_USER,
+    MAX_QUEUED,
+    MAX_REPLAYS,
+    MAX_TRIALS,
+];
+
+#[derive(Debug, FromRow)]
+pub struct SettingRow {
+    pub key: String,
+    pub value: Json<Value>,
+    pub updated_by: Option<Uuid>,
+    pub updated_by_username: Option<String>,
+    pub updated_at: Option<OffsetDateTime>,
+}
 
 pub async fn seed_limits(pool: &PgPool, limits: &Limits) -> sqlx::Result<u64> {
     let mut seeded = 0;
@@ -23,4 +54,80 @@ pub async fn seed_limits(pool: &PgPool, limits: &Limits) -> sqlx::Result<u64> {
         .rows_affected();
     }
     Ok(seeded)
+}
+
+pub async fn seed_admin_settings(pool: &PgPool, replays: i64, trials: i64) -> sqlx::Result<u64> {
+    let mut seeded = 0;
+    for (key, value) in [
+        (MAX_REPLAYS, json!(replays)),
+        (MAX_TRIALS, json!(trials)),
+        (MAX_QUEUED, json!(DEFAULT_QUEUED)),
+        (DEFAULT_QUOTA, Value::Null),
+    ] {
+        seeded += sqlx::query(
+            "insert into settings (key, value) values ($1, $2) on conflict (key) do nothing",
+        )
+        .bind(key)
+        .bind(value)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    }
+    Ok(seeded)
+}
+
+const ROWS: &str = "select known.key, coalesce(s.value, 'null'::jsonb) as value, s.updated_by, \
+    u.username as updated_by_username, s.updated_at from unnest($1::text[]) as known(key) \
+    left join settings s on s.key = known.key left join users u on u.id = s.updated_by";
+
+pub async fn snapshot<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<Vec<SettingRow>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} order by known.key")))
+        .bind(KEYS.as_slice())
+        .fetch_all(executor)
+        .await
+}
+
+pub async fn list(pool: &PgPool, page: &KeyPage) -> sqlx::Result<Page<SettingRow>> {
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{ROWS} where ($2::text is null or known.key > $2) order by known.key limit $3"
+    )))
+    .bind(KEYS.as_slice())
+    .bind(page.after.as_deref())
+    .bind(page.fetch_limit())
+    .fetch_all(pool)
+    .await?;
+    Ok(page.finish(rows, KEYS.len() as i64, |row: &SettingRow| row.key.clone()))
+}
+
+pub async fn lock(connection: &mut PgConnection) -> sqlx::Result<()> {
+    sqlx::query("select pg_advisory_xact_lock($1)")
+        .bind(CLAIM_LOCK)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn set(
+    connection: &mut PgConnection,
+    key: &str,
+    value: &Value,
+    actor: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<SettingRow> {
+    sqlx::query(
+        "insert into settings (key, value, updated_by, updated_at) values ($1, $2, $3, $4) \
+        on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, \
+        updated_at = excluded.updated_at",
+    )
+    .bind(key)
+    .bind(value)
+    .bind(actor)
+    .bind(now)
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} where known.key = $2")))
+        .bind(KEYS.as_slice())
+        .bind(key)
+        .fetch_one(connection)
+        .await
 }

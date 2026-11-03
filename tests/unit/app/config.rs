@@ -233,16 +233,16 @@ fn job_limits_default_to_one_two_and_two_and_read_the_environment() {
     );
     let set = AppConfig::from_lookup(lookup(&with(&[
         ("SSP_MAX_JOBS_PER_USER", "2"),
-        ("SSP_MAX_BUILDER_JOBS", "3"),
-        ("SSP_MAX_ANALYSIS_JOBS", "4"),
+        ("SSP_MAX_BUILDER_JOBS", "2"),
+        ("SSP_MAX_ANALYSIS_JOBS", "1"),
     ])))
     .unwrap();
     assert_eq!(
         set.limits,
         Limits {
             jobs_per_user: 2,
-            builder_jobs: 3,
-            analysis_jobs: 4
+            builder_jobs: 2,
+            analysis_jobs: 1
         }
     );
 }
@@ -285,4 +285,55 @@ fn the_archive_and_the_data_folder_are_read() {
     assert_eq!(config.app_data_dir, Some(PathBuf::from("/app/data")));
     let unset = AppConfig::from_lookup(lookup(&[])).unwrap();
     assert_eq!((unset.archive_dir, unset.app_data_dir), (None, None));
+}
+
+#[test]
+fn replay_and_trial_limits_use_only_the_planned_operational_defaults() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(
+        (config.replays_per_user, config.trials_per_sweep),
+        (1, 5000)
+    );
+    let config = AppConfig::from_lookup(lookup(&with(&[
+        ("SSP_MAX_REPLAYS_PER_USER", "1"),
+        ("SSP_MAX_TRIALS_PER_SWEEP", "123"),
+    ])))
+    .unwrap();
+    assert_eq!((config.replays_per_user, config.trials_per_sweep), (1, 123));
+}
+
+#[test]
+fn resource_limits_cannot_be_raised_without_a_new_measured_allocation() {
+    for (name, value) in [
+        ("SSP_MAX_BUILDER_JOBS", "3"),
+        ("SSP_MAX_ANALYSIS_JOBS", "3"),
+        ("SSP_MAX_REPLAYS_PER_USER", "2"),
+        ("SSP_MAX_JOBS_PER_USER", "3"),
+    ] {
+        assert!(
+            AppConfig::from_lookup(lookup(&[(name, value)])).is_err(),
+            "{name}={value}"
+        );
+    }
+    let values = [
+        ("SSP_MAX_JOBS_PER_USER", "2"),
+        ("SSP_MAX_BUILDER_JOBS", "1"),
+    ];
+    assert!(AppConfig::from_lookup(lookup(&values)).is_err());
+}
+
+#[test]
+fn operational_count_environment_values_are_exact_positive_int32_numbers() {
+    for name in [
+        "SSP_MAX_BUILDER_JOBS",
+        "SSP_MAX_REPLAYS_PER_USER",
+        "SSP_MAX_TRIALS_PER_SWEEP",
+    ] {
+        for value in ["+1", "0", "-1", "1.0", "1e3", "2147483648"] {
+            assert!(
+                AppConfig::from_lookup(lookup(&[(name, value)])).is_err(),
+                "{name}={value}"
+            );
+        }
+    }
 }

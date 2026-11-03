@@ -1,6 +1,7 @@
 pub mod charges;
 pub mod console;
 pub mod costs;
+pub mod events;
 pub mod jobs;
 pub mod lot_import;
 pub mod lots;
@@ -9,4 +10,5 @@ pub mod percent;
 pub mod plans;
 pub mod rates;
 pub mod sessions;
+pub mod settings;
 pub mod users;

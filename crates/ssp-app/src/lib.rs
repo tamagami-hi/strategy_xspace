@@ -87,6 +87,12 @@ pub async fn run_with(
                 Seeded::Existing { .. } => {}
             }
             db::settings::seed_limits(&pool, &config.limits).await?;
+            db::settings::seed_admin_settings(
+                &pool,
+                config.replays_per_user,
+                config.trials_per_sweep,
+            )
+            .await?;
             match &config.feed_login {
                 Some(login) => {
                     let made = db::feed_role::ensure(&pool, login).await?;

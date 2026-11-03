@@ -1,0 +1,25 @@
+const APP_MEMORY_MIB: i64 = 1280;
+const PROCESS_MEMORY_MIB: i64 = 96;
+const SYSTEM_MEMORY_MIB: i64 = 96;
+const REPLAY_USERS: i64 = 2;
+const REPLAY_MEMORY_MIB: i64 = 160;
+const BUILDER_MEMORY_MIB: i64 = 384;
+const WORKER_MEMORY_MIB: i64 = 2048;
+const ANALYSIS_MEMORY_MIB: i64 = 1024;
+
+pub const REPLAYS_PER_USER: i64 = 1;
+
+pub fn maximum(key: &str) -> Option<i64> {
+    match key {
+        "max_builder_jobs" | "max_jobs_per_user" => Some(
+            (APP_MEMORY_MIB
+                - PROCESS_MEMORY_MIB
+                - SYSTEM_MEMORY_MIB
+                - REPLAY_USERS * REPLAYS_PER_USER * REPLAY_MEMORY_MIB)
+                / BUILDER_MEMORY_MIB,
+        ),
+        "max_analysis_jobs" => Some(WORKER_MEMORY_MIB / ANALYSIS_MEMORY_MIB),
+        "max_replays_per_user" => Some(REPLAYS_PER_USER),
+        _ => None,
+    }
+}

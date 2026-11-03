@@ -1,3 +1,5 @@
+pub mod resources;
+
 use crate::db::feed_role::{FeedLogin, FeedUrlError, parse_login};
 use std::fmt;
 use std::net::SocketAddr;
@@ -6,6 +8,7 @@ use std::path::PathBuf;
 pub const DEFAULT_HTTP_ADDR: &str = "0.0.0.0:47450";
 pub const DEFAULT_HOME: &str = "/app";
 pub const DEFAULT_SESSION_DAYS: i64 = 7;
+pub const DEFAULT_TRIALS_PER_SWEEP: i64 = 5000;
 
 pub const DEFAULT_LIMITS: Limits = Limits {
     jobs_per_user: 1,
@@ -64,6 +67,8 @@ pub struct AppConfig {
     pub admin: AdminSeed,
     pub session_days: i64,
     pub limits: Limits,
+    pub replays_per_user: i64,
+    pub trials_per_sweep: i64,
     pub missing: Vec<&'static str>,
 }
 
@@ -83,6 +88,14 @@ pub enum ConfigError {
     FeedUrl(#[from] FeedUrlError),
     #[error("{name} is not a whole number from 1: {value}")]
     BadLimit { name: &'static str, value: String },
+    #[error("{name}={value} exceeds the measured resource allocation's maximum of {maximum}")]
+    ResourceLimit {
+        name: &'static str,
+        value: i64,
+        maximum: i64,
+    },
+    #[error("SSP_MAX_JOBS_PER_USER exceeds SSP_MAX_BUILDER_JOBS")]
+    InconsistentLimits,
 }
 
 impl AppConfig {
@@ -133,19 +146,59 @@ impl AppConfig {
                 .filter(|days| *days >= 1)
                 .ok_or(ConfigError::BadSessionDays(text))?,
         };
-        let limit = |name: &'static str, default: i64| match get(name) {
-            None => Ok(default),
-            Some(value) => value
-                .parse()
-                .ok()
-                .filter(|limit: &i64| *limit >= 1)
-                .ok_or(ConfigError::BadLimit { name, value }),
+        let limit = |name: &'static str, key: &str, default: i64| {
+            let value = match get(name) {
+                None => default,
+                Some(text) => text
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit())
+                    .then(|| text.parse::<i32>().ok())
+                    .flatten()
+                    .filter(|limit| *limit > 0)
+                    .map(i64::from)
+                    .ok_or(ConfigError::BadLimit { name, value: text })?,
+            };
+            if let Some(maximum) = resources::maximum(key)
+                && value > maximum
+            {
+                return Err(ConfigError::ResourceLimit {
+                    name,
+                    value,
+                    maximum,
+                });
+            }
+            Ok(value)
         };
         let limits = Limits {
-            jobs_per_user: limit("SSP_MAX_JOBS_PER_USER", DEFAULT_LIMITS.jobs_per_user)?,
-            builder_jobs: limit("SSP_MAX_BUILDER_JOBS", DEFAULT_LIMITS.builder_jobs)?,
-            analysis_jobs: limit("SSP_MAX_ANALYSIS_JOBS", DEFAULT_LIMITS.analysis_jobs)?,
+            jobs_per_user: limit(
+                "SSP_MAX_JOBS_PER_USER",
+                "max_jobs_per_user",
+                DEFAULT_LIMITS.jobs_per_user,
+            )?,
+            builder_jobs: limit(
+                "SSP_MAX_BUILDER_JOBS",
+                "max_builder_jobs",
+                DEFAULT_LIMITS.builder_jobs,
+            )?,
+            analysis_jobs: limit(
+                "SSP_MAX_ANALYSIS_JOBS",
+                "max_analysis_jobs",
+                DEFAULT_LIMITS.analysis_jobs,
+            )?,
         };
+        if limits.jobs_per_user > limits.builder_jobs {
+            return Err(ConfigError::InconsistentLimits);
+        }
+        let replays_per_user = limit(
+            "SSP_MAX_REPLAYS_PER_USER",
+            "max_replays_per_user",
+            resources::REPLAYS_PER_USER,
+        )?;
+        let trials_per_sweep = limit(
+            "SSP_MAX_TRIALS_PER_SWEEP",
+            "max_trials_per_sweep",
+            DEFAULT_TRIALS_PER_SWEEP,
+        )?;
         Ok(Self {
             http_addr,
             ui_dir: home.join("ui").join("dist"),
@@ -164,6 +217,8 @@ impl AppConfig {
             },
             session_days,
             limits,
+            replays_per_user,
+            trials_per_sweep,
             missing,
         })
     }
