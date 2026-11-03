@@ -1,45 +1,84 @@
 pub mod bars;
+pub mod matrix;
 
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
-use crate::archive::layout::Underlying;
+use crate::archive::layout::{MatrixKind, Underlying};
+use crate::archive::matrix::day::MatrixDay;
+use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
+use matrix::MatrixSnapshot;
 use std::sync::Arc;
 use time::Date;
 
+pub trait Holds {
+    fn chain(&self) -> Option<&DayColumns>;
+
+    fn matrices(&self) -> &[MatrixDay];
+}
+
+impl Holds for Arc<DayColumns> {
+    fn chain(&self) -> Option<&DayColumns> {
+        Some(self)
+    }
+
+    fn matrices(&self) -> &[MatrixDay] {
+        &[]
+    }
+}
+
+impl Holds for Arc<SourceDays> {
+    fn chain(&self) -> Option<&DayColumns> {
+        SourceDays::chain(self)
+    }
+
+    fn matrices(&self) -> &[MatrixDay] {
+        SourceDays::matrices(self)
+    }
+}
+
 #[derive(Debug, Clone)]
-pub struct View<'r> {
-    day: Arc<DayColumns>,
+pub struct View<'r, D = Arc<DayColumns>> {
+    days: D,
     ids: &'r Registry,
     index: Option<Index>,
     now: Option<u64>,
     latest: Option<usize>,
+    matrix_latest: Vec<Option<usize>>,
 }
 
 #[derive(Debug, Clone, Copy)]
 pub struct Snapshot<'v> {
     day: &'v DayColumns,
-    view: &'v View<'v>,
+    ids: &'v Registry,
+    index: Option<Index>,
     frame: usize,
     now: u64,
 }
 
-impl<'r> View<'r> {
-    pub fn new(day: Arc<DayColumns>, ids: &'r Registry) -> Self {
-        let index = Index::classified(day.underlying());
+impl<'r, D: Holds> View<'r, D> {
+    pub fn new(days: D, ids: &'r Registry) -> Self {
+        let index = days
+            .chain()
+            .and_then(|day| Index::classified(day.underlying()));
+        let matrix_latest = vec![None; days.matrices().len()];
         Self {
-            day,
+            days,
             ids,
             index,
             now: None,
             latest: None,
+            matrix_latest,
         }
     }
 
     pub fn advance(&mut self, second: u64) {
         self.now = Some(second);
-        self.latest = self.day.at_or_before(second);
+        self.latest = self.days.chain().and_then(|day| day.at_or_before(second));
+        for (latest, day) in self.matrix_latest.iter_mut().zip(self.days.matrices()) {
+            *latest = day.at_or_before(second);
+        }
     }
 
     pub fn now(&self) -> Option<u64> {
@@ -54,7 +93,7 @@ impl<'r> View<'r> {
         if second > self.now? {
             return None;
         }
-        self.snapshot(self.day.at_second(second)?)
+        self.snapshot(self.days.chain()?.at_second(second)?)
     }
 
     pub fn captured(&self) -> impl Iterator<Item = Snapshot<'_>> + '_ {
@@ -70,10 +109,43 @@ impl<'r> View<'r> {
         self.ids.id(&Key::IndiaVix)
     }
 
+    pub fn matrix_latest(&self, kind: MatrixKind) -> Option<MatrixSnapshot<'_>> {
+        let (at, day) = self.matrix(kind)?;
+        Some(MatrixSnapshot::new(
+            day,
+            self.ids,
+            self.matrix_latest[at]?,
+            self.now?,
+        ))
+    }
+
+    pub fn matrix_at(&self, kind: MatrixKind, second: u64) -> Option<MatrixSnapshot<'_>> {
+        let now = self.now?;
+        if second > now {
+            return None;
+        }
+        let (_, day) = self.matrix(kind)?;
+        Some(MatrixSnapshot::new(
+            day,
+            self.ids,
+            day.at_second(second)?,
+            now,
+        ))
+    }
+
+    fn matrix(&self, kind: MatrixKind) -> Option<(usize, &MatrixDay)> {
+        self.days
+            .matrices()
+            .iter()
+            .enumerate()
+            .find(|(_, day)| day.kind() == kind)
+    }
+
     fn snapshot(&self, frame: usize) -> Option<Snapshot<'_>> {
         Some(Snapshot {
-            day: &self.day,
-            view: self,
+            day: self.days.chain()?,
+            ids: self.ids,
+            index: self.index,
             frame,
             now: self.now?,
         })
@@ -135,12 +207,12 @@ impl Snapshot<'_> {
 
     pub fn security_id(&self, side: Side, position: usize) -> Option<u32> {
         let key = Key::IndexOption {
-            index: self.view.index?,
+            index: self.index?,
             expiry: self.day.expiry_date(),
             strike_paise: self.strikes()[position],
             side,
         };
-        self.view.ids.id(&key)
+        self.ids.id(&key)
     }
 }
 

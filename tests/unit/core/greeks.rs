@@ -181,6 +181,35 @@ fn sensex_s_time_to_expiry_runs_to_bse_s_close_and_nifty_s_to_nse_s() {
 }
 
 #[test]
+fn greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one() {
+    let ids = Registry::default();
+    let day = opened("archive", "NIFTY", "2026-09-01");
+    let rates = [rate(date!(2026 - 08 - 01), 52_500_000)];
+    let rows = differing_closes();
+    let expiry = expiry_instant_ms(day.expiry_date(), Exchange::Nse, &rows).unwrap();
+    let mut view = View::new(Arc::clone(&day), &ids);
+    let (first, last) = (day.second(0), day.second(day.len() - 1));
+    let mut priced = 0;
+    for now in first - 1..=last + 1 {
+        view.advance(now);
+        let Some(chain) = view.latest() else {
+            assert!(now < first, "{now}");
+            continue;
+        };
+        let pricing = frame_pricing(&chain, &rates, &rows).unwrap();
+        let shown = day.at_or_before(now).unwrap();
+        let years = years_between(day.timestamp_ms(shown), expiry).unwrap();
+        assert_eq!(pricing.years, years, "{now}");
+        if shown + 1 < day.len() {
+            let later = years_between(day.timestamp_ms(shown + 1), expiry).unwrap();
+            assert!(pricing.years > later, "{now}");
+        }
+        priced += 1;
+    }
+    assert_eq!(priced, last + 2 - first);
+}
+
+#[test]
 fn a_day_with_no_rate_in_force_or_no_session_has_no_iv_and_no_greeks() {
     let ids = Registry::default();
     let mut view = View::new(opened("archive", "NIFTY", "2026-10-29"), &ids);
