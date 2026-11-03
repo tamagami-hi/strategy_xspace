@@ -1,3 +1,4 @@
+use crate::db::caller::Caller;
 use sqlx::{FromRow, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -55,6 +56,21 @@ pub async fn by_hash(pool: &PgPool, id_hash: &[u8]) -> sqlx::Result<Option<Sessi
     )
     .bind(id_hash)
     .fetch_optional(pool)
+    .await
+}
+
+pub async fn locked(
+    connection: &mut PgConnection,
+    caller: &Caller,
+    id_hash: &[u8],
+) -> sqlx::Result<Option<SessionRow>> {
+    sqlx::query_as(
+        "select id_hash, user_id, csrf_token, expires_at, revoked_at from sessions \
+         where id_hash = $1 and user_id = $2 for share",
+    )
+    .bind(id_hash)
+    .bind(caller.id)
+    .fetch_optional(connection)
     .await
 }
 

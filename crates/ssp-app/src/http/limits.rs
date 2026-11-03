@@ -14,6 +14,8 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinHandle;
 use tokio_stream::Stream;
 
+pub mod admission;
+
 const REQUEST_NANOS: u128 = 50_000_000;
 const BURST_NANOS: u128 = 40 * REQUEST_NANOS;
 const STREAMS: usize = 4;

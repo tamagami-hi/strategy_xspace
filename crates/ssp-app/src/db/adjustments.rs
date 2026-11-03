@@ -1,7 +1,7 @@
 use crate::db::admin_rows::RowError;
 use serde_json::Value;
 use sqlx::types::Json;
-use sqlx::{FromRow, PgConnection, PgPool};
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -35,14 +35,18 @@ macro_rules! adjustment_select {
     };
 }
 
-pub async fn by_hash(pool: &PgPool, run: Uuid, hash: &[u8]) -> sqlx::Result<Option<AdjustmentRow>> {
+pub async fn by_hash<'e>(
+    executor: impl PgExecutor<'e>,
+    run: Uuid,
+    hash: &[u8],
+) -> sqlx::Result<Option<AdjustmentRow>> {
     sqlx::query_as(concat!(
         adjustment_select!(),
         " where a.run_id = $1 and a.settings_hash = $2"
     ))
     .bind(run)
     .bind(hash)
-    .fetch_optional(pool)
+    .fetch_optional(executor)
     .await
 }
 

@@ -209,7 +209,6 @@ pub async fn create(
         include_untrusted_days,
     };
     backed(&state, &document, &query)?;
-    let now = state.clock.now();
     let run = NewRun {
         owner: caller.id,
         strategy_id: body.strategy_id,
@@ -225,6 +224,7 @@ pub async fn create(
         include_untrusted_days,
     };
     let mut transaction = pool.begin().await?;
+    let now = crate::http::limits::admission::admit(&mut transaction, &state, &signed).await?;
     let run_id = runs::insert(&mut transaction, &run, now).await?;
     let target = json!({ "run_id": run_id });
     let owner = Some(caller.id);

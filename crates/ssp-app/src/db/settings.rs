@@ -8,6 +8,8 @@ use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+pub mod admission;
+
 pub const MAX_JOBS_PER_USER: &str = "max_jobs_per_user";
 pub const MAX_BUILDER_JOBS: &str = "max_builder_jobs";
 pub const MAX_ANALYSIS_JOBS: &str = "max_analysis_jobs";

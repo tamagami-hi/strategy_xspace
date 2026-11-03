@@ -3,8 +3,10 @@ use reqwest::Method;
 use serde_json::json;
 use time::Duration;
 
+mod admission;
 mod requests;
 mod streams;
+mod support;
 
 async fn request(app: &TestApp, auth: &Auth) -> Reply {
     app.call(Method::GET, "/api/v1/auth/identity", auth, None)

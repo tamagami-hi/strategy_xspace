@@ -271,6 +271,23 @@ pub async fn make_current(
     Ok(())
 }
 
+pub async fn add_results_bytes(
+    connection: &mut PgConnection,
+    caller: &crate::db::caller::Caller,
+    id: Uuid,
+    bytes: i64,
+) -> sqlx::Result<bool> {
+    let updated = sqlx::query(
+        "update runs set results_bytes = results_bytes + $3 where id = $1 and owner_id = $2",
+    )
+    .bind(id)
+    .bind(caller.id)
+    .bind(bytes)
+    .execute(connection)
+    .await?;
+    Ok(updated.rows_affected() == 1)
+}
+
 pub async fn set_progress(pool: &PgPool, id: Uuid, done: u32, total: u32) -> sqlx::Result<()> {
     sqlx::query("update runs set days_done = $2, days_total = $3 where id = $1")
         .bind(id)

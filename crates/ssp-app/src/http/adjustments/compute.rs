@@ -1,0 +1,139 @@
+use crate::http::error::ApiError;
+use crate::jobs::{charged, queue};
+use sqlx::PgPool;
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::backtest::record::{ANALYSIS_DIR, RUN_FILE, RunRecord};
+use ssp_core::costs::brokerage::Plan;
+use ssp_core::costs::charges::Tables;
+use ssp_core::exchange::Exchange;
+use ssp_core::metrics::report::{METRICS_FILE, Metrics, UNVERIFIED_RATES};
+use ssp_core::results::daily::{DAILY_FILE, DailyRow};
+use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::folder::PartialFolder;
+use ssp_core::results::json::{read_json, write_json};
+use ssp_core::results::settings::Settings;
+use ssp_core::results::table::{read_table, write_table};
+use ssp_core::results::trades::{TRADES_FILE, Trade};
+use ssp_core::results::view::{VIEW_DIR, VIEW_FILE};
+use ssp_core::tables::{BrokeragePlanRow, ChargeRow, InstrumentKind};
+use std::fs;
+use std::path::{Path, PathBuf};
+use uuid::Uuid;
+
+pub(super) struct Context {
+    record: RunRecord,
+    charges: Vec<ChargeRow>,
+    plan: Option<(String, Vec<BrokeragePlanRow>)>,
+    unverified: bool,
+}
+
+pub(super) struct Written {
+    pub adjusted: Adjusted,
+    pub bytes: i64,
+    folder: PathBuf,
+    kept: bool,
+}
+
+impl Written {
+    pub(super) fn keep(&mut self) {
+        self.kept = true;
+    }
+}
+
+impl Drop for Written {
+    fn drop(&mut self) {
+        if !self.kept
+            && let Err(error) = fs::remove_dir_all(&self.folder)
+        {
+            tracing::warn!("adjustments: an uncommitted view stayed: {error}");
+        }
+    }
+}
+
+pub(super) async fn context_of(
+    pool: &PgPool,
+    run: Uuid,
+    folder: &Path,
+) -> Result<Context, ApiError> {
+    let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(ApiError::internal)?;
+    let base: Metrics = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
+    let job = queue::for_run(pool, run)
+        .await?
+        .ok_or_else(|| ApiError::internal("the run has no builder job"))?;
+    let summary = job.progress.map(|progress| progress.0).unwrap_or_default();
+    let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
+    let plan = match &record.brokerage_plan {
+        None => None,
+        Some(name) => {
+            let rows = charged::brokerage_of(&summary).map_err(ApiError::internal)?;
+            Some((name.clone(), rows))
+        }
+    };
+    let unverified = base.labels.iter().any(|label| label == UNVERIFIED_RATES);
+    Ok(Context {
+        record,
+        charges,
+        plan,
+        unverified,
+    })
+}
+
+pub(super) fn computed(
+    folder: &Path,
+    context: &Context,
+    settings: &Settings,
+    id: Uuid,
+) -> Result<Written, String> {
+    let text = |error: &dyn std::fmt::Display| error.to_string();
+    let fills: Vec<Fill> = read_table(&folder.join(FILLS_FILE)).map_err(|e| text(&e))?;
+    let trades: Vec<Trade> = read_table(&folder.join(TRADES_FILE)).map_err(|e| text(&e))?;
+    let days: Vec<DailyRow> = read_table(&folder.join(DAILY_FILE)).map_err(|e| text(&e))?;
+    let record = &context.record;
+    let exchange = Exchange::from_name(&record.exchange)
+        .ok_or_else(|| format!("the run's exchange {} is not known", record.exchange))?;
+    let plan = context
+        .plan
+        .as_ref()
+        .map(|(name, rows)| Plan { name, rows });
+    let run = Run {
+        exchange,
+        kind: InstrumentKind::IndexOption,
+        tables: Tables {
+            charges: &context.charges,
+            plan,
+        },
+        unverified_rates: context.unverified,
+        capital_paise: record.capital_paise,
+        risk_free_rates: Vec::new(),
+        strategy: record.strategy.clone(),
+    };
+    let stored = Stored {
+        fills: &fills,
+        trades: &trades,
+        days: &days,
+    };
+    let adjusted = adjust(&stored, settings, &run);
+    let partial =
+        PartialFolder::create(&folder.join(ANALYSIS_DIR), &id.to_string()).map_err(|e| text(&e))?;
+    let mut written = Written {
+        adjusted,
+        bytes: 0,
+        folder: partial.path().to_path_buf(),
+        kept: false,
+    };
+    let view = partial.path().join(VIEW_DIR);
+    fs::create_dir_all(&view).map_err(|e| text(&e))?;
+    write_json(&view.join(VIEW_FILE), &written.adjusted.record).map_err(|e| text(&e))?;
+    write_table(&view.join(DAILY_FILE), &written.adjusted.days).map_err(|e| text(&e))?;
+    write_table(&view.join(TRADES_FILE), &written.adjusted.trades).map_err(|e| text(&e))?;
+    for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE] {
+        let bytes = fs::metadata(view.join(name)).map_err(|e| text(&e))?.len();
+        let bytes = i64::try_from(bytes).map_err(|e| text(&e))?;
+        written.bytes = written
+            .bytes
+            .checked_add(bytes)
+            .ok_or("view size exceeds int64")?;
+    }
+    written.folder = partial.finish().map_err(|e| text(&e))?;
+    Ok(written)
+}
