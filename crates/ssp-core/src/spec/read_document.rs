@@ -1,8 +1,8 @@
 use super::document::{
     Capital, CapitalSource, Document, Entry, EntryTime, Kind, OnUnresolvedLeg, OverallLevel,
-    OverallRisk, SCHEMA_VERSION, SelectionPrice, Session, Slippage, StrategyType, Timing,
-    Underlying,
+    OverallRisk, SCHEMA_VERSION, SelectionPrice, Session, Slippage, Timing, Underlying,
 };
+use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
@@ -43,7 +43,6 @@ pub const OVERALL_RISK_UNBUILT: [Unbuilt; 5] = [
     unbuilt("daily_limits", Empty::Null, "B5"),
     unbuilt("hybrid_stop_loss", Empty::Null, "B5"),
 ];
-pub const STRATEGY_TYPES_LATER: [(&str, &str); 2] = [("btst", "B4"), ("positional", "B4")];
 pub const ENTRIES_LATER: [(&str, &str); 3] = [
     ("overall_momentum", "B5"),
     ("range_breakout", "B5"),
@@ -177,19 +176,6 @@ fn session(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Session> 
     })
 }
 
-fn strategy_type(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<StrategyType> {
-    match reader.tag(json, path)? {
-        "intraday" => {
-            reader.object(json, path, &["type"], &[])?;
-            Some(StrategyType::Intraday)
-        }
-        other => {
-            reader.unknown_tag(path, other, &["intraday"], &STRATEGY_TYPES_LATER);
-            None
-        }
-    }
-}
-
 fn capital(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Capital> {
     let fields = reader.object(json, path, &["source"], &[])?;
     let value = reader.required(&fields, "source")?;
@@ -313,3 +299,7 @@ fn slippage(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Slippage
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_document.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/holding.rs"]
+mod holding_tests;

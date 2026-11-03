@@ -9,7 +9,7 @@ use crate::costs::charges::Tables;
 use crate::metrics::report::OPTIMISTIC_FILLS;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
-use crate::spec::document::Document;
+use crate::spec::document::{Document, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
@@ -96,6 +96,11 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
             "an {} run waits on tickvault's candle files (BAR-4)",
             fields.data_mode.name()
         )));
+    }
+    if document.strategy_type != StrategyType::Intraday {
+        return Err(RunError::Unsupported(
+            "overnight positions are built in B4's carry task".to_string(),
+        ));
     }
     fields.fill_model.per_second()?;
     let held = entry

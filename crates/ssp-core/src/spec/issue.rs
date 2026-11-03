@@ -23,6 +23,8 @@ pub enum Code {
     SeriesForMode,
     Underlying,
     NotBacktestable,
+    OneExpiry,
+    DteNoSession,
 }
 
 impl Code {
@@ -49,6 +51,8 @@ impl Code {
             Self::SeriesForMode => "E_SERIES_FOR_MODE",
             Self::Underlying => "E_UNDERLYING",
             Self::NotBacktestable => "W_NOT_BACKTESTABLE",
+            Self::OneExpiry => "W_ONE_EXPIRY",
+            Self::DteNoSession => "W_DTE_NO_SESSION",
         }
     }
 }

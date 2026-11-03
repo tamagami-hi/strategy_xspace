@@ -2,6 +2,7 @@ use super::document::Document;
 use super::read::{Empty, Unbuilt};
 use super::read_document::{DOCUMENT_UNBUILT, OVERALL_RISK_UNBUILT};
 use super::read_filters::FILTERS_UNBUILT;
+use super::read_filters::MAX_DTE;
 use super::read_legs::{LEG_UNBUILT, RISK_UNBUILT, SETTINGS_UNBUILT};
 use schemars::Schema;
 use serde_json::{Map, Value, json};
@@ -64,6 +65,23 @@ pub fn leg_settings_unbuilt(schema: &mut Schema) {
 
 pub fn overall_risk_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &OVERALL_RISK_UNBUILT);
+}
+
+pub fn holding_ranges(schema: &mut Schema) {
+    let Some(variants) = schema.get_mut("oneOf").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for variant in variants {
+        let Some(properties) = variant.get_mut("properties").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        for name in ["entry_dte", "exit_dte"] {
+            if let Some(property) = properties.get_mut(name).and_then(Value::as_object_mut) {
+                property.insert("minimum".to_string(), json!(0));
+                property.insert("maximum".to_string(), json!(MAX_DTE));
+            }
+        }
+    }
 }
 
 fn unbuilt_keys() -> Vec<&'static str> {

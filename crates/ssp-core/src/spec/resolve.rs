@@ -1,7 +1,9 @@
 use super::document::{
-    Document, EntryTime, Leg, LegLevel, Momentum, OverallLevel, OverallRisk, Reentry, StrikeRule,
+    Document, EntryTime, Leg, LegLevel, Momentum, OverallLevel, OverallRisk, Reentry, StrategyType,
+    StrikeRule,
 };
 use super::params::{clock_of, integer_of, percent_of};
+use super::read_filters::MAX_DTE;
 use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent};
 
 fn fixed<T: Copy>(
@@ -28,6 +30,10 @@ fn count(value: &ParamValue) -> Option<u32> {
     integer_of(value, 1, i64::from(u32::MAX)).and_then(|count| u32::try_from(count).ok())
 }
 
+fn dte(value: &ParamValue) -> Option<i16> {
+    integer_of(value, 0, MAX_DTE).and_then(|value| i16::try_from(value).ok())
+}
+
 fn optional<T: Copy>(
     value: &Option<ParamOr<T>>,
     values: &ParamValues,
@@ -41,6 +47,21 @@ fn optional<T: Copy>(
 
 pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
     let mut resolved = document.clone();
+    resolved.strategy_type = match &document.strategy_type {
+        StrategyType::Intraday => StrategyType::Intraday,
+        StrategyType::Btst { exit_next_day_at } => StrategyType::Btst {
+            exit_next_day_at: fixed(exit_next_day_at, values, clock)?,
+        },
+        StrategyType::Positional {
+            entry_dte,
+            exit_dte,
+            exit_at,
+        } => StrategyType::Positional {
+            entry_dte: fixed(entry_dte, values, dte)?,
+            exit_dte: fixed(exit_dte, values, dte)?,
+            exit_at: fixed(exit_at, values, clock)?,
+        },
+    };
     resolved.timing.entry = match &document.timing.entry {
         EntryTime::At(at) => EntryTime::At(fixed(at, values, clock)?),
         EntryTime::Between([start, end]) => {

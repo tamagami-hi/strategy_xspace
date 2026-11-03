@@ -85,3 +85,35 @@ fn values_are_described_as_the_reader_reads_them() {
     assert!(text.contains(r#""param""#));
     assert!(text.contains("built in B5; null until then"));
 }
+
+#[test]
+fn strategy_types_describe_both_holds_with_required_fields_and_bounded_dtes() {
+    let schema = schema();
+    let variants = definition(&schema, "StrategyType")["oneOf"].as_array();
+    assert_eq!(variants.map(Vec::len), Some(3));
+    let variants = variants.unwrap();
+    let btst = variants
+        .iter()
+        .find(|variant| variant["properties"]["type"]["const"] == "btst")
+        .unwrap();
+    assert_eq!(
+        keys(btst),
+        ["type", "exit_next_day_at"].map(String::from).into()
+    );
+    assert_eq!(btst["additionalProperties"], false);
+    let positional = variants
+        .iter()
+        .find(|variant| variant["properties"]["type"]["const"] == "positional")
+        .unwrap();
+    assert_eq!(
+        keys(positional),
+        ["type", "entry_dte", "exit_dte", "exit_at"]
+            .map(String::from)
+            .into()
+    );
+    for key in ["entry_dte", "exit_dte"] {
+        assert_eq!(positional["properties"][key]["minimum"], 0);
+        assert_eq!(positional["properties"][key]["maximum"], 40);
+    }
+    assert_eq!(positional["required"].as_array().unwrap().len(), 4);
+}

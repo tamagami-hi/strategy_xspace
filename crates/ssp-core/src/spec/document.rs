@@ -53,10 +53,19 @@ pub struct Session {
     pub end: Clock,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+#[schemars(transform = super::schema::holding_ranges)]
 pub enum StrategyType {
     Intraday,
+    Btst {
+        exit_next_day_at: ParamOr<Clock>,
+    },
+    Positional {
+        entry_dte: ParamOr<i16>,
+        exit_dte: ParamOr<i16>,
+        exit_at: ParamOr<Clock>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

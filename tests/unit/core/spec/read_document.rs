@@ -147,7 +147,6 @@ fn every_structural_error_comes_back_at_once() {
 #[test]
 fn features_built_later_are_refused_naming_their_milestone() {
     let validation = edited(|doc| {
-        doc["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:20:00" });
         doc["entry"] = json!({ "type": "condition", "expr": "spot > 25000", "max_entries": 1 });
         doc["lazy_legs"] = json!([{}]);
         doc["overall_reentry"] = json!({ "on": "stop_loss", "type": "re_asap", "max_count": 1 });
@@ -164,7 +163,6 @@ fn features_built_later_are_refused_naming_their_milestone() {
         [
             "lazy_legs is built in B5; leave it empty",
             "overall_reentry is built in B5; leave it empty",
-            "btst is built in B4",
             "trailing is built in B5; leave it empty",
             "premium_pct is built in B5",
             "condition is built in B5",

@@ -1,4 +1,5 @@
 use super::document::{Document, EntryTime, Instrument, LegLevel, MAX_LEGS, Momentum, Underlying};
+use super::holding;
 use super::issue::{Code, Issue, Pointer};
 use super::json::parse;
 use super::params::check_params;
@@ -6,7 +7,7 @@ use super::read::Reader;
 use super::read_document::document;
 use super::read_params::defaults;
 use super::resolve::resolve;
-use super::values::{Clock, ParamOr, Percent};
+use super::values::{ParamOr, Percent};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,55 +74,8 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
             "the session's start is not before its end",
         );
     }
-    let timing = root.key("timing");
-    let inside = |time: Clock| session.start <= time && time < session.end;
-    let mut times: Vec<(Pointer, Clock)> = Vec::new();
-    match &document.timing.entry {
-        EntryTime::At(at) => {
-            times.extend(literal(at).map(|at| (timing.key("entry").key("at"), at)))
-        }
-        EntryTime::Between([start, end]) => {
-            let path = timing.key("entry").key("between");
-            if let (Some(start), Some(end)) = (literal(start), literal(end)) {
-                if start >= end {
-                    error(
-                        Code::TimeOrder,
-                        path.clone(),
-                        "the range's start is not before its end",
-                    );
-                }
-                times.extend([(path.index(0), start), (path.index(1), end)]);
-            }
-        }
-    }
-    let exit = document.timing.exit_time.as_ref().and_then(literal);
-    match exit {
-        None => error(
-            Code::TimeOrder,
-            timing.key("exit_time"),
-            "an intraday strategy needs its exit_time",
-        ),
-        Some(exit) => {
-            for (path, time) in &times {
-                if *time >= exit {
-                    error(
-                        Code::TimeOrder,
-                        path.clone(),
-                        "the entry is at or after exit_time",
-                    );
-                }
-            }
-            times.push((timing.key("exit_time"), exit));
-        }
-    }
-    if let Some(after) = document.timing.no_reentry_after.as_ref().and_then(literal) {
-        times.push((timing.key("no_reentry_after"), after));
-    }
-    for (path, time) in times {
-        if !inside(time) {
-            error(Code::TimeOrder, path, "the time is outside the session");
-        }
-    }
+    holding::times(document, &mut error);
+    holding::warnings(document, &mut error);
     legs(document, &mut error);
     match document.slippage.pct_of_premium.as_ref().and_then(literal) {
         None => error(

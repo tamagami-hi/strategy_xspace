@@ -1,6 +1,7 @@
 pub mod decimal;
 pub mod document;
 mod entries;
+mod holding;
 pub mod issue;
 pub mod json;
 pub mod levels;
