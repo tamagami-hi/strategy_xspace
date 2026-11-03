@@ -2,7 +2,7 @@ use super::book::Sim;
 use super::order::Order;
 use super::record::{settlement_fill, trade_row};
 use crate::clock::unix_second;
-use crate::costs::charges::{ExerciseBasis, Settlement, charge_settlement};
+use crate::costs::charges::{Settlement, charge_settlement};
 use crate::results::fills::FillReason;
 use crate::results::trades::OptionType;
 use crate::tables::InstrumentKind;
@@ -115,13 +115,20 @@ pub fn spot_proxy(
     let (price, unknown) = match (kind, captured, sum) {
         (_, 0, _) => (None, Some("no_settlement_spot")),
         (ProxyKind::LastSpot, _, _) => (last.map(|(_, price)| price), None),
-        (ProxyKind::Mean30Minutes, _, Some(sum)) if sum % i128::from(captured) == 0 => {
-            match i64::try_from(sum / i128::from(captured)) {
-                Ok(price) => (Some(price), None),
-                Err(_) => (None, Some("settlement_overflow")),
+        (ProxyKind::Mean30Minutes, _, Some(sum)) => {
+            let divisor = i128::from(captured);
+            let whole = sum / divisor;
+            let remainder = sum % divisor;
+            let rounded = if remainder.abs() >= (divisor + 1) / 2 {
+                whole.checked_add(sum.signum())
+            } else {
+                Some(whole)
+            };
+            match rounded.and_then(|price| i64::try_from(price).ok()) {
+                Some(price) => (Some(price), None),
+                None => (None, Some("settlement_overflow")),
             }
         }
-        (ProxyKind::Mean30Minutes, _, Some(_)) => (None, Some("fractional_proxy_paise")),
         (ProxyKind::Mean30Minutes, _, None) => (None, Some("settlement_overflow")),
     };
     Some(SpotProxy {
@@ -150,12 +157,7 @@ pub fn intrinsic(option_type: OptionType, strike_paise: i64, spot_paise: i64) ->
 }
 
 impl Sim<'_> {
-    pub fn settle_expiry(
-        &mut self,
-        now: u64,
-        proxy: &SpotProxy,
-        exercise_basis: Option<ExerciseBasis>,
-    ) -> usize {
+    pub fn settle_expiry(&mut self, now: u64, proxy: &SpotProxy) -> usize {
         let context = self.context;
         if now < context.close_second
             || proxy.close_second != context.close_second
@@ -213,7 +215,7 @@ impl Sim<'_> {
                     .option_details()
                     .and_then(|(side, strike, _)| intrinsic(side, strike, spot))
             });
-            let charged = cash.zip(proxy.price_paise).map(|(cash_paise, spot_paise)| {
+            let charged = cash.map(|cash_paise| {
                 charge_settlement(
                     &context.tables,
                     &Settlement {
@@ -222,9 +224,7 @@ impl Sim<'_> {
                         kind: InstrumentKind::IndexOption,
                         holder: position.side,
                         cash_paise,
-                        spot_paise,
                         quantity: position.quantity,
-                        exercise_basis,
                     },
                 )
             });
@@ -285,7 +285,7 @@ impl Sim<'_> {
                 "age_seconds": proxy.last_second.map(|last| context.close_second.saturating_sub(last)),
                 "unknown": proxy.unknown,
                 "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
-                "exercise_basis": exercise_basis.map(ExerciseBasis::name),
+                "exercise_basis": "intrinsic_value",
             }));
         }
         legs.len()

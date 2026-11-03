@@ -39,7 +39,7 @@ fn a_carried_option_settles_once_at_its_expiry_close_without_future_spot_leakage
 }
 
 #[test]
-fn an_overnight_long_itm_exercise_keeps_question_33_unknown() {
+fn an_overnight_long_itm_exercise_charges_intrinsic_and_keeps_known_pnl() {
     let mut bench = Bench::holds("expiry");
     for charge in &mut bench.charges {
         if charge.component == crate::tables::ChargeComponent::SttOnExercise {
@@ -53,14 +53,17 @@ fn an_overnight_long_itm_exercise_keeps_question_33_unknown() {
     );
     assert_eq!(out.fills.len(), 2);
     assert_eq!(out.fills[1].reason, FillReason::Expiry);
-    assert_eq!(out.fills[1].charges.stt_on_exercise, None);
-    assert_eq!(out.days[1].charges, None);
-    assert_eq!(out.days[1].net_pnl, None);
-    assert!(out.unknown_charges.contains("exercise_basis"));
+    assert_eq!(
+        out.fills[1].charges.stt_on_exercise,
+        Some(1_950_000_000_000)
+    );
+    assert_eq!(out.days[1].charges, Some(1_950));
+    assert_eq!(out.days[1].net_pnl, Some(713_050));
+    assert!(out.unknown_charges.is_empty());
 }
 
 #[test]
-fn a_fractional_proxy_at_the_expiring_session_close_keeps_question_34_unknown() {
+fn a_fractional_proxy_at_the_expiring_session_close_rounds_without_losing_coverage() {
     let mut bench = Bench::holds("fractional");
     for session in &mut bench.sessions {
         session.expiring_index_close = Some(time!(15:30));
@@ -70,17 +73,17 @@ fn a_fractional_proxy_at_the_expiring_session_close_keeps_question_34_unknown() 
         crate::backtest::support::fields(date!(2026 - 12 - 07), date!(2026 - 12 - 08)),
         None,
     );
-    assert_eq!(out.fills.len(), 1);
+    assert_eq!(out.fills.len(), 2);
     assert_eq!(out.trades[0].exit_reason, FillReason::Expiry);
-    assert_eq!(out.trades[0].exit_price, None);
-    assert_eq!(out.days[1].gross_pnl, None);
+    assert_eq!(out.trades[0].exit_price, Some(2));
+    assert_eq!(out.days[1].gross_pnl, Some(584_870));
     let event = out
         .events
         .iter()
         .find(|event| event.kind == "settlement")
         .unwrap();
     let detail: serde_json::Value = serde_json::from_str(&event.detail).unwrap();
-    assert_eq!(detail["unknown"], "fractional_proxy_paise");
+    assert!(detail["unknown"].is_null());
     assert_eq!(detail["sum_paise"], "5000003");
     assert_eq!(detail["captured_seconds"], 2);
 }

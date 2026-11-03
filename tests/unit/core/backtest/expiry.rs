@@ -112,7 +112,7 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
 }
 
 #[test]
-fn the_run_path_does_not_invent_an_exercise_basis_for_a_long_itm_put() {
+fn the_run_path_charges_a_long_itm_put_on_the_operator_s_intrinsic_basis() {
     let date = date!(2026 - 10 - 20);
     let bench = Bench::examples();
     let document = edited(|json| {
@@ -151,10 +151,14 @@ fn the_run_path_does_not_invent_an_exercise_basis_for_a_long_itm_put() {
         .finish(&AtomicBool::new(false))
         .unwrap();
     assert_eq!(outcome.trades[0].exit_reason, FillReason::Expiry);
-    assert_eq!(outcome.fills[1].charges.stt_on_exercise, None);
+    assert_eq!(
+        outcome.fills[1].charges.stt_on_exercise,
+        Some(9_750_000_000)
+    );
     assert_eq!(outcome.row.gross_pnl, Some(-632_450));
-    assert_eq!(outcome.row.charges, None);
-    assert!(outcome.unknown_charges.contains("exercise_basis"));
+    assert_eq!(outcome.row.charges, Some(298));
+    assert_eq!(outcome.row.net_pnl, Some(-632_748));
+    assert!(outcome.unknown_charges.is_empty());
 }
 
 #[test]

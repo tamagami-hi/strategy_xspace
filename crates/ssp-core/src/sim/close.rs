@@ -15,7 +15,7 @@ impl Sim<'_> {
 
     pub(super) fn end_session(&mut self) {
         let proxy = SpotProxy::missing(self.context.date, self.context.close_second);
-        self.settle_expiry(self.context.close_second, &proxy, None);
+        self.settle_expiry(self.context.close_second, &proxy);
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
             if let Some(priced) = waiting.priced {

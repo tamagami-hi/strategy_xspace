@@ -173,26 +173,20 @@ fn a_moved_price_is_charged_exactly_and_each_part_rounded_up_to_the_nano_paisa()
     assert_eq!(charged.exact_e27, Some(3_619_429_259_153 * NANO * NANO));
 }
 
-fn exercised(holder: Side, basis: Option<ExerciseBasis>, on: Date) -> Settlement {
+fn exercised(holder: Side, on: Date) -> Settlement {
     Settlement {
         date: on,
         exchange: Exchange::Nse,
         kind: OPTION,
         holder,
         cash_paise: 20_000,
-        spot_paise: 2_520_000,
         quantity: 65,
-        exercise_basis: basis,
     }
 }
 
 #[test]
-fn exercise_stt_is_on_the_holder_s_configured_basis_not_a_normal_sale() {
-    let settlement = exercised(
-        Side::Buy,
-        Some(ExerciseBasis::Intrinsic),
-        date!(2026 - 04 - 01),
-    );
+fn exercise_stt_is_on_the_holder_s_intrinsic_not_a_normal_sale() {
+    let settlement = exercised(Side::Buy, date!(2026 - 04 - 01));
     let charged = charge_settlement(&tables(true), &settlement);
     assert_eq!(charged.components.stt_on_exercise, Some(1_950 * NANO));
     assert_eq!(charged.components.stt, Some(0));
@@ -206,32 +200,23 @@ fn exercise_stt_is_on_the_holder_s_configured_basis_not_a_normal_sale() {
     let mut day = DayCharges::default();
     day.add(Exchange::Nse, OPTION, &charged);
     assert_eq!(day.total_paise(), Some(1_950));
-    let on_spot = Settlement {
-        exercise_basis: Some(ExerciseBasis::SettlementPrice),
-        ..settlement
-    };
-    let charged = charge_settlement(&tables(false), &on_spot);
-    assert_eq!(charged.components.stt_on_exercise, Some(245_700 * NANO));
-    assert_eq!(charged.exact_e27, Some(245_700 * E27));
+    let charged = charge_settlement(&tables(false), &settlement);
+    assert_eq!(charged.components.stt_on_exercise, Some(1_950 * NANO));
+    assert_eq!(charged.exact_e27, Some(1_950 * E27));
 }
 
 #[test]
-fn exercise_rates_are_date_effective_and_a_missing_rate_or_basis_stays_unknown() {
-    let mut settlement = exercised(
-        Side::Buy,
-        Some(ExerciseBasis::Intrinsic),
-        date!(2026 - 03 - 31),
-    );
+fn exercise_rates_are_date_effective_and_a_missing_rate_stays_unknown() {
+    let mut settlement = exercised(Side::Buy, date!(2026 - 03 - 31));
     let charged = charge_settlement(&tables(false), &settlement);
     assert_eq!(charged.components.stt_on_exercise, Some(1_625 * NANO));
     assert_eq!(charged.rows, [6]);
     settlement.date = date!(2026 - 04 - 01);
-    settlement.exercise_basis = None;
-    let unknown = charge_settlement(&tables(false), &settlement);
-    assert_eq!(unknown.components.stt_on_exercise, None);
-    assert_eq!(unknown.exact_e27, None);
-    assert!(unknown.unknown.contains(&"exercise_basis"));
-    settlement.exercise_basis = Some(ExerciseBasis::Intrinsic);
+    let charged = charge_settlement(&tables(false), &settlement);
+    assert_eq!(charged.components.stt_on_exercise, Some(1_950 * NANO));
+    assert_eq!(charged.exact_e27, Some(1_950 * E27));
+    assert_eq!(charged.rows, [7]);
+    assert!(charged.unknown.is_empty());
     settlement.date = date!(2024 - 09 - 30);
     let unknown = charge_settlement(&tables(false), &settlement);
     assert_eq!(unknown.components.stt_on_exercise, None);
@@ -243,7 +228,7 @@ fn shorts_and_worthless_options_never_pay_the_purchaser_s_exercise_stt() {
     for (holder, cash) in [(Side::Sell, 20_000), (Side::Buy, 0)] {
         let settlement = Settlement {
             cash_paise: cash,
-            ..exercised(holder, None, date!(2026 - 04 - 01))
+            ..exercised(holder, date!(2026 - 04 - 01))
         };
         let charged = charge_settlement(&tables(true), &settlement);
         assert_eq!(charged.components.total(), Some(0));
@@ -252,3 +237,6 @@ fn shorts_and_worthless_options_never_pay_the_purchaser_s_exercise_stt() {
         assert!(charged.rows.is_empty());
     }
 }
+
+#[path = "settlement_answers.rs"]
+mod answers;

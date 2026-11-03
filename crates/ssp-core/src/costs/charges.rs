@@ -28,30 +28,13 @@ pub struct Trade {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExerciseBasis {
-    Intrinsic,
-    SettlementPrice,
-}
-
-impl ExerciseBasis {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Intrinsic => "intrinsic_value",
-            Self::SettlementPrice => "settlement_price",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Settlement {
     pub date: Date,
     pub exchange: Exchange,
     pub kind: InstrumentKind,
     pub holder: Side,
     pub cash_paise: i64,
-    pub spot_paise: i64,
     pub quantity: i64,
-    pub exercise_basis: Option<ExerciseBasis>,
 }
 
 pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charged {
@@ -66,10 +49,6 @@ pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charge
     let exercised = settlement.kind == InstrumentKind::IndexOption
         && settlement.holder == Side::Buy
         && settlement.cash_paise > 0;
-    let exercise_price = settlement.exercise_basis.map(|basis| match basis {
-        ExerciseBasis::Intrinsic => trade.price_nano,
-        ExerciseBasis::SettlementPrice => i128::from(settlement.spot_paise) * NANO,
-    });
     let mut used = Vec::new();
     let mut unknown = Vec::new();
     let mut exact = [Some(0); 8];
@@ -79,11 +58,6 @@ pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charge
         {
             continue;
         }
-        let price = if component == ChargeComponent::SttOnExercise {
-            exercise_price
-        } else {
-            Some(trade.price_nano)
-        };
         exact[slot] = match levy(
             tables.charges,
             &trade,
@@ -93,14 +67,9 @@ pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charge
         ) {
             Levy::NotLevied => Some(0),
             Levy::Row(row) if row.rate_ppb == 0 => Some(0),
-            Levy::Row(row) => {
-                if price.is_none() && component == ChargeComponent::SttOnExercise {
-                    unknown.push("exercise_basis");
-                }
-                price
-                    .and_then(|price| price.checked_mul(i128::from(settlement.quantity)))
-                    .and_then(|turnover| turnover.checked_mul(i128::from(row.rate_ppb)))
-            }
+            Levy::Row(row) => trade
+                .turnover_nano()
+                .and_then(|turnover| turnover.checked_mul(i128::from(row.rate_ppb))),
             Levy::Unknown => None,
         };
         if exact[slot].is_none() {

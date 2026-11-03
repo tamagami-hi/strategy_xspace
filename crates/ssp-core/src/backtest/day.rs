@@ -219,7 +219,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             if let Some(proxy) =
                 spot_proxy(self.day.date(), self.window.open, close, close, samples)
             {
-                let settled = self.sim.settle_expiry(close, &proxy, None);
+                let settled = self.sim.settle_expiry(close, &proxy);
                 let mark = self.sim.mark(&self.view, close);
                 let realised = self
                     .realised_before

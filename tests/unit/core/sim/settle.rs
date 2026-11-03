@@ -106,7 +106,7 @@ fn a_proxy_cannot_be_seen_before_the_expiry_close() {
 }
 
 #[test]
-fn a_fractional_paisa_mean_is_unknown_instead_of_silently_truncated() {
+fn a_fractional_paisa_mean_is_rounded_without_losing_its_exact_sum_or_count() {
     let date = date!(2026 - 07 - 31);
     let open = at(date, time!(09:15));
     let close = at(date, time!(15:30));
@@ -119,10 +119,10 @@ fn a_fractional_paisa_mean_is_unknown_instead_of_silently_truncated() {
     );
     assert!(value.is_some());
     let value = value.unwrap();
-    assert_eq!(value.price_paise, None);
+    assert_eq!(value.price_paise, Some(102));
     assert_eq!(value.sum_paise, Some(203));
     assert_eq!(value.captured_seconds, 2);
-    assert_eq!(value.unknown, Some("fractional_proxy_paise"));
+    assert_eq!(value.unknown, None);
 }
 
 #[test]
@@ -192,14 +192,8 @@ fn a_long_call_settles_at_intrinsic_with_exercise_stt_and_explicit_proxy_coverag
     let date = date!(2026 - 11 - 03);
     let (mut sim, _, open, close) = expiry_book(date, Side::Buy);
     let proxy = proxy_at(date, open, close, Some(2_520_000));
-    assert_eq!(
-        sim.settle_expiry(close, &proxy, Some(ExerciseBasis::Intrinsic)),
-        1
-    );
-    assert_eq!(
-        sim.settle_expiry(close, &proxy, Some(ExerciseBasis::Intrinsic)),
-        0
-    );
+    assert_eq!(sim.settle_expiry(close, &proxy), 1);
+    assert_eq!(sim.settle_expiry(close, &proxy), 0);
     let day = sim.close_day();
     assert_eq!(day.fills.len(), 2);
     let exit = &day.fills[1];
@@ -234,15 +228,9 @@ fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option
     sim.exit(&script, close - 1, 0, FillReason::TimeExit)
         .unwrap();
     let proxy = proxy_at(date, open, close, Some(2_520_000));
-    assert_eq!(
-        sim.settle_expiry(close - 1, &proxy, Some(ExerciseBasis::Intrinsic)),
-        0
-    );
+    assert_eq!(sim.settle_expiry(close - 1, &proxy), 0);
     assert!(sim.has_pending(0));
-    assert_eq!(
-        sim.settle_expiry(close, &proxy, Some(ExerciseBasis::Intrinsic)),
-        1
-    );
+    assert_eq!(sim.settle_expiry(close, &proxy), 1);
     assert_eq!(
         sim.decide(
             &script,
@@ -263,16 +251,16 @@ fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option
 }
 
 #[test]
-fn a_worthless_option_is_known_zero_but_missing_spot_or_basis_is_unknown() {
+fn a_worthless_option_is_known_zero_but_missing_spot_is_unknown() {
     let date = date!(2026 - 11 - 03);
-    for (spot, basis, cash, charges) in [
-        (Some(2_480_000), None, Some(0), Some(293)),
-        (Some(2_520_000), None, Some(20_000), None),
-        (None, Some(ExerciseBasis::Intrinsic), None, None),
+    for (spot, cash, charges) in [
+        (Some(2_480_000), Some(0), Some(293)),
+        (Some(2_520_000), Some(20_000), Some(2_243)),
+        (None, None, None),
     ] {
         let (mut sim, _, open, close) = expiry_book(date, Side::Buy);
         let proxy = proxy_at(date, open, close, spot);
-        assert_eq!(sim.settle_expiry(close, &proxy, basis), 1);
+        assert_eq!(sim.settle_expiry(close, &proxy), 1);
         let day = sim.close_day();
         assert_eq!(day.trades[0].exit_price, cash);
         assert_eq!(day.totals.charges, charges);
@@ -308,10 +296,7 @@ fn a_mean_settlement_reports_its_missing_seconds_and_never_fills_at_option_ltp()
     ];
     let proxy = spot_proxy(date, open, close, close, samples);
     assert!(proxy.is_some());
-    assert_eq!(
-        sim.settle_expiry(close, &proxy.unwrap(), Some(ExerciseBasis::Intrinsic)),
-        1
-    );
+    assert_eq!(sim.settle_expiry(close, &proxy.unwrap()), 1);
     let day = sim.close_day();
     assert_eq!(day.fills.len(), 2);
     assert_eq!(day.fills[1].fill_price, 20_000);
@@ -322,3 +307,6 @@ fn a_mean_settlement_reports_its_missing_seconds_and_never_fills_at_option_ltp()
     assert_eq!(detail["captured_seconds"], 3);
     assert_eq!(detail["expected_seconds"], 1_800);
 }
+
+#[path = "settle_answers.rs"]
+mod answers;
