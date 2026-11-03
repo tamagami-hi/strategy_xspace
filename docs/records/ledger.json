@@ -515,6 +515,10 @@
     {
       "commit": "f9d2c16",
       "note": "docs(rules): the ledger under tally"
+    },
+    {
+      "commit": "7c360fa",
+      "note": "docs(rules): questions and decisions are records"
     }
   ]
 }
