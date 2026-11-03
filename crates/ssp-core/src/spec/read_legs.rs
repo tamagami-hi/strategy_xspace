@@ -1,6 +1,6 @@
 use super::document::{
-    Action, CheckOn, Instrument, Leg, LegLevel, LegRisk, LegSettings, Momentum, OptionSide,
-    Reentry, ReentryKind, ReentryOn, Selection, SquareOff, StrikeRule,
+    Action, CheckOn, FutureSlot, Instrument, Leg, LegLevel, LegRisk, LegSettings, Momentum,
+    OptionSide, Reentry, ReentryKind, ReentryOn, Selection, SquareOff, StrikeRule,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
@@ -27,7 +27,6 @@ pub const RISK_UNBUILT: [Unbuilt; 3] = [
     unbuilt("lock_and_trail", Empty::Null, "B5"),
 ];
 pub const SETTINGS_UNBUILT: [Unbuilt; 1] = [unbuilt("trail_to_breakeven", Empty::Null, "B5")];
-pub const INSTRUMENTS_LATER: [(&str, &str); 2] = [("future", "B4"), ("equity", "B4")];
 pub const STRIKES_LATER: [(&str, &str); 8] = [
     ("premium_range", "B5"),
     ("closest_premium", "B5"),
@@ -80,7 +79,19 @@ fn leg(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Leg> {
                 .and_then(|lots| u32::try_from(lots).ok())
         })
     });
-    let strike = reader.field(&fields, "strike", strike);
+    let strike = match reader.nullable(&fields, "strike") {
+        None => None,
+        Some(None) if matches!(instrument, Some(Instrument::Option { .. })) => {
+            reader.error(
+                Code::Type,
+                &fields.at("strike"),
+                "an option leg needs a strike rule",
+            );
+            None
+        }
+        Some(None) => Some(None),
+        Some(Some(value)) => strike(reader, value, &fields.at("strike")).map(Some),
+    };
     let risk = reader.field(&fields, "risk", risk);
     let reentry = match reader.nullable(&fields, "reentry") {
         None => None,
@@ -117,18 +128,33 @@ fn instrument(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Instru
             })?;
             Some(Instrument::Option { side })
         }
+        "future" => {
+            let fields = reader.object(json, path, &["type", "slot"], &[])?;
+            let slot = reader.field(&fields, "slot", |reader, value, path| {
+                reader.choice(
+                    value,
+                    path,
+                    &[
+                        ("current", FutureSlot::Current),
+                        ("mid", FutureSlot::Mid),
+                        ("far", FutureSlot::Far),
+                    ],
+                )
+            })?;
+            Some(Instrument::Future { slot })
+        }
+        "equity" => {
+            reader.object(json, path, &["type"], &[])?;
+            Some(Instrument::Equity)
+        }
         other => {
-            reader.unknown_tag(path, other, &["option"], &INSTRUMENTS_LATER);
+            reader.unknown_tag(path, other, &["option", "future", "equity"], &[]);
             None
         }
     }
 }
 
 fn strike(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<StrikeRule> {
-    if *json == Json::Null {
-        reader.error(Code::Type, path, "an option leg needs a strike rule");
-        return None;
-    }
     match reader.tag(json, path)? {
         "strike_type" => {
             let fields = reader.object(json, path, &["type", "selection"], &[])?;
@@ -305,3 +331,7 @@ pub fn leg_settings(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_legs.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/instruments.rs"]
+mod instrument_tests;

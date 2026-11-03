@@ -107,9 +107,9 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
     let mut resolved = leg.clone();
     resolved.lots = fixed(&leg.lots, values, count)?;
     resolved.strike = match &leg.strike {
-        StrikeRule::ExactStrike { strike_paise } => StrikeRule::ExactStrike {
+        Some(StrikeRule::ExactStrike { strike_paise }) => Some(StrikeRule::ExactStrike {
             strike_paise: fixed(strike_paise, values, paise)?,
-        },
+        }),
         rule => rule.clone(),
     };
     resolved.risk.stop_loss = level(&leg.risk.stop_loss)?;

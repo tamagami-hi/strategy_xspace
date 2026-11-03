@@ -149,7 +149,7 @@ pub struct Leg {
     pub instrument: Instrument,
     pub action: Action,
     pub lots: ParamOr<u32>,
-    pub strike: StrikeRule,
+    pub strike: Option<StrikeRule>,
     pub risk: LegRisk,
     pub reentry: Option<Reentry>,
     pub momentum: Option<Momentum>,
@@ -159,6 +159,26 @@ pub struct Leg {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Instrument {
     Option { side: OptionSide },
+    Future { slot: FutureSlot },
+    Equity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FutureSlot {
+    Current,
+    Mid,
+    Far,
+}
+
+impl FutureSlot {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Current => "current",
+            Self::Mid => "mid",
+            Self::Far => "far",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, JsonSchema)]

@@ -11,6 +11,7 @@ pub enum Code {
     NoLegs,
     TooManyLegs,
     LegId,
+    StrikeForNonOption,
     StockOption,
     ParamUnknown,
     ParamType,
@@ -25,6 +26,7 @@ pub enum Code {
     NotBacktestable,
     OneExpiry,
     DteNoSession,
+    FuturesFrom,
 }
 
 impl Code {
@@ -39,6 +41,7 @@ impl Code {
             Self::NoLegs => "E_NO_LEGS",
             Self::TooManyLegs => "E_TOO_MANY_LEGS",
             Self::LegId => "E_LEG_ID",
+            Self::StrikeForNonOption => "E_STRIKE_FOR_NON_OPTION",
             Self::StockOption => "E_STOCK_OPTION",
             Self::ParamUnknown => "E_PARAM_UNKNOWN",
             Self::ParamType => "E_PARAM_TYPE",
@@ -53,6 +56,7 @@ impl Code {
             Self::NotBacktestable => "W_NOT_BACKTESTABLE",
             Self::OneExpiry => "W_ONE_EXPIRY",
             Self::DteNoSession => "W_DTE_NO_SESSION",
+            Self::FuturesFrom => "W_FUTURES_FROM",
         }
     }
 }

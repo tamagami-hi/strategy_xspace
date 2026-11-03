@@ -91,6 +91,19 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
     if !issues.is_empty() {
         return Err(RunError::Invalid(issues));
     }
+    let unbuilt = document.legs.iter().find_map(|leg| match leg.instrument {
+        crate::spec::document::Instrument::Option { .. } => None,
+        crate::spec::document::Instrument::Future { slot } => Some(format!(
+            "the {} future leg waits on B4 matrix execution",
+            slot.name()
+        )),
+        crate::spec::document::Instrument::Equity => {
+            Some("an equity leg waits on B4 matrix execution".to_string())
+        }
+    });
+    if let Some(message) = unbuilt {
+        return Err(RunError::Unsupported(message));
+    }
     if fields.data_mode != DataMode::PerSecond {
         return Err(RunError::Unsupported(format!(
             "an {} run waits on tickvault's candle files (BAR-4)",
@@ -180,3 +193,7 @@ fn record(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/run.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/instrument_refusal.rs"]
+mod instrument_tests;

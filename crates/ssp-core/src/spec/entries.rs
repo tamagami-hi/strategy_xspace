@@ -109,8 +109,14 @@ impl Strategy<'_> {
         leg: &Leg,
         t: u64,
     ) -> Result<(Contract, Option<i64>), Unresolved> {
-        let Instrument::Option { side } = leg.instrument;
-        let position = strike_position(snapshot, &leg.strike, side)?;
+        let Instrument::Option { side } = leg.instrument else {
+            return Err(Unresolved::InstrumentNotBuilt);
+        };
+        let position = strike_position(
+            snapshot,
+            leg.strike.as_ref().ok_or(Unresolved::NoStrike)?,
+            side,
+        )?;
         let chain = chain_side(side);
         selection_price(
             snapshot,

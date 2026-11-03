@@ -124,6 +124,34 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 "the archive holds no stock options",
             );
         }
+        match leg.instrument {
+            Instrument::Option { .. } if leg.strike.is_none() => error(
+                Code::Type,
+                at.key("strike"),
+                "an option leg needs a strike rule",
+            ),
+            Instrument::Future { .. } | Instrument::Equity if leg.strike.is_some() => error(
+                Code::StrikeForNonOption,
+                at.key("strike"),
+                "a future or equity leg has no strike rule",
+            ),
+            _ => {}
+        }
+        if !stock {
+            match leg.instrument {
+                Instrument::Future { .. } => error(
+                    Code::FuturesFrom,
+                    at.key("instrument"),
+                    "INDICES_FnO starts on 2026-08-10; earlier days have no index futures",
+                ),
+                Instrument::Equity => error(
+                    Code::Type,
+                    at.key("instrument"),
+                    "an index has no equity leg; equity needs a stock underlying",
+                ),
+                Instrument::Option { .. } => {}
+            }
+        }
         if leg.momentum.is_some() && waits {
             let message = "a momentum entry waits, so timing.entry needs between, not at";
             error(Code::EntryWindow, at.key("momentum"), message);

@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 pub const INDEX: &str = "index";
 pub const STOCK: &str = "stock";
 pub const OPTIONS: &str = "options";
+pub const FUTURES: &str = "futures";
+pub const EQUITY: &str = "equity";
 
 fn kind_and_name(document: &Document) -> (&'static str, &str, &'static str) {
     match &document.underlying {
@@ -28,6 +30,8 @@ pub fn traded(document: &Document) -> BTreeSet<&'static str> {
         .iter()
         .map(|leg| match leg.instrument {
             Instrument::Option { .. } => OPTIONS,
+            Instrument::Future { .. } => FUTURES,
+            Instrument::Equity => EQUITY,
         })
         .collect()
 }

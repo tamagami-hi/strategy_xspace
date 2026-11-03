@@ -18,9 +18,9 @@ fn a_leg_takes_an_exact_strike_points_levels_a_target_and_momentum() {
     let leg = &validation.document.unwrap().legs[0];
     assert_eq!(
         leg.strike,
-        StrikeRule::ExactStrike {
+        Some(StrikeRule::ExactStrike {
             strike_paise: ParamOr::Literal(2_500_000)
-        }
+        })
     );
     assert_eq!(
         leg.risk.stop_loss,
@@ -64,7 +64,6 @@ fn strike_rules_are_atm_or_up_to_twenty_listed_strikes_away() {
 fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
     let validation = edited(|doc| {
         let leg = &mut doc["legs"][0];
-        leg["instrument"] = json!({ "type": "future", "slot": "current" });
         leg["risk"]["trailing"] = json!({ "x": {}, "y": {} });
         leg["risk"]["check_on"] = json!({ "type": "candle_close", "timeframe": "1m" });
         leg["on_target"] = json!({ "open_lazy": ["hedge"] });
@@ -84,7 +83,6 @@ fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
         messages,
         [
             "on_target is built in B5; leave it empty",
-            "future is built in B4",
             "trailing is built in B5; leave it empty",
             "candle_close is built in B4",
             "premium_range is built in B5",

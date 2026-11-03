@@ -69,9 +69,9 @@ fn every_kind_of_reference_resolves() {
     assert_eq!(leg.lots, ParamOr::Literal(2));
     assert_eq!(
         leg.strike,
-        StrikeRule::ExactStrike {
+        Some(StrikeRule::ExactStrike {
             strike_paise: ParamOr::Literal(2_500_000)
-        }
+        })
     );
     assert_eq!(
         leg.momentum,
