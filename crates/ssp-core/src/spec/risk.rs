@@ -100,7 +100,7 @@ impl Strategy<'_> {
     }
 
     fn mtm(&self, view: &View<'_>, sim: &Sim<'_>, now: Moment, check_on: CheckOn) -> Option<i64> {
-        let mut total = now.realised?;
+        let mut total = self.cycle_realised(now.realised)?;
         for (index, leg) in self.rules.document.legs.iter().enumerate() {
             let Some(position) = sim.position(index as u16) else {
                 continue;

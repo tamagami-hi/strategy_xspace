@@ -20,6 +20,13 @@ fn side_of(action: Action) -> Side {
 
 impl Strategy<'_> {
     pub(super) fn entries(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+        if !self.entry_day()
+            || (!self.started
+                && (!sim.positions().is_empty()
+                    || (0..self.legs.len()).any(|leg| sim.has_pending(leg as u16))))
+        {
+            return;
+        }
         let t = now.second;
         match self.entry {
             EntrySeconds::At(at) => {
@@ -88,7 +95,9 @@ impl Strategy<'_> {
             self.legs[index].contract = Some(contract);
             match document.legs[index].momentum {
                 Some(_) => self.legs[index].noted = watched_price,
-                None => self.open(view, sim, now, index, FillReason::Entry),
+                None => {
+                    self.open(view, sim, now, index, FillReason::Entry);
+                }
             }
         }
     }
@@ -178,9 +187,12 @@ impl Strategy<'_> {
             let price = Quotes::at(view, &contract, now.second)
                 .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
             if price.is_some_and(|price| came_back(leg.action, price, first)) {
-                self.legs[index].armed = false;
                 self.legs[index].reentries += 1;
-                self.open(view, sim, now, index, FillReason::ReEntry);
+                if self.open(view, sim, now, index, FillReason::ReEntry) {
+                    self.legs[index].armed = false;
+                } else {
+                    self.legs[index].reentries -= 1;
+                }
             }
         }
     }
@@ -192,9 +204,24 @@ impl Strategy<'_> {
         now: Moment,
         index: usize,
         reason: FillReason,
-    ) {
+    ) -> bool {
         if self.aside.is_some() {
-            return;
+            return false;
+        }
+        if reason == FillReason::Entry
+            && let Some(exit) = self.legs[index]
+                .contract
+                .and_then(|contract| self.holding_exit(contract.expiry))
+            && now.second >= exit
+        {
+            self.close_all();
+            self.event(
+                now.second,
+                "entry_after_holding_exit",
+                Some(index),
+                json!({ "scheduled_exit_ts": exit * 1000 }),
+            );
+            return false;
         }
         if !self.entered_any {
             let removed = self
@@ -204,7 +231,7 @@ impl Strategy<'_> {
             if let Some(filter) = removed {
                 self.aside = Some(filter);
                 self.event(now.second, "skip_filter", None, json!({ "filter": filter }));
-                return;
+                return false;
             }
             self.entered_any = true;
             self.vix_entry = now.vix;
@@ -214,7 +241,7 @@ impl Strategy<'_> {
         let (Some(contract), Some(lot), Some(lots)) =
             (self.legs[index].contract, self.rules.lot, lots)
         else {
-            return;
+            return false;
         };
         let order = Order {
             leg: index as u16,
@@ -227,10 +254,15 @@ impl Strategy<'_> {
             vix: now.vix,
         };
         match sim.decide(view, now.second, order) {
-            Ok(()) => self.legs[index].entered = true,
+            Ok(()) => {
+                self.begin_holding(contract.expiry, sim);
+                self.legs[index].entered = true;
+                true
+            }
             Err(refusal) => {
                 let detail = json!({ "refusal": refusal.name() });
                 self.event(now.second, "order_refused", Some(index), detail);
+                false
             }
         }
     }

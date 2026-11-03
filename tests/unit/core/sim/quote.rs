@@ -5,7 +5,6 @@ use crate::archive::support::{day, day_identity, fixtures, price_value, quantity
 use crate::registry::log::read_log;
 use std::fs;
 use std::sync::Arc;
-use time::macros::date;
 
 #[test]
 fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now() {
@@ -24,10 +23,12 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
     let strike = snapshot.strikes()[position];
     for (option_type, side) in [(OptionType::Ce, 0), (OptionType::Pe, 1)] {
         let instrument = Instrument {
-            security_id: 0,
+            security_id: snapshot
+                .security_id(chain_side(option_type), position)
+                .unwrap(),
             option_type,
             strike_paise: strike,
-            expiry: date!(2026 - 09 - 29),
+            expiry: snapshot.expiry_date(),
         };
         let quote = Quotes::at(&view, &instrument, second).unwrap();
         assert_eq!(quote.second, second);
@@ -43,7 +44,7 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
         security_id: 0,
         option_type: OptionType::Ce,
         strike_paise: strike + 1,
-        expiry: date!(2026 - 09 - 29),
+        expiry: snapshot.expiry_date(),
     };
     assert_eq!(Quotes::at(&view, &unlisted, second), None);
 }
@@ -60,4 +61,25 @@ fn a_touch_is_the_ask_for_a_buy_and_the_bid_for_a_sell_and_unknown_when_zero() {
     };
     assert_eq!(quote.touch(Side::Sell), Some((99, 30)));
     assert_eq!(quote.touch(Side::Buy), None);
+}
+
+#[test]
+fn a_quote_with_the_wrong_security_id_is_unknown_even_when_expiry_strike_and_side_match() {
+    let written = day("archive", "NIFTY", "2026-09-01");
+    let (root, underlying, on) = day_identity(written);
+    let columns = Arc::new(DayColumns::open(&root, underlying, on, &WIRE_ORDER).unwrap());
+    let bytes = fs::read(fixtures().join("registry/registry.v1.log")).unwrap();
+    let ids = read_log(&bytes).registry;
+    let mut view = View::new(columns, &ids);
+    let second = written["kept"][0]["timestamp_ms"].as_u64().unwrap() / 1000;
+    view.advance(second);
+    let snapshot = view.latest().unwrap();
+    let instrument = Instrument {
+        security_id: snapshot.security_id(ChainSide::Call, 2).unwrap() + 1,
+        option_type: OptionType::Ce,
+        strike_paise: snapshot.strikes()[2],
+        expiry: snapshot.expiry_date(),
+    };
+    assert_eq!(Quotes::at(&view, &instrument, second), None);
+    assert_eq!(Quotes::latest(&view, &instrument), None);
 }

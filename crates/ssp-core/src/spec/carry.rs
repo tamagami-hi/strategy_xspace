@@ -1,0 +1,138 @@
+use super::document::StrategyType;
+use super::strategy::Strategy;
+use crate::clock::unix_second;
+use crate::sim::book::Sim;
+use std::collections::BTreeSet;
+use std::ops::Bound::{Excluded, Unbounded};
+use std::sync::Arc;
+use time::{Date, Duration};
+
+#[derive(Debug)]
+pub(super) struct Holding {
+    dates: Arc<BTreeSet<Date>>,
+    entry_date: Option<Date>,
+    expiry: Option<Date>,
+    pub(super) realised_before: Option<i64>,
+}
+
+impl<'a> Strategy<'a> {
+    pub fn with_holding_days(mut self, dates: Arc<BTreeSet<Date>>) -> Self {
+        if self.rules.document.strategy_type != StrategyType::Intraday {
+            self.holding = Some(Holding {
+                dates,
+                entry_date: None,
+                expiry: None,
+                realised_before: Some(0),
+            });
+        }
+        self
+    }
+
+    pub fn resume_day(mut self, fresh: Self, sim: &Sim<'_>) -> Self {
+        let rules = fresh.rules;
+        let Some(holding) = &self.holding else {
+            return fresh;
+        };
+        if sim.positions().is_empty()
+            && (self.time_exited
+                || self.closed_all
+                || holding.expiry.is_some_and(|expiry| expiry < rules.date))
+        {
+            return fresh.with_holding_days(Arc::clone(&holding.dates));
+        }
+        self.entry = fresh.entry;
+        self.no_reentry_after = fresh.no_reentry_after;
+        self.rules = rules;
+        self.aside = None;
+        self.entered_any = false;
+        self.vix_entry = None;
+        let first = unix_second(rules.date, time::Time::MIDNIGHT);
+        if self.exit >= first && self.exit < first.saturating_add(86_400) {
+            self.exit = self.exit.min(rules.session_end.saturating_sub(1));
+        }
+        self
+    }
+
+    pub(super) fn entry_day(&self) -> bool {
+        match &self.rules.document.strategy_type {
+            StrategyType::Positional { entry_dte, .. } => self.rules.dte == entry_dte.literal(),
+            _ => true,
+        }
+    }
+
+    pub(super) fn begin_holding(&mut self, expiry: Date, sim: &Sim<'_>) {
+        let exit = self.holding_exit(expiry);
+        let Some(holding) = &mut self.holding else {
+            return;
+        };
+        if holding.entry_date.is_some() {
+            return;
+        }
+        let date = self.rules.date;
+        holding.entry_date = Some(date);
+        holding.expiry = Some(expiry);
+        holding.realised_before = sim.realised();
+        self.exit = exit.unwrap_or(u64::MAX);
+    }
+
+    pub(super) fn holding_exit(&self, expiry: Date) -> Option<u64> {
+        let holding = self.holding.as_ref()?;
+        let date = self.rules.date;
+        let scheduled = match &self.rules.document.strategy_type {
+            StrategyType::Btst { exit_next_day_at } => holding
+                .dates
+                .range((Excluded(date), Unbounded))
+                .next()
+                .copied()
+                .zip(exit_next_day_at.literal()),
+            StrategyType::Positional {
+                exit_dte, exit_at, ..
+            } => exit_dte.literal().and_then(|dte| {
+                let target = expiry.checked_sub(Duration::days(i64::from(dte)))?;
+                holding.dates.range(target..).next()?;
+                holding
+                    .dates
+                    .range(date..=target)
+                    .next_back()
+                    .copied()
+                    .zip(exit_at.literal())
+            }),
+            StrategyType::Intraday => None,
+        };
+        scheduled.map(|(exit_date, clock)| {
+            let exit = unix_second(exit_date, clock.0);
+            if exit_date == date {
+                exit.min(self.rules.session_end.saturating_sub(1))
+            } else {
+                exit
+            }
+        })
+    }
+
+    pub(super) fn restart_after_held_exit(&mut self, sim: &Sim<'_>) {
+        let Some(holding) = &self.holding else {
+            return;
+        };
+        if self.time_exited
+            && sim.positions().is_empty()
+            && holding
+                .entry_date
+                .is_some_and(|date| date < self.rules.date)
+        {
+            let dates = Arc::clone(&holding.dates);
+            let events = std::mem::take(&mut self.events);
+            *self = Self::new(self.rules).with_holding_days(dates);
+            self.events = events;
+        }
+    }
+
+    pub(super) fn cycle_realised(&self, realised: Option<i64>) -> Option<i64> {
+        match &self.holding {
+            None => realised,
+            Some(holding) if holding.entry_date.is_none() => Some(0),
+            Some(holding) => realised
+                .zip(holding.realised_before)
+                .and_then(|(now, before)| now.checked_sub(before)),
+        }
+    }
+}

@@ -15,6 +15,7 @@ use time::Date;
 
 #[derive(Debug)]
 pub struct RunDays {
+    pub archived_dates: BTreeSet<Date>,
     pub dates: BTreeSet<Date>,
     pub days: BTreeMap<Date, IndexDay>,
     pub left_out: BTreeMap<Date, LeftOut>,
@@ -25,10 +26,10 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
     let listing = list_chain_days(input.archive, None)
         .map_err(|error| RunError::Archive(error.to_string()))?;
     let in_range = |date: Date| fields.date_from <= date && date <= fields.date_to;
-    let dates: BTreeSet<Date> = listing
-        .days
+    let archived_dates: BTreeSet<Date> = listing.days.iter().map(|day| day.date).collect();
+    let dates = archived_dates
         .iter()
-        .map(|day| day.date)
+        .copied()
         .filter(|date| in_range(*date))
         .collect();
     let days: BTreeMap<Date, IndexDay> = listing
@@ -58,6 +59,7 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
         }
     }
     Ok(RunDays {
+        archived_dates,
         dates,
         days,
         left_out,

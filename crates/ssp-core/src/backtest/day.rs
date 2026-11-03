@@ -8,11 +8,11 @@ use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::lots::{Lot, lot_size};
 use crate::registry::table::Registry;
-use crate::results::daily::{DailyRow, DataSource, DayStatus};
+use crate::results::daily::DailyRow;
 use crate::results::equity::{EquityCurve, EquityPoint};
 use crate::results::events::Event;
 use crate::results::fills::{Fill, Side};
-use crate::results::settings::{DayOfWeek, Settings};
+use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
@@ -22,7 +22,7 @@ use crate::spec::document::Document;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::InstrumentKind;
 use crate::view::View;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -76,18 +76,18 @@ pub struct DayOutcome {
 
 #[derive(Debug)]
 pub struct DayRun<'a> {
-    day: Arc<DayColumns>,
-    vix: VixDay,
-    window: DayWindow,
-    dte: Option<i16>,
-    lot: Option<Lot>,
-    view: View<'a>,
-    sim: Sim<'a>,
-    strategy: Strategy<'a>,
-    curve: EquityCurve,
-    realised_before: Option<i64>,
-    opening: Option<(u64, Option<i64>)>,
-    frames: (usize, usize),
+    pub(super) day: Arc<DayColumns>,
+    pub(super) vix: VixDay,
+    pub(super) window: DayWindow,
+    pub(super) dte: Option<i16>,
+    pub(super) lot: Option<Lot>,
+    pub(super) view: View<'a>,
+    pub(super) sim: Sim<'a>,
+    pub(super) strategy: Strategy<'a>,
+    pub(super) curve: EquityCurve,
+    pub(super) realised_before: Option<i64>,
+    pub(super) opening: Option<(u64, Option<i64>)>,
+    pub(super) frames: (usize, usize),
     next: usize,
     taken: (usize, usize, usize),
     expiry_closed: bool,
@@ -139,7 +139,7 @@ impl<'a> DayRun<'a> {
                 start.first_fill,
                 start.first_trade,
             ),
-            strategy: Strategy::new(rules),
+            strategy: Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date]))),
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),
             realised_before: start.realised_before,
@@ -285,96 +285,6 @@ impl<'a> DayRun<'a> {
             self.strategy.events().len(),
         );
         new
-    }
-
-    pub fn finish(mut self, stop: &AtomicBool) -> Result<DayOutcome, RunError> {
-        self.step_to(u64::MAX, stop)?;
-        let DayRun {
-            day,
-            vix,
-            window,
-            dte,
-            lot,
-            mut view,
-            mut sim,
-            strategy,
-            curve,
-            opening,
-            frames: (first, after),
-            ..
-        } = self;
-        let date = day.date();
-        let vix_open = opening.and_then(|(_, vix)| vix);
-        let last = Moment {
-            second: window.end,
-            realised: None,
-            vix: None,
-            vix_open,
-        };
-        let outcome = strategy.finish(&mut view, &mut sim, last);
-        let result = sim.close_day();
-        let totals = &result.totals;
-        let status = match (outcome.filtered_by, totals.trades) {
-            (Some(_), _) => DayStatus::Filtered,
-            (None, 0) => DayStatus::NoTrade,
-            (None, _) => DayStatus::Traded,
-        };
-        let spot = |frame: Option<usize>| {
-            frame
-                .filter(|frame| *frame < day.len())
-                .and_then(|frame| day.spot(frame))
-        };
-        let row = DailyRow {
-            date,
-            status,
-            trades: totals.trades,
-            gross_pnl: totals.gross_pnl,
-            spread_slippage: totals.spread_slippage,
-            charges: totals.charges,
-            net_pnl: totals.net_pnl,
-            max_open_profit: totals.max_open_profit,
-            max_open_loss: totals.max_open_loss,
-            max_profit_ts: totals.max_profit_ts,
-            max_loss_ts: totals.max_loss_ts,
-            dte_nearest: dte,
-            weekday: DayOfWeek::of(date),
-            first_entry_ts: totals.first_entry_ts,
-            vix_open,
-            vix_entry: outcome.vix_entry,
-            vix_close: vix.last_before(window.close),
-            regime_labels: BTreeMap::new(),
-            spot_open: spot(Some(day.first_from(window.open))),
-            spot_close: spot(day.first_from(window.close).checked_sub(1)),
-            gaps: i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)
-                - (after - first) as i32,
-            data_source: Some(DataSource::Archive),
-        };
-        let mut rows = RowsUsed::default();
-        rows.sessions.insert(window.session);
-        rows.charges.extend(totals.charge_rows.iter().copied());
-        rows.brokerage.extend(totals.brokerage_rows.iter().copied());
-        if let Some(lot) = lot.filter(|_| !result.fills.is_empty()) {
-            rows.lot_sizes.insert(lot.row);
-        }
-        let unverified_rates = totals.unverified_rates;
-        let unknown_charges = totals
-            .unknown_charges
-            .iter()
-            .map(|name| name.to_string())
-            .collect();
-        let mut events = result.events;
-        events.extend(outcome.events);
-        events.sort_by_key(|event| event.ts);
-        Ok(DayOutcome {
-            row,
-            fills: result.fills,
-            trades: result.trades,
-            events,
-            equity: curve.finish(),
-            rows,
-            unverified_rates,
-            unknown_charges,
-        })
     }
 }
 

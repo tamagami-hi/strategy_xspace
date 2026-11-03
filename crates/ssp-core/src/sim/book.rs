@@ -23,6 +23,7 @@ pub struct Sim<'a> {
     pub(super) charges: DayCharges,
     pub(super) totals: DayTotals,
     pub(super) realised: Option<i64>,
+    pub(super) day_base: Option<i64>,
     pub(super) next_fill: u32,
     pub(super) next_trade: u32,
 }
@@ -40,6 +41,7 @@ impl<'a> Sim<'a> {
             charges: DayCharges::default(),
             totals: DayTotals::start(),
             realised: Some(0),
+            day_base: Some(0),
             next_fill: first_fill,
             next_trade: first_trade,
         }
@@ -231,11 +233,9 @@ impl<'a> Sim<'a> {
                 .zip(pnl)
                 .and_then(|(sum, pnl)| sum.checked_add(pnl));
         }
-        if let Some(open) = self
-            .realised
-            .zip(unrealised)
-            .map(|(realised, unrealised)| realised + unrealised)
-        {
+        if let Some(open) = self.realised.zip(unrealised).zip(self.day_base).and_then(
+            |((realised, unrealised), base)| realised.checked_add(unrealised)?.checked_sub(base),
+        ) {
             let ts = Some((now * 1000) as i64);
             if open > self.totals.max_open_profit {
                 (self.totals.max_open_profit, self.totals.max_profit_ts) = (open, ts);
@@ -318,7 +318,10 @@ impl<'a> Sim<'a> {
             .gross_pnl
             .zip(trade.gross_pnl)
             .and_then(|(sum, part)| sum.checked_add(part));
-        self.realised = self.totals.gross_pnl;
+        self.realised = self
+            .realised
+            .zip(trade.gross_pnl)
+            .and_then(|(sum, part)| sum.checked_add(part));
         self.trades.push(trade);
     }
 

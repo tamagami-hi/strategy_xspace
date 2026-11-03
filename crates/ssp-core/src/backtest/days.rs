@@ -1,7 +1,9 @@
+use super::carry::Holding;
 use super::day::{DayRun, DaySetup, Start};
 use super::input::{DAY_BUDGET_BYTES, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::{VixDay, VixSource};
+use crate::adjust::view::base_settings;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::IndexDay;
@@ -12,7 +14,7 @@ use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
-use crate::spec::document::Document;
+use crate::spec::document::{Document, StrategyType};
 use crate::spec::series::{ChainColumn, columns};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -53,6 +55,8 @@ struct Runner<'a> {
     in_run: Option<&'a Settings>,
     out: Simulated,
     realised_before: Option<i64>,
+    held: Option<Holding<'a>>,
+    archived_dates: Arc<BTreeSet<Date>>,
 }
 
 pub fn simulate(
@@ -64,6 +68,7 @@ pub fn simulate(
 ) -> Result<Simulated, RunError> {
     let (underlying, _) = traded_underlying(document)?;
     let RunDays {
+        archived_dates,
         dates,
         mut days,
         mut left_out,
@@ -86,12 +91,20 @@ pub fn simulate(
         .as_ref()
         .and_then(|vix| vix.origin.as_deref());
     let mut vix = VixSource::new(input.archive, underlying, origin, &run_dates);
+    let settings = base_settings(document);
+    let in_run = if document.strategy_type == StrategyType::Intraday {
+        in_run
+    } else {
+        Some(&settings)
+    };
     let mut runner = Runner {
         input,
         document,
         in_run,
         out: Simulated::default(),
         realised_before: Some(0),
+        held: None,
+        archived_dates: Arc::new(archived_dates),
     };
     let total = dates.len() as u32;
     let mut reported: Option<Instant> = None;
@@ -99,15 +112,16 @@ pub fn simulate(
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
         }
+        let final_day = done + 1 == dates.len();
         match left_out.remove(date) {
-            Some(out) => runner.left_out(out, days.remove(date)),
+            Some(out) => runner.left_out(out, days.remove(date), final_day),
             None => {
                 let (_, opened) = clock
                     .next_day()
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
                 let vix_day = vix.next_day(opened.as_ref().ok());
                 match opened {
-                    Ok(day) => runner.day(day, vix_day, stop)?,
+                    Ok(day) => runner.day(day, vix_day, stop, final_day)?,
                     Err(ClockError::OverBudget { bytes, budget }) => {
                         return Err(RunError::OverBudget {
                             date: *date,
@@ -118,6 +132,7 @@ pub fn simulate(
                     Err(error) => runner.left_out(
                         LeftOut::new(*date, DayStatus::NoData, error.to_string()),
                         None,
+                        final_day,
                     ),
                 }
             }
@@ -141,8 +156,18 @@ pub fn simulate(
 }
 
 impl Runner<'_> {
-    fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>) {
+    fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>, final_day: bool) {
         let date = out.date;
+        if let Some(held) = &mut self.held {
+            self.out.events.push(held.gap(date));
+            if final_day {
+                let (underlying, _) = traded_underlying(self.document).unwrap();
+                let (trades, events) =
+                    held.end_gap(underlying.name(), date, self.out.trades.len() as u32 + 1);
+                self.out.trades.extend(trades);
+                self.out.events.extend(events);
+            }
+        }
         let status = DayStatus::from_name(&out.status).unwrap_or(DayStatus::NoData);
         self.out.days.push(DailyRow {
             date,
@@ -178,6 +203,7 @@ impl Runner<'_> {
         day: Arc<DayColumns>,
         vix: VixDay,
         stop: &AtomicBool,
+        final_day: bool,
     ) -> Result<(), RunError> {
         let input = self.input;
         let setup = DaySetup {
@@ -193,7 +219,16 @@ impl Runner<'_> {
             first_trade: self.out.trades.len() as u32 + 1,
             realised_before: self.realised_before,
         };
-        let outcome = DayRun::open(&setup, day, vix, start)?.finish(stop)?;
+        let (outcome, held) = DayRun::open_carried(
+            &setup,
+            day,
+            vix,
+            start,
+            Arc::clone(&self.archived_dates),
+            self.held.take(),
+        )?
+        .finish_session(stop, final_day)?;
+        self.held = held;
         let rows = &mut self.out.rows;
         rows.sessions.extend(outcome.rows.sessions);
         rows.charges.extend(outcome.rows.charges);

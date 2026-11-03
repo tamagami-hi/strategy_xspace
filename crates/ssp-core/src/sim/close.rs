@@ -9,6 +9,11 @@ use serde_json::json;
 
 impl Sim<'_> {
     pub fn close_day(mut self) -> Day {
+        self.end_session();
+        self.into_day()
+    }
+
+    pub(super) fn end_session(&mut self) {
         let proxy = SpotProxy::missing(self.context.date, self.context.close_second);
         self.settle_expiry(self.context.close_second, &proxy, None);
         let pending = std::mem::take(&mut self.pending);
@@ -69,6 +74,9 @@ impl Sim<'_> {
             .gross_pnl
             .zip(self.totals.charges)
             .and_then(|(gross, charges)| gross.checked_sub(charges));
+    }
+
+    pub(super) fn into_day(self) -> Day {
         Day {
             fills: self.fills,
             trades: self.trades,

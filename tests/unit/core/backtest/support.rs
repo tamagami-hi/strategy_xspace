@@ -110,7 +110,18 @@ impl Bench {
     }
 
     pub fn examples() -> Self {
-        let archive = fixtures().join("examples");
+        Self::fixture(fixtures().join("examples"))
+    }
+
+    pub fn holds(case: &str) -> Self {
+        let mut bench = Self::fixture(fixtures().join("examples/holds").join(case));
+        for charge in &mut bench.charges {
+            charge.rate_ppb = 0;
+        }
+        bench
+    }
+
+    fn fixture(archive: PathBuf) -> Self {
         let (folder, _) = registered(&archive);
         Self {
             registry: read_registry(folder.path()),

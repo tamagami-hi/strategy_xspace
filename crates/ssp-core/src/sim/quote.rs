@@ -46,6 +46,11 @@ fn chain_side(option_type: OptionType) -> ChainSide {
 pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quote> {
     let position = snapshot.position_of(instrument.strike_paise)?;
     let side = chain_side(instrument.option_type);
+    if snapshot.expiry_date() != instrument.expiry
+        || snapshot.security_id(side, position) != Some(instrument.security_id)
+    {
+        return None;
+    }
     Some(Quote {
         second: snapshot.second(),
         ltp: snapshot.price(side, PriceField::Ltp, position),

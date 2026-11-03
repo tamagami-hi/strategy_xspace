@@ -1,4 +1,5 @@
-use super::document::{Document, EntryTime};
+use super::carry::Holding;
+use super::document::{Document, EntryTime, StrategyType};
 use super::values::Clock;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
@@ -70,6 +71,7 @@ pub struct Strategy<'a> {
     pub(super) vix_entry: Option<i64>,
     pub(super) labels: BTreeMap<String, String>,
     pub(super) events: Vec<Event>,
+    pub(super) holding: Option<Holding>,
 }
 
 impl<'a> Strategy<'a> {
@@ -85,11 +87,16 @@ impl<'a> Strategy<'a> {
             ),
         };
         let last = rules.session_end.saturating_sub(1);
-        let exit = timing
-            .exit_time
-            .as_ref()
-            .and_then(literal)
-            .map_or(last, |exit| exit.min(last));
+        let exit = timing.exit_time.as_ref().and_then(literal).map_or_else(
+            || {
+                if document_is_intraday(rules.document) {
+                    last
+                } else {
+                    u64::MAX
+                }
+            },
+            |exit| exit.min(last),
+        );
         Self {
             entry,
             exit,
@@ -104,10 +111,12 @@ impl<'a> Strategy<'a> {
             vix_entry: None,
             labels: BTreeMap::new(),
             events: Vec::new(),
+            holding: None,
         }
     }
 
     pub fn step(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+        self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
         let acting = self.aside.is_none() && !self.time_exited;
         if acting {
@@ -125,19 +134,24 @@ impl<'a> Strategy<'a> {
     }
 
     pub fn finish(mut self, view: &mut View<'_>, sim: &mut Sim<'_>, now: Moment) -> Outcome {
-        if !self.started {
+        self.end_session(view, sim, now)
+    }
+
+    pub fn end_session(&mut self, view: &mut View<'_>, sim: &mut Sim<'_>, now: Moment) -> Outcome {
+        if !self.started && self.entry_day() {
             self.missed();
         }
-        if !self.time_exited {
+        if !self.time_exited && self.exit < self.rules.session_end {
             view.advance(self.exit);
             sim.square_off(view, self.exit, FillReason::TimeExit);
+            self.time_exited = true;
         }
         let filtered_by = self.aside.or_else(|| {
             let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
             filtered_by(settings, &self.keys(now, false))
         });
         Outcome {
-            events: self.events,
+            events: std::mem::take(&mut self.events),
             filtered_by,
             vix_entry: self.vix_entry,
         }
@@ -145,6 +159,10 @@ impl<'a> Strategy<'a> {
 
     pub fn events(&self) -> &[Event] {
         &self.events
+    }
+
+    pub fn rules_document(&self) -> &Document {
+        self.rules.document
     }
 
     pub(super) fn keys(&self, now: Moment, entering: bool) -> DayKeys<'_> {
@@ -194,4 +212,8 @@ impl<'a> Strategy<'a> {
             leg.armed = false;
         }
     }
+}
+
+fn document_is_intraday(document: &Document) -> bool {
+    document.strategy_type == StrategyType::Intraday
 }

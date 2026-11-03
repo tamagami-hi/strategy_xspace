@@ -97,11 +97,6 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
             fields.data_mode.name()
         )));
     }
-    if document.strategy_type != StrategyType::Intraday {
-        return Err(RunError::Unsupported(
-            "overnight positions are built in B4's carry task".to_string(),
-        ));
-    }
     fields.fill_model.per_second()?;
     let held = entry
         .map(|entry| reasons(&document, entry))
@@ -135,7 +130,15 @@ fn base_view(
         trades: &simulated.trades,
         days: &simulated.days,
     };
-    Ok(adjust(&stored, &base_settings(document), &run))
+    let mut settings = base_settings(document);
+    if document.strategy_type != StrategyType::Intraday {
+        settings.vix = None;
+        settings.dte = None;
+        settings.weekdays = None;
+        settings.excluded_dates = None;
+        settings.regimes = None;
+    }
+    Ok(adjust(&stored, &settings, &run))
 }
 
 fn record(

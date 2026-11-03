@@ -178,19 +178,41 @@ fn usual_expiry_weekends_are_warnings_not_a_rewritten_dte_or_guessed_calendar() 
 }
 
 #[test]
-fn a_typed_hold_is_refused_by_the_run_until_carry_is_implemented() {
+fn a_typed_hold_keeps_an_incomplete_run_unknown_and_refuses_unsupported_data_modes() {
     use crate::backtest::input::RunError;
     use crate::backtest::support::{Bench, fields, files_in};
+    use crate::results::fills::{FILLS_FILE, Fill};
+    use crate::results::table::read_table;
+    use crate::results::trades::{TRADES_FILE, Trade};
+    use crate::spec::series::DataMode;
     use time::macros::date;
     let validation = hold(btst(), |_| {});
     assert!(validation.valid(), "{:?}", validation.issues);
-    let bench = Bench::examples();
+    let bench = Bench::holds("steady");
+    let document = validation.document.unwrap();
+    let range = fields(date!(2026 - 10 - 23), date!(2026 - 10 - 23));
+    let (folder, result) = bench.run(&document, range);
+    assert!(result.is_ok(), "{result:?}");
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let trades: Vec<Trade> = read_table(&folder.path().join(TRADES_FILE)).unwrap();
+    assert_eq!(fills.len(), 2);
+    assert!(fills.iter().all(|fill| fill.opens));
+    assert_eq!(trades.len(), 2);
+    assert!(
+        trades
+            .iter()
+            .all(|trade| trade.exit_price.is_none() && trade.gross_pnl.is_none())
+    );
     let (folder, result) = bench.run(
-        &validation.document.unwrap(),
-        fields(date!(2026 - 10 - 19), date!(2026 - 10 - 21)),
+        &document,
+        crate::backtest::input::RunFields {
+            data_mode: DataMode::Ohlc,
+            bar_timeframe: Some(crate::spec::series::BarTimeframe::M1),
+            ..range
+        },
     );
     assert!(
-        matches!(result, Err(RunError::Unsupported(ref why)) if why.contains("overnight")),
+        matches!(result, Err(RunError::Unsupported(ref why)) if why.contains("BAR-4")),
         "{result:?}"
     );
     assert!(files_in(folder.path()).is_empty());

@@ -1,0 +1,154 @@
+use super::book::Sim;
+use super::day::Day;
+use super::record::{Position, trade_row};
+use crate::clock::unix_second;
+use crate::results::events::Event;
+use crate::results::fills::FillReason;
+use crate::results::trades::Trade;
+use serde_json::json;
+use time::Date;
+use time::macros::time;
+
+#[derive(Debug)]
+pub struct Carried {
+    open: Vec<Position>,
+    realised: Option<i64>,
+}
+
+impl Carried {
+    pub fn has_positions(&self) -> bool {
+        !self.open.is_empty()
+    }
+
+    pub fn unclosed(
+        &mut self,
+        underlying: &str,
+        date: Date,
+        second: u64,
+        first_trade: u32,
+    ) -> (Vec<Trade>, Vec<Event>) {
+        let mut trades = Vec::new();
+        let mut events = Vec::new();
+        for (index, position) in std::mem::take(&mut self.open).iter().enumerate() {
+            let reason = if position.instrument.expiry <= date {
+                FillReason::Expiry
+            } else {
+                FillReason::TimeExit
+            };
+            trades.push(trade_row(
+                underlying,
+                position,
+                None,
+                reason,
+                first_trade + index as u32,
+            ));
+            events.push(Event {
+                ts: (second * 1000) as i64,
+                date,
+                kind: "holding_unclosed".to_string(),
+                leg: Some(position.leg),
+                security_id: Some(position.instrument.security_id),
+                detail: json!({ "unknown": "run_ended_without_exit", "expiry": position.instrument.expiry.to_string() }).to_string(),
+            });
+        }
+        if !trades.is_empty() {
+            self.realised = None;
+        }
+        (trades, events)
+    }
+}
+
+impl<'a> Sim<'a> {
+    pub fn resume(mut self, carried: Carried, marked_before: Option<i64>) -> Self {
+        let context = self.context;
+        let sim = &mut self;
+        sim.open = carried.open;
+        sim.realised = carried.realised;
+        sim.day_base = marked_before;
+        let expired: Vec<_> = sim
+            .open
+            .iter()
+            .filter(|position| position.instrument.expiry < context.date)
+            .map(|position| position.leg)
+            .collect();
+        for leg in expired {
+            let index = sim
+                .open
+                .iter()
+                .position(|position| position.leg == leg)
+                .unwrap();
+            let position = sim.open.remove(index);
+            let trade = trade_row(
+                &sim.underlying,
+                &position,
+                None,
+                FillReason::Expiry,
+                sim.next_trade,
+            );
+            sim.next_trade += 1;
+            sim.book_trade(trade);
+            sim.book_charge(None, "no_expiry_session");
+            sim.events.push(Event {
+                ts: (unix_second(context.date, time!(00:00)) * 1000) as i64,
+                date: context.date,
+                kind: "expiry_session_missing".to_string(),
+                leg: Some(leg),
+                security_id: Some(position.instrument.security_id),
+                detail: json!({ "expiry": position.instrument.expiry.to_string(), "unknown": "no_expiry_session" }).to_string(),
+            });
+        }
+        self
+    }
+
+    pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
+        self.end_session();
+        let exposed = !self.open.is_empty() || !self.fills.is_empty() || !self.trades.is_empty();
+        if final_day {
+            let mut carried = Carried {
+                open: std::mem::take(&mut self.open),
+                realised: self.realised,
+            };
+            let (trades, events) =
+                carried.unclosed(&self.underlying, self.context.date, second, self.next_trade);
+            self.next_trade += trades.len() as u32;
+            for trade in trades {
+                self.book_trade(trade);
+            }
+            self.events.extend(events);
+        }
+        let start = unix_second(self.context.date, time!(00:00));
+        let mut marked = self.realised;
+        for position in &self.open {
+            let price = position.last_ltp.filter(|(captured, _)| *captured >= start);
+            marked = marked
+                .zip(price.and_then(|(_, price)| position.pnl_at(price)))
+                .and_then(|(sum, part)| sum.checked_add(part));
+            self.events.push(Event {
+                ts: (second * 1000) as i64,
+                date: self.context.date,
+                kind: "holding_mark".to_string(),
+                leg: Some(position.leg),
+                security_id: Some(position.instrument.security_id),
+                detail: json!({
+                    "ltp_paise": price.map(|(_, price)| price),
+                    "captured_second": position.last_ltp.map(|(captured, _)| captured),
+                    "age_seconds": position.last_ltp.map(|(captured, _)| second.saturating_sub(captured)),
+                    "unknown": price.is_none().then_some("no_session_price"),
+                }).to_string(),
+            });
+        }
+        self.totals.gross_pnl = marked
+            .zip(self.day_base)
+            .and_then(|(marked, before)| marked.checked_sub(before));
+        self.totals.net_pnl = self
+            .totals
+            .gross_pnl
+            .zip(self.totals.charges)
+            .and_then(|(gross, charges)| gross.checked_sub(charges));
+        let carried = Carried {
+            open: std::mem::take(&mut self.open),
+            realised: self.realised,
+        };
+        (self.into_day(), carried, marked, exposed)
+    }
+}

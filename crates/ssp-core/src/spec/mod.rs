@@ -1,3 +1,4 @@
+mod carry;
 pub mod decimal;
 pub mod document;
 mod entries;
