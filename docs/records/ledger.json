@@ -519,6 +519,10 @@
     {
       "commit": "7c360fa",
       "note": "docs(rules): questions and decisions are records"
+    },
+    {
+      "commit": "952dfae",
+      "note": "docs(claude): tally's standing block between markers"
     }
   ]
 }
