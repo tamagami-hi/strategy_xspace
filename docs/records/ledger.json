@@ -523,6 +523,10 @@
     {
       "commit": "952dfae",
       "note": "docs(claude): tally's standing block between markers"
+    },
+    {
+      "commit": "0ff1004",
+      "note": "docs(rules): decisions, checks and build logs are records"
     }
   ]
 }
