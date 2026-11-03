@@ -1,0 +1,2493 @@
+{
+  "schema": 1,
+  "title": "Code checks",
+  "intro": "**The code as last verified, and the one place its checks are recorded.** Each verification of changed code replaces this page whole; nothing is appended. While the fingerprint matches, this page is the verification: re-run nothing ([RULES.md](../RULES.md), \"The code-check record\").",
+  "fingerprint": "58b59d3",
+  "fingerprintFull": "58b59d32dc5749cccb8febb27b0c96a6f75115cb",
+  "verifiedBy": "One 31-entry close sweep at a03496a, plus 8 changed-PRODUCT-code refresh entries at 58b59d3. No whole-sweep retry. Unchanged core/feed, Python/UI, release and dependency checks are retained against identical hashes; b04a0ad/34238a0 are documentation-only. [Immutable evidence](market_data/reports/2026-11-03/b4-data.md) records every command, exit and hash.",
+  "recorded": "2026-11-03, B4 DATA part only: every measured table replaced, new source files included, DATA archive/clock/view prose updated. ENGINE/PRODUCT behavior prose remains their last closed milestones' historical description until their own closes; current tables and [file inventory](market_data/reports/2026-11-03/b4-data/file-inventory.json) are authoritative for measurements. B4's ENGINE fills/runs and PRODUCT replay sessions remain unfinished. SRC-7/SPEC-5 are confirmed as built; SIM-6/SIM-7 are decided but still await ENGINE implementation. No question is open; next36.",
+  "staleWhen": "the command below prints anything other than `58b59d3`; compare changed code paths before rechecking them.",
+  "fingerprintRows": [
+    {
+      "key": "Code fingerprint",
+      "value": "`58b59d3` (`58b59d32dc5749cccb8febb27b0c96a6f75115cb`), the last code commit on `main`."
+    },
+    {
+      "key": "Verified by",
+      "value": "One 31-entry close sweep at a03496a, plus 8 changed-PRODUCT-code refresh entries at 58b59d3. No whole-sweep retry. Unchanged core/feed, Python/UI, release and dependency checks are retained against identical hashes; b04a0ad/34238a0 are documentation-only. [Immutable evidence](market_data/reports/2026-11-03/b4-data.md) records every command, exit and hash."
+    },
+    {
+      "key": "Recorded",
+      "value": "2026-11-03, B4 DATA part only: every measured table replaced, new source files included, DATA archive/clock/view prose updated. ENGINE/PRODUCT behavior prose remains their last closed milestones' historical description until their own closes; current tables and [file inventory](market_data/reports/2026-11-03/b4-data/file-inventory.json) are authoritative for measurements. B4's ENGINE fills/runs and PRODUCT replay sessions remain unfinished. SRC-7/SPEC-5 are confirmed as built; SIM-6/SIM-7 are decided but still await ENGINE implementation. No question is open; next36."
+    },
+    {
+      "key": "Stale when",
+      "value": "the command below prints anything other than `58b59d3`; compare changed code paths before rechecking them."
+    }
+  ],
+  "command": "git log -1 --format=%h -- crates python ui tests migrations docker config release_manager .github Cargo.toml Cargo.lock rust-toolchain.toml .dockerignore ':(exclude)*.md'",
+  "checks": [
+    {
+      "name": "Formatting",
+      "result": "pass: workspace baseline, then `cargo fmt --check -p ssp-app` on changed code"
+    },
+    {
+      "name": "Strict clippy (`-D warnings`)",
+      "result": "pass: workspace baseline, then `cargo clippy --locked -p ssp-app --all-targets -- -D warnings` on changed code"
+    },
+    {
+      "name": "`cargo audit --json`",
+      "result": "pass; no vulnerabilities. Existing informational RUSTSEC-2024-0436 (`paste`) remains non-blocking; exact advisory/dependency counts in the [log](market_data/reports/2026-11-03/b4-data/checks/cargo-audit.log)."
+    },
+    {
+      "name": "`cargo test --locked`",
+      "result": "**1073 passed**, 0 failed, 0 ignored; exact-fingerprint landing proof reused"
+    },
+    {
+      "name": "Rust coverage (workspace baseline; changed `ssp-app` refreshed with `cargo llvm-cov -p ssp-app`, other packages unchanged)",
+      "result": "**lines 97.18% (21495/22119; 624 missed)**; regions 93.94% (33631/35800; 2169 missed); functions 96.07% (2760/2873; 113 missed). Totals sum current per-file measurements; both runs passed the 80% line gate"
+    },
+    {
+      "name": "Python: `uv run --locked --no-sync ruff check`",
+      "result": "all checks passed"
+    },
+    {
+      "name": "Python: `pytest ../tests/python --cov=ssp_worker --cov-fail-under=80`",
+      "result": "**94 passed**; **90.72%** (655/722; 67 missed); one combined test/coverage run"
+    },
+    {
+      "name": "Dashboard: `npm run typecheck`",
+      "result": "pass"
+    },
+    {
+      "name": "Dashboard: `npm audit --omit=dev --audit-level=high --json`",
+      "result": "pass, 0 vulnerabilities"
+    },
+    {
+      "name": "Dashboard: `npm run coverage`",
+      "result": "**76 passed in 21 files**; statements 99.06% (741/748; 7 missed), branches 89.43% (525/587; 62 missed), functions 98.84% (343/347; 4 missed), **lines 98.98% (683/690; 7 missed)**; one combined test/coverage run"
+    },
+    {
+      "name": "Dashboard: `npm run build`",
+      "result": "pass; artifact sizes in the [build log](market_data/reports/2026-11-03/b4-data/checks/ui-build.log)"
+    },
+    {
+      "name": "End to end (Playwright, against `ssp-app`)",
+      "result": "**2 passed**, 0 failed/skipped/flaky; its own fixture database/data and listener, no shared server reused"
+    },
+    {
+      "name": "Release scripts: `bash -n`, ShellCheck `-x -S error`, path contract, `status.sh --do validate`",
+      "result": "pass on 17 scripts; portable ShellCheck 0.11.0, no installation/system changes"
+    },
+    {
+      "name": "Both env examples' keys",
+      "result": "equal: 33 each; no env/example code changed"
+    },
+    {
+      "name": "Postgres and E2E lifecycle",
+      "result": "database ready, retained; `ss` confirms no listener after Playwright, not a TIME_WAIT bind test"
+    },
+    {
+      "name": "Diff whitespace and measured code hashes",
+      "result": "pass; working code clean and unchanged throughout the sweep"
+    },
+    {
+      "name": "Images and `beonedge`",
+      "result": "not run or required for this DATA part; no deploy/export/push or gate closure"
+    }
+  ],
+  "checksNote": "All exact commands, exits, timestamps, hashes and file coverage are in [verification.json](market_data/reports/2026-11-03/b4-data/verification.json) and [coverage-rust.json](market_data/reports/2026-11-03/b4-data/coverage-rust.json). No unchanged assertion proof was repeated.",
+  "suites": [
+    {
+      "name": "`ssp-core` unit",
+      "where": "`tests/unit/core/`",
+      "tests": "699",
+      "count": 699
+    },
+    {
+      "name": "`ssp-app` unit",
+      "where": "`tests/unit/app/`",
+      "tests": "126",
+      "count": 126
+    },
+    {
+      "name": "`ssp-app` integration (Postgres)",
+      "where": "`tests/integration/app/`",
+      "tests": "239",
+      "count": 239
+    },
+    {
+      "name": "`ssp-feed` unit",
+      "where": "`tests/unit/feed/`",
+      "tests": "6",
+      "count": 6
+    },
+    {
+      "name": "`ssp-feed` integration",
+      "where": "`tests/integration/feed/`",
+      "tests": "3",
+      "count": 3
+    },
+    {
+      "name": "Python worker (Postgres)",
+      "where": "`tests/python/ssp_worker/`",
+      "tests": "94",
+      "count": 94
+    },
+    {
+      "name": "Dashboard (Vitest)",
+      "where": "`ui/tests/`",
+      "tests": "76 in 21 files",
+      "count": 76
+    },
+    {
+      "name": "End to end (Playwright)",
+      "where": "`ui/tests/e2e/`",
+      "tests": "2",
+      "count": 2
+    }
+  ],
+  "suitesNote": "",
+  "modulesIntro": "Lengths are the measured source-file lines; coverage is the current executable-line count, never inferred from file length. Rust test cells count direct functions in each mirror and its nested mirrors, not the whole suite. Python cells use cases collected in the saved pytest run; shared limit tests appear beside both readers and are not added twice to the suite total. The [complete inventory](market_data/reports/2026-11-03/b4-data/file-inventory.json) includes every checked code path (tests, helpers, declarations, configuration, scripts and fixtures); [measured tables](market_data/reports/2026-11-03/b4-data/measured-tables.json) retain all per-file counts. Declaration-only files, entry points excluded by the configured coverage, CSS and fixtures are not falsely marked covered.\n\nENGINE/PRODUCT behavior and gap prose below is intentionally retained from their prior closes, not a claim that their ongoing Stage B work is complete. Only DATA's changed modules are restated here.\n\nWorkspace declaration: `crates/ssp-core/src/lib.rs`, 17 lines, no executable coverage; crate build scripts are in the complete inventory.",
+  "modules": [
+    {
+      "name": "`ssp-core::archive`: reading tickvault's files (A1; `chain::axes` in A2; `DayColumns` in A3; the matrices in B1; their headers' rows in full in B3; matrix day projections and reread fingerprints in B4 DATA)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "archive/chain/axes.rs",
+          "lines": 113,
+          "covered": "100.00% (77/77; 0 missed)",
+          "tests": "`core/archive/chain/axes.rs` 5"
+        },
+        {
+          "path": "archive/chain/columns.rs",
+          "lines": 137,
+          "covered": "100.00% (45/45; 0 missed)",
+          "tests": "`core/archive/chain/columns.rs` 2"
+        },
+        {
+          "path": "archive/chain/day.rs",
+          "lines": 226,
+          "covered": "100.00% (131/131; 0 missed)",
+          "tests": "`core/archive/chain/day.rs` 9"
+        },
+        {
+          "path": "archive/chain/frame.rs",
+          "lines": 177,
+          "covered": "100.00% (125/125; 0 missed)",
+          "tests": "`core/archive/chain/frame.rs` 11"
+        },
+        {
+          "path": "archive/chain/header.rs",
+          "lines": 119,
+          "covered": "100.00% (86/86; 0 missed)",
+          "tests": "`core/archive/chain/header.rs` 6"
+        },
+        {
+          "path": "archive/chain/mod.rs",
+          "lines": 7,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "archive/chain/plan.rs",
+          "lines": 277,
+          "covered": "96.83% (214/221; 7 missed)",
+          "tests": "`core/archive/chain/plan.rs` 9"
+        },
+        {
+          "path": "archive/chain/scan.rs",
+          "lines": 204,
+          "covered": "99.32% (145/146; 1 missed)",
+          "tests": "`core/archive/chain/scan.rs` 13"
+        },
+        {
+          "path": "archive/check.rs",
+          "lines": 319,
+          "covered": "100.00% (178/178; 0 missed)",
+          "tests": "`core/archive/check.rs` 9"
+        },
+        {
+          "path": "archive/error.rs",
+          "lines": 93,
+          "covered": "96.77% (30/31; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "archive/framing.rs",
+          "lines": 108,
+          "covered": "100.00% (63/63; 0 missed)",
+          "tests": "`core/archive/framing.rs` 8"
+        },
+        {
+          "path": "archive/layout.rs",
+          "lines": 299,
+          "covered": "100.00% (190/190; 0 missed)",
+          "tests": "`core/archive/layout.rs` 12"
+        },
+        {
+          "path": "archive/matrix/columns.rs",
+          "lines": 127,
+          "covered": "100.00% (36/36; 0 missed)",
+          "tests": "`core/archive/matrix/columns.rs` 3"
+        },
+        {
+          "path": "archive/matrix/day.rs",
+          "lines": 187,
+          "covered": "99.20% (124/125; 1 missed)",
+          "tests": "`core/archive/matrix/day.rs` 7"
+        },
+        {
+          "path": "archive/matrix/frame.rs",
+          "lines": 223,
+          "covered": "100.00% (170/170; 0 missed)",
+          "tests": "`core/archive/matrix/frame.rs` 9"
+        },
+        {
+          "path": "archive/matrix/header.rs",
+          "lines": 112,
+          "covered": "100.00% (66/66; 0 missed)",
+          "tests": "`core/archive/matrix/header.rs` 7"
+        },
+        {
+          "path": "archive/matrix/mod.rs",
+          "lines": 11,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "archive/matrix/plan.rs",
+          "lines": 252,
+          "covered": "97.10% (201/207; 6 missed)",
+          "tests": "`core/archive/matrix/plan.rs` 7"
+        },
+        {
+          "path": "archive/matrix/report.rs",
+          "lines": 99,
+          "covered": "100.00% (50/50; 0 missed)",
+          "tests": "`core/archive/matrix/report.rs` 4"
+        },
+        {
+          "path": "archive/matrix/scan.rs",
+          "lines": 120,
+          "covered": "100.00% (71/71; 0 missed)",
+          "tests": "`core/archive/matrix/scan.rs` 6"
+        },
+        {
+          "path": "archive/mod.rs",
+          "lines": 14,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "archive/order.rs",
+          "lines": 38,
+          "covered": "100.00% (16/16; 0 missed)",
+          "tests": "`core/archive/order.rs` 6"
+        },
+        {
+          "path": "archive/segment.rs",
+          "lines": 244,
+          "covered": "99.36% (155/156; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "archive/source.rs",
+          "lines": 22,
+          "covered": "100.00% (6/6; 0 missed)",
+          "tests": "`core/archive/source.rs` 4"
+        },
+        {
+          "path": "archive/wire.rs",
+          "lines": 145,
+          "covered": "100.00% (98/98; 0 missed)",
+          "tests": "`core/archive/wire.rs` 9"
+        }
+      ],
+      "body": "- **Does:** framing and streaming zstd; schemas 1 and 2; `.pN` segments merged by the one timestamp rule; malformed frames refused; schema-1 days `axis_untrusted`; a streaming axis reader that never holds a day; the underlying as its folder's name, ordered by its bytes. **`DayColumns`** holds a day as the columns a run reads, 4 bytes a cell, a value that does not fit kept whole beside its column. It is built in two streaming reads, and its size, [simulator](engine/next/simulator.md) §2's formula, is known before any cell exists.\n- **The matrices** (B1): the STOCKS and INDICES_FnO headers and frames (four legs, each eleven columns and five depth levels of six), refused at their first fault (`depth_levels` among them), a future slot beyond its row's futures read as unknown, and a day's `.pN` segments merged by the one timestamp rule, each frame against its own segment's header. One segment scan (`segment.rs`) serves both formats, and `check decode` reports the matrices under `matrix_days`. Since B3 a header keeps each row's symbol (the tradingsymbol or the underlying), its spot token, a stock's lot size and each future's token, expiry and lot size, as tickvault's readers read them (`header.rs`'s two B3 tests compare every row with the manifest's `tickvault_reader.refs`).\n- **Evidence:** all 386 files on `beonedge` decoded and matched tickvault's `scan_frames` ([a1-decode](market_data/reports/2026-10-30/a1-decode.md)); on 2026-10-31 all 518 files of the archive, the 69 STOCKS and 57 INDICES_FnO files among them, decoded with nothing refused whole, and 518 of 518 matched `scan_frames` ([b1-decode](market_data/reports/2026-10-31/b1-decode.md)).\n- **B4 DATA:** `MatrixDay`/`MatrixPlan` project selected symbols and columns in two streaming reads, with 8-byte matrix cells, level-0 touch, each segment's own rows/expiries and explicit absent slots/rows. Both chain and matrix planners validate source-header identity before projection and the complete streaming segment SHA-256 before returning a day (`7d2cd43`); unchanged entries or byte lengths cannot hide changed prices, unselected cells or discarded frames. No raw-day buffer or persisted format was added.\n- **Remaining coverage:** current missed-line/function counts are in the tables and [coverage evidence](market_data/reports/2026-11-03/b4-data/coverage-rust.json), not inferred from source-file length.\n- **Open:** the persisted store is still B2; its reader will fill the same chain/matrix day forms. Matrix projection now reads `MatrixFrame` and `scan_matrix_stream`; DATA's built view does not close ENGINE's matrix runs. SRC-7 keeps any day with a schema-1 segment `axis_untrusted` whole, as A1 built; no axis reconstruction or policy change occurred.",
+      "tests": [
+        "core/archive/chain/axes.rs",
+        "core/archive/chain/columns.rs",
+        "core/archive/chain/day.rs",
+        "core/archive/chain/frame.rs",
+        "core/archive/chain/header.rs",
+        "core/archive/chain/plan.rs",
+        "core/archive/chain/scan.rs",
+        "core/archive/check.rs",
+        "core/archive/framing.rs",
+        "core/archive/layout.rs",
+        "core/archive/matrix/columns.rs",
+        "core/archive/matrix/day.rs",
+        "core/archive/matrix/frame.rs",
+        "core/archive/matrix/header.rs",
+        "core/archive/matrix/plan.rs",
+        "core/archive/matrix/report.rs",
+        "core/archive/matrix/scan.rs",
+        "core/archive/order.rs",
+        "core/archive/source.rs",
+        "core/archive/wire.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Remaining coverage: current missed-line/function counts are in the tables and [coverage evidence](market_data/reports/2026-11-03/b4-data/coverage-rust.json), not inferred from source-file length.",
+        "Open: the persisted store is still B2; its reader will fill the same chain/matrix day forms. Matrix projection now reads `MatrixFrame` and `scan_matrix_stream`; DATA's built view does not close ENGINE's matrix runs. SRC-7 keeps any day with a schema-1 segment `axis_untrusted` whole, as A1 built; no axis reconstruction or policy change occurred."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "framing and streaming zstd; schemas 1 and 2; `.pN` segments merged by the one timestamp rule; malformed frames refused; schema-1 days `axis_untrusted`; a streaming axis reader that never holds a day; the underlying as its folder's name, ordered by its bytes. **`DayColumns`** holds a day as the columns a run reads, 4 bytes a cell, a value that does not fit kept whole beside its column. It is built in two streaming reads, and its size, [simulator](engine/next/simulator.md) §2's formula, is known before any cell exists."
+        },
+        {
+          "label": "The matrices (B1)",
+          "text": "the STOCKS and INDICES_FnO headers and frames (four legs, each eleven columns and five depth levels of six), refused at their first fault (`depth_levels` among them), a future slot beyond its row's futures read as unknown, and a day's `.pN` segments merged by the one timestamp rule, each frame against its own segment's header. One segment scan (`segment.rs`) serves both formats, and `check decode` reports the matrices under `matrix_days`. Since B3 a header keeps each row's symbol (the tradingsymbol or the underlying), its spot token, a stock's lot size and each future's token, expiry and lot size, as tickvault's readers read them (`header.rs`'s two B3 tests compare every row with the manifest's `tickvault_reader.refs`)."
+        },
+        {
+          "label": "Evidence",
+          "text": "all 386 files on `beonedge` decoded and matched tickvault's `scan_frames` ([a1-decode](market_data/reports/2026-10-30/a1-decode.md)); on 2026-10-31 all 518 files of the archive, the 69 STOCKS and 57 INDICES_FnO files among them, decoded with nothing refused whole, and 518 of 518 matched `scan_frames` ([b1-decode](market_data/reports/2026-10-31/b1-decode.md))."
+        },
+        {
+          "label": "B4 DATA",
+          "text": "`MatrixDay`/`MatrixPlan` project selected symbols and columns in two streaming reads, with 8-byte matrix cells, level-0 touch, each segment's own rows/expiries and explicit absent slots/rows. Both chain and matrix planners validate source-header identity before projection and the complete streaming segment SHA-256 before returning a day (`7d2cd43`); unchanged entries or byte lengths cannot hide changed prices, unselected cells or discarded frames. No raw-day buffer or persisted format was added."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::registry`: security ids (A2 for index chains; the classifier's keys and `market` in A3; the matrices and their attributes in B3)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "registry/attributes.rs",
+          "lines": 52,
+          "covered": "100.00% (30/30; 0 missed)",
+          "tests": "`core/registry/attributes.rs` 3"
+        },
+        {
+          "path": "registry/bytes.rs",
+          "lines": 132,
+          "covered": "100.00% (89/89; 0 missed)",
+          "tests": "`core/registry/bytes.rs` 7"
+        },
+        {
+          "path": "registry/error.rs",
+          "lines": 87,
+          "covered": "61.54% (16/26; 10 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "registry/key.rs",
+          "lines": 336,
+          "covered": "100.00% (212/212; 0 missed)",
+          "tests": "`core/registry/key.rs` 10"
+        },
+        {
+          "path": "registry/log.rs",
+          "lines": 126,
+          "covered": "100.00% (69/69; 0 missed)",
+          "tests": "`core/registry/log.rs` 9"
+        },
+        {
+          "path": "registry/market.rs",
+          "lines": 254,
+          "covered": "97.19% (173/178; 5 missed)",
+          "tests": "`core/registry/market.rs` 7"
+        },
+        {
+          "path": "registry/matrix.rs",
+          "lines": 210,
+          "covered": "100.00% (127/127; 0 missed)",
+          "tests": "`core/registry/matrix.rs` 8"
+        },
+        {
+          "path": "registry/mod.rs",
+          "lines": 29,
+          "covered": "no executable lines",
+          "tests": "`core/registry/golden.rs` 4, `core/registry/golden_matrix.rs` 5, `core/registry/golden_sensex.rs` 5"
+        },
+        {
+          "path": "registry/rebuild.rs",
+          "lines": 197,
+          "covered": "95.27% (141/148; 7 missed)",
+          "tests": "`core/registry/rebuild.rs` 8"
+        },
+        {
+          "path": "registry/record.rs",
+          "lines": 253,
+          "covered": "100.00% (158/158; 0 missed)",
+          "tests": "`core/registry/record.rs` 13"
+        },
+        {
+          "path": "registry/register.rs",
+          "lines": 314,
+          "covered": "96.73% (207/214; 7 missed)",
+          "tests": "`core/registry/register.rs` 11"
+        },
+        {
+          "path": "registry/summary.rs",
+          "lines": 67,
+          "covered": "97.30% (36/37; 1 missed)",
+          "tests": "`core/registry/summary.rs` 3"
+        },
+        {
+          "path": "registry/table.rs",
+          "lines": 153,
+          "covered": "100.00% (110/110; 0 missed)",
+          "tests": "`core/registry/table.rs` 10"
+        },
+        {
+          "path": "registry/writer.rs",
+          "lines": 163,
+          "covered": "88.52% (108/122; 14 missed)",
+          "tests": "`core/registry/writer.rs` 10"
+        }
+      ],
+      "body": "- **Does:** keys spelled from the exchange classifier (security-id-plan §2), dense ids from 1, `registry.v1.log` with CRC-32C records, the lock, torn tails truncated and bad records refused (a key whose exchange is not its underlying's classified one among them), registration in archive order with an unclassified index listed and given no key, the rebuild check, and each registered day's row of the market table (`market/daily/<UNDERLYING>.parquet`). **Since B3** `register_archive` takes each day's index chains, then its `INDICES_FnO` and `STOCKS` matrices (`matrix.rs`): every kept frame's own segment rows, each row's spot (an index's under its chain's id) then its futures; a row no key can hold refuses its day, and an `INDICES_FnO` row naming an unclassified index holds its day whole. A matrix batch writes `kite_token` and `lot_size` attribute records only for a value that differs from the last one recorded (`attributes.rs`), and the table keeps the latest value per id and name and each day record's ids by source and date.\n- **Over the fixtures:** 245 ids on 5 source-days and a 28,516-byte log that the rebuild reproduces; with `tests/fixtures/sensex/` too, 260 ids on 6 source-days in 30,352 bytes, the second golden file; with `tests/fixtures/matrix/` too, 281 ids on 8 source-days with 45 attribute records in 36,325 bytes, the third.\n- **Evidence:** all 390 index chain days on `beonedge` registered, 10,863 ids in a 1,581,892-byte log, which the rebuild reproduced ([a2-register](market_data/reports/2026-10-30/a2-register.md)).\n- **Weakest files:**\n  - `writer.rs`: 8 of its 18 functions and 49 of its 192 regions are never run.\n  - `error.rs`: 10 of its 26 lines are never run.\n  - `market.rs`: the row of an unclassified index's day (line 138), and 4 of its 19 functions.\n  - `rebuild.rs` (95.27%): a matrix day that the archive refuses, or that waits unclassified, when derived again (lines 109 to 113), and A2's two lines for a log that cannot be read.\n  - `register.rs` (96.73%): a folder that cannot be listed (lines 119 to 121).\n- **Open:** A6's `registry_check` job calls `write_market_days` since the `product` track's `f3baf4d`, and reads `Registration.indices_found` and `Opened.created`, which only tests read before. It calls `register_archive` since B3, whose matrix refusals its summary lists (lines 99 to 121 of `jobs/registry.rs`, which no job test runs: the job's fixture archive holds no matrix). The attributes' history per id is read by nothing yet: `GET /market/instruments/{id}` is B9's and B10's.",
+      "tests": [
+        "core/registry/attributes.rs",
+        "core/registry/bytes.rs",
+        "core/registry/key.rs",
+        "core/registry/log.rs",
+        "core/registry/market.rs",
+        "core/registry/matrix.rs",
+        "core/registry/golden.rs",
+        "core/registry/golden_matrix.rs",
+        "core/registry/golden_sensex.rs",
+        "core/registry/rebuild.rs",
+        "core/registry/record.rs",
+        "core/registry/register.rs",
+        "core/registry/summary.rs",
+        "core/registry/table.rs",
+        "core/registry/writer.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest files: `writer.rs`: 8 of its 18 functions and 49 of its 192 regions are never run. `error.rs`: 10 of its 26 lines are never run. `market.rs`: the row of an unclassified index's day (line 138), and 4 of its 19 functions. `rebuild.rs` (95.27%): a matrix day that the archive refuses, or that waits unclassified, when derived again (lines 109 to 113), and A2's two lines for a log that cannot be read. `register.rs` (96.73%): a folder that cannot be listed (lines 119 to 121).",
+        "Open: A6's `registry_check` job calls `write_market_days` since the `product` track's `f3baf4d`, and reads `Registration.indices_found` and `Opened.created`, which only tests read before. It calls `register_archive` since B3, whose matrix refusals its summary lists (lines 99 to 121 of `jobs/registry.rs`, which no job test runs: the job's fixture archive holds no matrix). The attributes' history per id is read by nothing yet: `GET /market/instruments/{id}` is B9's and B10's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "keys spelled from the exchange classifier (security-id-plan §2), dense ids from 1, `registry.v1.log` with CRC-32C records, the lock, torn tails truncated and bad records refused (a key whose exchange is not its underlying's classified one among them), registration in archive order with an unclassified index listed and given no key, the rebuild check, and each registered day's row of the market table (`market/daily/<UNDERLYING>.parquet`). **Since B3** `register_archive` takes each day's index chains, then its `INDICES_FnO` and `STOCKS` matrices (`matrix.rs`): every kept frame's own segment rows, each row's spot (an index's under its chain's id) then its futures; a row no key can hold refuses its day, and an `INDICES_FnO` row naming an unclassified index holds its day whole. A matrix batch writes `kite_token` and `lot_size` attribute records only for a value that differs from the last one recorded (`attributes.rs`), and the table keeps the latest value per id and name and each day record's ids by source and date."
+        },
+        {
+          "label": "Over the fixtures",
+          "text": "245 ids on 5 source-days and a 28,516-byte log that the rebuild reproduces; with `tests/fixtures/sensex/` too, 260 ids on 6 source-days in 30,352 bytes, the second golden file; with `tests/fixtures/matrix/` too, 281 ids on 8 source-days with 45 attribute records in 36,325 bytes, the third."
+        },
+        {
+          "label": "Evidence",
+          "text": "all 390 index chain days on `beonedge` registered, 10,863 ids in a 1,581,892-byte log, which the rebuild reproduced ([a2-register](market_data/reports/2026-10-30/a2-register.md))."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::calendar`: days, expiries, DTE and market hours (A2)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "calendar/days.rs",
+          "lines": 85,
+          "covered": "100.00% (58/58; 0 missed)",
+          "tests": "`core/calendar/days.rs` 12"
+        },
+        {
+          "path": "calendar/market.rs",
+          "lines": 68,
+          "covered": "100.00% (38/38; 0 missed)",
+          "tests": "`core/calendar/market.rs` 12"
+        },
+        {
+          "path": "calendar/mod.rs",
+          "lines": 2,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "- **Open:** `IndexDay::error` is read only by tests until A6's listing. A6's hold and its jobs route (`f11a2f7`) read `MarketHours.date`, `MarketHours.trading_day` and `MarketState::Open`'s `closes`, and `greeks` reads `SessionRow.expiring_index_close`.",
+      "tests": [
+        "core/calendar/days.rs",
+        "core/calendar/market.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: `IndexDay::error` is read only by tests until A6's listing. A6's hold and its jobs route (`f11a2f7`) read `MarketHours.date`, `MarketHours.trading_day` and `MarketState::Open`'s `closes`, and `greeks` reads `SessionRow.expiring_index_close`."
+      ],
+      "notes": []
+    },
+    {
+      "name": "`ssp-core::exchange` and `ssp-core::tables`: the classifier and the admin rows (A3)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "exchange.rs",
+          "lines": 63,
+          "covered": "100.00% (25/25; 0 missed)",
+          "tests": "`core/exchange.rs` 4"
+        },
+        {
+          "path": "tables.rs",
+          "lines": 304,
+          "covered": "100.00% (131/131; 0 missed)",
+          "tests": "`core/tables.rs` 7"
+        }
+      ],
+      "body": "- **Does:** the one exchange classifier (BANKEX and SENSEX on BSE; the other indices and India VIX on NSE; every stock NSE's; an index with no row none), and the six admin tables' rows as data, each with the lookup of the row in force.\n- **Open:** A6's loader of the session and holiday rows (`f11a2f7`) reads `Exchange::from_name` and `Segment::from_name`; the other `tables` enums' `from_name`, and the `tables` enums' `ALL`, are read only by tests until A6 loads the other tables. `SessionRow.id` and `.verified` have no reader planned yet.",
+      "tests": [
+        "core/exchange.rs",
+        "core/tables.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: A6's loader of the session and holiday rows (`f11a2f7`) reads `Exchange::from_name` and `Segment::from_name`; the other `tables` enums' `from_name`, and the `tables` enums' `ALL`, are read only by tests until A6 loads the other tables. `SessionRow.id` and `.verified` have no reader planned yet."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "the one exchange classifier (BANKEX and SENSEX on BSE; the other indices and India VIX on NSE; every stock NSE's; an index with no row none), and the six admin tables' rows as data, each with the lookup of the row in force."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::clock`, `view` and `greeks`: a run's days, what a strategy sees, IV and Greeks (A3; multi-source view, bars/warm-up and controls in B4 DATA)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "clock.rs",
+          "lines": 127,
+          "covered": "100.00% (53/53; 0 missed)",
+          "tests": "`core/clock.rs` 6, `core/clock/replay.rs` 11, `core/clock/sources.rs` 4"
+        },
+        {
+          "path": "clock/replay.rs",
+          "lines": 178,
+          "covered": "100.00% (105/105; 0 missed)",
+          "tests": "`core/clock/replay.rs` 11"
+        },
+        {
+          "path": "clock/sources.rs",
+          "lines": 103,
+          "covered": "97.96% (48/49; 1 missed)",
+          "tests": "`core/clock/sources.rs` 4"
+        },
+        {
+          "path": "greeks.rs",
+          "lines": 214,
+          "covered": "100.00% (136/136; 0 missed)",
+          "tests": "`core/greeks.rs` 9"
+        },
+        {
+          "path": "view.rs",
+          "lines": 263,
+          "covered": "100.00% (176/176; 0 missed)",
+          "tests": "`core/view.rs` 9, `core/view/bars.rs` 10, `core/view/bars/volume.rs` 8, `core/view/matrix.rs` 7, `core/view/series.rs` 4, `core/view/warmup.rs` 7, `core/view/warmup/identity.rs` 7"
+        },
+        {
+          "path": "view/bars.rs",
+          "lines": 186,
+          "covered": "100.00% (110/110; 0 missed)",
+          "tests": "`core/view/bars.rs` 10, `core/view/bars/volume.rs` 8"
+        },
+        {
+          "path": "view/matrix.rs",
+          "lines": 97,
+          "covered": "100.00% (58/58; 0 missed)",
+          "tests": "`core/view/matrix.rs` 7"
+        },
+        {
+          "path": "view/series.rs",
+          "lines": 188,
+          "covered": "99.30% (142/143; 1 missed)",
+          "tests": "`core/view/series.rs` 4"
+        },
+        {
+          "path": "view/warmup.rs",
+          "lines": 120,
+          "covered": "85.56% (77/90; 13 missed)",
+          "tests": "`core/view/warmup.rs` 7, `core/view/warmup/identity.rs` 7"
+        }
+      ],
+      "body": "- **Does:** `Clock<S: Opens>` retains the chain defaults and accepts `Sources` opening the selected chain/matrices as one `Arc<SourceDays>`, all planned under the explicit aggregate budget before cells exist, with at most two open days. `View<D: Holds>` independently recomputes each source at or before *t*, including rewinds; exact gaps remain absent, snapshots retain their own ages, and visible-header slots/expiries map to B3 ids.\n- **Bars and warm-up:** source-specific `PriceSeries`, 09:15-aligned derived bars, actual captured volume independent of LTP, falls/unknown endpoints kept unknown, gaps counted and only session-cut windows partial. Tracks expose only closed prefixes and stay unknown until their lookback is ready. `warm_up` reads unique prior dates newest first, one prior day beside the active day, retaining chronological recent history without trading/advancing today; dates, per-date/series closes and relative chain underlyings are validated, missing sources named, cross-expiry relative history and explicit matrix series preserved.\n- **Replay control:** one owned day bounded by captured source seconds, paused step and bounded seek, exact nanosecond fractions at 1/2/5/10/30/60, end pause and backward-move metadata. No session/coalescing/strategy reset is implemented here. Black-76 remains through `blackscholes`, with visible-frame Greeks covered by the retained boundary proof.\n- **Evidence:** [DATA's scoped checklist](market_data/reports/2026-11-03/b4-data.md#the-scoped-checklist), [all 80 retained assertion proofs](market_data/reports/2026-11-03/b4-data/assertion-proofs.json) and the approved original-review/focused-follow-up captures; no broad review or assertion rerun.\n- **Open:** indicator/expression/interpreter wiring and a run's Greek-rate row/cache remain ENGINE's B5 work; PRODUCT still owns replay sessions, publication, event delivery, market-hours refusal and seek re-execution. B2's store and C1's broker-candle close remain separate. DATA's clock/view contract is built; overall B4 is unfinished.",
+      "tests": [
+        "core/clock.rs",
+        "core/clock/replay.rs",
+        "core/clock/sources.rs",
+        "core/greeks.rs",
+        "core/view.rs",
+        "core/view/bars.rs",
+        "core/view/bars/volume.rs",
+        "core/view/matrix.rs",
+        "core/view/series.rs",
+        "core/view/warmup.rs",
+        "core/view/warmup/identity.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: indicator/expression/interpreter wiring and a run's Greek-rate row/cache remain ENGINE's B5 work; PRODUCT still owns replay sessions, publication, event delivery, market-hours refusal and seek re-execution. B2's store and C1's broker-candle close remain separate. DATA's clock/view contract is built; overall B4 is unfinished."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "`Clock<S: Opens>` retains the chain defaults and accepts `Sources` opening the selected chain/matrices as one `Arc<SourceDays>`, all planned under the explicit aggregate budget before cells exist, with at most two open days. `View<D: Holds>` independently recomputes each source at or before *t*, including rewinds; exact gaps remain absent, snapshots retain their own ages, and visible-header slots/expiries map to B3 ids."
+        },
+        {
+          "label": "Bars and warm-up",
+          "text": "source-specific `PriceSeries`, 09:15-aligned derived bars, actual captured volume independent of LTP, falls/unknown endpoints kept unknown, gaps counted and only session-cut windows partial. Tracks expose only closed prefixes and stay unknown until their lookback is ready. `warm_up` reads unique prior dates newest first, one prior day beside the active day, retaining chronological recent history without trading/advancing today; dates, per-date/series closes and relative chain underlyings are validated, missing sources named, cross-expiry relative history and explicit matrix series preserved."
+        },
+        {
+          "label": "Replay control",
+          "text": "one owned day bounded by captured source seconds, paused step and bounded seek, exact nanosecond fractions at 1/2/5/10/30/60, end pause and backward-move metadata. No session/coalescing/strategy reset is implemented here. Black-76 remains through `blackscholes`, with visible-frame Greeks covered by the retained boundary proof."
+        },
+        {
+          "label": "Evidence",
+          "text": "[DATA's scoped checklist](market_data/reports/2026-11-03/b4-data.md#the-scoped-checklist), [all 80 retained assertion proofs](market_data/reports/2026-11-03/b4-data/assertion-proofs.json) and the approved original-review/focused-follow-up captures; no broad review or assertion rerun."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::catalogue`: what can be backtested (A3; the matrices' instruments in B3)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "catalogue/build.rs",
+          "lines": 245,
+          "covered": "99.50% (200/201; 1 missed)",
+          "tests": "`core/catalogue/build.rs` 5"
+        },
+        {
+          "path": "catalogue/matrix.rs",
+          "lines": 236,
+          "covered": "97.08% (166/171; 5 missed)",
+          "tests": "`core/catalogue/matrix.rs` 5"
+        },
+        {
+          "path": "catalogue/mod.rs",
+          "lines": 4,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "catalogue/object.rs",
+          "lines": 71,
+          "covered": "100.00% (12/12; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "catalogue/reasons.rs",
+          "lines": 109,
+          "covered": "100.00% (91/91; 0 missed)",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "- **Does:** http-api §8's object for the index chains and India VIX, with its seven reasons, from the archive's listing, the registry, the classifier and the admin rows. **Since B3** (`matrix.rs`) a matrix source's instrument counts the registered days whose day record lists one of its ids: an index lists its `INDICES_FnO` spot (`canonical` false) and futures, an index only `INDICES_FnO` holds is listed with those two alone, and every stock follows the indices, NSE's, with its futures and its equity leg. Futures give `no_days`, `no_lot_size` (the earliest contract listed on the range's days with no `index_future` or `stock_future` row), `no_charge_rate` and `no_session` (`fo`); equity `no_days`, `no_charge_rate` (`equity_intraday`) and `no_session` (`cm`). The reasons are written once, in `reasons.rs`.\n- **Open:** B10's `GET /api/feed/v1/underlyings` does not read it yet. Not run: the options' charges check with no date to make it on (`build.rs` line 203); in `matrix.rs`, futures of an index this release has no row for (lines 145 and 151, which a later release's registry could hold) and the no-date arms (156, 188).",
+      "tests": [
+        "core/catalogue/build.rs",
+        "core/catalogue/matrix.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: B10's `GET /api/feed/v1/underlyings` does not read it yet. Not run: the options' charges check with no date to make it on (`build.rs` line 203); in `matrix.rs`, futures of an index this release has no row for (lines 145 and 151, which a later release's registry could hold) and the no-date arms (156, 188)."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "http-api §8's object for the index chains and India VIX, with its seven reasons, from the archive's listing, the registry, the classifier and the admin rows. **Since B3** (`matrix.rs`) a matrix source's instrument counts the registered days whose day record lists one of its ids: an index lists its `INDICES_FnO` spot (`canonical` false) and futures, an index only `INDICES_FnO` holds is listed with those two alone, and every stock follows the indices, NSE's, with its futures and its equity leg. Futures give `no_days`, `no_lot_size` (the earliest contract listed on the range's days with no `index_future` or `stock_future` row), `no_charge_rate` and `no_session` (`fo`); equity `no_days`, `no_charge_rate` (`equity_intraday`) and `no_session` (`cm`). The reasons are written once, in `reasons.rs`."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::access`: the Access JWT check (A6, the `product` track's)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "access/keys.rs",
+          "lines": 87,
+          "covered": "100.00% (46/46; 0 missed)",
+          "tests": "`core/access/keys.rs` 8"
+        },
+        {
+          "path": "access/mod.rs",
+          "lines": 6,
+          "covered": "no executable lines",
+          "tests": "no direct tests"
+        },
+        {
+          "path": "access/token.rs",
+          "lines": 140,
+          "covered": "88.73% (63/71; 8 missed)",
+          "tests": "`core/access/token.rs` 17"
+        }
+      ],
+      "body": "- **Does:** the Cloudflare Access check of [accounts-and-access](plans/next/accounts-and-access.md) §2. `jsonwebtoken` (with `aws_lc_rs`) checks only the RS256 signature against the team's key set; this module's own code checks the audience (a string or a list), the issuer, `exp`, `nbf` and `iat` with 60 s of leeway, refuses `alg: none` and every other malformed token as `malformed`, and lower-cases the email. The key set is fetched over rustls (`reqwest` 0.13.5), and fetched again for an unknown key id at most once a minute, after a failed fetch too.\n- **Read by:** `ssp-app`'s gate, on every request but `/health` (A6). The feed's service tokens are B10's.\n- **Weakest file:** `token.rs`: the names `AccessError::kind` gives seven of its refusals (lines 42 to 49) and one branch of a malformed header (line 134) are never run.",
+      "tests": [
+        "core/access/keys.rs",
+        "core/access/token.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest file: `token.rs`: the names `AccessError::kind` gives seven of its refusals (lines 42 to 49) and one branch of a malformed header (line 134) are never run."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "the Cloudflare Access check of [accounts-and-access](plans/next/accounts-and-access.md) §2. `jsonwebtoken` (with `aws_lc_rs`) checks only the RS256 signature against the team's key set; this module's own code checks the audience (a string or a list), the issuer, `exp`, `nbf` and `iat` with 60 s of leeway, refuses `alg: none` and every other malformed token as `malformed`, and lower-cases the email. The key set is fetched over rustls (`reqwest` 0.13.5), and fetched again for an unknown key id at most once a minute, after a failed fetch too."
+        },
+        {
+          "label": "Read by",
+          "text": "`ssp-app`'s gate, on every request but `/health` (A6). The feed's service tokens are B10's."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::results`: a run's and a view's files (A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "results/daily.rs",
+          "lines": 269,
+          "covered": "96.72% (177/183; 6 missed)",
+          "tests": "`core/results/daily.rs` 3"
+        },
+        {
+          "path": "results/equity.rs",
+          "lines": 104,
+          "covered": "100.00% (66/66; 0 missed)",
+          "tests": "`core/results/equity.rs` 4"
+        },
+        {
+          "path": "results/events.rs",
+          "lines": 68,
+          "covered": "100.00% (41/41; 0 missed)",
+          "tests": "`core/results/events.rs` 1"
+        },
+        {
+          "path": "results/fills.rs",
+          "lines": 329,
+          "covered": "100.00% (202/202; 0 missed)",
+          "tests": "`core/results/fills.rs` 5"
+        },
+        {
+          "path": "results/folder.rs",
+          "lines": 44,
+          "covered": "100.00% (25/25; 0 missed)",
+          "tests": "`core/results/folder.rs` 3"
+        },
+        {
+          "path": "results/json.rs",
+          "lines": 35,
+          "covered": "94.74% (18/19; 1 missed)",
+          "tests": "`core/results/json.rs` 3"
+        },
+        {
+          "path": "results/mod.rs",
+          "lines": 37,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "results/settings.rs",
+          "lines": 161,
+          "covered": "100.00% (69/69; 0 missed)",
+          "tests": "`core/results/settings.rs` 4"
+        },
+        {
+          "path": "results/table.rs",
+          "lines": 255,
+          "covered": "100.00% (185/185; 0 missed)",
+          "tests": "`core/results/table.rs` 7"
+        },
+        {
+          "path": "results/trades.rs",
+          "lines": 251,
+          "covered": "96.70% (176/182; 6 missed)",
+          "tests": "`core/results/trades.rs` 3"
+        },
+        {
+          "path": "results/view.rs",
+          "lines": 127,
+          "covered": "100.00% (54/54; 0 missed)",
+          "tests": "`core/results/view.rs` 3"
+        }
+      ],
+      "body": "- **Does:** the run's files of [data-model](plans/next/data-model.md) §3 and a view's of [analytics-worker](engine/next/analytics-worker.md) §3, in Parquet (ZSTD) and JSON. Each carries `ssp_schema` 1 and is refused without it, with another version or with other columns. Unknown values are null, never 0; nano-paise are `decimal(38,0)`; the same rows give byte-identical files. A run is written under `.<name>.partial` and renamed when complete, never over a finished folder or into a leftover partial one. The equity curve keeps each minute's last second, every fill second and each day's first and last.\n- **Weakest files:** `trades.rs` (5 of its 20 functions never run), `daily.rs` (4 of 22) and `json.rs` (7 of its 43 regions).\n- **Open:**\n  - `PartialFolder` is read only by tests until A6's builder runner makes a run's folder; `backtest::run` writes into the one it is given.\n  - The pyarrow round trip of these files is B6's (the `product` track's).",
+      "tests": [
+        "core/results/daily.rs",
+        "core/results/equity.rs",
+        "core/results/events.rs",
+        "core/results/fills.rs",
+        "core/results/folder.rs",
+        "core/results/json.rs",
+        "core/results/settings.rs",
+        "core/results/table.rs",
+        "core/results/trades.rs",
+        "core/results/view.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest files: `trades.rs` (5 of its 20 functions never run), `daily.rs` (4 of 22) and `json.rs` (7 of its 43 regions).",
+        "Open: `PartialFolder` is read only by tests until A6's builder runner makes a run's folder; `backtest::run` writes into the one it is given. The pyarrow round trip of these files is B6's (the `product` track's)."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "the run's files of [data-model](plans/next/data-model.md) §3 and a view's of [analytics-worker](engine/next/analytics-worker.md) §3, in Parquet (ZSTD) and JSON. Each carries `ssp_schema` 1 and is refused without it, with another version or with other columns. Unknown values are null, never 0; nano-paise are `decimal(38,0)`; the same rows give byte-identical files. A run is written under `.<name>.partial` and renamed when complete, never over a finished folder or into a leftover partial one. The equity curve keeps each minute's last second, every fill second and each day's first and last."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::metrics`: the thin slice's metrics (A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "metrics/days.rs",
+          "lines": 69,
+          "covered": "100.00% (49/49; 0 missed)",
+          "tests": "`core/metrics/days.rs` 4"
+        },
+        {
+          "path": "metrics/drawdown.rs",
+          "lines": 102,
+          "covered": "100.00% (79/79; 0 missed)",
+          "tests": "`core/metrics/drawdown.rs` 5"
+        },
+        {
+          "path": "metrics/mod.rs",
+          "lines": 8,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "metrics/report.rs",
+          "lines": 94,
+          "covered": "100.00% (41/41; 0 missed)",
+          "tests": "`core/metrics/report.rs` 4"
+        },
+        {
+          "path": "metrics/trades.rs",
+          "lines": 41,
+          "covered": "100.00% (27/27; 0 missed)",
+          "tests": "`core/metrics/trades.rs` 3"
+        },
+        {
+          "path": "metrics/value.rs",
+          "lines": 89,
+          "covered": "100.00% (30/30; 0 missed)",
+          "tests": "`core/metrics/value.rs` 3"
+        }
+      ],
+      "body": "- **Does:** the 17 keys of [analytics-plan](engine/next/analytics-plan.md) §2's thin slice from a view's days and trades, in paise, each with its sample size and unknown when a day or trade it rests on is unknown; the deepest drawdown episode, `censored` when not recovered; the result's four labels.\n- **Open:** the rest of the metric table is B7's.",
+      "tests": [
+        "core/metrics/days.rs",
+        "core/metrics/drawdown.rs",
+        "core/metrics/report.rs",
+        "core/metrics/trades.rs",
+        "core/metrics/value.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: the rest of the metric table is B7's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "the 17 keys of [analytics-plan](engine/next/analytics-plan.md) §2's thin slice from a view's days and trades, in paise, each with its sample size and unknown when a day or trade it rests on is unknown; the deepest drawdown episode, `censored` when not recovered; the result's four labels."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::spec`: the strategy document and its interpreter (A5; its parsing built in the `engine` track's A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "spec/carry.rs",
+          "lines": 138,
+          "covered": "98.15% (106/108; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/decimal.rs",
+          "lines": 66,
+          "covered": "100.00% (48/48; 0 missed)",
+          "tests": "`core/spec/decimal.rs` 4"
+        },
+        {
+          "path": "spec/document.rs",
+          "lines": 361,
+          "covered": "100.00% (44/44; 0 missed)",
+          "tests": "`core/spec/document.rs` 1"
+        },
+        {
+          "path": "spec/entries.rs",
+          "lines": 280,
+          "covered": "94.61% (228/241; 13 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/holding.rs",
+          "lines": 239,
+          "covered": "94.00% (188/200; 12 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/issue.rs",
+          "lines": 112,
+          "covered": "100.00% (55/55; 0 missed)",
+          "tests": "`core/spec/issue.rs` 2"
+        },
+        {
+          "path": "spec/json.rs",
+          "lines": 284,
+          "covered": "93.43% (199/213; 14 missed)",
+          "tests": "`core/spec/json.rs` 6"
+        },
+        {
+          "path": "spec/levels.rs",
+          "lines": 81,
+          "covered": "100.00% (56/56; 0 missed)",
+          "tests": "`core/spec/levels.rs` 5"
+        },
+        {
+          "path": "spec/mod.rs",
+          "lines": 26,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/params.rs",
+          "lines": 129,
+          "covered": "98.13% (105/107; 2 missed)",
+          "tests": "`core/spec/params.rs` 4"
+        },
+        {
+          "path": "spec/read.rs",
+          "lines": 308,
+          "covered": "93.15% (204/219; 15 missed)",
+          "tests": "`core/spec/read.rs` 5"
+        },
+        {
+          "path": "spec/read_document.rs",
+          "lines": 305,
+          "covered": "96.67% (203/210; 7 missed)",
+          "tests": "`core/spec/holding.rs` 8, `core/spec/read_document.rs` 8"
+        },
+        {
+          "path": "spec/read_filters.rs",
+          "lines": 173,
+          "covered": "94.70% (125/132; 7 missed)",
+          "tests": "`core/spec/read_filters.rs` 4"
+        },
+        {
+          "path": "spec/read_legs.rs",
+          "lines": 337,
+          "covered": "94.87% (222/234; 12 missed)",
+          "tests": "`core/spec/instruments.rs` 10, `core/spec/read_legs.rs` 4"
+        },
+        {
+          "path": "spec/read_params.rs",
+          "lines": 102,
+          "covered": "91.76% (78/85; 7 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/resolve.rs",
+          "lines": 144,
+          "covered": "99.04% (103/104; 1 missed)",
+          "tests": "`core/spec/resolve.rs` 2"
+        },
+        {
+          "path": "spec/risk.rs",
+          "lines": 114,
+          "covered": "90.80% (79/87; 8 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/schema.rs",
+          "lines": 138,
+          "covered": "97.00% (97/100; 3 missed)",
+          "tests": "`core/spec/schema.rs` 4"
+        },
+        {
+          "path": "spec/series.rs",
+          "lines": 170,
+          "covered": "100.00% (91/91; 0 missed)",
+          "tests": "`core/spec/series.rs` 4"
+        },
+        {
+          "path": "spec/strategy.rs",
+          "lines": 219,
+          "covered": "99.22% (128/129; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "spec/strike.rs",
+          "lines": 84,
+          "covered": "89.29% (50/56; 6 missed)",
+          "tests": "`core/spec/strike.rs` 3"
+        },
+        {
+          "path": "spec/underlying.rs",
+          "lines": 80,
+          "covered": "100.00% (60/60; 0 missed)",
+          "tests": "`core/spec/underlying.rs` 3"
+        },
+        {
+          "path": "spec/validate.rs",
+          "lines": 188,
+          "covered": "97.42% (151/155; 4 missed)",
+          "tests": "`core/spec/validate.rs` 10"
+        },
+        {
+          "path": "spec/values.rs",
+          "lines": 157,
+          "covered": "98.73% (78/79; 1 missed)",
+          "tests": "`core/spec/values.rs` 3"
+        }
+      ],
+      "body": "- **Does:** reads the document from its text, keeping each number's decimal text; refuses unknown fields; resolves parameters; reports [strategy-spec](engine/next/strategy-spec.md) §9's codes, `E_UNDERLYING` and `W_NOT_BACKTESTABLE` against a catalogue among them (`underlying`); gives the JSON Schema of `GET /strategies/schema` and the series and columns a document reads. **The interpreter** (`strategy`, `entries`, `risk`, `strike`, `levels`) runs spec §1's steps 3 to 7 for example A's features and a leg's simple momentum, at each captured second `backtest` steps it on. Only those features are typed; every other documented key is accepted only when null or empty.\n- **Weakest files:** `risk.rs` (88.51%: a refused exit order and the overall stop's unset cases), `strike.rs` (90.91%: the names of four unresolved reasons) and `read_params.rs` (91.76% of lines, 85.35% of regions).\n- **Open:** the strategy save and validate routes do not yet call `check_underlying` (A6's). Everything else of the builder is B4's and B5's.",
+      "tests": [
+        "core/spec/decimal.rs",
+        "core/spec/document.rs",
+        "core/spec/issue.rs",
+        "core/spec/json.rs",
+        "core/spec/levels.rs",
+        "core/spec/params.rs",
+        "core/spec/read.rs",
+        "core/spec/holding.rs",
+        "core/spec/read_document.rs",
+        "core/spec/read_filters.rs",
+        "core/spec/instruments.rs",
+        "core/spec/read_legs.rs",
+        "core/spec/resolve.rs",
+        "core/spec/schema.rs",
+        "core/spec/series.rs",
+        "core/spec/strike.rs",
+        "core/spec/underlying.rs",
+        "core/spec/validate.rs",
+        "core/spec/values.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest files: `risk.rs` (88.51%: a refused exit order and the overall stop's unset cases), `strike.rs` (90.91%: the names of four unresolved reasons) and `read_params.rs` (91.76% of lines, 85.35% of regions).",
+        "Open: the strategy save and validate routes do not yet call `check_underlying` (A6's). Everything else of the builder is B4's and B5's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "reads the document from its text, keeping each number's decimal text; refuses unknown fields; resolves parameters; reports [strategy-spec](engine/next/strategy-spec.md) §9's codes, `E_UNDERLYING` and `W_NOT_BACKTESTABLE` against a catalogue among them (`underlying`); gives the JSON Schema of `GET /strategies/schema` and the series and columns a document reads. **The interpreter** (`strategy`, `entries`, `risk`, `strike`, `levels`) runs spec §1's steps 3 to 7 for example A's features and a leg's simple momentum, at each captured second `backtest` steps it on. Only those features are typed; every other documented key is accepted only when null or empty."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::costs`: charges, brokerage and lot sizes (A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "costs/brokerage.rs",
+          "lines": 60,
+          "covered": "96.97% (32/33; 1 missed)",
+          "tests": "`core/costs/brokerage.rs` 2"
+        },
+        {
+          "path": "costs/charges.rs",
+          "lines": 306,
+          "covered": "99.53% (213/214; 1 missed)",
+          "tests": "`core/costs/charges.rs` 11"
+        },
+        {
+          "path": "costs/day.rs",
+          "lines": 58,
+          "covered": "100.00% (34/34; 0 missed)",
+          "tests": "`core/costs/day.rs` 3"
+        },
+        {
+          "path": "costs/lots.rs",
+          "lines": 26,
+          "covered": "100.00% (12/12; 0 missed)",
+          "tests": "`core/costs/lots.rs` 2"
+        },
+        {
+          "path": "costs/mod.rs",
+          "lines": 8,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "costs/units.rs",
+          "lines": 11,
+          "covered": "100.00% (3/3; 0 missed)",
+          "tests": "`core/costs/units.rs` 1"
+        }
+      ],
+      "body": "- **Does:** each charge component exact from the `tables` rows of the underlying's exchange, in 10^-18 paise (GST in 10^-27); a fill's parts rounded up to the nano-paisa and a day's charges up to the paisa per exchange segment; brokerage plans, the plan's row kept apart from the charge rows (A5); lot sizes by the contract's expiry.\n- **Evidence:** [the costs reference](plans/reference/indian-market-costs-and-contracts.md) §9 by hand: example A ₹62.0251 unrounded and ₹62.03 for the day, example B ₹966.2155 and ₹966.22; a SENSEX sale charged from BSE's rows with no IPFT, a NIFTY one from NSE's.\n- **Open:** settlement and the exercise STT are B4's.",
+      "tests": [
+        "core/costs/brokerage.rs",
+        "core/costs/charges.rs",
+        "core/costs/day.rs",
+        "core/costs/lots.rs",
+        "core/costs/units.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: settlement and the exercise STT are B4's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "each charge component exact from the `tables` rows of the underlying's exchange, in 10^-18 paise (GST in 10^-27); a fill's parts rounded up to the nano-paisa and a day's charges up to the paisa per exchange segment; brokerage plans, the plan's row kept apart from the charge rows (A5); lot sizes by the contract's expiry."
+        },
+        {
+          "label": "Evidence",
+          "text": "[the costs reference](plans/reference/indian-market-costs-and-contracts.md) §9 by hand: example A ₹62.0251 unrounded and ₹62.03 for the day, example B ₹966.2155 and ₹966.22; a SENSEX sale charged from BSE's rows with no IPFT, a NIFTY one from NSE's."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::sim`: fills, positions and P&L (A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "sim/book.rs",
+          "lines": 357,
+          "covered": "99.67% (299/300; 1 missed)",
+          "tests": "`core/sim/book.rs` 12"
+        },
+        {
+          "path": "sim/carry.rs",
+          "lines": 163,
+          "covered": "99.29% (139/140; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "sim/close.rs",
+          "lines": 132,
+          "covered": "99.07% (106/107; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "sim/day.rs",
+          "lines": 58,
+          "covered": "100.00% (18/18; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "sim/fill.rs",
+          "lines": 31,
+          "covered": "100.00% (14/14; 0 missed)",
+          "tests": "`core/sim/fill.rs` 5"
+        },
+        {
+          "path": "sim/intent.rs",
+          "lines": 87,
+          "covered": "100.00% (52/52; 0 missed)",
+          "tests": "`core/sim/intent.rs` 6"
+        },
+        {
+          "path": "sim/mod.rs",
+          "lines": 13,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "sim/order.rs",
+          "lines": 109,
+          "covered": "89.19% (33/37; 4 missed)",
+          "tests": "`core/sim/order.rs` 2"
+        },
+        {
+          "path": "sim/quote.rs",
+          "lines": 198,
+          "covered": "98.13% (105/107; 2 missed)",
+          "tests": "`core/sim/quote.rs` 3, `core/sim/quote_matrix.rs` 5"
+        },
+        {
+          "path": "sim/record.rs",
+          "lines": 201,
+          "covered": "100.00% (159/159; 0 missed)",
+          "tests": "`core/sim/record.rs` 3"
+        },
+        {
+          "path": "sim/settle.rs",
+          "lines": 297,
+          "covered": "94.83% (220/232; 12 missed)",
+          "tests": "`core/sim/settle.rs` 11"
+        }
+      ],
+      "body": "- **Does:** market orders on index options, filled at the touch of the next captured second after the decision and never at it; slippage against the decision second's LTP, its bid and ask kept; one pending order per leg; positions, square-off, the excursions marked each second, the close's rules and P&L in paise. Prices come through `view` behind a `Quotes` trait.\n- **Weakest file:** `order.rs` (90.62% of lines, 88.00% of regions).\n- **Open:** limit and stop orders and the other fill models are B4's.",
+      "tests": [
+        "core/sim/book.rs",
+        "core/sim/fill.rs",
+        "core/sim/intent.rs",
+        "core/sim/order.rs",
+        "core/sim/quote.rs",
+        "core/sim/quote_matrix.rs",
+        "core/sim/record.rs",
+        "core/sim/settle.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest file: `order.rs` (90.62% of lines, 88.00% of regions).",
+        "Open: limit and stop orders and the other fill models are B4's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "market orders on index options, filled at the touch of the next captured second after the decision and never at it; slippage against the decision second's LTP, its bid and ask kept; one pending order per leg; positions, square-off, the excursions marked each second, the close's rules and P&L in paise. Prices come through `view` behind a `Quotes` trait."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::adjust`: a view of a finished run (A4)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "adjust/filters.rs",
+          "lines": 98,
+          "covered": "100.00% (70/70; 0 missed)",
+          "tests": "`core/adjust/filters.rs` 4"
+        },
+        {
+          "path": "adjust/mod.rs",
+          "lines": 6,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "adjust/slippage.rs",
+          "lines": 112,
+          "covered": "100.00% (81/81; 0 missed)",
+          "tests": "`core/adjust/slippage.rs` 5"
+        },
+        {
+          "path": "adjust/view.rs",
+          "lines": 273,
+          "covered": "99.12% (226/228; 2 missed)",
+          "tests": "`core/adjust/view.rs` 6"
+        }
+      ],
+      "body": "- **Does:** applies a view's filters (excluded dates, DTE, weekdays, VIX, regimes) and its slippage percentage (every fill, entries only or exits only) to a run's stored fills, trades and days, recomputing each kept fill's charges at its booked price; the base view comes from the document's own filters and percentage. A day's filters are judged from its `DayKeys`, the rule the interpreter's in-run filters use too (A5).\n- **Evidence:** a day read at 0% and at 5% keeps its fills, exits and stop levels, and at 5% its percentage is 74,263 paise; every kept day and trade satisfies the decomposition identity; over seven fixture days and three filter sets, the filters after the run give the same day statuses, kept fills and metrics as inside it (A5's class test).\n- **Open:** the adjustment routes are A6's.",
+      "tests": [
+        "core/adjust/filters.rs",
+        "core/adjust/slippage.rs",
+        "core/adjust/view.rs"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Open: the adjustment routes are A6's."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "applies a view's filters (excluded dates, DTE, weekdays, VIX, regimes) and its slippage percentage (every fill, entries only or exits only) to a run's stored fills, trades and days, recomputing each kept fill's charges at its booked price; the base view comes from the document's own filters and percentage. A day's filters are judged from its `DayKeys`, the rule the interpreter's in-run filters use too (A5)."
+        },
+        {
+          "label": "Evidence",
+          "text": "a day read at 0% and at 5% keeps its fills, exits and stop levels, and at 5% its percentage is 74,263 paise; every kept day and trade satisfies the decomposition identity; over seven fixture days and three filter sets, the filters after the run give the same day statuses, kept fills and metrics as inside it (A5's class test)."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-core::backtest`: the run's one entry point (A5)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "backtest/carry.rs",
+          "lines": 76,
+          "covered": "73.91% (34/46; 12 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/day.rs",
+          "lines": 297,
+          "covered": "98.41% (186/189; 3 missed)",
+          "tests": "`core/backtest/day.rs` 4, `core/backtest/expiry.rs` 3"
+        },
+        {
+          "path": "backtest/days.rs",
+          "lines": 250,
+          "covered": "89.36% (168/188; 20 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/finish.rs",
+          "lines": 150,
+          "covered": "100.00% (136/136; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/input.rs",
+          "lines": 180,
+          "covered": "80.43% (37/46; 9 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/mod.rs",
+          "lines": 39,
+          "covered": "no executable lines",
+          "tests": "`core/backtest/entry.rs` 4, `core/backtest/example_a.rs` 4, `core/backtest/filters.rs` 4, `core/backtest/holds.rs` 10, `core/backtest/holds/gaps.rs` 6, `core/backtest/holds/risk.rs` 6, `core/backtest/holds/settlement.rs` 3, `core/backtest/legs.rs` 3, `core/backtest/models.rs` 2, `core/backtest/resolution.rs` 3"
+        },
+        {
+          "path": "backtest/record.rs",
+          "lines": 35,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/run.rs",
+          "lines": 199,
+          "covered": "95.71% (156/163; 7 missed)",
+          "tests": "`core/backtest/instrument_refusal.rs` 2, `core/backtest/run.rs` 8"
+        },
+        {
+          "path": "backtest/session.rs",
+          "lines": 129,
+          "covered": "80.43% (74/92; 18 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/state.rs",
+          "lines": 19,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/vix.rs",
+          "lines": 71,
+          "covered": "100.00% (43/43; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "backtest/write.rs",
+          "lines": 36,
+          "covered": "100.00% (20/20; 0 missed)",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "- **Entry point:** `ssp_core::backtest::run(input, progress, stop)` ([simulator](engine/next/simulator.md) §1 and its \"As built\"): the document checked against the run and the catalogue built for its range, the range's trading dates walked with `clock`, `view`, the interpreter, `sim` and `costs`, and the run's files, `run.json` and the base view written with `results`, `adjust` and `metrics`. It reads `Clock`, `View`, `IndexDay::error`, `lots::lot_size`, `Sim` and `DayTotals`, which earlier records listed as read only by tests.\n- **Over its fixtures:** example A's ten fills over `tests/fixtures/examples/` (seven NIFTY days written through tickvault's `IndexBinWriter` at `5f62a2f`), each to the paisa as worked out by hand; under the base view's 0.5% its two days net −₹10,644.47. One document over NIFTY, BANKNIFTY and SENSEX is charged ₹7,567.34, ₹7,781.52 and ₹7,542.12 (NSE, NSE, BSE), with SENSEX's ATM call and put ids 253 and 254.\n- **Weakest files:** `input.rs` (its errors' messages and `FillModel::from_name`, which the `product` track's run rows will read) and `session.rs` (a stock or unclassified underlying, and a day with no session in force, which the catalogue refuses first).\n- **Open:** the `product` track's builder runner (A6) and `ssp-app check run` (A7) do not yet call it; the events cap `SSP_MAX_EVENTS_PER_RUN` has no reader.",
+      "tests": [
+        "core/backtest/day.rs",
+        "core/backtest/expiry.rs",
+        "core/backtest/entry.rs",
+        "core/backtest/example_a.rs",
+        "core/backtest/filters.rs",
+        "core/backtest/holds.rs",
+        "core/backtest/holds/gaps.rs",
+        "core/backtest/holds/risk.rs",
+        "core/backtest/holds/settlement.rs",
+        "core/backtest/legs.rs",
+        "core/backtest/models.rs",
+        "core/backtest/resolution.rs",
+        "core/backtest/instrument_refusal.rs",
+        "core/backtest/run.rs"
+      ],
+      "entryPoints": [
+        "`ssp_core::backtest::run(input, progress, stop)` ([simulator](engine/next/simulator.md) §1 and its \"As built\"): the document checked against the run and the catalogue built for its range, the range's trading dates walked with `clock`, `view`, the interpreter, `sim` and `costs`, and the run's files, `run.json` and the base view written with `results`, `adjust` and `metrics`. It reads `Clock`, `View`, `IndexDay::error`, `lots::lot_size`, `Sim` and `DayTotals`, which earlier records listed as read only by tests."
+      ],
+      "gaps": [
+        "Weakest files: `input.rs` (its errors' messages and `FillModel::from_name`, which the `product` track's run rows will read) and `session.rs` (a stock or unclassified underlying, and a day with no session in force, which the catalogue refuses first).",
+        "Open: the `product` track's builder runner (A6) and `ssp-app check run` (A7) do not yet call it; the events cap `SSP_MAX_EVENTS_PER_RUN` has no reader."
+      ],
+      "notes": [
+        {
+          "label": "Over its fixtures",
+          "text": "example A's ten fills over `tests/fixtures/examples/` (seven NIFTY days written through tickvault's `IndexBinWriter` at `5f62a2f`), each to the paisa as worked out by hand; under the base view's 0.5% its two days net −₹10,644.47. One document over NIFTY, BANKNIFTY and SENSEX is charged ₹7,567.34, ₹7,781.52 and ₹7,542.12 (NSE, NSE, BSE), with SENSEX's ATM call and put ids 253 and 254."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-app`: the service and its headless runners (A0 to A3; `check register`'s admin rows, market table and catalogue in B3; `check run` in A7)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "admin_rows.rs",
+          "lines": 227,
+          "covered": "97.62% (123/126; 3 missed)",
+          "tests": "`app/admin_rows.rs` 3"
+        },
+        {
+          "path": "check.rs",
+          "lines": 66,
+          "covered": "82.50% (33/40; 7 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "check_run.rs",
+          "lines": 374,
+          "covered": "91.53% (270/295; 25 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "check_run_report.rs",
+          "lines": 103,
+          "covered": "30.30% (10/33; 23 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "cli.rs",
+          "lines": 281,
+          "covered": "99.33% (148/149; 1 missed)",
+          "tests": "`app/cli.rs` 13, `app/cli_run.rs` 4"
+        },
+        {
+          "path": "config.rs",
+          "lines": 266,
+          "covered": "100.00% (162/162; 0 missed)",
+          "tests": "`app/config.rs` 22, `app/config/audit.rs` 4"
+        },
+        {
+          "path": "config/resources.rs",
+          "lines": 25,
+          "covered": "100.00% (13/13; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db.rs",
+          "lines": 47,
+          "covered": "100.00% (19/19; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http.rs",
+          "lines": 223,
+          "covered": "99.29% (139/140; 1 missed)",
+          "tests": "`app/http.rs` 10, `app/http/error.rs` 5, `app/http/filters.rs` 4"
+        },
+        {
+          "path": "lib.rs",
+          "lines": 234,
+          "covered": "94.34% (150/159; 9 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "main.rs",
+          "lines": 74,
+          "covered": "98.28% (57/58; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "register.rs",
+          "lines": 328,
+          "covered": "94.32% (249/264; 15 missed)",
+          "tests": "`app/register.rs` 3"
+        },
+        {
+          "path": "register_report.rs",
+          "lines": 194,
+          "covered": "96.43% (54/56; 2 missed)",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "- **Entry points:** serving on 47450 with `GET /health`; `ssp-app check decode` (index chains, and from B1 the stock and index F&O matrices) and `ssp-app check register` (from B3 every source of the archive, each source-day reported with its `source`, and the catalogue in its report), with the flags `--archive`, `--registry`, `--underlying` (any index folder's name, capital letters and digits, 1 to 31 bytes), `--from`, `--to`, and from B3 `--admin` (the admin rows file, a JSON object of tables by name, each row its columns by name) and `--data` (which needs `--admin`: the market row of every registered index day whose file has none, through the `registry_check` job's own `days_without_a_row` and `write`).\n- **Weakest files (the `check` runners):** `check.rs`: a decode error other than a missing folder, a report that cannot be written, an unmeasured rate, and one argument of the summary line; `register.rs`: a failed registration, log read, market or catalogue step, or report write, and two arguments of the summary line; `register_report.rs`: an archive that cannot be listed, in two closures; `admin_rows.rs`: a charge row that names no instrument kind or component (lines 210 and 215). The summary lines' arguments are marked unrun although tests check those lines.\n- **`check run`** (A7, the `product` track's): `ssp-app check run --archive --registry --admin --strategy --from --to --out [--adjustment]` runs a builder document through `backtest::run` with no database, over the registry folder `check register` left (read, never written) and the same admin rows file (it reads `market_sessions`, `lot_sizes` and `charge_rates`), per second, `next_touch`, with no capital, plan or untrusted day; it writes the run under `<out>/run/` and reports on stdout the days run, traded and left out, the base view's metrics, one adjustment's (settings as `run_adjustments` stores them), the rows used, the largest open day's heap bytes (each run day opened again after the run) and `VmHWM`. Its test runs example A through the `builder_run` job and through the binary with the admin tables dumped from that database by the manual's query: the base metrics, days, `left_out`, rows and the adjustment's metrics are equal.\n- **Weakest files (`check run`):** `check_run_report.rs` (30.30%): every refusal but `not_backtestable` (`invalid`, `unsupported`, `catalogue_range`, `over_budget`, `archive`, `results`, `stopped`) is mapped by no test; `check_run.rs` (91.53%): an archive with no `INDICES/`, a run folder that cannot be made or finished, a day that cannot be opened again, a report that cannot be written, and parts of the summary line.\n- **The schema:** `migrations/0001_init.sql` (every table) and `0002_seed_costs.sql` (sessions, index lots and charges, all unverified). They are migrated at start and tested by the integration tests above.",
+      "tests": [
+        "app/admin_rows.rs",
+        "app/cli.rs",
+        "app/cli_run.rs",
+        "app/config.rs",
+        "app/config/audit.rs",
+        "app/http.rs",
+        "app/http/error.rs",
+        "app/http/filters.rs",
+        "app/register.rs"
+      ],
+      "entryPoints": [
+        "serving on 47450 with `GET /health`; `ssp-app check decode` (index chains, and from B1 the stock and index F&O matrices) and `ssp-app check register` (from B3 every source of the archive, each source-day reported with its `source`, and the catalogue in its report), with the flags `--archive`, `--registry`, `--underlying` (any index folder's name, capital letters and digits, 1 to 31 bytes), `--from`, `--to`, and from B3 `--admin` (the admin rows file, a JSON object of tables by name, each row its columns by name) and `--data` (which needs `--admin`: the market row of every registered index day whose file has none, through the `registry_check` job's own `days_without_a_row` and `write`)."
+      ],
+      "gaps": [
+        "Weakest files (the `check` runners): `check.rs`: a decode error other than a missing folder, a report that cannot be written, an unmeasured rate, and one argument of the summary line; `register.rs`: a failed registration, log read, market or catalogue step, or report write, and two arguments of the summary line; `register_report.rs`: an archive that cannot be listed, in two closures; `admin_rows.rs`: a charge row that names no instrument kind or component (lines 210 and 215). The summary lines' arguments are marked unrun although tests check those lines.",
+        "Weakest files (`check run`): `check_run_report.rs` (30.30%): every refusal but `not_backtestable` (`invalid`, `unsupported`, `catalogue_range`, `over_budget`, `archive`, `results`, `stopped`) is mapped by no test; `check_run.rs` (91.53%): an archive with no `INDICES/`, a run folder that cannot be made or finished, a day that cannot be opened again, a report that cannot be written, and parts of the summary line."
+      ],
+      "notes": [
+        {
+          "label": "`check run` (A7, the `product` track's)",
+          "text": "`ssp-app check run --archive --registry --admin --strategy --from --to --out [--adjustment]` runs a builder document through `backtest::run` with no database, over the registry folder `check register` left (read, never written) and the same admin rows file (it reads `market_sessions`, `lot_sizes` and `charge_rates`), per second, `next_touch`, with no capital, plan or untrusted day; it writes the run under `<out>/run/` and reports on stdout the days run, traded and left out, the base view's metrics, one adjustment's (settings as `run_adjustments` stores them), the rows used, the largest open day's heap bytes (each run day opened again after the run) and `VmHWM`. Its test runs example A through the `builder_run` job and through the binary with the admin tables dumped from that database by the manual's query: the base metrics, days, `left_out`, rows and the adjustment's metrics are equal."
+        },
+        {
+          "label": "The schema",
+          "text": "`migrations/0001_init.sql` (every table) and `0002_seed_costs.sql` (sessions, index lots and charges, all unverified). They are migrated at start and tested by the integration tests above."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-app`: accounts, jobs, runs and results (A6, the `product` track's)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "admin.rs",
+          "lines": 15,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/audit.rs",
+          "lines": 77,
+          "covered": "100.00% (53/53; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/charges.rs",
+          "lines": 223,
+          "covered": "98.85% (172/174; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/console.rs",
+          "lines": 199,
+          "covered": "93.38% (141/151; 10 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/costs.rs",
+          "lines": 71,
+          "covered": "96.43% (54/56; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/events.rs",
+          "lines": 130,
+          "covered": "100.00% (103/103; 0 missed)",
+          "tests": "`app/admin/events.rs` 3"
+        },
+        {
+          "path": "admin/jobs.rs",
+          "lines": 127,
+          "covered": "100.00% (94/94; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/lot_import.rs",
+          "lines": 90,
+          "covered": "97.14% (68/70; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/lots.rs",
+          "lines": 172,
+          "covered": "98.59% (140/142; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/mktlots.rs",
+          "lines": 231,
+          "covered": "96.77% (180/186; 6 missed)",
+          "tests": "`app/admin/mktlots.rs` 9"
+        },
+        {
+          "path": "admin/percent.rs",
+          "lines": 55,
+          "covered": "100.00% (36/36; 0 missed)",
+          "tests": "`app/admin/percent.rs` 4"
+        },
+        {
+          "path": "admin/plans.rs",
+          "lines": 202,
+          "covered": "94.01% (157/167; 10 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/rates.rs",
+          "lines": 308,
+          "covered": "98.82% (252/255; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/sessions.rs",
+          "lines": 219,
+          "covered": "98.36% (180/183; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "admin/settings.rs",
+          "lines": 152,
+          "covered": "100.00% (134/134; 0 missed)",
+          "tests": "`app/admin/settings.rs` 6"
+        },
+        {
+          "path": "admin/users.rs",
+          "lines": 256,
+          "covered": "99.50% (201/202; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "audit_retention.rs",
+          "lines": 43,
+          "covered": "96.55% (28/29; 1 missed)",
+          "tests": "`app/audit_retention.rs` 1"
+        },
+        {
+          "path": "auth.rs",
+          "lines": 8,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "auth/cookie.rs",
+          "lines": 31,
+          "covered": "100.00% (22/22; 0 missed)",
+          "tests": "`app/auth/cookie.rs` 3"
+        },
+        {
+          "path": "auth/gate.rs",
+          "lines": 111,
+          "covered": "95.00% (57/60; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "auth/login.rs",
+          "lines": 268,
+          "covered": "100.00% (212/212; 0 missed)",
+          "tests": "`app/auth/login.rs` 3"
+        },
+        {
+          "path": "auth/password.rs",
+          "lines": 86,
+          "covered": "98.11% (52/53; 1 missed)",
+          "tests": "`app/auth/password.rs` 8"
+        },
+        {
+          "path": "auth/rules.rs",
+          "lines": 28,
+          "covered": "100.00% (22/22; 0 missed)",
+          "tests": "`app/auth/rules.rs` 2"
+        },
+        {
+          "path": "auth/seed.rs",
+          "lines": 80,
+          "covered": "98.44% (63/64; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "auth/session.rs",
+          "lines": 166,
+          "covered": "98.11% (104/106; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "auth/token.rs",
+          "lines": 23,
+          "covered": "100.00% (14/14; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "catalogue.rs",
+          "lines": 96,
+          "covered": "98.15% (53/54; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "clock.rs",
+          "lines": 14,
+          "covered": "100.00% (3/3; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/adjustments.rs",
+          "lines": 95,
+          "covered": "96.55% (56/58; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/admin_rows.rs",
+          "lines": 273,
+          "covered": "95.59% (195/204; 9 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/attempts.rs",
+          "lines": 66,
+          "covered": "100.00% (49/49; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/audit.rs",
+          "lines": 97,
+          "covered": "100.00% (62/62; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/caller.rs",
+          "lines": 142,
+          "covered": "100.00% (110/110; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/cost_rows.rs",
+          "lines": 321,
+          "covered": "99.53% (213/214; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/feed_role.rs",
+          "lines": 193,
+          "covered": "100.00% (122/122; 0 missed)",
+          "tests": "`app/db/feed_role.rs` 3"
+        },
+        {
+          "path": "db/jobs.rs",
+          "lines": 92,
+          "covered": "100.00% (63/63; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/key_page.rs",
+          "lines": 66,
+          "covered": "100.00% (49/49; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/lot_import.rs",
+          "lines": 65,
+          "covered": "100.00% (52/52; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/market_events.rs",
+          "lines": 89,
+          "covered": "98.31% (58/59; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/page.rs",
+          "lines": 118,
+          "covered": "100.00% (56/56; 0 missed)",
+          "tests": "`app/db/page.rs` 4"
+        },
+        {
+          "path": "db/runs.rs",
+          "lines": 328,
+          "covered": "98.81% (250/253; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/sessions.rs",
+          "lines": 95,
+          "covered": "100.00% (68/68; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/settings.rs",
+          "lines": 133,
+          "covered": "100.00% (90/90; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/shares.rs",
+          "lines": 160,
+          "covered": "97.35% (110/113; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/strategies.rs",
+          "lines": 263,
+          "covered": "97.38% (186/191; 5 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/strategies/copies.rs",
+          "lines": 111,
+          "covered": "100.00% (78/78; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/tables.rs",
+          "lines": 270,
+          "covered": "94.76% (181/191; 10 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/trials.rs",
+          "lines": 52,
+          "covered": "100.00% (46/46; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/usage.rs",
+          "lines": 31,
+          "covered": "100.00% (16/16; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "db/users.rs",
+          "lines": 194,
+          "covered": "100.00% (146/146; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/adjustments.rs",
+          "lines": 329,
+          "covered": "88.62% (257/290; 33 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/copies.rs",
+          "lines": 57,
+          "covered": "100.00% (37/37; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/error.rs",
+          "lines": 204,
+          "covered": "100.00% (114/114; 0 missed)",
+          "tests": "`app/http/error.rs` 5"
+        },
+        {
+          "path": "http/extract.rs",
+          "lines": 55,
+          "covered": "100.00% (27/27; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/filters.rs",
+          "lines": 315,
+          "covered": "97.92% (188/192; 4 missed)",
+          "tests": "`app/http/filters.rs` 4"
+        },
+        {
+          "path": "http/jobs.rs",
+          "lines": 148,
+          "covered": "96.12% (99/103; 4 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/limits.rs",
+          "lines": 124,
+          "covered": "100.00% (75/75; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/market.rs",
+          "lines": 53,
+          "covered": "100.00% (37/37; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/results.rs",
+          "lines": 338,
+          "covered": "97.33% (292/300; 8 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/rows.rs",
+          "lines": 151,
+          "covered": "99.26% (135/136; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/runs.rs",
+          "lines": 358,
+          "covered": "98.61% (284/288; 4 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/shares.rs",
+          "lines": 104,
+          "covered": "98.48% (65/66; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "http/strategies.rs",
+          "lines": 308,
+          "covered": "98.79% (244/247; 3 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs.rs",
+          "lines": 8,
+          "covered": "no executable lines",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs/analysis.rs",
+          "lines": 78,
+          "covered": "98.51% (66/67; 1 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs/builder.rs",
+          "lines": 347,
+          "covered": "95.99% (263/274; 11 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs/charged.rs",
+          "lines": 201,
+          "covered": "94.74% (126/133; 7 missed)",
+          "tests": "`app/jobs/charged.rs` 1"
+        },
+        {
+          "path": "jobs/hold.rs",
+          "lines": 64,
+          "covered": "100.00% (41/41; 0 missed)",
+          "tests": "`app/jobs/hold.rs` 6"
+        },
+        {
+          "path": "jobs/market.rs",
+          "lines": 165,
+          "covered": "95.73% (112/117; 5 missed)",
+          "tests": "`app/jobs/market.rs` 3"
+        },
+        {
+          "path": "jobs/queue.rs",
+          "lines": 399,
+          "covered": "99.03% (307/310; 3 missed)",
+          "tests": "`app/jobs/queue.rs` 2"
+        },
+        {
+          "path": "jobs/registry.rs",
+          "lines": 149,
+          "covered": "76.67% (92/120; 28 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs/runner.rs",
+          "lines": 311,
+          "covered": "87.86% (181/206; 25 missed)",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "The integration tests of these files (`tests/integration/app/`, 121): `access.rs` 5, `adjustments.rs` 2, `admin_forms.rs` 6, `admin_users.rs` 6, `builder.rs` 6, `console.rs` 5, `feed_role.rs` 3, `hold.rs` 9, `isolation.rs` 5, `jobs.rs` 6, `lapsed.rs` 2, `login.rs` 6, `market_days.rs` 4, `open.rs` 1, `queue.rs` 12, `results.rs` 4, `runs.rs` 7, `runs_reads.rs` 3, `secrets.rs` 1, `seed.rs` 4, `sessions.rs` 9, `strategies.rs` 8, `teardown.rs` 1, `underlyings.rs` 5 and `worker_files.rs` 1. `worker_files.rs` writes the worker's fixtures with `ssp-core`'s writers and fails when the committed bytes under `tests/python/fixtures/results/` differ. `teardown.rs` tests the test support: a test that fails before its own drop still drops its database.\n\n- **Does:**\n  - **Accounts** ([accounts-and-access](plans/next/accounts-and-access.md)): every request but `/health` needs the Access JWT (`ssp-core::access`), or, with `SSP_REQUIRE_ACCESS=false` on a loopback address only, the development sign-in as `SSP_DEV_ACCESS_EMAIL`; then the app's own session, bound to the account's email. Passwords are Argon2id (m=19456, t=2, p=1). A session is a 32-byte cookie stored as its SHA-256, with a CSRF token on every write. Failed sign-ins lock a username and an address. The admin is seeded at the first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and creates every other account with a one-time password.\n  - **Isolation:** every read takes the caller (the owner, a grantee of a shared run, or the admin, read-only and audited as `admin_opened`), and every write the owner; another user's row answers 404, as a missing one does.\n  - **Jobs:** the queue in Postgres (`NOTIFY ssp_jobs`; claims under one advisory lock with `SKIP LOCKED` and the limits in `settings`; 60 s leases renewed every 20 s; a lapsed lease claimed again until `max_attempts`, the run or the analysis it was for mirrored in the same transaction, B6's `526140e` for analyses). The runner's 1 s tick holds every job while either exchange's session is open, stops a running job at the open and queues it again, puts back unstarted a job it claimed just before the open, and acts on a cancel within a tick. `registry_check` is queued at start and after each close. `GET /market/status`, `GET /jobs` and the job stream (server-sent events) show them.\n  - **`registry_check`** registers the archive's new days, writes each registered day's row of `market/daily/<UNDERLYING>.parquet` with the risk-free rate in force (a day whose columns cannot be opened gets no row, and the job's progress says why), and rebuilds the catalogue. A risk-free rate entered or corrected queues one that rewrites the rows that rate covers.\n  - **The feed's role** is made at start from `SSP_FEED_DATABASE_URL`'s user, with `SELECT` on its four tables and nothing else.\n  - **The admin's rows:** risk-free rates (with the reminder when the latest is more than a week old or none is entered), holidays and brokerage plans, each change audited. The dashboard's plain forms are `/admin/users`, `/admin/rates`, `/admin/holidays` and `/admin/costs`.\n  - **Strategies** are saved as immutable versions and validated by `spec`; `validate` also checks the underlying against the catalogue.\n  - **The catalogue** (`GET /api/v1/market/underlyings`) is answered from a snapshot in memory, rebuilt after each `registry_check`.\n  - **Runs:** `POST /runs` checks the fields, the caller's version, `spec`'s run checks, the data mode, the fill model, a locked hold-out and the catalogue, in that order, then writes the run and its job in one transaction. The builder runner calls `backtest::run` on a blocking thread with a stop flag, renames the run's folder when it is done, and in one transaction marks the run done with its metrics, records its trial and queues its analysis.\n  - **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`, with the charge and brokerage rows the run was charged with, kept in its job's done summary (`jobs/charged.rs`): each new setting is one trial with its own analysis, and a repeated one records none. The summary also keeps the lot-size rows the run's fills used, as they were (`lot_size_rows`, A7's review), which the results page names while unverified.\n- **Entry points:** the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`.\n- **Weakest files:**\n  - `jobs/registry.rs` (76.67%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line.\n  - `jobs/runner.rs` (87.86%): a listener that fails (the runner then polls), a job that cannot be marked running, put back or settled, a lease lost or not renewed, and a job that is no longer the runner's when it ends.\n  - `http/adjustments.rs` (88.62%, functions 57.14%): the sorting of the weekday, excluded-date and regime lists (the tests send DTE lists), an unset `SSP_APP_DATA_DIR`, and the race in which another request stores the same setting first.\n- **Closed by A6,** of the \"Open\" notes above: `write_market_days` (`f3baf4d`); `build_catalogue` (`45bf79e`); the `tables` enums' `from_name`, read by the loaders of lot sizes, charge rates and brokerage plans (`45bf79e`, `f3baf4d`); `PartialFolder` (`b64c068`, `a3c22d0`); `check_underlying` (`b64c068`, `d9f2433`); `backtest::run` and `FillModel::from_name` (`b64c068`); and the adjustment routes over `adjust` (`a3c22d0`). Those sections keep their tracks' words until those tracks record them again.\n- **Open:** `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`; the catalogue rebuilt on an admin change of lot sizes, charges or sessions, whose routes are B9's; strategy copies (B9); a user's request for an analysis and the routes that serve its outputs (http-api §6, B7); sweeps, walk-forwards and the hold-out's routes (B7); the risk-free rate in a run's Greeks (B5); `SSP_MAX_EVENTS_PER_RUN`, which nothing reads yet; and `registry_check`'s memory on a real archive day, not measured.",
+      "tests": [
+        "app/admin/events.rs",
+        "app/admin/mktlots.rs",
+        "app/admin/percent.rs",
+        "app/admin/settings.rs",
+        "app/audit_retention.rs",
+        "app/auth/cookie.rs",
+        "app/auth/login.rs",
+        "app/auth/password.rs",
+        "app/auth/rules.rs",
+        "app/db/feed_role.rs",
+        "app/db/page.rs",
+        "app/http/error.rs",
+        "app/http/filters.rs",
+        "app/jobs/charged.rs",
+        "app/jobs/hold.rs",
+        "app/jobs/market.rs",
+        "app/jobs/queue.rs"
+      ],
+      "entryPoints": [
+        "the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`."
+      ],
+      "gaps": [
+        "Weakest files: `jobs/registry.rs` (76.67%): a registration or market write that fails, a catalogue rebuild that fails, an archive with no `INDICES/`, a refused day's entry in the job's progress, and three arguments of its summary line. `jobs/runner.rs` (87.86%): a listener that fails (the runner then polls), a job that cannot be marked running, put back or settled, a lease lost or not renewed, and a job that is no longer the runner's when it ends. `http/adjustments.rs` (88.62%, functions 57.14%): the sorting of the weekday, excluded-date and regime lists (the tests send DTE lists), an unset `SSP_APP_DATA_DIR`, and the race in which another request stores the same setting first.",
+        "Open: `DELETE /runs/{id}`, `breakdown`, `compare` and `format=arrow`; the catalogue rebuilt on an admin change of lot sizes, charges or sessions, whose routes are B9's; strategy copies (B9); a user's request for an analysis and the routes that serve its outputs (http-api §6, B7); sweeps, walk-forwards and the hold-out's routes (B7); the risk-free rate in a run's Greeks (B5); `SSP_MAX_EVENTS_PER_RUN`, which nothing reads yet; and `registry_check`'s memory on a real archive day, not measured."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "**Accounts** ([accounts-and-access](plans/next/accounts-and-access.md)): every request but `/health` needs the Access JWT (`ssp-core::access`), or, with `SSP_REQUIRE_ACCESS=false` on a loopback address only, the development sign-in as `SSP_DEV_ACCESS_EMAIL`; then the app's own session, bound to the account's email. Passwords are Argon2id (m=19456, t=2, p=1). A session is a 32-byte cookie stored as its SHA-256, with a CSRF token on every write. Failed sign-ins lock a username and an address. The admin is seeded at the first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and creates every other account with a one-time password. **Isolation:** every read takes the caller (the owner, a grantee of a shared run, or the admin, read-only and audited as `admin_opened`), and every write the owner; another user's row answers 404, as a missing one does. **Jobs:** the queue in Postgres (`NOTIFY ssp_jobs`; claims under one advisory lock with `SKIP LOCKED` and the limits in `settings`; 60 s leases renewed every 20 s; a lapsed lease claimed again until `max_attempts`, the run or the analysis it was for mirrored in the same transaction, B6's `526140e` for analyses). The runner's 1 s tick holds every job while either exchange's session is open, stops a running job at the open and queues it again, puts back unstarted a job it claimed just before the open, and acts on a cancel within a tick. `registry_check` is queued at start and after each close. `GET /market/status`, `GET /jobs` and the job stream (server-sent events) show them. **`registry_check`** registers the archive's new days, writes each registered day's row of `market/daily/<UNDERLYING>.parquet` with the risk-free rate in force (a day whose columns cannot be opened gets no row, and the job's progress says why), and rebuilds the catalogue. A risk-free rate entered or corrected queues one that rewrites the rows that rate covers. **The feed's role** is made at start from `SSP_FEED_DATABASE_URL`'s user, with `SELECT` on its four tables and nothing else. **The admin's rows:** risk-free rates (with the reminder when the latest is more than a week old or none is entered), holidays and brokerage plans, each change audited. The dashboard's plain forms are `/admin/users`, `/admin/rates`, `/admin/holidays` and `/admin/costs`. **Strategies** are saved as immutable versions and validated by `spec`; `validate` also checks the underlying against the catalogue. **The catalogue** (`GET /api/v1/market/underlyings`) is answered from a snapshot in memory, rebuilt after each `registry_check`. **Runs:** `POST /runs` checks the fields, the caller's version, `spec`'s run checks, the data mode, the fill model, a locked hold-out and the catalogue, in that order, then writes the run and its job in one transaction. The builder runner calls `backtest::run` on a blocking thread with a stop flag, renames the run's folder when it is done, and in one transaction marks the run done with its metrics, records its trial and queues its analysis. **Results** are read from the run's folder under a view (`?adjustment`), with filters, sorting and an offset cursor. **Adjustments** are computed in the request by `ssp-core::adjust`, with the charge and brokerage rows the run was charged with, kept in its job's done summary (`jobs/charged.rs`): each new setting is one trial with its own analysis, and a repeated one records none. The summary also keeps the lot-size rows the run's fills used, as they were (`lot_size_rows`, A7's review), which the results page names while unverified."
+        },
+        {
+          "label": "Closed by A6, of the \"Open\" notes above",
+          "text": "`write_market_days` (`f3baf4d`); `build_catalogue` (`45bf79e`); the `tables` enums' `from_name`, read by the loaders of lot sizes, charge rates and brokerage plans (`45bf79e`, `f3baf4d`); `PartialFolder` (`b64c068`, `a3c22d0`); `check_underlying` (`b64c068`, `d9f2433`); `backtest::run` and `FillModel::from_name` (`b64c068`); and the adjustment routes over `adjust` (`a3c22d0`). Those sections keep their tracks' words until those tracks record them again."
+        }
+      ]
+    },
+    {
+      "name": "`ssp-feed`: the market data API (A0 skeleton)",
+      "header": [
+        "File",
+        "Lines",
+        "Covered",
+        "Tests"
+      ],
+      "files": [
+        {
+          "path": "config.rs",
+          "lines": 43,
+          "covered": "100.00% (25/25; 0 missed)",
+          "tests": "`feed/config.rs` 4"
+        },
+        {
+          "path": "http.rs",
+          "lines": 28,
+          "covered": "100.00% (12/12; 0 missed)",
+          "tests": "`feed/http.rs` 2"
+        },
+        {
+          "path": "lib.rs",
+          "lines": 28,
+          "covered": "89.47% (17/19; 2 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "main.rs",
+          "lines": 28,
+          "covered": "96.30% (26/27; 1 missed)",
+          "tests": "through module/integration tests"
+        }
+      ],
+      "body": "- **Entry point:** serving on 47451 with `GET /health`. Nothing else is built (B10).",
+      "tests": [
+        "feed/config.rs",
+        "feed/http.rs"
+      ],
+      "entryPoints": [
+        "serving on 47451 with `GET /health`. Nothing else is built (B10)."
+      ],
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "name": "`python/ssp_worker`: the analytics worker (A0 scaffold, B6, the `product` track's)",
+      "header": [
+        "File",
+        "Lines",
+        "Statements covered",
+        "Collected test cases"
+      ],
+      "files": [
+        {
+          "path": "__init__.py",
+          "lines": 0,
+          "covered": "no executable statements",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "__main__.py",
+          "lines": 111,
+          "covered": "87.88% (58/66; 8 missed)",
+          "tests": "`test_main.py` 11"
+        },
+        {
+          "path": "analyses/__init__.py",
+          "lines": 7,
+          "covered": "100.00% (5/5; 0 missed)",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "analyses/base.py",
+          "lines": 28,
+          "covered": "100.00% (21/21; 0 missed)",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "analyses/permutation.py",
+          "lines": 70,
+          "covered": "95.12% (39/41; 2 missed)",
+          "tests": "`analyses/test_permutation.py` 8"
+        },
+        {
+          "path": "child.py",
+          "lines": 159,
+          "covered": "72.55% (74/102; 28 missed)",
+          "tests": "`test_child.py` 8, `test_child_audit.py` 1, `test_limits.py` 7"
+        },
+        {
+          "path": "figures/__init__.py",
+          "lines": 0,
+          "covered": "no executable statements",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "figures/distribution.py",
+          "lines": 32,
+          "covered": "100.00% (12/12; 0 missed)",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "inputs.py",
+          "lines": 175,
+          "covered": "100.00% (75/75; 0 missed)",
+          "tests": "`test_inputs.py` 21"
+        },
+        {
+          "path": "jobs.py",
+          "lines": 136,
+          "covered": "98.51% (66/67; 1 missed)",
+          "tests": "`test_jobs.py` 9"
+        },
+        {
+          "path": "market_hours.py",
+          "lines": 64,
+          "covered": "100.00% (47/47; 0 missed)",
+          "tests": "`test_market_hours.py` 9"
+        },
+        {
+          "path": "report.py",
+          "lines": 118,
+          "covered": "92.86% (65/70; 5 missed)",
+          "tests": "through worker tests"
+        },
+        {
+          "path": "series.py",
+          "lines": 16,
+          "covered": "100.00% (6/6; 0 missed)",
+          "tests": "`test_series.py` 2"
+        },
+        {
+          "path": "supervisor.py",
+          "lines": 318,
+          "covered": "89.05% (187/210; 23 missed)",
+          "tests": "`test_supervisor.py` 15, `test_hold.py` 3, `test_limits.py` 7"
+        }
+      ],
+      "body": "- **Does:** [analytics-worker](engine/next/analytics-worker.md) §4 to §6 for a run's view. `python -m ssp_worker` claims `analysis` jobs only, under `ssp-app`'s claim lock and `max_analysis_jobs` (seeded from `SSP_MAX_ANALYSIS_JOBS`), leases them for 60 s and renews them every 20 s, wakes on `LISTEN ssp_jobs` or its 1 s tick, and claims nothing while either exchange's session in force is open; a child running at the open is stopped and its job queued as `requeued_at_open`. For each job it clears what an earlier attempt left beside `view/`, writes `job.json` and starts `python -I -m ssp_worker.child` in a fresh environment. The child sets its limits from `job.json` once its libraries are loaded (RLIMIT_AS, RLIMIT_CPU, RLIMIT_NOFILE 256, RLIMIT_FSIZE 2 GiB, RLIMIT_CORE 0), reads only `job.json` and its view, runs each analysis in its own `try`, and writes `report.json`, `tables/`, `figures/` and `manifest.json`. The supervisor checks them, kills a child past its wall clock, names each limit in the job's error, and mirrors the job into its `analyses` row. The one analysis is the sign-flip permutation test of the mean daily net P&L (SciPy's, exact when the 2^n flips fit in 9,999 reps), with its null distribution's quantiles and a Plotly figure.\n- **Evidence:** over the engine's example days and example A, a run and an adjustment each gave one analysis, done by the worker, and the base view analysed again gave byte-identical `report.json`, table and figure (the engine's build log, B6).\n- **Weakest file:** `child.py` (73%): its `main`, the limits and the exits run only in the child's own process, which the tests start but coverage does not follow.\n- **Open:** the market table and the ledger as inputs, sweeps' and walk-forwards' analyses, a user's request and the rest of §7's analyses and figures (B7); the dashboard drawing the figures (B8).",
+      "tests": [
+        "test_main.py",
+        "analyses/test_permutation.py",
+        "test_child.py",
+        "test_child_audit.py",
+        "test_limits.py",
+        "test_inputs.py",
+        "test_jobs.py",
+        "test_market_hours.py",
+        "test_series.py",
+        "test_supervisor.py",
+        "test_hold.py"
+      ],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest file: `child.py` (73%): its `main`, the limits and the exits run only in the child's own process, which the tests start but coverage does not follow.",
+        "Open: the market table and the ledger as inputs, sweeps' and walk-forwards' analyses, a user's request and the rest of §7's analyses and figures (B7); the dashboard drawing the figures (B8)."
+      ],
+      "notes": [
+        {
+          "label": "Does",
+          "text": "[analytics-worker](engine/next/analytics-worker.md) §4 to §6 for a run's view. `python -m ssp_worker` claims `analysis` jobs only, under `ssp-app`'s claim lock and `max_analysis_jobs` (seeded from `SSP_MAX_ANALYSIS_JOBS`), leases them for 60 s and renews them every 20 s, wakes on `LISTEN ssp_jobs` or its 1 s tick, and claims nothing while either exchange's session in force is open; a child running at the open is stopped and its job queued as `requeued_at_open`. For each job it clears what an earlier attempt left beside `view/`, writes `job.json` and starts `python -I -m ssp_worker.child` in a fresh environment. The child sets its limits from `job.json` once its libraries are loaded (RLIMIT_AS, RLIMIT_CPU, RLIMIT_NOFILE 256, RLIMIT_FSIZE 2 GiB, RLIMIT_CORE 0), reads only `job.json` and its view, runs each analysis in its own `try`, and writes `report.json`, `tables/`, `figures/` and `manifest.json`. The supervisor checks them, kills a child past its wall clock, names each limit in the job's error, and mirrors the job into its `analyses` row. The one analysis is the sign-flip permutation test of the mean daily net P&L (SciPy's, exact when the 2^n flips fit in 9,999 reps), with its null distribution's quantiles and a Plotly figure."
+        },
+        {
+          "label": "Evidence",
+          "text": "over the engine's example days and example A, a run and an adjustment each gave one analysis, done by the worker, and the base view analysed again gave byte-identical `report.json`, table and figure (the engine's build log, B6)."
+        }
+      ]
+    },
+    {
+      "name": "`ui/`: the dashboard (the A0 scaffold, the admin's plain forms in A6, A7's pages)",
+      "header": [
+        "File",
+        "Lines",
+        "Lines covered"
+      ],
+      "files": [
+        {
+          "path": "api/client.ts",
+          "lines": 58,
+          "covered": "100.00% (23/23; 0 missed)"
+        },
+        {
+          "path": "api/queries/admin.ts",
+          "lines": 36,
+          "covered": "100.00% (15/15; 0 missed)"
+        },
+        {
+          "path": "api/queries/health.ts",
+          "lines": 10,
+          "covered": "100.00% (2/2; 0 missed)"
+        },
+        {
+          "path": "api/queries/results.ts",
+          "lines": 97,
+          "covered": "100.00% (28/28; 0 missed)"
+        },
+        {
+          "path": "api/queries/runs.ts",
+          "lines": 59,
+          "covered": "100.00% (22/22; 0 missed)"
+        },
+        {
+          "path": "api/queries/session.ts",
+          "lines": 60,
+          "covered": "100.00% (20/20; 0 missed)"
+        },
+        {
+          "path": "api/queries/strategies.ts",
+          "lines": 50,
+          "covered": "100.00% (14/14; 0 missed)"
+        },
+        {
+          "path": "api/types.ts",
+          "lines": 311,
+          "covered": "no executable lines"
+        },
+        {
+          "path": "builder/BuilderForm.tsx",
+          "lines": 189,
+          "covered": "90.62% (29/32; 3 missed)"
+        },
+        {
+          "path": "builder/LegRows.tsx",
+          "lines": 102,
+          "covered": "100.00% (26/26; 0 missed)"
+        },
+        {
+          "path": "builder/UnderlyingPicker.tsx",
+          "lines": 71,
+          "covered": "94.73% (18/19; 1 missed)"
+        },
+        {
+          "path": "builder/draft.ts",
+          "lines": 265,
+          "covered": "100.00% (59/59; 0 missed)"
+        },
+        {
+          "path": "builder/fields.tsx",
+          "lines": 117,
+          "covered": "100.00% (11/11; 0 missed)"
+        },
+        {
+          "path": "format/rupees.ts",
+          "lines": 26,
+          "covered": "100.00% (16/16; 0 missed)"
+        },
+        {
+          "path": "format/time.ts",
+          "lines": 7,
+          "covered": "100.00% (3/3; 0 missed)"
+        },
+        {
+          "path": "main.tsx",
+          "lines": 29,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "pages/admin/AdminCostsPage.tsx",
+          "lines": 115,
+          "covered": "100.00% (13/13; 0 missed)"
+        },
+        {
+          "path": "pages/admin/AdminHolidaysPage.tsx",
+          "lines": 86,
+          "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "pages/admin/AdminRatesPage.tsx",
+          "lines": 103,
+          "covered": "100.00% (15/15; 0 missed)"
+        },
+        {
+          "path": "pages/admin/AdminUsersPage.tsx",
+          "lines": 70,
+          "covered": "100.00% (8/8; 0 missed)"
+        },
+        {
+          "path": "pages/admin/Problems.tsx",
+          "lines": 32,
+          "covered": "100.00% (9/9; 0 missed)"
+        },
+        {
+          "path": "pages/admin/RateReminder.tsx",
+          "lines": 22,
+          "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "pages/home/HomePage.tsx",
+          "lines": 19,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "pages/jobs/JobsPage.tsx",
+          "lines": 100,
+          "covered": "100.00% (22/22; 0 missed)"
+        },
+        {
+          "path": "pages/login/ChangePasswordPage.tsx",
+          "lines": 52,
+          "covered": "100.00% (14/14; 0 missed)"
+        },
+        {
+          "path": "pages/login/LoginPage.tsx",
+          "lines": 53,
+          "covered": "100.00% (14/14; 0 missed)"
+        },
+        {
+          "path": "pages/runs/RunResultPage.tsx",
+          "lines": 88,
+          "covered": "95.23% (20/21; 1 missed)"
+        },
+        {
+          "path": "pages/runs/RunSetupPage.tsx",
+          "lines": 190,
+          "covered": "98.07% (51/52; 1 missed)"
+        },
+        {
+          "path": "pages/runs/baseView.ts",
+          "lines": 15,
+          "covered": "100.00% (5/5; 0 missed)"
+        },
+        {
+          "path": "pages/shell/AppShell.tsx",
+          "lines": 43,
+          "covered": "100.00% (7/7; 0 missed)"
+        },
+        {
+          "path": "pages/shell/MarketBanner.tsx",
+          "lines": 26,
+          "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "pages/shell/RequireSession.tsx",
+          "lines": 21,
+          "covered": "90.00% (9/10; 1 missed)"
+        },
+        {
+          "path": "pages/strategies/StrategyEditorPage.tsx",
+          "lines": 74,
+          "covered": "100.00% (15/15; 0 missed)"
+        },
+        {
+          "path": "pages/strategies/StrategyListPage.tsx",
+          "lines": 43,
+          "covered": "100.00% (4/4; 0 missed)"
+        },
+        {
+          "path": "results/AdjustmentsPanel.tsx",
+          "lines": 160,
+          "covered": "100.00% (40/40; 0 missed)"
+        },
+        {
+          "path": "results/Charts.tsx",
+          "lines": 96,
+          "covered": "100.00% (39/39; 0 missed)"
+        },
+        {
+          "path": "results/Tiles.tsx",
+          "lines": 109,
+          "covered": "100.00% (44/44; 0 missed)"
+        },
+        {
+          "path": "results/TradeTable.tsx",
+          "lines": 85,
+          "covered": "100.00% (17/17; 0 missed)"
+        },
+        {
+          "path": "router.tsx",
+          "lines": 65,
+          "covered": "100.00% (15/15; 0 missed)"
+        },
+        {
+          "path": "styles/admin.module.css",
+          "lines": 46,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/builder.module.css",
+          "lines": 79,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/home.module.css",
+          "lines": 26,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/login.module.css",
+          "lines": 25,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/results.module.css",
+          "lines": 118,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/shell.module.css",
+          "lines": 44,
+          "covered": "not instrumented (CSS/entry point)"
+        },
+        {
+          "path": "styles/tokens.css",
+          "lines": 45,
+          "covered": "not instrumented (CSS/entry point)"
+        }
+      ],
+      "body": "- **Sizes:** `ui/src/` holds 3,154 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`.\n- **Does** (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8): sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE filter by the chips 0 to 6 with further DTEs to 40 or every DTE, the weekday and VIX filters, the excluded dates, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, a banner naming each unverified lot-size and charge row the run used, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment.\n- **End to end:** `tests/e2e/smoke.spec.ts` (sign in, the health) and `tests/e2e/journey.spec.ts` (build-order A7's journey), against `ssp-app` over `tests/fixtures/examples`; `tests/e2e/serve.sh` makes the run's own database (`ssp_test_<32 hex>`) and data folder and drops them when Playwright stops it.\n- **Weakest files:** `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).\n- **Open** (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds.",
+      "tests": [],
+      "entryPoints": [],
+      "gaps": [
+        "Weakest files: `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).",
+        "Open (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds."
+      ],
+      "notes": [
+        {
+          "label": "Sizes",
+          "text": "`ui/src/` holds 3,154 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`."
+        },
+        {
+          "label": "Does (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8)",
+          "text": "sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE filter by the chips 0 to 6 with further DTEs to 40 or every DTE, the weekday and VIX filters, the excluded dates, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, a banner naming each unverified lot-size and charge row the run used, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment."
+        },
+        {
+          "label": "End to end",
+          "text": "`tests/e2e/smoke.spec.ts` (sign in, the health) and `tests/e2e/journey.spec.ts` (build-order A7's journey), against `ssp-app` over `tests/fixtures/examples`; `tests/e2e/serve.sh` makes the run's own database (`ssp_test_<32 hex>`) and data folder and drops them when Playwright stops it."
+        }
+      ]
+    }
+  ]
+}
