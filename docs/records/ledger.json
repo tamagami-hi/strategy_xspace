@@ -1,0 +1,516 @@
+{
+  "schema": 1,
+  "baseline": "d0ff4a5",
+  "milestones": [
+    {
+      "id": "A0-A7",
+      "stage": "A",
+      "name": "the thin slice",
+      "track": "all",
+      "weight": 100,
+      "built": "073f80a..19a7c3b, gate passed 2026-10-31",
+      "tasks": []
+    },
+    {
+      "id": "B1",
+      "stage": "B",
+      "name": "matrix reader",
+      "track": "data",
+      "weight": 7,
+      "built": "6752fe4..dd43951",
+      "tasks": []
+    },
+    {
+      "id": "B3",
+      "stage": "B",
+      "name": "matrix registry",
+      "track": "data",
+      "weight": 7,
+      "built": "6b6b4a4..f2380c7",
+      "tasks": []
+    },
+    {
+      "id": "B6",
+      "stage": "B",
+      "name": "Python worker",
+      "track": "product",
+      "weight": 6,
+      "built": "fbcafb9..526140e",
+      "tasks": []
+    },
+    {
+      "id": "B4",
+      "stage": "B",
+      "name": "simulator",
+      "track": "data+engine+product",
+      "weight": 14,
+      "tasks": [
+        {
+          "id": "data 1 derived bars",
+          "track": "data",
+          "status": "landed",
+          "commit": "2bf69ba",
+          "also": []
+        },
+        {
+          "id": "data 2 matrix day",
+          "track": "data",
+          "status": "landed",
+          "commit": "99c97e5",
+          "also": []
+        },
+        {
+          "id": "data 3 clock over sources",
+          "track": "data",
+          "status": "landed",
+          "commit": "a86244f",
+          "also": []
+        },
+        {
+          "id": "data 4 view over sources",
+          "track": "data",
+          "status": "landed",
+          "commit": "a76b5be",
+          "also": []
+        },
+        {
+          "id": "data 5 warm-up",
+          "track": "data",
+          "status": "landed",
+          "commit": "6154835",
+          "also": []
+        },
+        {
+          "id": "data 6 replay seek/speed",
+          "track": "data",
+          "status": "landed",
+          "commit": "75a12ad",
+          "also": []
+        },
+        {
+          "id": "data review fixes D1-D3",
+          "track": "data",
+          "status": "landed",
+          "commit": "a092dda",
+          "also": [
+            "7d2cd43",
+            "5de7088",
+            "6a58938"
+          ]
+        },
+        {
+          "id": "data part close",
+          "track": "data",
+          "status": "landed",
+          "commit": "37666b0",
+          "also": []
+        },
+        {
+          "id": "T1 fill models",
+          "track": "engine",
+          "status": "landed",
+          "commit": "2827efa",
+          "also": []
+        },
+        {
+          "id": "T2 limit/stop",
+          "track": "engine",
+          "status": "landed",
+          "commit": "3800ce0",
+          "also": []
+        },
+        {
+          "id": "T3 day stepper",
+          "track": "engine",
+          "status": "landed",
+          "commit": "ba63b0a",
+          "also": []
+        },
+        {
+          "id": "T4 expiry settlement",
+          "track": "engine",
+          "status": "landed",
+          "commit": "f7d2150",
+          "also": [
+            "29bffbe"
+          ]
+        },
+        {
+          "id": "T5 BTST/positional rules",
+          "track": "engine",
+          "status": "landed",
+          "commit": "2fe503a",
+          "also": []
+        },
+        {
+          "id": "T6 overnight carry",
+          "track": "engine",
+          "status": "landed",
+          "commit": "f0a780b",
+          "also": []
+        },
+        {
+          "id": "T7a future/equity documents",
+          "track": "engine",
+          "status": "landed",
+          "commit": "ed80ae5",
+          "also": []
+        },
+        {
+          "id": "T7b1 matrix quotes and trades",
+          "track": "engine",
+          "status": "landed",
+          "commit": "a03496a",
+          "also": []
+        },
+        {
+          "id": "T7b2 future/equity legs run",
+          "track": "engine",
+          "status": "planned",
+          "also": [],
+          "waits": "Remaining mixed/equity/matrix-DTE execution; questions 36/37; future holding, expiry and archive-lot comparison remain guarded for T7c"
+        },
+        {
+          "id": "SIM-6/SIM-7 answers",
+          "track": "engine",
+          "status": "landed",
+          "commit": "bf03d30",
+          "also": []
+        },
+        {
+          "id": "T9 store against archive",
+          "track": "engine",
+          "status": "planned",
+          "also": [],
+          "waits": "B2"
+        },
+        {
+          "id": "product replay session (ssp-app, with B8)",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "B8"
+        },
+        {
+          "id": "T7b2a homogeneous-future runner checkpoint (partial)",
+          "track": "engine",
+          "status": "landed",
+          "commit": "7e7c5de",
+          "also": []
+        },
+        {
+          "id": "T8 candle_close",
+          "track": "engine",
+          "status": "planned",
+          "also": [],
+          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+        },
+        {
+          "id": "B4 close",
+          "track": "engine",
+          "status": "planned",
+          "also": [],
+          "waits": "product replay session (ssp-app, with B8)"
+        }
+      ]
+    },
+    {
+      "id": "B9",
+      "stage": "B",
+      "name": "accounts and admin",
+      "track": "product",
+      "weight": 8,
+      "tasks": [
+        {
+          "id": "1 accounts",
+          "track": "product",
+          "status": "landed",
+          "commit": "6faee56",
+          "also": []
+        },
+        {
+          "id": "2 usage and jobs",
+          "track": "product",
+          "status": "landed",
+          "commit": "2b0be99",
+          "also": [
+            "521dad8"
+          ]
+        },
+        {
+          "id": "3 SIM-4 tables",
+          "track": "product",
+          "status": "landed",
+          "commit": "62b4a90",
+          "also": []
+        },
+        {
+          "id": "4 lot-size CSV import",
+          "track": "product",
+          "status": "landed",
+          "commit": "5e712c5",
+          "also": []
+        },
+        {
+          "id": "5 market events/settings",
+          "track": "product",
+          "status": "landed",
+          "commit": "6911181",
+          "also": []
+        },
+        {
+          "id": "6 audit log",
+          "track": "product",
+          "status": "landed",
+          "commit": "0a07eee",
+          "also": []
+        },
+        {
+          "id": "7 strategy copies",
+          "track": "product",
+          "status": "landed",
+          "commit": "64ef3dd",
+          "also": []
+        },
+        {
+          "id": "8a rate limits",
+          "track": "product",
+          "status": "landed",
+          "commit": "58b59d3",
+          "also": []
+        },
+        {
+          "id": "8b job admission and quotas",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "analysis/sweep byte accounting remains; automatic follow-up admission landed in 8b2"
+        },
+        {
+          "id": "9 admin market page",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 isolation table/CSRF",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 B2's ssp-app part",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "B2"
+        },
+        {
+          "id": "8b1 run and adjustment admission",
+          "track": "product",
+          "status": "landed",
+          "commit": "295591d",
+          "also": []
+        },
+        {
+          "id": "8b2 automatic follow-up admission",
+          "track": "product",
+          "status": "landed",
+          "commit": "179e964",
+          "also": []
+        },
+        {
+          "id": "8b3 analysis and sweep byte accounting",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+        },
+        {
+          "id": "B9 close",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "stage": "B",
+      "name": "replay store",
+      "track": "data+product",
+      "weight": 11,
+      "tasks": [
+        {
+          "id": "1 byte contract for codec experiments",
+          "track": "data",
+          "status": "landed",
+          "commit": "e66f464",
+          "also": []
+        },
+        {
+          "id": "2 block/codec primitives",
+          "track": "data",
+          "status": "landed",
+          "commit": "6b746e6",
+          "also": []
+        },
+        {
+          "id": "3 source grid and security presence",
+          "track": "data",
+          "status": "landed",
+          "commit": "a7caeea",
+          "also": []
+        },
+        {
+          "id": "4 manifest and atomic publication",
+          "track": "data",
+          "status": "planned",
+          "also": [],
+          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+        },
+        {
+          "id": "5 streaming chain transcoder",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 streaming matrix transcoder",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 mmap day readers",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 archive fallback/day-source adapter",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 budget and pinned-day eviction",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 headless codec/layout measurements",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 B2 targets on beonedge",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "product transcode job and storage routes (B9 task 11)",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "B2's store on main"
+        },
+        {
+          "id": "B2 data close",
+          "track": "data",
+          "status": "planned",
+          "also": [],
+          "waits": "product transcode job and storage routes (B9 task 11)"
+        }
+      ]
+    },
+    {
+      "id": "B5",
+      "stage": "B",
+      "name": "full builder",
+      "track": "engine",
+      "weight": 14,
+      "tasks": []
+    },
+    {
+      "id": "B7",
+      "stage": "B",
+      "name": "analytics",
+      "track": "engine+product",
+      "weight": 14,
+      "tasks": []
+    },
+    {
+      "id": "B10",
+      "stage": "B",
+      "name": "market data API",
+      "track": "data",
+      "weight": 5,
+      "tasks": []
+    },
+    {
+      "id": "B8",
+      "stage": "B",
+      "name": "full dashboard",
+      "track": "product",
+      "weight": 14,
+      "tasks": []
+    },
+    {
+      "id": "C1",
+      "stage": "C",
+      "name": "candles",
+      "track": "-",
+      "weight": 34,
+      "waits": "tickvault's candle files",
+      "tasks": []
+    },
+    {
+      "id": "C2",
+      "stage": "C",
+      "name": "SPAN margin",
+      "track": "-",
+      "weight": 33,
+      "waits": "the operator",
+      "tasks": []
+    },
+    {
+      "id": "C3",
+      "stage": "C",
+      "name": "first deploy",
+      "track": "-",
+      "weight": 33,
+      "waits": "the operator and the .env",
+      "tasks": []
+    }
+  ],
+  "other": [
+    {
+      "commit": "0f26333",
+      "note": "README status at the gate"
+    },
+    {
+      "commit": "694cdc5",
+      "note": "Stage A gate report"
+    },
+    {
+      "commit": "19fefcc",
+      "note": "CLAUDE.md: gate and Stage B start"
+    },
+    {
+      "commit": "b04a0ad",
+      "note": "rule: keep .temp folders"
+    },
+    {
+      "commit": "34238a0",
+      "note": "answers to rows 28, 33-35"
+    },
+    {
+      "commit": "bf8e993",
+      "note": "rule: the progress ledger"
+    }
+  ]
+}

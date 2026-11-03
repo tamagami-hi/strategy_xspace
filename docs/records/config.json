@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "name": "StrategySpace",
+  "mainBranch": "main",
+  "docsDir": "docs",
+  "tracks": [
+    {
+      "name": "data",
+      "worktree": ".temp/worktrees/data",
+      "branch": "track/data"
+    },
+    {
+      "name": "engine",
+      "worktree": ".temp/worktrees/engine",
+      "branch": "track/engine"
+    },
+    {
+      "name": "product",
+      "worktree": ".temp/worktrees/product",
+      "branch": "track/product"
+    }
+  ],
+  "stages": [
+    {
+      "id": "A",
+      "name": "the thin slice",
+      "weight": 32
+    },
+    {
+      "id": "B",
+      "name": "widen every part",
+      "weight": 52
+    },
+    {
+      "id": "C",
+      "name": "waits on the operator",
+      "weight": 16
+    }
+  ],
+  "commands": {
+    "test": [
+      "cargo",
+      "test",
+      "--locked"
+    ],
+    "env": {
+      "SSP_TEST_DATABASE_URL": "postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres"
+    },
+    "unset": [
+      "CARGO_TARGET_DIR",
+      "CARGO_BUILD_JOBS"
+    ],
+    "tmpdir": ".temp/{track}/tmp"
+  },
+  "fingerprint": {
+    "paths": [
+      "crates",
+      "python",
+      "ui",
+      "tests",
+      "migrations",
+      "docker",
+      "config",
+      "release_manager",
+      ".github",
+      "Cargo.toml",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+      ".dockerignore"
+    ],
+    "exclude": [
+      "*.md"
+    ]
+  },
+  "identity": {
+    "name": "tamagami-hi",
+    "email": "193059379+tamagami-hi@users.noreply.github.com"
+  },
+  "records": {
+    "dir": "docs/records",
+    "commitPrefix": "records:",
+    "commit": true
+  },
+  "locks": [
+    "landing",
+    "checks",
+    "beonedge"
+  ]
+}
