@@ -1,3 +1,4 @@
+pub mod replay;
 pub mod sources;
 
 use crate::archive::chain::columns::Column;
