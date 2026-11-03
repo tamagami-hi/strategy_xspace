@@ -153,6 +153,7 @@ impl Runner {
     async fn tick_once(&self, running: &mut JoinSet<()>, watch: &mut Watch) -> anyhow::Result<()> {
         let now = self.clock.now();
         self.release_lapsed(now).await?;
+        analysis::resume_full(&self.pool, now).await?;
         let hold = hold::current(&self.pool, now).await?;
         if let Some(date) = hold.closed_after_session(now)
             && watch.due(now)

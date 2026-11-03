@@ -126,11 +126,12 @@ async fn a_failed_job_insert_rolls_back_the_run_and_does_not_spend_creation_budg
 async fn automatic_followup_jobs_also_count_in_the_users_creation_window() {
     let ready = ready().await;
     let work = &ready.work;
+    let completed = super::automatic::stored(&work.app.pool, work.owner_id, work.strategy).await;
     seed_jobs(work, work.owner_id, 29, "done").await;
     let mut transaction = work.app.pool.begin().await.unwrap();
     ssp_app::jobs::analysis::queue_full(
         &mut transaction,
-        ready.run,
+        completed,
         None,
         "stored/base",
         ssp_app::clock::Clock::now(&*work.app.clock),
@@ -144,6 +145,6 @@ async fn automatic_followup_jobs_also_count_in_the_users_creation_window() {
         429,
         "rate_limited",
     );
-    assert_eq!(counts(work).await, (1, 32, 0, 1));
+    assert_eq!(counts(work).await, (2, 32, 0, 1));
     ready.work.app.stop().await;
 }

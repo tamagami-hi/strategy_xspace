@@ -4,6 +4,7 @@ use serde_json::json;
 use time::Duration;
 
 mod admission;
+mod automatic;
 mod requests;
 mod streams;
 mod support;

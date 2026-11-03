@@ -5,7 +5,7 @@ use crate::db::settings::{self, admission};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use sqlx::PgConnection;
-use time::{Duration, OffsetDateTime};
+use time::OffsetDateTime;
 
 pub async fn admit(
     connection: &mut PgConnection,
@@ -30,61 +30,15 @@ pub async fn admit(
     if !session.live_at(now) {
         return Err(ApiError::session_expired());
     }
-    let snapshot = admission::snapshot(connection, &caller, account.quota, now).await?;
-    let queue_limit = snapshot
-        .queue_limit
-        .0
-        .as_i64()
-        .filter(|value| (1..=i64::from(i32::MAX)).contains(value))
-        .ok_or_else(|| {
-            ApiError::unconfigured("max_queued_jobs_per_user is not configured as a positive int32")
-        })?;
-    if snapshot.queued >= queue_limit {
-        return Err(ApiError::limit_reached(format!(
-            "this user has {} queued jobs; max_queued_jobs_per_user is {queue_limit}",
-            snapshot.queued
-        )));
-    }
-    if !snapshot.quota.0.is_null() {
-        let quota = snapshot
-            .quota
-            .0
-            .as_i64()
-            .filter(|value| *value >= 0)
-            .ok_or_else(|| {
-                ApiError::unconfigured(
-                    "storage quota is not a nonnegative int64 byte count or null",
-                )
-            })?;
-        let bytes = snapshot
-            .storage_bytes
-            .parse::<u128>()
-            .map_err(ApiError::internal)?;
-        if bytes > quota as u128 {
-            return Err(ApiError::limit_reached(format!(
-                "this user's storage usage is {bytes} bytes; its quota is {quota} bytes"
-            )));
-        }
-        if !snapshot.storage_known {
-            return Err(ApiError::unconfigured(
-                "this user's storage usage is unknown, so its configured quota cannot admit new jobs",
-            ));
-        }
-    }
-    if snapshot.recent >= 30 {
-        let oldest = snapshot
-            .oldest
-            .ok_or_else(|| ApiError::internal("the creation window has no oldest job"))?;
-        let end = oldest.checked_add(Duration::minutes(1)).ok_or_else(|| {
-            ApiError::unconfigured("the job creation window is outside the clock range")
-        })?;
-        let nanos = (end - now).whole_nanoseconds().max(1);
-        let seconds =
-            u64::try_from((nanos + 999_999_999) / 1_000_000_000).map_err(ApiError::internal)?;
-        return Err(ApiError::rate_limited(
-            "this user has created 30 jobs in the last minute",
-            seconds,
-        ));
-    }
+    let snapshot = admission::snapshot(connection, caller.id, account.quota, now).await?;
+    admission::check(&snapshot, now).map_err(|rejection| match rejection {
+        admission::Rejection::Unconfigured(message) => ApiError::unconfigured(message),
+        admission::Rejection::LimitReached(message) => ApiError::limit_reached(message),
+        admission::Rejection::RateLimited {
+            message,
+            retry_after,
+        } => ApiError::rate_limited(message, retry_after),
+        admission::Rejection::Invalid(message) => ApiError::internal(message),
+    })?;
     Ok(now)
 }

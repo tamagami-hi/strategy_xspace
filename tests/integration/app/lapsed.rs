@@ -104,6 +104,9 @@ async fn once_released(pool: &PgPool, analysis: Uuid) -> (String, Option<Value>,
 #[tokio::test]
 async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    ssp_app::db::settings::seed_admin_settings(&pool, 1, 5_000)
+        .await
+        .unwrap();
     let owner = user(&pool, "ann").await;
     let (run, _) = run_and_its_job(&pool, owner).await;
     let mut connection = pool.acquire().await.unwrap();

@@ -1,7 +1,9 @@
+use crate::db::analyses::{self, Intent};
+use crate::db::settings::{self, admission};
 use crate::jobs::queue::{self, JobRow, Kind};
 use aws_lc_rs::digest::{SHA256, digest};
 use serde_json::json;
-use sqlx::PgConnection;
+use sqlx::{Connection, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -52,27 +54,85 @@ pub async fn queue_full(
     output_path: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
-    let id = Uuid::now_v7();
-    let seed = seed(run, adjustment, FULL).to_string();
-    let owner: Option<Uuid> = sqlx::query_scalar(
-        "insert into analyses (id, owner_id, subject_kind, subject_ids, adjustment_id, kind, \
-         automatic, parameters, seed, status, output_path, created_at) select $1, owner_id, \
-         'run', array[id], $2, $3, true, '{}', $4::numeric, 'queued', $5, $6 from runs \
-         where id = $7 returning owner_id",
-    )
-    .bind(id)
-    .bind(adjustment)
-    .bind(FULL)
-    .bind(seed)
-    .bind(output_path)
-    .bind(now)
-    .bind(run)
-    .fetch_optional(&mut *connection)
-    .await?;
-    let Some(owner) = owner else {
+    let mut transaction = connection.begin().await?;
+    settings::lock(&mut transaction).await?;
+    let intent = match analyses::full(&mut transaction, run, adjustment).await? {
+        Some(intent) => Some(intent),
+        None => {
+            let seed = seed(run, adjustment, FULL).to_string();
+            analyses::register_full(&mut transaction, run, adjustment, output_path, &seed, now)
+                .await?
+        }
+    };
+    let queued = match intent {
+        Some(intent) => {
+            let job = if adjustment.is_some() {
+                queue_intent(&mut transaction, &intent, now).await?
+            } else {
+                defer_intent(&mut transaction, &intent, now).await?
+            };
+            job.map(|job| (intent.id, job))
+        }
+        None => None,
+    };
+    transaction.commit().await?;
+    Ok(queued)
+}
+
+async fn queue_intent(
+    connection: &mut PgConnection,
+    intent: &Intent,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<Uuid>> {
+    if let Some(job) = analyses::job(connection, intent).await? {
+        return Ok(Some(job));
+    }
+    if intent.status != "queued" {
+        return Ok(None);
+    }
+    let Some(quota) = admission::quota_of(connection, intent.owner_id).await? else {
         return Ok(None);
     };
-    let target = json!({ "analysis_id": id });
-    let job = queue::enqueue(connection, Some(owner), Kind::Analysis, &target, now).await?;
-    Ok(Some((id, job.id)))
+    let snapshot = admission::snapshot(connection, intent.owner_id, quota, now).await?;
+    if admission::check(&snapshot, now).is_err() {
+        return Ok(None);
+    }
+    let target = json!({ "analysis_id": intent.id });
+    let job = queue::enqueue(
+        connection,
+        Some(intent.owner_id),
+        Kind::Analysis,
+        &target,
+        now,
+    )
+    .await?;
+    Ok(Some(job.id))
+}
+
+async fn defer_intent(
+    connection: &mut PgConnection,
+    intent: &Intent,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<Uuid>> {
+    let mut attempt = connection.begin().await?;
+    match queue_intent(&mut attempt, intent, now).await {
+        Ok(job) => {
+            attempt.commit().await?;
+            Ok(job)
+        }
+        Err(error) => {
+            attempt.rollback().await?;
+            tracing::warn!(analysis_id = %intent.id, "analysis: follow-up deferred for retry: {error}");
+            Ok(None)
+        }
+    }
+}
+
+pub async fn resume_full(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<()> {
+    let mut transaction = pool.begin().await?;
+    settings::lock(&mut transaction).await?;
+    for intent in analyses::pending(&mut transaction).await? {
+        defer_intent(&mut transaction, &intent, now).await?;
+    }
+    transaction.commit().await
 }

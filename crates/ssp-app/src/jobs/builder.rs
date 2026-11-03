@@ -334,6 +334,7 @@ pub async fn mirror(
         }
         RunEnd::Cancelled => runs::mark_ended(connection, run, "cancelled", None, now).await,
         RunEnd::Done(summary) => {
+            crate::db::settings::lock(connection).await?;
             let summary = summary.cloned().unwrap_or(Value::Null);
             runs::mark_done(connection, run, &summary, now).await?;
             let folder = summary["folder"].as_str().unwrap_or_default();
