@@ -1,0 +1,1041 @@
+{
+  "schema": 1,
+  "date": "2026-11-03",
+  "name": "b4-data",
+  "group": "market_data",
+  "narrative": "docs/market_data/reports/2026-11-03/b4-data.md",
+  "fingerprint": "58b59d3",
+  "cites": {
+    "evidence": [
+      "ec1e20bb5ce2023939c6c06672d4c3d4",
+      "2839501ebfe627e6f4dac552b8f16189",
+      "3a5d9f41c1d0608ef51c277eae6ac4f6",
+      "49c0c856665d686239819cebafdc34f9",
+      "0682c8d27eb6c702171020dffdf7c78e",
+      "958991b673906a9c730560cbde743191",
+      "aba09ca95276f289eed5846d35e3c13d",
+      "22c59419ad74ad344702d65e4330b608",
+      "ec2b5b391ca0a2b8dafd1353538d5b63",
+      "3d32a8639495645e61f737ca0c07cda3",
+      "dd4c5f45e28690bb8fc278a701eeea2d",
+      "cf150278f48efaebd8bfbf4822f54b8a",
+      "eb0aa08f4990e53bde4a2860ff0bc7d7",
+      "4947ddee0cfc4bb16d19ab2cd802b392",
+      "195f1f9377e70808fbe7d75abcbf244d",
+      "5681d397ab5aaeeecce82960f014d75d",
+      "683605973edf0242146023a07a737b74",
+      "6157df4fd45d8fcea16b35ad0ce18c5a",
+      "17a61fefe381b07b1df3933259447f1c",
+      "697ea4e49759da7eeb104787bae57853",
+      "c9ed51c316b90a1885bb1715ee953a99",
+      "1749c03f6d7fc8336234cf5164a6af5a",
+      "71d3f7d94578d36d5f2a583268206b5d",
+      "aa25b9ba9bcb041929b55ddcd8b7b45e",
+      "7535e35e391d066122da4988c81ce38c",
+      "34c12ac4a71c685a5cd3b0f6f63aed42",
+      "3a2ad84f3980e667af37f04a8b6935c4",
+      "a661963a426067c91102a3aa8961c08b",
+      "fc10effe267a539c9c43a8d1eb132ae9",
+      "c1e3eaaa4e15377170244812e123ccd5",
+      "426828a9a03cbd60652870c49042b0f1",
+      "3277c58f816c4be52a44e51a87940ffd",
+      "f7b78dafd36b628561193223b8d8f216",
+      "684189fac4d715ebc344f94880f1fd3d",
+      "e23ec9213c99ce0f7f2cb3bdcbba5040",
+      "09e50b9592e71d3f2a06fa3d657d388b",
+      "d8fcdd19a7595185935e3d6165dd8702"
+    ],
+    "decisions": [
+      "BAR-3",
+      "REP-2",
+      "SRC-6",
+      "SRC-7",
+      "SPEC-5",
+      "SIM-6",
+      "SIM-7"
+    ],
+    "questions": [
+      28,
+      33,
+      34,
+      35
+    ]
+  },
+  "bundled": [
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/README.md",
+      "sha256": "cd9faf9a94c6db03d9f8246def3464eee076a2d3d6396fcc22ba6371f04ce289",
+      "bytes": 3559
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/artifact-manifest.json",
+      "sha256": "4a9636e999939caa300e5f95e621c96c7d0a67f8505fa0d185c3ac2b8581d529",
+      "bytes": 39857
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/assertion-proofs.json",
+      "sha256": "3d516b13e79c6ffe405e140ad7baf6cf7ec2167938765fe2b88847cc6cd8a9de",
+      "bytes": 60662
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/bash-syntax.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/cargo-audit-version.log",
+      "sha256": "db7ec1f5601bae24da672cbd457db9538250e50b4d2f9b5ae8135fb852ef5e20",
+      "bytes": 25
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/cargo-audit.log",
+      "sha256": "c911388e1736839f61892d96f5d8b12f13acc8f5884e1d9637a30b9b5c57cede",
+      "bytes": 1793
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/cargo-version.log",
+      "sha256": "9950bbb2d5c3417b1a068f0e81f6d3cac991a363193bdf2a22d447f5acf8b503",
+      "bytes": 36
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/clippy.log",
+      "sha256": "843c34e231be5b82d4137c77b11d4fb1f95ccfca03d214b49a300107a96cb0eb",
+      "bytes": 9155
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/diff-whitespace.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/e2e-app-build.log",
+      "sha256": "4ba461ea343c4ad4d1a7c9da4cb3dac07371628bcf9a2ec5f6b4b4a1bc2a4e5e",
+      "bytes": 7921
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/e2e-port-after.log",
+      "sha256": "6e4df09759932e37024906e59a2ded17e41a52f9b80559508a81a44f295c9d8e",
+      "bytes": 85
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/e2e-preflight.log",
+      "sha256": "d5be27670f87f04fd65feee81191581723e48f66215993f81f65ff20cc691f77",
+      "bytes": 46
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/env-keys.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/fmt.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/llvm-cov-version.log",
+      "sha256": "f2f5be66bd0c0d1a3ccaa0730e363c793e65ccdfce5dd91d1f957105e30eacfb",
+      "bytes": 21
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/node-version.log",
+      "sha256": "f2ec568164f99546161909b0189b57bb5be3e80f8e2ccd8a51a4aed8c4055a04",
+      "bytes": 9
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/npm-audit.log",
+      "sha256": "67d544b47e04608778bd73d981fe64825296ec69aae9e1ca25bc4542c70aa5b7",
+      "bytes": 364
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/npm-version.log",
+      "sha256": "3ff126c75050b6f2b69c7ca88bd8a0e76d36646db66f52245e32be93d09273aa",
+      "bytes": 7
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/path-contract.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/playwright.log",
+      "sha256": "d3b665ea2b4f092ff3a23804327eff9d5aa39edb0c3960deddaa576b6f7a81d5",
+      "bytes": 1885
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/postgres-ready.log",
+      "sha256": "7b45d3df16bc0063e8b31f6f0b674eefa5c0de6dfd556c733e461393b28fa0f3",
+      "bytes": 40
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/python-coverage.log",
+      "sha256": "b3a67ed58fec55cef81f3e91cdeb267f52ced4b3366b9a3e2f95c477b6fbd52f",
+      "bytes": 2841
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/ruff.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/rust-coverage-export.log",
+      "sha256": "58596434a22d85373a8fcef8ab8c243db2910bf9b7cee5f0eb2e960f43dc2d39",
+      "bytes": 141
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/rust-coverage.log",
+      "sha256": "795b34b824c07c6a7decb37f8564a760d7974e57a8b111b7ce7b7050d33bc960",
+      "bytes": 151533
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/rust-tests-provenance.txt",
+      "sha256": "c11d8df575fc05773a27f541fbf5a03a5cb8a72e5413e6e88277b2baffb2a9ac",
+      "bytes": 3279
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/rust-tests.log",
+      "sha256": "bfdb01425b8a9d7d243ce97f7934edc8f5d570770b17b8e89fc48351ecf142ef",
+      "bytes": 6286
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/rust-version.log",
+      "sha256": "2073de5abf149185c2f4d7473dc833bc921b99135560d24ae7b2293f33a9c376",
+      "bytes": 36
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/shellcheck-version.log",
+      "sha256": "fc9eec16b4191d058a295813ca9afbe9d2b37b59975da860170726be162a3924",
+      "bytes": 139
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/shellcheck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/typecheck.log",
+      "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+      "bytes": 60
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/ui-build.log",
+      "sha256": "1a808cbd299cd09845444292493e13b237a06244fd407c3ac67a76b23110768f",
+      "bytes": 422
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/ui-coverage.log",
+      "sha256": "1c4a2a88786099bc4939dad461c3f1bc02f3a6da2f21516aa8077a89c013c839",
+      "bytes": 4386
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/uv-version.log",
+      "sha256": "46ae6c8d8cccf967592d056ef258a248ab5e5c2a34854d6ffa6c44b3e7df198d",
+      "bytes": 11
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/checks/validate.log",
+      "sha256": "7bfdb0ef0335162ff85feff3c3a1d7d11d168d8707fc6d4b79a7d4edc2f19336",
+      "bytes": 28
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/coverage-python.json",
+      "sha256": "2a210e37fbc95617b4f5a8a0dbf39eefd394d832d633c084a4b7d8a26d545b3f",
+      "bytes": 54085
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/coverage-rust.json",
+      "sha256": "0b165f7d5c672994589e884434b5c1ee86e8ceb320d284ccfa2b3ea3dabc3379",
+      "bytes": 209631
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/coverage-ui.json",
+      "sha256": "4f5aeb9f9fde43625ad438242b6f600e7df2dd39a7fe84342929b3e6fd1a3961",
+      "bytes": 13067
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/documentation-checks.json",
+      "sha256": "e7529557f2b56afc4ffa17b3baa51cd035a1f4ce1c2916dcd19c3a250976e1e3",
+      "bytes": 550
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/file-inventory.json",
+      "sha256": "74bbd8ff6a02a02339395e22c2489903fc0a2154e851a4c40fece4cb48647771",
+      "bytes": 152343
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/B4-close-doc-rebase.json",
+      "sha256": "3bb6c84700db96bbcdcf752ca5f20ab16c50ee5ab7eab09c2160afab4f175c53",
+      "bytes": 580
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/B4-close-doc-rebase.log",
+      "sha256": "d01fc6a1de2a597d53d37a22bfe384f0cdf3b8c3ecb769a59547db3ccc22550b",
+      "bytes": 155
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/B4-close-prepare.json",
+      "sha256": "c47e2b912d0790b9d9d4dee341de3d16456e1cb67d8091f0af5bea350fb6332e",
+      "bytes": 81958
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/B4-close-prepare.log",
+      "sha256": "9377806a36d6f385a67b2bc7934ccc32440bcc26a1903a42c0eaf8368f5a3f01",
+      "bytes": 155
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/data-commits.patch",
+      "sha256": "c22af79590743ab6571cc57aec1c16dfb53b2b31e984c3eca092fa7fa8027bf5",
+      "bytes": 179226
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/doc-contract.txt",
+      "sha256": "7d1dacb26caddc9d26e2c66c61747f293a8737de0023c6119ed1d4071d406204",
+      "bytes": 6946
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/fixes-index.txt",
+      "sha256": "f5a15a561bc85fa0e5ed4d01b90c351d5f283ca5e876f822043c03cf73141c93",
+      "bytes": 1506
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/original-e2e-cleanup.json",
+      "sha256": "8f6fc2eabbfc5efae566545baf33353638d0125fe5d82316b2b6fb1b464ff385",
+      "bytes": 1138
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/playwright-a03496a.json",
+      "sha256": "dc8688e2c04a6a3285a7131adf5cf97ac40bda80180c7dd2333e09ab914977a4",
+      "bytes": 6496
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/preserving-rebase/data-before.patch",
+      "sha256": "0c906170c6299795340baa675c8e521b58ef3598840edf0e9fa38b2a76d1b08c",
+      "bytes": 120723
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/preserving-rebase/operator-docs.patch",
+      "sha256": "c35eb5e1e3f9a3797e5208f09d1daa8b9769e1942daccd89fb12f27793f8cdbf",
+      "bytes": 39581
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/preserving-rebase/rebase.log",
+      "sha256": "dd3b61542c6454d952b879a6b7f4f0661446e529c16f441f0a5cc7f8c25c74bc",
+      "bytes": 102
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/preserving-rebase/record.json",
+      "sha256": "70651ea387c4617173bc0a42c1c836cad29cb59abeb2400ceab04036405c0040",
+      "bytes": 2011
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/checkpoint.txt",
+      "sha256": "791ffb85d3dc4d506a6261ddf1399f0e6e4f8df6ebbe3306eef7896c053f3a71",
+      "bytes": 3397
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/evidence.txt",
+      "sha256": "56aa5f1395916c46dacac5a8e59704f45c604151be3d3c8f4499e6580f2ac5c3",
+      "bytes": 6279
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/green-closed.log",
+      "sha256": "f28485b9c735f3aab12d5489ef678e8c91a3b4d1afce8e2b260334fe7133a8f8",
+      "bytes": 692
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/green-open.log",
+      "sha256": "a34a12e94d4b94e79549e8108a8e1c3bee47b9109e992a94ad24a7c5b91f722c",
+      "bytes": 690
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/python-coverage.log",
+      "sha256": "9c106334752808344e992ab7c1b1a076ef7502fe9b16f201d7a0bb09b025b434",
+      "bytes": 3581
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/red-closed.log",
+      "sha256": "8e93c7b8b2a9568749bbf55b8e57b705ad6a447249bf8bf148efa04b93095556",
+      "bytes": 3608
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/red-open.log",
+      "sha256": "1a982a8ac5929362cfa67e741212ea801d814ba7b50e74666d472e04739ffc14",
+      "bytes": 2787
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/product-v1/ruff-required.log",
+      "sha256": "2dab04b3ce07e35ca1fb9ead05ed7ceb76c586ebf0dc915fc65be509c1159dc8",
+      "bytes": 387
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/provider-failure.txt",
+      "sha256": "a33a6a5cabd31aa96c9c3ca775b5f6b1dadcadc1e30d50544736d26d9015507c",
+      "bytes": 3122
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/provider-task6/sha256.json",
+      "sha256": "2a3af7541c0d37de7fb55178113b7cd13adf7d4c08ba42f681c4c25fe0f7d4ce",
+      "bytes": 420
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/provider-task6/status.txt",
+      "sha256": "e7627066db8fd791eb52b722daa009f698bfab67169a1468ef75576bb0851093",
+      "bytes": 151
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/provider-task6/tracked.patch",
+      "sha256": "28479066f444e879324ef2348f3901996ab15573703d67eea3a37ea3b15a28d7",
+      "bytes": 1294
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/review-followup.json",
+      "sha256": "625d4e10b1d2270cd68705377cd6e58c426192f46ca6d0f0c5927e9b093407cc",
+      "bytes": 9921
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/review-followup.txt",
+      "sha256": "f29098c8026f2f75db9db297e0bd0633e54888a6656e9f77f93951bbf78790df",
+      "bytes": 7827
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/review-original.json",
+      "sha256": "98f9d13ae6df7724c34be48a9ab3f8fa1d1a95998da001ac55aed6c22941a2ec",
+      "bytes": 19758
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/review-original.txt",
+      "sha256": "8a7e8f8166080e7e1b13ef87d23f75ec9db26b15fe380600a97894bcfc93d2e8",
+      "bytes": 15681
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/shellcheck-provenance.txt",
+      "sha256": "b1d1c1a6bbab2f8da91797cde1b514052c0b848819a534b195d6f3a844b7e8b4",
+      "bytes": 5695
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/playwright.log",
+      "sha256": "e20cf0d1ef7d41d88508e0eff222f17ccd885bb664bd07d81a44190aa6ab7dac",
+      "bytes": 1885
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/pytest.log",
+      "sha256": "fb8370adbea84ba873c6f9ce1cc33c3ac39ef965e0c8c2d31616ee81db08016c",
+      "bytes": 3286
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/python-coverage.json",
+      "sha256": "d1bde5477f688d4f17e6f113997bf1f61aea7b9d80fab202ab5407f81b744266",
+      "bytes": 54095
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/python-coverage.log",
+      "sha256": "9045c6de7c8ae232eb284dedbeb2d5d0ba4556eea316b7f65d3697ecad7ea296",
+      "bytes": 4907
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/rust-coverage.log",
+      "sha256": "635551de2b7be5de84dfa9d2bc3904472036b984df4faac5bf7c34e79b28d264",
+      "bytes": 138507
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/rust-tests.log",
+      "sha256": "9efb3b75a0e1dd49f101f492b6b16d6e08794edab46b43218364a19e0aa0605c",
+      "bytes": 97435
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-0a07eee/verification.json",
+      "sha256": "5f1fba049a27716e5b60944ea7f6a59df4f4fb3febc0bb6f9e87effbfbcf545b",
+      "bytes": 98552
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/sweep-a03496a-verification.json",
+      "sha256": "9885a97a53e6d4e3ea4ccd263e7394c17c57d1d4bbf094b1cd945413d8516de9",
+      "bytes": 105935
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task-checklist.txt",
+      "sha256": "c564c32f4ecb89f21f5c7d49d8bf3a87c7c2ad52e2af6aba63cfcbe31b68b37c",
+      "bytes": 5790
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task4-final-sha256.json",
+      "sha256": "08b1d7760da462e05ba36472647b453574b2a64679eecff399ffe1825d35ad08",
+      "bytes": 415
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task4-resume.txt",
+      "sha256": "af2f5bc145015776a56e825bae2f35aac3fb1d6dbf7a32af50488cf9373e1d55",
+      "bytes": 4194
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task5-guards-after.json",
+      "sha256": "562ed02e9285d7e25059637b6f7c5924eecdeb332d74b1e6ba8aa2c358e8fad3",
+      "bytes": 528
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task5-guards-before.json",
+      "sha256": "562ed02e9285d7e25059637b6f7c5924eecdeb332d74b1e6ba8aa2c358e8fad3",
+      "bytes": 528
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task5-notes.txt",
+      "sha256": "740a851a680aac1e6032a38379e96542b6b6e5aebb21bbdb5a37f3da4a1a5391",
+      "bytes": 2479
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task6-before-sha256.json",
+      "sha256": "2a3af7541c0d37de7fb55178113b7cd13adf7d4c08ba42f681c4c25fe0f7d4ce",
+      "bytes": 420
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task6-restored-sha256.json",
+      "sha256": "c3346a0be9d3025c55e0114be24ee474c92160a1bf456c65134198536b252d00",
+      "bytes": 315
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/history/task6-result.json",
+      "sha256": "d59a93e941b876c7c6b20bd21f0b842ad362a6e29053bba5fa90fe7b89be286f",
+      "bytes": 1225
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/measured-tables.json",
+      "sha256": "b04d23eebc7863bf05c14e14db20bd5d21e42c150fb33d2bb1da8ea5d9e43912",
+      "bytes": 512233
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/module-prose-preservation.json",
+      "sha256": "22ec6284687413018b1094f5f506e167b91b16bc128d004fbffc3ce29d635aba",
+      "bytes": 2884
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-class-search.json",
+      "sha256": "9ff69a82f4d02fbe027a5040bfe08a802637169351b62b08fe8ad832b816cf08",
+      "bytes": 2205
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-class-search.log",
+      "sha256": "a118be1764d13e11c010f17f860303cf042e2963806421e95c3dff70a8f3156d",
+      "bytes": 1169
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-clippy.json",
+      "sha256": "577e14f6c8e8140c2590cdac0d22afca32649c788a794c4fc4019cd69513e89c",
+      "bytes": 2168
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-clippy.log",
+      "sha256": "eab45a6589a22e02cac4a2fe48a15e87248f69a0641db379cbea31a76415a362",
+      "bytes": 3335
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-commit.txt",
+      "sha256": "bb137474f54bbc570cdc877a311fed07ce85b77177039f5faf4c08a86e0c265f",
+      "bytes": 1330
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-fmt-check.json",
+      "sha256": "a1f769d516d0cf758205316c7e6a45f0599c5dfba0cbf9caf2814dd3b8394252",
+      "bytes": 2106
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-fmt-check.log",
+      "sha256": "1bf1022a4aa1335aef36cd1e2a8697eabf0872f0ac24696ef0b4df6abd916e38",
+      "bytes": 6051
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-fmt-final.json",
+      "sha256": "1c9dd888887f22376552fdeebbc1677532ace3b4e66666a83e6e516bb5487dd6",
+      "bytes": 2106
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-fmt-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-archive.json",
+      "sha256": "05bcab6e4bc1cee4bcee99aa93ebe1b8468ebdd7573ab59797b8d9b9f6ee3cb7",
+      "bytes": 2138
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-archive.log",
+      "sha256": "065769abd1a45542095c4a0111ff8800a4277b345e2d793dbd78ff7f504c3f29",
+      "bytes": 13981
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-cases-final.json",
+      "sha256": "c366c162f85156daa39c0e4f770be893da27fda8506b2b9046bcc8845c869387",
+      "bytes": 2170
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-cases-final.log",
+      "sha256": "e3d9687eb22f35726da1fe58aec382c4b58d943448c78b3093ca5c25b7a98f92",
+      "bytes": 1553
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-cases.json",
+      "sha256": "3f08d4fcb5740ee96b435589dc83909d3ac218890061e6f67f36d183effccc51",
+      "bytes": 2171
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-green-cases.log",
+      "sha256": "5c6f511abad800329656c73d316f1e9e6293042f868ecb3ea241fec7820699d1",
+      "bytes": 691
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-land.json",
+      "sha256": "95b8685c133051fb44ffa0251c38888b8a33d8a93ac8a0f11fdf6f75be77bb40",
+      "bytes": 2539
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-land.log",
+      "sha256": "b8026bc436478d41e90bb40f989fdfc47b778a58f294a28739f4140d5992561b",
+      "bytes": 95689
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-red-cases.json",
+      "sha256": "a96fda521af9a70ebddcbe6d417068408c98663ea9002da27edeba8aa4c0f49b",
+      "bytes": 2171
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-red-cases.log",
+      "sha256": "0a55b6ff2bfb250859b68f76ffb9c0576bcb9a38c0f806e9c92585dc862039a0",
+      "bytes": 7333
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-red.json",
+      "sha256": "bdb6b8687a67135d3dd3ce753a03bca1cf1cb3228b11b4b4546460a0d93855b6",
+      "bytes": 2172
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1-red.log",
+      "sha256": "93e03ad4d4096ac9549e4a97d5991e002d0d6aeeb8142a5c2ec8a9747636d2e7",
+      "bytes": 6753
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D1.txt",
+      "sha256": "9ee5bf97169738197fe0f13b24a20282c375676c74d58abcb2bc3c01fd87af75",
+      "bytes": 3257
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-class-before.json",
+      "sha256": "21c6e471596f273173cd4135f6ca17d320b8433d05b997310ce2885e49e87844",
+      "bytes": 2238
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-class-before.log",
+      "sha256": "f06fc9df764450b3d73e1d8e56e25024bd4466dbb5dab81efeca2af64ceac52b",
+      "bytes": 1514
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-class-search.json",
+      "sha256": "6931ea1cf57b4b9a92c2bb15b2f0ed6e6943703a090d7e3815da9afe1aea7cd0",
+      "bytes": 2350
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-class-search.log",
+      "sha256": "e52a8a23bf45371cb37fc3aaed5eb4f80e045020997bd8f172d04a08a9bf0387",
+      "bytes": 1967
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-clippy.json",
+      "sha256": "a517b9e0abd7c44f83f1ac29c8595d960a6b67bb36d40067738cafca3f1f990d",
+      "bytes": 2277
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-clippy.log",
+      "sha256": "1e68076b8049bfac18abf664b385a0d015125e181be54319c851f3fa1e8bc837",
+      "bytes": 183
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-commit.txt",
+      "sha256": "d62b0f8bf966370d326ebbab188336efcb2c86c61a0aa2627d769bb8474110dc",
+      "bytes": 1509
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-fmt-check.json",
+      "sha256": "29724dff942dffd3533fbf628ba37b80a6b7245223bbf23d0e816d7a6c5e3784",
+      "bytes": 2217
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-fmt-check.log",
+      "sha256": "94abf8be6855d1a1d3de0669ca3ffd792cc590172418642ab6ac2b6bedc4607c",
+      "bytes": 618
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-fmt-final.json",
+      "sha256": "db542e2b68069fee7aa2467409b94e81b7c1151a18e4b19708eb938849085725",
+      "bytes": 2217
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-fmt-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-green-view.json",
+      "sha256": "c18bfe31fe18b0c3875534a3ea95dea62976ee0ae036edf94150119049263315",
+      "bytes": 2246
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-green-view.log",
+      "sha256": "b7f7f4c78d66afa5d109695e6c4e23822744dc8f5f5129edb05555c5307a8b69",
+      "bytes": 5474
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-green.json",
+      "sha256": "089b9f1e4ef20280ca1c319c9a974564ce40700da0eb100e9cb76bbcbdd26530",
+      "bytes": 2294
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-green.log",
+      "sha256": "5bf4150b959837383d152f7d885c24c46612b8e6e37320f2364f36c33295cc89",
+      "bytes": 1318
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-land.json",
+      "sha256": "8a4736771a62c5ac32462d9b8459a43d1f219d611aa7de2a8221068ba3875c37",
+      "bytes": 2500
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-land.log",
+      "sha256": "fb2e67575d467d63e4024ead881cf4f01b81400232b3a081147ec9ba1b10ed3d",
+      "bytes": 96456
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-red.json",
+      "sha256": "26c127aa2df50c3f3107bb43f7a7251dca865819264e1f95fca5386284b5d466",
+      "bytes": 2296
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2-red.log",
+      "sha256": "293d28482fb7fb2591f2ac6b79a69b088731bd8620075ed16275b309a0dd3e7a",
+      "bytes": 7809
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D2.txt",
+      "sha256": "3b3f93e9611186c14db922176628c531d34971e4a008b57edf743f6499af93e8",
+      "bytes": 3223
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-before.json",
+      "sha256": "3041ac922a3d870b3abfa3e9cf1985b85e3b0bc644f1c2f257bc63bbe0096d28",
+      "bytes": 2285
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-before.log",
+      "sha256": "781d75949d6bec62ad7d7268a2ad87905d26f6ca7026bab299e3d38b8c264260",
+      "bytes": 414
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-final.json",
+      "sha256": "722db7e33432229ab7b2c3238cc8bdaf5ff2ea97e994c815f8715158d4bcfab1",
+      "bytes": 2301
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-final.log",
+      "sha256": "9bd784df3d2e0dd3aa8af27ce29514f921a95ba08acda2881ee28cd46f0c4a44",
+      "bytes": 1327
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-search.json",
+      "sha256": "96a94cfe7810d8d94496964869d20dd890f8abbad5937ca16dfe65ad87d3086b",
+      "bytes": 2392
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-class-search.log",
+      "sha256": "88a78505996170114b57ba135710ebce25bc1efb3d7ffe85295b1e531505a60c",
+      "bytes": 1254
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-clippy.json",
+      "sha256": "f61184092db2a3844c3428303e566c655fa61d19487570c2235f83881bb5f645",
+      "bytes": 2282
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-clippy.log",
+      "sha256": "3459669297fbcd4a0241b9bdbc6a7282ed0cea8b59012a7253b22503aa4b50a5",
+      "bytes": 183
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-commit.txt",
+      "sha256": "a86d185a22cff49f6187de836693720dbb8a6678474c10d05da55b72099c6f1c",
+      "bytes": 1514
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-check.json",
+      "sha256": "eecbc4040be6be542ca7edd9cb17ba6982d6c501c68696103e9d67b55bbfcef2",
+      "bytes": 2221
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-check.log",
+      "sha256": "07e4882b98e0df8c5dd036d59191eba85db59be0a696719d9d6191684251e0f5",
+      "bytes": 8456
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-final.json",
+      "sha256": "b56f0d358fb45a2477b84698acf32bf694ea805eaf31c1613183165f15a6cc9d",
+      "bytes": 2220
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-final.log",
+      "sha256": "3f334630763d5a5aab0ed4618c1d3b0c66dfabbbf480a793c8fd21b312c22344",
+      "bytes": 549
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-pass.json",
+      "sha256": "5ed3e838f0e7c85f587c3e64ce7e93eefeb2b3541b1ff1f4d23adb74dc4cab1b",
+      "bytes": 2221
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-fmt-pass.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green-final.json",
+      "sha256": "6bb7dbe2b17a8799fb620ebcf756b8a1106936b35c0a785b3aebded719b82384",
+      "bytes": 2304
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green-final.log",
+      "sha256": "0c1012577c80c9ece1ada8c7ea899bb06f7dc7cc02999498a251665c4d978a49",
+      "bytes": 1133
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green-view.json",
+      "sha256": "7a04d344487a6e2f33f071462ffb5ee22a2586bd78f4bb771f63d4ff9f58a23a",
+      "bytes": 2249
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green-view.log",
+      "sha256": "41170087cf65edf4f78f46fee12e2c5ec7296c43dd2e0f9a19ceab7db41c625f",
+      "bytes": 6228
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green.json",
+      "sha256": "68ec133cf19d9f3d5c43866cbfd2af4a165e2dca1d2697127d6e8e04348e4e6e",
+      "bytes": 2306
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-green.log",
+      "sha256": "cde4013da1cdc7f88c6e6373a725776fbc6634908d2ecff975c6784714334af2",
+      "bytes": 1641
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-land.json",
+      "sha256": "7860c316a2424f00ca79db1980a32cc0b1aa1485bba7d3c0fbc3e6cf1abfd52f",
+      "bytes": 2512
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-land.log",
+      "sha256": "44728e7b38883601a9ca1c470416d74ac66cdad019226f1d615e565080620204",
+      "bytes": 97165
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-red.json",
+      "sha256": "67dcb6fcb57bcedac5cd4cb014a91d8622ddb284540436b20e5746a2fbd3cdb0",
+      "bytes": 2306
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3-red.log",
+      "sha256": "6db9196535b27b1701e3f94398e0e527f9940a7db53fd849c50414a149981262",
+      "bytes": 4447
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/fixes/D3.txt",
+      "sha256": "26db20e578b7fbc65c9ef5ff0091ea5ef0577c25ba7db122d058b36981a2c322",
+      "bytes": 1541
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/assertion-index.json",
+      "sha256": "e8eb523417a4e5d02789b4ef4948b75011615b3338560d71f8145cb6831d0121",
+      "bytes": 50082
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/assertion-index.txt",
+      "sha256": "95519a629e16604117a4bcfb506f5957ebe95fd4e2e282d85397759b98a38e36",
+      "bytes": 7762
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t1-stub.log",
+      "sha256": "1f7c7db451b71182a6b742246858df571fcd067e799c290eddd33952b2520e49",
+      "bytes": 4143
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t2-close-missing-proof.log",
+      "sha256": "6a0f0858e0da9adc03900167e6d007a25b9cb245656aa10f866049aff59cb9fd",
+      "bytes": 2521
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t5-red-assertions.log",
+      "sha256": "9a1d04d84b281c192a8019ef71318e861a6e95ba9badaa7d5f6914319dbceee3",
+      "bytes": 10321
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t5-red-refusal.log",
+      "sha256": "8e84b3feed5cec62cce1636722ba88a212c6dbb8061aa66b9878647bc903ef46",
+      "bytes": 2212
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t6-red.log",
+      "sha256": "7231ee2c9d9ef9f3df0d8a33139df843e4d1b450eb6dedef2f6e3b9c493feb65",
+      "bytes": 4798
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/b4-t6-resume-red-missing-proof.log",
+      "sha256": "38bbfcbdb98a25e20b3b5a5eb2befb6e4dd97bda88d0498e64101dc8bc6e4c25",
+      "bytes": 3431
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t1.json",
+      "sha256": "06e127323a1825f9307995360cd8bf58c9e237fdb1fc43b49f40cb704e1b36d4",
+      "bytes": 4539
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t1.out.json",
+      "sha256": "3a1827c52523cf12939472a7253a7a555c823ed853140e913dc257620a25af70",
+      "bytes": 7154
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t1b.json",
+      "sha256": "9583c73ebcfc0f57e7249064dae0d0e755cffe451067f828a35a484b2d4ecfd7",
+      "bytes": 694
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t1b.out.json",
+      "sha256": "3cb998422f37143453eef1be40898c205837df42bf267e4adefe8d25b192bd39",
+      "bytes": 1073
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t2.json",
+      "sha256": "d04a99e8f4872b063b9e81229dcad78bfd115dbbed63bf1cc0645f8a79fe31e4",
+      "bytes": 6506
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t2.out.json",
+      "sha256": "58334de3c2379a0e1af2d90b97a2808acb4063d324ad6e96de2f6b6e0098ae9c",
+      "bytes": 6976
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t3.json",
+      "sha256": "23d5514a6cffec888268d7eac6178a3b578c69c5a4a0c7470919eb1366873364",
+      "bytes": 2423
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t3.out.json",
+      "sha256": "cae46e41c2f2efb6775a95a07e235f36164816c588936c7d47ce2360cf3da01d",
+      "bytes": 2506
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t3b.json",
+      "sha256": "e3127a1346646027e5c22c6366d38a4a21035acf7c51d02366207c6ebf4202e4",
+      "bytes": 425
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t3b.out.json",
+      "sha256": "6a1d2d5e1e5640b8d061fc4dc6a9042df0ec26344661c0b2dda58c79d9ba33c7",
+      "bytes": 335
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4-resume.json",
+      "sha256": "0304e3b30c559b3bb1c01eedcc36d1f80572e93cc878db61fa0a20d5e8910e3c",
+      "bytes": 2772
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4-resume.out.json",
+      "sha256": "456bc558567de20283da7ed4354d0e914fa615929efdbceacea5596850d740b7",
+      "bytes": 2251
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4.json",
+      "sha256": "02e81c1d6dd2a8d9ee7037e13a489816cccdbe7b59a2aba5940e17f917d8cd75",
+      "bytes": 4456
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4.out.json",
+      "sha256": "9332f50eda680ec3b12599ef27130b9647083e18a11e1c4ece596f83098d4df9",
+      "bytes": 4156
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4b.json",
+      "sha256": "0b0fc2cb05060aa321c72dcfdc3b8dc03d53658ab5cedc90c286526be3e682cd",
+      "bytes": 853
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t4b.out.json",
+      "sha256": "bc223af13203ae38c7b3724be05a460010c0fb8d77b8583e6d7ea620df8d51f3",
+      "bytes": 804
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t5-extra.json",
+      "sha256": "bbd2e7e04d1731632742621fc4afd594962bd81f6207df5c56ef35a59ae350da",
+      "bytes": 1229
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/proofs/original/guards-b4-t5-extra.out.json",
+      "sha256": "b9060600d0bbde81f2dc216f09d4e32aa5daf1d85336d397dc936f0dc22928ac",
+      "bytes": 1132
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/app-clippy.log",
+      "sha256": "3d2cd591b34d902a3d3769ac3fed4b5e1a362b3baedc96510e49a9d13b576773",
+      "bytes": 9044
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/app-coverage.log",
+      "sha256": "7b9667204c3a2401560917dde486016b9c44aad14ad065fd0a63b882ca9db25a",
+      "bytes": 41343
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/app-fmt.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/e2e-app-build.log",
+      "sha256": "304ab25c5a0433add7ded3f3b41aec67edec698130117c538f38ff41171c4a8f",
+      "bytes": 7921
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/e2e-port-after.log",
+      "sha256": "4a39804161bcac1a7eb5fdc9548b7c8f5aa0fd33273f2262ce4e9b908e123743",
+      "bytes": 66
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/e2e-preflight.log",
+      "sha256": "d5be27670f87f04fd65feee81191581723e48f66215993f81f65ff20cc691f77",
+      "bytes": 46
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/playwright.json",
+      "sha256": "6b52dec15ec82e8f57585e1808d4765e2b769be540e80163bd5d80fad829c242",
+      "bytes": 6502
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/playwright.log",
+      "sha256": "ae7aaf29f3a6b1d80c06b9eaf9ab6857f76bf24b7ba30686b30919c1957be9ad",
+      "bytes": 1887
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/rust-coverage.json",
+      "sha256": "c9068c2278f35bf04eea89ef4e64c965b38217d7e43eab440b11af244b7aeb06",
+      "bytes": 41991
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/rust-tests.log",
+      "sha256": "a99526dd145621f21814ac7cf87a404ffe05a94a5a688bf2877695caf2e7724b",
+      "bytes": 101177
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/refresh-58b59d3/verification.json",
+      "sha256": "1912eed5bfaa323800011eea26e54ddab16a4a92b8ee4c1e0dbc5b7c26673b6e",
+      "bytes": 89822
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/verification.json",
+      "sha256": "2bb8875e1345ee2d18f3e48d2bb39eec633594dce87f10c850a5c41098ae228c",
+      "bytes": 114637
+    }
+  ]
+}
