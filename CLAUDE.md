@@ -29,6 +29,29 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main` when working alone, or to your track's branch `track/<name>`, landed on `main` by fast-forward (rule 16, REL-3); push only when the operator asks, never a `track/*` branch, and never change the repository's visibility (REL-4: private).
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
+<!-- tally:standing -->
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **52%** overall; stage A the thin slice 100%, stage B widen every part 38%, stage C waits on the operator 0%.
+
+| Stage | Milestone | Track | Where it stands |
+| --- | --- | --- | --- |
+| A | A0-A7 the thin slice | all | built |
+| B | B1 matrix reader | data | built |
+| B | B3 matrix registry | data | built |
+| B | B6 Python worker | product | built |
+| B | B4 simulator | data+engine+product | 18 of 23 tasks landed; T7b2 future/equity legs run: waits for Remaining mixed/equity/matrix-DTE execution; questions 36/37; future holding, expiry and archive-lot comparison remain guarded for T7c; T9 store against archive: waits for B2; product replay session (ssp-app, with B8): waits for B8; T8 candle_close: waits for stopped per operator after provider rate limit; unfinished changes retained; B4 close: waits for product replay session (ssp-app, with B8) |
+| B | B9 accounts and admin | product | 10 of 16 tasks landed; product next: 9 admin market page; 8b job admission and quotas: waits for analysis/sweep byte accounting remains; automatic follow-up admission landed in 8b2; 11 B2's ssp-app part: waits for B2; 8b3 analysis and sweep byte accounting: waits for stopped per operator after provider rate limit; unfinished changes retained |
+| B | B2 replay store | data+product | 3 of 13 tasks landed; data next: 5 streaming chain transcoder; 4 manifest and atomic publication: waits for stopped per operator after provider rate limit; unfinished changes retained; product transcode job and storage routes (B9 task 11): waits for B2's store on main; B2 data close: waits for product transcode job and storage routes (B9 task 11) |
+| B | B5 full builder | engine | not started |
+| B | B7 analytics | engine+product | not started |
+| B | B10 market data API | data | not started |
+| B | B8 full dashboard | product | not started |
+| C | C1 candles | - | waits for tickvault's candle files |
+| C | C2 SPAN margin | - | waits for the operator |
+| C | C3 first deploy | - | waits for the operator and the .env |
+
+Tracks: data (`.temp/worktrees/data`, `track/data`); engine (`.temp/worktrees/engine`, `track/engine`); product (`.temp/worktrees/product`, `track/product`). Open questions: 36 (engine), 37 (engine); the next row is 38.
+<!-- /tally:standing -->
+
 ## Task map
 
 | Task | Read |
