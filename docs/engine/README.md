@@ -13,7 +13,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | what it covers |
 | --- | --- |
 | [decisions.md](decisions.md) | The engine's decisions: the engine (ENG), the strategy builder (SPEC), the simulator (SIM), Python analytics (PY), analytics (ANA), validation and optimisation (VAL). |
-| [questions.md](questions.md) | Rows 33 and 34 are open (exercise-STT base and fractional-paisa settlement precision); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
+| [questions.md](questions.md) | None is open: rows 33 to 35 were answered on 2026-11-03 (SIM-6, SIM-7, SPEC-5); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
 | [build-log.md](build-log.md) | What was built in the engine, newest last: A2, the calendar's DTE and the engine's plan corrections; A2b, the scope and a memory budget per run in the engine's plans; A4, the simulator and the views, minimal; A5, the builder, minimal. |
 
 ### next/: decided or open, not built

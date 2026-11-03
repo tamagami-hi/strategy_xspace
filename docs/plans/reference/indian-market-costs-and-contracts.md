@@ -35,7 +35,7 @@ Statute: Finance (No. 2) Act 2004, section 98, as amended. The rates are identic
 **Notes on STT**
 
 - **No change in 2025.** NSE's STT circular series runs from 2/2024 (Sept 2024) straight to 02/2026 (March 2026), so the Finance Act 2025 changed nothing. This is an inference from that numbering; no 2025 text was read.
-- **The base for exercised options is ambiguous.** NSE's [STT page](https://www.nseindia.com/static/products-services/equity-derivatives-securities-transaction-tax) defines it as "intrinsic value (being the difference between the settlement price and the strike price)". Its procedure note on the same page says STT on final exercise "is levied on settlement price". Both are listed here. The definition, not the procedure note, matches the statute's wording.
+- **The base for exercised options is ambiguous.** NSE's [STT page](https://www.nseindia.com/static/products-services/equity-derivatives-securities-transaction-tax) defines it as "intrinsic value (being the difference between the settlement price and the strike price)". Its procedure note on the same page says STT on final exercise "is levied on settlement price". Both are listed here. The definition, not the procedure note, matches the statute's wording, and the operator chose it on 2026-11-03 (the engine's SIM-6).
 - **How NSE values a trade for STT:** futures at the traded price, options at the premium.
 
 ## 2. Exchange transaction charges
