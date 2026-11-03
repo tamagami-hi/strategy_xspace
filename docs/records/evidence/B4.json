@@ -985,6 +985,188 @@
         "head_after": "a092ddadf086b8dd6ff502fdabe186bc84328729"
       },
       "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-land.json; started from the record file's mtime"
+    },
+    {
+      "id": "3277c58f816c4be52a44e51a87940ffd",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "clock::replay::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:37:27.295Z",
+      "seconds": 45.806,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-baseline.log",
+        "sha256": "7b666c6d5043be3d720c023d669f7241577f11d60a7af39463e53d464a14e622",
+        "bytes": 5389
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-baseline.json; started from the record file's mtime"
+    },
+    {
+      "id": "f7b78dafd36b628561193223b8d8f216",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "clock::replay::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:38:13.752Z",
+      "seconds": 6.34,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-red-missing-proof.log",
+        "sha256": "38bbfcbdb98a25e20b3b5a5eb2befb6e4dd97bda88d0498e64101dc8bc6e4c25",
+        "bytes": 3431
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 4,
+        "ignored": 0,
+        "head": "61548354196cc996c085afa54c8003bc65136ef0"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-red-missing-proof.json; started from the record file's mtime"
+    },
+    {
+      "id": "684189fac4d715ebc344f94880f1fd3d",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:39:45.570Z",
+      "seconds": 0.693,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "summary": {
+        "head": "61548354196cc996c085afa54c8003bc65136ef0"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-fmt.json; started from the record file's mtime"
+    },
+    {
+      "id": "e23ec9213c99ce0f7f2cb3bdcbba5040",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "clock::replay::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:39:49.570Z",
+      "seconds": 4.703,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-green.log",
+        "sha256": "9e84648d7beebf7cdee8765daebdf5a5419c6137922893fba62086c964b1a325",
+        "bytes": 1440
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "head": "61548354196cc996c085afa54c8003bc65136ef0"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-green.json; started from the record file's mtime"
+    },
+    {
+      "id": "09e50b9592e71d3f2a06fa3d657d388b",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:40:47.556Z",
+      "seconds": 27.973,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-clippy.log",
+        "sha256": "ebef621998e766b11d5ccd9f4df8f3c770e65efb5e7d62b8e93a246628599f42",
+        "bytes": 3335
+      },
+      "summary": {
+        "head": "61548354196cc996c085afa54c8003bc65136ef0"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-clippy.json; started from the record file's mtime"
+    },
+    {
+      "id": "d8fcdd19a7595185935e3d6165dd8702",
+      "task": "data 6 replay seek/speed",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "--message",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/msg-b4-t6-resume.txt",
+        "data",
+        "crates/ssp-core/src/clock.rs",
+        "crates/ssp-core/src/view.rs",
+        "crates/ssp-core/src/clock/replay.rs",
+        "tests/unit/core/clock/replay.rs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T08:43:46.759Z",
+      "seconds": 102.47,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/b4-t6-resume-landing.log",
+        "sha256": "abd0a286e641e07071935e1ab1b26f3fce530d54d0b6a39c7d452157417f2b7c",
+        "bytes": 94136
+      },
+      "summary": {
+        "passed": 951,
+        "failed": 0,
+        "ignored": 0,
+        "head": "61548354196cc996c085afa54c8003bc65136ef0"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-landing.json; started from the record file's mtime"
     }
   ]
 }
