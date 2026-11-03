@@ -11,6 +11,7 @@ aws-lc-rs.workspace = true
 blackscholes.workspace = true
 crc32c.workspace = true
 jsonwebtoken.workspace = true
+lz4_flex.workspace = true
 parquet.workspace = true
 schemars.workspace = true
 serde.workspace = true
