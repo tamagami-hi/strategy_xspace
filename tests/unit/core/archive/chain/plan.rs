@@ -2,6 +2,7 @@ use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{Fails, day, day_files, days, decompressed, manifest_kept_axes};
+use crate::archive::wire::{Wire, array};
 use serde_json::Value;
 use std::io::Cursor;
 
@@ -69,4 +70,112 @@ fn a_file_that_differs_on_its_second_read_refuses_the_day() {
         found.as_deref(),
         Some("the file could not be read: vanished")
     );
+}
+
+fn same_length_change(date: &str, change: impl FnOnce(&mut [u8], &SegmentScan)) {
+    let files = day_files(day("archive", "NIFTY", date));
+    let plan = plan_day(files.clone(), &EXAMPLE_A).unwrap();
+    let file = &files.segments[0];
+    let before = decompressed(&file.path);
+    let mut raw = before.clone();
+    change(&mut raw, &plan.axes.scan().segments[0]);
+    assert_eq!(raw.len(), before.len());
+    assert_ne!(raw, before);
+    let mut changed = SegmentScan::empty(file);
+    scan_stream_with(
+        &mut changed,
+        raw.as_slice(),
+        files.underlying,
+        files.date,
+        &mut |_, _, _| {},
+    );
+    assert_eq!(changed.error, None);
+    assert_eq!(changed.entries, plan.axes.scan().segments[0].entries);
+    assert_eq!(changed.raw_bytes, plan.axes.scan().segments[0].raw_bytes);
+    let result = plan.build_reading(|opened| {
+        Ok(Cursor::new(if opened.relative == file.relative {
+            raw.clone()
+        } else {
+            decompressed(&opened.path)
+        }))
+    });
+    assert_eq!(
+        result.map(|day| day.len()),
+        Err(refused(
+            file,
+            "it changed between its two reads".to_string()
+        ))
+    );
+}
+
+#[test]
+fn a_same_length_chain_header_axis_change_refuses_the_day() {
+    same_length_change("2026-08-27", |raw, _| {
+        let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
+        let mut wire = Wire::new(&raw[4..end]);
+        wire.take(8).unwrap();
+        for _ in 0..3 {
+            wire.string().unwrap();
+        }
+        wire.f64().unwrap();
+        wire.u64().unwrap();
+        let at = 4 + wire.position();
+        let strike = i64::from_le_bytes(array(&raw[at..at + 8]));
+        raw[at..at + 8].copy_from_slice(&(strike - 1).to_le_bytes());
+    });
+}
+
+#[test]
+fn a_same_length_chain_frame_axis_change_refuses_the_day() {
+    same_length_change("2026-09-01", |raw, scan| {
+        let frame = scan.entries[0];
+        let at = frame.offset as usize + 4 + 36 + 15 * (8 + 8 * frame.width) + 8;
+        let strike = i64::from_le_bytes(array(&raw[at..at + 8]));
+        raw[at..at + 8].copy_from_slice(&(strike - 1).to_le_bytes());
+    });
+}
+
+#[test]
+fn a_same_length_chain_expiry_change_refuses_the_day() {
+    same_length_change("2026-10-29", |raw, _| {
+        let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
+        let at = raw[..end]
+            .windows(10)
+            .position(|bytes| bytes == b"2026-11-03")
+            .unwrap();
+        raw[at..at + 10].copy_from_slice(b"2026-11-04");
+    });
+}
+
+#[test]
+fn a_same_length_chain_captured_spot_change_refuses_the_day() {
+    same_length_change("2026-09-01", |raw, scan| {
+        let at = scan.entries[0].offset as usize + 4 + 20;
+        raw[at] ^= 1;
+    });
+}
+
+#[test]
+fn a_same_length_chain_captured_price_change_refuses_the_day() {
+    same_length_change("2026-09-01", |raw, scan| {
+        let at = scan.entries[0].offset as usize + 4 + 36 + 8;
+        raw[at] ^= 1;
+    });
+}
+
+#[test]
+fn a_same_length_unselected_chain_cell_change_refuses_the_day() {
+    same_length_change("2026-09-01", |raw, scan| {
+        let frame = scan.entries[0];
+        let at = frame.offset as usize + 4 + 36 + 8 + 8 * frame.width + 8;
+        raw[at] ^= 1;
+    });
+}
+
+#[test]
+fn a_same_length_discarded_chain_frame_change_refuses_the_day() {
+    same_length_change("2026-09-01", |raw, scan| {
+        let at = scan.entries[1].offset as usize + 4 + 20;
+        raw[at] ^= 1;
+    });
 }

@@ -5,8 +5,9 @@ use crate::archive::layout::SegmentFile;
 use crate::archive::order::{FrameRef, Merged, merge};
 use crate::archive::source;
 use crate::archive::wire::array;
+use aws_lc_rs::digest::{Context, SHA256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Read;
+use std::io::{self, Read};
 use std::time::{Duration, Instant};
 
 const TAG_AND_TIMESTAMP: usize = 12;
@@ -43,6 +44,7 @@ pub struct SegmentScan<H> {
     pub header: Option<H>,
     pub compressed_bytes: u64,
     pub raw_bytes: u64,
+    pub fingerprint: [u8; 32],
     pub records: u64,
     pub data_frames: u64,
     pub first_timestamp_ms: Option<u64>,
@@ -64,6 +66,7 @@ impl<H> SegmentScan<H> {
             header: None,
             compressed_bytes: 0,
             raw_bytes: 0,
+            fingerprint: [0; 32],
             records: 0,
             data_frames: 0,
             first_timestamp_ms: None,
@@ -135,13 +138,30 @@ impl<H> SegmentScan<H> {
     }
 }
 
+struct Fingerprinted<'a, R> {
+    reader: R,
+    digest: &'a mut Context,
+}
+
+impl<R: Read> Read for Fingerprinted<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let read = self.reader.read(buffer)?;
+        self.digest.update(&buffer[..read]);
+        Ok(read)
+    }
+}
+
 pub fn scan_stream_with<F: Format>(
     scan: &mut SegmentScan<F::Header>,
     reader: impl Read,
     format: &F,
     visit: &mut impl FnMut(&FrameEntry, &[u8], &F::Header),
 ) {
-    let mut framer = Framer::new(reader);
+    let mut digest = Context::new(&SHA256);
+    let mut framer = Framer::new(Fingerprinted {
+        reader,
+        digest: &mut digest,
+    });
     loop {
         match framer.next_step() {
             Ok(Step::Record(record)) => scan.take(record, format, visit),
@@ -157,6 +177,8 @@ pub fn scan_stream_with<F: Format>(
         }
     }
     scan.raw_bytes = framer.consumed();
+    drop(framer);
+    scan.fingerprint = array(digest.finish().as_ref());
     if scan.records == 0 && scan.error.is_none() {
         scan.error = Some(FileError::NoHeader);
     }

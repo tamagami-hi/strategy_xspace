@@ -153,7 +153,9 @@ impl MatrixDay {
         planned: &MatrixDayScan,
         positions: &[Option<usize>],
     ) -> Result<(), DayError> {
-        let entries = &planned.segments[segment].entries;
+        let original = &planned.segments[segment];
+        let entries = &original.entries;
+        let expected_header = original.header.as_ref();
         let kept = kept_positions(&planned.kept, segment, entries.len());
         let mut scan = MatrixSegmentScan::empty(file);
         let (mut valid, mut differs) = (0, false);
@@ -164,7 +166,10 @@ impl MatrixDay {
             kind,
             date,
             &mut |entry, payload, header| {
-                if entries.get(valid) != Some(entry) {
+                if expected_header.is_none_or(|expected| {
+                    header.trading_date != expected.trading_date || header.rows != expected.rows
+                }) || entries.get(valid) != Some(entry)
+                {
                     differs = true;
                 } else if let Some(frame) = kept[valid] {
                     self.project(frame, &MatrixFrame::validated(payload, header), positions);
@@ -178,7 +183,7 @@ impl MatrixDay {
                 error,
             });
         }
-        if differs || valid != entries.len() {
+        if differs || valid != entries.len() || scan.fingerprint != original.fingerprint {
             return Err(refused(
                 file,
                 "it changed between its two reads".to_string(),

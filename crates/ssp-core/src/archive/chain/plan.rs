@@ -157,8 +157,10 @@ impl DayColumns {
         reader: impl Read,
         axes: &DayAxes,
     ) -> Result<(), DayError> {
-        let planned = &axes.scan().segments[segment].entries;
-        let kept = kept_positions(&axes.scan().kept, segment, planned.len());
+        let planned = &axes.scan().segments[segment];
+        let entries = &planned.entries;
+        let expected_header = planned.header.as_ref();
+        let kept = kept_positions(&axes.scan().kept, segment, entries.len());
         let mut scan = SegmentScan::empty(file);
         let (mut valid, mut differs) = (0, false);
         let (underlying, date) = (self.underlying, self.date);
@@ -168,7 +170,14 @@ impl DayColumns {
             underlying,
             date,
             &mut |entry, payload, header| {
-                if planned.get(valid) != Some(entry) {
+                if expected_header.is_none_or(|expected| {
+                    header.schema_version != expected.schema_version
+                        || header.trading_date != expected.trading_date
+                        || header.underlying != expected.underlying
+                        || header.expiry_date != expected.expiry_date
+                        || header.header_axis != expected.header_axis
+                }) || entries.get(valid) != Some(entry)
+                {
                     differs = true;
                 } else if let Some(position) = kept[valid] {
                     self.project(
@@ -185,7 +194,7 @@ impl DayColumns {
                 error,
             });
         }
-        if differs || valid != planned.len() {
+        if differs || valid != entries.len() || scan.fingerprint != planned.fingerprint {
             return Err(refused(
                 file,
                 "it changed between its two reads".to_string(),

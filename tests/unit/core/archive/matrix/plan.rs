@@ -1,7 +1,10 @@
 use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::matrix::day::{FrameRow, RowLegs};
-use crate::archive::support::{Fails, fixtures};
+use crate::archive::support::{Fails, decompressed, fixtures};
+use crate::archive::wire::{Wire, array};
+use std::io::Cursor;
+use std::ops::Range;
 use time::macros::date;
 
 const DATE: Date = date!(2026 - 10 - 29);
@@ -70,4 +73,113 @@ fn a_file_that_changed_between_its_two_reads_refuses_the_day() {
         failing.map(|day| day.len()).map_err(|error| error.kind()),
         Err("file_refused")
     );
+}
+
+fn same_length_change(change: impl FnOnce(&mut [u8], &MatrixSegmentScan)) {
+    let plan = planned(MatrixKind::Stocks, &["M&M"], &EXAMPLE_A);
+    let file = plan.files.segments[0].clone();
+    let before = decompressed(&file.path);
+    let mut raw = before.clone();
+    change(&mut raw, &plan.scan.segments[0]);
+    assert_eq!(raw.len(), before.len());
+    assert_ne!(raw, before);
+    let mut changed = MatrixSegmentScan::empty(&file);
+    scan_matrix_stream(
+        &mut changed,
+        raw.as_slice(),
+        MatrixKind::Stocks,
+        DATE,
+        &mut |_, _, _| {},
+    );
+    assert_eq!(changed.error, None);
+    assert_eq!(changed.entries, plan.scan.segments[0].entries);
+    assert_eq!(changed.raw_bytes, plan.scan.segments[0].raw_bytes);
+    let result = plan.build_reading(|opened| {
+        Ok(Cursor::new(if opened.relative == file.relative {
+            raw.clone()
+        } else {
+            decompressed(&opened.path)
+        }))
+    });
+    assert_eq!(
+        result.map(|day| day.len()),
+        Err(refused(
+            &file,
+            "it changed between its two reads".to_string()
+        ))
+    );
+}
+
+fn header_rows(raw: &[u8]) -> Vec<Range<usize>> {
+    let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
+    let mut wire = Wire::new(&raw[4..end]);
+    wire.take(8).unwrap();
+    wire.string().unwrap();
+    wire.f64().unwrap();
+    let count = wire.u64().unwrap();
+    (0..count)
+        .map(|_| {
+            let start = 4 + wire.position();
+            wire.string().unwrap();
+            wire.string().unwrap();
+            wire.u64().unwrap();
+            wire.u32().unwrap();
+            for _ in 0..wire.u64().unwrap() {
+                wire.u64().unwrap();
+                wire.string().unwrap();
+                wire.u32().unwrap();
+            }
+            start..4 + wire.position()
+        })
+        .collect()
+}
+
+#[test]
+fn a_same_length_matrix_header_reorder_refuses_the_day() {
+    same_length_change(|raw, _| {
+        let rows = header_rows(raw);
+        let reordered: Vec<u8> = raw[rows[1].clone()]
+            .iter()
+            .chain(&raw[rows[0].clone()])
+            .copied()
+            .collect();
+        raw[rows[0].start..rows[1].end].copy_from_slice(&reordered);
+    });
+}
+
+#[test]
+fn a_same_length_matrix_expiry_change_refuses_the_day() {
+    same_length_change(|raw, _| {
+        let end = header_rows(raw).last().unwrap().end;
+        let at = raw[..end]
+            .windows(10)
+            .position(|bytes| bytes == b"2026-11-24")
+            .unwrap();
+        raw[at..at + 10].copy_from_slice(b"2026-11-25");
+    });
+}
+
+#[test]
+fn a_same_length_matrix_captured_price_change_refuses_the_day() {
+    same_length_change(|raw, scan| {
+        let at = scan.entries[0].offset as usize + 4 + 20 + 8;
+        raw[at] ^= 1;
+    });
+}
+
+#[test]
+fn a_same_length_unselected_matrix_cell_change_refuses_the_day() {
+    same_length_change(|raw, scan| {
+        let frame = scan.entries[0];
+        let at = frame.offset as usize + 4 + 20 + 2 * (8 + 8 * frame.width) + 8;
+        raw[at] ^= 1;
+    });
+}
+
+#[test]
+fn a_same_length_discarded_matrix_frame_change_refuses_the_day() {
+    same_length_change(|raw, scan| {
+        let at = scan.entries[2].offset as usize + 4 + 20 + 8;
+        raw[at] ^= 1;
+    });
 }
