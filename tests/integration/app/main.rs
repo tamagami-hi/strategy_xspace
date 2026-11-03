@@ -21,6 +21,7 @@ mod access;
 mod adjustments;
 mod admin_accounts;
 mod admin_forms;
+mod admin_import;
 mod admin_jobs;
 mod admin_tables;
 mod admin_users;

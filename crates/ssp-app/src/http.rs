@@ -111,6 +111,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route("/api/v1/admin/brokerage-plans/{id}", patch(plans::change))
         .route("/api/v1/admin/lot-sizes", get(lots::list).post(lots::add))
+        .route(
+            "/api/v1/admin/lot-sizes/import",
+            post(admin::lot_import::import),
+        )
         .route("/api/v1/admin/lot-sizes/{id}", patch(lots::change_row))
         .route("/api/v1/admin/lot-sizes/{id}/verify", post(lots::verify))
         .route(
