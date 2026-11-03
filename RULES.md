@@ -103,9 +103,18 @@ The rules above say what correct work is. These say how to reach it without goin
 - **Everything an agent writes that is not part of the repository goes under `.temp/`** at the root of the checkout it works in, which git and docker ignore. That covers plans, reviews and hand-off notes, scratch scripts, logs, copies of evidence, and throwaway registries and archives.
 - **Each workflow or track keeps its own folder,** `.temp/<name>/`. Never write to `/tmp`, and never add another hidden folder.
 - **A scratch build** uses the checkout's own `target/`, or a folder inside it, so `cargo clean` removes it.
-- **Nothing in `.temp/` is ever cited.** Evidence that a document relies on is committed under the group's `reports/<date>/`.
+- **Nothing in `.temp/` is ever cited,** except the progress ledger below for where the build stands. Evidence that a document relies on is committed under the group's `reports/<date>/`.
 - **Workflow folders are kept, never deleted:** the operator keeps every `.temp/<name>/`, its plans, reviews, hand-off notes, logs and evidence, as the project's record (2026-11-03). A milestone's landing deletes nothing; only a folder's `tmp/`, its throwaway copies and scratch builds, may be emptied.
 - **Before a worktree is removed,** its `.temp/<name>/` without `tmp/` is archived whole to `/home/nethunter07/PROJECTS/strategy_xspace-records/<date>-<name>.tar.zst`, and `tar --zstd -tf` lists the archive, before `git worktree remove` runs.
+
+## The progress ledger
+
+- **`.temp/tracks/board.json` is the authoritative record of where the build stands** (the operator, 2026-11-03): every milestone, its tasks, and the commit on `main` that landed each. `.temp/tracks/status.py` and its page read it; progress is counted from nothing else.
+- **Change it only with `python3 .temp/tracks/ledger.py`,** which holds the ledger's lock so tracks never overwrite each other. Never edit the file by hand.
+- **When a milestone's task list is written,** add its tasks, the milestone's close last: `ledger.py plan <milestone> --track <track> <task> ...`. A task waiting on another track is marked with `ledger.py wait <milestone> <task> <what>`.
+- **Right after a task lands on `main`,** before the next one starts: `ledger.py land <milestone> <task> <commit>`, with `--also <commit> ...` for its follow-ups (review fixes, a support fix). A commit that is no task's, such as a docs or rules commit, is recorded with `ledger.py other <commit> <note>`.
+- **A landing is finished only when `ledger.py check` reports no commit missing.** Whoever lands a commit records it, the operator included.
+- The ledger records progress, never evidence; the build logs and reports hold that.
 
 ## Preparing context
 
