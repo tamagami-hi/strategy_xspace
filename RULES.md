@@ -104,7 +104,8 @@ The rules above say what correct work is. These say how to reach it without goin
 - **Each workflow or track keeps its own folder,** `.temp/<name>/`. Never write to `/tmp`, and never add another hidden folder.
 - **A scratch build** uses the checkout's own `target/`, or a folder inside it, so `cargo clean` removes it.
 - **Nothing in `.temp/` is ever cited.** Evidence that a document relies on is committed under the group's `reports/<date>/`.
-- **When a milestone has landed,** delete its workflow folder, keeping only what a later step still reads.
+- **Workflow folders are kept, never deleted:** the operator keeps every `.temp/<name>/`, its plans, reviews, hand-off notes, logs and evidence, as the project's record (2026-11-03). A milestone's landing deletes nothing; only a folder's `tmp/`, its throwaway copies and scratch builds, may be emptied.
+- **Before a worktree is removed,** its `.temp/<name>/` without `tmp/` is archived whole to `/home/nethunter07/PROJECTS/strategy_xspace-records/<date>-<name>.tar.zst`, and `tar --zstd -tf` lists the archive, before `git worktree remove` runs.
 
 ## Preparing context
 
