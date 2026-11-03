@@ -38,61 +38,92 @@ struct Window {
     partial: bool,
 }
 
-struct Forming {
-    window: Window,
+struct Prices {
     open: i64,
     high: i64,
     low: i64,
     close: i64,
     seconds: u64,
     last_second: u64,
-    base_volume: Option<u64>,
-    last_volume: Option<u64>,
 }
 
-impl Forming {
-    fn new(window: Window, sample: Sample, ltp: i64, base_volume: Option<u64>) -> Self {
+impl Prices {
+    fn new(second: u64, ltp: i64) -> Self {
         Self {
-            window,
             open: ltp,
             high: ltp,
             low: ltp,
             close: ltp,
             seconds: 1,
-            last_second: sample.second,
-            base_volume,
-            last_volume: sample.volume,
+            last_second: second,
         }
     }
 
-    fn add(&mut self, sample: Sample, ltp: i64) {
+    fn add(&mut self, second: u64, ltp: i64) {
         self.high = self.high.max(ltp);
         self.low = self.low.min(ltp);
         self.close = ltp;
-        self.last_volume = sample.volume;
-        if sample.second > self.last_second {
+        if second > self.last_second {
             self.seconds += 1;
-            self.last_second = sample.second;
+            self.last_second = second;
+        }
+    }
+}
+
+struct Forming {
+    window: Window,
+    prices: Option<Prices>,
+    base_volume: Option<u64>,
+    last_volume: Option<u64>,
+    last_known_volume: Option<u64>,
+    volume_fell: bool,
+}
+
+impl Forming {
+    fn new(window: Window, base_volume: Option<u64>) -> Self {
+        Self {
+            window,
+            prices: None,
+            base_volume,
+            last_volume: None,
+            last_known_volume: base_volume,
+            volume_fell: false,
         }
     }
 
-    fn finish(self) -> Bar {
+    fn add(&mut self, sample: Sample) {
+        self.last_volume = sample.volume;
+        if let Some(volume) = sample.volume {
+            self.volume_fell |= self.last_known_volume.is_some_and(|last| volume < last);
+            self.last_known_volume = Some(volume);
+        }
+        if let Some(ltp) = sample.ltp {
+            match self.prices.as_mut() {
+                Some(prices) => prices.add(sample.second, ltp),
+                None => self.prices = Some(Prices::new(sample.second, ltp)),
+            }
+        }
+    }
+
+    fn finish(self) -> Option<Bar> {
+        let prices = self.prices?;
         let window = self.window;
         let length = window.end - window.start;
-        Bar {
+        Some(Bar {
             start: window.start,
             end: window.end,
-            open: self.open,
-            high: self.high,
-            low: self.low,
-            close: self.close,
+            open: prices.open,
+            high: prices.high,
+            low: prices.low,
+            close: prices.close,
             volume: self
                 .last_volume
                 .zip(self.base_volume)
+                .filter(|_| !self.volume_fell)
                 .and_then(|(last, base)| last.checked_sub(base)),
-            gapped: u32::try_from(length.saturating_sub(self.seconds)).unwrap_or(u32::MAX),
+            gapped: u32::try_from(length.saturating_sub(prices.seconds)).unwrap_or(u32::MAX),
             partial: window.partial,
-        }
+        })
     }
 }
 
@@ -114,9 +145,6 @@ pub fn day_bars(
     let mut base_volume = None;
     let mut forming: Option<Forming> = None;
     for sample in samples {
-        let Some(ltp) = sample.ltp else {
-            continue;
-        };
         if sample.second < origin {
             base_volume = sample.volume;
             continue;
@@ -126,11 +154,11 @@ pub fn day_bars(
         }
         let index = (sample.second - origin) / width;
         match forming.as_mut() {
-            Some(bar) if bar.window.index == index => bar.add(sample, ltp),
+            Some(bar) if bar.window.index == index => bar.add(sample),
             _ => {
                 if let Some(done) = forming.take() {
                     base_volume = done.last_volume;
-                    bars.push(done.finish());
+                    bars.extend(done.finish());
                 }
                 let start = origin + index * width;
                 let window = Window {
@@ -139,11 +167,13 @@ pub fn day_bars(
                     end: (start + width).min(close),
                     partial: start + width > close,
                 };
-                forming = Some(Forming::new(window, sample, ltp, base_volume));
+                let mut bar = Forming::new(window, base_volume);
+                bar.add(sample);
+                forming = Some(bar);
             }
         }
     }
-    bars.extend(forming.map(Forming::finish));
+    bars.extend(forming.and_then(Forming::finish));
     bars
 }
 

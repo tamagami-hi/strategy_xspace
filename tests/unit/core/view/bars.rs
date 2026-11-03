@@ -255,3 +255,6 @@ fn a_bar_is_seen_only_from_the_first_second_after_its_window() {
     assert!(closed_by(&all, first.end - 1).is_empty());
     assert_eq!(closed_by(&all, first.end), [first]);
 }
+
+#[path = "bars/volume.rs"]
+mod volume;
