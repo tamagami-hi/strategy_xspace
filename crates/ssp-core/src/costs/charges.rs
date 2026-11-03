@@ -27,6 +27,119 @@ pub struct Trade {
     pub quantity: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExerciseBasis {
+    Intrinsic,
+    SettlementPrice,
+}
+
+impl ExerciseBasis {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Intrinsic => "intrinsic_value",
+            Self::SettlementPrice => "settlement_price",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Settlement {
+    pub date: Date,
+    pub exchange: Exchange,
+    pub kind: InstrumentKind,
+    pub holder: Side,
+    pub cash_paise: i64,
+    pub spot_paise: i64,
+    pub quantity: i64,
+    pub exercise_basis: Option<ExerciseBasis>,
+}
+
+pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charged {
+    let trade = Trade {
+        date: settlement.date,
+        exchange: settlement.exchange,
+        kind: settlement.kind,
+        side: settlement.holder,
+        price_nano: i128::from(settlement.cash_paise) * NANO,
+        quantity: settlement.quantity,
+    };
+    let exercised = settlement.kind == InstrumentKind::IndexOption
+        && settlement.holder == Side::Buy
+        && settlement.cash_paise > 0;
+    let exercise_price = settlement.exercise_basis.map(|basis| match basis {
+        ExerciseBasis::Intrinsic => trade.price_nano,
+        ExerciseBasis::SettlementPrice => i128::from(settlement.spot_paise) * NANO,
+    });
+    let mut used = Vec::new();
+    let mut unknown = Vec::new();
+    let mut exact = [Some(0); 8];
+    for (slot, component) in ChargeComponent::ALL.into_iter().enumerate() {
+        if component == ChargeComponent::Stt
+            || (component == ChargeComponent::SttOnExercise && !exercised)
+        {
+            continue;
+        }
+        let price = if component == ChargeComponent::SttOnExercise {
+            exercise_price
+        } else {
+            Some(trade.price_nano)
+        };
+        exact[slot] = match levy(
+            tables.charges,
+            &trade,
+            component,
+            &[ChargeBasis::SettlementValue],
+            &mut used,
+        ) {
+            Levy::NotLevied => Some(0),
+            Levy::Row(row) if row.rate_ppb == 0 => Some(0),
+            Levy::Row(row) => {
+                if price.is_none() && component == ChargeComponent::SttOnExercise {
+                    unknown.push("exercise_basis");
+                }
+                price
+                    .and_then(|price| price.checked_mul(i128::from(settlement.quantity)))
+                    .and_then(|turnover| turnover.checked_mul(i128::from(row.rate_ppb)))
+            }
+            Levy::Unknown => None,
+        };
+        if exact[slot].is_none() {
+            unknown.push(component.name());
+        }
+    }
+    let exact_e27 = exact
+        .into_iter()
+        .try_fold(0i128, |sum, part| sum.checked_add(part?.checked_mul(NANO)?));
+    let [
+        stt,
+        stt_on_exercise,
+        exchange_txn,
+        sebi_fee,
+        stamp_duty,
+        ipft,
+        clearing,
+        gst,
+    ] = exact.map(nano);
+    Charged {
+        components: ChargeComponents {
+            stt,
+            stt_on_exercise,
+            exchange_txn,
+            sebi_fee,
+            stamp_duty,
+            ipft,
+            clearing,
+            brokerage: Some(0),
+            gst,
+        },
+        exact_e27,
+        unknown,
+        unverified: used.iter().any(|(_, verified)| !verified),
+        rows: used.into_iter().map(|(row, _)| row).collect(),
+        brokerage_row: None,
+    }
+}
+
 impl Trade {
     pub fn turnover_nano(&self) -> Option<i128> {
         self.price_nano.checked_mul(i128::from(self.quantity))

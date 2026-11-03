@@ -1,5 +1,5 @@
 use crate::costs::charges::{Charged, Tables, Trade, charge};
-use crate::costs::units::NANO;
+use crate::costs::units::{E18, NANO};
 use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
@@ -12,6 +12,9 @@ pub struct Percentage {
 }
 
 pub fn in_scope(scope: SlippageScope, fill: &Fill) -> bool {
+    if fill.is_settlement() {
+        return false;
+    }
     match scope {
         SlippageScope::EveryFill => true,
         SlippageScope::EntryOnly => fill.opens,
@@ -21,6 +24,9 @@ pub fn in_scope(scope: SlippageScope, fill: &Fill) -> bool {
 
 pub fn moved_price_nano(fill: &Fill, ppb: i64) -> i128 {
     let price = i128::from(fill.fill_price);
+    if fill.is_settlement() {
+        return price * NANO;
+    }
     match fill.side {
         Side::Sell => price * (NANO - i128::from(ppb)),
         Side::Buy => price * (NANO + i128::from(ppb)),
@@ -40,6 +46,12 @@ pub fn book(
     exchange: Exchange,
     kind: InstrumentKind,
 ) -> Booked {
+    if fill.is_settlement() {
+        return Booked {
+            pct_nano: percentage.map(|_| 0),
+            charged: (!fill.unfilled_at_close).then(|| stored_settlement(fill)),
+        };
+    }
     let moved = percentage.filter(|percentage| in_scope(percentage.scope, fill));
     let price_nano = match moved {
         Some(percentage) => moved_price_nano(fill, percentage.ppb),
@@ -65,6 +77,34 @@ pub fn book(
         )
     });
     Booked { pct_nano, charged }
+}
+
+fn stored_settlement(fill: &Fill) -> Charged {
+    let names = [
+        "stt",
+        "stt_on_exercise",
+        "exchange_txn",
+        "sebi_fee",
+        "stamp_duty",
+        "ipft",
+        "clearing",
+        "brokerage",
+        "gst",
+    ];
+    let unknown = names
+        .into_iter()
+        .zip(fill.charges.each())
+        .filter(|(_, part)| part.is_none())
+        .map(|(name, _)| name)
+        .collect();
+    Charged {
+        components: fill.charges,
+        exact_e27: fill.charges.total().and_then(|nano| nano.checked_mul(E18)),
+        unknown,
+        unverified: false,
+        rows: Vec::new(),
+        brokerage_row: None,
+    }
 }
 
 #[cfg(test)]

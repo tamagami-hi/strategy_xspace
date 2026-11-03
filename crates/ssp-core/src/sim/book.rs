@@ -3,6 +3,7 @@ use super::intent::{Intent, evaluate};
 use super::order::{Context, Order, Pending, Refusal, decision_prices};
 use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
+use crate::costs::charges::Charged;
 use crate::costs::day::DayCharges;
 use crate::results::events::Event;
 use crate::results::fills::{Fill, FillReason};
@@ -95,6 +96,24 @@ impl<'a> Sim<'a> {
         order: Order,
         intent: Intent,
     ) -> Result<(), Refusal> {
+        let expired = order.instrument.expiry < self.context.date
+            || (order.instrument.expiry == self.context.date && now >= self.context.close_second);
+        let refused = if expired {
+            Some(Refusal::Settled)
+        } else if now >= self.context.close_second {
+            Some(Refusal::Closed)
+        } else {
+            None
+        };
+        if let Some(reason) = refused {
+            self.event(
+                now,
+                "order_refused",
+                Some(&order),
+                json!({ "reason": reason.name() }),
+            );
+            return Err(reason);
+        }
         if self.has_pending(order.leg) {
             return Err(Refusal::Pending);
         }
@@ -235,20 +254,7 @@ impl<'a> Sim<'a> {
     pub(super) fn filled(&mut self, waiting: Pending, filled: Filled) {
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
-        if let Some(charged) = &charged {
-            self.charges
-                .add(self.context.exchange, InstrumentKind::IndexOption, charged);
-            self.totals
-                .unknown_charges
-                .extend(charged.unknown.iter().copied());
-            self.totals.unverified_rates |= charged.unverified;
-            self.totals.charge_rows.extend(charged.rows.iter().copied());
-            self.totals.brokerage_rows.extend(charged.brokerage_row);
-        } else {
-            self.charges
-                .add_unknown(self.context.exchange, InstrumentKind::IndexOption);
-            self.totals.unknown_charges.insert("unfilled_at_close");
-        }
+        self.book_charge(charged.as_ref(), "unfilled_at_close");
         self.totals.spread_slippage = self
             .totals
             .spread_slippage
@@ -286,6 +292,23 @@ impl<'a> Sim<'a> {
             self.book_trade(trade);
         }
         self.fills.push(fill);
+    }
+
+    pub(super) fn book_charge(&mut self, charged: Option<&Charged>, unknown: &'static str) {
+        if let Some(charged) = charged {
+            self.charges
+                .add(self.context.exchange, InstrumentKind::IndexOption, charged);
+            self.totals
+                .unknown_charges
+                .extend(charged.unknown.iter().copied());
+            self.totals.unverified_rates |= charged.unverified;
+            self.totals.charge_rows.extend(charged.rows.iter().copied());
+            self.totals.brokerage_rows.extend(charged.brokerage_row);
+        } else {
+            self.charges
+                .add_unknown(self.context.exchange, InstrumentKind::IndexOption);
+            self.totals.unknown_charges.insert(unknown);
+        }
     }
 
     pub(super) fn book_trade(&mut self, trade: Trade) {

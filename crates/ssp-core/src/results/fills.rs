@@ -154,6 +154,12 @@ pub struct Fill {
     pub reason: FillReason,
 }
 
+impl Fill {
+    pub fn is_settlement(&self) -> bool {
+        !self.opens && self.reason == FillReason::Expiry
+    }
+}
+
 const COMPONENTS: [&str; 9] = [
     "stt",
     "stt_on_exercise",

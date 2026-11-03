@@ -41,6 +41,8 @@ pub enum Refusal {
     NotOpen,
     WrongSide,
     WrongQuantity,
+    Settled,
+    Closed,
 }
 
 impl Refusal {
@@ -50,6 +52,8 @@ impl Refusal {
             Self::NotOpen => "not_open",
             Self::WrongSide => "wrong_side",
             Self::WrongQuantity => "wrong_quantity",
+            Self::Settled => "settled",
+            Self::Closed => "closed",
         }
     }
 }

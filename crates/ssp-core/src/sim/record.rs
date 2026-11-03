@@ -2,7 +2,7 @@ use super::order::{Context, Pending, spread_slippage};
 use super::quote::Instrument;
 use crate::costs::charges::{Charged, Trade as Charge, charge};
 use crate::costs::units::NANO;
-use crate::results::fills::{ChargeComponents, Fill, Side};
+use crate::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
 use crate::results::settings::DayOfWeek;
 use crate::results::trades::Trade;
 use crate::tables::InstrumentKind;
@@ -150,6 +150,45 @@ pub fn trade_row(
         entry_fill_id: entry.fill_id,
         exit_fill_id: exit.map(|exit| exit.fill_id),
         vix_entry: position.vix_entry,
+    }
+}
+
+pub(super) fn settlement_fill(
+    context: &Context<'_>,
+    position: &Position,
+    cash_paise: i64,
+    charges: ChargeComponents,
+    fill_id: u32,
+) -> Fill {
+    let second = context.close_second;
+    Fill {
+        fill_id,
+        ts: (second * 1000) as i64,
+        date: context.date,
+        decision_ts: (second * 1000) as i64,
+        security_id: position.instrument.security_id,
+        leg: position.leg,
+        side: position.side.opposite(),
+        opens: false,
+        quantity: position.quantity,
+        lots: position.lots,
+        lot_size: position.lot.size,
+        lot_size_verified: position.lot.verified,
+        fill_price: cash_paise,
+        decision: DecisionPrices {
+            ltp: None,
+            bid: None,
+            ask: None,
+        },
+        spread_slippage: Some(0),
+        charges,
+        fill_delay_seconds: 0,
+        filled_at_decision_touch: false,
+        unfilled_at_close: false,
+        displayed_qty: None,
+        exceeded_displayed_qty: false,
+        settlement_approximate: true,
+        reason: FillReason::Expiry,
     }
 }
 

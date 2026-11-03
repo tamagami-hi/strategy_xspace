@@ -4,10 +4,13 @@ use super::fill::Model;
 use super::intent::Intent;
 use super::order::{Pending, decision_touch};
 use super::record::{Filled, trade_row};
+use super::settle::SpotProxy;
 use serde_json::json;
 
 impl Sim<'_> {
     pub fn close_day(mut self) -> Day {
+        let proxy = SpotProxy::missing(self.context.date, self.context.close_second);
+        self.settle_expiry(self.context.close_second, &proxy, None);
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
             if let Some(priced) = waiting.priced {

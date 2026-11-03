@@ -1,0 +1,284 @@
+use super::book::Sim;
+use super::order::Order;
+use super::record::{settlement_fill, trade_row};
+use crate::clock::unix_second;
+use crate::costs::charges::{ExerciseBasis, Settlement, charge_settlement};
+use crate::results::fills::FillReason;
+use crate::results::trades::OptionType;
+use crate::tables::InstrumentKind;
+use serde_json::json;
+use time::Date;
+use time::macros::{date, time};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProxyKind {
+    Mean30Minutes,
+    LastSpot,
+}
+
+impl ProxyKind {
+    pub fn on(date: Date) -> Self {
+        if (date!(2026 - 08 - 03)..date!(2026 - 12 - 07)).contains(&date) {
+            Self::LastSpot
+        } else {
+            Self::Mean30Minutes
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Mean30Minutes => "mean_captured_spot_30m",
+            Self::LastSpot => "last_captured_spot_at_fo_close",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpotProxy {
+    pub date: Date,
+    pub close_second: u64,
+    pub kind: ProxyKind,
+    pub first_second: u64,
+    pub last_second: Option<u64>,
+    pub captured_seconds: u32,
+    pub expected_seconds: u32,
+    pub sum_paise: Option<i128>,
+    pub price_paise: Option<i64>,
+    pub unknown: Option<&'static str>,
+}
+
+impl SpotProxy {
+    pub(super) fn missing(date: Date, close_second: u64) -> Self {
+        let kind = ProxyKind::on(date);
+        Self {
+            date,
+            close_second,
+            kind,
+            first_second: if kind == ProxyKind::Mean30Minutes {
+                unix_second(date, time!(15:00))
+            } else {
+                close_second
+            },
+            last_second: None,
+            captured_seconds: 0,
+            expected_seconds: if kind == ProxyKind::Mean30Minutes {
+                1_800
+            } else {
+                0
+            },
+            sum_paise: None,
+            price_paise: None,
+            unknown: Some("no_settlement_spot"),
+        }
+    }
+}
+
+pub fn spot_proxy(
+    date: Date,
+    open: u64,
+    close: u64,
+    now: u64,
+    samples: impl IntoIterator<Item = (u64, Option<i64>)>,
+) -> Option<SpotProxy> {
+    if now < close {
+        return None;
+    }
+    let kind = ProxyKind::on(date);
+    let (first, after, expected) = match kind {
+        ProxyKind::Mean30Minutes => (
+            unix_second(date, time!(15:00)),
+            unix_second(date, time!(15:30)),
+            1_800,
+        ),
+        ProxyKind::LastSpot => (
+            open,
+            close.saturating_add(1),
+            u32::try_from(close.checked_sub(open)?.checked_add(1)?).ok()?,
+        ),
+    };
+    let mut captured = 0;
+    let mut sum = Some(0i128);
+    let mut last: Option<(u64, i64)> = None;
+    for (second, price) in samples {
+        if second < first || second >= after || second > close {
+            continue;
+        }
+        let Some(price) = price.filter(|price| *price != 0) else {
+            continue;
+        };
+        captured += 1;
+        sum = sum.and_then(|sum| sum.checked_add(i128::from(price)));
+        if last.is_none_or(|(previous, _)| second > previous) {
+            last = Some((second, price));
+        }
+    }
+    let (price, unknown) = match (kind, captured, sum) {
+        (_, 0, _) => (None, Some("no_settlement_spot")),
+        (ProxyKind::LastSpot, _, _) => (last.map(|(_, price)| price), None),
+        (ProxyKind::Mean30Minutes, _, Some(sum)) if sum % i128::from(captured) == 0 => {
+            match i64::try_from(sum / i128::from(captured)) {
+                Ok(price) => (Some(price), None),
+                Err(_) => (None, Some("settlement_overflow")),
+            }
+        }
+        (ProxyKind::Mean30Minutes, _, Some(_)) => (None, Some("fractional_proxy_paise")),
+        (ProxyKind::Mean30Minutes, _, None) => (None, Some("settlement_overflow")),
+    };
+    Some(SpotProxy {
+        date,
+        close_second: close,
+        kind,
+        first_second: first,
+        last_second: last.map(|(second, _)| second),
+        captured_seconds: captured,
+        expected_seconds: expected,
+        sum_paise: sum.filter(|_| captured > 0),
+        price_paise: price,
+        unknown,
+    })
+}
+
+pub fn intrinsic(option_type: OptionType, strike_paise: i64, spot_paise: i64) -> Option<i64> {
+    if spot_paise == 0 {
+        return None;
+    }
+    let difference = match option_type {
+        OptionType::Ce => i128::from(spot_paise) - i128::from(strike_paise),
+        OptionType::Pe => i128::from(strike_paise) - i128::from(spot_paise),
+    };
+    i64::try_from(difference.max(0)).ok()
+}
+
+impl Sim<'_> {
+    pub fn settle_expiry(
+        &mut self,
+        now: u64,
+        proxy: &SpotProxy,
+        exercise_basis: Option<ExerciseBasis>,
+    ) -> usize {
+        let context = self.context;
+        if now < context.close_second
+            || proxy.close_second != context.close_second
+            || proxy.date != context.date
+        {
+            return 0;
+        }
+        let pending = std::mem::take(&mut self.pending);
+        for waiting in pending {
+            if waiting.order.instrument.expiry != context.date {
+                self.pending.push(waiting);
+            } else if let Some(priced) = waiting
+                .priced
+                .filter(|priced| priced.second < context.close_second)
+            {
+                self.filled(waiting, priced);
+            } else {
+                let kind = if waiting.opens {
+                    "entry_unfilled"
+                } else {
+                    "order_lapsed"
+                };
+                self.event(
+                    context.close_second,
+                    kind,
+                    Some(&waiting.order),
+                    json!({ "reason": "expiry" }),
+                );
+            }
+        }
+        let legs: Vec<_> = self
+            .open
+            .iter()
+            .filter(|position| position.instrument.expiry == context.date)
+            .map(|position| position.leg)
+            .collect();
+        for leg in &legs {
+            let Some(index) = self.open.iter().position(|position| position.leg == *leg) else {
+                continue;
+            };
+            let mut position = self.open.remove(index);
+            let instrument = position.instrument;
+            let cash = proxy
+                .price_paise
+                .and_then(|spot| intrinsic(instrument.option_type, instrument.strike_paise, spot));
+            let charged = cash.zip(proxy.price_paise).map(|(cash_paise, spot_paise)| {
+                charge_settlement(
+                    &context.tables,
+                    &Settlement {
+                        date: context.date,
+                        exchange: context.exchange,
+                        kind: InstrumentKind::IndexOption,
+                        holder: position.side,
+                        cash_paise,
+                        spot_paise,
+                        quantity: position.quantity,
+                        exercise_basis,
+                    },
+                )
+            });
+            self.book_charge(
+                charged.as_ref(),
+                proxy.unknown.unwrap_or("settlement_overflow"),
+            );
+            let fill = cash.zip(charged.as_ref()).map(|(cash, charged)| {
+                let fill = settlement_fill(
+                    &context,
+                    &position,
+                    cash,
+                    charged.components,
+                    self.next_fill,
+                );
+                self.next_fill += 1;
+                fill
+            });
+            if let Some(pnl) = cash.and_then(|cash| position.pnl_at(cash)) {
+                position.mae = position.mae.min(pnl);
+                position.mfe = position.mfe.max(pnl);
+            }
+            let trade = trade_row(
+                &self.underlying,
+                &position,
+                fill.as_ref(),
+                FillReason::Expiry,
+                self.next_trade,
+            );
+            self.next_trade += 1;
+            self.book_trade(trade);
+            if let Some(fill) = fill {
+                self.fills.push(fill);
+            }
+            let order = Order {
+                leg: *leg,
+                instrument,
+                side: position.side.opposite(),
+                lots: position.lots,
+                lot: position.lot,
+                reason: FillReason::Expiry,
+                re_entry_count: position.re_entry_count,
+                vix: position.vix_entry,
+            };
+            self.event(context.close_second, "settlement", Some(&order), json!({
+                "approximate": true,
+                "proxy": proxy.kind.name(),
+                "source": format!("INDICES/{}/spot_price", self.underlying),
+                "window_start_second": proxy.first_second,
+                "spot_paise": proxy.price_paise,
+                "cash_paise": cash,
+                "captured_seconds": proxy.captured_seconds,
+                "expected_seconds": proxy.expected_seconds,
+                "gap_seconds": proxy.expected_seconds.saturating_sub(proxy.captured_seconds),
+                "sum_paise": proxy.sum_paise.map(|sum| sum.to_string()),
+                "last_captured_second": proxy.last_second,
+                "age_seconds": proxy.last_second.map(|last| context.close_second.saturating_sub(last)),
+                "unknown": proxy.unknown,
+                "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
+                "exercise_basis": exercise_basis.map(ExerciseBasis::name),
+            }));
+        }
+        legs.len()
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/settle.rs"]
+mod tests;

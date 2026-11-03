@@ -6,6 +6,7 @@ pub mod intent;
 pub mod order;
 pub mod quote;
 pub mod record;
+pub mod settle;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/support.rs"]
 pub(crate) mod support;

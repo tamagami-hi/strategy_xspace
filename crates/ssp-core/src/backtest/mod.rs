@@ -4,6 +4,7 @@ pub mod input;
 pub mod record;
 pub mod run;
 pub mod session;
+mod state;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]
 pub(crate) mod support;

@@ -1,5 +1,6 @@
 use super::input::{AdminRows, RowsUsed, RunError};
 use super::session::{DayWindow, traded_underlying, window};
+pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
@@ -16,6 +17,7 @@ use crate::results::trades::Trade;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
+use crate::sim::settle::spot_proxy;
 use crate::spec::document::Document;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::InstrumentKind;
@@ -61,22 +63,6 @@ pub struct Held {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DayState {
-    pub second: Option<u64>,
-    pub positions: Vec<Held>,
-    pub realised: Option<i64>,
-    pub unrealised: Option<i64>,
-    pub charges: Option<i64>,
-    pub slippage: Option<i64>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct NewSince {
-    pub fills: Vec<Fill>,
-    pub events: Vec<Event>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayOutcome {
     pub row: DailyRow,
     pub fills: Vec<Fill>,
@@ -104,6 +90,7 @@ pub struct DayRun<'a> {
     frames: (usize, usize),
     next: usize,
     taken: (usize, usize, usize),
+    expiry_closed: bool,
 }
 
 impl<'a> DayRun<'a> {
@@ -159,6 +146,7 @@ impl<'a> DayRun<'a> {
             frames: (first, after),
             next: first,
             taken: (0, 0, 0),
+            expiry_closed: false,
             day,
             vix,
             window,
@@ -203,6 +191,46 @@ impl<'a> DayRun<'a> {
                     .and_then(|(_, vix)| vix),
             };
             self.strategy.step(&self.view, &mut self.sim, now);
+        }
+        if self.day.expiry_date() == self.day.date()
+            && second >= self.window.close
+            && !self.expiry_closed
+        {
+            if stop.load(Ordering::Relaxed) {
+                return Err(RunError::Stopped);
+            }
+            let close = self.window.close;
+            self.view.advance(close);
+            let samples = self
+                .view
+                .captured()
+                .map(|frame| (frame.second(), frame.spot()));
+            if let Some(proxy) =
+                spot_proxy(self.day.date(), self.window.open, close, close, samples)
+            {
+                let settled = self.sim.settle_expiry(close, &proxy, None);
+                let mark = self.sim.mark(&self.view, close);
+                let realised = self
+                    .realised_before
+                    .zip(mark.realised)
+                    .and_then(|(before, now)| before.checked_add(now));
+                if settled > 0
+                    && let (Some(realised), Some(unrealised)) = (realised, mark.unrealised)
+                {
+                    self.curve.push(
+                        EquityPoint {
+                            ts: (close * 1000) as i64,
+                            date: self.day.date(),
+                            realised,
+                            unrealised,
+                            equity: realised.saturating_add(unrealised),
+                            open_positions: mark.open_positions,
+                        },
+                        true,
+                    );
+                }
+            }
+            self.expiry_closed = true;
         }
         Ok(())
     }
@@ -353,3 +381,7 @@ impl<'a> DayRun<'a> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/day.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/expiry.rs"]
+mod expiry_tests;

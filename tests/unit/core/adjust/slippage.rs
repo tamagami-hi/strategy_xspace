@@ -133,3 +133,63 @@ fn with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge() {
     );
     assert_eq!(booked.charged, None);
 }
+
+#[test]
+fn a_settlement_is_outside_every_percentage_scope_and_keeps_its_stored_charges() {
+    let settlement = Fill {
+        fill_price: 20_000,
+        side: Side::Sell,
+        opens: false,
+        settlement_approximate: true,
+        reason: FillReason::Expiry,
+        charges: crate::results::fills::ChargeComponents {
+            stt_on_exercise: Some(1_950 * NANO),
+            ..crate::results::fills::ChargeComponents {
+                stt: Some(0),
+                exchange_txn: Some(0),
+                sebi_fee: Some(0),
+                stamp_duty: Some(0),
+                ipft: Some(0),
+                clearing: Some(0),
+                brokerage: Some(0),
+                gst: Some(0),
+                stt_on_exercise: None,
+            }
+        },
+        ..sale(20_000)
+    };
+    let before = settlement.clone();
+    for scope in [
+        SlippageScope::EveryFill,
+        SlippageScope::EntryOnly,
+        SlippageScope::ExitOnly,
+    ] {
+        assert!(!in_scope(scope, &settlement));
+        assert_eq!(moved_price_nano(&settlement, 50_000_000), 20_000 * NANO);
+        let booked = book(
+            &settlement,
+            Some(Percentage {
+                ppb: 50_000_000,
+                scope,
+            }),
+            &tables(true),
+            Exchange::Nse,
+            InstrumentKind::IndexOption,
+        );
+        assert_eq!(booked.pct_nano, Some(0));
+        assert_eq!(booked.charged.unwrap().components, settlement.charges);
+    }
+    assert_eq!(settlement, before);
+    let unknown = Fill {
+        charges: crate::results::fills::ChargeComponents::default(),
+        ..settlement
+    };
+    let booked = book(
+        &unknown,
+        None,
+        &tables(true),
+        Exchange::Nse,
+        InstrumentKind::IndexOption,
+    );
+    assert_eq!(booked.charged.unwrap().exact_e27, None);
+}

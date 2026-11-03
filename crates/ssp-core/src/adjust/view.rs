@@ -189,7 +189,7 @@ fn view_day(
     let pct_paise = pct
         .filter(|_| pct_set)
         .and_then(|nano| i64::try_from(ceil_div(nano, NANO)).ok());
-    view.charges = charges.total_paise();
+    view.charges = charges.total_paise().filter(|_| day.charges.is_some());
     let line = if pct_set { pct_paise } else { Some(0) };
     view.net_pnl = view
         .gross_pnl
