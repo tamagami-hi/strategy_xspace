@@ -103,4 +103,4 @@ A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside th
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, `ruff check`, `pytest`, the dashboard's typecheck, tests and build, and `./release_manager/status.sh --do validate` all pass (RULES.md "Verification").
 - Coverage at or above 80% for Rust, Python and the dashboard, and the areas rule 12 names tested whatever the coverage says.
 - Every document describes the code; every plan built is moved from `next/` to `completed/` with its commits.
-- Row 28 is open with its conservative reading built in (schema-1 index days left out unless asked for); any question the build meets is recorded from row 32 with its conservative reading.
+- Rows 28, 33 and 34 are open with their conservative readings built in ([market data](../../market_data/questions.md), [engine](../../engine/questions.md)); any question the build meets is recorded from row 35 with its conservative reading.
