@@ -511,6 +511,10 @@
     {
       "commit": "bf8e993",
       "note": "rule: the progress ledger"
+    },
+    {
+      "commit": "f9d2c16",
+      "note": "docs(rules): the ledger under tally"
     }
   ]
 }
