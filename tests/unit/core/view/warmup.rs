@@ -316,3 +316,6 @@ fn a_source_that_returns_a_later_day_cannot_seed_warmup() {
     view.advance(1_793_245_500);
     assert!(view.bars(track).is_none());
 }
+
+#[path = "warmup/identity.rs"]
+mod identity;
