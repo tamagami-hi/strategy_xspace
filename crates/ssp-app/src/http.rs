@@ -70,6 +70,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/admin/usage", get(admin::jobs::usage))
         .route("/api/v1/admin/jobs", get(admin::jobs::list))
         .route("/api/v1/admin/jobs/{id}/cancel", post(admin::jobs::cancel))
+        .route("/api/v1/admin/audit", get(admin::audit::list))
         .route(
             "/api/v1/admin/market-events",
             get(admin::events::list).post(admin::events::add),

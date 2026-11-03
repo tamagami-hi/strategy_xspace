@@ -337,3 +337,6 @@ fn operational_count_environment_values_are_exact_positive_int32_numbers() {
         }
     }
 }
+
+#[path = "config/audit.rs"]
+mod audit;

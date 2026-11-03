@@ -1,3 +1,4 @@
+pub mod audit;
 pub mod charges;
 pub mod console;
 pub mod costs;

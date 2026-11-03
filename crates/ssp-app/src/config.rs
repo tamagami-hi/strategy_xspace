@@ -8,6 +8,7 @@ use std::path::PathBuf;
 pub const DEFAULT_HTTP_ADDR: &str = "0.0.0.0:47450";
 pub const DEFAULT_HOME: &str = "/app";
 pub const DEFAULT_SESSION_DAYS: i64 = 7;
+pub const DEFAULT_AUDIT_DAYS: i64 = 365;
 pub const DEFAULT_TRIALS_PER_SWEEP: i64 = 5000;
 
 pub const DEFAULT_LIMITS: Limits = Limits {
@@ -66,6 +67,7 @@ pub struct AppConfig {
     pub dev_access_email_ignored: bool,
     pub admin: AdminSeed,
     pub session_days: i64,
+    pub audit_days: i64,
     pub limits: Limits,
     pub replays_per_user: i64,
     pub trials_per_sweep: i64,
@@ -84,6 +86,8 @@ pub enum ConfigError {
     BadTeamDomain(String),
     #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
     BadSessionDays(String),
+    #[error("SSP_AUDIT_DAYS is not a representable whole number of days from 1: {0}")]
+    BadAuditDays(String),
     #[error(transparent)]
     FeedUrl(#[from] FeedUrlError),
     #[error("{name} is not a whole number from 1: {value}")]
@@ -145,6 +149,16 @@ impl AppConfig {
                 .ok()
                 .filter(|days| *days >= 1)
                 .ok_or(ConfigError::BadSessionDays(text))?,
+        };
+        let audit_days = match get("SSP_AUDIT_DAYS") {
+            None => DEFAULT_AUDIT_DAYS,
+            Some(text) => text
+                .bytes()
+                .all(|byte| byte.is_ascii_digit())
+                .then(|| text.parse::<i64>().ok())
+                .flatten()
+                .filter(|days| *days > 0 && days.checked_mul(86_400).is_some())
+                .ok_or(ConfigError::BadAuditDays(text))?,
         };
         let limit = |name: &'static str, key: &str, default: i64| {
             let value = match get(name) {
@@ -216,6 +230,7 @@ impl AppConfig {
                 email: get("SSP_ADMIN_EMAIL"),
             },
             session_days,
+            audit_days,
             limits,
             replays_per_user,
             trials_per_sweep,

@@ -20,6 +20,7 @@ mod worker_rows;
 mod access;
 mod adjustments;
 mod admin_accounts;
+mod admin_audit;
 mod admin_events;
 mod admin_forms;
 mod admin_import;

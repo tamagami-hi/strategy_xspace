@@ -1,5 +1,7 @@
+use crate::db::key_page::KeyPage;
+use crate::db::page::Page;
 use serde_json::Value;
-use sqlx::PgConnection;
+use sqlx::{FromRow, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -13,6 +15,62 @@ pub struct AuditEvent<'a> {
     pub access_email: Option<&'a str>,
     pub address: Option<&'a str>,
     pub detail: Option<Value>,
+}
+
+#[derive(Debug, FromRow)]
+pub struct AuditRow {
+    pub id: i64,
+    pub at: OffsetDateTime,
+    pub actor_id: Option<Uuid>,
+    pub actor_username: Option<String>,
+    pub action: String,
+    pub target_kind: Option<String>,
+    pub target_id: Option<String>,
+    pub access_email: Option<String>,
+    pub address: Option<String>,
+    pub detail: Option<Value>,
+}
+
+pub struct Filter<'a> {
+    pub action: Option<&'a str>,
+    pub actor: Option<&'a str>,
+}
+
+pub async fn list(
+    pool: &PgPool,
+    page: &KeyPage,
+    filter: Filter<'_>,
+) -> sqlx::Result<Page<AuditRow>> {
+    let after = page.after.as_deref().and_then(|id| id.parse::<i64>().ok());
+    let rows = sqlx::query_as(
+        "select id, at, actor_id, actor_username, action, target_kind, target_id, \
+         access_email, host(address) as address, detail from audit_events \
+         where ($1::bigint is null or id < $1) and ($2::text is null or action = $2) \
+         and ($3::text is null or actor_username = $3) order by id desc limit $4",
+    )
+    .bind(after)
+    .bind(filter.action)
+    .bind(filter.actor)
+    .bind(page.fetch_limit())
+    .fetch_all(pool)
+    .await?;
+    let total = sqlx::query_scalar(
+        "select count(*) from audit_events where ($1::text is null or action = $1) \
+         and ($2::text is null or actor_username = $2)",
+    )
+    .bind(filter.action)
+    .bind(filter.actor)
+    .fetch_one(pool)
+    .await?;
+    Ok(page.finish(rows, total, |row: &AuditRow| row.id.to_string()))
+}
+
+pub async fn prune(pool: &PgPool, before: OffsetDateTime) -> sqlx::Result<u64> {
+    Ok(sqlx::query("delete from audit_events where at < $1")
+        .bind(before)
+        .execute(pool)
+        .await?
+        .rows_affected())
 }
 
 pub async fn record(

@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod admin_rows;
+mod audit_retention;
 pub mod auth;
 pub mod catalogue;
 pub mod check;
@@ -33,7 +34,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
-use tokio::task::JoinHandle;
+use tokio::task::{JoinHandle, JoinSet};
 
 pub const JOB_TICK: Duration = Duration::from_secs(1);
 
@@ -74,6 +75,7 @@ pub async fn run_with(
     }
     log_access(&config);
     let clock = runtime.clock.clone();
+    let mut audit_tasks = JoinSet::new();
     let pool = match &config.database_url {
         Some(url) => {
             let pool = db::connect_and_migrate(url).await?;
@@ -102,6 +104,15 @@ pub async fn run_with(
                     tracing::warn!("SSP_FEED_DATABASE_URL is unset: the feed's role is not made")
                 }
             }
+            let now = clock.now();
+            audit_retention::prune(&pool, config.audit_days, now).await?;
+            audit_tasks.spawn(audit_retention::run(
+                pool.clone(),
+                clock.clone(),
+                config.audit_days,
+                now,
+                runtime.job_tick,
+            ));
             Some(pool)
         }
         None => None,
@@ -151,6 +162,7 @@ pub async fn run_with(
     if let Some(jobs) = jobs {
         jobs.abort();
     }
+    audit_tasks.shutdown().await;
     Ok(served?)
 }
 
