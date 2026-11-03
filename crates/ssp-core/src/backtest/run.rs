@@ -1,7 +1,7 @@
 use super::days::{Simulated, simulate};
 use super::input::{Progress, RunError, RunFields, RunInput, RunSummary};
 use super::record::RunRecord;
-use super::session::traded_underlying;
+use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::catalogue::object::Catalogue;
@@ -16,7 +16,6 @@ use crate::spec::resolve::resolve;
 use crate::spec::series::{DataMode, check_run};
 use crate::spec::underlying::{check_underlying, listed, reasons};
 use crate::spec::validate::semantics;
-use crate::tables::InstrumentKind;
 use std::sync::atomic::AtomicBool;
 
 pub fn run(
@@ -91,19 +90,7 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
     if !issues.is_empty() {
         return Err(RunError::Invalid(issues));
     }
-    let unbuilt = document.legs.iter().find_map(|leg| match leg.instrument {
-        crate::spec::document::Instrument::Option { .. } => None,
-        crate::spec::document::Instrument::Future { slot } => Some(format!(
-            "the {} future leg waits on B4 matrix execution",
-            slot.name()
-        )),
-        crate::spec::document::Instrument::Equity => {
-            Some("an equity leg waits on B4 matrix execution".to_string())
-        }
-    });
-    if let Some(message) = unbuilt {
-        return Err(RunError::Unsupported(message));
-    }
+    super::matrix::supported(input, &document)?;
     if fields.data_mode != DataMode::PerSecond {
         return Err(RunError::Unsupported(format!(
             "an {} run waits on tickvault's candle files (BAR-4)",
@@ -125,10 +112,10 @@ fn base_view(
     document: &Document,
     simulated: &Simulated,
 ) -> Result<Adjusted, RunError> {
-    let (_, exchange) = traded_underlying(document)?;
+    let exchange = exchange(document)?;
     let run = Run {
         exchange,
-        kind: InstrumentKind::IndexOption,
+        kind: super::matrix::kind(document)?,
         tables: Tables {
             charges: input.tables.charges,
             plan: input.brokerage,
@@ -159,7 +146,7 @@ fn record(
     document: &Document,
     simulated: &Simulated,
 ) -> Result<RunRecord, RunError> {
-    let (underlying, exchange) = traded_underlying(document)?;
+    let exchange = exchange(document)?;
     let fields = &input.fields;
     let days_traded = simulated
         .days
@@ -169,7 +156,7 @@ fn record(
     Ok(RunRecord {
         strategy: input.strategy.clone(),
         document: serde_json::to_value(document).map_err(ResultsError::from)?,
-        underlying: underlying.name().to_string(),
+        underlying: super::matrix::name(document).to_string(),
         exchange: exchange.name().to_string(),
         date_from: fields.date_from,
         date_to: fields.date_to,
@@ -197,3 +184,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/instrument_refusal.rs"]
 mod instrument_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/matrix.rs"]
+mod matrix_tests;

@@ -9,7 +9,8 @@ use crate::results::fills::FillReason;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::sim::book::Sim;
 use crate::sim::quote::Instrument as Contract;
-use crate::view::View;
+use crate::tables::LotSizeRow;
+use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -21,6 +22,7 @@ pub struct DayRules<'a> {
     pub date: Date,
     pub dte: Option<i16>,
     pub lot: Option<Lot>,
+    pub lot_sizes: &'a [LotSizeRow],
     pub session_end: u64,
     pub in_run: Option<&'a Settings>,
 }
@@ -49,6 +51,7 @@ pub(super) enum EntrySeconds {
 #[derive(Debug, Clone, Default)]
 pub(super) struct LegDay {
     pub(super) contract: Option<Contract>,
+    pub(super) lot: Option<Lot>,
     pub(super) noted: Option<i64>,
     pub(super) first_fill: Option<i64>,
     pub(super) entered: bool,
@@ -115,7 +118,10 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn step(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+    pub fn step<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+        if !super::contracts::fresh(view, self.rules.document, now.second) {
+            return;
+        }
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
         let acting = self.aside.is_none() && !self.time_exited;
@@ -133,11 +139,21 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn finish(mut self, view: &mut View<'_>, sim: &mut Sim<'_>, now: Moment) -> Outcome {
+    pub fn finish<D: Holds>(
+        mut self,
+        view: &mut View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) -> Outcome {
         self.end_session(view, sim, now)
     }
 
-    pub fn end_session(&mut self, view: &mut View<'_>, sim: &mut Sim<'_>, now: Moment) -> Outcome {
+    pub fn end_session<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) -> Outcome {
         if !self.started && self.entry_day() {
             self.missed();
         }
@@ -163,6 +179,14 @@ impl<'a> Strategy<'a> {
 
     pub fn rules_document(&self) -> &Document {
         self.rules.document
+    }
+
+    pub fn lot_rows(&self) -> BTreeMap<u16, i64> {
+        self.legs
+            .iter()
+            .enumerate()
+            .filter_map(|(index, leg)| leg.lot.map(|lot| (index as u16, lot.row)))
+            .collect()
     }
 
     pub(super) fn keys(&self, now: Moment, entering: bool) -> DayKeys<'_> {

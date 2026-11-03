@@ -1,5 +1,5 @@
 use super::input::{AdminRows, RowsUsed, RunError};
-use super::session::{DayWindow, traded_underlying, window};
+use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
@@ -21,7 +21,7 @@ use crate::sim::settle::spot_proxy;
 use crate::spec::document::Document;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::InstrumentKind;
-use crate::view::View;
+use crate::view::{Holds, View};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -75,47 +75,58 @@ pub struct DayOutcome {
 }
 
 #[derive(Debug)]
-pub struct DayRun<'a> {
-    pub(super) day: Arc<DayColumns>,
+pub struct DayRun<'a, D = Arc<DayColumns>> {
+    pub(super) day: D,
     pub(super) vix: VixDay,
     pub(super) window: DayWindow,
     pub(super) dte: Option<i16>,
     pub(super) lot: Option<Lot>,
-    pub(super) view: View<'a>,
+    pub(super) view: View<'a, D>,
     pub(super) sim: Sim<'a>,
     pub(super) strategy: Strategy<'a>,
     pub(super) curve: EquityCurve,
     pub(super) realised_before: Option<i64>,
     pub(super) opening: Option<(u64, Option<i64>)>,
     pub(super) frames: (usize, usize),
+    pub(super) seconds: Vec<u64>,
     next: usize,
     taken: (usize, usize, usize),
     expiry_closed: bool,
 }
 
-impl<'a> DayRun<'a> {
-    pub fn open(
-        setup: &DaySetup<'a>,
-        day: Arc<DayColumns>,
-        vix: VixDay,
-        start: Start,
-    ) -> Result<Self, RunError> {
+impl<'a, D: Holds + Clone> DayRun<'a, D> {
+    pub fn open(setup: &DaySetup<'a>, day: D, vix: VixDay, start: Start) -> Result<Self, RunError> {
         let document = setup.document;
-        let (underlying, exchange) = traded_underlying(document)?;
+        let underlying = super::matrix::name(document);
+        let exchange = exchange(document)?;
+        let kind = super::matrix::kind(document)?;
         let date = day.date();
-        let window = window(setup.tables.sessions, document, exchange, &day)?;
-        let lot = lot_size(
-            setup.tables.lot_sizes,
-            underlying.name(),
-            InstrumentKind::IndexOption,
-            day.expiry_date(),
-        );
-        let dte = i16::try_from(dte(day.expiry_date(), date)).ok();
+        let expiry = (kind == InstrumentKind::IndexOption)
+            .then(|| day.chain().map(DayColumns::expiry_date))
+            .flatten();
+        let window = window(
+            setup.tables.sessions,
+            document,
+            exchange,
+            date,
+            kind,
+            expiry,
+        )?;
+        let lot = expiry.and_then(|expiry| {
+            lot_size(
+                setup.tables.lot_sizes,
+                underlying,
+                InstrumentKind::IndexOption,
+                expiry,
+            )
+        });
+        let dte = expiry.and_then(|expiry| i16::try_from(dte(expiry, date)).ok());
         let rules = DayRules {
             document,
             date,
             dte,
             lot,
+            lot_sizes: setup.tables.lot_sizes,
             session_end: window.end,
             in_run: setup.in_run,
         };
@@ -129,22 +140,18 @@ impl<'a> DayRun<'a> {
             },
             model: setup.model,
         };
-        let first = day.first_from(window.start);
-        let after = day.first_from(window.end).max(first);
+        let seconds = super::matrix::seconds(&day, window);
+        let after = seconds.len();
         Ok(Self {
-            view: View::new(Arc::clone(&day), setup.registry),
-            sim: Sim::new(
-                context,
-                underlying.name(),
-                start.first_fill,
-                start.first_trade,
-            ),
+            view: View::new(day.clone(), setup.registry),
+            sim: Sim::new(context, underlying, start.first_fill, start.first_trade),
             strategy: Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date]))),
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),
             realised_before: start.realised_before,
-            frames: (first, after),
-            next: first,
+            frames: (0, after),
+            seconds,
+            next: 0,
             taken: (0, 0, 0),
             expiry_closed: false,
             day,
@@ -156,11 +163,11 @@ impl<'a> DayRun<'a> {
     }
 
     pub fn step_to(&mut self, second: u64, stop: &AtomicBool) -> Result<(), RunError> {
-        while self.next < self.frames.1 && self.day.second(self.next) <= second {
+        while self.next < self.frames.1 && self.seconds[self.next] <= second {
             if stop.load(Ordering::Relaxed) {
                 return Err(RunError::Stopped);
             }
-            let t = self.day.second(self.next);
+            let t = self.seconds[self.next];
             self.next += 1;
             self.view.advance(t);
             let fills_before = self.sim.fill_count();
@@ -192,7 +199,11 @@ impl<'a> DayRun<'a> {
             };
             self.strategy.step(&self.view, &mut self.sim, now);
         }
-        if self.day.expiry_date() == self.day.date()
+        if self
+            .day
+            .chain()
+            .is_some_and(|day| day.expiry_date() == day.date())
+            && super::matrix::source_kind(self.strategy.rules_document()).is_none()
             && second >= self.window.close
             && !self.expiry_closed
         {

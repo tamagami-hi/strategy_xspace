@@ -4,7 +4,7 @@ use super::strategy::{Moment, Strategy};
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::quote::Quotes;
-use crate::view::View;
+use crate::view::{Holds, View};
 use serde_json::json;
 
 fn hit(leg: &Leg, entry: i64, price: i64) -> Option<(FillReason, ReentryOn)> {
@@ -23,7 +23,7 @@ fn hit(leg: &Leg, entry: i64, price: i64) -> Option<(FillReason, ReentryOn)> {
 }
 
 impl Strategy<'_> {
-    pub(super) fn leg_risk(&mut self, view: &View<'_>, sim: &mut Sim<'_>, t: u64) {
+    pub(super) fn leg_risk<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, t: u64) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
             let id = index as u16;
@@ -74,7 +74,12 @@ impl Strategy<'_> {
         }
     }
 
-    pub(super) fn overall_risk(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+    pub(super) fn overall_risk<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
         let Some(risk) = &self.rules.document.overall_risk else {
             return;
         };
@@ -99,7 +104,13 @@ impl Strategy<'_> {
         }
     }
 
-    fn mtm(&self, view: &View<'_>, sim: &Sim<'_>, now: Moment, check_on: CheckOn) -> Option<i64> {
+    fn mtm<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        sim: &Sim<'_>,
+        now: Moment,
+        check_on: CheckOn,
+    ) -> Option<i64> {
         let mut total = self.cycle_realised(now.realised)?;
         for (index, leg) in self.rules.document.legs.iter().enumerate() {
             let Some(position) = sim.position(index as u16) else {

@@ -1,6 +1,7 @@
 use super::input::DAY_BUDGET_BYTES;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
+use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, DaySource};
 use std::path::Path;
 use std::sync::Arc;
@@ -15,9 +16,15 @@ pub enum VixSource {
 }
 
 impl VixSource {
-    pub fn new(archive: &Path, traded: Underlying, origin: Option<&str>, dates: &[Date]) -> Self {
+    pub fn new(
+        archive: &Path,
+        traded: &str,
+        origin: Option<&str>,
+        dates: &[Date],
+        own_chain: bool,
+    ) -> Self {
         let name = origin.unwrap_or(CANONICAL_SOURCE);
-        if name == traded.name() {
+        if name == traded && own_chain {
             return Self::Own;
         }
         Self::Other(Underlying::from_name(name).map(|underlying| {
@@ -31,41 +38,52 @@ impl VixSource {
         }))
     }
 
-    pub fn next_day(&mut self, own: Option<&Arc<DayColumns>>) -> VixDay {
-        let day = match self {
-            Self::Own => own.map(Arc::clone),
-            Self::Other(clock) => clock
-                .as_mut()
-                .and_then(Clock::next_day)
-                .and_then(|(_, opened)| opened.ok()),
-        };
-        VixDay { day }
+    pub fn next_sources(&mut self, own: Option<&Arc<SourceDays>>) -> VixDay {
+        match self {
+            Self::Own => own.map_or(VixDay::Missing, |day| VixDay::Sources(Arc::clone(day))),
+            Self::Other(clock) => VixDay::of(
+                clock
+                    .as_mut()
+                    .and_then(Clock::next_day)
+                    .and_then(|(_, opened)| opened.ok()),
+            ),
+        }
     }
 }
 
 #[derive(Debug)]
-pub struct VixDay {
-    day: Option<Arc<DayColumns>>,
+pub enum VixDay {
+    Missing,
+    Chain(Arc<DayColumns>),
+    Sources(Arc<SourceDays>),
 }
 
 impl VixDay {
     pub fn of(day: Option<Arc<DayColumns>>) -> Self {
-        Self { day }
+        day.map_or(Self::Missing, Self::Chain)
+    }
+
+    fn day(&self) -> Option<&DayColumns> {
+        match self {
+            Self::Missing => None,
+            Self::Chain(day) => Some(day),
+            Self::Sources(day) => day.chain(),
+        }
     }
 
     pub fn at_or_before(&self, second: u64) -> Option<i64> {
-        let day = self.day.as_deref()?;
+        let day = self.day()?;
         day.vix(day.at_or_before(second)?)
     }
 
     pub fn first_from(&self, second: u64) -> Option<(u64, Option<i64>)> {
-        let day = self.day.as_deref()?;
+        let day = self.day()?;
         let frame = day.first_from(second);
         (frame < day.len()).then(|| (day.second(frame), day.vix(frame)))
     }
 
     pub fn last_before(&self, second: u64) -> Option<i64> {
-        let day = self.day.as_deref()?;
+        let day = self.day()?;
         day.vix(day.first_from(second).checked_sub(1)?)
     }
 }

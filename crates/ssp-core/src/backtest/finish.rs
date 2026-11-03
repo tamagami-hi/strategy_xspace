@@ -6,10 +6,11 @@ use crate::results::equity::EquityPoint;
 use crate::results::settings::DayOfWeek;
 use crate::spec::document::StrategyType;
 use crate::spec::strategy::Moment;
+use crate::view::Holds;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
-impl<'a> DayRun<'a> {
+impl<'a, D: Holds + Clone> DayRun<'a, D> {
     pub fn finish(self, stop: &AtomicBool) -> Result<DayOutcome, RunError> {
         self.finish_session(stop, true).map(|(outcome, _)| outcome)
     }
@@ -20,6 +21,11 @@ impl<'a> DayRun<'a> {
         final_day: bool,
     ) -> Result<(DayOutcome, Option<Holding<'a>>), RunError> {
         self.step_to(u64::MAX, stop)?;
+        let lot_rows = self.strategy.lot_rows();
+        let document = self.strategy.rules_document();
+        let spot_open = super::matrix::spot(&self.day, document, self.window.open, true);
+        let spot_close = super::matrix::spot(&self.day, document, self.window.close, false);
+        let captured = super::matrix::captured(&self.day, document, self.window);
         let DayRun {
             day,
             vix,
@@ -31,7 +37,6 @@ impl<'a> DayRun<'a> {
             mut strategy,
             mut curve,
             opening,
-            frames: (first, after),
             ..
         } = self;
         let date = day.date();
@@ -87,11 +92,6 @@ impl<'a> DayRun<'a> {
             (None, 0, false) => DayStatus::NoTrade,
             _ => DayStatus::Traded,
         };
-        let spot = |frame: Option<usize>| {
-            frame
-                .filter(|frame| *frame < day.len())
-                .and_then(|frame| day.spot(frame))
-        };
         let row = DailyRow {
             date,
             status,
@@ -111,10 +111,10 @@ impl<'a> DayRun<'a> {
             vix_entry: outcome.vix_entry,
             vix_close: vix.last_before(window.close),
             regime_labels: BTreeMap::new(),
-            spot_open: spot(Some(day.first_from(window.open))),
-            spot_close: spot(day.first_from(window.close).checked_sub(1)),
+            spot_open,
+            spot_close,
             gaps: i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)
-                - (after - first) as i32,
+                - captured as i32,
             data_source: Some(DataSource::Archive),
         };
         let mut rows = RowsUsed::default();
@@ -123,6 +123,9 @@ impl<'a> DayRun<'a> {
         rows.brokerage.extend(totals.brokerage_rows.iter().copied());
         if let Some(lot) = lot.filter(|_| !result.fills.is_empty()) {
             rows.lot_sizes.insert(lot.row);
+        }
+        for fill in &result.fills {
+            rows.lot_sizes.extend(lot_rows.get(&fill.leg));
         }
         let unverified_rates = totals.unverified_rates;
         let unknown_charges = totals

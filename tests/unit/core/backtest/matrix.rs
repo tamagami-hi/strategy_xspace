@@ -1,0 +1,271 @@
+#[path = "matrix_support.rs"]
+mod support;
+use crate::results::table::read_table;
+use crate::results::view::ViewDay;
+use support::*;
+use time::macros::date;
+
+#[test]
+fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
+    let bench = Bench::new("regular");
+    for (slot, id, entry, exit, lot_row, expiry, charges) in [
+        (
+            "current",
+            261,
+            10_010,
+            10_032,
+            101,
+            date!(2026 - 11 - 24),
+            1_303,
+        ),
+        (
+            "mid",
+            262,
+            11_010,
+            11_032,
+            102,
+            date!(2026 - 12 - 29),
+            1_433,
+        ),
+        (
+            "far",
+            263,
+            12_010,
+            12_032,
+            103,
+            date!(2027 - 01 - 26),
+            1_563,
+        ),
+    ] {
+        let (folder, result) = bench.run(&document(false, slot), FIRST);
+        assert!(result.is_ok(), "{slot}: {result:?}");
+        let summary = result.unwrap();
+        let (fills, trades, days) = rows(&folder);
+        assert_eq!(
+            fills
+                .iter()
+                .map(|f| (f.security_id, f.fill_price, f.lot_size))
+                .collect::<Vec<_>>(),
+            [(id, entry, 65), (id, exit, 65)]
+        );
+        assert_eq!(fills[0].lot_size_verified, lot_row != 102);
+        assert_eq!(
+            summary.rows.lot_sizes.iter().copied().collect::<Vec<_>>(),
+            [lot_row]
+        );
+        assert_eq!(
+            summary.rows.sessions.iter().copied().collect::<Vec<_>>(),
+            [601]
+        );
+        assert_eq!(
+            summary.rows.charges.iter().copied().collect::<Vec<_>>(),
+            [411]
+        );
+        assert_eq!(trades[0].expiry, Some(expiry));
+        assert_eq!((trades[0].option_type, trades[0].strike), (None, None));
+        assert_eq!(days[0].gross_pnl, Some(-1_430));
+        assert_eq!(days[0].charges, Some(charges));
+        let view: Vec<ViewDay> =
+            read_table(&folder.path().join("analysis/base/view/daily.parquet")).unwrap();
+        assert_eq!(view[0].day.charges, Some(charges));
+        assert_eq!(
+            view[0].pct_slippage,
+            Some([13_028, 14_328, 15_628][(id - 261) as usize])
+        );
+    }
+}
+
+#[test]
+fn a_stock_future_runs_without_a_chain_and_never_uses_an_index_lot_or_charge() {
+    let mut bench = Bench::new("regular");
+    bench.archive = bench.archive.join("stock-only");
+    let (folder, result) = bench.run(&document(true, "current"), FIRST);
+    assert!(result.is_ok(), "{result:?}");
+    let summary = result.unwrap();
+    let (fills, trades, days) = rows(&folder);
+    assert_eq!(
+        fills
+            .iter()
+            .map(|f| (f.security_id, f.fill_price, f.quantity))
+            .collect::<Vec<_>>(),
+        [(270, 30_010, 200), (270, 30_032, 200)]
+    );
+    assert_eq!(trades[0].underlying, "M&M");
+    assert_eq!(
+        summary.rows.lot_sizes.iter().copied().collect::<Vec<_>>(),
+        [201]
+    );
+    assert_eq!(
+        summary.rows.charges.iter().copied().collect::<Vec<_>>(),
+        [421]
+    );
+    assert_eq!(days[0].gross_pnl, Some(-4_400));
+    assert_eq!(days[0].charges, Some(36_026));
+}
+
+#[test]
+fn zero_selection_prices_and_missing_slots_do_not_fabricate_whole_run_fills() {
+    for (case, slot) in [("zero", "current"), ("slot", "far"), ("missing", "current")] {
+        let bench = Bench::new(case);
+        let (folder, result) = bench.run(&document(false, slot), FIRST);
+        assert!(result.is_ok(), "{case}: {result:?}");
+        let (fills, trades, days) = rows(&folder);
+        assert!(fills.is_empty() && trades.is_empty());
+        assert_eq!(days[0].trades, 0);
+    }
+}
+
+#[test]
+fn date_effective_future_sessions_and_charges_do_not_change_the_prefetched_first_day() {
+    let bench = Bench::new("regular");
+    let document = document(false, "current");
+    let (one, result) = bench.run(&document, FIRST);
+    assert!(result.is_ok(), "{result:?}");
+    let (two, result) = bench.run(&document, NEXT);
+    assert!(result.is_ok(), "{result:?}");
+    let summary = result.unwrap();
+    assert_eq!(
+        summary.rows.sessions.iter().copied().collect::<Vec<_>>(),
+        [601, 602]
+    );
+    assert_eq!(
+        summary.rows.charges.iter().copied().collect::<Vec<_>>(),
+        [411, 412]
+    );
+    let (fills, trades, days) = rows(&two);
+    let (earlier_fills, earlier_trades, earlier_days) = rows(&one);
+    assert_eq!(&fills[..2], earlier_fills);
+    assert_eq!(&trades[..1], earlier_trades);
+    assert_eq!(&days[..1], earlier_days);
+    assert_eq!((fills[2].fill_price, fills[3].fill_price), (10_020, 10_032));
+    assert_eq!(days[1].gross_pnl, Some(-780));
+    assert_eq!(days[1].charges, Some(2_607));
+    assert_eq!(trades[1].entry_date, NEXT);
+}
+
+#[test]
+fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() {
+    use crate::archive::chain::columns::WIRE_ORDER;
+    use crate::archive::layout::{MatrixKind, Underlying};
+    use crate::backtest::day::{DayRun, DaySetup, Start};
+    use crate::backtest::vix::VixDay;
+    use crate::clock::sources::{ChainSource, MatrixSource, Sources};
+    use crate::clock::{Opens, unix_second};
+    use crate::sim::fill::Model;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+    use time::macros::time;
+    let bench = Bench::new("regular");
+    let mut json = serde_json::to_value(document(false, "current")).unwrap();
+    json["timing"]["entry"]["at"] = serde_json::json!("09:15:01");
+    let document = crate::backtest::support::read_only(&json);
+    let source = Sources {
+        archive: bench.archive.clone(),
+        chain: Some(ChainSource {
+            underlying: Underlying::from_name("NIFTY").unwrap(),
+            columns: WIRE_ORDER.to_vec(),
+        }),
+        matrices: vec![MatrixSource {
+            kind: MatrixKind::IndexFno,
+            symbols: vec!["NIFTY".into()],
+            columns: WIRE_ORDER.to_vec(),
+        }],
+        day_budget_bytes: crate::backtest::input::DAY_BUDGET_BYTES,
+    };
+    let setup = DaySetup {
+        document: &document,
+        registry: &bench.registry,
+        tables: bench.tables(),
+        brokerage: None,
+        model: Model::NextTouch,
+        in_run: None,
+    };
+    let mut day = DayRun::open(
+        &setup,
+        Arc::new(source.open(FIRST).unwrap()),
+        VixDay::of(None),
+        Start::DAY,
+    )
+    .unwrap();
+    let at = |second| unix_second(FIRST, time!(09:15)) + second;
+    let go = AtomicBool::new(false);
+    day.step_to(at(1), &go).unwrap();
+    assert_eq!(day.state().second, Some(at(1)));
+    let new = day.take_new();
+    assert!(
+        !new.events
+            .iter()
+            .any(|e| e.kind == "order" || e.kind == "unresolved_leg")
+    );
+    day.step_to(at(4), &go).unwrap();
+    let new = day.take_new();
+    assert_eq!(new.fills.len(), 1);
+    assert_eq!(
+        (
+            new.fills[0].decision_ts,
+            new.fills[0].ts,
+            new.fills[0].fill_price
+        ),
+        ((at(2) * 1000) as i64, (at(4) * 1000) as i64, 10_020)
+    );
+    assert_eq!(day.finish(&go).unwrap().row.gross_pnl, Some(-780));
+}
+
+#[test]
+fn unsupported_matrix_branches_are_named_and_refused_before_writing() {
+    use crate::backtest::input::RunError;
+    use crate::backtest::support::{files_in, read_only};
+    let bench = Bench::new("regular");
+    let mut equity = serde_json::to_value(document(true, "current")).unwrap();
+    equity["legs"][0]["instrument"] = serde_json::json!({"type":"equity"});
+    let mut dte = serde_json::to_value(document(false, "current")).unwrap();
+    dte["filters"]["dte"] = serde_json::json!([26]);
+    let mut holding = serde_json::to_value(document(false, "current")).unwrap();
+    holding["strategy_type"] = serde_json::json!({"type":"btst","exit_next_day_at":"09:15:04"});
+    holding["timing"]["exit_time"] = serde_json::Value::Null;
+    for (json, to, message) in [
+        (equity, FIRST, "36"),
+        (dte, FIRST, "37"),
+        (holding, FIRST, "T7c"),
+        (
+            serde_json::to_value(document(false, "current")).unwrap(),
+            date!(2026 - 11 - 24),
+            "T7c",
+        ),
+    ] {
+        let document = read_only(&json);
+        let (folder, result) = bench.run(&document, to);
+        assert!(
+            matches!(result, Err(RunError::Unsupported(ref text)) if text.contains(message)),
+            "{result:?}"
+        );
+        assert!(files_in(folder.path()).is_empty());
+    }
+}
+
+#[test]
+fn a_missing_matrix_source_day_is_not_silently_removed_from_the_archive_calendar() {
+    let mut bench = Bench::new("regular");
+    let copy = tempfile::tempdir().unwrap();
+    for (source, date) in [
+        ("STOCKS", FIRST),
+        ("INDICES_FnO", FIRST),
+        ("INDICES_FnO", NEXT),
+    ] {
+        let target = copy.path().join(source);
+        std::fs::create_dir_all(&target).unwrap();
+        let name = format!("{date}.bin.zst");
+        std::fs::copy(bench.archive.join(source).join(&name), target.join(name)).unwrap();
+    }
+    bench.archive = copy.path().into();
+    let (folder, result) = bench.run(&document(true, "current"), NEXT);
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(result.unwrap().days_total, 2);
+    let (fills, _, days) = rows(&folder);
+    assert_eq!(fills.len(), 2);
+    assert_eq!(days[1].status, crate::results::daily::DayStatus::NoData);
+    assert_eq!(
+        (days[1].gross_pnl, days[1].charges, days[1].net_pnl),
+        (None, None, None)
+    );
+}

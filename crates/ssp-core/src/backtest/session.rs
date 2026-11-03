@@ -1,5 +1,4 @@
 use super::input::{LeftOut, RunError, RunInput};
-use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{Underlying as Folder, list_chain_days};
 use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
@@ -9,7 +8,7 @@ use crate::results::daily::DayStatus;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::underlying::OPTIONS;
-use crate::tables::{Segment, SessionRow, session_in_force};
+use crate::tables::{InstrumentKind, Segment, SessionRow, session_in_force};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
@@ -91,14 +90,29 @@ pub fn traded_underlying(document: &Document) -> Result<(Folder, Exchange), RunE
     }
 }
 
+pub fn exchange(document: &Document) -> Result<Exchange, RunError> {
+    let kind = match document.underlying {
+        Underlying::Index { .. } => UnderlyingKind::Index,
+        Underlying::Stock { .. } => UnderlyingKind::Stock,
+    };
+    exchange_of(kind, super::matrix::name(document))
+        .ok_or_else(|| RunError::Unsupported("unclassified underlying".into()))
+}
+
 pub fn window(
     sessions: &[SessionRow],
     document: &Document,
     exchange: Exchange,
-    day: &DayColumns,
+    date: Date,
+    kind: InstrumentKind,
+    expiry: Option<Date>,
 ) -> Result<DayWindow, RunError> {
-    let date = day.date();
-    let segment = Segment::Fo;
+    let segment = match kind {
+        InstrumentKind::Equity
+        | InstrumentKind::EquityIntraday
+        | InstrumentKind::EquityDelivery => Segment::Cm,
+        _ => Segment::Fo,
+    };
     let Some(row) = session_in_force(sessions, exchange, segment, date) else {
         let message = format!(
             "no {} {} session is in force on {date}",
@@ -112,7 +126,7 @@ pub fn window(
         return Err(RunError::NotBacktestable(vec![reason]));
     };
     let close_time = match row.expiring_index_close {
-        Some(expiring) if day.expiry_date() == date => expiring,
+        Some(expiring) if kind == InstrumentKind::IndexOption && expiry == Some(date) => expiring,
         _ => row.close,
     };
     let open = unix_second(date, row.open);

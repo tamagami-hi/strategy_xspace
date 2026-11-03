@@ -1,13 +1,13 @@
 use super::carry::Holding;
 use super::day::{DayRun, DaySetup, Start};
-use super::input::{DAY_BUDGET_BYTES, LeftOut, Progress, RowsUsed, RunError, RunInput};
+use super::input::{LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
-use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::IndexDay;
-use crate::clock::{Clock, ClockError, DaySource};
+use crate::clock::sources::SourceDays;
+use crate::clock::{Clock, ClockError};
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
@@ -15,7 +15,7 @@ use crate::results::fills::Fill;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
 use crate::spec::document::{Document, StrategyType};
-use crate::spec::series::{ChainColumn, columns};
+use crate::spec::series::ChainColumn;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,31 +66,34 @@ pub fn simulate(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Simulated, RunError> {
-    let (underlying, _) = traded_underlying(document)?;
     let RunDays {
         archived_dates,
         dates,
         mut days,
         mut left_out,
-    } = run_days(input, underlying)?;
+    } = match super::matrix::source_kind(document) {
+        Some(kind) => super::matrix::days(input, kind)?,
+        None => run_days(input, traded_underlying(document)?.0)?,
+    };
     let run_dates: Vec<Date> = dates
         .iter()
         .copied()
         .filter(|date| !left_out.contains_key(date))
         .collect();
-    let source = DaySource {
-        archive: input.archive.to_path_buf(),
-        underlying,
-        columns: columns(document).into_iter().map(column_of).collect(),
-        day_budget_bytes: DAY_BUDGET_BYTES,
-    };
+    let source = super::matrix::sources(input, document)?;
     let mut clock = Clock::new(source, run_dates.iter().copied());
     let origin = document
         .filters
         .vix
         .as_ref()
         .and_then(|vix| vix.origin.as_deref());
-    let mut vix = VixSource::new(input.archive, underlying, origin, &run_dates);
+    let mut vix = VixSource::new(
+        input.archive,
+        super::matrix::name(document),
+        origin,
+        &run_dates,
+        super::matrix::source_kind(document).is_none(),
+    );
     let settings = base_settings(document);
     let in_run = if document.strategy_type == StrategyType::Intraday {
         in_run
@@ -119,7 +122,7 @@ pub fn simulate(
                 let (_, opened) = clock
                     .next_day()
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
-                let vix_day = vix.next_day(opened.as_ref().ok());
+                let vix_day = vix.next_sources(opened.as_ref().ok());
                 match opened {
                     Ok(day) => runner.day(day, vix_day, stop, final_day)?,
                     Err(ClockError::OverBudget { bytes, budget }) => {
@@ -161,9 +164,11 @@ impl Runner<'_> {
         if let Some(held) = &mut self.held {
             self.out.events.push(held.gap(date));
             if final_day {
-                let (underlying, _) = traded_underlying(self.document).unwrap();
-                let (trades, events) =
-                    held.end_gap(underlying.name(), date, self.out.trades.len() as u32 + 1);
+                let (trades, events) = held.end_gap(
+                    super::matrix::name(self.document),
+                    date,
+                    self.out.trades.len() as u32 + 1,
+                );
                 self.out.trades.extend(trades);
                 self.out.events.extend(events);
             }
@@ -200,7 +205,7 @@ impl Runner<'_> {
 
     fn day(
         &mut self,
-        day: Arc<DayColumns>,
+        day: Arc<SourceDays>,
         vix: VixDay,
         stop: &AtomicBool,
         final_day: bool,

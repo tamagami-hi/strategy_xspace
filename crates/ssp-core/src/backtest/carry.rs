@@ -1,13 +1,13 @@
 use super::day::{DayRun, DaySetup, Start};
 use super::input::RunError;
 use super::vix::VixDay;
-use crate::archive::chain::day::DayColumns;
 use crate::clock::unix_second;
 use crate::results::events::Event;
 use crate::results::trades::Trade;
 use crate::sim::carry::Carried;
 use crate::spec::document::StrategyType;
 use crate::spec::strategy::Strategy;
+use crate::view::Holds;
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -50,10 +50,10 @@ impl Holding<'_> {
     }
 }
 
-impl<'a> DayRun<'a> {
+impl<'a, D: Holds + Clone> DayRun<'a, D> {
     pub(super) fn open_carried(
         setup: &DaySetup<'a>,
-        day: Arc<DayColumns>,
+        day: D,
         vix: VixDay,
         start: Start,
         dates: Arc<BTreeSet<Date>>,

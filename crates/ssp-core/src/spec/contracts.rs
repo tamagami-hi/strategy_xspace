@@ -1,0 +1,136 @@
+use super::document::{
+    Document, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, Underlying,
+};
+use super::levels::watched;
+use super::strategy::Strategy;
+use super::strike::{Unresolved, chain_side, selection_price, strike_position};
+use crate::archive::layout::MatrixKind;
+use crate::archive::matrix::columns::Leg as MatrixLeg;
+use crate::costs::lots::{Lot, lot_size};
+use crate::results::trades::OptionType;
+use crate::sim::quote::{Contract, Instrument as Resolved, Quotes};
+use crate::tables::InstrumentKind;
+use crate::view::{Holds, View};
+
+pub(super) fn fresh<D: Holds>(view: &View<'_, D>, document: &Document, second: u64) -> bool {
+    let matrix = document
+        .legs
+        .iter()
+        .any(|leg| !matches!(leg.instrument, Instrument::Option { .. }));
+    if matrix {
+        let kind = match document.underlying {
+            Underlying::Index { .. } => MatrixKind::IndexFno,
+            Underlying::Stock { .. } => MatrixKind::Stocks,
+        };
+        view.matrix_at(kind, second).is_some()
+    } else {
+        view.at(second).is_some()
+    }
+}
+
+impl Strategy<'_> {
+    pub(super) fn resolve<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        leg: &Leg,
+        second: u64,
+    ) -> Result<(Resolved, Lot, Option<i64>), Unresolved> {
+        let (contract, lot) = match leg.instrument {
+            Instrument::Option { side } => {
+                let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
+                let position = strike_position(
+                    &snapshot,
+                    leg.strike.as_ref().ok_or(Unresolved::NoStrike)?,
+                    side,
+                )?;
+                let chain = chain_side(side);
+                selection_price(
+                    &snapshot,
+                    chain,
+                    position,
+                    self.rules.document.selection_price,
+                )
+                .ok_or(Unresolved::NoPrice)?;
+                let id = snapshot
+                    .security_id(chain, position)
+                    .ok_or(Unresolved::NoSecurityId)?;
+                (
+                    Resolved::option(
+                        id,
+                        match side {
+                            OptionSide::Ce => OptionType::Ce,
+                            OptionSide::Pe => OptionType::Pe,
+                        },
+                        snapshot.strikes()[position],
+                        snapshot.expiry_date(),
+                    ),
+                    self.rules.lot.ok_or(Unresolved::NoLotSize)?,
+                )
+            }
+            Instrument::Future { slot } => {
+                let (kind, symbol) = match &self.rules.document.underlying {
+                    Underlying::Index { name } => (MatrixKind::IndexFno, name),
+                    Underlying::Stock { symbol } => (MatrixKind::Stocks, symbol),
+                };
+                let snapshot = view.matrix_at(kind, second).ok_or(Unresolved::NoPrice)?;
+                let row = snapshot.row_of(symbol).ok_or(Unresolved::NotListed)?;
+                let slot = match slot {
+                    FutureSlot::Current => MatrixLeg::FutCurrent,
+                    FutureSlot::Mid => MatrixLeg::FutMid,
+                    FutureSlot::Far => MatrixLeg::FutFar,
+                };
+                let expiry = snapshot.expiry(row, slot).ok_or(Unresolved::NotListed)?;
+                if expiry <= self.rules.date {
+                    return Err(Unresolved::InstrumentNotBuilt);
+                }
+                let id = snapshot
+                    .security_id(row, slot)
+                    .ok_or(Unresolved::NoSecurityId)?;
+                let contract = match kind {
+                    MatrixKind::IndexFno => Contract::IndexFuture {
+                        symbol: symbol.clone(),
+                        expiry,
+                    },
+                    MatrixKind::Stocks => Contract::StockFuture {
+                        symbol: symbol.clone(),
+                        expiry,
+                    },
+                };
+                let charge_kind = if kind == MatrixKind::Stocks {
+                    InstrumentKind::StockFuture
+                } else {
+                    InstrumentKind::IndexFuture
+                };
+                let lot = lot_size(self.rules.lot_sizes, symbol, charge_kind, expiry)
+                    .ok_or(Unresolved::NoLotSize)?;
+                (
+                    Resolved {
+                        security_id: id,
+                        contract,
+                    },
+                    lot,
+                )
+            }
+            Instrument::Equity => return Err(Unresolved::InstrumentNotBuilt),
+        };
+        let quote = Quotes::at(view, &contract, second).ok_or(Unresolved::NoPrice)?;
+        let selected = match self.rules.document.selection_price {
+            SelectionPrice::Ltp => quote.ltp,
+            SelectionPrice::Mid => quote
+                .bid
+                .zip(quote.ask)
+                .filter(|(bid, ask)| ask >= bid)
+                .and_then(|(bid, ask)| bid.checked_add(ask).map(|sum| sum / 2)),
+        };
+        selected.ok_or(Unresolved::NoPrice)?;
+        leg.lots
+            .literal()
+            .and_then(|lots| i32::try_from(lots).ok())
+            .ok_or(Unresolved::TooManyLots)?;
+        let watched_price = watched(&quote, leg.risk.check_on, leg.action);
+        if leg.momentum.is_some() && watched_price.is_none() {
+            return Err(Unresolved::NoPrice);
+        }
+        Ok((contract, lot, watched_price))
+    }
+}

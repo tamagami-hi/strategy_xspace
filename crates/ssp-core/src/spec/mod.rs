@@ -1,4 +1,5 @@
 mod carry;
+mod contracts;
 pub mod decimal;
 pub mod document;
 mod entries;

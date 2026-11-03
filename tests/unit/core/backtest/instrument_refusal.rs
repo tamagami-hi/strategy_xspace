@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use time::macros::date;
 
 #[test]
-fn a_typed_future_cannot_run_as_options_before_matrix_execution_is_built() {
+fn future_day_dte_filters_remain_guarded_without_a_matrix_day_attribution_contract() {
     let bench = Bench::archive();
     for slot in ["current", "mid", "far"] {
         let mut input = example_a();
@@ -22,7 +22,7 @@ fn a_typed_future_cannot_run_as_options_before_matrix_execution_is_built() {
         );
         assert_eq!(files_in(folder.path()), Vec::<String>::new());
         assert!(
-            matches!(result, Err(RunError::Unsupported(ref message)) if message.contains(slot) && message.contains("future")),
+            matches!(result, Err(RunError::Unsupported(ref message)) if message.contains("37")),
             "{result:?}"
         );
     }

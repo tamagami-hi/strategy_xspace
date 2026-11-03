@@ -3,6 +3,7 @@ pub mod day;
 pub mod days;
 mod finish;
 pub mod input;
+pub mod matrix;
 pub mod record;
 pub mod run;
 pub mod session;

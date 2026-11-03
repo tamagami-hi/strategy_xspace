@@ -1,14 +1,12 @@
-use super::document::{Action, Instrument, Leg, OnUnresolvedLeg, OptionSide};
+use super::document::{Action, OnUnresolvedLeg};
 use super::levels::{came_back, moved, watched};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
-use super::strike::{Unresolved, chain_side, selection_price, strike_position};
 use crate::adjust::filters::filtered_by;
 use crate::results::fills::{FillReason, Side};
-use crate::results::trades::OptionType;
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
-use crate::sim::quote::{Instrument as Contract, Quotes};
-use crate::view::{Snapshot, View};
+use crate::sim::quote::Quotes;
+use crate::view::{Holds, View};
 use serde_json::json;
 
 fn side_of(action: Action) -> Side {
@@ -19,7 +17,7 @@ fn side_of(action: Action) -> Side {
 }
 
 impl Strategy<'_> {
-    pub(super) fn entries(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+    pub(super) fn entries<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         if !self.entry_day()
             || (!self.started
                 && (!sim.positions().is_empty()
@@ -70,15 +68,12 @@ impl Strategy<'_> {
         self.event(at, "entry_missed", None, detail);
     }
 
-    fn start(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
-        let Some(snapshot) = view.latest() else {
-            return;
-        };
+    fn start<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         let mut resolved = Vec::new();
         let mut unresolved = false;
         for (index, leg) in document.legs.iter().enumerate() {
-            match self.resolve(view, &snapshot, leg, now.second) {
+            match self.resolve(view, leg, now.second) {
                 Ok(found) => resolved.push((index, found)),
                 Err(why) => {
                     unresolved = true;
@@ -91,8 +86,18 @@ impl Strategy<'_> {
             self.event(now.second, "skip_day", None, json!({}));
             return;
         }
-        for (index, (contract, watched_price)) in resolved {
+        for (index, (contract, lot, watched_price)) in resolved {
+            let non_option = contract.option_details().is_none();
             self.legs[index].contract = Some(contract);
+            self.legs[index].lot = Some(lot);
+            if non_option {
+                self.event(
+                    now.second,
+                    "lot_comparison_pending",
+                    Some(index),
+                    json!({"task":"T7c", "admin_row":lot.row}),
+                );
+            }
             match document.legs[index].momentum {
                 Some(_) => self.legs[index].noted = watched_price,
                 None => {
@@ -102,53 +107,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn resolve(
-        &self,
-        view: &View<'_>,
-        snapshot: &Snapshot<'_>,
-        leg: &Leg,
-        t: u64,
-    ) -> Result<(Contract, Option<i64>), Unresolved> {
-        let Instrument::Option { side } = leg.instrument else {
-            return Err(Unresolved::InstrumentNotBuilt);
-        };
-        let position = strike_position(
-            snapshot,
-            leg.strike.as_ref().ok_or(Unresolved::NoStrike)?,
-            side,
-        )?;
-        let chain = chain_side(side);
-        selection_price(
-            snapshot,
-            chain,
-            position,
-            self.rules.document.selection_price,
-        )
-        .ok_or(Unresolved::NoPrice)?;
-        let security_id = snapshot
-            .security_id(chain, position)
-            .ok_or(Unresolved::NoSecurityId)?;
-        self.rules.lot.ok_or(Unresolved::NoLotSize)?;
-        let lots = leg.lots.literal().and_then(|lots| i32::try_from(lots).ok());
-        lots.ok_or(Unresolved::TooManyLots)?;
-        let contract = Contract::option(
-            security_id,
-            match side {
-                OptionSide::Ce => OptionType::Ce,
-                OptionSide::Pe => OptionType::Pe,
-            },
-            snapshot.strikes()[position],
-            snapshot.expiry_date(),
-        );
-        let watched_price = Quotes::at(view, &contract, t)
-            .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
-        if leg.momentum.is_some() && watched_price.is_none() {
-            return Err(Unresolved::NoPrice);
-        }
-        Ok((contract, watched_price))
-    }
-
-    fn momentum(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+    fn momentum<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
             let day = &self.legs[index];
@@ -168,7 +127,12 @@ impl Strategy<'_> {
         }
     }
 
-    pub(super) fn reentries(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
+    pub(super) fn reentries<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
         let late = self
             .no_reentry_after
             .is_some_and(|after| now.second > after);
@@ -204,9 +168,9 @@ impl Strategy<'_> {
         }
     }
 
-    fn open(
+    fn open<D: Holds>(
         &mut self,
-        view: &View<'_>,
+        view: &View<'_, D>,
         sim: &mut Sim<'_>,
         now: Moment,
         index: usize,
@@ -247,9 +211,11 @@ impl Strategy<'_> {
         }
         let leg = &self.rules.document.legs[index];
         let lots = leg.lots.literal().and_then(|lots| i32::try_from(lots).ok());
-        let (Some(contract), Some(lot), Some(lots)) =
-            (self.legs[index].contract.clone(), self.rules.lot, lots)
-        else {
+        let (Some(contract), Some(lot), Some(lots)) = (
+            self.legs[index].contract.clone(),
+            self.legs[index].lot,
+            lots,
+        ) else {
             return false;
         };
         let order = Order {
