@@ -16,7 +16,7 @@ Highest first:
 6. **The plans** in each group's `next/`, and [docs/plans/strategy-space-plan.md](docs/plans/strategy-space-plan.md) with the phases and their gates: what is intended, not built.
 7. **`docs/manual/`:** the operating reference.
 
-[docs/README.md](docs/README.md) indexes every document. README.md describes the project to a reader and governs nothing.
+Since 2026-11-04 the decisions, the questions, the build logs and the code-check record are kept as records in `docs/records/` and changed only through tally ("Updating the docs after a change lands"); the Markdown files named above are frozen at their import and read as they stood then. [docs/README.md](docs/README.md) indexes every document. README.md describes the project to a reader and governs nothing.
 
 **When two sources disagree, settle it with this table, once:**
 
@@ -71,7 +71,7 @@ Rules 1 to 21 are the platform's: the replay engine, the market data library, th
 The rules above say what correct work is. These say how to reach it without going round in circles.
 
 - **Decide once.** A choice recorded in a decisions file, under a build log's "Decided", or by the Authority table is not reopened on opinion by a later step or agent. Evidence reopens it: when a failing test or a measurement shows a builder's choice wrong, correct it and record that under the build log's "Corrected"; when it shows a decision wrong, add a question row.
-- **Record once.** Each fact has one home: a decision in its decisions file; an open question in `questions.md`; what was built, measured and corrected in the build log; why, in the commit body. Other documents link to that home instead of copying it, so each number is checked in one place. [CLAUDE.md](CLAUDE.md)'s "Where the project stands" gives each milestone one line and a link.
+- **Record once.** Each fact has one home: a decision in `docs/records/decisions.json`; an open question in `docs/records/questions.json`; what was built, measured and corrected in the build log, `docs/records/buildlog.json`; the code as last verified in `docs/records/checks.json`; why, in the commit body. Other documents link to that home instead of copying it, so each number is checked in one place. [CLAUDE.md](CLAUDE.md)'s "Where the project stands" gives each milestone one line and a link, and tally writes the block between its `tally:standing` markers.
 - **Read once.** Read what "Preparing context" lists, not every document. Hand a sub-agent this file and the paths and § numbers it needs, never "read everything".
 - **Check once.** Before running any check, compare the code fingerprint with [docs/code-checks.md](docs/code-checks.md): while they match, the record is the verification, and nothing is re-run ("The code-check record"). While working, run the tests and clippy of the crate you changed; before each commit, `cargo test --locked` (rule 16). Run the whole sweep ("Verification") once before the milestone's last commit and before review.
 - **Review once, against the plan.** A review is where gaps are caught, so it checks four things, in this order:
@@ -85,7 +85,7 @@ The rules above say what correct work is. These say how to reach it without goin
 
 ## The code-check record
 
-[docs/code-checks.md](docs/code-checks.md) is the one record of the code as last verified:
+`docs/records/checks.json` is the one record of the code as last verified (imported on 2026-11-04 from [docs/code-checks.md](docs/code-checks.md), frozen at that import; `tally checks get|render|fingerprint|set` read and replace it):
 - the code fingerprint, the commit or CI run that verified it, and every check's result;
 - every test suite's count, and coverage for every file;
 - every module, with its files, tests, entry points and the gaps still open.
@@ -133,10 +133,10 @@ Touch a document only when its trigger fires, in the milestone's docs commit (ru
 
 | when | update |
 | --- | --- |
-| the operator decides | the group's `decisions.md`, the same day. A changed decision takes the old row's place, and the old one moves to "Replaced" with the date and the reason; when a decision is built, its status names the commit. Only the operator makes or changes a decision; an agent records it. |
+| the operator decides | `docs/records/decisions.json`, the same day, through tally: `tally decision add <id> --group <group> --text "..." --since "the operator, <date>" --status "..." --operator`. A changed decision is `tally decision replace <id> ... --why "..." --operator`, which puts the new row in the old one's place and keeps the old one as replaced with the date and the reason; when a decision is built, `tally decision setStatus <id> --group <group> --status "built in <milestone> (<commit>)"` names the commit. Only the operator makes or changes a decision (`--operator`); an agent records a status. The three `decisions.md` files are frozen at their import of 2026-11-04 (`tally decision list` and the MCP tool `decision_list` read the records). |
 | a choice is the operator's (rule 10) | a question row in `docs/records/questions.json`, added with `tally question add --group <group> "<question>" "<conservative behaviour meanwhile>"` (or the MCP tool `question_add`), which takes the next row under the lock, so row numbers stay one sequence across every group and are never reused; when the operator answers, `tally question answer <row> "<decision id>"` moves the row to the answered list and the decision cites it. The three `questions.md` files are frozen at their import of 2026-11-04 (`tally status` and `tally question list` read the records). |
-| a milestone ends | a dated section of the group's `build-log.md`: what was built, verified (numbers and commands), decided and corrected; and one line in CLAUDE.md's "Where the project stands". |
-| code changed, and its checks passed | [docs/code-checks.md](docs/code-checks.md), rewritten whole from the measured output ("The code-check record"). A docs-only change never touches it. |
+| a milestone ends | a dated section of the group's build log, appended to `docs/records/buildlog.json` with `tally buildlog append --group <group> --milestone <M> --title "<title>" --date <YYYY-MM-DD> --file <body.md> [--commit <sha>]...` (or the MCP tool `buildlog_append`): what was built, verified (numbers and commands), decided and corrected, as Markdown; `tally buildlog render --group <group>` gives the log as a reader would have read it. The three `build-log.md` files are frozen at their import of 2026-11-04. Then one line in CLAUDE.md's "Where the project stands", and `tally views claude` for the block between its `tally:standing` markers. |
+| code changed, and its checks passed | `docs/records/checks.json`, replaced whole from the measured output with `tally checks set --file <record.json>` (or the MCP tool `checks_set`), which is refused unless the record's fingerprint is what `tally checks fingerprint` prints for `main` ("The code-check record"); `tally checks render` gives the Markdown. [docs/code-checks.md](docs/code-checks.md) is frozen at its import of 2026-11-04. A docs-only change never touches it. |
 | a plan is fully built | `git mv` it from its group's `next/` to the same group's `completed/<topic>/`, and set its status line to the commits. |
 | a route, environment variable, command, deployment step or module path changes | `docs/manual/`. |
 | a finding from the VPS or the data | a new `reports/<date>/` in the group it concerns; never rewrite an old one. |
