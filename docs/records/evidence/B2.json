@@ -461,6 +461,323 @@
         "bytes": 39
       },
       "note": "indexed from .temp/worktrees/data/.temp/data/B2/task1/ledger-check.json"
+    },
+    {
+      "id": "9e04600e33b6783d447ea0fcf65f9862",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::grid::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:03:33.652Z",
+      "seconds": 43.427982330322266,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/red.log",
+        "sha256": "aba8827d11ad9418a10816b9e4ee223b3cad77e505948ec622f8b139df23735e",
+        "bytes": 5001
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/red.json"
+    },
+    {
+      "id": "36bb054b732fcb65006f4cbb87966ddf",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::grid::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:04:27.307Z",
+      "seconds": 14.391068696975708,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/red-assertions.log",
+        "sha256": "651d775b846b407dc172c65f357b9c3630020c3dd22349c0f415bcdb8ccdd25d",
+        "bytes": 8116
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 13,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/red-assertions.json"
+    },
+    {
+      "id": "92044feee685003b483dbe534c628d5b",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::grid::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:06:29.914Z",
+      "seconds": 2.2822577953338623,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/green.log",
+        "sha256": "9fa340f0d4c44a12f4989948e744e290f50c1e0db6abecc21f323090ee6d3857",
+        "bytes": 2170
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/green.json"
+    },
+    {
+      "id": "fcb677bbc6ca144d4e6590b24600a6cb",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:06:52.547Z",
+      "seconds": 0.3643815517425537,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/format.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/format.json"
+    },
+    {
+      "id": "7d626e48d72e0d0442bd42b34f5854a2",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::grid::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:06:58.310Z",
+      "seconds": 7.126486301422119,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/green-assertions.log",
+        "sha256": "c44a1161f655dacc019e0e6c63c0dee115bb99c392ab38e4c4a227fa0463e66a",
+        "bytes": 1771
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/green-assertions.json"
+    },
+    {
+      "id": "6f1bc19c2ac4c0141542d4f3e5019ab0",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:10:01.870Z",
+      "seconds": 0.3968822956085205,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/format-final.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/format-final.json"
+    },
+    {
+      "id": "5a34368c65841adb4d931b9be5da9823",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:10:53.461Z",
+      "seconds": 0.48955726623535156,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/fmt-check.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/fmt-check.json"
+    },
+    {
+      "id": "272095c2545be7b929239745fcf6ed97",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:10:53.462Z",
+      "seconds": 17.486144065856934,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/clippy.log",
+        "sha256": "5567754a55c37bb1d43a1c70de855a78d071202eab0a8a3b3620c53393a01a3c",
+        "bytes": 3365
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/clippy.json"
+    },
+    {
+      "id": "d0429e7ab6862d6b454d71f42130af9c",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "data",
+        "docs/market_data/next/replay-store-plan.md",
+        "crates/ssp-core/src/store/mod.rs",
+        "crates/ssp-core/src/store/grid.rs",
+        "crates/ssp-core/src/store/source_grid.rs",
+        "tests/unit/core/store/grid.rs",
+        "tests/unit/core/store/grid_sources.rs",
+        "--message",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/commit-message.txt"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:12:39.192Z",
+      "seconds": 89.90654063224792,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/land.log",
+        "sha256": "c24efe36949618be2a98026d48647f221921b30a887ad8181db2153c5972e9bd",
+        "bytes": 113896
+      },
+      "summary": {
+        "passed": 1137,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/land.json"
+    },
+    {
+      "id": "18aff0c6e884540cb727cd5073edfc89",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:15:19.673Z",
+      "seconds": 2.6109378337860107,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/landed-clippy.log",
+        "sha256": "2a2ba4b263b8f71b919281949b450fd0ab5a1b6502a77e2a2cef4fd4cea6245d",
+        "bytes": 183
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/landed-clippy.json"
+    },
+    {
+      "id": "b1c5c6f0a35746ba3a32f00a211900b1",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:15:19.685Z",
+      "seconds": 0.4508225917816162,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/landed-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/landed-fmt.json"
+    },
+    {
+      "id": "8a09e6a990bf554089cfa5b0486ad56e",
+      "task": "3 source grid and security presence",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "python3",
+        "-c",
+        "import hashlib,json,re,subprocess; from pathlib import Path; paths=[\"docs/market_data/next/replay-store-plan.md\",\"crates/ssp-core/src/store/mod.rs\",\"crates/ssp-core/src/store/grid.rs\",\"crates/ssp-core/src/store/source_grid.rs\",\"tests/unit/core/store/grid.rs\",\"tests/unit/core/store/grid_sources.rs\"]; git=lambda *args: subprocess.check_output([\"git\",*args],text=True).strip(); folder=Path(\".temp/data/B2/task3\"); board=json.loads(Path(\"/home/nethunter07/PROJECTS/strategy_xspace/.temp/tracks/board.json\").read_text()); b2=next(m for m in board[\"milestones\"] if m[\"id\"]==\"B2\"); counts=[tuple(map(int,c)) for c in re.findall(r\"test result: ok\\. (\\d+) passed; (\\d+) failed; (\\d+) ignored\",(folder/\"land.log\").read_text())]; record={\"head\":git(\"rev-parse\",\"HEAD\"),\"branch\":git(\"branch\",\"--show-current\"),\"exact_task\":\"3 source grid and security presence\",\"explicit_files\":paths,\"files\":{p:{\"lines\":len(Path(p).read_text().splitlines()),\"sha256\":hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in paths},\"full_locked_suite\":{\"passed\":sum(c[0] for c in counts),\"failed\":sum(c[1] for c in counts),\"ignored\":sum(c[2] for c in counts)},\"assertion_red\":{\"passed\":0,\"failed\":13,\"log\":\"red-assertions.log\"},\"green_new_tests\":13,\"original_fixture_commit_diff\":git(\"diff-tree\",\"--no-commit-id\",\"--name-only\",\"-r\",\"HEAD\",\"--\",\"tests/fixtures\"),\"remaining_ids\":[i for i in b2[\"items\"] if i.get(\"commit\") is None],\"close_last\":b2[\"items\"][-1][\"id\"]==\"B2 data close\",\"ledger_check\":\"the ledger covers every commit on main\"}; (folder/\"task-inspection.json\").write_text(json.dumps(record,indent=2)+\"\\n\"); print(json.dumps({\"head\":record[\"head\"],\"explicit_files\":len(paths),\"suite\":record[\"full_locked_suite\"],\"close_last\":record[\"close_last\"]}))"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:17:26.366Z",
+      "seconds": 0.075347900390625,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task3/inspection.log",
+        "sha256": "8b6f827348e7d18641b3f04355f1857894f436c5d0d2450645f00d2e8cc57058",
+        "bytes": 148
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/inspection.json"
     }
   ]
 }
