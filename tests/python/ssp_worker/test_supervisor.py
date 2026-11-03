@@ -4,6 +4,7 @@ import os
 import stat
 import threading
 import time
+from functools import partial
 
 import psycopg
 import pytest
@@ -216,8 +217,11 @@ def test_a_database_at_a_newer_migration_is_refused(database, tmp_path):
 
 
 def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(
-    database, tmp_path, caplog
+    database, tmp_path, caplog, monkeypatch
 ):
+    monkeypatch.setattr(
+        "ssp_worker.__main__.Supervisor", partial(Supervisor, clock=lambda: CLOSED)
+    )
     caplog.set_level(logging.INFO)
     queued = queue_analysis(database, tmp_path)
     stop = threading.Event()
@@ -241,6 +245,8 @@ def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(
             "select value from settings where key = 'max_analysis_jobs'"
         ).fetchone()[0]
     assert limit == 1
+    row = job_row(database, queued.job)
+    assert (row["started_at"], row["finished_at"]) == (CLOSED, CLOSED)
 
 
 def test_a_notification_wakes_a_waiting_supervisor(database, tmp_path):
