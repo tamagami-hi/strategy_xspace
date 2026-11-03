@@ -7,6 +7,7 @@ use crate::db::sessions;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
+use crate::http::limits::GuardedStream;
 use crate::jobs::hold::{self, Hold};
 use crate::jobs::queue::{self, JobRow};
 use axum::Json;
@@ -100,9 +101,11 @@ pub async fn list(
 
 pub async fn stream(State(state): State<AppState>, signed: SignedIn) -> Result<Response, ApiError> {
     state.pool()?;
+    let permit = state.limits.stream(&signed.session.id_hash)?;
     let (sender, receiver) = mpsc::channel(64);
-    tokio::spawn(feed(state, signed, sender));
-    let events = Sse::new(ReceiverStream::new(receiver)).keep_alive(KeepAlive::default());
+    let task = tokio::spawn(feed(state, signed, sender));
+    let stream = GuardedStream::new(ReceiverStream::new(receiver), permit, task);
+    let events = Sse::new(stream).keep_alive(KeepAlive::default());
     Ok(events.into_response())
 }
 
@@ -137,6 +140,9 @@ async fn feed(state: AppState, signed: SignedIn, sender: mpsc::Sender<Result<Eve
             }
             seen.insert(row.id, job);
         }
-        tokio::time::sleep(STREAM_TICK).await;
+        tokio::select! {
+            () = sender.closed() => return,
+            () = tokio::time::sleep(STREAM_TICK) => {}
+        }
     }
 }

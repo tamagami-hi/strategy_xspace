@@ -4,6 +4,7 @@ pub mod error;
 pub mod extract;
 pub mod filters;
 pub mod jobs;
+pub mod limits;
 pub mod market;
 pub mod results;
 pub mod rows;
@@ -41,6 +42,7 @@ pub struct AppState {
     pub catalogues: Arc<Catalogues>,
     pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
+    pub limits: Arc<limits::Limits>,
 }
 
 impl AppState {
@@ -179,6 +181,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/{*rest}", any(not_found))
         .fallback_service(dashboard)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            limits::requests,
+        ))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             require_access,

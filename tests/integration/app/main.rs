@@ -39,6 +39,7 @@ mod hold;
 mod isolation;
 mod jobs;
 mod lapsed;
+mod limits;
 mod login;
 mod market_days;
 mod migrations;

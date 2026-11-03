@@ -151,6 +151,7 @@ pub async fn run_with(
         catalogues,
         sources,
         app_data: config.app_data_dir.clone(),
+        limits: Arc::new(http::limits::Limits::default()),
     };
     let app = http::router(state, &config.ui_dir);
     let served = axum::serve(

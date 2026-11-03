@@ -35,6 +35,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         catalogues: Arc::new(crate::catalogue::Catalogues::default()),
         sources: None,
         app_data: None,
+        limits: Arc::new(limits::Limits::default()),
     }
 }
 

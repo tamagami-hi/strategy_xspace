@@ -18,6 +18,7 @@ pub struct ApiError {
     pub message: String,
     pub details: Vec<Value>,
     pub request_id: Option<String>,
+    pub retry_after: Option<u64>,
 }
 
 impl ApiError {
@@ -28,6 +29,7 @@ impl ApiError {
             message: message.into(),
             details: Vec::new(),
             request_id: None,
+            retry_after: None,
         }
     }
 
@@ -97,6 +99,12 @@ impl ApiError {
 
     pub fn bad_request(message: impl Into<String>) -> Self {
         Self::new(StatusCode::BAD_REQUEST, "bad_request", message)
+    }
+
+    pub fn rate_limited(message: impl Into<String>, retry_after: u64) -> Self {
+        let mut error = Self::new(StatusCode::TOO_MANY_REQUESTS, "rate_limited", message);
+        error.retry_after = Some(retry_after);
+        error
     }
 
     pub fn validation(message: impl Into<String>, details: Vec<Detail>) -> Self {
@@ -173,7 +181,15 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(self.body())).into_response()
+        let response = (self.status, Json(self.body())).into_response();
+        match self.retry_after {
+            Some(seconds) => (
+                [(axum::http::header::RETRY_AFTER, seconds.to_string())],
+                response,
+            )
+                .into_response(),
+            None => response,
+        }
     }
 }
 

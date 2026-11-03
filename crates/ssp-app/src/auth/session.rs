@@ -32,6 +32,9 @@ pub struct Changing(pub SignedIn);
 
 pub struct Admin(pub SignedIn);
 
+#[derive(Clone)]
+pub(crate) struct Authentication(pub Result<SignedIn, ApiError>);
+
 impl Client {
     pub fn of(parts: &Parts) -> Self {
         let forwarded = header_text(&parts.headers, CONNECTING_IP)
@@ -112,6 +115,13 @@ async fn authenticate(
     state: &AppState,
     allow_password_change: bool,
 ) -> Result<SignedIn, ApiError> {
+    if let Some(Authentication(result)) = parts.extensions.get::<Authentication>() {
+        let signed = result.clone()?;
+        if signed.user.must_change_password && !allow_password_change {
+            return Err(ApiError::password_change_required());
+        }
+        return Ok(signed);
+    }
     let pool = state.pool()?;
     let AccessEmail(access_email) = parts
         .extensions
