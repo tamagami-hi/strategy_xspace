@@ -1,0 +1,990 @@
+{
+  "schema": 1,
+  "milestone": "B4",
+  "records": [
+    {
+      "id": "ec1e20bb5ce2023939c6c06672d4c3d4",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "same_length",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:24:13.506Z",
+      "seconds": 37.111,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-red.log",
+        "sha256": "93e03ad4d4096ac9549e4a97d5991e002d0d6aeeb8142a5c2ec8a9747636d2e7",
+        "bytes": 6753
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 8,
+        "ignored": 0,
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-red.json; started from the record file's mtime"
+    },
+    {
+      "id": "2839501ebfe627e6f4dac552b8f16189",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "same_length",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:25:32.658Z",
+      "seconds": 4.906,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-red-cases.log",
+        "sha256": "0a55b6ff2bfb250859b68f76ffb9c0576bcb9a38c0f806e9c92585dc862039a0",
+        "bytes": 7333
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 12,
+        "ignored": 0,
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-red-cases.json; started from the record file's mtime"
+    },
+    {
+      "id": "3a5d9f41c1d0608ef51c277eae6ac4f6",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "same_length",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:26:38.799Z",
+      "seconds": 4.559,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-green-cases.log",
+        "sha256": "5c6f511abad800329656c73d316f1e9e6293042f868ecb3ea241fec7820699d1",
+        "bytes": 691
+      },
+      "summary": {
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-green-cases.json; started from the record file's mtime"
+    },
+    {
+      "id": "49c0c856665d686239819cebafdc34f9",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "same_length",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:27:29.823Z",
+      "seconds": 10.373,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-green-cases-final.log",
+        "sha256": "e3d9687eb22f35726da1fe58aec382c4b58d943448c78b3093ca5c25b7a98f92",
+        "bytes": 1553
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-green-cases-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "0682c8d27eb6c702171020dffdf7c78e",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "fingerprint|\\.get\\(valid\\)|build_reading|read_to_end|decode_all",
+        "crates/ssp-core/src/archive"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:27:44.483Z",
+      "seconds": 0.042,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-class-search.log",
+        "sha256": "a118be1764d13e11c010f17f860303cf042e2963806421e95c3dff70a8f3156d",
+        "bytes": 1169
+      },
+      "summary": {
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-class-search.json; started from the record file's mtime"
+    },
+    {
+      "id": "958991b673906a9c730560cbde743191",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "archive::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:27:44.539Z",
+      "seconds": 0.337,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-green-archive.log",
+        "sha256": "065769abd1a45542095c4a0111ff8800a4277b345e2d793dbd78ff7f504c3f29",
+        "bytes": 13981
+      },
+      "summary": {
+        "passed": 146,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-green-archive.json; started from the record file's mtime"
+    },
+    {
+      "id": "aba09ca95276f289eed5846d35e3c13d",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:27:44.739Z",
+      "seconds": 0.544,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-fmt-check.log",
+        "sha256": "1bf1022a4aa1335aef36cd1e2a8697eabf0872f0ac24696ef0b4df6abd916e38",
+        "bytes": 6051
+      },
+      "summary": {
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-fmt-check.json; started from the record file's mtime"
+    },
+    {
+      "id": "22c59419ad74ad344702d65e4330b608",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:28:44.199Z",
+      "seconds": 0.588,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-fmt-final.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "summary": {
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-fmt-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "ec2b5b391ca0a2b8dafd1353538d5b63",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:29:02.007Z",
+      "seconds": 18.454,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-clippy.log",
+        "sha256": "eab45a6589a22e02cac4a2fe48a15e87248f69a0641db379cbea31a76415a362",
+        "bytes": 3335
+      },
+      "summary": {
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-clippy.json; started from the record file's mtime"
+    },
+    {
+      "id": "3d32a8639495645e61f737ca0c07cda3",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "data",
+        "--message",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-commit.txt",
+        "crates/ssp-core/Cargo.toml",
+        "crates/ssp-core/src/archive/segment.rs",
+        "crates/ssp-core/src/archive/matrix/plan.rs",
+        "crates/ssp-core/src/archive/chain/plan.rs",
+        "tests/unit/core/archive/matrix/plan.rs",
+        "tests/unit/core/archive/chain/plan.rs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:30:43.680Z",
+      "seconds": 63.68,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D1-land.log",
+        "sha256": "b8026bc436478d41e90bb40f989fdfc47b778a58f294a28739f4140d5992561b",
+        "bytes": 95689
+      },
+      "summary": {
+        "passed": 1028,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D1-land.json; started from the record file's mtime"
+    },
+    {
+      "id": "dd4c5f45e28690bb8fc278a701eeea2d",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "cumulative_volume|day_bars|\\.volume|checked_sub\\(base\\)|let Some\\(ltp\\)",
+        "crates/ssp-core/src/view",
+        "crates/ssp-core/src"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:31:05.808Z",
+      "seconds": 0.01,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-class-before.log",
+        "sha256": "f06fc9df764450b3d73e1d8e56e25024bd4466dbb5dab81efeca2af64ceac52b",
+        "bytes": 1514
+      },
+      "summary": {
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-class-before.json; started from the record file's mtime"
+    },
+    {
+      "id": "cf150278f48efaebd8bfbf4822f54b8a",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::bars::tests::volume",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:33:44.189Z",
+      "seconds": 5.803,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-red.log",
+        "sha256": "293d28482fb7fb2591f2ac6b79a69b088731bd8620075ed16275b309a0dd3e7a",
+        "bytes": 7809
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 8,
+        "ignored": 0,
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-red.json; started from the record file's mtime"
+    },
+    {
+      "id": "eb0aa08f4990e53bde4a2860ff0bc7d7",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "cumulative_volume|base_volume|last_volume|last_known_volume|volume_fell|day_bars|\\.volume|let Some\\(ltp\\)",
+        "crates/ssp-core/src"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:34:44.657Z",
+      "seconds": 0.013,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-class-search.log",
+        "sha256": "e52a8a23bf45371cb37fc3aaed5eb4f80e045020997bd8f172d04a08a9bf0387",
+        "bytes": 1967
+      },
+      "summary": {
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-class-search.json; started from the record file's mtime"
+    },
+    {
+      "id": "4947ddee0cfc4bb16d19ab2cd802b392",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:34:44.997Z",
+      "seconds": 0.372,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-fmt-check.log",
+        "sha256": "94abf8be6855d1a1d3de0669ca3ffd792cc590172418642ab6ac2b6bedc4607c",
+        "bytes": 618
+      },
+      "summary": {
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-fmt-check.json; started from the record file's mtime"
+    },
+    {
+      "id": "195f1f9377e70808fbe7d75abcbf244d",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::bars::tests::volume",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:34:54.093Z",
+      "seconds": 9.626,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-green.log",
+        "sha256": "5bf4150b959837383d152f7d885c24c46612b8e6e37320f2364f36c33295cc89",
+        "bytes": 1318
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-green.json; started from the record file's mtime"
+    },
+    {
+      "id": "5681d397ab5aaeeecce82960f014d75d",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:35:03.217Z",
+      "seconds": 0.293,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-green-view.log",
+        "sha256": "b7f7f4c78d66afa5d109695e6c4e23822744dc8f5f5129edb05555c5307a8b69",
+        "bytes": 5474
+      },
+      "summary": {
+        "passed": 54,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-green-view.json; started from the record file's mtime"
+    },
+    {
+      "id": "683605973edf0242146023a07a737b74",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:35:32.129Z",
+      "seconds": 0.392,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-fmt-final.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "summary": {
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-fmt-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "6157df4fd45d8fcea16b35ad0ce18c5a",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:35:36.893Z",
+      "seconds": 5.15,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-clippy.log",
+        "sha256": "1e68076b8049bfac18abf664b385a0d015125e181be54319c851f3fa1e8bc837",
+        "bytes": 183
+      },
+      "summary": {
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-clippy.json; started from the record file's mtime"
+    },
+    {
+      "id": "17a61fefe381b07b1df3933259447f1c",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "data",
+        "--message",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-commit.txt",
+        "crates/ssp-core/src/view/bars.rs",
+        "tests/unit/core/view/bars.rs",
+        "tests/unit/core/view/bars/volume.rs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:37:07.298Z",
+      "seconds": 66.181,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D2-land.log",
+        "sha256": "fb2e67575d467d63e4024ead881cf4f01b81400232b3a081147ec9ba1b10ed3d",
+        "bytes": 96456
+      },
+      "summary": {
+        "passed": 1036,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D2-land.json; started from the record file's mtime"
+    },
+    {
+      "id": "697ea4e49759da7eeb104787bae57853",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "warm_up|seed_bars|ChainSpot|PriceSeries::Option|prior\\.days|\\.underlying\\(\\)",
+        "crates/ssp-core/src/view",
+        "crates/ssp-core/src/clock",
+        "crates/ssp-core/src/backtest"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:37:30.194Z",
+      "seconds": 0.012,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-class-before.log",
+        "sha256": "781d75949d6bec62ad7d7268a2ad87905d26f6ca7026bab299e3d38b8c264260",
+        "bytes": 414
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-class-before.json; started from the record file's mtime"
+    },
+    {
+      "id": "c9ed51c316b90a1885bb1715ee953a99",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::warmup::tests::identity::",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:43:28.718Z",
+      "seconds": 7.315,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-red.log",
+        "sha256": "6db9196535b27b1701e3f94398e0e527f9940a7db53fd849c50414a149981262",
+        "bytes": 4447
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 7,
+        "ignored": 0,
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-red.json; started from the record file's mtime"
+    },
+    {
+      "id": "1749c03f6d7fc8336234cf5164a6af5a",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:44:28.466Z",
+      "seconds": 0.368,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-check.log",
+        "sha256": "07e4882b98e0df8c5dd036d59191eba85db59be0a696719d9d6191684251e0f5",
+        "bytes": 8456
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-check.json; started from the record file's mtime"
+    },
+    {
+      "id": "71d3f7d94578d36d5f2a583268206b5d",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "warm_up|seed_bars|chain_refusal|ChainSpot|Option \\{|\\.underlying\\(\\)",
+        "crates/ssp-core/src/view",
+        "crates/ssp-core/src/clock",
+        "crates/ssp-core/src/backtest"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:45:04.539Z",
+      "seconds": 0.012,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-class-search.log",
+        "sha256": "88a78505996170114b57ba135710ebce25bc1efb3d7ffe85295b1e531505a60c",
+        "bytes": 1254
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-class-search.json; started from the record file's mtime"
+    },
+    {
+      "id": "aa25b9ba9bcb041929b55ddcd8b7b45e",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::warmup::tests::identity::",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:45:05.587Z",
+      "seconds": 1.474,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-green.log",
+        "sha256": "cde4013da1cdc7f88c6e6373a725776fbc6634908d2ecff975c6784714334af2",
+        "bytes": 1641
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-green.json; started from the record file's mtime"
+    },
+    {
+      "id": "7535e35e391d066122da4988c81ce38c",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:46:44.768Z",
+      "seconds": 0.36,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-final.log",
+        "sha256": "3f334630763d5a5aab0ed4618c1d3b0c66dfabbbf480a793c8fd21b312c22344",
+        "bytes": 549
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "34c12ac4a71c685a5cd3b0f6f63aed42",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::warmup::tests::identity::",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:46:48.772Z",
+      "seconds": 4.359,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-green-final.log",
+        "sha256": "0c1012577c80c9ece1ada8c7ea899bb06f7dc7cc02999498a251665c4d978a49",
+        "bytes": 1133
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-green-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "3a2ad84f3980e667af37f04a8b6935c4",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "view::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:47:06.260Z",
+      "seconds": 0.19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-green-view.log",
+        "sha256": "41170087cf65edf4f78f46fee12e2c5ec7296c43dd2e0f9a19ceab7db41c625f",
+        "bytes": 6228
+      },
+      "summary": {
+        "passed": 61,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-green-view.json; started from the record file's mtime"
+    },
+    {
+      "id": "a661963a426067c91102a3aa8961c08b",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "rg",
+        "--hidden",
+        "--no-ignore",
+        "-n",
+        "PriceSeries|warm_up|seed_bars|all_samples|chain_refusal",
+        "crates/ssp-core/src"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:47:54.340Z",
+      "seconds": 0.006,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-class-final.log",
+        "sha256": "9bd784df3d2e0dd3aa8af27ce29514f921a95ba08acda2881ee28cd46f0c4a44",
+        "bytes": 1327
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-class-final.json; started from the record file's mtime"
+    },
+    {
+      "id": "fc10effe267a539c9c43a8d1eb132ae9",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:47:54.704Z",
+      "seconds": 0.397,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-pass.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-fmt-pass.json; started from the record file's mtime"
+    },
+    {
+      "id": "c1e3eaaa4e15377170244812e123ccd5",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:47:56.784Z",
+      "seconds": 2.477,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-clippy.log",
+        "sha256": "3459669297fbcd4a0241b9bdbc6a7282ed0cea8b59012a7253b22503aa4b50a5",
+        "bytes": 183
+      },
+      "summary": {
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "5de70884f9825ece1602f60ceb784c9262b826ef"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-clippy.json; started from the record file's mtime"
+    },
+    {
+      "id": "426828a9a03cbd60652870c49042b0f1",
+      "task": "data review fixes D1-D3",
+      "track": "data",
+      "agent": "import",
+      "kind": "land",
+      "command": [
+        "python3",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py",
+        "data",
+        "--message",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-commit.txt",
+        "crates/ssp-core/src/view/warmup.rs",
+        "tests/unit/core/view/warmup.rs",
+        "tests/unit/core/view/warmup/identity.rs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T10:49:05.941Z",
+      "seconds": 38.284,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-fixes/D3-land.log",
+        "sha256": "44728e7b38883601a9ca1c470416d74ac66cdad019226f1d615e565080620204",
+        "bytes": 97165
+      },
+      "summary": {
+        "passed": 1043,
+        "failed": 0,
+        "ignored": 0,
+        "head_before": "5de70884f9825ece1602f60ceb784c9262b826ef",
+        "head_after": "a092ddadf086b8dd6ff502fdabe186bc84328729"
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B4-fixes/D3-land.json; started from the record file's mtime"
+    }
+  ]
+}
