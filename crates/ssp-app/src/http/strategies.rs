@@ -22,7 +22,7 @@ use ssp_core::spec::underlying::check_underlying;
 use ssp_core::spec::validate::{Validation, validate};
 use uuid::Uuid;
 
-pub const NAME_CHARS: usize = 200;
+pub use crate::db::strategies::NAME_CHARS;
 
 #[derive(Debug, Deserialize)]
 pub struct NewBody {

@@ -1,4 +1,5 @@
 pub mod adjustments;
+pub mod copies;
 pub mod error;
 pub mod extract;
 pub mod filters;
@@ -162,6 +163,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
                 .patch(strategies::change)
                 .delete(strategies::delete),
         )
+        .route("/api/v1/strategies/{id}/copy", post(copies::create))
         .route(
             "/api/v1/strategies/{id}/versions",
             post(strategies::add_version),

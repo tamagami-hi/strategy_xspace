@@ -1,3 +1,5 @@
+pub mod copies;
+
 use crate::db::admin_rows::RowError;
 use crate::db::page::{Cursor, Page, PageRequest};
 use serde_json::Value;
@@ -5,6 +7,8 @@ use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
+
+pub const NAME_CHARS: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
 pub struct StrategyRow {
