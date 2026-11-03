@@ -5,7 +5,6 @@ use crate::costs::units::NANO;
 use crate::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
 use crate::results::settings::DayOfWeek;
 use crate::results::trades::Trade;
-use crate::tables::InstrumentKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Position {
@@ -61,7 +60,7 @@ pub fn fill_row(
             &Charge {
                 date: context.date,
                 exchange: context.exchange,
-                kind: InstrumentKind::IndexOption,
+                kind: order.instrument.kind(),
                 side: order.side,
                 price_nano: i128::from(filled.price) * NANO,
                 quantity,
@@ -120,16 +119,21 @@ pub fn trade_row(
     let net = gross
         .zip(charges)
         .and_then(|(gross, charges)| (i128::from(gross) * NANO).checked_sub(charges));
-    let expiry = position.instrument.expiry;
+    let expiry = position.instrument.expiry();
+    let option = position.instrument.option_details();
     Trade {
         trade_id,
         leg: position.leg,
         security_id: position.instrument.security_id,
-        underlying: underlying.to_string(),
-        option_type: Some(position.instrument.option_type),
-        strike: Some(position.instrument.strike_paise),
-        expiry: Some(expiry),
-        dte: i16::try_from((expiry - entry.date).whole_days()).ok(),
+        underlying: position
+            .instrument
+            .source()
+            .map_or(underlying, |(_, symbol)| symbol)
+            .to_string(),
+        option_type: option.map(|(side, _, _)| side),
+        strike: option.map(|(_, strike, _)| strike),
+        expiry,
+        dte: expiry.and_then(|expiry| i16::try_from((expiry - entry.date).whole_days()).ok()),
         entry_ts: entry.ts,
         exit_ts: exit.map(|exit| exit.ts),
         entry_date: entry.date,

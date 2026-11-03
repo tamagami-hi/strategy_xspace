@@ -17,7 +17,7 @@ pub struct Context<'a> {
     pub model: Model,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Order {
     pub leg: u16,
     pub instrument: Instrument,
@@ -58,7 +58,7 @@ impl Refusal {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pending {
     pub order: Order,
     pub decided: u64,

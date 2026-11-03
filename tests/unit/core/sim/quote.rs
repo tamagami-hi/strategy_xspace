@@ -22,14 +22,14 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
     let position = 2;
     let strike = snapshot.strikes()[position];
     for (option_type, side) in [(OptionType::Ce, 0), (OptionType::Pe, 1)] {
-        let instrument = Instrument {
-            security_id: snapshot
+        let instrument = Instrument::option(
+            snapshot
                 .security_id(chain_side(option_type), position)
                 .unwrap(),
             option_type,
-            strike_paise: strike,
-            expiry: snapshot.expiry_date(),
-        };
+            strike,
+            snapshot.expiry_date(),
+        );
         let quote = Quotes::at(&view, &instrument, second).unwrap();
         assert_eq!(quote.second, second);
         assert_eq!(quote.ltp, Some(price_value(strike, mark, 0, side)));
@@ -40,12 +40,7 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
         assert_eq!(Quotes::latest(&view, &instrument), Some(quote));
         assert_eq!(Quotes::at(&view, &instrument, second + 1), None);
     }
-    let unlisted = Instrument {
-        security_id: 0,
-        option_type: OptionType::Ce,
-        strike_paise: strike + 1,
-        expiry: snapshot.expiry_date(),
-    };
+    let unlisted = Instrument::option(0, OptionType::Ce, strike + 1, snapshot.expiry_date());
     assert_eq!(Quotes::at(&view, &unlisted, second), None);
 }
 
@@ -74,12 +69,12 @@ fn a_quote_with_the_wrong_security_id_is_unknown_even_when_expiry_strike_and_sid
     let second = written["kept"][0]["timestamp_ms"].as_u64().unwrap() / 1000;
     view.advance(second);
     let snapshot = view.latest().unwrap();
-    let instrument = Instrument {
-        security_id: snapshot.security_id(ChainSide::Call, 2).unwrap() + 1,
-        option_type: OptionType::Ce,
-        strike_paise: snapshot.strikes()[2],
-        expiry: snapshot.expiry_date(),
-    };
+    let instrument = Instrument::option(
+        snapshot.security_id(ChainSide::Call, 2).unwrap() + 1,
+        OptionType::Ce,
+        snapshot.strikes()[2],
+        snapshot.expiry_date(),
+    );
     assert_eq!(Quotes::at(&view, &instrument, second), None);
     assert_eq!(Quotes::latest(&view, &instrument), None);
 }

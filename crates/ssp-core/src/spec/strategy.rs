@@ -46,7 +46,7 @@ pub(super) enum EntrySeconds {
     Between(u64, u64),
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct LegDay {
     pub(super) contract: Option<Contract>,
     pub(super) noted: Option<i64>,
@@ -190,7 +190,7 @@ impl<'a> Strategy<'a> {
             kind: kind.to_string(),
             leg: leg.map(|leg| leg as u16),
             security_id: leg
-                .and_then(|leg| self.legs[leg].contract)
+                .and_then(|leg| self.legs[leg].contract.as_ref())
                 .map(|contract| contract.security_id),
             detail: detail.to_string(),
         });

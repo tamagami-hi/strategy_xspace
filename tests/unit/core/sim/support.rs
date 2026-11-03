@@ -13,19 +13,9 @@ use time::macros::date;
 pub const OPEN: u64 = 1_793_158_200;
 pub const CLOSE: u64 = OPEN + 1_000;
 
-pub const CE: Instrument = Instrument {
-    security_id: 72,
-    option_type: OptionType::Ce,
-    strike_paise: 2_500_000,
-    expiry: date!(2026 - 11 - 03),
-};
+pub const CE: Instrument = Instrument::option(72, OptionType::Ce, 2_500_000, date!(2026 - 11 - 03));
 
-pub const PE: Instrument = Instrument {
-    security_id: 73,
-    option_type: OptionType::Pe,
-    strike_paise: 2_500_000,
-    expiry: date!(2026 - 11 - 03),
-};
+pub const PE: Instrument = Instrument::option(73, OptionType::Pe, 2_500_000, date!(2026 - 11 - 03));
 
 #[derive(Debug, Default)]
 pub struct Script {

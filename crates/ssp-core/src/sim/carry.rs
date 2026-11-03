@@ -30,7 +30,11 @@ impl Carried {
         let mut trades = Vec::new();
         let mut events = Vec::new();
         for (index, position) in std::mem::take(&mut self.open).iter().enumerate() {
-            let reason = if position.instrument.expiry <= date {
+            let reason = if position
+                .instrument
+                .expiry()
+                .is_some_and(|expiry| expiry <= date)
+            {
                 FillReason::Expiry
             } else {
                 FillReason::TimeExit
@@ -48,7 +52,7 @@ impl Carried {
                 kind: "holding_unclosed".to_string(),
                 leg: Some(position.leg),
                 security_id: Some(position.instrument.security_id),
-                detail: json!({ "unknown": "run_ended_without_exit", "expiry": position.instrument.expiry.to_string() }).to_string(),
+                detail: json!({ "unknown": "run_ended_without_exit", "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()) }).to_string(),
             });
         }
         if !trades.is_empty() {
@@ -68,7 +72,12 @@ impl<'a> Sim<'a> {
         let expired: Vec<_> = sim
             .open
             .iter()
-            .filter(|position| position.instrument.expiry < context.date)
+            .filter(|position| {
+                position
+                    .instrument
+                    .expiry()
+                    .is_some_and(|expiry| expiry < context.date)
+            })
             .map(|position| position.leg)
             .collect();
         for leg in expired {
@@ -87,14 +96,14 @@ impl<'a> Sim<'a> {
             );
             sim.next_trade += 1;
             sim.book_trade(trade);
-            sim.book_charge(None, "no_expiry_session");
+            sim.book_charge(position.instrument.kind(), None, "no_expiry_session");
             sim.events.push(Event {
                 ts: (unix_second(context.date, time!(00:00)) * 1000) as i64,
                 date: context.date,
                 kind: "expiry_session_missing".to_string(),
                 leg: Some(leg),
                 security_id: Some(position.instrument.security_id),
-                detail: json!({ "expiry": position.instrument.expiry.to_string(), "unknown": "no_expiry_session" }).to_string(),
+                detail: json!({ "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()), "unknown": "no_expiry_session" }).to_string(),
             });
         }
         self

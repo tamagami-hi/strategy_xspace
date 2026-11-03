@@ -48,6 +48,7 @@ impl Sim<'_> {
             };
             let fallback = touch.filter(|_| self.context.model == Model::NextTouch);
             if let Some(price) = fallback {
+                let second = waiting.ready();
                 self.event(
                     waiting.ready(),
                     "filled_at_decision_touch",
@@ -57,7 +58,7 @@ impl Sim<'_> {
                 self.filled(
                     waiting,
                     Filled {
-                        second: waiting.ready(),
+                        second,
                         price,
                         displayed: None,
                         at_decision_touch: true,

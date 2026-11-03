@@ -162,10 +162,11 @@ fn expiry_book(date: Date, side: Side) -> (Sim<'static>, Script, u64, u64) {
         1,
         1,
     );
-    let instrument = crate::sim::quote::Instrument { expiry: date, ..CE };
+    let instrument =
+        crate::sim::quote::Instrument::option(CE.security_id, OptionType::Ce, 2_500_000, date);
     let mut script = Script::default();
-    script.quote(instrument, open, 10_000, 10_000, 10_000);
-    script.quote(instrument, open + 1, 10_000, 10_000, 10_000);
+    script.quote(instrument.clone(), open, 10_000, 10_000, 10_000);
+    script.quote(instrument.clone(), open + 1, 10_000, 10_000, 10_000);
     script.at_now(open);
     sim.decide(&script, open, order(instrument, 0, side, FillReason::Entry))
         .unwrap();
@@ -227,8 +228,8 @@ fn a_long_call_settles_at_intrinsic_with_exercise_stt_and_explicit_proxy_coverag
 fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option_ltp() {
     let date = date!(2026 - 11 - 03);
     let (mut sim, mut script, open, close) = expiry_book(date, Side::Sell);
-    let instrument = sim.position(0).unwrap().instrument;
-    script.quote(instrument, close - 1, 99_990, 99_980, 100_000);
+    let instrument = sim.position(0).unwrap().instrument.clone();
+    script.quote(instrument.clone(), close - 1, 99_990, 99_980, 100_000);
     script.at_now(close - 1);
     sim.exit(&script, close - 1, 0, FillReason::TimeExit)
         .unwrap();

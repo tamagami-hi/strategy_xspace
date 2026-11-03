@@ -131,15 +131,15 @@ impl Strategy<'_> {
         self.rules.lot.ok_or(Unresolved::NoLotSize)?;
         let lots = leg.lots.literal().and_then(|lots| i32::try_from(lots).ok());
         lots.ok_or(Unresolved::TooManyLots)?;
-        let contract = Contract {
+        let contract = Contract::option(
             security_id,
-            option_type: match side {
+            match side {
                 OptionSide::Ce => OptionType::Ce,
                 OptionSide::Pe => OptionType::Pe,
             },
-            strike_paise: snapshot.strikes()[position],
-            expiry: snapshot.expiry_date(),
-        };
+            snapshot.strikes()[position],
+            snapshot.expiry_date(),
+        );
         let watched_price = Quotes::at(view, &contract, t)
             .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
         if leg.momentum.is_some() && watched_price.is_none() {
@@ -151,16 +151,16 @@ impl Strategy<'_> {
     fn momentum(&mut self, view: &View<'_>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
-            let day = self.legs[index];
+            let day = &self.legs[index];
             let (Some(momentum), Some(contract), Some(noted)) =
-                (&leg.momentum, day.contract, day.noted)
+                (&leg.momentum, day.contract.as_ref(), day.noted)
             else {
                 continue;
             };
             if day.entered {
                 continue;
             }
-            let price = Quotes::at(view, &contract, now.second)
+            let price = Quotes::at(view, contract, now.second)
                 .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
             if price.is_some_and(|price| moved(momentum, noted, price)) {
                 self.open(view, sim, now, index, FillReason::Entry);
@@ -185,12 +185,13 @@ impl Strategy<'_> {
             if sim.position(id).is_some() || sim.has_pending(id) {
                 continue;
             }
-            let (Some(contract), Some(first)) =
-                (self.legs[index].contract, self.legs[index].first_fill)
-            else {
+            let (Some(contract), Some(first)) = (
+                self.legs[index].contract.as_ref(),
+                self.legs[index].first_fill,
+            ) else {
                 continue;
             };
-            let price = Quotes::at(view, &contract, now.second)
+            let price = Quotes::at(view, contract, now.second)
                 .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
             if price.is_some_and(|price| came_back(leg.action, price, first)) {
                 self.legs[index].reentries += 1;
@@ -217,7 +218,9 @@ impl Strategy<'_> {
         if reason == FillReason::Entry
             && let Some(exit) = self.legs[index]
                 .contract
-                .and_then(|contract| self.holding_exit(contract.expiry))
+                .as_ref()
+                .and_then(|contract| contract.expiry())
+                .and_then(|expiry| self.holding_exit(expiry))
             && now.second >= exit
         {
             self.close_all();
@@ -245,13 +248,13 @@ impl Strategy<'_> {
         let leg = &self.rules.document.legs[index];
         let lots = leg.lots.literal().and_then(|lots| i32::try_from(lots).ok());
         let (Some(contract), Some(lot), Some(lots)) =
-            (self.legs[index].contract, self.rules.lot, lots)
+            (self.legs[index].contract.clone(), self.rules.lot, lots)
         else {
             return false;
         };
         let order = Order {
             leg: index as u16,
-            instrument: contract,
+            instrument: contract.clone(),
             side: side_of(leg.action),
             lots,
             lot,
@@ -261,7 +264,9 @@ impl Strategy<'_> {
         };
         match sim.decide(view, now.second, order) {
             Ok(()) => {
-                self.begin_holding(contract.expiry, sim);
+                if let Some(expiry) = contract.expiry() {
+                    self.begin_holding(expiry, sim);
+                }
                 self.legs[index].entered = true;
                 true
             }

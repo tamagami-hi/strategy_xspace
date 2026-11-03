@@ -33,8 +33,8 @@ impl Strategy<'_> {
             let Some(position) = sim.position(id) else {
                 continue;
             };
-            let (entry, contract) = (position.entry.fill_price, position.instrument);
-            let price = Quotes::at(view, &contract, t)
+            let (entry, contract) = (position.entry.fill_price, &position.instrument);
+            let price = Quotes::at(view, contract, t)
                 .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
             let Some((reason, on)) = price.and_then(|price| hit(leg, entry, price)) else {
                 continue;

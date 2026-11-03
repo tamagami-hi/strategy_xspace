@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-29",
+  "files": [
+    {
+      "frames": [
+        {
+          "expect": "kept",
+          "mark": 11,
+          "ordinal": 1,
+          "rows": [
+            1,
+            2
+          ],
+          "sequence": 0,
+          "tag": 1,
+          "timestamp_ms": 1793245500400
+        }
+      ],
+      "path": "STOCKS/2026-10-29.bin.zst",
+      "rows": [
+        {
+          "futures": [
+            "2026-11-24",
+            "2026-12-29",
+            "2027-01-26"
+          ],
+          "symbol": "M&M"
+        },
+        {
+          "futures": [
+            "2026-11-24",
+            "2026-12-29",
+            "2027-01-26"
+          ],
+          "symbol": "RELIANCE"
+        }
+      ],
+      "sha256": "96a4d336f8df40c29a027bdd80f2d399fa5b601a8b30d1086700bc13b6bd6984"
+    },
+    {
+      "frames": [
+        {
+          "expect": "kept",
+          "mark": 12,
+          "ordinal": 1,
+          "rows": [
+            4,
+            2,
+            1
+          ],
+          "sequence": 0,
+          "tag": 1,
+          "timestamp_ms": 1793245502900,
+          "zero_cells": [
+            {
+              "column": "bid_qty",
+              "leg": "fut_current",
+              "level": 0,
+              "position": 2
+            },
+            {
+              "column": "ask_qty",
+              "leg": "fut_current",
+              "level": 0,
+              "position": 2
+            }
+          ]
+        },
+        {
+          "expect": "kept",
+          "mark": 13,
+          "ordinal": 2,
+          "rows": [
+            4,
+            2,
+            1
+          ],
+          "sequence": 1,
+          "tag": 1,
+          "timestamp_ms": 1793245504900
+        }
+      ],
+      "path": "STOCKS/2026-10-29.p2.bin.zst",
+      "rows": [
+        {
+          "futures": [
+            "2026-11-24"
+          ],
+          "symbol": "ABB"
+        },
+        {
+          "futures": [
+            "2026-11-24",
+            "2026-12-29",
+            "2027-01-26"
+          ],
+          "symbol": "RELIANCE"
+        },
+        {
+          "futures": [
+            "2026-12-29",
+            "2027-01-26"
+          ],
+          "symbol": "M&M"
+        }
+      ],
+      "sha256": "78654b67d53519afa385bfe0a2159d05ff6726b54f50220ba53855fbe4a120f1"
+    }
+  ],
+  "tickvault_commit": "5f62a2f9d09db97032b46c406998fe318b4e2a5a"
+}

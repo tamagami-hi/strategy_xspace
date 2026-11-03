@@ -165,7 +165,12 @@ impl Sim<'_> {
         }
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
-            if waiting.order.instrument.expiry != context.date {
+            if waiting
+                .order
+                .instrument
+                .option_details()
+                .is_none_or(|(_, _, expiry)| expiry != context.date)
+            {
                 self.pending.push(waiting);
             } else if let Some(priced) = waiting
                 .priced
@@ -189,7 +194,12 @@ impl Sim<'_> {
         let legs: Vec<_> = self
             .open
             .iter()
-            .filter(|position| position.instrument.expiry == context.date)
+            .filter(|position| {
+                position
+                    .instrument
+                    .option_details()
+                    .is_some_and(|(_, _, expiry)| expiry == context.date)
+            })
             .map(|position| position.leg)
             .collect();
         for leg in &legs {
@@ -197,10 +207,12 @@ impl Sim<'_> {
                 continue;
             };
             let mut position = self.open.remove(index);
-            let instrument = position.instrument;
-            let cash = proxy
-                .price_paise
-                .and_then(|spot| intrinsic(instrument.option_type, instrument.strike_paise, spot));
+            let instrument = position.instrument.clone();
+            let cash = proxy.price_paise.and_then(|spot| {
+                instrument
+                    .option_details()
+                    .and_then(|(side, strike, _)| intrinsic(side, strike, spot))
+            });
             let charged = cash.zip(proxy.price_paise).map(|(cash_paise, spot_paise)| {
                 charge_settlement(
                     &context.tables,
@@ -217,6 +229,7 @@ impl Sim<'_> {
                 )
             });
             self.book_charge(
+                InstrumentKind::IndexOption,
                 charged.as_ref(),
                 proxy.unknown.unwrap_or("settlement_overflow"),
             );

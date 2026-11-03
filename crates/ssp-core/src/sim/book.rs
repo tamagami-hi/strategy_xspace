@@ -98,8 +98,10 @@ impl<'a> Sim<'a> {
         order: Order,
         intent: Intent,
     ) -> Result<(), Refusal> {
-        let expired = order.instrument.expiry < self.context.date
-            || (order.instrument.expiry == self.context.date && now >= self.context.close_second);
+        let expired = order.instrument.expiry().is_some_and(|expiry| {
+            expiry < self.context.date
+                || (expiry == self.context.date && now >= self.context.close_second)
+        });
         let refused = if expired {
             Some(Refusal::Settled)
         } else if now >= self.context.close_second {
@@ -129,7 +131,7 @@ impl<'a> Sim<'a> {
         };
         let quote = quotes.at(&order.instrument, now);
         let mut waiting = Pending {
-            order,
+            order: order.clone(),
             decided: now,
             decision: decision_prices(quote),
             opens,
@@ -171,7 +173,7 @@ impl<'a> Sim<'a> {
         let position = self.position(leg).ok_or(Refusal::NotOpen)?;
         let order = Order {
             leg,
-            instrument: position.instrument,
+            instrument: position.instrument.clone(),
             side: position.side.opposite(),
             lots: position.lots,
             lot: position.lot,
@@ -254,7 +256,11 @@ impl<'a> Sim<'a> {
     pub(super) fn filled(&mut self, waiting: Pending, filled: Filled) {
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
-        self.book_charge(charged.as_ref(), "unfilled_at_close");
+        self.book_charge(
+            waiting.order.instrument.kind(),
+            charged.as_ref(),
+            "unfilled_at_close",
+        );
         self.totals.spread_slippage = self
             .totals
             .spread_slippage
@@ -263,7 +269,7 @@ impl<'a> Sim<'a> {
         if waiting.opens {
             self.open.push(Position {
                 leg: waiting.order.leg,
-                instrument: waiting.order.instrument,
+                instrument: waiting.order.instrument.clone(),
                 side: waiting.order.side,
                 lots: waiting.order.lots,
                 lot: waiting.order.lot,
@@ -294,10 +300,14 @@ impl<'a> Sim<'a> {
         self.fills.push(fill);
     }
 
-    pub(super) fn book_charge(&mut self, charged: Option<&Charged>, unknown: &'static str) {
+    pub(super) fn book_charge(
+        &mut self,
+        kind: InstrumentKind,
+        charged: Option<&Charged>,
+        unknown: &'static str,
+    ) {
         if let Some(charged) = charged {
-            self.charges
-                .add(self.context.exchange, InstrumentKind::IndexOption, charged);
+            self.charges.add(self.context.exchange, kind, charged);
             self.totals
                 .unknown_charges
                 .extend(charged.unknown.iter().copied());
@@ -305,8 +315,7 @@ impl<'a> Sim<'a> {
             self.totals.charge_rows.extend(charged.rows.iter().copied());
             self.totals.brokerage_rows.extend(charged.brokerage_row);
         } else {
-            self.charges
-                .add_unknown(self.context.exchange, InstrumentKind::IndexOption);
+            self.charges.add_unknown(self.context.exchange, kind);
             self.totals.unknown_charges.insert(unknown);
         }
     }

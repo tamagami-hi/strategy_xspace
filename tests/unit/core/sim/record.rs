@@ -2,6 +2,7 @@ use super::*;
 use crate::costs::lots::Lot;
 use crate::results::fills::FillReason;
 use crate::sim::support::{CE, OPEN, context, order};
+use crate::tables::InstrumentKind;
 
 fn pending() -> Pending {
     Pending {
@@ -93,4 +94,124 @@ fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
     );
     assert_eq!(row.charges, charged.unwrap().components);
     assert!(row.charges.total().is_some());
+}
+
+#[test]
+fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata() {
+    use crate::sim::quote::Contract;
+    use crate::tables::{ChargeBasis, ChargeComponent, ChargeRow, ChargeSide};
+    use time::macros::date;
+    let date = date!(2026 - 10 - 29);
+    let kinds = [
+        InstrumentKind::IndexFuture,
+        InstrumentKind::StockFuture,
+        InstrumentKind::EquityIntraday,
+        InstrumentKind::EquityDelivery,
+    ];
+    let rows: Vec<_> = kinds
+        .into_iter()
+        .enumerate()
+        .map(|(i, kind)| ChargeRow {
+            id: 101 + i as i64,
+            exchange: crate::exchange::Exchange::Nse,
+            instrument_kind: kind,
+            component: ChargeComponent::ExchangeTxn,
+            side: ChargeSide::Both,
+            basis: ChargeBasis::Turnover,
+            rate_ppb: (i as i64 + 1) * 1_000_000,
+            applies_to: None,
+            effective_from: date,
+            verified: true,
+        })
+        .collect();
+    let contracts = [
+        Contract::IndexFuture {
+            symbol: "NIFTY".into(),
+            expiry: date!(2026 - 11 - 24),
+        },
+        Contract::StockFuture {
+            symbol: "M&M".into(),
+            expiry: date!(2026 - 11 - 24),
+        },
+        Contract::EquityIntraday {
+            symbol: "M&M".into(),
+        },
+        Contract::EquityDelivery {
+            symbol: "M&M".into(),
+        },
+    ];
+    for (i, contract) in contracts.into_iter().enumerate() {
+        let context = Context {
+            tables: crate::costs::charges::Tables {
+                charges: &rows,
+                plan: None,
+            },
+            ..context()
+        };
+        let mut pending = pending();
+        pending.order.instrument = Instrument {
+            security_id: 300 + i as u32,
+            contract,
+        };
+        pending.order.lot.size = 2;
+        let (fill, charged) = fill_row(
+            &context,
+            &pending,
+            Filled {
+                second: OPEN + 1,
+                price: 10_000,
+                displayed: Some(0),
+                at_decision_touch: false,
+                unfilled_at_close: false,
+            },
+            1,
+        );
+        assert_eq!(fill.charges.exchange_txn, Some([20, 40, 60, 80][i] * NANO));
+        assert_eq!(charged.unwrap().rows, [101 + i as i64]);
+        assert_eq!(fill.displayed_qty, Some(0));
+        assert!(fill.exceeded_displayed_qty);
+        let position = Position {
+            leg: 0,
+            instrument: pending.order.instrument.clone(),
+            side: Side::Sell,
+            lots: 1,
+            lot: pending.order.lot,
+            quantity: 2,
+            entry: fill,
+            re_entry_count: 0,
+            vix_entry: None,
+            last_ltp: None,
+            mae: 0,
+            mfe: 0,
+        };
+        let trade = trade_row("M&M", &position, None, FillReason::TimeExit, 1);
+        assert_eq!(trade.underlying, if i == 0 { "NIFTY" } else { "M&M" });
+        assert_eq!((trade.option_type, trade.strike), (None, None));
+        assert_eq!(trade.expiry, (i < 2).then_some(date!(2026 - 11 - 24)));
+        assert_eq!(trade.dte, (i < 2).then_some(26));
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("trades.parquet");
+        crate::results::table::write_table(&path, std::slice::from_ref(&trade)).unwrap();
+        assert_eq!(
+            crate::results::table::read_table::<Trade>(&path).unwrap(),
+            [trade]
+        );
+        let mut script = crate::sim::support::Script::default();
+        let instrument = position.instrument.clone();
+        for second in OPEN..=OPEN + 3 {
+            script.quote(instrument.clone(), second, 10_000, 10_000, 10_000);
+        }
+        let mut sim = crate::sim::book::Sim::new(context, "M&M", 1, 1);
+        script.at_now(OPEN);
+        sim.decide(&script, OPEN, pending.order.clone()).unwrap();
+        script.at_now(OPEN + 1);
+        sim.fill_pending(&script, OPEN + 1);
+        sim.exit(&script, OPEN + 1, 0, FillReason::TimeExit)
+            .unwrap();
+        script.at_now(OPEN + 2);
+        sim.fill_pending(&script, OPEN + 2);
+        let day = sim.close_day();
+        assert_eq!(day.totals.charges, Some([40, 80, 120, 160][i]));
+        assert_eq!(day.trades[0].charges, Some([40, 80, 120, 160][i] * NANO));
+    }
 }

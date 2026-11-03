@@ -37,25 +37,26 @@ fn a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_str
     let mut old_view = View::new(first, &bench.registry);
     old_view.advance(ms(FIRST, time!(09:20)) as u64 / 1000);
     let snapshot = old_view.latest().unwrap();
-    let held = Instrument {
-        security_id: snapshot
+    let held = Instrument::option(
+        snapshot
             .security_id(crate::archive::chain::columns::Side::Call, 1)
             .unwrap(),
-        option_type: crate::results::trades::OptionType::Ce,
-        strike_paise: 2_500_000,
-        expiry: LAST,
-    };
+        crate::results::trades::OptionType::Ce,
+        2_500_000,
+        LAST,
+    );
     let next = Arc::new(DayColumns::open(&bench.archive, underlying, NEXT, &wanted).unwrap());
     let mut view = View::new(next, &bench.registry);
     let now = ms(NEXT, time!(09:16)) as u64 / 1000;
     view.advance(now);
     assert_eq!(Quotes::at(&view, &held, now), None);
     assert_eq!(Quotes::latest(&view, &held), None);
-    let wrong = Instrument {
-        security_id: held.security_id,
-        expiry: view.latest().unwrap().expiry_date(),
-        ..held
-    };
+    let wrong = Instrument::option(
+        held.security_id,
+        crate::results::trades::OptionType::Ce,
+        2_500_000,
+        view.latest().unwrap().expiry_date(),
+    );
     assert_eq!(Quotes::at(&view, &wrong, now), None);
 }
 

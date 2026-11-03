@@ -1,15 +1,101 @@
 use crate::archive::chain::columns::{PriceField, QuantityField, Side as ChainSide};
+use crate::archive::layout::MatrixKind;
+use crate::archive::matrix::columns::Leg;
 use crate::results::fills::Side;
 use crate::results::trades::OptionType;
-use crate::view::{Snapshot, View};
+use crate::tables::InstrumentKind;
+use crate::view::matrix::MatrixSnapshot;
+use crate::view::{Holds, Snapshot, View};
 use time::Date;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instrument {
     pub security_id: u32,
-    pub option_type: OptionType,
-    pub strike_paise: i64,
-    pub expiry: Date,
+    pub contract: Contract,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Contract {
+    IndexOption {
+        option_type: OptionType,
+        strike_paise: i64,
+        expiry: Date,
+    },
+    IndexFuture {
+        symbol: String,
+        expiry: Date,
+    },
+    StockFuture {
+        symbol: String,
+        expiry: Date,
+    },
+    EquityIntraday {
+        symbol: String,
+    },
+    EquityDelivery {
+        symbol: String,
+    },
+}
+
+impl Instrument {
+    pub const fn option(
+        security_id: u32,
+        option_type: OptionType,
+        strike_paise: i64,
+        expiry: Date,
+    ) -> Self {
+        Self {
+            security_id,
+            contract: Contract::IndexOption {
+                option_type,
+                strike_paise,
+                expiry,
+            },
+        }
+    }
+
+    pub fn expiry(&self) -> Option<Date> {
+        match self.contract {
+            Contract::IndexOption { expiry, .. }
+            | Contract::IndexFuture { expiry, .. }
+            | Contract::StockFuture { expiry, .. } => Some(expiry),
+            Contract::EquityIntraday { .. } | Contract::EquityDelivery { .. } => None,
+        }
+    }
+
+    pub fn option_details(&self) -> Option<(OptionType, i64, Date)> {
+        match self.contract {
+            Contract::IndexOption {
+                option_type,
+                strike_paise,
+                expiry,
+            } => Some((option_type, strike_paise, expiry)),
+            Contract::IndexFuture { .. }
+            | Contract::StockFuture { .. }
+            | Contract::EquityIntraday { .. }
+            | Contract::EquityDelivery { .. } => None,
+        }
+    }
+
+    pub fn kind(&self) -> InstrumentKind {
+        match self.contract {
+            Contract::IndexOption { .. } => InstrumentKind::IndexOption,
+            Contract::IndexFuture { .. } => InstrumentKind::IndexFuture,
+            Contract::StockFuture { .. } => InstrumentKind::StockFuture,
+            Contract::EquityIntraday { .. } => InstrumentKind::EquityIntraday,
+            Contract::EquityDelivery { .. } => InstrumentKind::EquityDelivery,
+        }
+    }
+
+    pub(super) fn source(&self) -> Option<(MatrixKind, &str)> {
+        match &self.contract {
+            Contract::IndexOption { .. } => None,
+            Contract::IndexFuture { symbol, .. } => Some((MatrixKind::IndexFno, symbol)),
+            Contract::StockFuture { symbol, .. }
+            | Contract::EquityIntraday { symbol }
+            | Contract::EquityDelivery { symbol } => Some((MatrixKind::Stocks, symbol)),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,9 +130,10 @@ fn chain_side(option_type: OptionType) -> ChainSide {
 }
 
 pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quote> {
-    let position = snapshot.position_of(instrument.strike_paise)?;
-    let side = chain_side(instrument.option_type);
-    if snapshot.expiry_date() != instrument.expiry
+    let (option_type, strike_paise, expiry) = instrument.option_details()?;
+    let position = snapshot.position_of(strike_paise)?;
+    let side = chain_side(option_type);
+    if snapshot.expiry_date() != expiry
         || snapshot.security_id(side, position) != Some(instrument.security_id)
     {
         return None;
@@ -61,16 +148,51 @@ pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quot
     })
 }
 
-impl Quotes for View<'_> {
+impl<D: Holds> Quotes for View<'_, D> {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote> {
+        if let Some((kind, symbol)) = instrument.source() {
+            return matrix_quote(&self.matrix_at(kind, second)?, instrument, symbol);
+        }
         quote_of(&View::at(self, second)?, instrument)
     }
 
     fn latest(&self, instrument: &Instrument) -> Option<Quote> {
+        if let Some((kind, symbol)) = instrument.source() {
+            return matrix_quote(&self.matrix_latest(kind)?, instrument, symbol);
+        }
         quote_of(&View::latest(self)?, instrument)
     }
+}
+
+fn matrix_quote(
+    snapshot: &MatrixSnapshot<'_>,
+    instrument: &Instrument,
+    symbol: &str,
+) -> Option<Quote> {
+    let row = snapshot.row_of(symbol)?;
+    let leg = match instrument.expiry() {
+        Some(expiry) => snapshot.leg_of(row, expiry)?,
+        None => Leg::Spot,
+    };
+    if snapshot.expiry(row, leg) != instrument.expiry()
+        || snapshot.security_id(row, leg) != Some(instrument.security_id)
+    {
+        return None;
+    }
+    Some(Quote {
+        second: snapshot.second(),
+        ltp: snapshot.price(row, leg, PriceField::Ltp),
+        bid: snapshot.price(row, leg, PriceField::Bid),
+        ask: snapshot.price(row, leg, PriceField::Ask),
+        bid_qty: snapshot.quantity(row, leg, QuantityField::BidQty)?,
+        ask_qty: snapshot.quantity(row, leg, QuantityField::AskQty)?,
+    })
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/quote.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/quote_matrix.rs"]
+mod matrix_tests;
