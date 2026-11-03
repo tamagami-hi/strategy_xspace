@@ -20,7 +20,7 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
 
 ```
 /srv/backup/market_data_cache/
-  v1/                                   format version (rule 9: the release before must read it, or rebuild)
+  v1/                                   format version (rule 9: the release before must read it)
     manifest.json                       per day: sources, their size and mtime, built_at, last_replayed_at, bytes
     2026-10-28/
       index/NIFTY/                      one folder per source file (segments merged)
@@ -33,7 +33,7 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
   .building/                            a day under construction; renamed into place when complete
 ```
 
-- **Read by mmap**, block by block. Inside a block a security's values are contiguous, so one security's field for a block is one slice. A strategy subscribed to 20 securities and 4 fields reads 80 slices per block, and nothing else.
+- **Read by mmap**, block by block. In the security-major candidate a security's values are contiguous, so one security's field for a block is one slice; the second-major candidate instead makes the chain at one second contiguous. Both access patterns in §5 must be measured before choosing an orientation.
 - **Read into the run's own day form.** B2's reader will fill the clock's chain `DayColumns` and matrix `MatrixDay`, shared as `SourceDays` when several sources are selected ([simulator](../../engine/next/simulator.md) §2), from the blocks of the fields a run reads. The same aggregate budget and guarded view apply whether the day comes from the store or the archive ([architecture](../../plans/next/architecture.md) §6). B4 DATA built those archive-backed interfaces; no store reader is built yet. The transcoder will stream a day field by field, within the 96 MiB of `ssp-app`'s one system job, never holding a day's raw bytes.
 - **A chain at one second** (the dashboard's option-chain view) reads one value per security from the blocks that hold that second. The decoded block stays in memory while the cursor is inside it.
 - **Absent is absent.** A strike outside the day's window at some second has its bit clear in the presence bitmap. A price tickvault wrote as `0` is stored as absent too ([tickvault-archive](../reference/tickvault-archive.md)): never a zero (RULES.md rule 5). A second tickvault did not capture is a gap in its source's `grid.bin`.
@@ -43,6 +43,16 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
 - **Prices stay integer paise**, as the archive has them. Rupees exist only at the edge: the API, the dashboard, a strategy's report.
 - **Built atomically.** A day is written under `.building/` and renamed into `v1/` once every file is complete and its counts match the source scan. A crash leaves no half-day for the reader.
 - **Rebuilt when the source changes.** The manifest records each source file's size and mtime, and a mismatch drops the day. The archive is never touched.
+
+### Experimental block/codec primitives (B2 task 1)
+
+These primitives encode one field's rectangular block, not a day or a published `v1` store. No production block length, codec, orientation or full-store format is chosen here. Experimental bytes have their own magic; no application store path consumes or publishes them. Persisted full-store choices remain `-unverified` until measured and tested for previous-release readability (rule 9), not excused by rebuilding on rollback.
+
+- **Explicit parameters:** capacity exactly 1,024 or 3,600 seconds, actual seconds 1 through capacity (including a short final block), positive security count, security-major or second-major orientation, and LZ4 raw block or zstd level 1 without a dictionary. Input cells are in logical security-major order; the orientation changes physical cell order only. Security ids, source grids, frame timestamps, frame axes and security-presence records remain the later transcode/reader tasks, never inferred from cell positions.
+- **Raw bytes:** `N = securities × seconds`; first `ceil(N/8)` validity bytes, least-significant bit first in physical cell order, then `N` little-endian 8-byte values. Price cells are signed `i64` paise, zero becomes unknown; quantity cells are unsigned `u64`, including known zero and the full `u64` range. Unknown cells have a clear bit and an all-zero word. Unused mask bits are zero. Presence and field validity are distinct; no filled gaps, clipping, floats, Greeks or derived bars.
+- **Envelope:** exactly 44 header bytes followed by one compressed raw block. Offsets: 0–7 `SSPXBLK\0`; 8–9 experimental version `u16 = 1`; 10 codec `u8` (1 LZ4, 2 zstd level 1); 11 orientation `u8` (1 security-major, 2 second-major); 12 kind `u8` (1 price, 2 quantity); 13–15 reserved zero; 16 capacity `u32`; 20 seconds `u32`; 24 securities `u32`; 28 raw length `u32`; 32 compressed length `u32`; 36 raw CRC-32C `u32`; 40 CRC-32C of bytes 0–39 `u32`. Every multibyte integer is little-endian. No native struct layout or codec size prefix is used.
+- **Refusal and bounds:** checked dimensions, exact mask/value/raw/envelope lengths, known version/tags, reserved/padding/unknown-word canonicality, checksums and exactly one codec block/frame. A caller supplies an explicit byte limit, never above the system job's 96 MiB design share; validate lengths before allocation, and account for raw plus maximum compressed output when encoding, input plus raw when decoding. Codec context and producer holdings are additional: the later streaming consumer must reserve their measured working set within the same 96 MiB. This is a bounded-buffer primitive, not a transcode RSS proof or a cache-budget default.
+- **Fixtures:** freeze hand-specified raw layouts and reference-codec envelopes independently of the implementation, with exact integer/unknown/zero expectations, both orientations, offsets, truncated/corrupt/noncanonical/oversized refusals and deterministic same-parameter output. Original archive fixtures are not rewritten. Compression choices remain experiments; a byte-identical full-store/transcode benchmark is not claimed by these tests.
 
 ### Never waiting for a transcode
 
