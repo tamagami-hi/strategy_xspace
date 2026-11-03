@@ -1,0 +1,157 @@
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:78:
+     let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
+     let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
+     assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
+[31m-    assert_eq!(report.refused(), [
+(B[m[31m-        (PRIOR, "no INDICES/NIFTY chain for ChainSpot".to_string()),
+(B[m[31m-        (PRIOR, "no INDICES/NIFTY chain for Option { side: Call, strike_paise: 2460000 }".to_string()),
+(B[m[31m-    ]);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        report.refused(),
+(B[m[32m+        [
+(B[m[32m+            (PRIOR, "no INDICES/NIFTY chain for ChainSpot".to_string()),
+(B[m[32m+            (
+(B[m[32m+                PRIOR,
+(B[m[32m+                "no INDICES/NIFTY chain for Option { side: Call, strike_paise: 2460000 }"
+(B[m[32m+                    .to_string()
+(B[m[32m+            ),
+(B[m[32m+        ]
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:95:
+     let option = view.track_bars(option(5_470_000), minute(), time!(15:40), 1);
+     let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
+     assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
+[31m-    assert_eq!(report.refused(), [
+(B[m[31m-        (PRIOR, "no active INDICES chain for ChainSpot".to_string()),
+(B[m[31m-        (PRIOR, "no active INDICES chain for Option { side: Call, strike_paise: 5470000 }".to_string()),
+(B[m[31m-    ]);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        report.refused(),
+(B[m[32m+        [
+(B[m[32m+            (PRIOR, "no active INDICES chain for ChainSpot".to_string()),
+(B[m[32m+            (
+(B[m[32m+                PRIOR,
+(B[m[32m+                "no active INDICES chain for Option { side: Call, strike_paise: 5470000 }"
+(B[m[32m+                    .to_string()
+(B[m[32m+            ),
+(B[m[32m+        ]
+(B[m[32m+    );
+(B[m     view.advance(unix_second(FIRST, time!(09:15)));
+     assert!(view.bars(spot).is_none());
+     assert!(view.bars(option).is_none());
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:134:
+     assert!(report.shortages().is_empty());
+     view.advance(unix_second(FIRST, time!(09:15)));
+     for track in [spot, option] {
+[31m-        assert_eq!(view.bars(track).map(|bars| bars[0].start),
+(B[m[31m-            Some(unix_second(OLDER, time!(09:15))));
+(B[m[32m+        assert_eq!(
+(B[m[32m+            view.bars(track).map(|bars| bars[0].start),
+(B[m[32m+            Some(unix_second(OLDER, time!(09:15)))
+(B[m[32m+        );
+(B[m     }
+ }
+ 
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:143:
+ fn missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries() {
+     let root = fixtures().join("matrix");
+     let active = sources(None, &root, Vec::new());
+[31m-    let prior = sources(None, &root, vec![
+(B[m[31m-        MatrixSource { kind: MatrixKind::Stocks, symbols: vec!["M&M".into()], columns: WIRE_ORDER.to_vec() },
+(B[m[31m-        MatrixSource { kind: MatrixKind::IndexFno, symbols: vec!["NIFTY".into()], columns: WIRE_ORDER.to_vec() },
+(B[m[31m-    ]);
+(B[m[32m+    let prior = sources(
+(B[m[32m+        None,
+(B[m[32m+        &root,
+(B[m[32m+        vec![
+(B[m[32m+            MatrixSource {
+(B[m[32m+                kind: MatrixKind::Stocks,
+(B[m[32m+                symbols: vec!["M&M".into()],
+(B[m[32m+                columns: WIRE_ORDER.to_vec(),
+(B[m[32m+            },
+(B[m[32m+            MatrixSource {
+(B[m[32m+                kind: MatrixKind::IndexFno,
+(B[m[32m+                symbols: vec!["NIFTY".into()],
+(B[m[32m+                columns: WIRE_ORDER.to_vec(),
+(B[m[32m+            },
+(B[m[32m+        ],
+(B[m[32m+    );
+(B[m     let first = date!(2026 - 11 - 01);
+     let ids = Registry::default();
+     let mut view = View::new(Arc::new(active.open(first).unwrap()), &ids);
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:154:
+     let option = view.track_bars(option(2_420_000), minute(), time!(15:30), 1);
+     let mut explicit = Vec::new();
+     for series in [
+[31m-        PriceSeries::Matrix { kind: MatrixKind::Stocks, symbol: "M&M".into(), leg: Leg::Spot },
+(B[m[31m-        PriceSeries::Matrix { kind: MatrixKind::Stocks, symbol: "M&M".into(), leg: Leg::FutCurrent },
+(B[m[31m-        PriceSeries::MatrixFuture { kind: MatrixKind::Stocks, symbol: "M&M".into(), expiry: date!(2026 - 11 - 24) },
+(B[m[31m-        PriceSeries::Matrix { kind: MatrixKind::IndexFno, symbol: "NIFTY".into(), leg: Leg::Spot },
+(B[m[32m+        PriceSeries::Matrix {
+(B[m[32m+            kind: MatrixKind::Stocks,
+(B[m[32m+            symbol: "M&M".into(),
+(B[m[32m+            leg: Leg::Spot,
+(B[m[32m+        },
+(B[m[32m+        PriceSeries::Matrix {
+(B[m[32m+            kind: MatrixKind::Stocks,
+(B[m[32m+            symbol: "M&M".into(),
+(B[m[32m+            leg: Leg::FutCurrent,
+(B[m[32m+        },
+(B[m[32m+        PriceSeries::MatrixFuture {
+(B[m[32m+            kind: MatrixKind::Stocks,
+(B[m[32m+            symbol: "M&M".into(),
+(B[m[32m+            expiry: date!(2026 - 11 - 24),
+(B[m[32m+        },
+(B[m[32m+        PriceSeries::Matrix {
+(B[m[32m+            kind: MatrixKind::IndexFno,
+(B[m[32m+            symbol: "NIFTY".into(),
+(B[m[32m+            leg: Leg::Spot,
+(B[m[32m+        },
+(B[m     ] {
+         explicit.push(view.track_bars(series, minute(), time!(15:30), 1));
+     }
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:164:
+     let report = warm_up(&prior, [FIRST], &mut view, |_, _| Some(time!(15:30)));
+[31m-    assert_eq!(report.refused(), [
+(B[m[31m-        (FIRST, "no active INDICES chain for ChainSpot".to_string()),
+(B[m[31m-        (FIRST, "no active INDICES chain for Option { side: Call, strike_paise: 2420000 }".to_string()),
+(B[m[31m-    ]);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        report.refused(),
+(B[m[32m+        [
+(B[m[32m+            (FIRST, "no active INDICES chain for ChainSpot".to_string()),
+(B[m[32m+            (
+(B[m[32m+                FIRST,
+(B[m[32m+                "no active INDICES chain for Option { side: Call, strike_paise: 2420000 }"
+(B[m[32m+                    .to_string()
+(B[m[32m+            ),
+(B[m[32m+        ]
+(B[m[32m+    );
+(B[m     assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
+     view.advance(unix_second(first, time!(09:15)));
+     for track in explicit {
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:172:
+[31m-        assert_eq!(view.bars(track).map(|bars| bars[0].start),
+(B[m[31m-            Some(unix_second(FIRST, time!(09:15))));
+(B[m[32m+        assert_eq!(
+(B[m[32m+            view.bars(track).map(|bars| bars[0].start),
+(B[m[32m+            Some(unix_second(FIRST, time!(09:15)))
+(B[m[32m+        );
+(B[m     }
+ }
+ 
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:177:
+ #[test]
+ fn a_banknifty_view_never_accepts_nifty_chain_relative_history() {
+     let ids = Registry::default();
+[31m-    let mut view = View::new(Arc::new(chain_source("BANKNIFTY").open(PRIOR).unwrap()), &ids);
+(B[m[32m+    let mut view = View::new(
+(B[m[32m+        Arc::new(chain_source("BANKNIFTY").open(PRIOR).unwrap()),
+(B[m[32m+        &ids,
+(B[m[32m+    );
+(B[m     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
+     let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
+     let report = warm_up(&chain_source("NIFTY"), [OLDER], &mut view, |_, _| {

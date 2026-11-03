@@ -1,0 +1,29 @@
+{
+  "landed_task6": "75a12ad72419c8852c7c5f428622d1e62248bd6a",
+  "main": "75a12ad72419c8852c7c5f428622d1e62248bd6a",
+  "task4_and_task5_preserved": true,
+  "changed_paths": [
+    "crates/ssp-core/src/clock.rs",
+    "crates/ssp-core/src/clock/replay.rs",
+    "crates/ssp-core/src/view.rs",
+    "tests/unit/core/clock/replay.rs"
+  ],
+  "file_sha256": {
+    "crates/ssp-core/src/clock.rs": "a684182619f7608c1943365f875ad772b763c8c44a71bfb5472113df75111c79",
+    "crates/ssp-core/src/clock/replay.rs": "c1e3b33c8d28a78eed2f0ab2aed2834b778d89b8e24d97c696cfd77ff25a33ec",
+    "crates/ssp-core/src/view.rs": "8a095e60dd81917d31e457c041d8b35185ac78bd613b7fd84f10bd9d2f4d6581",
+    "tests/unit/core/clock/replay.rs": "b617c269a4fc4443819f34cfff5513fb177a8d288dbff796d2d8f16b8a5a93fb"
+  },
+  "source_matches_preserved_original": true,
+  "tracked_markdown_unchanged": 50,
+  "full_rust_tests_passed": 951,
+  "failed": 0,
+  "ignored": 0,
+  "checks": {
+    "replay": "resume-green",
+    "format": "resume-fmt",
+    "strict_core_clippy": "resume-clippy",
+    "full_rust_and_landing": "resume-landing"
+  },
+  "part_close_readiness": "Ready for the parent\u2019s one independent DATA-part review and milestone close; not declared closed."
+}

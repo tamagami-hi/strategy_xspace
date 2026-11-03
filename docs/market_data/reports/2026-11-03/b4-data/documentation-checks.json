@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "changed_markdown_files": 19,
+  "relative_file_links": 600,
+  "broken_links": [],
+  "measured_draft_sha256": "cc900b1889267daaeddf46a0bd45a8af681e81fc606e810643acdc02e732d7fa",
+  "build_log_append_only": true,
+  "operator_question_line_preserved": true,
+  "SRC7_row_preserved_exactly": true,
+  "engine_decision_file_preserved_exactly": true,
+  "SIM6_SIM7_still_pending": true,
+  "workflow_retention_preserved": true,
+  "head": "34238a098a527cbcc83f3634f82b54444f3c7206",
+  "main": "34238a098a527cbcc83f3634f82b54444f3c7206"
+}

@@ -1,0 +1,26 @@
+fix(view): refuse foreign chain sources during warm-up
+
+Warm-up accepted a source separately from the active view, and matching
+dates did not guarantee matching underlyings. ChainSpot and Option are
+context-relative series, so a standard BANKNIFTY source could make a NIFTY
+track ready with another underlying's bars.
+
+Validate the active and prior chain identity for each relative track before
+building its prior bars. Name missing active/prior chains and mismatches,
+retain their shortages, and continue older days and unrelated tracks.
+Explicit matrix spots, future slots and expiries remain independent of the
+chain. Relative history intentionally crosses chain expiries, so identity
+checks only the underlying, not a prior option expiry. Date, session-close
+and one-prior-day guards remain unchanged; no source or stored format is
+invented.
+
+Class search across ssp-core PriceSeries projections and warm-up/seeding
+calls found this sole cross-day seeding path. Normal sampling remains
+relative to the view's own chain; the shared source reader is unchanged.
+
+Seven new tests first compiled and failed on refusal/shortage assertions
+using frozen NIFTY, BANKNIFTY and matrix fixtures, without rewriting them.
+They now pass, including the reverse underlying mismatch, missing chains,
+older matching history across expiries and four unrelated matrix tracks.
+All 61 view tests pass; original warm-up assertions are retained. Formatting
+and strict core clippy pass. Full locked Rust tests gate this task's landing.

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "matrix warm-up skips the required prior-source reads",
+    "file": "crates/ssp-core/src/view/warmup.rs",
+    "find": "        shortages: view.warm_shortages(),",
+    "replace": "        shortages: Vec::new(),",
+    "runs": [["-p", "ssp-core", "--lib", "view::warmup::tests::a_matrix_warmup"]],
+    "tests": ["a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown"]
+  },
+  {
+    "name": "a requested prior date accepts a later returned day",
+    "file": "crates/ssp-core/src/view/warmup.rs",
+    "find": "        if day.date() != date {",
+    "replace": "        if day.date() < date {",
+    "runs": [["-p", "ssp-core", "--lib", "view::warmup::tests::a_source_that"]],
+    "tests": ["a_source_that_returns_a_later_day_cannot_seed_warmup"]
+  },
+  {
+    "name": "a strike absent from its frame falls back to position zero",
+    "file": "crates/ssp-core/src/view/series.rs",
+    "find": "day.strikes(frame).binary_search(strike_paise).ok()",
+    "replace": "day.strikes(frame).binary_search(strike_paise).ok().or(Some(0))",
+    "runs": [["-p", "ssp-core", "--lib", "view::series::tests::option_samples"]],
+    "tests": ["option_samples_use_each_visible_frames_own_strike_axis_and_volume"]
+  }
+]

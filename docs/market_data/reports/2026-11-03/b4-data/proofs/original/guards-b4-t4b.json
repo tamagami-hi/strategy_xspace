@@ -1,0 +1,8 @@
+[
+ {"name": "a matrix's latest frame taken a second ahead", "file": "crates/ssp-core/src/view.rs",
+  "find": "            *latest = day.at_or_before(second);", "replace": "            *latest = day.at_or_before(second + 1);",
+  "runs": [["-p", "ssp-core", "--lib", "view::"]], "tests": ["at_every_second_each_source_shows_only_its_frames_at_or_before_it"]},
+ {"name": "the matrices not advanced with the chain", "file": "crates/ssp-core/src/view.rs",
+  "find": "        for (latest, day) in self.matrix_latest.iter_mut().zip(self.days.matrices()) {", "replace": "        for (latest, day) in self.matrix_latest.iter_mut().zip(self.days.matrices()).take(0) {",
+  "runs": [["-p", "ssp-core", "--lib", "view::"]], "tests": ["at_every_second_each_source_shows_only_its_frames_at_or_before_it", "a_stock_s_view_has_no_chain_and_still_shows_its_matrices"]}
+]

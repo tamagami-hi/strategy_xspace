@@ -1,0 +1,37 @@
+# B4 DATA close: contract to publish after the independent review
+
+This is a draft for the DATA part only, not a completed milestone or a second implementation plan. RULES.md, the decisions and the scoped B4-view-clock checklist govern. Existing valid assertion proof is retained. No simulator plan is moved: ENGINE's simulator and PRODUCT's replay-session parts remain separate, and the candle-close boundary belongs to C1 (BAR-4).
+
+## Simulator §2: the day form and source opening
+
+- Keep `Clock::new(DaySource, days)`, `Opened` and `Arc<DayColumns>` as the existing defaults. `Clock<S: Opens>` also accepts `Sources`; `Opens::open(date)` returns its associated day or `ClockError`.
+- `Sources { archive, chain: Option<ChainSource>, matrices: Vec<MatrixSource>, day_budget_bytes }` opens the requested chain and matrix rows for one date. Every source is planned before cells are built; the sum of their `heap_bytes()` must fit the explicitly supplied budget. A missing/refused source refuses that date with its name, and the clock continues.
+- `SourceDays::{date, chain, matrices, matrix, heap_bytes}` exposes one shared day's selected sources, not another date or the prefetch. The two-day prefetch lifetime rule remains the clock's existing rule.
+- `MatrixDay::open(root, kind, date, symbols, columns)` and `plan_matrix_day(matrix_files_of_day(...), symbols, columns)` project STOCKS/INDICES_FnO in two streaming reads. Rows are found by symbol in each segment's own header. Prices/quantities use the existing `Column` set, with touch prices/quantities from depth level 0; matrix cells are 8 bytes. Absent rows, unlisted future slots and zero prices are unknown; zero quantities remain values. `MatrixPlan::{heap_bytes, build}` is the sizing/build interface.
+- Matrix days retain each kept frame's timestamp and segment's future expiries. Accessors include `kind`, `date`, `symbols`, `row_of`, `listed`, `len`, `is_empty`, `holds`, `duplicates`, `refused_frames`, `timestamp_ms`, `second`, `has_leg`, `expiry`, `price`, `quantity`, `at_second`, `at_or_before`, `first_from` and `heap_bytes`.
+- The store remains B2's; no persisted format changed in this DATA part.
+
+## Simulator §3: view, derived bars and warm-up
+
+- `View<'r, D = Arc<DayColumns>>` accepts a `Holds` day (`Arc<SourceDays>` as well as the existing chain default). Each source's visible frame is independently recomputed on `advance(t)`, including backward movement. Exact-second queries expose no gap or future frame.
+- Keep the existing chain snapshot API. Add `View::{matrix_latest, matrix_at}(kind, ...)` returning `MatrixSnapshot`. It supplies `kind`, `timestamp_ms`, `second`, `age`, `row_of`, `has_leg`, `expiry`, `leg_of`, `price`, `quantity` and `security_id`. A future is resolved by slot or explicit expiry in the visible frame's header. B3's registry keys supply stock, stock-future and index-future ids; an INDICES_FnO spot shares the chain's id without replacing its canonical price.
+- `view::bars::{Timeframe, Sample, Bar, day_bars, closed_by}` is the derived-bars interface. Windows begin at 09:15 IST; `Minutes(NonZeroU16)` and `Session` are supported, with 1d meaning one session bar. Samples are ordered captured seconds. Empty/unknown-LTP windows create no zero bar; known LTPs determine OHLC. The caller supplies the actual date's session close.
+- The grid-end wording is corrected: `partial` means the session close cuts a window; `gapped` counts seconds without a known LTP across that window. A capture ending early remains gapped, not marked partial by knowledge of a future frame. `closed_by` exposes only bars with `end <= t`.
+- `PriceSeries::{ChainSpot, Option { side, strike_paise }, Matrix { kind, symbol, leg }, MatrixFuture { kind, symbol, expiry }}` projects captured samples on the series' own source clock. Options use each frame's strike axis, never a positional fallback; index spot volume is unknown.
+- `View::track_bars(series, timeframe, close, lookback)` caches the track and returns its id; `bars(id)` returns only the closed prefix and stays unknown until its requested lookback is available. `bar_shortage(id)` names the missing count.
+- `warm_up(source, dates, &mut view, close_callback)` reads unique earlier dates newest first, one warm-up day beside the active day, until every track has enough known bars. Retained bars are chronological and limited to the most recent required history. It does not advance the active view or trade. A callback supplies the close per prior date and series; a missing close is named rather than copied from today. Missing/refused dates and a source returning the wrong date remain named shortages. `WarmUp::{read_days, refused, shortages}` is the report.
+- Interpreter wiring remains ENGINE's B5 part. This close makes no claim that indicators or the full builder are built.
+
+## Simulator §7: the data-time replay control
+
+- `clock::replay::{Speed, Replay, Moved, ReplayError}` controls one owned day, initially paused at its first captured source second. Bounds are the first/last seconds across that day's nonempty sources; there is no reachable prefetch or next day.
+- Exactly 1/2/5/10/30/60 are accepted by `Speed::try_from(u8)`. `Replay::{play, pause, set_speed, seek, step, tick}` moves its guarded view; `tick(Duration)` retains fractional data nanoseconds through wall ticks, pauses and speed changes. Manual moves restart the fraction; invalid seeks change nothing. Steps move one grid second only while paused. Reaching/seeking the last second pauses and drops excess elapsed time.
+- Read access: `Replay::{view, first, last, second, speed, is_playing}`. Movement reports `Moved::{from, to, backwards}` for the caller's strategy-reset control.
+- PRODUCT still owns the replay session, three-per-second publication/coalescing, event delivery, market-hours refusal and strategy re-execution after a seek. ENGINE's day-step API is not reviewed or closed by this part.
+
+## Simulator §11 and status/index updates
+
+- Link the DATA look-ahead checklist and its exact source/test names from the market-data build log and committed B4 DATA evidence. Record the candle-close guard explicitly as C1, not a missing DATA item.
+- Append `B4 (data's part)` to `docs/market_data/build-log.md`, including choices, measured checks and the one independent review/fix record. Historical reports are unchanged.
+- Update only DATA's interface/status sentences in simulator, architecture, build-order and parallel-build, BAR-3/REP-2 status, the market-data front page, CLAUDE's one milestone line and README/index status. Preserve other tracks' unfinished state.
+- Rewrite `docs/code-checks.md` whole from measured results: fingerprint, suite totals, every file's length and coverage, changed DATA module prose. Other tracks' behavior prose stays until their closes. If main's code changes during the close, rebase and record changed-code/coverage checks before using the helper's `--verified-code` mode.

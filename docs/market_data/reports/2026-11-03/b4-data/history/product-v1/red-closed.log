@@ -1,0 +1,57 @@
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product: docs=f090b54, code=0a07eee, dirty=tests/python/ssp_worker/test_supervisor.py
+/home/nethunter07/PROJECTS/strategy_xspace: docs=f090b54, code=f0a780b, dirty=none
+cwd=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python
+command=uv run --locked pytest ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped -p ambient_clock -s -q -o cache_dir=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/pytest-cache
+ambient utc_now=2026-10-30T10:10:00+00:00, market=closed
+F
+=================================== FAILURES ===================================
+_______ test_a_configured_worker_seeds_its_limit_and_runs_until_stopped ________
+
+database = 'postgres://ssp_test:ssp_test@127.0.0.1:54329/ssp_test_55dc717d66c747c3a9a4ca939f451ca8'
+tmp_path = PosixPath('/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/tmp/pytest-of-nethunter07/pytest-1/test_a_configured_worker_seeds0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f898e903770>
+
+    def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(
+        database, tmp_path, caplog
+    ):
+        caplog.set_level(logging.INFO)
+        queued = queue_analysis(database, tmp_path)
+        stop = threading.Event()
+        config = WorkerConfig(
+            missing=(), database_url=database, data_dir=tmp_path, analysis_jobs=1
+        )
+        worker = threading.Thread(target=run, args=(config, stop, logging.getLogger("t")))
+        worker.start()
+        try:
+            deadline = time.monotonic() + 60
+            while job_row(database, queued.job)["status"] != "done":
+                assert time.monotonic() < deadline, job_row(database, queued.job)
+                time.sleep(0.05)
+        finally:
+            stop.set()
+            worker.join(30)
+        assert not worker.is_alive()
+        assert "worker waiting for jobs" in caplog.messages
+        with psycopg.connect(database) as connection:
+            limit = connection.execute(
+                "select value from settings where key = 'max_analysis_jobs'"
+            ).fetchone()[0]
+        assert limit == 1
+        row = job_row(database, queued.job)
+>       assert (row["started_at"], row["finished_at"]) == (CLOSED, CLOSED)
+E       assert (datetime.dat...timezone.utc)) == (datetime.dat...timezone.utc))
+E         
+E         At index 0 diff: datetime.datetime(2026, 10, 30, 10, 10, tzinfo=datetime.timezone.utc) != datetime.datetime(2026, 10, 31, 6, 30, tzinfo=datetime.timezone.utc)
+E         Use -v to get more diff
+
+../tests/python/ssp_worker/test_supervisor.py:245: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     t:__main__.py:75 worker waiting for jobs
+INFO     t:supervisor.py:250 analysis job 67323975-404b-4214-8352-f7bada80a313 started in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/tmp/pytest-of-nethunter07/pytest-1/test_a_configured_worker_seeds0/users/257d67e7-b2f3-4ebe-bf6f-e4c51eb15a13/runs/927ccd20-6dbb-4adc-9aaa-e3c2a9d78419/analysis/base
+INFO     t:supervisor.py:299 analysis job 67323975-404b-4214-8352-f7bada80a313 done: complete
+INFO     t:__main__.py:88 worker stopped
+=========================== short test summary info ============================
+FAILED ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped
+1 failed in 2.28s
+
+exit=1, wall_seconds=3.56

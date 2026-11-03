@@ -1,0 +1,199 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index e2f0c44..0475465 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -23,7 +23,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
+ - **Stage A passed its gate** (2026-10-31): the operator's conditional approval is recorded in [the gate report](docs/reports/2026-10-31/stage-a-gate.md); CI was green on `d0ff4a5` (run 41188902369).
+ - **Stage B has started** (2026-10-31): the three tracks of [parallel-build.md](docs/plans/next/parallel-build.md) resumed after the gate. B4's data and engine parts and B9 are in progress; take their unfinished state from git and each track's `.temp/` notes. Milestone documents and [code checks](docs/code-checks.md) are updated only at a milestone's close (rule 21).
+ - **Nothing of the app is deployed.** The VPS is provisioned (2026-10-28), and the edge is live (2026-10-29): the tunnel route, DNS, the nginx site and the Access application `strategy-space` (Google, `beonedgellp@gmail.com`) put `https://strategyspace.beonedge.in` behind sign-in, where `ssp-placeholder` serves a clock page on 47450 until the first deploy removes it. `/srv/dev_stack/STRATEGY_SPACE/data` exists (10001:10001, 750). Still needed: the operator's `.env`: [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md).
+-- **Open questions:** row 28 ([market data](docs/market_data/questions.md): the schema-1 index days with untrusted strike axes, left out of runs meanwhile), and rows 33 and 34 ([engine](docs/engine/questions.md): exercise-STT base and fractional-paisa settlement precision, kept unknown where unconfigured). Row 32 was answered on 2026-10-31: StrategySpace reads only the archive, never tickvault's live folder, and the market data API serves archived days only (the market data library's FEED-3 and FEED-4). Rows 29, 30 and 31 were answered on 2026-10-30: the keys stay spelled as built (the market data library's SID-3), work is held while either exchange's F&O session is open (PRJ-8), and the build may run in parallel tracks on `track/<name>` branches (REL-3, rule 16). A question the build meets goes into its group's `questions.md` from row 35 ([platform](docs/plans/questions.md), [engine](docs/engine/questions.md)). Never decide one in code.
++- **Open questions:** none. On 2026-11-03 the operator answered row 28 (the schema-1 index days stay out of runs: the market data library's SRC-7) and rows 33 to 35 (the engine's SIM-6: exercise STT on the intrinsic value; SIM-7: a settlement proxy between paise rounded to the nearest paisa; SPEC-5: a failed day filter blocks only new entries and re-entries). Row 32 was answered on 2026-10-31: StrategySpace reads only the archive, never tickvault's live folder, and the market data API serves archived days only (the market data library's FEED-3 and FEED-4). Rows 29, 30 and 31 were answered on 2026-10-30: the keys stay spelled as built (the market data library's SID-3), work is held while either exchange's F&O session is open (PRJ-8), and the build may run in parallel tracks on `track/<name>` branches (REL-3, rule 16). A question the build meets goes into its group's `questions.md` from row 36 ([platform](docs/plans/questions.md), [engine](docs/engine/questions.md)). Never decide one in code.
+ - **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main` when working alone, or to your track's branch `track/<name>`, landed on `main` by fast-forward (rule 16, REL-3); push only when the operator asks, never a `track/*` branch, and never change the repository's visibility (REL-4: private).
+ - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
+ 
+diff --git a/docs/README.md b/docs/README.md
+index 132b171..f30a37c 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -23,7 +23,7 @@ Only documents that describe this project as it is, or that it was verified agai
+ | document | what it is for |
+ | --- | --- |
+ | [decisions.md](plans/decisions.md) | **What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file. |
+-| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 30 (PRJ-8) and 31 (REL-3: parallel tracks) were answered on 2026-10-30, and rows 1, 8, 21 and 22 on 2026-10-29. Row 32, the market data library's, was answered on 2026-10-31 (FEED-3, FEED-4); rows 33 and 34 are open in [the engine's questions](engine/questions.md). A new question starts at row 35. |
++| [questions.md](plans/questions.md) | **What is open for the platform:** nothing; rows 30 (PRJ-8) and 31 (REL-3: parallel tracks) were answered on 2026-10-30, and rows 1, 8, 21 and 22 on 2026-10-29. Row 32, the market data library's, was answered on 2026-10-31 (FEED-3, FEED-4); rows 28 and 33 to 35 were answered on 2026-11-03 (the market data library's SRC-7, the engine's SIM-6, SIM-7 and SPEC-5). A new question starts at row 36. |
+ | [build-log.md](plans/build-log.md) | **What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers; P0f, the readiness review, the edge and a placeholder; A0, the workspace and CI; A0a, its review's corrections; A2, the platform's part of A2 (the market data library's log holds the milestone); A2a, the operator's answers of 2026-10-30; A2b, the scope applied to the plans and the parallel build's plan; A6, the service, minimal, and A7, the dashboard, minimal, with Stage A's gate evidence (the `product` track). |
+ | [strategy-space-plan.md](plans/strategy-space-plan.md) | **The map:** what is being built, which plan covers which part, the order and the gates. |
+ 
+diff --git a/docs/engine/README.md b/docs/engine/README.md
+index 218e6fd..c66e959 100644
+--- a/docs/engine/README.md
++++ b/docs/engine/README.md
+@@ -13,7 +13,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
+ | document | what it covers |
+ | --- | --- |
+ | [decisions.md](decisions.md) | The engine's decisions: the engine (ENG), the strategy builder (SPEC), the simulator (SIM), Python analytics (PY), analytics (ANA), validation and optimisation (VAL). |
+-| [questions.md](questions.md) | Rows 33 and 34 are open (exercise-STT base and fractional-paisa settlement precision); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
++| [questions.md](questions.md) | None is open: rows 33 to 35 were answered on 2026-11-03 (SIM-6, SIM-7, SPEC-5); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
+ | [build-log.md](build-log.md) | What was built in the engine, newest last: A2, the calendar's DTE and the engine's plan corrections; A2b, the scope and a memory budget per run in the engine's plans; A4, the simulator and the views, minimal; A5, the builder, minimal. |
+ 
+ ### next/: decided or open, not built
+diff --git a/docs/engine/decisions.md b/docs/engine/decisions.md
+index 4cd635e..abccedb 100644
+--- a/docs/engine/decisions.md
++++ b/docs/engine/decisions.md
+@@ -26,6 +26,7 @@ Prefixes: **ENG** the engine, **SPEC** the strategy builder, **SIM** the simulat
+ | SPEC-2 | **The builder goes past algo_engine and AlgoTest:** entry and exit timing; DTE, weekday, VIX and regime filters; simple and overall momentum entries; range breakouts; leg and overall stop-loss, target, trailing and lock-and-trail; every re-entry kind (immediate, at cost, momentum, reversed); lazy legs; and indicator conditions written as expressions. | build, 2026-10-29, accepted by the operator | partly built in A5 (`65d05dd`): entry and exit timing, leg stop-loss and target, simple momentum on a leg, re-entry at cost and the overall MTM stop; the rest is B4's and B5's: [strategy-spec](next/strategy-spec.md) |
+ | SPEC-3 | **A strategy is a versioned document:** every edit makes a new version, and a run names the version it ran, so a result can always be traced to the exact rules that made it. | build, 2026-10-29 | in force: every edit saves a new immutable version, and a run names the version it ran (A6, `fe39357`, `9b90505`): [data model](../plans/next/data-model.md) |
+ | SPEC-4 | **Entry and exit times are fields of each strategy,** set in the builder: the entry either **at an exact time** or **within a time range**, and the exit time. Within a range, the strategy enters at the first second at which its entry conditions hold; if they never hold in the range, it does not enter that day. | the operator, 2026-10-29 (the range's reading: build) | built in A5 (`65d05dd`): `timing.entry` at a time or within a range, entered at the first second its legs' conditions hold, and `exit_time`, in `ssp-core::spec::strategy`: [strategy-spec](next/strategy-spec.md) §1, §3 |
++| SPEC-5 | **A failed day filter blocks only new entries and re-entries:** a position held into that day keeps its stop-losses, targets, trailing, time exit and expiry settlement, and the day keeps its real P&L and `traded` status; only a flat day the filter removed is `filtered`, with P&L 0 (was row 35). | the operator, 2026-11-03 | built in B4's T6 (`f0a780b`) |
+ 
+ ## 3. The simulator
+ 
+@@ -36,6 +37,8 @@ Prefixes: **ENG** the engine, **SPEC** the strategy builder, **SIM** the simulat
+ | SIM-3 | **Every strategy has its own slippage percentage, of the premium of the leg traded:** a shorted put's slippage is that percentage of its premium, taken off the premium received; a purchase pays that much more. It has no default; unset, the result says so (rule 7). **It is applied after the run, to the stored fills,** so a changed percentage never reruns the test (ANA-6). It changes P&L and charges, never a decision inside the run: stops, targets, trailing, re-entries at cost and MTM limits act on the simulated fills. It applies to entries and exits, each against its own premium, and a run's adjustment can narrow it to entries only or exits only (was row 26). | the operator, 2026-10-29 (that it moves no decision inside the run: build) | built in A4 for a run's files and views: the fills stored without it (`b1668de`, `ssp-core::results`), and the percentage applied after the run to every fill, entries only or exits only (`ea29696`, `ssp-core::adjust`): [simulator](next/simulator.md) §5 |
+ | SIM-4 | **Lot sizes and charges come from admin tables,** each row effective from a date: STT, exchange transaction charges, SEBI fee, stamp duty, GST and brokerage, per instrument kind. They are seeded from [the researched values](../plans/reference/indian-market-costs-and-contracts.md), each row marked unverified until the operator confirms it. | the operator, 2026-10-29 (was row 15) | decided, partly built: the tables and their unverified seeds (A0, `61fc509`, `cc4c79c`); the simulator's reading of them, in `ssp-core::costs` (A4, `39c1cf7`: [simulator](next/simulator.md) §6) |
+ | SIM-5 | **Money is integer paise end to end** in the simulator, the trade list and the stored results; rupees exist only at the edge. | build, 2026-10-29 | built in A4 (`b1668de`, `39c1cf7`, `e712092`): `ssp-core::results`, `costs` and `sim` |
++| SIM-6 | **Exercise STT is charged on the intrinsic value:** a long option settled in the money pays `stt_on_exercise` on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none (was row 33). | the operator, 2026-11-03 | decided, not built: `f7d2150` leaves the charge and net P&L unknown (`exercise_basis`) until B4 charges the intrinsic value |
++| SIM-7 | **A settlement proxy between paise is rounded to the nearest paisa, ties away from zero:** the 30-minute proxy's mean settles at that whole-paisa price, still flagged `approximate`, with its exact sum and captured-second count kept in the settlement event; the stored formats do not change (was row 34). | the operator, 2026-11-03 | decided, not built: `f7d2150` leaves such a settlement unknown (`fractional_proxy_paise`) until B4 rounds it |
+ 
+ ## 4. Python analytics
+ 
+diff --git a/docs/engine/next/simulator.md b/docs/engine/next/simulator.md
+index f04a82c..4ba8e44 100644
+--- a/docs/engine/next/simulator.md
++++ b/docs/engine/next/simulator.md
+@@ -178,7 +178,7 @@ A plan row with neither F nor P is refused when it is saved. **A run with no pla
+ 
+ **Exact per fill, rounded per day.** Every component of every fill except GST is an exact integer in **nano-paise** (paise × 10^9): `rate_ppb × basis_paise`, an `i128` in Rust and a `decimal(38,0)` in Parquet. **GST** is computed on the **unrounded** sum of the components its row names, per day and exchange segment: `gst_ppb × Σ base_nano`, exact in units of 10^-18 paise (`i128`); each fill's `gst` column holds its share rounded up to the nano-paisa, for display only. **The day's total charges per segment** are the exact sum, **rounded up to the paisa** (against the trader), as a contract note's total would be. Contract notes round each line, and whether brokers round per trade or per day was not found (the reference §9), so this rounding is -unverified until the operator reconciles a run against a real contract note (the plan's gate).
+ 
+-**Exercise.** An index option settled in the money on expiry day (§9) pays `stt_on_exercise`, 0.15% from 2026-04-01, on the purchaser, instead of a sale's STT. Its base is ambiguous: NSE's definition says the intrinsic value, its procedure note says the settlement price. The table's row records which, and the reference §1 lists both.
++**Exercise.** An index option settled in the money on expiry day (§9) pays `stt_on_exercise`, 0.15% from 2026-04-01, on the purchaser, instead of a sale's STT. Its base is the intrinsic value (SIM-6, the operator, 2026-11-03): NSE's definition and the statute's wording, not its procedure note's settlement price; the reference §1 lists both.
+ 
+ **A missing row is unknown, not zero.** A fill dated before the earliest `effective_from` of a component has that component unknown, so the day's net P&L is unknown and the result says which component (rule 7). A run any of whose rows is unverified carries "charges from unverified rates" on its result.
+ 
+@@ -233,7 +233,7 @@ The `greeks` module (ENG-7) prices index options as **Black-76** through the `bl
+ | 2026-08-03 to 2026-12-06 | closing prices from the Closing Auction Session | the last captured spot at or before the F&O close in force (15:40), since the auction's closing value is not captured |
+ | from 2026-12-07 | the VWAP of the constituents over the last 30 minutes of the continuous session, which ends at 15:30 when the auction moves to 15:30–15:40 | the 30-minute proxy over [15:00:00, 15:30:00), as the first row; the expiring index contracts stop trading at 15:30 the same day |
+ 
+-The 30-minute proxy averages the seconds captured in the window, gaps skipped (never filled), and records how many of its 1,800 seconds it had; with none, the settlement is unknown and the day says so. The archive holds none of the official values, so **every settlement is flagged `approximate` with its proxy named**; an admin table of official settlement prices may replace the proxy later. A long option in the money pays `stt_on_exercise` (§6). **A future open at its expiry settles on its underlying, not on its own price:** an index future on the same index proxy, a stock future on the same rule applied to the stock's captured LTP. Intraday strategies square off before this.
++The 30-minute proxy averages the seconds captured in the window, gaps skipped (never filled), and records how many of its 1,800 seconds it had; a mean between paise is rounded to the nearest paisa, ties away from zero, its exact sum kept in the settlement event (SIM-7); with none, the settlement is unknown and the day says so. The archive holds none of the official values, so **every settlement is flagged `approximate` with its proxy named**; an admin table of official settlement prices may replace the proxy later. A long option in the money pays `stt_on_exercise` (§6). **A future open at its expiry settles on its underlying, not on its own price:** an index future on the same index proxy, a stock future on the same rule applied to the stock's captured LTP. Intraday strategies square off before this.
+ 
+ **Arithmetic.** Prices and P&L are integer paise (`i64`); every product (price × quantity, rate × turnover) is computed in `i128` and checked for overflow (SIM-5).
+ 
+diff --git a/docs/engine/questions.md b/docs/engine/questions.md
+index 403807c..7db5f8e 100644
+--- a/docs/engine/questions.md
++++ b/docs/engine/questions.md
+@@ -2,10 +2,6 @@
+ 
+ **Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 35, 2026-11-03, here; the next is 36). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.
+ 
+-Answered on 2026-10-29: row 20 (ANA-7); later the same day rows 23 (SIM-2: the LTP), 24 (ENG-9: calendar days) and 26 (SIM-3: entries and exits, narrowable).
++Answered on 2026-10-29: row 20 (ANA-7); later the same day rows 23 (SIM-2: the LTP), 24 (ENG-9: calendar days) and 26 (SIM-3: entries and exits, narrowable). Answered on 2026-11-03: rows 33 (SIM-6: exercise STT on the intrinsic value), 34 (SIM-7: a settlement proxy between paise rounded to the nearest paisa) and 35 (SPEC-5: a failed day filter blocks only new entries and re-entries).
+ 
+-| # | question | conservative behaviour meanwhile |
+-| --- | --- | --- |
+-| 33 | **The exercise-STT base at expiry.** The [costs reference](../plans/reference/indian-market-costs-and-contracts.md) §1 records NSE's conflicting intrinsic-value and underlying-settlement-price wording. `charge_rates.basis = settlement_value` and the seed notes do not select between them. Which base should a run use, and how should that selection be recorded with the date-effective charge row? | **Built in `f7d2150`:** a run chooses no exercise-base default. A long ITM option's exercise charge and net P&L remain unknown until its base is configured, named `exercise_basis`; its cash settlement value remains known when the spot proxy is known. The pure charge helper accepts either explicitly supplied base and the rate in force, but the run supplies neither silently. Shorts and worthless options do not pay the holder's exercise STT; normal sale STT is not charged on settlement. |
+-| 34 | **Fractional-paisa settlement-proxy precision.** The captured-spot mean can be fractional, for example (101 + 102) / 2 = 101.5 paise, while schema 1 stores `fill_price` as integer paise. Should that value gain an exact representation or be rounded, and by what policy while previous-release readers remain compatible (RULES.md rule 9)? | **Built in `f7d2150`:** a fractional-paisa mean is unknown, named `fractional_proxy_paise`, with its numerator and captured-second count retained in the settlement event. There is no settlement fill at a secretly truncated or rounded price; affected P&L and costs remain unknown. An exactly representable mean still settles normally, flagged approximate with its proxy and coverage. |
+-| 35 | **Day filters while a position is already held.** The simulator's §1 skips a failed-filter day and §10 calls a filtered day flat, but an overnight position remains exposed on it; the spec's §1 step 6 gates entries while risk and time exits precede or follow them. Should a failed day filter block only new entries and re-entries, or also suspend existing positions' risk and scheduled exits? | **T6's conservative reading:** refuse new entries and re-entries when their day's filters fail, never delete a held position or force a filter-induced liquidation. Existing positions retain their documented risk, time exit and mandatory expiry settlement. A day with exposure keeps its actual incremental MTM and `traded` status; only a flat removed entry day is `filtered` with zero P&L. Holding base views do not reapply day filters or drop exit fills. Changing holding filters requires a new run (ANA-6); this reading remains an open choice, not an operator decision. |
++No question is open.
+diff --git a/docs/market_data/README.md b/docs/market_data/README.md
+index 5414ce8..420a489 100644
+--- a/docs/market_data/README.md
++++ b/docs/market_data/README.md
+@@ -20,7 +20,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
+ | document | what it covers |
+ | --- | --- |
+ | [decisions.md](decisions.md) | The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day; SID-3 (the keys' spelling, as built) added on 2026-10-30; FEED-3 and FEED-4 replaced on 2026-10-31 (row 32: no live read). |
+-| [questions.md](questions.md) | Row 28: the schema-1 index days (`axis_untrusted` meanwhile). Row 32 was answered on 2026-10-31 (FEED-3, FEED-4), row 29 on 2026-10-30 (SID-3), and rows 18, 19, 25 and 27 on 2026-10-29. |
++| [questions.md](questions.md) | None is open: row 28 was answered on 2026-11-03 (SRC-7: the schema-1 index days stay out of runs). Row 32 was answered on 2026-10-31 (FEED-3, FEED-4), row 29 on 2026-10-30 (SID-3), and rows 18, 19, 25 and 27 on 2026-10-29. |
+ | [build-log.md](build-log.md) | What was built in the library, newest last: A1, the archive reader for index chains; A1a, its review's corrections; A2, the registry and the calendar; A2b, the scope's plan for the library (the classifier, the names, the SENSEX fixture day); A3, the classifier, `DayColumns`, the clock, the view, Greeks, the market table's rows and the catalogue; B1, the reader of the stock and index F&O matrices; B3, the registry over the matrices, the market table for every day and the catalogue's futures and stocks. |
+ 
+ ### next/: decided, not built or partly built
+diff --git a/docs/market_data/decisions.md b/docs/market_data/decisions.md
+index e1ce4d5..eccac39 100644
+--- a/docs/market_data/decisions.md
++++ b/docs/market_data/decisions.md
+@@ -12,6 +12,7 @@
+ | SRC-4 | **The app reads the archive as uid 10001.** The archive's files are uid 10001 mode 0600, unreadable by the `beonedge` user, so the container runs as that uid (`paths.json` `.data.uid`) rather than the archive's permissions being changed. | build, 2026-10-28 | in force in the compose file (phase 0); the three images run as 10001:10001 (A0, `14acc09`), and A1's check container read the archive as 10001:10001 on 2026-10-30 ([report](reports/2026-10-30/a1-decode.md)) |
+ | SRC-5 | **algo_engine's older files are not read** (`/srv/backup/RUST_MRKT_DATA/compressed/`, seven days in that engine's own format). Only tickvault's archive is a source (was row 14). | the operator, 2026-10-29 | in force |
+ | SRC-6 | **An index's spot has two sources, both kept and named:** the chain file's `spot_price`, which the builder uses because it comes from the same frame as the options it trades, and the `INDICES_FnO` spot leg (with its own OHLC and depth, from 2026-08-10), kept by name for the market data API and the analytics (was row 17; revised 2026-10-29 after the engine's ENG-2). | the operator, 2026-10-29 | built in B3 (`544f73b`, 2026-10-31): the `INDICES_FnO` spot leg is registered under the chain's id and listed by the catalogue as a source of its own, `canonical` false ([security-id-plan](next/security-id-plan.md) §2, §3) |
++| SRC-7 | **The schema-1 index days stay out of runs** (2026-07-23, 2026-08-10 for MIDCPNIFTY and BANKEX, through 2026-08-31): they remain `axis_untrusted`, registered and listed but left out of runs and refused by the market data API unless asked for, and no axis is rebuilt. Rebuilding their axes offline may become a milestone of its own if the operator asks for that history later (was row 28). | the operator, 2026-11-03 | built in A1 (`24d0a92`): a day with any schema-1 segment is `axis_untrusted` whole |
+ | CACHE-1 | **Decompressed data is cached in `/srv/backup/market_data_cache`,** a folder made for it (by the operator, 2026-10-28, uid 10001 mode 750). | the operator, 2026-10-28 | the folder exists; the path is in `paths.json` |
+ | CACHE-2 | **The cache is a columnar store by security,** not the raw decompressed `.bin`: each day is decoded once into columns per security id on the 1-second grid, in compressed blocks, because a raw cache on this disk reads back slower than the archive decompresses (was row 9). | the operator, 2026-10-29 | decided, not built: [replay-store-plan](next/replay-store-plan.md) |
+ | CACHE-3 | **The cache's budget is the admin's setting,** changeable on the admin page; up to about 1.5 TB is acceptable on `/srv/backup`, whose read speed, not its size, is the limit. Whole days are evicted, least recently replayed first, and never a day in use (was row 10). | the operator, 2026-10-29 | decided, not built: [replay-store-plan](next/replay-store-plan.md) §3 |
+diff --git a/docs/market_data/questions.md b/docs/market_data/questions.md
+index 7164a9b..d446086 100644
+--- a/docs/market_data/questions.md
++++ b/docs/market_data/questions.md
+@@ -1,9 +1,7 @@
+ # The market data library: open questions
+ 
+-**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default. **Row numbers are one sequence across every group's file and are never reused** (the last used is 34, 2026-11-03, in [the engine's](../engine/questions.md); the next is 35). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.
++**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default. **Row numbers are one sequence across every group's file and are never reused** (the last used is 35, 2026-11-03, in [the engine's](../engine/questions.md); the next is 36). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.
+ 
+-Answered on 2026-10-29: rows 9 (CACHE-2), 10 (CACHE-3), 11 (REP-2), 12 (BAR-2, BAR-3), 13 (SID-2), 14 (SRC-5), 15 (the engine's SIM-4), 16 (BAR-2), 17 (SRC-6); later the same day rows 18 (BAR-4), 19 (FEED-3), 25 (the engine's ENG-8: the risk-free rate is the repo rate, entered by the admin) and 27 (FEED-4). Answered on 2026-10-30: row 29 (SID-3: the keys stay spelled as built). Answered on 2026-10-31: row 32 (FEED-3 and FEED-4 replaced: no live read; StrategySpace reads only the archive, and the market data API serves archived days only).
++Answered on 2026-10-29: rows 9 (CACHE-2), 10 (CACHE-3), 11 (REP-2), 12 (BAR-2, BAR-3), 13 (SID-2), 14 (SRC-5), 15 (the engine's SIM-4), 16 (BAR-2), 17 (SRC-6); later the same day rows 18 (BAR-4), 19 (FEED-3), 25 (the engine's ENG-8: the risk-free rate is the repo rate, entered by the admin) and 27 (FEED-4). Answered on 2026-10-30: row 29 (SID-3: the keys stay spelled as built). Answered on 2026-10-31: row 32 (FEED-3 and FEED-4 replaced: no live read; StrategySpace reads only the archive, and the market data API serves archived days only). Answered on 2026-11-03: row 28 (SRC-7: the schema-1 index days stay out of runs; no axis is rebuilt).
+ 
+-| # | question | conservative behaviour meanwhile |
+-| --- | --- | --- |
+-| 28 | **The index chain days written in schema 1** (from 2026-07-23, 2026-08-10 for MIDCPNIFTY and BANKEX, through 2026-08-31; tickvault's schema 2 starts on 2026-09-01) carry one strike axis in the header for the whole file. tickvault measured that this axis was wrong on parts of 8 of 15 NIFTY sessions (frames narrower than the header), and on 2026-08-31: BANKNIFTY all day by same-width slides, which the file cannot show, and NIFTY 99.95% and FINNIFTY 52% by width changes, which A1's reader detects and refuses ([tickvault-archive](reference/tickvault-archive.md), [A1's check](reports/2026-10-30/a1-decode.md)). Should these days be used, rebuilt (their axes reconstructed offline from `_instruments/<date>/NFO.csv` and the sequence resets), or left out? | Every schema-1 index day is marked `axis_untrusted`: transcoded and listed, but **left out of runs and refused by the market data API by default** (`409 axis_untrusted`, unless `allow_untrusted=1` is asked for), and any schema-1 frame whose vectors differ in length from its header axis is refused. Stage A's gate runs over the NIFTY days with a trusted axis. No axis is rebuilt. **Built in A1** (`24d0a92`): a day with any schema-1 segment is `axis_untrusted` whole. On `beonedge` on 2026-10-30, 144 days are schema 1 (BANKEX and MIDCPNIFTY 16 each, from 2026-08-10; BANKNIFTY, FINNIFTY, NIFTY and SENSEX 28 each, from 2026-07-23; all through 2026-08-31), no day mixes the schemas, and 414,117 frames on 26 of those days are refused. |
++No question is open.
+diff --git a/docs/plans/next/architecture.md b/docs/plans/next/architecture.md
+index 8a4282c..9833721 100644
+--- a/docs/plans/next/architecture.md
++++ b/docs/plans/next/architecture.md
+@@ -248,4 +248,4 @@ Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables ab
+ 
+ ## 9. What this plan does not decide
+ 
+-Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) is open, with its conservative reading built in: such days are marked `axis_untrusted` and left out of runs unless asked for. Row 32 was answered on 2026-10-31: there is no live read (the market data library's FEED-3 and FEED-4). Rows 33 and 34 are open in [the engine's questions](../../engine/questions.md), with conservative expiry-settlement behaviour built in. A question the build meets goes into its group's `questions.md` from row 35, with its conservative reading (RULES.md rule 18).
++Row 28 (schema-1 index days, whose strike axis tickvault found wrong on some days) was answered on 2026-11-03 (the market data library's SRC-7): such days stay `axis_untrusted`, left out of runs unless asked for, and no axis is rebuilt. Row 32 was answered on 2026-10-31: there is no live read (the market data library's FEED-3 and FEED-4). Rows 33 to 35 were answered the same day ([the engine's decisions](../../engine/decisions.md) SIM-6, SIM-7 and SPEC-5). A question the build meets goes into its group's `questions.md` from row 36, with its conservative reading (RULES.md rule 18).
+diff --git a/docs/plans/next/build-order.md b/docs/plans/next/build-order.md
+index 72d2fcc..323babc 100644
+--- a/docs/plans/next/build-order.md
++++ b/docs/plans/next/build-order.md
+@@ -103,4 +103,4 @@ A6 needs nothing from A1 to A5 until it runs a job, so it may be built beside th
+ - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, `ruff check`, `pytest`, the dashboard's typecheck, tests and build, and `./release_manager/status.sh --do validate` all pass (RULES.md "Verification").
+ - Coverage at or above 80% for Rust, Python and the dashboard, and the areas rule 12 names tested whatever the coverage says.
+ - Every document describes the code; every plan built is moved from `next/` to `completed/` with its commits.
+-- Rows 28, 33 and 34 are open with their conservative readings built in ([market data](../../market_data/questions.md), [engine](../../engine/questions.md)); any question the build meets is recorded from row 35 with its conservative reading.
++- No question is open: rows 28 and 33 to 35 were answered on 2026-11-03 (the market data library's SRC-7, the engine's SIM-6, SIM-7 and SPEC-5); any question the build meets is recorded from row 36 with its conservative reading.
+diff --git a/docs/plans/next/build-prompts.md b/docs/plans/next/build-prompts.md
+index 2198abb..5e2990a 100644
+--- a/docs/plans/next/build-prompts.md
++++ b/docs/plans/next/build-prompts.md
+@@ -11,7 +11,7 @@
+ 5. **Commits:** one per task, on `main` when working alone, or on your track's branch `track/<name>`, landed on `main` by fast-forward ([parallel-build](parallel-build.md) §5), each compiling and passing on its own; a conventional subject; the body is the log; the operator's git identity only, no attribution or co-author lines (rule 16). **Never push**: the operator pushes.
+ 6. **Never:** an order path (rule 1); a deploy, an export or a `sudo` (rule 2); reading any `.env` (rule 3); a write to the archive or to tickvault's live folder (rule 4); a docker command on `beonedge` outside the names `strategy_space` and `ssp-*` (rule 8).
+ 7. **Evidence on `beonedge`** (when a milestone asks for it) runs in a throwaway container named `ssp-check-<milestone>` from the `ssp-app` image: built locally, loaded with `docker save … | ssh beonedge docker load`, run `--rm --user 10001:10001 --network none` with the archive mounted read-only, executing the headless runners `ssp-app check decode`, `ssp-app check register` or `ssp-app check run` ([architecture](architecture.md) §2), the image removed afterwards. **Only when tickvault is idle:** before 09:00 IST, or after that day's file has appeared in the archive (tickvault compresses the day at the close), or on a weekend or holiday (PRJ-6). Record the command, the machine and the numbers (rule 19).
+-8. **When a plan is silent or wrong,** settle it with RULES.md's Authority table and rule 10. A builder's choice is made and recorded in one line under the build log's "Decided". An operator's choice gets a question row in the group's `questions.md` (rows 28, 33 and 34 are open; the next number is 35), with the conservative reading built meanwhile (rule 18). Either way, keep going. Stop and ask only for something only the operator can do.
++8. **When a plan is silent or wrong,** settle it with RULES.md's Authority table and rule 10. A builder's choice is made and recorded in one line under the build log's "Decided". An operator's choice gets a question row in the group's `questions.md` (none is open; the next number is 36), with the conservative reading built meanwhile (rule 18). Either way, keep going. Stop and ask only for something only the operator can do.
+ 9. **Before finishing,** run the whole sweep of RULES.md "Verification" once, then write the milestone's docs in one docs commit (RULES.md "Updating the docs"): the build log's section, a plan that is now fully built moved from `next/` to `completed/`, [docs/code-checks.md](../../code-checks.md) rewritten whole from the sweep's output, and one line in CLAUDE.md "Where the project stands". A track writes these shared files as [parallel-build](parallel-build.md) §4 assigns them.
+ 10. **Stop at the end of the milestone (or stage) you were given,** and report in at most 15 lines: what is built, the test and coverage numbers, the evidence, any question rows added, and what the operator must do next. Do not start the next one. A track instead goes on through its milestones and stops when they are done (at the gate or the end of its list, [parallel-build](parallel-build.md) §1), or when every task left to it waits on another track, and reports the same way.
+ 11. **How a workflow runs** (RULES.md "Doing each thing once"):
+diff --git a/docs/plans/questions.md b/docs/plans/questions.md
+index 0be8007..3033dd9 100644
+--- a/docs/plans/questions.md
++++ b/docs/plans/questions.md
+@@ -1,6 +1,6 @@
+ # The platform: open questions
+ 
+-**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 34, 2026-11-03, in [the engine's](../engine/questions.md); the next is 35). When the operator answers, the decision goes into the group's decisions file citing the row's number, and the row leaves this list.
++**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 35, 2026-11-03, in [the engine's](../engine/questions.md); the next is 36). When the operator answers, the decision goes into the group's decisions file citing the row's number, and the row leaves this list.
+ 
+ Answered on 2026-10-29: rows 2 (STK-4), 3 (STK-5), 4 (DEP-6), 6 (the market data library's FEED-1), 7 (the engine's SIM-1 to SIM-3); later the same day rows 8 (PRJ-7), 21 (ACC-5), 22 (the engine's ENG-2 and PY-1: no user runs code, so no sandbox for outsiders is needed) and 1 (REL-4: private for now). Answered on 2026-10-30: rows 30 (PRJ-8: work is held while either exchange's F&O session is open) and 31 (REL-3 and rule 16: the build may run in parallel tracks, approved as written).
+ 
+diff --git a/docs/plans/reference/indian-market-costs-and-contracts.md b/docs/plans/reference/indian-market-costs-and-contracts.md
+index edd8724..0193883 100644
+--- a/docs/plans/reference/indian-market-costs-and-contracts.md
++++ b/docs/plans/reference/indian-market-costs-and-contracts.md
+@@ -35,7 +35,7 @@ Statute: Finance (No. 2) Act 2004, section 98, as amended. The rates are identic
+ **Notes on STT**
+ 
+ - **No change in 2025.** NSE's STT circular series runs from 2/2024 (Sept 2024) straight to 02/2026 (March 2026), so the Finance Act 2025 changed nothing. This is an inference from that numbering; no 2025 text was read.
+-- **The base for exercised options is ambiguous.** NSE's [STT page](https://www.nseindia.com/static/products-services/equity-derivatives-securities-transaction-tax) defines it as "intrinsic value (being the difference between the settlement price and the strike price)". Its procedure note on the same page says STT on final exercise "is levied on settlement price". Both are listed here. The definition, not the procedure note, matches the statute's wording.
++- **The base for exercised options is ambiguous.** NSE's [STT page](https://www.nseindia.com/static/products-services/equity-derivatives-securities-transaction-tax) defines it as "intrinsic value (being the difference between the settlement price and the strike price)". Its procedure note on the same page says STT on final exercise "is levied on settlement price". Both are listed here. The definition, not the procedure note, matches the statute's wording, and the operator chose it on 2026-11-03 (the engine's SIM-6).
+ - **How NSE values a trade for STT:** futures at the traded price, options at the premium.
+ 
+ ## 2. Exchange transaction charges

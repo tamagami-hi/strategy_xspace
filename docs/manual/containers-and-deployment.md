@@ -15,7 +15,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
-| tickvault's live capture | `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (uid 10001, folders 755, files 0644; checked 2026-10-29: `INDICES/NIFTY/2026-10-29.bin` being written) |
+| Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
 | Until the first deploy | `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/`) holds `127.0.0.1:47450`, so the hostname shows a page instead of a 502; `status.sh --diagnose` sees 47450 in use while it runs, and the first deploy stops and removes it before `ssp-app` binds the port (step 3) |
 
 ## Step 0: the three directories (once, needs your sudo password; done 2026-10-28)
@@ -33,7 +33,7 @@ The replay store belongs to uid 10001 because the app runs as that uid to read t
 ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
 ```
 
-**tickvault's live folder needs nothing:** its folders are 755 and its files 0644, so `ssp-feed` mounts it read-only at `/live` (`SSP_LIVE_DIR`) as it is, to serve today's session (FEED-3). Nothing in this stack writes to it, changes its permissions or signals tickvault.
+**No capture-folder setup:** StrategySpace reads finished archived days only (FEED-3, FEED-4). There is no live mount, tailer or broker request to configure; today's data comes from the broker API in the operator's other applications. This documentation correction changes no environment example or deployment code.
 
 ## Step 1: the subdomain and the tunnel (DEP-2)
 

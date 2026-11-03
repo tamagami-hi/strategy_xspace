@@ -1,0 +1,21 @@
+# B4 task 4 resume, 2026-11-03
+
+- Scope: only B4-view-clock task 4 on track/data; no milestone close, B2, B10 or Stage C.
+- Started at 19fefcc. All four original files were checked byte-identical to the parent's saved copies in .temp/stage-b-resume/original/data/files before edits.
+- Original view/matrix implementation and Greeks test preserved; the test helper now opens additional symbols for direct zero/absent-cell checks.
+- Original assertion evidence reused: guards-b4-t4.out.json and corrected guards-b4-t4b.out.json, paired with their guard definitions. The first look-ahead mutation's overflow and first stock-stub unwrap are superseded by the corrected assertion failures in t4b.
+- Original b4-t4-test.log passed 856 tests before the stop; it is not proof for the rebased final code.
+- Decided: keep Holds and the default Arc<DayColumns> API, with separate matrix snapshot accessors and expiry-to-slot lookup; no storage format changes or invented defaults.
+- Added coverage: zero prices/zero quantities, all fields of unused slots and absent rows, exact expiry-to-slot lookup for all three NIFTY futures, backward advances, source gaps, and SourceDays views across the clock's day boundary.
+- New-test assertion proof: six contained guards in guards-b4-t4-resume.json, all named tests failed on assertions in guards-b4-t4-resume.out.json; all four files matched before/after SHA-256 records exactly. Only test formatting changed afterward.
+- Readers: View's days/ids/index/now/latest/matrix_latest fields are read by advance, snapshot, captured, the id lookups and matrix accessors; Snapshot and MatrixSnapshot read their day/ids/frame/now (and chain index) in their accessors. No field is test-only.
+- The original source implementation already satisfied the missing contract checks: it is landed intact, not replaced. No failing test was weakened.
+- Final targeted verification: cargo test --locked -p ssp-core passes 578 tests (b4-t4-resume-core.log), including all seven matrix tests, the preserved Greeks test and all four clock-source tests. The first matrix-only run passed seven tests (b4-t4-resume-targeted.log).
+- cargo clippy --locked -p ssp-core --all-targets -- -D warnings passes (b4-t4-resume-clippy.log). cargo fmt --check passes (b4-t4-resume-fmt-final.log); its first run requested only formatting of the added tests, corrected with a narrow patch.
+- Test/clippy environment: env -u CARGO_BUILD_JOBS -u CARGO_TARGET_DIR TMPDIR=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tmp SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; own target, no memory cap.
+- Final files: crates/ssp-core/src/view.rs (232 lines), crates/ssp-core/src/view/matrix.rs (97), tests/unit/core/view/matrix.rs (348), tests/unit/core/greeks.rs (325); fingerprints in b4-t4-final.sha256.json. Both source files and the Greeks test still exactly match the saved originals.
+- Full cargo test --locked passed inside land.py's landing lock before the commit: 868 tests, zero failures/ignored (ssp-app unit 100, integration 181; ssp-core 578; ssp-feed unit 6, integration 3). Message: msg-b4-t4-resume.txt. Landing output: b4-t4-resume-landing.log.
+- Serialized command: python3 /home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py --message /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/msg-b4-t4-resume.txt data crates/ssp-core/src/view.rs crates/ssp-core/src/view/matrix.rs tests/unit/core/view/matrix.rs tests/unit/core/greeks.rs
+- Landed hash: a76b5befae94749e0107f2e8d0e773a5fa76c926, on both track/data and main when checked; worktree clean. Author and committer both tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>, no trailers. Four explicit code/test paths only; no docs/root Markdown changed.
+- Nothing remains in task 4. B4 is not declared closed; tasks 5 and 6 plus review/close remain for the parent workflow. No push, deploy, export, .env read or git-config change; shared Postgres left up, no separate test server started.
+- Next task after task 4: B4 task 5, derived-bar series and warm-up; the already-added visible-frame Greeks test stays in this task's commit.

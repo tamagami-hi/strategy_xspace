@@ -1,0 +1,9 @@
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product: docs=f090b54, code=0a07eee, dirty=tests/python/ssp_worker/test_supervisor.py
+/home/nethunter07/PROJECTS/strategy_xspace: docs=f090b54, code=f0a780b, dirty=none
+cwd=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python
+command=uv run --locked pytest ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped -p ambient_clock -s -q -o cache_dir=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/pytest-cache
+ambient utc_now=2026-10-30T04:30:00+00:00, market=open
+.
+1 passed in 2.25s
+
+exit=0, wall_seconds=3.26

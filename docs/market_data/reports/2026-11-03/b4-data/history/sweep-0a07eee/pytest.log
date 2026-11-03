@@ -1,0 +1,52 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data
+plugins: cov-7.1.0
+collected 94 items
+
+../tests/python/ssp_worker/analyses/test_permutation.py ........         [  8%]
+../tests/python/ssp_worker/test_child.py ........                        [ 17%]
+../tests/python/ssp_worker/test_child_audit.py .                         [ 18%]
+../tests/python/ssp_worker/test_hold.py ...                              [ 21%]
+../tests/python/ssp_worker/test_inputs.py .....................          [ 43%]
+../tests/python/ssp_worker/test_jobs.py .........                        [ 53%]
+../tests/python/ssp_worker/test_limits.py .......                        [ 60%]
+../tests/python/ssp_worker/test_main.py ...........                      [ 72%]
+../tests/python/ssp_worker/test_market_hours.py .........                [ 81%]
+../tests/python/ssp_worker/test_series.py ..                             [ 84%]
+../tests/python/ssp_worker/test_supervisor.py ............F..            [100%]
+
+=================================== FAILURES ===================================
+_______ test_a_configured_worker_seeds_its_limit_and_runs_until_stopped ________
+
+database = 'postgres://ssp_test:ssp_test@127.0.0.1:54329/ssp_test_f03c722d157d448481c80cc583bb0a37'
+tmp_path = PosixPath('/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tmp/pytest-of-nethunter07/pytest-20/test_a_configured_worker_seeds0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7ff346f882b0>
+
+    def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(
+        database, tmp_path, caplog
+    ):
+        caplog.set_level(logging.INFO)
+        queued = queue_analysis(database, tmp_path)
+        stop = threading.Event()
+        config = WorkerConfig(
+            missing=(), database_url=database, data_dir=tmp_path, analysis_jobs=1
+        )
+        worker = threading.Thread(target=run, args=(config, stop, logging.getLogger("t")))
+        worker.start()
+        try:
+            deadline = time.monotonic() + 60
+            while job_row(database, queued.job)["status"] != "done":
+>               assert time.monotonic() < deadline, job_row(database, queued.job)
+E               AssertionError: {'id': UUID('44caa7b4-7712-4074-bc01-62379f32091a'), 'owner_id': UUID('317b96a8-36a7-4ca9-93c6-746daf67dadc'), 'kind': 'analysis', 'target': {'analysis_id': '72f4a18e-9420-4b5a-9979-fe2b2514c0fc'}, ...}
+E               assert 375681.567832554 < 375681.564625028
+E                +  where 375681.567832554 = <built-in function monotonic>()
+E                +    where <built-in function monotonic> = time.monotonic
+
+../tests/python/ssp_worker/test_supervisor.py:232: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     t:__main__.py:75 worker waiting for jobs
+INFO     t:__main__.py:88 worker stopped
+=========================== short test summary info ============================
+FAILED ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped
+=================== 1 failed, 93 passed in 97.01s (0:01:37) ====================

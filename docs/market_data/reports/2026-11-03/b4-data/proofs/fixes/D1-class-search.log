@@ -1,0 +1,11 @@
+crates/ssp-core/src/archive/segment.rs:47:    pub fingerprint: [u8; 32],
+crates/ssp-core/src/archive/segment.rs:69:            fingerprint: [0; 32],
+crates/ssp-core/src/archive/segment.rs:181:    scan.fingerprint = array(digest.finish().as_ref());
+crates/ssp-core/src/archive/matrix/plan.rs:36:        self.build_reading(|file| source::open(&file.path).map(|opened| opened.reader))
+crates/ssp-core/src/archive/matrix/plan.rs:39:    pub(crate) fn build_reading<R: Read>(
+crates/ssp-core/src/archive/matrix/plan.rs:171:                }) || entries.get(valid) != Some(entry)
+crates/ssp-core/src/archive/matrix/plan.rs:186:        if differs || valid != entries.len() || scan.fingerprint != original.fingerprint {
+crates/ssp-core/src/archive/chain/plan.rs:35:        self.build_reading(|file| source::open(&file.path).map(|opened| opened.reader))
+crates/ssp-core/src/archive/chain/plan.rs:38:    pub(crate) fn build_reading<R: Read>(
+crates/ssp-core/src/archive/chain/plan.rs:179:                }) || entries.get(valid) != Some(entry)
+crates/ssp-core/src/archive/chain/plan.rs:197:        if differs || valid != entries.len() || scan.fingerprint != planned.fingerprint {

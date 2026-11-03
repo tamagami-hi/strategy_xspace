@@ -1,0 +1,95 @@
+# B4 DATA view/clock — independent review
+
+**CHANGES_REQUESTED.** Three DATA code findings (one high, two medium), plus one separate PRODUCT verification blocker. This does not close DATA's milestone part, overall B4, or Stage B.
+
+## Scope and evidence
+
+- Worktree: `/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data`.
+- Reviewed HEAD: `0a07eee2037600aa53f751ab5183d7cf42625369`; code fingerprint: `0a07eee`.
+- Complete scoped commit bodies/diffs read: `2bf69ba`, `99c97e5`, `a86244f`, `a76b5be`, `6154835`, `75a12ad`, in `.temp/data/B4-sweep-0a07eee/data-diff.patch`.
+- Governing context: RULES.md; current CLAUDE.md; all three decisions files; simulator §2/3/7/11; build-order B4; parallel-build's DATA/interface ownership; `/home/nethunter07/PROJECTS/strategy_xspace/.temp/tracks/next/notes-for-data.md`; `.temp/data/B4-view-clock-tasks.md` and `stage-b-progress.md`. BAR-3, REP-2, SRC-6 and PRJ-9 govern the relevant behavior. The original three-track approval is preserved in `/home/nethunter07/PROJECTS/strategy_xspace/.temp/tracks/track-rules.md:97–103`; no agents were dispatched during this review.
+- Reused `.temp/data/B4-sweep-0a07eee/verification.json`, individual logs, exported coverage and file inventory. The 23 scoped source/test hashes match that sweep; all 15 indexed original proof-output hashes match. No tests, coverage, RED proofs, servers, fixtures, dispatch script or OpenCode API were executed. Only these two review reports were written.
+- ENGINE carry/fills/day execution, PRODUCT API/replay publication/strategy reset, B2/B10, remote performance and the later ENGINE T6 `f0a780b` are not reviewed. Candle-file close belongs to C1/BAR-4, not a DATA B4 gap.
+
+## DATA code findings
+
+### D1 — high — matrix rereads can mix source identities
+
+`crates/ssp-core/src/archive/matrix/plan.rs:166–170,181`: only `FrameEntry` metadata is compared on the second read. Symbol positions and future expiries were retained from the first header (`plan.rs:102–104,136–143`), but projection reads a `MatrixFrame` against the second header. `FrameEntry` contains offset, length, timestamp, sequence and width, not header identity or payload contents (`crates/ssp-core/src/archive/segment.rs:14–21`).
+
+A reordered same-size header leaves every entry equal, so the saved position for M&M can read another symbol's cells while `MatrixDay` and `MatrixSnapshot::security_id` continue naming M&M. A same-length expiry change similarly returns prices under the old contract; a same-size price change also escapes the promised changed-file refusal. These are static counterexamples, not executed mutations. This breaks rule 5 and task 2's read-consistency/own-header contract.
+
+**Fix:** retain a streaming content fingerprint of each planned segment, including its header, and compare the second read before returning the built day; explicitly verify header identity before applying saved row positions. Do not retain whole raw days. Extend `tests/unit/core/archive/matrix/plan.rs:53` (`a_file_that_changed_between_its_two_reads_refuses_the_day`) with unchanged-entry header reorder, expiry change and payload-change cases. Its current swapped-segment/read-error cases change metadata and cannot catch this class. The metadata-only pattern also exists in the supporting chain plan; check that shared class when implementing the fix.
+
+### D2 — medium — unknown LTPs discard captured volume endpoints
+
+`crates/ssp-core/src/view/bars.rs:117–119`: skipping an unknown LTP also skips that captured second's cumulative volume. Volume endpoints therefore become the last *priced* seconds, not BAR-3/simulator §3's last captured seconds. This is reachable through normal projections: `crates/ssp-core/src/view/series.rs:65–67` can emit an unknown LTP and a known quantity together.
+
+Static example, relative to 09:15: `(second -2, LTP 100, volume 1000)`, `(-1, unknown, 1100)`, `(0, LTP 101, 1200)`. The first bar should have volume `1200 - 1100 = 100`; the implementation returns `200`. An unknown-LTP sample at a window's end also shifts volume into the wrong neighboring bar. Additionally, `bars.rs:89–92` checks only the endpoint subtraction: a counter that falls and then recovers above the base is reported known despite the required fall-unknown case.
+
+**Fix:** track cumulative-volume observations independently of OHLC/known-LTP counts, use the actual captured endpoint/base, preserve unknown endpoints, and mark a counter fall/reset unknown even when it later recovers. Keep unknown LTPs excluded from OHLC and gap counts. Extend `tests/unit/core/view/bars.rs:84,104,122` (`a_second_whose_ltp_is_unknown_is_missing_from_its_bar`, `volume_is_the_change_since_the_last_captured_second_before_the_bar`, `a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown`) for unknown-LTP bases/endpoints, empty-priced windows with volume, and intra-window fall/recovery. This maps to tasks 1/5 and rule 5/BAR-3.
+
+### D3 — medium — warm-up validates the date but not the chain source
+
+`crates/ssp-core/src/view/warmup.rs:58–65,75–81`: `warm_up` accepts a source separately from the active view and checks only its returned date. Both NIFTY and BANKNIFTY `DaySource`s have the associated type `DayColumns`. An active NIFTY 2026-10-29 view can therefore be warmed using the standard BANKNIFTY source for 2026-09-01; the date guard passes, and a NIFTY `ChainSpot` track is seeded with BANKNIFTY bars. `PriceSeries::ChainSpot`/`Option` are context-relative and take whichever chain the prior view holds (`crates/ssp-core/src/view/series.rs:50–67`), so readiness can become known for the wrong underlying with no refusal.
+
+**Fix:** bind context-relative chain tracks to the active chain's underlying, or validate that identity before seeding each prior track. Name a mismatched/missing chain in `WarmUp::refused` and retain its shortage; do not require matching expiries for the intentionally strike/slot-relative series. Add a mirrored test using the existing NIFTY/BANKNIFTY fixtures beside `tests/unit/core/view/warmup.rs:299` (`a_source_that_returns_a_later_day_cannot_seed_warmup`), which currently checks date identity only. This maps to G2/task 5, rule 5 and PRJ-9.
+
+## Original DATA review checklist
+
+All six implementations and all 53 indexed new tests exist. Presence is not approval of the uncovered cases above. `B4-review.json` inventories every new test by exact path, line and function; the existing assertion index retains its proof.
+
+| Checklist item | Result | Source / exact test evidence |
+| --- | --- | --- |
+| Delivers: derived bars in view | Changes D2 | `view/bars.rs:99`, `view/series.rs:117`; `tests/unit/core/view/bars.rs:104` `volume_is_the_change_since_the_last_captured_second_before_the_bar`; `tests/unit/core/view/series.rs:32` `a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view` |
+| Delivers: warm-up (G2) | Changes D3 | `view/warmup.rs:27`; `tests/unit/core/view/warmup.rs:82` `warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time`; `:216` `warmup_uses_each_dates_configured_close_and_names_a_missing_close` |
+| Delivers: clock/view over sources and B3 ids (G3) | Changes D1 | `archive/matrix/plan.rs:75,148`, `clock/sources.rs:69`, `view/matrix.rs:69`; `tests/unit/core/archive/matrix/plan.rs:53` `a_file_that_changed_between_its_two_reads_refuses_the_day`; `tests/unit/core/clock/sources.rs:115` `one_budget_holds_every_source_of_a_date`; `tests/unit/core/view/matrix.rs:112` `futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids` |
+| Delivers: clock seek/speed | Present; no code finding | `clock/replay.rs:82,125,149`; all 11 `tests/unit/core/clock/replay.rs` tests, including `:60` `nanosecond_ticks_accumulate_exactly_at_every_allowed_speed` and `:184` `manual_moves_clear_fraction_and_seeking_the_last_second_pauses` |
+| Tests: look-ahead at the second | Present | `view.rs:91,107,153`; `tests/unit/core/view.rs:56` `at_every_second_only_the_frames_at_or_before_it_are_seen`; `tests/unit/core/view/matrix.rs:64` `at_every_second_each_source_shows_only_its_frames_at_or_before_it` |
+| Tests: derived-bar close | Present | `view/bars.rs:150`, `view/series.rs:140`; `tests/unit/core/view/bars.rs:227` `a_bar_is_seen_only_from_the_first_second_after_its_window`; `tests/unit/core/view/series.rs:32` tracked-bar visibility/rewind test |
+| Tests: day's end | Present | `view.rs:91,127`; `tests/unit/core/view.rs:96` `after_the_day_s_last_frame_it_stays_the_latest_and_ages`, `:109` `a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after`; `tests/unit/core/view/matrix.rs:312` `a_sources_view_sees_only_the_day_the_clock_handed_out` |
+| Tests: warm-up days | Present; source-identity hole D3 | `view/warmup.rs:38–40,58`; `tests/unit/core/view/warmup.rs:194` `the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow`, `:299` wrong-returned-date test |
+| Tests: prefetched day | Present | `clock.rs:67–89`, `view.rs:55–63`; `tests/unit/core/clock/sources.rs:144` `the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it`; unchanged `tests/unit/core/clock.rs:66` `the_clock_never_holds_a_third_day` |
+| Tests: visible-frame Greeks | Present | `greeks.rs:64–76`, `view.rs:199`; `tests/unit/core/greeks.rs:183` `greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one` |
+| Tests: candle-file close | C1, not a DATA gap | BAR-4; `.temp/data/B4-view-clock-tasks.md:35,55`; final doc contract explicitly preserves this boundary |
+| Evidence: look-ahead tests; no beonedge run | Existing DATA proof present; close verification blocked V1 | `.temp/data/B4-assertion-index.md/.json`; saved exact-head sweep and raw logs below |
+| Docs: simulator/build log/code-checks/CLAUDE at close | Required final corrections, not closed docs | `.temp/data/B4-doc-contract.md:5–37`; publish after concrete fixes and required checks, preserving ENGINE/PRODUCT's unfinished parts |
+
+Source paths abbreviated in this table are under `crates/ssp-core/src/`.
+
+## Rules and assertion-proof audit
+
+- **Rule 5:** D1/D2/D3 block. Otherwise normal matrix reads preserve each segment's own symbol/expiry selection, depth-level-0 touch columns, zero-price unknowns, zero quantities, absent rows/slots and source-specific ages. Slot/expiry, STOCKS without a chain, exact gaps and rewind tests are present.
+- **Rule 6:** closed-prefix bars, prior-only/newest-first warm-up, one prior day at a time, visible-frame Greeks, exact-second access and bounded replay have recorded assertions. No additional look-ahead finding. Grid-end `gapped` versus session-cut `partial` follows the recorded conservative choice, not obsolete plan wording.
+- **Rule 7:** aggregate day budget is explicit and checked before cells are built; timeframe/lookback/session close are explicit; each warm-up date/series requires its own close callback. No new economic default found.
+- **Rule 9:** the scoped commits introduce no persisted format/schema, migration or fixture-byte changes. Existing default chain APIs remain available; B2 storage and C1 candles remain separate.
+- **Rules 11/14/15:** no new source comments or `#[allow]`/`#[expect]`; all 23 scoped source/test files are below 400 lines (largest: `tests/unit/core/view/matrix.rs`, 348). Operational state is read by source opening, snapshot accessors, projection, readiness/seeding and replay/report accessors; bar values are the returned BAR-3 contract, not unused future configuration.
+- **Rule 12:** the 53 new tests map to tasks **10/9/4/8/11/11**, with 53 existing compiling assertion/harness proofs and no missing indexed test. The legacy should-panic capture is valid in `b4-t2-close-missing-proof.log:54–68` and its JSON restoration record; T6's four supplementary assertions are in `b4-t6-resume-red-missing-proof.log:20–54`. Corrected overflow/unwrap-only captures are not accepted as proofs. T4/T5/T6 restoration notes/hashes and the final sweep hashes were checked; no assertion was weakened by these six committed diffs. D1–D3 require additional regression cases, not repeated intact RED proofs.
+
+## Verification — reused, not rerun
+
+Record: `.temp/data/B4-sweep-0a07eee/verification.json` (`code_unchanged` and `working_code_clean` true; result **FAIL**). `docs/code-checks.md` still records Stage A's `f090b54`, so it is not substituted for this newer sweep.
+
+| Saved check | Result / raw evidence |
+| --- | --- |
+| Rust locked tests | 978 passed: app unit 126/integration 215, core 628, feed unit 6/integration 3; `rust-tests.log:382,609,1243,1255,1270` |
+| Formatting / strict clippy | Exit 0; `fmt.log`, `clippy.log:284`; exact commands in verification JSON |
+| Rust line coverage | 97.20% (20,619/21,214); `rust-coverage.log:1507`, same-run `rust-coverage.json` |
+| Python tests / coverage | **Both fail V1:** each 93 passed/1 failed; `pytest.log:19–52`, `python-coverage.log:19–75`; line coverage 90.86% (656/722), above 80% but not a passing test gate |
+| UI typecheck/tests/build/coverage | Exit 0; 76 tests in 21 files, 98.98% lines (683/690); `vitest.log:7–8`, `ui-coverage.log:62`, `ui-coverage/coverage-summary.json:1` |
+| Release syntax/ShellCheck/validate/path/env keys | Exit 0; ShellCheck 0.11.0 `-x -S error`; both examples 33 keys; individual logs and exact commands retained in verification JSON |
+| Dependency audits | Cargo/npm exit 0, no vulnerabilities; cargo's existing informational `paste` warning RUSTSEC-2024-0436 remains non-blocking |
+| Playwright | 2 passed; `playwright.log:30`; not rerun |
+| E2E cleanup | Immediate bind failed, but **not an outstanding listener blocker**: `.temp/data/B4-e2e-cleanup.json:5–30` records subsequent empty listener/socket readbacks and no owned test processes. TIME_WAIT is not a server. Shared Postgres was retained. |
+
+### V1 — medium — separate PRODUCT verification blocker
+
+`tests/python/ssp_worker/test_supervisor.py:227–232`, `test_a_configured_worker_seeds_its_limit_and_runs_until_stopped`, starts the worker without a deterministic market clock and requires its queued analysis to finish within 60 seconds. The saved runs occurred during market hours; the PRJ-6 hold keeps it queued until that assertion fails (`python-coverage.log:38–49`). This is not a DATA replay-clock defect.
+
+**Fix (already routed by the parent to PRODUCT):** use a deterministic off-session test clock before starting the worker; retain the market-hours hold and separate hold tests, rather than lengthening the timeout or weakening the assertion. Land the test fix and pass the changed Python tests/coverage at the resulting fingerprint. A coverage percentage alone cannot clear this blocker. Unchanged Rust/UI/sweep evidence and intact assertion proofs are not to be repeated merely for this test-clock fix.
+
+## Required close corrections, not extra implementation findings
+
+`.temp/data/B4-doc-contract.md` is a draft for the mandatory final docs commit. Its generic/default APIs, named source/ID rules, explicit budgets/closes, derived versus broker-bar separation, fixed flags, fractional replay control and ownership boundaries match the intended DATA contract, subject to D1–D3's fixes. Publish the resulting interface/refusal corrections in simulator §2/3/7/11, the DATA build log and status/index documents; replace code-checks only from passing, applicable measured evidence. Do not move the whole simulator plan or mark ENGINE/PRODUCT/overall B4/Stage B complete. No beonedge measurement is required for this DATA part.
+
+Follow-up is limited to D1–D3's fix commits, PRODUCT's V1 test-clock fix and applicable changed-code verification. No second broad review is requested.

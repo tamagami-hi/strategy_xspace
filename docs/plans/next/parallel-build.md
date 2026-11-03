@@ -2,6 +2,8 @@
 
 **Status: proposed 2026-10-30 at the operator's request (Part 3 of that day's prompt), and approved as written the same day (row 31), with no memory cap (§5 item 6).** It splits what remains of [build-order](build-order.md), A3 to A7 and then Stage B, into three tracks that run at the same time, each in its own git worktree on a branch `track/<name>`, rebased on `main` and landed by fast-forward. That changed RULES.md rule 16 ("Commit to `main`") and the platform's REL-3 ("One branch, `main`"), which now read as [RULES.md](../../../RULES.md) and [decisions.md](../decisions.md) have them. The milestones, their deliverables, tests and evidence stay build-order's; this plan says who builds which part, in which order, and how three sessions share one repository.
 
+**DATA handoff (2026-11-03):** B4's view/clock/matrix/derived-bar/warm-up/control part is built, reviewed and checked ([DATA build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). B2 is next on handoff, then B10; neither starts in this close. ENGINE's B4 fills/runs and PRODUCT's replay sessions remain unfinished. The simulator plan stays in `next/`, and overall B4/Stage B are not closed.
+
 ## 1. What runs at once
 
 [Build-order](build-order.md) §4 already lets A6 be built beside A3 to A5, and the data steps (B1, then B3, then B2) beside the engine. The operator added, on 2026-10-30, the self-contained parts of A4 and A5 (costs, results, metrics, the strategy document's parsing) beside A3, and the Python worker (B6) against [data-model](data-model.md) §3's fixed Parquet schema. Three tracks follow from that:
@@ -38,7 +40,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 9. **The catalogue** (`ssp-core::catalogue`, [http-api](http-api.md) §8) for the index chains and India VIX.
 10. A3's docs commit.
 
-**Then** B1 (the matrix files) and B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), and **stop at the gate**. After it, B4's `view` and `clock` part, which `engine`'s B4 and B5 and `product`'s B8 wait on (derived bars with their look-ahead tests at every boundary, [simulator](../../engine/next/simulator.md) §3 and §11; the clock's seek and speed, §7), then B2 (`ssp-core::store`, its reader filling `DayColumns`, its evidence through a headless `ssp-app check` runner) and B10 (`ssp-feed` in full, `GET /api/feed/v1/underlyings` among its routes).
+**Then** B1 (the matrix files) and B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), and **stop at the gate**. After it, B4's `view` and `clock` part, built 2026-11-03: multiple sources under B3's ids, derived bars and warm-up with their look-ahead tests ([simulator](../../engine/next/simulator.md) §2, §3 and §11), and one-day seek/speed controls (§7). Its interfaces are available to `engine`'s B4/B5 and `product`'s B8; this does not finish their parts. Next on handoff is B2 (`ssp-core::store`, filling the same chain/matrix day forms within the budget, evidence through a headless `ssp-app check` runner), then B10 (`ssp-feed` over archived days only, `GET /api/feed/v1/underlyings` among its routes).
 
 **Owns:**
 - `crates/ssp-core/src/` modules `exchange`, `tables`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
@@ -119,11 +121,12 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
 | **The strategy document, its validation and its JSON Schema** | `engine` 3 | `product` (A6, A7) | [strategy-spec](../../engine/next/strategy-spec.md), [http-api](http-api.md) §3 |
 | **The run's entry point:** `ssp_core::backtest::run(input, progress, stop)`, its input, summary and errors | `engine` 7 | `product` (the runner, `check run`) | [simulator](../../engine/next/simulator.md) §1 |
 | **The day form and the budget:** `DayColumns`, two open days per job, 384 MiB | `data` 4 | `engine` (`sim`, sweeps), `product` (replays) | [simulator](../../engine/next/simulator.md) §2, [architecture](architecture.md) §6 |
+| **B4 DATA interfaces, built:** `Clock<S: Opens>`/`Sources`/`Arc<SourceDays>`, `MatrixDay`, `View<D: Holds>`/`MatrixSnapshot`, `PriceSeries`/tracked derived bars/`warm_up`, and one-day `Replay`/`Speed`/`Moved` | `data` B4 | `engine` (matrix execution and B5 indicators), `product` (replay session) | [simulator](../../engine/next/simulator.md) §2, §3, §7; [approved close evidence](../../market_data/reports/2026-11-03/b4-data.md) |
 | **The market table:** `market/daily/<UNDERLYING>.parquet`, its columns and types | `data` 8 | `product` (B6, B7's Python part) | [analytics-plan](../../engine/next/analytics-plan.md) §1 |
 | **The feed's role:** `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` | `product` 4 | `data` (B10) | [architecture](architecture.md) §5, §7 |
 | **The Access check:** `ssp_core::access` | `product` 1 | `data` (B10) | [accounts-and-access](accounts-and-access.md) §2, §6 |
 
-The clock's and the view's own calls are not fixed here: `engine` starts `sim` and the interpreter only once `data`'s tasks 5 and 6 are on `main`, and then codes against what they built, which `data` writes into simulator §2 and §3 in A3's docs commit, under §4's row for another track's files.
+The clock's and the view's calls are described as built in simulator §2 and §3 (A3 and B4 DATA), with the data-time controls in §7. The new row fixes DATA's interfaces only: `engine` still owns fills/runs and the interpreter, `product` the replay session, publication and seek reset. The store's interface arrives with B2, not this close.
 
 ## 4. The files every track touches: who edits each, and when
 

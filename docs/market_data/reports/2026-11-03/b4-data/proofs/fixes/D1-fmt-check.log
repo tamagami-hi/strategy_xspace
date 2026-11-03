@@ -1,0 +1,125 @@
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:82:
+     assert_eq!(raw.len(), before.len());
+     assert_ne!(raw, before);
+     let mut changed = SegmentScan::empty(file);
+[31m-    scan_stream_with(&mut changed, raw.as_slice(), files.underlying, files.date, &mut |_, _, _| {});
+(B[m[32m+    scan_stream_with(
+(B[m[32m+        &mut changed,
+(B[m[32m+        raw.as_slice(),
+(B[m[32m+        files.underlying,
+(B[m[32m+        files.date,
+(B[m[32m+        &mut |_, _, _| {},
+(B[m[32m+    );
+(B[m     assert_eq!(changed.error, None);
+     assert_eq!(changed.entries, plan.axes.scan().segments[0].entries);
+     assert_eq!(changed.raw_bytes, plan.axes.scan().segments[0].raw_bytes);
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:95:
+     });
+     assert_eq!(
+         result.map(|day| day.len()),
+[31m-        Err(refused(file, "it changed between its two reads".to_string()))
+(B[m[32m+        Err(refused(
+(B[m[32m+            file,
+(B[m[32m+            "it changed between its two reads".to_string()
+(B[m[32m+        ))
+(B[m     );
+ }
+ 
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:130:
+ fn a_same_length_chain_expiry_change_refuses_the_day() {
+     same_length_change("2026-10-29", |raw, _| {
+         let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
+[31m-        let at = raw[..end].windows(10).position(|bytes| bytes == b"2026-11-03").unwrap();
+(B[m[32m+        let at = raw[..end]
+(B[m[32m+            .windows(10)
+(B[m[32m+            .position(|bytes| bytes == b"2026-11-03")
+(B[m[32m+            .unwrap();
+(B[m         raw[at..at + 10].copy_from_slice(b"2026-11-04");
+     });
+ }
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:84:
+     assert_eq!(raw.len(), before.len());
+     assert_ne!(raw, before);
+     let mut changed = MatrixSegmentScan::empty(&file);
+[31m-    scan_matrix_stream(&mut changed, raw.as_slice(), MatrixKind::Stocks, DATE, &mut |_, _, _| {});
+(B[m[32m+    scan_matrix_stream(
+(B[m[32m+        &mut changed,
+(B[m[32m+        raw.as_slice(),
+(B[m[32m+        MatrixKind::Stocks,
+(B[m[32m+        DATE,
+(B[m[32m+        &mut |_, _, _| {},
+(B[m[32m+    );
+(B[m     assert_eq!(changed.error, None);
+     assert_eq!(changed.entries, plan.scan.segments[0].entries);
+     assert_eq!(changed.raw_bytes, plan.scan.segments[0].raw_bytes);
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:97:
+     });
+     assert_eq!(
+         result.map(|day| day.len()),
+[31m-        Err(refused(&file, "it changed between its two reads".to_string()))
+(B[m[32m+        Err(refused(
+(B[m[32m+            &file,
+(B[m[32m+            "it changed between its two reads".to_string()
+(B[m[32m+        ))
+(B[m     );
+ }
+ 
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:108:
+     wire.string().unwrap();
+     wire.f64().unwrap();
+     let count = wire.u64().unwrap();
+[31m-    (0..count).map(|_| {
+(B[m[31m-        let start = 4 + wire.position();
+(B[m[31m-        wire.string().unwrap();
+(B[m[31m-        wire.string().unwrap();
+(B[m[31m-        wire.u64().unwrap();
+(B[m[31m-        wire.u32().unwrap();
+(B[m[31m-        for _ in 0..wire.u64().unwrap() {
+(B[m[31m-            wire.u64().unwrap();
+(B[m[32m+    (0..count)
+(B[m[32m+        .map(|_| {
+(B[m[32m+            let start = 4 + wire.position();
+(B[m             wire.string().unwrap();
+[32m+            wire.string().unwrap();
+(B[m[32m+            wire.u64().unwrap();
+(B[m             wire.u32().unwrap();
+[31m-        }
+(B[m[31m-        start..4 + wire.position()
+(B[m[31m-    }).collect()
+(B[m[32m+            for _ in 0..wire.u64().unwrap() {
+(B[m[32m+                wire.u64().unwrap();
+(B[m[32m+                wire.string().unwrap();
+(B[m[32m+                wire.u32().unwrap();
+(B[m[32m+            }
+(B[m[32m+            start..4 + wire.position()
+(B[m[32m+        })
+(B[m[32m+        .collect()
+(B[m }
+ 
+ #[test]
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:127:
+ fn a_same_length_matrix_header_reorder_refuses_the_day() {
+     same_length_change(|raw, _| {
+         let rows = header_rows(raw);
+[31m-        let reordered: Vec<u8> = raw[rows[1].clone()].iter()
+(B[m[31m-            .chain(&raw[rows[0].clone()]).copied().collect();
+(B[m[32m+        let reordered: Vec<u8> = raw[rows[1].clone()]
+(B[m[32m+            .iter()
+(B[m[32m+            .chain(&raw[rows[0].clone()])
+(B[m[32m+            .copied()
+(B[m[32m+            .collect();
+(B[m         raw[rows[0].start..rows[1].end].copy_from_slice(&reordered);
+     });
+ }
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:137:
+ fn a_same_length_matrix_expiry_change_refuses_the_day() {
+     same_length_change(|raw, _| {
+         let end = header_rows(raw).last().unwrap().end;
+[31m-        let at = raw[..end].windows(10).position(|bytes| bytes == b"2026-11-24").unwrap();
+(B[m[32m+        let at = raw[..end]
+(B[m[32m+            .windows(10)
+(B[m[32m+            .position(|bytes| bytes == b"2026-11-24")
+(B[m[32m+            .unwrap();
+(B[m         raw[at..at + 10].copy_from_slice(b"2026-11-25");
+     });
+ }

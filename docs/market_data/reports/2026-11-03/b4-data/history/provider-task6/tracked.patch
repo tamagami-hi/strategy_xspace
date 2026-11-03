@@ -1,0 +1,36 @@
+diff --git a/crates/ssp-core/src/clock.rs b/crates/ssp-core/src/clock.rs
+index bdc3f4f..bacdc63 100644
+--- a/crates/ssp-core/src/clock.rs
++++ b/crates/ssp-core/src/clock.rs
+@@ -1,3 +1,4 @@
++pub mod replay;
+ pub mod sources;
+ 
+ use crate::archive::chain::columns::Column;
+diff --git a/crates/ssp-core/src/view.rs b/crates/ssp-core/src/view.rs
+index 187d2db..6c18a2e 100644
+--- a/crates/ssp-core/src/view.rs
++++ b/crates/ssp-core/src/view.rs
+@@ -124,6 +124,22 @@ impl<'r, D: Holds> View<'r, D> {
+         self.ids.id(&Key::IndiaVix)
+     }
+ 
++    pub(crate) fn bounds(&self) -> Option<(u64, u64)> {
++        let mut bounds = self
++            .days
++            .chain()
++            .filter(|day| !day.is_empty())
++            .map(|day| (day.second(0), day.second(day.len() - 1)));
++        for day in self.days.matrices().iter().filter(|day| !day.is_empty()) {
++            let first = day.second(0);
++            let last = day.second(day.len() - 1);
++            bounds = Some(bounds.map_or((first, last), |(start, end)| {
++                (start.min(first), end.max(last))
++            }));
++        }
++        bounds
++    }
++
+     pub fn matrix_latest(&self, kind: MatrixKind) -> Option<MatrixSnapshot<'_>> {
+         let (at, day) = self.matrix(kind)?;
+         Some(MatrixSnapshot::new(

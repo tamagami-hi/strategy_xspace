@@ -1,0 +1,1622 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling bytes v1.12.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling serde_core v1.0.229
+   Compiling libm v0.2.16
+   Compiling version_check v0.9.5
+   Compiling pkg-config v0.3.34
+   Compiling pin-project-lite v0.2.17
+   Compiling memchr v2.8.3
+   Compiling futures-core v0.3.34
+   Compiling itoa v1.0.18
+   Compiling typenum v1.20.1
+   Compiling dunce v1.0.5
+   Compiling fs_extra v1.3.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerocopy v0.8.63
+   Compiling percent-encoding v2.3.2
+   Compiling zmij v1.0.23
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling hashbrown v0.17.1
+   Compiling futures-io v0.3.34
+   Compiling litemap v0.8.3
+   Compiling log v0.4.34
+   Compiling writeable v0.6.4
+   Compiling tracing-core v0.1.36
+   Compiling utf8_iter v1.0.4
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling num-traits v0.2.19
+   Compiling subtle v2.6.1
+   Compiling generic-array v0.14.9
+   Compiling futures-sink v0.3.34
+   Compiling aws-lc-rs v1.19.0
+   Compiling serde_json v1.0.154
+   Compiling getrandom v0.3.4
+   Compiling futures-util v0.3.34
+   Compiling http v1.5.0
+   Compiling ahash v0.8.12
+   Compiling rustls v0.23.46
+   Compiling untrusted v0.9.0
+   Compiling iana-time-zone v0.1.65
+   Compiling arrow-schema v60.1.0
+   Compiling base64 v0.23.1
+   Compiling time-core v0.1.9
+   Compiling thiserror v2.0.21
+   Compiling num-conv v0.2.2
+   Compiling parking_lot_core v0.9.12
+   Compiling aho-corasick v1.1.5
+   Compiling form_urlencoded v1.2.2
+   Compiling regex-syntax v0.8.11
+   Compiling tower-service v0.3.3
+   Compiling untrusted v0.7.1
+   Compiling powerfmt v0.2.1
+   Compiling hybrid-array v0.4.15
+   Compiling scopeguard v1.2.0
+   Compiling getrandom v0.4.3
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling bitflags v2.13.2
+   Compiling httparse v1.10.1
+   Compiling rand_core v0.10.1
+   Compiling time-macros v0.2.32
+   Compiling lock_api v0.4.14
+   Compiling futures-channel v0.3.34
+   Compiling jobserver v0.1.35
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.4
+   Compiling errno v0.3.14
+   Compiling http-body v1.1.0
+   Compiling block-buffer v0.10.4
+   Compiling cc v1.10.0
+   Compiling getrandom v0.2.17
+   Compiling ryu v1.0.23
+   Compiling signal-hook-registry v1.4.8
+   Compiling lazy_static v1.5.1
+   Compiling cmov v0.5.4
+   Compiling semver v1.0.28
+   Compiling try-lock v0.2.5
+   Compiling httpdate v1.0.3
+   Compiling tower-layer v0.3.3
+   Compiling rand_core v0.6.4
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling chrono v0.4.45
+   Compiling ctutils v0.4.7
+   Compiling rustc_version v0.4.1
+   Compiling want v0.3.2
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling sync_wrapper v1.0.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling num-bigint v0.5.1
+   Compiling cpufeatures v0.2.17
+   Compiling atomic-waker v1.1.2
+   Compiling equivalent v1.0.3
+   Compiling zeroize v1.9.1
+   Compiling http-body-util v0.1.5
+   Compiling ipnet v2.12.2
+   Compiling foldhash v0.2.0
+   Compiling lexical-util v1.0.7
+   Compiling mime v0.3.17
+   Compiling allocator-api2 v0.2.21
+   Compiling rustls-pki-types v1.15.1
+   Compiling regex-automata v0.4.18
+   Compiling deranged v0.5.9
+   Compiling bytemuck v1.25.2
+   Compiling digest v0.11.3
+   Compiling hashbrown v0.16.1
+   Compiling syn v1.0.109
+   Compiling cpufeatures v0.3.1
+   Compiling cmake v0.1.58
+   Compiling parking v2.2.1
+   Compiling paste v1.0.15
+   Compiling crc-catalog v2.5.0
+   Compiling event-listener v5.4.2
+   Compiling safe_arch v0.7.4
+   Compiling crc v3.4.0
+   Compiling crossbeam-queue v0.3.14
+   Compiling indexmap v2.14.2
+   Compiling crypto-common v0.1.6
+   Compiling matrixmultiply v0.3.11
+   Compiling anyhow v1.0.104
+   Compiling tinyvec v1.13.3
+   Compiling base64 v0.22.1
+   Compiling digest v0.10.7
+   Compiling wide v0.7.33
+   Compiling hashlink v0.11.1
+   Compiling hmac v0.13.0
+   Compiling chacha20 v0.10.2
+   Compiling lexical-write-integer v1.0.6
+   Compiling unicode-normalization v0.1.26
+   Compiling lexical-parse-integer v1.0.6
+   Compiling serde_path_to_error v0.1.20
+   Compiling flatbuffers v25.12.19
+   Compiling tokio v1.54.1
+   Compiling approx v0.5.1
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling nu-ansi-term v0.50.3
+   Compiling unicode-bidi v0.3.18
+   Compiling time v0.3.55
+   Compiling zstd-safe v8.2.0
+   Compiling aws-lc-sys v0.47.0
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling matchit v0.8.4
+   Compiling rawpointer v0.2.1
+   Compiling unicode-properties v0.1.4
+   Compiling rand v0.10.3
+   Compiling lexical-write-float v1.0.6
+   Compiling lexical-parse-float v1.0.6
+   Compiling hkdf v0.13.0
+   Compiling stringprep v0.1.5
+   Compiling sha2 v0.10.9
+   Compiling sha2 v0.11.1
+   Compiling synstructure v0.14.0
+   Compiling md-5 v0.11.0
+   Compiling webpki-roots v1.0.11
+   Compiling num-rational v0.4.2
+   Compiling simba v0.6.0
+   Compiling dotenvy v0.15.7
+   Compiling whoami v2.1.3
+   Compiling byteorder v1.5.0
+   Compiling ref-cast v1.0.27
+   Compiling hex v0.4.3
+   Compiling uuid v1.29.0
+   Compiling atoi v2.0.0
+   Compiling lexical-core v1.0.6
+   Compiling serde_derive_internals v0.30.0
+   Compiling blackscholes v0.24.0
+   Compiling crc32c v0.6.8
+   Compiling num-bigint v0.4.8
+   Compiling matchers v0.2.0
+   Compiling regex v1.13.1
+   Compiling atoi v3.1.1
+   Compiling unicase v2.10.0
+   Compiling rustix v1.1.6
+   Compiling pem v3.0.6
+   Compiling mime_guess v2.0.5
+   Compiling heck v0.5.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling openssl-probe v0.2.2
+   Compiling seq-macro v0.3.6
+   Compiling signature v2.2.0
+   Compiling dyn-clone v1.0.20
+   Compiling twox-hash v2.1.5
+   Compiling zerocopy-derive v0.8.63
+   Compiling tracing-attributes v0.1.31
+   Compiling zeroize_derive v1.5.0
+   Compiling base64ct v1.8.3
+   Compiling blake2 v0.10.6
+   Compiling http-range-header v0.4.2
+   Compiling ssp-app v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-app)
+   Compiling fastrand v2.5.0
+   Compiling password-hash v0.5.0
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling thiserror-impl v2.0.21
+   Compiling tracing v0.1.44
+   Compiling nalgebra-macros v0.1.0
+   Compiling axum-core v0.5.6
+   Compiling ref-cast-impl v1.0.27
+   Compiling schemars_derive v1.2.3
+   Compiling rustls-native-certs v0.8.5
+   Compiling argon2 v0.5.3
+   Compiling tokio-stream v0.1.19
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling tempfile v3.27.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling simple_asn1 v0.6.4
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling smallvec v1.16.4
+   Compiling serde_urlencoded v0.7.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling either v1.19.0
+   Compiling parking_lot v0.12.5
+   Compiling zstd v0.14.3
+   Compiling schemars v1.2.3
+   Compiling futures-intrusive v0.5.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.8
+   Compiling half v2.7.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling tokio-util v0.7.20
+   Compiling arrow-buffer v60.1.0
+   Compiling rand_chacha v0.3.1
+   Compiling tower-http v0.7.1
+   Compiling rand v0.8.8
+   Compiling tower-http v0.6.11
+   Compiling rand_distr v0.4.3
+   Compiling arrow-data v60.1.0
+   Compiling hyper-util v0.1.21
+   Compiling nalgebra v0.29.0
+   Compiling arrow-array v60.1.0
+   Compiling axum v0.8.9
+   Compiling arrow-cmp v60.1.0
+   Compiling arrow-arith v60.1.0
+   Compiling arrow-row v60.1.0
+   Compiling arrow-select v60.1.0
+   Compiling ssp-feed v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-feed)
+   Compiling rustls-webpki v0.103.16
+   Compiling jsonwebtoken v11.1.0
+   Compiling statrs v0.16.1
+   Compiling arrow-ord v60.1.0
+   Compiling arrow-ipc v60.1.0
+   Compiling arrow-string v60.1.0
+   Compiling parquet v60.1.0
+   Compiling arrow-cast v60.1.0
+   Compiling sqlx-core v0.9.0
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling arrow v60.1.0
+   Compiling sqlx-postgres v0.9.0
+   Compiling sqlx-macros-core v0.9.0
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+   Compiling sqlx-macros v0.9.0
+   Compiling sqlx v0.9.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 21s
+     Running unittests src/lib.rs (target/llvm-cov-target/debug/deps/ssp_app-aaeb515ba7494d79)
+
+running 126 tests
+test admin::events::tests::every_schema_kind_has_an_exact_date_and_trimmed_but_preserved_text ... ok
+test admin::events::tests::date_kind_and_both_required_text_fields_are_validated_together ... ok
+test admin::events::tests::empty_and_nul_text_and_non_iso_dates_never_reach_postgres ... ok
+test admin::percent::tests::a_percentage_is_parsed_exactly_to_parts_per_billion ... ok
+test admin::percent::tests::anything_but_digits_and_one_point_is_not_a_percentage ... ok
+test admin::mktlots::tests::a_file_that_is_not_nse_lot_file_is_refused_naming_why ... ok
+test admin::mktlots::tests::each_refusal_says_which_line_and_what ... ok
+test admin::percent::tests::more_than_seven_places_or_more_than_a_hundred_percent_is_refused ... ok
+test admin::percent::tests::parts_per_billion_read_back_with_at_least_two_places ... ok
+test admin::settings::tests::a_per_user_limit_cannot_exceed_the_current_global_builder_limit_in_either_update_order ... ok
+test admin::mktlots::tests::an_index_lot_is_not_a_stock_lot_and_a_utf8_bom_is_not_part_of_the_header ... ok
+test admin::settings::tests::arbitrary_keys_are_not_settings_and_cache_budget_uses_only_the_storage_route ... ok
+test admin::settings::tests::concurrency_never_exceeds_the_measured_resource_allocation ... ok
+test admin::settings::tests::quota_null_is_no_quota_zero_is_zero_and_large_bytes_are_not_rounded ... ok
+test admin::mktlots::tests::a_blank_line_and_a_stock_with_no_lot_in_a_month_are_left_out ... ok
+test admin::settings::tests::limits_reject_null_strings_floats_booleans_nonpositive_and_overflow ... ok
+test auth::cookie::tests::no_cookie_an_empty_one_or_a_lookalike_is_none ... ok
+test auth::cookie::tests::the_cookie_is_http_only_secure_strict_on_the_root_with_its_remaining_life ... ok
+test auth::cookie::tests::the_session_cookie_is_found_among_others ... ok
+test auth::login::tests::a_wrong_password_a_disabled_account_or_another_email_each_verify_once_and_fail ... ok
+test admin::mktlots::tests::csv_quotes_commas_and_ampersands_do_not_change_a_stock_symbol_or_its_months ... ok
+test auth::login::tests::the_right_password_and_bound_email_of_an_active_account_pass ... ok
+test admin::mktlots::tests::malformed_csv_and_repeated_contract_months_are_refused_with_their_line ... ok
+test admin::mktlots::tests::the_stock_section_gives_one_lot_per_symbol_and_contract_month ... ok
+test admin_rows::tests::a_table_the_file_leaves_out_has_no_rows ... ok
+test admin_rows::tests::an_admin_rows_file_gives_each_table_s_rows_by_their_column_names ... ok
+test audit_retention::tests::an_unrepresentable_cutoff_retains_everything_without_opening_a_database ... ok
+test admin_rows::tests::a_row_naming_what_is_no_exchange_time_or_date_is_refused_by_its_table_and_id ... ok
+test auth::rules::tests::a_username_is_3_to_32_lower_case_letters_digits_dots_underscores_or_dashes ... ok
+test auth::rules::tests::an_email_has_a_local_part_and_a_dotted_domain_in_lower_case ... ok
+test cli::run_tests::check_run_names_each_flag_it_misses ... ok
+test admin::mktlots::tests::a_bad_lot_a_lot_under_no_month_a_bad_month_or_a_repeated_symbol_is_refused_with_its_line ... ok
+test auth::password::tests::the_rule_refuses_the_username_or_the_emails_local_part ... ok
+test admin::settings::tests::known_editable_limits_are_exact_positive_integers ... ok
+test auth::password::tests::the_rule_takes_12_to_256_characters ... ok
+test cli::run_tests::check_run_refuses_a_repeated_or_unknown_flag_a_bad_date_and_a_backward_range ... ok
+test admin::mktlots::tests::stock_lots_are_exact_positive_decimal_integers_that_fit_the_table ... ok
+test cli::run_tests::the_usage_line_names_check_run_and_its_flags ... ok
+test cli::tests::admin_alone_or_with_another_word_names_its_two_actions ... ok
+test cli::run_tests::check_run_takes_every_flag_and_the_adjustment_is_optional ... ok
+test cli::tests::admin_reset_password_takes_no_argument_so_no_password_is_ever_one ... ok
+test cli::tests::admin_set_email_takes_exactly_the_email ... ok
+test cli::tests::check_alone_names_every_check ... ok
+test cli::tests::an_underlying_is_any_name_of_capital_letters_and_digits ... ok
+test cli::tests::check_decode_needs_only_the_archive ... ok
+test cli::tests::check_register_needs_each_flag_once_with_a_value ... ok
+test cli::tests::check_register_takes_the_admin_rows_and_a_data_folder_only_with_them ... ok
+test cli::tests::check_register_takes_the_archive_and_the_registry_in_either_order ... ok
+test cli::tests::each_usage_error_is_refused_with_its_reason ... ok
+test cli::tests::every_flag_parses_in_any_order ... ok
+test cli::tests::no_arguments_serves ... ok
+test cli::tests::the_usage_line_names_both_checks_and_every_flag ... ok
+test config::tests::a_set_address_is_the_listener ... ok
+test config::tests::a_switch_that_is_neither_true_nor_false_is_refused ... ok
+test config::tests::a_blank_value_counts_as_missing ... ok
+test config::tests::a_job_limit_that_is_not_a_positive_number_is_refused_naming_it ... ok
+test config::tests::access_off_on_another_address_is_refused ... ok
+test config::tests::a_team_domain_that_is_not_https_is_refused_unless_on_loopback ... ok
+test config::tests::access_off_on_loopback_takes_the_development_email_lower_cased ... ok
+test config::tests::an_address_that_does_not_parse_is_refused_naming_the_value ... ok
+test config::tests::access_is_required_by_default_with_the_team_domain_trimmed ... ok
+test config::tests::audit::audit_days_keeps_the_planned_default_without_changing_session_days ... ok
+test config::tests::audit::audit_days_refuses_values_whose_duration_cannot_be_represented ... ok
+test config::tests::audit::audit_days_reads_trimmed_whole_values_and_the_largest_representable_duration ... ok
+test config::tests::every_required_variable_set_is_complete ... ok
+test config::tests::nothing_set_lists_the_required_names_and_takes_the_image_defaults ... ok
+test config::tests::job_limits_default_to_one_two_and_two_and_read_the_environment ... ok
+test config::tests::audit::audit_days_refuses_zero_negative_signed_fractional_and_non_numeric_values ... ok
+test config::tests::replay_and_trial_limits_use_only_the_planned_operational_defaults ... ok
+test config::tests::session_days_that_are_not_a_positive_number_are_refused ... ok
+test config::tests::the_admin_seed_and_session_days_are_read ... ok
+test config::tests::resource_limits_cannot_be_raised_without_a_new_measured_allocation ... ok
+test config::tests::the_archive_and_the_data_folder_are_read ... ok
+test config::tests::the_dashboard_is_served_from_the_home_ui_dist ... ok
+test config::tests::the_database_url_is_read_when_set ... ok
+test config::tests::the_development_email_is_ignored_while_access_is_required ... ok
+test config::tests::operational_count_environment_values_are_exact_positive_int32_numbers ... ok
+test db::feed_role::tests::a_url_gives_its_role_and_password_percent_decoded ... ok
+test config::tests::the_feeds_login_is_read_from_its_url_and_a_malformed_one_is_refused ... ok
+test db::feed_role::tests::a_url_without_a_user_or_a_password_or_of_another_scheme_is_refused ... ok
+test db::page::tests::the_limit_defaults_to_50_and_must_be_1_to_500 ... ok
+test db::page::tests::a_cursor_reads_back_as_itself_and_garbage_does_not_read ... ok
+test db::page::tests::a_full_page_names_the_next_cursor_and_the_last_page_none ... ok
+test db::page::tests::the_total_is_exact_below_10000_rows_and_null_above ... ok
+test http::error::tests::a_validation_error_lists_its_details ... ok
+test http::error::tests::access_required_carries_no_detail ... ok
+test http::error::tests::each_code_has_the_status_the_api_names ... ok
+test http::error::tests::an_error_answers_its_status_and_the_envelope ... ok
+test http::error::tests::only_an_internal_error_carries_a_request_id ... ok
+test http::filters::tests::a_bad_filter_names_its_field_and_reads_as_absent ... ok
+test http::filters::tests::the_day_filters_read_lists_a_month_and_a_range ... ok
+test http::filters::tests::trades_sort_by_the_key_asked_then_by_their_number ... ok
+test http::filters::tests::a_page_takes_its_limit_from_its_offset_and_points_at_the_next ... ok
+test jobs::charged::tests::the_lot_size_rows_a_run_used_are_kept_with_their_values_verified_or_not ... ok
+test jobs::hold::tests::a_holiday_on_one_exchange_still_holds_and_on_both_releases ... ok
+test jobs::hold::tests::a_later_close_on_one_exchange_is_the_days_close ... ok
+test jobs::hold::tests::a_trading_day_without_an_fo_row_holds_all_day_with_no_known_end ... ok
+test jobs::hold::tests::a_weekend_has_no_session_and_no_close ... ok
+test jobs::hold::tests::at_the_close_the_hold_ends_and_the_day_counts_as_closed_after_its_session ... ok
+test jobs::hold::tests::inside_the_session_work_is_held_until_the_close_in_force ... ok
+test jobs::market::tests::a_span_holds_its_first_and_last_days ... ok
+test jobs::queue::tests::a_lease_lasts_a_minute_is_renewed_every_20_seconds_and_claims_wake_on_ssp_jobs ... ok
+test jobs::market::tests::a_target_that_is_no_range_of_dates_is_refused ... ok
+test jobs::queue::tests::each_kind_reads_back_from_the_name_the_table_checks ... ok
+test register::tests::a_status_without_the_line_or_with_a_malformed_number_gives_none ... ok
+test register::tests::the_peak_resident_set_is_read_from_the_vmhwm_line ... ok
+test register::tests::this_process_reports_a_peak_above_zero ... ok
+test jobs::market::tests::a_span_is_written_as_the_job_s_target_and_read_back ... ok
+test db::feed_role::tests::the_verifier_is_postgres_scram_sha_256_of_the_password ... ok
+test http::tests::health_says_unconfigured_and_the_version ... ok
+test http::tests::a_client_route_falls_back_to_the_index ... ok
+test http::tests::health_says_ok_once_configured ... ok
+test http::tests::without_a_built_dashboard_the_root_is_not_found ... ok
+test http::tests::without_a_database_an_api_route_is_unconfigured ... ok
+test http::tests::an_asset_is_served_as_its_file ... ok
+test http::tests::an_unknown_api_path_is_not_found_not_the_dashboard ... ok
+test http::tests::the_root_serves_the_dashboard_index ... ok
+test http::tests::health_needs_no_access_but_the_dashboard_and_the_api_do ... ok
+test auth::password::tests::a_one_time_password_passes_the_rule_and_is_new_each_time ... ok
+test auth::login::tests::an_unknown_username_verifies_the_dummy_hash_once_and_fails ... ok
+test auth::password::tests::a_hash_is_argon2id_with_the_plans_parameters_and_a_16_byte_salt ... ok
+test auth::password::tests::the_dummy_hash_is_a_real_hash_that_nothing_matches ... ok
+test auth::password::tests::a_hash_at_the_plans_parameters_needs_no_rehash_and_a_weaker_one_does ... ok
+test auth::password::tests::two_hashes_of_one_password_differ_by_their_salt ... ok
+test auth::password::tests::a_password_verifies_against_its_own_hash_only ... ok
+test http::tests::health_says_the_database_is_unreachable_within_three_seconds ... ok
+
+test result: ok. 126 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/ssp_app-df924bed21ae7076)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running ../../tests/integration/app/main.rs (target/llvm-cov-target/debug/deps/app-0ac15526acb9ce10)
+
+running 231 tests
+test admin_accounts::the_admins_own_account_changes_only_on_the_console ... ok
+test adjustments::an_adjustment_is_computed_in_the_request_and_records_one_trial ... ok
+test admin_audit::audit_page_defaults_to_fifty_and_accepts_the_five_hundred_maximum ... ok
+test access::a_token_for_the_feeds_audience_or_another_teams_key_is_refused ... ok
+test admin_accounts::a_change_is_refused_with_its_path_a_conflict_or_not_found ... ok
+test admin_accounts::a_rebound_email_revokes_the_sessions_and_only_the_new_email_signs_in ... ok
+test admin_audit::retention::startup_refuses_to_serve_if_the_required_pruning_fails ... ok
+test admin_events::event_entry_and_removal_roll_back_if_the_audit_cannot_be_written ... ok
+test admin_events::event_paging_is_stable_under_new_entries_and_removal_of_the_cursor_row ... ok
+test adjustments::only_the_owner_applies_and_a_bad_setting_is_refused_naming_it ... ok
+test admin_forms::a_correction_needs_a_note_and_is_audited_with_both_values ... ok
+test admin_events::event_rows_are_unseeded_entered_with_provenance_and_removed_with_exact_audits ... ok
+test admin_audit::retention::startup_prunes_only_rows_strictly_before_the_default_365_day_cutoff ... ok
+test admin_forms::brokerage_plans_are_entered_checked_verified_and_changed ... ok
+test admin_forms::holidays_are_entered_listed_and_removed_with_their_audit ... ok
+test admin_forms::every_admin_form_route_is_forbidden_to_a_user ... ok
+test admin_audit::audit_reads_existing_writer_fields_without_secrets_or_appending_an_event ... ok
+test access::every_route_and_the_dashboard_refuse_a_request_without_a_valid_access_jwt ... ok
+test admin_audit::retention::hourly_pruning_uses_the_injected_clock_never_runs_early_and_stops_on_shutdown ... ok
+test admin_forms::the_admin_enters_a_rate_from_a_date_and_a_second_row_for_that_date_is_a_conflict ... ok
+test admin_audit::retention::configured_audit_days_are_used_both_at_startup_and_the_next_hour ... ok
+test admin_import::guards::access_sessions_admin_and_both_csrf_failures_are_checked_before_the_csv ... ok
+test access::every_route_behind_a_session_refuses_it_with_another_access_email ... ok
+test admin_forms::the_admins_reminder_is_due_with_no_rate_and_seven_days_after_the_last_entry ... ok
+test admin_import::a_lot_the_table_holds_otherwise_refuses_the_whole_file_and_names_it ... ok
+test access::every_route_but_login_and_identity_refuses_a_request_without_a_session ... ok
+test admin_accounts::a_reset_password_is_shown_once_revokes_the_sessions_and_must_be_changed ... ok
+test admin_import::guards::concurrent_files_with_different_lots_never_commit_a_mixture_or_two_audits ... ok
+test admin_audit::guards::audit_rejects_bad_limits_foreign_or_invalid_id_cursors_and_empty_or_nul_filters ... ok
+test admin_jobs::the_admin_cancels_any_job_a_queued_one_at_once_with_its_row_and_a_running_one_is_asked ... ok
+test admin_audit::guards::audit_requires_access_a_live_session_an_admin_and_a_changed_first_password ... ok
+test admin_audit::audit_totals_count_only_matching_rows_and_are_unknown_from_ten_thousand ... ok
+test admin_audit::retention::hourly_pruning_retries_a_failed_delete_next_hour_rather_than_every_tick ... ok
+test admin_settings::guards::concurrent_paired_limit_changes_never_commit_an_inconsistent_pair ... ok
+test admin_audit::guards::audit_database_failures_return_the_generic_internal_error_envelope ... ok
+test admin_audit::audit_id_keyset_skips_inserts_and_survives_removal_of_its_cursor_row ... ok
+test admin_settings::guards::audit_failure_rolls_back_a_setting_change_and_its_metadata ... ok
+test admin_import::guards::an_audit_write_failure_rolls_back_every_stock_lot ... ok
+test admin_settings::guards::extra_operational_seeds_never_overwrite_admin_values_or_their_metadata ... ok
+test admin_import::guards::success_rebuilds_the_catalogue_and_matching_verified_rows_are_not_changed ... ok
+test admin_audit::actor_filters_use_attempted_usernames_including_failed_sign_ins_with_no_actor_id ... ok
+test admin_settings::invalid_values_unknown_keys_cache_writes_and_resource_violations_leave_settings_and_audits_unchanged ... ok
+test admin_jobs::usage_counts_each_users_storage_runs_sweeps_analyses_running_jobs_and_last_sign_in ... ok
+test admin_settings::settings_seed_new_operational_environment_values_without_overwriting_existing_rows ... ok
+test binary::a_malformed_address_stops_it_with_the_error ... ok
+test binary::access_off_on_another_address_stops_it_with_the_error ... ok
+test binary::unconfigured_it_logs_both_lines_serves_health_and_stops_on_sigterm ... ok
+test binary::with_access_off_on_loopback_it_logs_the_development_sign_in ... ok
+test binary::with_access_required_it_logs_the_development_email_as_ignored ... ok
+test admin_tables::lot_sizes_are_listed_entered_verified_and_changed_with_their_audit ... ok
+test admin_settings::settings_list_only_known_keys_and_planned_defaults_with_no_invented_quota_or_cache_budget ... ok
+test admin_settings::each_actual_setting_change_keeps_exact_values_metadata_and_audit_but_a_no_op_changes_nothing ... ok
+test admin_tables::charge_rates_are_entered_exactly_verified_and_changed_with_their_audit ... ok
+test admin_accounts::a_disabled_account_loses_every_session_at_once_and_an_enabled_one_signs_in_again ... ok
+test access::keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute has been running for over 60 seconds
+test admin_events::event_payload_errors_name_the_fields_and_never_write_a_row_or_audit has been running for over 60 seconds
+test admin_import::a_file_that_is_not_the_lot_file_is_refused_and_a_user_may_not_import has been running for over 60 seconds
+test admin_import::guards::the_one_mib_boundary_and_invalid_utf8_use_json_errors_and_write_nothing has been running for over 60 seconds
+test admin_import::nse_lot_file_enters_each_stock_lot_by_contract_month_unverified has been running for over 60 seconds
+test admin_jobs::the_admin_lists_every_users_jobs_with_their_owner_and_when_held_ones_start has been running for over 60 seconds
+test admin_settings::guards::every_new_route_requires_access_session_admin_and_mutations_require_matching_csrf has been running for over 60 seconds
+test admin_settings::guards::lower_limits_block_future_claims_but_do_not_cancel_running_analyses has been running for over 60 seconds
+test admin_tables::each_change_to_the_lot_sizes_the_charges_or_the_sessions_rebuilds_the_catalogue has been running for over 60 seconds
+test admin_tables::sessions_are_entered_verified_and_changed_and_a_close_before_the_open_is_refused has been running for over 60 seconds
+test admin_users::a_malformed_username_and_email_are_refused_with_their_paths has been running for over 60 seconds
+test admin_users::a_taken_username_or_email_is_a_conflict has been running for over 60 seconds
+test admin_users::a_user_on_an_admin_route_is_forbidden has been running for over 60 seconds
+test admin_users::rows_inserted_between_pages_neither_repeat_nor_skip_a_row_the_cursor_passes has been running for over 60 seconds
+test admin_users::the_admin_creates_a_user_who_signs_in_once_with_the_one_time_password has been running for over 60 seconds
+test admin_users::the_admin_lists_the_accounts_a_page_at_a_time has been running for over 60 seconds
+test builder::a_leftover_partial_folder_is_removed_and_a_refused_run_fails_with_the_reason has been running for over 60 seconds
+test builder::a_run_ends_done_with_its_folder_its_trial_and_its_analysis_queued has been running for over 60 seconds
+test builder::a_run_over_a_day_not_yet_registered_waits_for_a_registry_check has been running for over 60 seconds
+test builder::a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other has been running for over 60 seconds
+test builder::a_run_with_a_brokerage_plan_charges_it_and_so_do_its_adjustments has been running for over 60 seconds
+test builder::an_edit_of_the_plan_after_the_run_leaves_its_adjustments_charged_as_it_was has been running for over 60 seconds
+test admin_import::a_file_that_is_not_the_lot_file_is_refused_and_a_user_may_not_import ... ok
+test builder::a_leftover_partial_folder_is_removed_and_a_refused_run_fails_with_the_reason ... ok
+test admin_tables::each_change_to_the_lot_sizes_the_charges_or_the_sessions_rebuilds_the_catalogue ... ok
+test builder::an_edit_of_the_plan_after_the_run_leaves_its_adjustments_charged_as_it_was ... ok
+test admin_events::event_payload_errors_name_the_fields_and_never_write_a_row_or_audit ... ok
+test check::a_folder_without_indices_exits_1_with_an_empty_report ... ok
+test check::a_real_underlying_without_a_folder_names_the_missing_folder ... ok
+test check::a_name_that_is_no_underlying_s_is_refused_naming_the_rule_and_not_a_folder ... ok
+test check::a_file_or_a_day_refused_whole_exits_1_naming_the_refusal ... ok
+test check::one_underlying_and_one_day_give_one_day ... ok
+test check::an_underlying_decodes_its_chain_and_no_matrix ... ok
+test check::frame_refusals_and_torn_tails_alone_still_exit_0 ... ok
+test check::a_refused_matrix_file_exits_1_naming_it ... ok
+test check::an_archive_with_every_folder_decodes_whole_matrices_among_them ... ok
+test check::the_fixture_archive_decodes_whole_and_agrees_with_the_manifest ... ok
+test check::usage_errors_exit_2_and_print_no_report ... ok
+test check_run::a_missing_folder_an_existing_run_and_a_file_that_is_no_document_are_usage_errors ... ok
+test access::keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute ... ok
+test admin_users::a_user_on_an_admin_route_is_forbidden ... ok
+test admin_users::rows_inserted_between_pages_neither_repeat_nor_skip_a_row_the_cursor_passes ... ok
+test builder::a_run_with_a_brokerage_plan_charges_it_and_so_do_its_adjustments ... ok
+test console::a_password_given_as_an_argument_is_a_usage_error ... ok
+test builder::a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other ... ok
+test admin_settings::guards::every_new_route_requires_access_session_admin_and_mutations_require_matching_csrf ... ok
+test check_run::check_run_reports_what_the_builder_job_and_an_adjustment_computed_over_the_same_rows ... ok
+test admin_users::the_admin_lists_the_accounts_a_page_at_a_time ... ok
+test admin_jobs::the_admin_lists_every_users_jobs_with_their_owner_and_when_held_ones_start ... ok
+test admin_users::the_admin_creates_a_user_who_signs_in_once_with_the_one_time_password ... ok
+test copies::access::only_the_owner_copies_even_when_a_run_is_shared_or_the_caller_is_admin ... ok
+test check_run::a_range_the_catalogue_cannot_back_exits_1_with_its_reasons_and_writes_no_run ... ok
+test copies::guards::missing_or_disabled_receivers_leave_every_source_and_copy_row_unchanged ... ok
+test admin_import::guards::the_one_mib_boundary_and_invalid_utf8_use_json_errors_and_write_nothing ... ok
+test admin_tables::sessions_are_entered_verified_and_changed_and_a_close_before_the_open_is_refused ... ok
+test copies::guards::a_copy_needs_a_real_source_and_a_positive_stored_version ... ok
+test copies::names::collision_suffixes_keep_two_hundred_unicode_characters_and_the_exact_spec ... ok
+test admin_users::a_malformed_username_and_email_are_refused_with_their_paths ... ok
+test copies::names::concurrent_different_owners_with_the_same_name_share_only_the_receiver_name_space ... ok
+test copies::guards::a_request_cannot_choose_an_owner_id_name_spec_or_provenance ... ok
+test copies::access::copies_require_access_a_live_bound_session_and_that_sessions_csrf ... ok
+test copies::races::a_copy_row_failure_commits_neither_a_version_nor_a_partial_provenance ... ok
+test feed_role::a_second_start_sets_the_new_password_and_keeps_only_the_four_grants ... ok
+test copies::races::a_name_won_by_a_concurrent_create_is_retried_without_aborting_the_copy ... ok
+test feed_role::as_the_feeds_role_the_four_tables_read_and_every_other_table_and_every_write_is_refused ... ok
+test hold::a_failing_handler_fails_its_job_with_the_error ... ok
+test feed_role::the_owner_role_or_a_superuser_is_refused_and_left_as_it_is ... ok
+test hold::a_holiday_on_one_exchange_still_holds_and_on_both_releases_the_hold ... ok
+test copies::an_explicit_immutable_version_keeps_its_entire_spec_and_schema ... ok
+test copies::independence::a_copy_survives_source_edits_and_deletion_with_its_saved_provenance ... ok
+test console::reset_password_refuses_two_different_entries_or_a_weak_one ... ok
+test hold::a_running_job_renews_its_lease_so_it_never_lapses ... ok
+test hold::blocking_work_running_at_the_open_is_told_to_stop_and_ends ... ok
+test copies::names::concurrent_copies_of_one_source_have_distinct_names_and_complete_versions ... ok
+test console::set_email_refuses_a_malformed_or_taken_email ... ok
+test copies::races::a_version_insert_failure_rolls_back_the_copy_name_owner_and_provenance ... ok
+test hold::a_run_running_at_the_open_is_requeued_with_no_attempt_counted ... ok
+test admin_import::nse_lot_file_enters_each_stock_lot_by_contract_month_unverified ... ok
+test admin_users::a_taken_username_or_email_is_a_conflict ... ok
+test isolation::each_check_answers_the_owner_the_grantee_and_the_admin_as_the_sharing_table_says ... ok
+test hold::a_weekday_with_no_fo_row_in_force_holds_work_all_day ... ok
+test isolation::only_the_admin_names_another_owner_for_a_list ... ok
+test builder::a_run_ends_done_with_its_folder_its_trial_and_its_analysis_queued ... ok
+test isolation::the_share_routes_answer_the_owner_and_404_to_everyone_else ... ok
+test console::reset_password_reads_it_twice_and_revokes_every_admin_session ... ok
+test login::a_hash_below_the_plans_parameters_is_upgraded_at_the_next_sign_in ... ok
+test jobs::market_status_reports_the_hold_and_when_queued_work_starts ... ok
+test jobs::the_jobs_route_lists_only_the_callers_own_jobs ... ok
+test copies::names::the_free_source_name_is_used_then_the_first_free_copy_suffix ... ok
+test login::five_failures_lock_a_username_for_fifteen_minutes ... ok
+test isolation::the_admin_opening_another_users_strategy_or_run_is_audited_naming_whose ... ok
+test copies::the_latest_stored_version_is_given_to_the_receiver_as_version_one ... ok
+test copies::independence::the_receiver_edits_the_copy_but_gains_no_source_access_or_research_family ... ok
+test market_days::a_day_whose_columns_cannot_be_opened_gets_no_row_and_the_job_goes_on ... ok
+test hold::a_job_claimed_by_a_tick_that_read_the_clock_before_the_open_goes_back_unstarted ... ok
+test market_days::a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again ... ok
+test hold::inside_the_session_a_run_waits_and_starts_at_the_close ... ok
+test admin_settings::guards::lower_limits_block_future_claims_but_do_not_cancel_running_analyses ... ok
+test login::twenty_failures_from_one_address_block_it_for_fifteen_minutes ... ok
+test login::sign_ins_and_failures_are_audited_with_the_username_tried ... ok
+test market_days::a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check ... ok
+test jobs::the_job_stream_sends_the_callers_job_changes_and_ends_with_the_session ... ok
+test builder::a_run_over_a_day_not_yet_registered_waits_for_a_registry_check ... ok
+test migrations::an_empty_database_takes_the_first_migration ... ok
+test queue::a_job_left_by_a_crash_is_claimed_again_after_its_lease_and_counts_an_attempt ... ok
+test queue::a_builder_job_waits_while_a_registry_check_is_queued_or_running ... ok
+test migrations::a_strategy_holds_one_unspent_holdout_at_a_time ... ok
+test jobs::registry_check_is_queued_at_start_and_registers_the_archive ... ok
+test queue::a_requeue_at_the_open_counts_a_requeue_and_no_attempt ... ok
+test login::the_four_failure_causes_answer_byte_identical_responses ... ok
+test migrations::a_run_names_a_known_data_mode ... ok
+test queue::system_jobs_run_one_at_a_time_and_count_against_no_users_limit ... ok
+test queue::claims_wait_for_each_other_so_the_limits_are_counted_once ... ok
+test queue::enqueueing_notifies_ssp_jobs_with_the_kind ... ok
+test isolation::a_withdrawn_share_closes_the_run_to_its_grantee_again ... ok
+test register::a_held_lock_refuses_the_registry ... ok
+test register::a_day_refused_whole_exits_1_and_is_listed ... ok
+test register::a_registry_folder_that_does_not_exist_or_is_not_named_is_a_usage_error ... ok
+test register::a_registry_with_a_bad_record_is_refused_and_left_unchanged ... ok
+test register::an_archive_without_indices_exits_1_and_creates_no_registry ... ok
+test register::a_rebuild_that_differs_exits_1_and_names_the_day ... ok
+test register::a_second_run_registers_nothing_and_leaves_the_file_unchanged ... ok
+test register::an_unclassified_index_is_listed_and_leaves_the_exit_code_alone ... ok
+test register_market::a_data_folder_without_admin_rows_or_an_unreadable_rows_file_is_a_usage_error ... ok
+test register::the_fixture_archive_registers_and_the_rebuild_reproduces_it ... ok
+test register_market::the_report_holds_the_catalogue_with_every_stock_the_archive_holds ... ok
+test register_matrix::a_refused_or_unclassified_matrix_day_is_listed_by_its_source ... ok
+test register_matrix::the_matrices_register_after_the_chains_and_the_rebuild_reproduces_them ... ok
+test login::a_login_sets_a_strict_secure_cookie_for_seven_days_and_answers_the_csrf_token ... ok
+test queue::without_its_settings_row_no_builder_job_is_claimed ... ok
+test register_market::every_registered_index_day_gets_its_market_row_and_a_lost_file_is_written_again ... ok
+test queue::a_renewed_lease_does_not_lapse ... ok
+test queue::the_per_user_and_global_limits_hold_under_concurrent_claims ... ok
+test lapsed::an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job ... ok
+test queue::the_limits_are_seeded_once_and_then_left_to_the_admin ... ok
+test market_days::registry_check_writes_the_market_row_of_each_day_it_registers ... ok
+test queue::two_claimers_never_claim_one_job ... ok
+test queue::a_job_whose_lease_lapses_on_every_attempt_fails ... ok
+test runs::a_range_the_catalogue_cannot_back_is_not_backtestable_and_makes_no_job ... ok
+test runs::a_malformed_run_is_refused_naming_each_field ... ok
+test results::an_adjustment_s_view_is_served_when_named_and_when_it_is_current ... ok
+test results::the_base_view_serves_the_metrics_days_trades_fills_events_and_curve ... ok
+test results::the_trade_filters_keep_their_trades_page_and_recompute_the_metrics ... ok
+test migrations::a_strategy_version_is_never_updated ... ok
+test lapsed::a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job ... ok
+test runs::a_run_touching_a_locked_hold_out_is_refused_and_a_spent_one_is_not ... ok
+test migrations::an_upper_case_username_is_refused ... ok
+test console::set_email_rebinds_the_admin_and_revokes_its_sessions ... ok
+test runs_reads::the_owner_lists_and_reads_a_run_with_its_configuration_and_base_view ... ok
+test runs::the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made ... ok
+test seeds::every_seeded_row_is_unverified_and_cites_its_source ... ok
+test server::a_malformed_database_url_stops_run_at_once ... ok
+test schema::every_table_of_the_data_model_exists_with_its_columns_in_order ... ok
+test server::run_serves_health_until_shutdown_then_returns_ok ... ok
+test runs::without_an_archive_a_run_is_unconfigured ... ok
+test migrations::a_brokerage_plan_without_a_price_is_refused ... ok
+test results::results_are_read_by_the_owner_a_grantee_and_the_admin_and_wait_for_the_run ... ok
+test jobs::registry_check_is_queued_after_the_close_each_time_a_days_file_appears ... ok
+test server::configured_on_a_fresh_database_it_migrates_and_answers_ok ... ok
+test runs_reads::a_queued_run_is_cancelled_with_its_job_a_running_one_is_asked_to_stop ... ok
+test sessions::a_password_change_revokes_the_users_other_sessions ... ok
+test jobs::a_weekend_has_no_session_and_a_holiday_row_counts_as_entered ... ok
+test runs::inside_the_session_a_run_is_accepted_and_starts_after_the_close ... ok
+test seeds::nothing_else_is_seeded ... ok
+test seed::a_missing_admin_variable_on_the_first_start_refuses_to_start ... ok
+test sessions::a_state_changing_request_needs_this_sessions_csrf_token ... ok
+test hold::a_cancel_reaches_a_running_job_within_a_second ... ok
+test open::a_run_running_at_the_open_stops_leaves_no_output_and_runs_after_the_close ... ok
+test sessions::a_disabled_account_is_refused_on_its_next_request ... ok
+test seed::a_short_admin_password_or_a_malformed_email_refuses_to_start ... ok
+test strategies::a_strategy_is_saved_as_its_first_version_and_read_back_whole ... ok
+test seed::the_first_start_seeds_the_admin_from_the_environment ... ok
+test sessions::me_answers_the_user_the_csrf_token_and_when_the_session_ends ... ok
+test sessions::a_session_ends_seven_days_after_it_began ... ok
+test sessions::only_the_hash_of_the_session_id_is_stored ... ok
+test sessions::a_first_password_blocks_every_route_but_me_change_password_and_logout ... ok
+test strategies::a_user_lists_their_own_strategies_and_the_admin_names_an_owner ... ok
+test worker_files::the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today ... ok
+test strategies::a_strategy_no_run_cites_is_deleted_and_one_a_run_cites_is_kept ... ok
+test secrets::no_log_line_or_row_holds_a_password_a_hash_a_token_or_a_jwt ... ok
+test underlyings::the_catalogue_is_built_at_start_and_again_after_registry_check ... ok
+test underlyings::the_route_answers_each_reason_of_the_catalogue ... ok
+test teardown::a_test_that_fails_before_its_drop_still_drops_its_database ... ok
+test runs::a_run_is_queued_as_a_builder_job_with_the_fields_it_was_given ... ok
+test underlyings::without_an_archive_the_catalogue_is_unconfigured ... ok
+test seed::a_second_start_with_a_changed_password_changes_nothing ... ok
+test sessions::logout_revokes_the_session_and_clears_the_cookie ... ok
+test strategies::each_edit_is_a_new_version_and_the_old_one_stays_as_it_was ... ok
+test underlyings::the_route_answers_the_catalogue_of_the_archive_the_registry_and_the_admin_rows ... ok
+test seeds::the_seed_tables_hold_exactly_the_data_model_rows ... ok
+test strategies::validate_names_an_underlying_the_archive_lacks_and_one_it_cannot_back ... ok
+test strategies::validate_answers_the_warnings_and_the_resolved_document_or_the_problems ... ok
+test underlyings::a_range_narrows_the_catalogue_and_a_bad_range_is_refused ... ok
+test seeds::the_seeds_reproduce_the_reference_worked_example ... ok
+test runs_reads::nobody_else_runs_reads_or_cancels_and_the_admin_and_a_grantee_only_read ... ok
+test strategies::nobody_else_reads_or_changes_a_strategy_and_the_admin_only_reads_it ... ok
+test strategies::a_document_the_builder_refuses_is_not_saved_and_names_each_problem ... ok
+test migrations::an_adjustment_changes_only_its_analysis_id ... ok
+test sessions::a_session_used_with_another_access_email_is_revoked ... ok
+
+test result: ok. 231 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 116.14s
+
+     Running unittests src/lib.rs (target/llvm-cov-target/debug/deps/ssp_core-128ca56fddac690f)
+
+running 699 tests
+test access::keys::tests::a_failed_fetch_also_waits_a_minute ... ok
+test access::keys::tests::an_empty_cache_fetches_for_any_kid ... ok
+test access::keys::tests::a_body_that_is_not_a_key_set_is_refused ... ok
+test access::keys::tests::a_known_kid_never_fetches ... ok
+test access::keys::tests::an_unknown_kid_fetches_at_most_once_a_minute ... ok
+test access::token::tests::a_token_that_is_not_a_jwt_is_refused ... ok
+test adjust::filters::tests::a_gap_is_never_removed_and_never_kept ... ok
+test adjust::filters::tests::day_start_filters_remove_a_day_whether_or_not_it_traded ... ok
+test adjust::filters::tests::vix_keeps_a_day_strictly_above_or_below_and_never_one_at_the_value_or_unknown ... ok
+test adjust::filters::tests::an_entry_time_filter_judges_a_day_with_an_entry_and_leaves_a_day_without_one ... ok
+test adjust::slippage::tests::a_moved_price_and_its_percentage_stay_exact_below_the_paisa ... ok
+test adjust::slippage::tests::a_sale_of_100_rupees_at_half_a_percent_is_booked_at_99_50_and_a_purchase_at_100_50 ... ok
+test adjust::slippage::tests::a_scope_narrows_the_percentage_to_entries_or_exits ... ok
+test adjust::slippage::tests::a_settlement_is_outside_every_percentage_scope_and_keeps_its_stored_charges ... ok
+test adjust::slippage::tests::with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge ... ok
+test access::token::tests::a_missing_audience_is_refused ... ok
+test access::token::tests::an_expired_token_is_refused_past_the_leeway ... ok
+test access::token::tests::a_future_iat_is_refused_past_the_leeway ... ok
+test adjust::view::tests::an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown ... ok
+test adjust::view::tests::a_run_with_no_brokerage_plan_says_excl_brokerage ... ok
+test adjust::view::tests::a_day_a_filter_removes_is_flat_and_counted_and_a_gap_leaves_the_series ... ok
+test adjust::view::tests::the_base_view_is_the_strategy_s_own_filters_and_percentage ... ok
+test adjust::view::tests::the_percentage_moves_no_decision_only_the_booked_prices_charges_and_net ... ok
+test adjust::view::tests::every_kept_day_and_trade_satisfies_the_decomposition_identity ... ok
+test access::token::tests::the_key_id_is_read_from_the_header ... ok
+test access::token::tests::an_unsigned_or_symmetric_token_is_refused ... ok
+test access::token::tests::a_single_audience_string_passes ... ok
+test access::token::tests::a_token_expired_within_the_leeway_passes ... ok
+test access::token::tests::a_wrong_audience_is_refused ... ok
+test archive::chain::columns::tests::each_field_knows_its_place_on_the_wire ... ok
+test access::token::tests::a_valid_token_passes_with_its_email_lower_cased ... ok
+test access::token::tests::a_future_nbf_is_refused_past_the_leeway ... ok
+test archive::chain::day::tests::a_quantity_above_u32_max_and_a_price_outside_i32_read_back_exactly ... ok
+test access::token::tests::a_wrong_issuer_is_refused ... ok
+test access::token::tests::a_missing_or_empty_email_is_refused ... ok
+test access::token::tests::a_token_without_exp_is_refused ... ok
+test access::token::tests::the_feeds_token_is_refused_by_the_apps_audience ... ok
+test archive::chain::frame::tests::a_position_outside_the_frame_is_a_bug_never_a_neighbours_value - should panic ... ok
+test archive::chain::frame::tests::a_record_is_first_judged_by_its_tag ... ok
+test archive::chain::frame::tests::a_schema_1_frame_must_match_its_header_axis_after_its_vectors_agree ... ok
+test archive::chain::columns::tests::the_wire_order_and_its_price_split_are_tickvaults ... ok
+test archive::chain::axes::tests::a_day_refused_whole_has_no_kept_axes ... ok
+test archive::chain::frame::tests::a_frame_of_101_strikes_is_accepted ... ok
+test archive::chain::frame::tests::a_schema_1_frame_takes_the_header_axis_and_one_of_another_width_is_refused ... ok
+test archive::chain::frame::tests::a_schema_2_frame_takes_its_own_axis_even_after_a_same_width_slide ... ok
+test archive::chain::frame::tests::a_price_of_zero_is_unknown_and_a_quantity_of_zero_is_zero ... ok
+test archive::chain::frame::tests::the_checks_run_in_their_order_and_name_the_first_fault ... ok
+test archive::chain::header::tests::a_frame_belongs_to_the_ist_date_of_its_timestamp ... ok
+test archive::chain::header::tests::a_malformed_header_is_bad_never_guessed ... ok
+test archive::chain::header::tests::a_schema_1_axis_is_checked_as_a_frame_axis_is ... ok
+test archive::chain::axes::tests::a_file_that_fails_part_way_keeps_no_axes ... ok
+test archive::chain::header::tests::the_schema_version_is_read_even_when_the_header_is_refused ... ok
+test archive::chain::day::tests::a_refused_frame_never_displaces_a_valid_one_and_bad_days_are_refused ... ok
+test archive::chain::day::tests::a_second_is_found_exactly_or_at_or_before ... ok
+test archive::chain::axes::tests::only_an_axis_that_differs_from_the_last_is_stored ... ok
+test archive::chain::day::tests::a_column_the_day_does_not_hold_is_never_read_as_unknown - should panic ... ok
+test archive::chain::header::tests::the_refused_headers_are_refused_at_file_level ... ok
+test archive::chain::day::tests::only_the_columns_asked_for_are_held_on_both_sides ... ok
+test archive::chain::plan::tests::a_same_length_chain_captured_price_change_refuses_the_day ... ok
+test archive::chain::header::tests::every_fixture_header_is_the_one_tickvault_wrote ... ok
+test archive::chain::plan::tests::a_file_that_differs_on_its_second_read_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_captured_spot_change_refuses_the_day ... ok
+test archive::chain::frame::tests::each_broken_case_refuses_exactly_its_fourth_record ... ok
+test archive::chain::plan::tests::a_same_length_chain_expiry_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_header_axis_change_refuses_the_day ... ok
+test archive::chain::scan::tests::a_file_that_cannot_be_opened_is_a_read_error ... ok
+test archive::chain::plan::tests::a_same_length_chain_frame_axis_change_refuses_the_day ... ok
+test archive::chain::scan::tests::a_stream_with_no_complete_record_has_no_header ... ok
+test archive::chain::day::tests::two_threads_read_one_shared_day ... ok
+test archive::chain::scan::tests::a_file_refused_at_its_header_is_still_walked_to_its_end ... ok
+test archive::chain::scan::tests::a_read_failure_replaces_an_earlier_refusal ... ok
+test archive::chain::scan::tests::scan_header_of_a_file_that_cannot_be_opened_is_a_read_error ... ok
+test archive::chain::scan::tests::a_day_is_untrusted_whole_when_any_segment_is_schema_1 ... ok
+test archive::chain::scan::tests::scan_header_refuses_a_missing_header_a_wrong_date_and_a_cut_stream ... ok
+test archive::chain::frame::tests::every_record_is_valid_or_refused_with_the_kind_the_manifest_names ... ok
+test archive::chain::scan::tests::a_file_that_fails_part_way_keeps_none_of_its_frames ... ok
+test archive::chain::plan::tests::a_same_length_discarded_chain_frame_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_unselected_chain_cell_change_refuses_the_day ... ok
+test archive::check::tests::an_underlying_without_a_folder_is_refused_before_anything_is_read ... ok
+test archive::check::tests::a_root_without_indices_gives_an_empty_report_that_is_not_complete ... ok
+test archive::chain::scan::tests::sequence_resets_show_where_tickvault_restarted ... ok
+test archive::check::tests::a_torn_tail_is_reported_with_its_place ... ok
+test archive::check::tests::a_refused_file_and_a_refused_day_make_the_report_incomplete ... ok
+test archive::framing::tests::a_payload_shorter_than_its_length_is_a_torn_tail_never_padded ... ok
+test archive::framing::tests::a_read_that_fails_mid_payload_is_a_read_failure_not_a_torn_tail ... ok
+test archive::framing::tests::a_zstd_stream_cut_short_is_a_read_failure_never_a_torn_tail ... ok
+test archive::framing::tests::an_empty_stream_has_no_records ... ok
+test archive::check::tests::the_dotfile_is_listed_as_ignored ... ok
+test archive::framing::tests::one_to_three_trailing_bytes_are_a_torn_tail_with_no_declared_length ... ok
+test archive::framing::tests::records_come_with_their_offsets_and_payloads ... ok
+test archive::framing::tests::records_read_a_byte_at_a_time_are_the_same_records ... ok
+test archive::layout::tests::a_day_lists_its_base_then_its_p2 ... ok
+test archive::layout::tests::a_folder_of_any_underlying_s_name_is_listed_in_byte_order_and_others_are_ignored ... ok
+test archive::check::tests::the_report_over_the_fixture_archive_agrees_with_the_manifest ... ok
+test archive::layout::tests::a_matrix_folder_lists_its_days_with_their_segments_and_sets_dotfiles_apart ... ok
+test archive::layout::tests::an_archive_without_indices_has_no_listing ... ok
+test archive::layout::tests::an_underlying_is_any_name_of_capital_letters_and_digits_of_1_to_31_bytes ... ok
+test archive::check::tests::the_json_has_the_planned_fields_and_dates_as_strings ... ok
+test archive::layout::tests::names_that_are_not_day_files_are_listed_and_never_read ... ok
+test archive::layout::tests::one_day_is_found_by_its_underlying_and_date ... ok
+test archive::layout::tests::the_date_and_the_segment_come_from_the_name ... ok
+test archive::layout::tests::the_dotfile_is_listed_as_ignored_and_never_becomes_a_segment ... ok
+test archive::layout::tests::the_fixture_archive_lists_its_days_by_underlying_then_date ... ok
+test archive::layout::tests::underlyings_are_ordered_by_their_names_bytes ... ok
+test archive::matrix::columns::tests::the_depth_columns_are_in_tickvault_s_wire_order_with_their_widths ... ok
+test archive::matrix::columns::tests::the_legs_are_spot_then_three_futures_in_order ... ok
+test archive::matrix::columns::tests::the_scalar_columns_are_in_tickvault_s_wire_order ... ok
+test archive::layout::tests::segments_sort_by_number_so_p10_follows_p2 ... ok
+test archive::check::tests::the_totals_sum_the_days_and_name_the_untrusted_ones ... ok
+test archive::chain::scan::tests::scan_header_reads_every_file_s_header_as_the_manifest_has_it ... ok
+test archive::framing::tests::each_fixture_file_has_the_manifest_records_and_torn_tail ... ok
+test archive::matrix::day::tests::a_column_the_day_does_not_hold_is_never_read_as_unknown - should panic ... ok
+test archive::matrix::day::tests::a_day_s_frames_are_found_by_their_second ... ok
+test archive::matrix::frame::tests::a_frame_entry_names_its_place_width_and_sequence ... ok
+test archive::matrix::day::tests::only_the_columns_asked_for_are_held ... ok
+test archive::matrix::day::tests::a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it ... ok
+test archive::check::tests::the_filters_choose_the_underlying_and_the_inclusive_dates ... ok
+test archive::matrix::frame::tests::a_quantity_above_u32_max_reads_back_exactly ... ok
+test archive::matrix::frame::tests::a_row_outside_the_matrix_is_never_read ... ok
+test archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment ... ok
+test archive::chain::scan::tests::every_day_scan_matches_the_manifest_day ... ok
+test archive::matrix::frame::tests::a_vector_count_beyond_the_bytes_left_is_short_before_anything_is_read ... ok
+test archive::matrix::frame::tests::an_unused_future_slot_is_unknown_whatever_it_holds ... ok
+test archive::matrix::frame::tests::a_price_of_zero_is_unknown_and_a_quantity_of_zero_is_zero ... ok
+test archive::matrix::day::tests::an_unused_future_slot_and_an_unlisted_row_are_unknown ... ok
+test archive::matrix::header::tests::a_stock_header_read_as_an_index_fno_one_is_refused_never_misread ... ok
+test archive::chain::scan::tests::every_file_reports_the_refusals_resets_and_error_the_manifest_names ... ok
+test archive::matrix::header::tests::a_row_with_fewer_than_three_futures_says_how_many_it_has ... ok
+test archive::chain::scan::tests::every_file_counts_as_tickvaults_scan_counts_it ... ok
+test archive::matrix::header::tests::every_row_names_its_instrument_and_its_futures_expiries_as_tickvault_reads_them ... ok
+test archive::matrix::frame::tests::the_checks_run_in_their_order_and_name_the_first_fault ... ok
+test archive::chain::axes::tests::the_axis_scan_counts_every_day_as_the_plain_scan_does ... ok
+test archive::matrix::header::tests::every_row_reads_its_kite_tokens_and_lot_sizes_as_tickvault_reads_them ... ok
+test archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with ... ok
+test archive::matrix::header::tests::the_refused_headers_are_refused_at_file_level ... ok
+test archive::matrix::header::tests::every_matrix_header_reads_as_the_manifest_lists_it ... ok
+test archive::chain::day::tests::every_day_opens_with_the_frames_and_counts_the_manifest_names ... ok
+test archive::matrix::header::tests::a_malformed_matrix_header_is_bad_never_guessed ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_discarded_matrix_frame_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_file_that_changed_between_its_two_reads_refuses_the_day ... ok
+test archive::matrix::report::tests::a_refused_matrix_file_refuses_its_day_in_the_report ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day ... ok
+test archive::matrix::scan::tests::a_matrix_file_that_fails_part_way_keeps_none_of_its_frames ... ok
+test archive::matrix::scan::tests::a_refused_file_refuses_its_day_and_keeps_nothing ... ok
+test archive::order::tests::a_sequence_reset_never_reorders ... ok
+test archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_change_refuses_the_day ... ok
+test archive::order::tests::at_an_equal_millisecond_the_later_frame_wins_and_across_segments_the_later_segments ... ok
+test archive::order::tests::frames_come_out_stably_sorted_by_their_timestamp ... ok
+test archive::matrix::plan::tests::a_day_holds_the_bytes_its_plan_names_before_its_cells_exist ... ok
+test archive::order::tests::nothing_merges_to_nothing ... ok
+test archive::matrix::report::tests::an_underlying_or_a_date_filter_leaves_out_what_it_does_not_name ... ok
+test archive::matrix::report::tests::the_matrix_json_has_its_planned_fields ... ok
+test archive::matrix::report::tests::the_matrix_folders_decode_whole_and_agree_with_the_manifest ... ok
+test archive::order::tests::the_kept_seconds_strictly_ascend_and_the_rest_are_duplicates ... ok
+test archive::order::tests::the_last_frame_of_a_second_is_kept ... ok
+test archive::source::tests::a_missing_file_fails_to_open ... ok
+test archive::source::tests::a_zstd_stream_cut_short_fails_with_an_error ... ok
+test archive::wire::tests::a_read_past_the_payload_is_short_and_moves_nothing ... ok
+test archive::wire::tests::a_skipped_vector_of_either_width_gives_its_count_and_moves_past_it ... ok
+test archive::matrix::frame::tests::every_kept_frame_holds_every_value_it_was_written_with ... ok
+test archive::wire::tests::a_string_longer_than_the_bytes_left_is_short ... ok
+test archive::wire::tests::a_string_that_is_not_utf8_is_refused ... ok
+test archive::wire::tests::a_vector_count_beyond_the_bytes_left_is_short_before_anything_is_read ... ok
+test archive::wire::tests::a_vector_gives_its_elements ... ok
+test archive::source::tests::every_fixture_frame_declares_no_content_size_as_the_archive_does ... ok
+test archive::wire::tests::an_id_list_count_beyond_the_bytes_left_is_short_before_anything_is_read ... ok
+test archive::wire::tests::each_primitive_reads_little_endian ... ok
+test archive::wire::tests::the_registry_s_small_integers_and_id_lists_read_little_endian ... ok
+test archive::matrix::frame::tests::each_broken_case_refuses_exactly_its_listed_record ... ok
+test archive::matrix::scan::tests::each_kept_frame_is_read_against_its_own_segment_s_header ... ok
+test archive::chain::axes::tests::every_kept_frames_axis_is_the_one_chain_day_and_the_manifest_give ... ok
+test archive::chain::day::tests::the_columns_hold_the_frames_the_streaming_scan_keeps ... ok
+test backtest::day::expiry_tests::a_sensex_expiry_uses_bse_s_close_when_nse_s_close_differs ... ok
+test archive::chain::frame::tests::every_value_of_every_valid_frame_is_the_one_written ... ok
+test archive::source::tests::each_fixture_streams_to_exactly_its_raw_bytes ... ok
+test archive::matrix::scan::tests::every_matrix_file_counts_as_tickvaults_scan_counts_it ... ok
+test archive::matrix::scan::tests::every_matrix_day_keeps_exactly_the_frames_the_manifest_names ... ok
+test archive::matrix::scan::tests::every_matrix_file_reports_the_refusals_resets_and_error_the_manifest_names ... ok
+test archive::chain::day::tests::every_kept_frame_holds_every_value_it_was_written_with ... ok
+test backtest::day::expiry_tests::the_run_path_does_not_invent_an_exercise_basis_for_a_long_itm_put ... ok
+test backtest::day::expiry_tests::the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_alone ... ok
+test backtest::day::tests::the_state_at_a_second_shows_only_what_was_captured_by_then ... ok
+test backtest::entry::a_waiting_entry_with_at_is_refused_with_e_entry_window_and_simulates_nothing ... ok
+test backtest::day::tests::each_fill_and_event_is_taken_once ... ok
+test backtest::day::tests::a_rerun_from_the_start_to_a_second_gives_the_state_stepping_there_gave ... ok
+test backtest::day::tests::stepping_a_day_in_pieces_gives_what_one_pass_and_the_run_give ... ok
+test backtest::holds::a_failed_first_entry_filter_stands_aside_without_trying_a_later_vix ... ok
+test backtest::holds::a_missing_target_dte_exits_at_its_clock_on_the_last_archived_session_before_it ... ok
+test backtest::holds::a_calendar_fallback_exit_before_the_entry_clock_never_opens_a_late_position ... ok
+test backtest::holds::an_entry_dte_with_no_archived_session_never_enters_that_cycle ... ok
+test access::keys::tests::keys_without_a_kid_or_of_another_type_are_left_out ... ok
+test access::keys::tests::a_jwks_gives_every_rsa_key_by_its_kid ... ok
+test access::keys::tests::a_stored_set_replaces_the_old_one ... ok
+test access::token::tests::a_token_whose_kid_the_keys_lack_is_refused ... ok
+test access::token::tests::a_token_signed_by_another_key_under_the_teams_kid_is_refused ... ok
+test backtest::holds::btst_holds_friday_to_the_next_archived_session_not_the_next_calendar_date ... ok
+test backtest::holds::a_prefetched_future_price_cannot_change_the_previous_sessions_fills_marks_or_events ... ok
+test backtest::holds::gaps::a_missing_expiry_session_has_unknown_costs_and_never_settles_from_a_later_chains_spot ... ok
+test backtest::holds::gaps::a_missing_session_keeps_the_position_and_marks_both_the_gap_and_next_increment_unknown ... ok
+test backtest::holds::gaps::a_rolled_chain_leaves_the_old_contracts_exit_unknown_instead_of_switching_expiries ... ok
+test backtest::holds::gaps::an_incomplete_holding_range_has_no_forced_close_or_fabricated_final_pnl ... ok
+test backtest::holds::holding_legs_never_pyramid_or_resolve_their_contract_again_on_a_new_day ... ok
+test backtest::holds::risk::a_completed_btst_cycle_can_start_again_only_when_all_legs_are_flat ... ok
+test backtest::holds::gaps::a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_strike ... ok
+test backtest::example_a::example_a_s_base_view_keeps_both_days_and_books_half_a_percent_against_it ... ok
+test backtest::example_a::example_a_over_its_two_fixture_days_makes_the_fills_worked_out_by_hand ... ok
+test backtest::example_a::example_a_s_events_say_why_it_waited_re_armed_and_stopped ... ok
+test backtest::holds::positional_entry_dte_and_exit_dte_use_the_held_expiry_without_daily_restarts ... ok
+test backtest::holds::risk::an_expiry_settlement_ends_the_btst_cycle_before_the_next_days_entry_window ... ok
+test backtest::holds::risk::a_day_filter_refusing_a_reentry_preserves_its_budget_and_waiting_trigger_for_the_next_day ... ok
+test backtest::holds::settlement::a_carried_option_settles_once_at_its_expiry_close_without_future_spot_leakage ... ok
+test backtest::holds::settlement::an_overnight_long_itm_exercise_keeps_question_33_unknown ... ok
+test backtest::holds::gaps::absent_held_prices_or_axis_cells_never_fill_from_an_old_sessions_price ... ok
+test backtest::filters::weekdays_and_excluded_dates_after_the_run_equal_them_inside_it ... ok
+test backtest::holds::settlement::a_fractional_proxy_at_the_expiring_session_close_keeps_question_34_unknown ... ok
+test backtest::entry::an_unresolved_leg_skips_the_day_or_only_itself ... ok
+test backtest::entry::an_entry_at_a_second_not_captured_waits_at_most_a_minute_and_says_so ... ok
+test backtest::example_a::example_a_s_trades_and_days_are_its_fills_booked_and_charged ... ok
+test backtest::filters::a_vix_filter_at_the_entry_and_a_dte_filter_after_the_run_give_exactly_the_same_filters_inside_it ... ok
+test backtest::holds::risk::overall_mtm_includes_prior_session_realisation_since_the_holding_cycle_entry ... ok
+test backtest::holds::risk::no_reentry_after_is_the_current_sessions_clock_not_the_original_entry_dates_clock ... ok
+test backtest::holds::risk::stop_levels_first_fill_and_the_reentry_budget_survive_each_overnight_boundary ... ok
+test backtest::filters::a_vix_filter_at_the_open_and_a_dte_list_remove_days_before_they_trade_on_both_paths ... ok
+test backtest::run::instrument_tests::a_mixed_option_and_future_document_is_refused_before_any_result_is_written ... ok
+test backtest::entry::a_range_entry_enters_at_the_first_second_its_condition_holds_and_not_at_all_when_it_never_does ... ok
+test backtest::run::tests::a_catalogue_built_for_another_range_or_another_choice_of_untrusted_days_is_refused ... ok
+test backtest::filters::a_range_entry_whose_first_trigger_fails_the_vix_stands_aside_though_a_later_one_would_pass ... ok
+test calendar::days::tests::a_day_whose_frames_are_refused_keeps_its_header_s_expiry ... ok
+test calendar::days::tests::a_day_whose_header_cannot_be_read_has_no_expiry_and_an_untrusted_axis ... ok
+test backtest::resolution::a_name_the_catalogue_lacks_is_e_underlying_and_one_it_cannot_back_is_not_backtestable ... ok
+test calendar::days::tests::an_archive_without_indices_is_an_error ... ok
+test calendar::days::tests::dte_counts_calendar_days_to_the_expiry ... ok
+test archive::chain::plan::tests::every_day_holds_the_bytes_the_formula_gives_and_its_plan_says_so_first ... ok
+test backtest::run::tests::a_run_its_document_does_not_fit_is_refused_with_its_codes_and_writes_nothing ... ok
+test calendar::days::tests::dte_runs_across_a_weekend_and_a_month_end ... ok
+test backtest::run::tests::ohlc_and_hybrid_runs_and_the_next_bar_open_model_are_unsupported ... ok
+test calendar::days::tests::segments_that_disagree_give_no_expiry ... ok
+test backtest::run::instrument_tests::a_typed_future_cannot_run_as_options_before_matrix_execution_is_built ... ok
+test calendar::days::tests::the_dotfile_is_not_a_day ... ok
+test calendar::market::tests::a_holiday_listed_for_one_exchange_alone_still_holds_the_other_s_session ... ok
+test calendar::days::tests::only_schema_1_days_are_axis_untrusted ... ok
+test calendar::days::tests::the_trading_dates_are_the_dates_any_source_has ... ok
+test calendar::market::tests::a_holiday_listed_for_both_exchanges_holds_nothing ... ok
+test backtest::run::tests::a_range_the_catalogue_cannot_back_is_refused_with_its_reasons_and_writes_nothing ... ok
+test calendar::days::tests::the_fixture_archive_has_the_days_its_files_name ... ok
+test backtest::models::a_next_bar_open_run_is_refused_as_an_ohlc_runs_model ... ok
+test calendar::market::tests::a_session_with_no_row_in_force_is_unknown_and_held ... ok
+test calendar::market::tests::a_weekend_is_closed_and_no_trading_day ... ok
+test calendar::market::tests::one_exchange_unknown_holds_the_whole_day ... ok
+test calendar::market::tests::the_2026_08_03_rows_take_effect_on_their_date ... ok
+test calendar::market::tests::the_2026_12_07_rows_close_at_15_45_and_the_expiring_close_ends_nothing ... ok
+test calendar::market::tests::the_dates_are_the_weekdays_the_cases_name ... ok
+test calendar::market::tests::the_close_is_exclusive ... ok
+test calendar::market::tests::the_instant_is_read_in_ist ... ok
+test calendar::market::tests::the_latest_close_among_the_open_exchanges_is_reported ... ok
+test calendar::market::tests::the_session_opens_at_its_open ... ok
+test calendar::days::tests::every_readable_day_s_axis_trust_is_the_manifest_s ... ok
+test calendar::days::tests::every_day_s_expiry_is_its_headers_as_the_manifest_has_it ... ok
+test backtest::holds::the_base_view_keeps_a_carried_exit_day_and_does_not_reapply_entry_filters ... ok
+test catalogue::matrix::tests::an_index_only_the_index_fno_matrix_holds_is_listed_without_a_chain ... ok
+test clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction ... ok
+test clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay ... ok
+test clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction ... ok
+test clock::replay::tests::a_step_moves_one_grid_second_only_while_paused ... ok
+test clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses ... ok
+test clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day ... ok
+test backtest::holds::start_day_filters_remove_flat_entry_days_inside_the_holding_run ... ok
+test backtest::legs::a_bought_leg_s_target_on_its_touch_exits_it_and_a_complete_square_off_every_leg ... ok
+test clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty ... ok
+test backtest::resolution::sensex_s_atm_call_and_put_are_ids_253_and_254 ... ok
+test catalogue::build::tests::a_range_with_no_day_or_no_trusted_day_says_so_with_its_dates ... ok
+test catalogue::build::tests::the_days_the_registry_does_not_hold_are_listed ... ok
+test catalogue::build::tests::a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order ... ok
+test clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age ... ok
+test backtest::legs::a_leg_stop_and_the_overall_stop_in_one_second_queue_one_exit_for_the_leg ... ok
+test catalogue::matrix::tests::an_index_lists_its_index_fno_spot_and_futures_beside_its_chain ... ok
+test backtest::run::tests::progress_counts_the_days_done_and_a_set_stop_ends_the_run ... ok
+test backtest::legs::an_exit_due_after_the_window_s_last_captured_second_leaves_the_trade_and_the_day_unknown ... ok
+test clock::tests::the_sensex_day_comes_from_its_own_root_with_its_own_chain ... ok
+test clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view ... ok
+test costs::brokerage::tests::brokerage_takes_simulator_6_s_four_cases ... ok
+test costs::brokerage::tests::no_plan_books_none_and_a_plan_with_no_row_in_force_is_unknown ... ok
+test costs::charges::tests::a_fill_before_a_component_s_first_row_has_that_component_unknown ... ok
+test catalogue::build::tests::an_unclassified_index_is_listed_with_its_days_and_the_reason_unclassified ... ok
+test backtest::run::tests::a_run_writes_its_files_and_each_reads_back_with_ssp_schema_1 ... ok
+test clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed ... ok
+test catalogue::matrix::tests::a_range_without_a_matrix_day_lists_its_instruments_without_days ... ok
+test costs::charges::tests::a_moved_price_is_charged_exactly_and_each_part_rounded_up_to_the_nano_paisa ... ok
+test clock::tests::the_session_holds_the_captured_seconds_from_its_open_to_before_its_close ... ok
+test costs::charges::tests::a_sensex_fill_is_charged_from_bse_s_rows_and_a_nifty_one_from_nse_s ... ok
+test costs::charges::tests::exercise_rates_are_date_effective_and_a_missing_rate_or_basis_stays_unknown ... ok
+test costs::charges::tests::shorts_and_worthless_options_never_pay_the_purchaser_s_exercise_stt ... ok
+test costs::charges::tests::exercise_stt_is_on_the_holder_s_configured_basis_not_a_normal_sale ... ok
+test costs::charges::tests::the_reference_s_example_a_is_62_0251_unrounded_and_62_03_for_the_day ... ok
+test catalogue::matrix::tests::every_stock_the_archive_holds_is_listed_after_the_indices_each_nse_s ... ok
+test costs::charges::tests::rows_used_are_listed_and_an_unverified_one_labels_the_fill ... ok
+test costs::charges::tests::the_reference_s_example_b_is_966_2155_unrounded_and_966_22_for_the_day ... ok
+test costs::day::tests::derivatives_are_the_fo_segment_and_equity_the_cash_one ... ok
+test costs::lots::tests::a_lot_size_is_the_contract_s_by_its_expiry_not_the_trade_date ... ok
+test costs::lots::tests::a_lot_carries_its_row_and_whether_it_is_verified ... ok
+test costs::units::tests::ceil_div_rounds_toward_positive_infinity ... ok
+test costs::charges::tests::with_no_brokerage_plan_none_is_booked_or_taxed ... ok
+test costs::day::tests::an_unknown_part_leaves_its_segment_and_the_day_unknown ... ok
+test costs::charges::tests::the_same_trades_on_2026_03_15_take_that_day_s_stt ... ok
+test costs::day::tests::each_segment_s_day_total_is_rounded_up_on_its_own ... ok
+test clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed ... ok
+test catalogue::build::tests::with_every_row_present_each_classified_chain_is_backtestable_and_india_vix_is_not ... ok
+test clock::tests::a_day_over_its_budget_is_refused_before_its_cells_exist ... ok
+test exchange::tests::an_index_with_no_row_has_no_exchange ... ok
+test exchange::tests::every_index_row_names_its_exchange_and_its_derivatives_segment ... ok
+test exchange::tests::every_stock_is_nse_s ... ok
+test exchange::tests::the_two_exchanges_are_named_as_the_tables_and_the_keys_spell_them ... ok
+test clock::sources::tests::a_date_without_one_of_its_sources_is_refused_naming_it ... ok
+test greeks::tests::the_expiry_instant_is_the_close_in_force_of_the_contract_s_exchange ... ok
+test metrics::days::tests::an_unknown_day_makes_the_total_and_the_extremes_unknown ... ok
+test clock::sources::tests::a_date_opens_its_chain_and_its_matrices_together ... ok
+test greeks::tests::time_to_expiry_is_calendar_time_from_the_frame_s_own_timestamp ... ok
+test catalogue::matrix::tests::a_missing_lot_size_charge_or_session_is_named_for_futures_and_equity ... ok
+test clock::sources::tests::the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it ... ok
+test greeks::tests::black76_matches_the_frozen_reference_to_the_precision_f32_allows ... ok
+test greeks::tests::greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one ... ok
+test clock::sources::tests::one_budget_holds_every_source_of_a_date ... ok
+test metrics::days::tests::the_best_and_worst_days_carry_their_dates_and_the_first_wins_a_tie ... ok
+test metrics::days::tests::the_series_holds_flat_and_filtered_days_as_zero_and_leaves_gaps_out_in_date_order ... ok
+test greeks::tests::iv_from_a_reference_price_gives_back_its_volatility ... ok
+test metrics::days::tests::totals_are_exact_sums_in_paise_with_their_sample ... ok
+test metrics::drawdown::tests::a_loss_on_the_first_day_is_a_drawdown_from_the_run_s_start ... ok
+test metrics::drawdown::tests::an_unrecovered_drawdown_runs_from_its_peak_to_the_end_and_is_censored ... ok
+test metrics::drawdown::tests::an_unknown_day_leaves_the_drawdown_unknown ... ok
+test metrics::drawdown::tests::no_loss_below_the_peak_is_a_drawdown_of_zero_with_no_episode ... ok
+test greeks::tests::a_quote_that_cannot_give_an_iv_leaves_it_unknown ... ok
+test metrics::drawdown::tests::the_deepest_episode_is_reported_and_the_first_trough_wins_a_tie ... ok
+test greeks::tests::sensex_s_time_to_expiry_runs_to_bse_s_close_and_nifty_s_to_nse_s ... ok
+test metrics::report::tests::a_run_with_no_brokerage_plan_says_excl_brokerage ... ok
+test metrics::report::tests::the_thin_slice_s_keys_are_worked_by_hand ... ok
+test metrics::report::tests::an_unset_percentage_is_shown_unset_never_as_zero ... ok
+test metrics::trades::tests::a_win_is_a_net_gain_a_zero_trade_is_neither_and_averages_are_in_paise ... ok
+test metrics::trades::tests::a_trade_with_an_unknown_net_leaves_the_rates_and_averages_unknown ... ok
+test metrics::trades::tests::no_trades_give_no_rate_and_no_average ... ok
+test metrics::value::tests::a_ratio_of_nothing_is_unknown_and_a_sum_with_an_unknown_part_is_unknown ... ok
+test metrics::value::tests::a_day_metric_carries_its_date_and_an_episode_its_three_dates ... ok
+test metrics::value::tests::a_whole_value_is_written_as_an_integer_and_a_real_one_as_a_fraction ... ok
+test registry::bytes::tests::a_complete_record_is_framed_from_its_offset ... ok
+test clock::tests::a_missing_or_refused_day_is_reported_and_the_clock_goes_on ... ok
+test registry::bytes::tests::a_flipped_byte_anywhere_in_a_complete_record_fails_its_crc ... ok
+test registry::bytes::tests::the_header_is_the_magic_the_format_version_and_the_creation_time ... ok
+test registry::bytes::tests::a_record_the_bytes_end_inside_of_is_torn ... ok
+test registry::bytes::tests::a_record_is_its_length_its_kind_its_payload_and_the_crc_of_both ... ok
+test registry::bytes::tests::the_independent_crc32c_gives_the_check_value_and_agrees_with_the_crate ... ok
+test metrics::report::tests::metrics_json_holds_every_thin_slice_key_and_reads_back ... ok
+test registry::golden_matrix::its_first_30352_bytes_are_the_sensex_golden_header_included ... ok
+test greeks::tests::a_day_with_no_rate_in_force_or_no_session_has_no_iv_and_no_greeks ... ok
+test greeks::tests::a_frame_priced_by_black76_gives_back_its_forward_volatility_and_greeks ... ok
+test registry::golden_sensex::its_first_28516_bytes_are_a2_s_golden_header_included ... ok
+test clock::tests::the_clock_opens_each_day_in_order_with_the_next_one_prefetched ... ok
+test clock::tests::the_clock_never_holds_a_third_day ... ok
+test registry::key::tests::a_key_of_an_index_the_classifier_has_no_row_for_reads_as_recorded ... ok
+test registry::key::tests::a_key_whose_exchange_differs_from_its_classified_row_is_a_bad_record ... ok
+test registry::key::tests::an_index_key_on_the_wrong_exchange_is_refused ... ok
+test registry::key::tests::a_strike_is_written_in_paise_with_no_separator_or_leading_zero ... ok
+test registry::key::tests::every_kind_of_key_is_spelled_from_the_classifier_s_row ... ok
+test registry::key::tests::every_kind_of_security_is_spelled_from_its_parts_and_gives_them_back ... ok
+test registry::key::tests::parts_that_do_not_fit_their_kind_are_refused ... ok
+test registry::key::tests::the_bse_indices_spell_bse_and_bfo ... ok
+test registry::key::tests::the_six_kinds_of_security_have_their_codes_and_names ... ok
+test registry::key::tests::the_four_examples_of_section_2_are_spelled_from_their_parts ... ok
+test backtest::run::tests::the_same_inputs_give_byte_identical_files ... ok
+test registry::log::tests::a_bad_crc_in_the_last_record_is_refused_never_taken_for_a_torn_tail ... ok
+test registry::log::tests::a_bad_record_in_the_middle_stops_the_reader_there ... ok
+test registry::log::tests::a_file_shorter_than_its_header_holds_no_record ... ok
+test registry::log::tests::a_log_of_its_header_alone_is_clean_and_empty ... ok
+test registry::log::tests::a_log_gives_back_its_batches_in_file_order ... ok
+test registry::log::tests::a_record_that_breaks_the_order_is_refused_at_its_offset ... ok
+test registry::log::tests::complete_records_after_the_last_day_record_are_an_unfinished_batch ... ok
+test registry::market::tests::a_day_the_archive_does_not_hold_is_reported ... ok
+test registry::log::tests::every_kind_of_bad_record_is_refused_where_it_is ... ok
+test registry::log::tests::a_record_the_file_ends_inside_of_is_a_torn_tail ... ok
+test registry::golden::the_golden_log_reads_as_the_manifest_says ... ok
+test registry::market::tests::a_row_holds_its_first_and_last_captured_seconds_inside_the_session ... ok
+test registry::golden_matrix::the_third_golden_reads_as_the_manifest_says_for_the_three_roots ... ok
+test registry::market::tests::atm_iv_is_the_mean_of_the_atm_call_s_and_put_s ... ok
+test registry::golden::a_bad_crc_is_refused_where_it_is_and_the_file_left_unchanged ... ok
+test registry::golden_sensex::the_second_golden_reads_as_the_manifest_says_for_both_roots ... ok
+test registry::market::tests::vix_comes_from_nifty_s_chain_and_is_null_without_one ... ok
+test registry::market::tests::with_no_session_in_force_every_value_is_null ... ok
+test registry::market::tests::the_table_carries_ssp_schema_1_and_merges_its_rows_by_date ... ok
+test backtest::resolution::one_document_over_each_underlying_reads_its_own_chain_keys_lot_charges_and_session ... ok
+test registry::golden_matrix::a_bad_crc_in_a_matrix_batch_is_refused_at_its_offset_and_the_file_left_unchanged ... ok
+test registry::golden_sensex::a_bad_crc_in_the_sensex_batch_is_refused_at_its_offset_and_the_file_left_unchanged ... ok
+test backtest::models::same_touch_and_ltp_runs_fill_at_the_decision_second_and_are_labelled_optimistic ... ok
+test backtest::run::tests::schema_1_days_are_left_out_unless_asked_for_and_a_day_without_its_file_is_no_data ... ok
+test registry::golden_sensex::a_torn_record_in_the_sensex_batch_goes_back_to_a2_s_golden_and_registers_again ... ok
+test registry::attributes::tests::a_value_is_recorded_again_only_when_it_differs_from_the_last_one ... ok
+test registry::golden::a_rebuild_reproduces_every_byte_but_the_creation_time ... ok
+test registry::matrix::tests::the_merge_s_order_not_the_files_assigns_the_matrix_ids ... ok
+test registry::attributes::tests::each_instrument_s_kite_token_and_lot_size_are_recorded_once_as_tickvault_reads_them ... ok
+test registry::golden::a_torn_last_record_is_truncated_with_its_batch_and_registered_again ... ok
+test registry::golden_matrix::a_torn_record_in_a_matrix_batch_goes_back_to_its_batch_and_registers_again ... ok
+test registry::record::tests::a_batch_is_its_keys_then_its_attributes_then_its_day ... ok
+test registry::record::tests::a_key_record_whose_parts_do_not_fit_its_kind_is_refused ... ok
+test registry::record::tests::a_key_record_whose_parts_spell_another_key_is_refused ... ok
+test registry::record::tests::a_kind_other_than_1_2_or_3_is_refused ... ok
+test registry::record::tests::a_rate_is_compared_by_its_bits ... ok
+test registry::record::tests::a_payload_that_ends_before_its_fields_is_refused_naming_the_field ... ok
+test registry::record::tests::axis_untrusted_other_than_0_or_1_is_refused ... ok
+test registry::record::tests::each_kind_of_record_round_trips ... ok
+test registry::record::tests::ids_that_are_not_strictly_ascending_are_refused ... ok
+test registry::record::tests::bytes_after_the_known_fields_are_ignored ... ok
+test registry::record::tests::the_hand_typed_nifty_spot_key_record_decodes_and_re_encodes ... ok
+test registry::record::tests::the_hand_typed_day_record_decodes_and_re_encodes ... ok
+test registry::record::tests::the_rate_typed_from_the_manifest_is_the_header_s_risk_free_rate ... ok
+test registry::matrix::tests::a_refused_matrix_file_refuses_its_day_and_adds_nothing ... ok
+test registry::matrix::tests::a_registered_matrix_day_is_counted_and_appends_nothing ... ok
+test registry::golden_sensex::appending_to_a2_s_golden_or_registering_from_scratch_reproduces_it ... ok
+test registry::golden_matrix::appending_to_the_sensex_golden_or_registering_from_scratch_reproduces_it ... ok
+test registry::register::tests::an_archive_without_indices_writes_nothing_beyond_the_header ... ok
+test registry::matrix::tests::each_row_gives_its_spot_then_its_futures_under_the_keys_the_plan_spells ... ok
+test registry::matrix::tests::a_matrix_row_no_key_can_hold_refuses_its_day_and_adds_nothing ... ok
+test registry::register::tests::a_refused_frame_contributes_no_key ... ok
+test registry::register::tests::the_manifest_gives_the_ids_the_plan_expects ... ok
+test registry::attributes::tests::the_rebuild_finds_an_attribute_the_archive_does_not_give ... ok
+test registry::summary::tests::an_empty_registry_has_no_group ... ok
+test registry::matrix::tests::an_index_fno_day_listing_an_unclassified_index_waits_whole_and_adds_nothing ... ok
+test registry::rebuild::tests::a_registered_day_the_archive_no_longer_has_is_reported ... ok
+test registry::table::tests::a_date_and_source_are_registered_once ... ok
+test registry::table::tests::a_day_record_lists_assigned_ids_and_every_id_its_batch_added ... ok
+test registry::matrix::tests::the_matrix_days_register_after_the_chains_with_the_keys_the_manifest_derives ... ok
+test registry::table::tests::a_key_appears_once ... ok
+test registry::table::tests::an_attribute_names_an_id_already_assigned ... ok
+test registry::register::tests::the_merge_s_order_not_the_files_assigns_the_ids ... ok
+test registry::table::tests::an_older_day_added_later_moves_an_id_s_first_day_back ... ok
+test registry::table::tests::each_day_record_s_ids_are_kept_by_its_source_and_its_date ... ok
+test registry::table::tests::applied_batches_give_the_ids_the_keys_and_the_registered_days ... ok
+test registry::table::tests::first_and_last_day_seen_come_from_the_day_records ... ok
+test registry::table::tests::ids_run_one_two_three_with_no_gap_or_repeat ... ok
+test registry::table::tests::the_keys_of_an_unfinished_batch_are_discarded ... ok
+test registry::writer::tests::a_folder_that_does_not_exist_is_refused_and_not_created ... ok
+test registry::writer::tests::a_file_shorter_than_its_header_is_written_again ... ok
+test registry::rebuild::tests::a_log_ending_in_an_unfinished_batch_is_not_reproduced_and_says_why ... ok
+test registry::market::tests::every_registered_day_gets_its_row_once_in_its_underlying_s_file ... ok
+test registry::rebuild::tests::a_fresh_fixture_registry_is_reproduced ... ok
+test registry::writer::tests::a_second_writer_finds_the_registry_locked_until_the_first_is_dropped ... ok
+test registry::writer::tests::an_empty_append_writes_nothing ... ok
+test registry::writer::tests::an_unfinished_batch_is_truncated_on_open ... ok
+test registry::writer::tests::a_new_folder_gets_its_lock_and_a_header_with_the_creation_time ... ok
+test results::daily::tests::statuses_are_named_as_stored_and_only_gaps_leave_the_series ... ok
+test results::daily::tests::the_columns_are_data_model_s_in_order ... ok
+test results::equity::tests::a_minute_with_missing_seconds_keeps_its_last_captured_one ... ok
+test results::equity::tests::a_one_second_day_is_kept_once ... ok
+test registry::rebuild::tests::a_torn_a_refused_or_a_missing_log_is_not_reproduced_and_says_why ... ok
+test results::equity::tests::the_curve_keeps_each_minute_s_last_second_every_fill_and_each_day_s_ends ... ok
+test registry::writer::tests::a_bad_record_anywhere_refuses_the_registry_and_leaves_the_file_unchanged ... ok
+test results::equity::tests::every_column_of_the_curve_round_trips ... ok
+test registry::writer::tests::a_torn_tail_goes_with_its_unfinished_batch_and_nothing_else ... ok
+test results::fills::tests::sides_and_reasons_keep_their_stored_names ... ok
+test registry::register::tests::a_day_refused_whole_is_reported_and_gets_no_batch ... ok
+test results::events::tests::every_column_of_an_event_round_trips ... ok
+test results::fills::tests::the_columns_are_data_model_s_in_order_and_hold_no_slippage_percentage ... ok
+test registry::writer::tests::append_refuses_batches_that_break_the_order_and_writes_none_of_them ... ok
+test registry::rebuild::tests::a_batch_of_an_index_this_release_has_no_row_for_reads_but_is_not_derived_again ... ok
+test results::folder::tests::a_finished_folder_is_never_written_over ... ok
+test results::folder::tests::a_leftover_partial_folder_is_not_reused ... ok
+test results::daily::tests::every_column_of_a_day_round_trips_with_its_regime_labels ... ok
+test results::settings::tests::a_missing_key_is_null_and_the_scope_starts_at_every_fill ... ok
+test results::folder::tests::a_run_is_written_under_its_partial_name_and_renamed_when_complete ... ok
+test results::json::tests::a_json_file_carries_ssp_schema_1_and_reads_back ... ok
+test results::json::tests::the_same_value_writes_the_same_bytes ... ok
+test results::settings::tests::weekdays_have_their_names_and_iso_numbers ... ok
+test results::settings::tests::an_unknown_key_a_bad_date_or_a_bad_weekday_is_refused ... ok
+test results::json::tests::another_or_a_missing_ssp_schema_is_refused ... ok
+test results::settings::tests::the_data_model_s_example_settings_parse ... ok
+test results::table::tests::a_file_carries_ssp_schema_1_in_its_key_value_metadata ... ok
+test results::fills::tests::the_charges_column_is_the_exact_sum_and_unknown_when_a_part_is ... ok
+test results::fills::tests::every_column_of_a_fill_round_trips ... ok
+test results::table::tests::dates_are_days_from_the_unix_epoch ... ok
+test results::trades::tests::option_types_are_ce_and_pe ... ok
+test results::trades::tests::the_columns_are_data_model_s_with_vix_at_entry_last ... ok
+test results::fills::tests::nano_paise_past_i64_read_back_exactly ... ok
+test results::view::tests::a_view_s_daily_table_is_the_daily_columns_then_kept_removed_by_and_the_percentage ... ok
+test results::view::tests::view_json_round_trips_with_its_settings ... ok
+test sim::book::tests::a_buy_fills_at_the_ask_and_a_large_one_is_flagged_past_the_displayed_quantity ... ok
+test sim::book::tests::a_decision_at_t_fills_at_the_touch_of_t_plus_1_and_never_at_t ... ok
+test sim::book::tests::a_leg_has_at_most_one_pending_order_and_is_not_open_while_its_exit_waits ... ok
+test results::table::tests::a_file_without_ssp_schema_is_refused ... ok
+test results::table::tests::columns_other_than_the_table_s_are_refused ... ok
+test results::table::tests::an_empty_table_round_trips_with_no_rows ... ok
+test registry::writer::tests::appended_batches_are_read_back_by_the_next_writer ... ok
+test sim::book::tests::across_a_gap_and_an_unknown_touch_the_order_waits_and_says_how_long ... ok
+test sim::book::tests::a_round_trip_books_its_p_and_l_slippage_and_charges_in_paise ... ok
+test registry::register::tests::registering_again_appends_nothing ... ok
+test sim::book::tests::an_exit_with_no_later_touch_before_the_close_fills_at_its_decision_touch ... ok
+test sim::book::tests::nothing_fills_at_or_after_the_close_and_an_entry_left_waiting_is_dropped ... ok
+test sim::book::tests::an_exit_with_no_price_after_its_decision_leaves_the_day_s_p_and_l_unknown ... ok
+test sim::book::tests::square_off_exits_every_open_leg_once ... ok
+test sim::fill::tests::ltp_fills_at_the_decision_seconds_ltp_with_no_slippage_and_no_displayed_quantity ... ok
+test registry::register::tests::the_fixture_archive_registers_the_keys_and_days_the_manifest_derives ... ok
+test sim::fill::tests::at_the_close_an_exit_priced_at_its_decision_fills_there_and_one_unpriced_has_no_fallback ... ok
+test sim::book::tests::marks_follow_the_ltp_for_adverse_and_favourable_excursions_and_the_day_s_extremes ... ok
+test sim::book::tests::an_exit_with_no_touch_at_all_is_unfilled_and_valued_at_the_last_ltp_after_its_decision ... ok
+test sim::fill::tests::next_touch_still_fills_at_the_next_seconds_touch ... ok
+test sim::fill::tests::with_the_decision_price_unknown_each_model_waits_for_the_next_known_one ... ok
+test registry::summary::tests::each_group_names_its_first_and_last_keys_and_days_seen ... ok
+test sim::fill::tests::same_touch_fills_at_the_decision_seconds_touch_with_no_delay ... ok
+test sim::intent::tests::a_limit_is_judged_from_the_second_each_model_first_prices_at ... ok
+test sim::intent::tests::a_sell_stop_triggers_at_or_below_its_level ... ok
+test sim::intent::tests::a_limit_rests_until_a_touch_at_or_better_than_it_and_fills_at_that_touch ... ok
+test results::table::tests::another_ssp_schema_is_refused_naming_it ... ok
+test registry::register::tests::an_unclassified_index_is_reported_and_gets_no_key_and_no_day_record ... ok
+test results::trades::tests::every_column_of_a_trade_round_trips ... ok
+test sim::order::tests::slippage_is_against_the_trader_from_the_decision_ltp_and_unknown_without_it ... ok
+test sim::order::tests::the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch ... ok
+test sim::intent::tests::a_stop_triggers_when_its_price_reaches_the_level_and_fills_as_market_one_second_later ... ok
+test sim::intent::tests::at_the_close_a_resting_order_lapses_and_a_triggered_stop_takes_its_trigger_seconds_touch ... ok
+test sim::intent::tests::under_same_touch_and_ltp_a_stop_fills_at_the_second_it_triggers ... ok
+test results::table::tests::the_same_rows_give_byte_identical_files ... ok
+test registry::summary::tests::the_fixture_registry_groups_its_ids_by_underlying_then_kind ... ok
+test sim::quote::tests::a_touch_is_the_ask_for_a_buy_and_the_bid_for_a_sell_and_unknown_when_zero ... ok
+test sim::record::tests::an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges ... ok
+test sim::record::tests::a_position_s_p_and_l_carries_its_direction ... ok
+test sim::settle::tests::a_long_call_settles_at_intrinsic_with_exercise_stt_and_explicit_proxy_coverage ... ok
+test results::view::tests::a_view_s_days_and_trades_round_trip ... ok
+test registry::register::tests::a_new_key_gets_the_next_id_and_no_old_id_moves ... ok
+test sim::settle::tests::a_fractional_paisa_mean_is_unknown_instead_of_silently_truncated ... ok
+test sim::settle::tests::a_proxy_cannot_be_seen_before_the_expiry_close ... ok
+test sim::settle::tests::a_zero_or_missing_spot_is_skipped_and_never_repaired ... ok
+test sim::settle::tests::option_cash_values_are_intrinsic_and_a_future_uses_the_underlying_proxy ... ok
+test sim::settle::tests::a_mean_settlement_reports_its_missing_seconds_and_never_fills_at_option_ltp ... ok
+test sim::settle::tests::the_mean_uses_only_known_captured_spots_in_the_half_open_window ... ok
+test spec::decimal::tests::a_percentage_is_held_in_parts_per_billion_from_its_decimal_text ... ok
+test sim::settle::tests::closing_an_expiry_without_a_proxy_cannot_leave_a_known_trade_or_use_an_option_mark ... ok
+test sim::settle::tests::the_auction_regime_takes_the_last_known_spot_at_or_before_the_close_in_force ... ok
+test spec::decimal::tests::a_whole_number_takes_no_fraction_but_trailing_zeros ... ok
+test spec::decimal::tests::a_time_of_day_is_hh_mm_ss ... ok
+test spec::decimal::tests::more_than_seven_places_or_anything_but_plain_decimal_text_is_refused ... ok
+test spec::issue::tests::a_path_is_a_json_pointer_with_its_keys_escaped ... ok
+test sim::settle::tests::an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option_ltp ... ok
+test spec::issue::tests::an_issue_carries_its_code_path_and_message_and_warnings_are_named_w ... ok
+test sim::settle::tests::a_worthless_option_is_known_zero_but_missing_spot_or_basis_is_unknown ... ok
+test registry::matrix::tests::the_rebuild_derives_the_matrix_days_again_and_names_one_it_cannot ... ok
+test sim::quote::tests::a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now ... ok
+test spec::json::tests::a_key_named_twice_is_kept_twice_for_the_reader_to_refuse ... ok
+test spec::json::tests::kinds_are_named_for_messages ... ok
+test spec::json::tests::every_kind_of_value_reads_and_members_keep_their_order ... ok
+test spec::json::tests::malformed_text_is_refused_at_its_offset_with_what_was_expected ... ok
+test spec::levels::tests::a_percentage_stop_is_exact_and_a_price_at_the_level_breaches_it ... ok
+test spec::levels::tests::a_points_level_is_paise_from_the_entry_against_or_for_the_leg ... ok
+test spec::json::tests::numbers_keep_their_text_so_decimals_stay_exact ... ok
+test spec::levels::tests::a_leg_watches_its_ltp_or_the_touch_its_exit_would_trade_at ... ok
+test spec::levels::tests::a_re_entry_at_cost_waits_for_the_first_fill_s_price_on_the_leg_s_side ... ok
+test spec::levels::tests::momentum_moves_from_the_noted_price_exactly ... ok
+test spec::json::tests::nesting_past_64_levels_is_refused ... ok
+test spec::document::tests::a_resolved_document_serializes_in_the_document_s_own_shape ... ok
+test spec::read::tests::a_tag_names_its_milestone_when_it_is_built_later ... ok
+test spec::read::tests::an_object_refuses_unknown_and_twice_named_keys_and_unbuilt_ones_with_a_value ... ok
+test spec::params::tests::values_are_read_exactly_for_their_use ... ok
+test spec::read::tests::an_unbuilt_list_must_be_empty_and_lazy_legs_must_open_none ... ok
+test sim::quote::matrix_tests::a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_source ... ok
+test spec::read::tests::a_parameter_reference_is_recorded_with_the_type_its_place_needs ... ok
+test spec::read::tests::typed_values_report_what_they_expected_and_found ... ok
+test spec::params::tests::a_reference_to_an_undeclared_parameter_is_e_param_unknown ... ok
+test sim::quote::matrix_tests::matrix_contracts_never_borrow_another_id_symbol_expiry_or_source ... ok
+test spec::params::tests::a_parameter_used_as_two_types_or_valued_unlike_its_use_is_e_param_type ... ok
+test spec::read_document::holding_tests::btst_and_positional_fields_read_and_serialize_without_changing_schema_1 ... ok
+test spec::params::tests::a_range_sweep_runs_upward_by_a_positive_step ... ok
+test sim::quote::matrix_tests::matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay_null ... ok
+test sim::book::tests::the_same_day_gives_byte_identical_result_files ... ok
+test sim::quote::tests::a_quote_with_the_wrong_security_id_is_unknown_even_when_expiry_strike_and_side_match ... ok
+test spec::read_document::tests::a_document_carrying_an_id_a_version_or_an_owner_is_refused ... ok
+test spec::read_document::tests::another_schema_version_is_refused ... ok
+test spec::read_document::holding_tests::a_hold_has_no_intraday_exit_and_its_own_exit_time_is_inside_the_session ... ok
+test spec::read_document::holding_tests::holding_fields_are_required_and_unknown_fields_are_not_silently_dropped ... ok
+test registry::register::tests::the_same_archive_always_yields_the_same_bytes_after_the_header ... ok
+test sim::quote::matrix_tests::matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_boundaries ... ok
+test spec::read_document::tests::example_a_reads_to_its_values_exactly ... ok
+test spec::read_document::tests::a_malformed_index_name_or_an_empty_symbol_is_refused ... ok
+test spec::read_document::tests::every_structural_error_comes_back_at_once ... ok
+test spec::read_document::tests::a_sweep_is_either_values_or_a_range ... ok
+test spec::read_document::holding_tests::usual_expiry_weekends_are_warnings_not_a_rewritten_dte_or_guessed_calendar ... ok
+test spec::read_document::tests::features_built_later_are_refused_naming_their_milestone ... ok
+test spec::read_filters::tests::a_dte_outside_0_to_40_is_e_dte ... ok
+test spec::read_document::holding_tests::options_warn_when_the_scheduled_hold_can_reach_expiry ... ok
+test spec::read_filters::tests::regimes_are_built_in_b5_and_a_missing_filter_is_required ... ok
+test spec::read_document::holding_tests::holding_dte_and_clock_parameters_resolve_and_invalid_uses_are_reported ... ok
+test spec::read_document::tests::a_between_entry_and_time_parameters_read ... ok
+test spec::read_filters::tests::the_filters_read_as_the_base_view_s_shape ... ok
+test spec::read_legs::instrument_tests::a_strike_on_a_future_or_equity_is_the_named_semantic_error ... ok
+test spec::read_filters::tests::a_bad_weekday_date_or_vix_setting_is_e_filter ... ok
+test spec::read_legs::instrument_tests::a_matrix_leg_keeps_exact_lots_parameters_and_risk_resolution ... ok
+test spec::read_legs::instrument_tests::matrix_legs_still_require_the_strike_key_even_when_its_value_is_null ... ok
+test spec::read_legs::instrument_tests::catalogue_requirements_are_the_instruments_actually_traded ... ok
+test registry::register::tests::an_older_day_added_later_appends_after_the_existing_ids ... ok
+test spec::read_legs::instrument_tests::equity_on_an_index_is_refused_at_its_instrument ... ok
+test sim::record::tests::non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata ... ok
+test spec::read_legs::instrument_tests::only_index_futures_warn_about_the_archive_start_date ... ok
+test spec::read_legs::tests::a_leg_takes_an_exact_strike_points_levels_a_target_and_momentum ... ok
+test registry::rebuild::tests::a_day_the_archive_now_refuses_or_a_source_it_holds_no_folder_for_is_reported ... ok
+test spec::read_document::holding_tests::positional_dtes_are_exact_whole_numbers_from_zero_to_forty_in_descending_order ... ok
+test spec::read_legs::tests::features_of_a_leg_built_later_are_refused_naming_their_milestone ... ok
+test spec::read_legs::instrument_tests::an_equity_leg_round_trips_on_its_stock_without_a_strike ... ok
+test spec::schema::tests::the_document_s_schema_lists_every_key_the_reader_knows_and_refuses_others ... ok
+test spec::series::tests::bars_in_an_ohlc_run_and_candles_in_a_per_second_run_are_e_series_for_mode ... ok
+test spec::read_legs::instrument_tests::the_instrument_schema_lists_all_three_types_and_the_exact_future_slots ... ok
+test spec::schema::tests::strategy_types_describe_both_holds_with_required_fields_and_bounded_dtes ... ok
+test spec::read_legs::tests::a_leg_with_no_strike_rule_or_a_null_risk_is_refused ... ok
+test spec::series::tests::modes_and_timeframes_have_the_run_s_names ... ok
+test spec::schema::tests::a_leg_s_schema_lists_its_keys_and_the_lazy_events_built_later ... ok
+test sim::quote::matrix_tests::matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_ids ... ok
+test spec::series::tests::a_run_s_timeframe_fits_its_mode ... ok
+test spec::resolve::tests::example_a_resolves_its_stop_at_the_parameter_s_value_or_a_trial_s ... ok
+test spec::read_legs::tests::strike_rules_are_atm_or_up_to_twenty_listed_strikes_away ... ok
+test spec::resolve::tests::every_kind_of_reference_resolves ... ok
+test spec::schema::tests::values_are_described_as_the_reader_reads_them ... ok
+test spec::series::tests::example_a_reads_seconds_and_the_five_columns_a_fill_needs ... ok
+test spec::read_legs::instrument_tests::a_future_requires_its_exact_named_slot_and_refuses_extra_fields ... ok
+test spec::validate::tests::a_negative_percentage_of_the_entry_is_refused ... ok
+test spec::validate::tests::a_time_parameter_is_ordered_at_its_value ... ok
+test spec::validate::tests::a_session_must_start_before_it_ends ... ok
+test spec::validate::tests::text_that_is_not_json_is_e_type_at_the_root_naming_the_byte ... ok
+test spec::values::tests::a_percentage_prints_as_its_exact_decimal ... ok
+test spec::values::tests::a_reference_resolves_from_the_values_given_and_not_without_them ... ok
+test tables::tests::a_charge_is_found_by_the_fill_s_date_for_its_exchange_kind_component_and_side ... ok
+test spec::validate::tests::example_a_is_valid_with_no_issue ... ok
+test spec::validate::tests::an_option_leg_on_a_stock_is_e_stock_option ... ok
+test spec::validate::tests::a_waiting_entry_with_at_is_e_entry_window ... ok
+test tables::tests::a_brokerage_plan_is_found_by_its_name_kind_and_date ... ok
+test spec::values::tests::a_parameter_reference_serializes_as_it_was_written ... ok
+test tables::tests::a_holiday_is_found_for_its_own_exchange_and_date_only ... ok
+test tables::tests::every_column_value_is_named_as_the_schema_s_checks_name_it ... ok
+test tables::tests::a_lot_size_is_found_by_the_contract_s_expiry_not_the_trade_date ... ok
+test tables::tests::a_rate_is_in_force_from_its_date_and_none_before_the_first_row ... ok
+test tables::tests::the_session_in_force_is_the_latest_row_on_or_before_the_date ... ok
+test view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown ... ok
+test view::bars::tests::a_second_whose_ltp_is_unknown_is_missing_from_its_bar ... ok
+test view::bars::tests::an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count ... ok
+test spec::read_legs::instrument_tests::future_slots_round_trip_exactly_for_index_and_stock_underlyings ... ok
+test view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar ... ok
+test view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery ... ok
+test view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown ... ok
+test view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base ... ok
+test view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar ... ok
+test view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped ... ok
+test view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery ... ok
+test view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar ... ok
+test view::bars::tests::every_timeframe_cuts_the_session_into_its_windows ... ok
+test spec::strike::tests::atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strikes_from_it ... ok
+test view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them ... ok
+test view::bars::tests::the_session_s_close_cuts_the_last_window_into_a_partial_bar ... ok
+test spec::validate::tests::the_slippage_percentage_is_never_negative_and_unset_is_a_warning ... ok
+test view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar ... ok
+test spec::strike::tests::a_frame_with_no_spot_resolves_no_strike_rule_but_an_exact_strike ... ok
+test spec::validate::tests::times_are_ordered_inside_the_session ... ok
+test spec::underlying::tests::a_name_the_catalogue_does_not_list_under_its_kind_is_e_underlying ... ok
+test spec::strike::tests::the_selection_price_is_the_ltp_or_the_mid_of_a_known_bid_and_ask ... ok
+test spec::validate::tests::legs_are_one_to_ten_with_ids_named_once ... ok
+test spec::read_document::holding_tests::a_typed_hold_keeps_an_incomplete_run_unknown_and_refuses_unsupported_data_modes ... ok
+test spec::underlying::tests::an_underlying_listed_but_not_backtestable_is_w_not_backtestable_with_its_reasons ... ok
+test spec::underlying::tests::a_backtestable_underlying_has_no_issue_and_its_reasons_are_its_traded_instruments ... ok
+test view::series::tests::a_matrix_future_series_resolves_its_expiry_in_each_frame ... ok
+test view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values ... ok
+test view::tests::a_gap_second_has_no_frame_of_its_own_and_shows_the_latest_with_its_age ... ok
+test view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices ... ok
+test view::series::tests::a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view ... ok
+test view::tests::atm_is_the_listed_strike_nearest_the_spot_and_a_tie_takes_the_lower ... ok
+test view::warmup::tests::a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown ... ok
+test view::tests::sensex_s_chain_is_served_under_its_own_ids_with_atm_82000 ... ok
+test view::tests::after_the_day_s_last_frame_it_stays_the_latest_and_ages ... ok
+test view::tests::at_every_second_only_the_frames_at_or_before_it_are_seen ... ok
+test view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain ... ok
+test view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it ... ok
+test registry::rebuild::tests::a_batch_the_archive_does_not_give_is_reported_at_its_day ... ok
+test view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries ... ok
+test view::tests::before_its_first_second_a_view_shows_nothing ... ok
+test view::matrix::tests::unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown ... ok
+test view::series::tests::option_samples_use_each_visible_frames_own_strike_axis_and_volume ... ok
+test view::tests::a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value ... ok
+test registry::bytes::tests::a_length_outside_its_range_is_bad_wherever_the_record_ends ... ok
+test view::tests::a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after ... ok
+test view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history ... ok
+test view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track ... ok
+test view::warmup::tests::the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow ... ok
+test view::series::tests::matrix_series_keep_their_own_sampling_clock_and_unknown_rows ... ok
+test view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids ... ok
+test view::tests::nifty_s_chain_is_served_under_the_golden_ids_and_an_unregistered_key_has_none ... ok
+test view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries ... ok
+test view::matrix::tests::rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap ... ok
+test view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days ... ok
+test view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test view::warmup::tests::a_source_that_returns_a_later_day_cannot_seed_warmup ... ok
+test view::warmup::tests::warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time ... ok
+test view::warmup::tests::each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close ... ok
+test view::matrix::tests::a_sources_view_sees_only_the_day_the_clock_handed_out ... ok
+test view::warmup::tests::warmup_uses_each_dates_configured_close_and_names_a_missing_close ... ok
+test registry::rebuild::tests::every_other_field_of_a_batch_is_compared_with_the_archive ... ok
+test view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window ... ok
+
+test result: ok. 699 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running unittests src/lib.rs (target/llvm-cov-target/debug/deps/ssp_feed-11669c775fb76353)
+
+running 6 tests
+test config::tests::nothing_set_is_incomplete_and_binds_the_container_port ... ok
+test config::tests::a_blank_variable_counts_as_missing ... ok
+test config::tests::a_bind_that_is_not_an_address_is_refused ... ok
+test config::tests::every_required_variable_set_is_complete ... ok
+test http::tests::health_says_unconfigured_and_the_version ... ok
+test http::tests::health_says_ok_once_configured ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/ssp_feed-82051c57f1450f31)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running ../../tests/integration/feed/main.rs (target/llvm-cov-target/debug/deps/feed-906d122045ea343c)
+
+running 3 tests
+test server::run_serves_health_until_shutdown_then_returns_ok ... ok
+test binary::a_malformed_bind_stops_it_with_the_error ... ok
+test binary::unconfigured_it_logs_both_lines_serves_health_and_stops_on_sigterm ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+Filename                                   Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ssp-app/src/admin/audit.rs                      77                 1    98.70%           9                 0   100.00%          53                 0   100.00%           0                 0         -
+ssp-app/src/admin/charges.rs                   323                25    92.26%          19                 2    89.47%         174                 2    98.85%           0                 0         -
+ssp-app/src/admin/console.rs                   264                55    79.17%          19                 1    94.74%         151                10    93.38%           0                 0         -
+ssp-app/src/admin/costs.rs                      89                10    88.76%           9                 0   100.00%          56                 2    96.43%           0                 0         -
+ssp-app/src/admin/events.rs                    175                 9    94.86%          14                 0   100.00%         103                 0   100.00%           0                 0         -
+ssp-app/src/admin/jobs.rs                      171                14    91.81%           9                 0   100.00%          94                 0   100.00%           0                 0         -
+ssp-app/src/admin/lot_import.rs                105                 7    93.33%           7                 0   100.00%          70                 2    97.14%           0                 0         -
+ssp-app/src/admin/lots.rs                      241                25    89.63%          17                 2    88.24%         142                 2    98.59%           0                 0         -
+ssp-app/src/admin/mktlots.rs                   311                 7    97.75%          20                 0   100.00%         186                 6    96.77%           0                 0         -
+ssp-app/src/admin/percent.rs                    69                 2    97.10%           5                 0   100.00%          36                 0   100.00%           0                 0         -
+ssp-app/src/admin/plans.rs                     267                42    84.27%          15                 2    86.67%         167                10    94.01%           0                 0         -
+ssp-app/src/admin/rates.rs                     444                38    91.44%          26                 0   100.00%         255                 3    98.82%           0                 0         -
+ssp-app/src/admin/sessions.rs                  335                26    92.24%          22                 2    90.91%         183                 3    98.36%           0                 0         -
+ssp-app/src/admin/settings.rs                  197                10    94.92%          17                 0   100.00%         134                 0   100.00%           0                 0         -
+ssp-app/src/admin/users.rs                     359                32    91.09%          25                 0   100.00%         202                 1    99.50%           0                 0         -
+ssp-app/src/admin_rows.rs                      197                18    90.86%          18                 1    94.44%         126                 3    97.62%           0                 0         -
+ssp-app/src/audit_retention.rs                  41                 1    97.56%           4                 0   100.00%          29                 1    96.55%           0                 0         -
+ssp-app/src/auth/cookie.rs                      30                 0   100.00%           8                 0   100.00%          22                 0   100.00%           0                 0         -
+ssp-app/src/auth/gate.rs                       117                13    88.89%          10                 0   100.00%          60                 3    95.00%           0                 0         -
+ssp-app/src/auth/login.rs                      353                27    92.35%          28                 0   100.00%         212                 0   100.00%           0                 0         -
+ssp-app/src/auth/password.rs                    82                 1    98.78%           9                 0   100.00%          53                 1    98.11%           0                 0         -
+ssp-app/src/auth/rules.rs                       43                 0   100.00%           5                 0   100.00%          22                 0   100.00%           0                 0         -
+ssp-app/src/auth/seed.rs                        89                 7    92.13%           4                 0   100.00%          64                 1    98.44%           0                 0         -
+ssp-app/src/auth/session.rs                    158                11    93.04%          20                 1    95.00%          99                 1    98.99%           0                 0         -
+ssp-app/src/auth/token.rs                       24                 0   100.00%           4                 0   100.00%          14                 0   100.00%           0                 0         -
+ssp-app/src/catalogue.rs                        77                 9    88.31%           6                 0   100.00%          54                 1    98.15%           0                 0         -
+ssp-app/src/check.rs                            60                11    81.67%           6                 1    83.33%          40                 7    82.50%           0                 0         -
+ssp-app/src/check_run.rs                       449                70    84.41%          33                 8    75.76%         295                25    91.53%           0                 0         -
+ssp-app/src/check_run_report.rs                 36                23    36.11%           3                 2    33.33%          33                23    30.30%           0                 0         -
+ssp-app/src/cli.rs                             313                 7    97.76%          13                 0   100.00%         149                 1    99.33%           0                 0         -
+ssp-app/src/clock.rs                             3                 0   100.00%           1                 0   100.00%           3                 0   100.00%           0                 0         -
+ssp-app/src/config.rs                          216                 0   100.00%          27                 0   100.00%         162                 0   100.00%           0                 0         -
+ssp-app/src/config/resources.rs                 11                 0   100.00%           1                 0   100.00%          13                 0   100.00%           0                 0         -
+ssp-app/src/db.rs                               22                 1    95.45%           4                 0   100.00%          19                 0   100.00%           0                 0         -
+ssp-app/src/db/adjustments.rs                   63                 8    87.30%           8                 0   100.00%          58                 2    96.55%           0                 0         -
+ssp-app/src/db/admin_rows.rs                   195                12    93.85%          31                 2    93.55%         204                 9    95.59%           0                 0         -
+ssp-app/src/db/attempts.rs                      53                 3    94.34%           6                 0   100.00%          49                 0   100.00%           0                 0         -
+ssp-app/src/db/audit.rs                         75                 1    98.67%           8                 0   100.00%          62                 0   100.00%           0                 0         -
+ssp-app/src/db/caller.rs                       128                 5    96.09%          13                 0   100.00%         110                 0   100.00%           0                 0         -
+ssp-app/src/db/cost_rows.rs                    234                 6    97.44%          28                 0   100.00%         214                 1    99.53%           0                 0         -
+ssp-app/src/db/feed_role.rs                    206                 9    95.63%          10                 0   100.00%         122                 0   100.00%           0                 0         -
+ssp-app/src/db/jobs.rs                          71                 3    95.77%           9                 0   100.00%          63                 0   100.00%           0                 0         -
+ssp-app/src/db/key_page.rs                      58                 1    98.28%           4                 0   100.00%          49                 0   100.00%           0                 0         -
+ssp-app/src/db/lot_import.rs                    70                 2    97.14%           3                 0   100.00%          52                 0   100.00%           0                 0         -
+ssp-app/src/db/market_events.rs                 78                 5    93.59%           9                 0   100.00%          59                 1    98.31%           0                 0         -
+ssp-app/src/db/page.rs                          95                 4    95.79%           9                 0   100.00%          56                 0   100.00%           0                 0         -
+ssp-app/src/db/runs.rs                         270                17    93.70%          30                 1    96.67%         253                 3    98.81%           0                 0         -
+ssp-app/src/db/sessions.rs                      76                 4    94.74%          11                 0   100.00%          68                 0   100.00%           0                 0         -
+ssp-app/src/db/settings.rs                     108                 5    95.37%          13                 0   100.00%          90                 0   100.00%           0                 0         -
+ssp-app/src/db/shares.rs                       130                12    90.77%          10                 1    90.00%         113                 3    97.35%           0                 0         -
+ssp-app/src/db/strategies.rs                   226                22    90.27%          20                 1    95.00%         191                 5    97.38%           0                 0         -
+ssp-app/src/db/strategies/copies.rs            112                 3    97.32%           3                 0   100.00%          78                 0   100.00%           0                 0         -
+ssp-app/src/db/tables.rs                       226                26    88.50%          26                 1    96.15%         191                10    94.76%           0                 0         -
+ssp-app/src/db/trials.rs                        38                 2    94.74%           4                 0   100.00%          46                 0   100.00%           0                 0         -
+ssp-app/src/db/usage.rs                          6                 0   100.00%           2                 0   100.00%          16                 0   100.00%           0                 0         -
+ssp-app/src/db/users.rs                        149                 6    95.97%          22                 0   100.00%         146                 0   100.00%           0                 0         -
+ssp-app/src/http.rs                            248                 1    99.60%           7                 0   100.00%         138                 1    99.28%           0                 0         -
+ssp-app/src/http/adjustments.rs                537               105    80.45%          35                15    57.14%         290                33    88.62%           0                 0         -
+ssp-app/src/http/copies.rs                      47                 3    93.62%           3                 0   100.00%          37                 0   100.00%           0                 0         -
+ssp-app/src/http/error.rs                      148                 0   100.00%          23                 0   100.00%         101                 0   100.00%           0                 0         -
+ssp-app/src/http/extract.rs                     34                 0   100.00%          12                 0   100.00%          27                 0   100.00%           0                 0         -
+ssp-app/src/http/filters.rs                    338                13    96.15%          38                 0   100.00%         192                 4    97.92%           0                 0         -
+ssp-app/src/http/jobs.rs                       186                13    93.01%          10                 0   100.00%          99                 4    95.96%           0                 0         -
+ssp-app/src/http/market.rs                      50                 1    98.00%           5                 0   100.00%          37                 0   100.00%           0                 0         -
+ssp-app/src/http/results.rs                    538                38    92.94%          41                 4    90.24%         300                 8    97.33%           0                 0         -
+ssp-app/src/http/rows.rs                       206                 2    99.03%          13                 1    92.31%         136                 1    99.26%           0                 0         -
+ssp-app/src/http/runs.rs                       521                39    92.51%          25                 2    92.00%         288                 4    98.61%           0                 0         -
+ssp-app/src/http/shares.rs                     107                10    90.65%          10                 0   100.00%          66                 1    98.48%           0                 0         -
+ssp-app/src/http/strategies.rs                 401                35    91.27%          37                 0   100.00%         247                 3    98.79%           0                 0         -
+ssp-app/src/jobs/analysis.rs                   102                 6    94.12%           8                 0   100.00%          67                 1    98.51%           0                 0         -
+ssp-app/src/jobs/builder.rs                    517                56    89.17%          30                 1    96.67%         274                11    95.99%           0                 0         -
+ssp-app/src/jobs/charged.rs                    192                20    89.58%          26                 7    73.08%         133                 7    94.74%           0                 0         -
+ssp-app/src/jobs/hold.rs                        84                 2    97.62%          11                 0   100.00%          41                 0   100.00%           0                 0         -
+ssp-app/src/jobs/market.rs                     193                15    92.23%          25                 2    92.00%         117                 5    95.73%           0                 0         -
+ssp-app/src/jobs/queue.rs                      298                18    93.96%          41                 1    97.56%         310                 3    99.03%           0                 0         -
+ssp-app/src/jobs/registry.rs                   220                66    70.00%          14                 6    57.14%         120                28    76.67%           0                 0         -
+ssp-app/src/jobs/runner.rs                     441                54    87.76%          29                 1    96.55%         206                25    87.86%           0                 0         -
+ssp-app/src/lib.rs                             232                25    89.22%           8                 0   100.00%         158                 9    94.30%           0                 0         -
+ssp-app/src/main.rs                            102                 6    94.12%          10                 1    90.00%          58                 1    98.28%           0                 0         -
+ssp-app/src/register.rs                        382                26    93.19%          26                 1    96.15%         264                15    94.32%           0                 0         -
+ssp-app/src/register_report.rs                  89                11    87.64%           6                 2    66.67%          56                 2    96.43%           0                 0         -
+ssp-core/src/access/keys.rs                     73                 1    98.63%          11                 0   100.00%          46                 0   100.00%           0                 0         -
+ssp-core/src/access/token.rs                   102                 8    92.16%          11                 0   100.00%          71                 8    88.73%           0                 0         -
+ssp-core/src/adjust/filters.rs                  98                 0   100.00%          12                 0   100.00%          70                 0   100.00%           0                 0         -
+ssp-core/src/adjust/slippage.rs                101                 0   100.00%          10                 0   100.00%          81                 0   100.00%           0                 0         -
+ssp-core/src/adjust/view.rs                    331                 7    97.89%          28                 0   100.00%         228                 2    99.12%           0                 0         -
+ssp-core/src/archive/chain/axes.rs             106                 0   100.00%          15                 0   100.00%          77                 0   100.00%           0                 0         -
+ssp-core/src/archive/chain/columns.rs           48                 0   100.00%           5                 0   100.00%          45                 0   100.00%           0                 0         -
+ssp-core/src/archive/chain/day.rs              194                 0   100.00%          31                 0   100.00%         131                 0   100.00%           0                 0         -
+ssp-core/src/archive/chain/frame.rs            217                 3    98.62%          22                 0   100.00%         125                 0   100.00%           0                 0         -
+ssp-core/src/archive/chain/header.rs           141                 1    99.29%          12                 0   100.00%          86                 0   100.00%           0                 0         -
+ssp-core/src/archive/chain/plan.rs             314                10    96.82%          15                 1    93.33%         221                 7    96.83%           0                 0         -
+ssp-core/src/archive/chain/scan.rs             202                 4    98.02%          31                 0   100.00%         146                 1    99.32%           0                 0         -
+ssp-core/src/archive/check.rs                  293                 2    99.32%          29                 0   100.00%         178                 0   100.00%           0                 0         -
+ssp-core/src/archive/error.rs                   31                 1    96.77%           3                 0   100.00%          31                 1    96.77%           0                 0         -
+ssp-core/src/archive/framing.rs                 83                 2    97.59%           5                 0   100.00%          63                 0   100.00%           0                 0         -
+ssp-core/src/archive/layout.rs                 323                12    96.28%          28                 0   100.00%         190                 0   100.00%           0                 0         -
+ssp-core/src/archive/matrix/columns.rs          39                 0   100.00%           5                 0   100.00%          36                 0   100.00%           0                 0         -
+ssp-core/src/archive/matrix/day.rs             197                 2    98.98%          31                 0   100.00%         125                 1    99.20%           0                 0         -
+ssp-core/src/archive/matrix/frame.rs           298                 4    98.66%          34                 0   100.00%         170                 0   100.00%           0                 0         -
+ssp-core/src/archive/matrix/header.rs          128                 4    96.88%           3                 0   100.00%          66                 0   100.00%           0                 0         -
+ssp-core/src/archive/matrix/plan.rs            349                12    96.56%          21                 2    90.48%         207                 6    97.10%           0                 0         -
+ssp-core/src/archive/matrix/report.rs           83                 0   100.00%           7                 0   100.00%          50                 0   100.00%           0                 0         -
+ssp-core/src/archive/matrix/scan.rs             84                 0   100.00%          15                 0   100.00%          71                 0   100.00%           0                 0         -
+ssp-core/src/archive/order.rs                   30                 0   100.00%           2                 0   100.00%          16                 0   100.00%           0                 0         -
+ssp-core/src/archive/segment.rs                212                 1    99.53%          15                 0   100.00%         156                 1    99.36%           0                 0         -
+ssp-core/src/archive/source.rs                  15                 2    86.67%           1                 0   100.00%           6                 0   100.00%           0                 0         -
+ssp-core/src/archive/wire.rs                   195                 4    97.95%          23                 0   100.00%          98                 0   100.00%           0                 0         -
+ssp-core/src/backtest/carry.rs                  51                10    80.39%           3                 1    66.67%          46                12    73.91%           0                 0         -
+ssp-core/src/backtest/day.rs                   280                 6    97.86%          11                 0   100.00%         189                 3    98.41%           0                 0         -
+ssp-core/src/backtest/days.rs                  297                40    86.53%          13                 1    92.31%         188                20    89.36%           0                 0         -
+ssp-core/src/backtest/finish.rs                186                 1    99.46%           7                 0   100.00%         136                 0   100.00%           0                 0         -
+ssp-core/src/backtest/input.rs                  53                12    77.36%          10                 2    80.00%          46                 9    80.43%           0                 0         -
+ssp-core/src/backtest/run.rs                   257                18    93.00%          13                 1    92.31%         163                 7    95.71%           0                 0         -
+ssp-core/src/backtest/session.rs               167                40    76.05%           9                 2    77.78%          92                18    80.43%           0                 0         -
+ssp-core/src/backtest/vix.rs                    85                 2    97.65%           9                 0   100.00%          43                 0   100.00%           0                 0         -
+ssp-core/src/backtest/write.rs                  48                11    77.08%           1                 0   100.00%          20                 0   100.00%           0                 0         -
+ssp-core/src/calendar/days.rs                   96                 0   100.00%          13                 0   100.00%          58                 0   100.00%           0                 0         -
+ssp-core/src/calendar/market.rs                 59                 0   100.00%           3                 0   100.00%          38                 0   100.00%           0                 0         -
+ssp-core/src/catalogue/build.rs                368                 1    99.73%          29                 0   100.00%         201                 1    99.50%           0                 0         -
+ssp-core/src/catalogue/matrix.rs               306                10    96.73%          13                 0   100.00%         171                 5    97.08%           0                 0         -
+ssp-core/src/catalogue/object.rs                13                 0   100.00%           2                 0   100.00%          12                 0   100.00%           0                 0         -
+ssp-core/src/catalogue/reasons.rs              147                 0   100.00%          11                 0   100.00%          91                 0   100.00%           0                 0         -
+ssp-core/src/clock.rs                          104                 1    99.04%           8                 0   100.00%          53                 0   100.00%           0                 0         -
+ssp-core/src/clock/replay.rs                   123                 0   100.00%          20                 0   100.00%         105                 0   100.00%           0                 0         -
+ssp-core/src/clock/sources.rs                   91                 4    95.60%           9                 0   100.00%          49                 1    97.96%           0                 0         -
+ssp-core/src/costs/brokerage.rs                 54                 2    96.30%           3                 0   100.00%          33                 1    96.97%           0                 0         -
+ssp-core/src/costs/charges.rs                  325                 7    97.85%          23                 0   100.00%         214                 1    99.53%           0                 0         -
+ssp-core/src/costs/day.rs                       55                 0   100.00%           7                 0   100.00%          34                 0   100.00%           0                 0         -
+ssp-core/src/costs/lots.rs                      12                 0   100.00%           2                 0   100.00%          12                 0   100.00%           0                 0         -
+ssp-core/src/costs/units.rs                      8                 0   100.00%           1                 0   100.00%           3                 0   100.00%           0                 0         -
+ssp-core/src/exchange.rs                        25                 0   100.00%           6                 0   100.00%          25                 0   100.00%           0                 0         -
+ssp-core/src/greeks.rs                         258                13    94.96%          16                 0   100.00%         136                 0   100.00%           0                 0         -
+ssp-core/src/metrics/days.rs                    84                 0   100.00%          11                 0   100.00%          49                 0   100.00%           0                 0         -
+ssp-core/src/metrics/drawdown.rs               140                 1    99.29%          14                 0   100.00%          79                 0   100.00%           0                 0         -
+ssp-core/src/metrics/report.rs                  72                 0   100.00%           3                 0   100.00%          41                 0   100.00%           0                 0         -
+ssp-core/src/metrics/trades.rs                  67                 0   100.00%           5                 0   100.00%          27                 0   100.00%           0                 0         -
+ssp-core/src/metrics/value.rs                   41                 0   100.00%           8                 0   100.00%          30                 0   100.00%           0                 0         -
+ssp-core/src/registry/attributes.rs             36                 0   100.00%           4                 0   100.00%          30                 0   100.00%           0                 0         -
+ssp-core/src/registry/bytes.rs                 156                 1    99.36%          11                 0   100.00%          89                 0   100.00%           0                 0         -
+ssp-core/src/registry/error.rs                  26                10    61.54%           2                 0   100.00%          26                10    61.54%           0                 0         -
+ssp-core/src/registry/key.rs                   276                 2    99.28%          29                 0   100.00%         212                 0   100.00%           0                 0         -
+ssp-core/src/registry/log.rs                    97                 0   100.00%           4                 0   100.00%          69                 0   100.00%           0                 0         -
+ssp-core/src/registry/market.rs                398                22    94.47%          19                 4    78.95%         178                 5    97.19%           0                 0         -
+ssp-core/src/registry/matrix.rs                196                 0   100.00%          12                 0   100.00%         127                 0   100.00%           0                 0         -
+ssp-core/src/registry/rebuild.rs               253                23    90.91%          14                 1    92.86%         148                 7    95.27%           0                 0         -
+ssp-core/src/registry/record.rs                319                23    92.79%          20                 0   100.00%         158                 0   100.00%           0                 0         -
+ssp-core/src/registry/register.rs              335                23    93.13%          18                 4    77.78%         214                 7    96.73%           0                 0         -
+ssp-core/src/registry/summary.rs                58                 1    98.28%           4                 0   100.00%          37                 1    97.30%           0                 0         -
+ssp-core/src/registry/table.rs                 205                 2    99.02%          18                 0   100.00%         110                 0   100.00%           0                 0         -
+ssp-core/src/registry/writer.rs                192                49    74.48%          18                 8    55.56%         122                14    88.52%           0                 0         -
+ssp-core/src/results/daily.rs                  408                17    95.83%          22                 4    81.82%         183                 6    96.72%           0                 0         -
+ssp-core/src/results/equity.rs                 131                 1    99.24%          10                 0   100.00%          66                 0   100.00%           0                 0         -
+ssp-core/src/results/events.rs                  96                 1    98.96%           6                 0   100.00%          41                 0   100.00%           0                 0         -
+ssp-core/src/results/fills.rs                  446                 5    98.88%          21                 0   100.00%         202                 0   100.00%           0                 0         -
+ssp-core/src/results/folder.rs                  43                 2    95.35%           4                 0   100.00%          25                 0   100.00%           0                 0         -
+ssp-core/src/results/json.rs                    43                 7    83.72%           2                 0   100.00%          19                 1    94.74%           0                 0         -
+ssp-core/src/results/settings.rs                93                 3    96.77%          12                 0   100.00%          69                 0   100.00%           0                 0         -
+ssp-core/src/results/table.rs                  279                12    95.70%          44                 0   100.00%         185                 0   100.00%           0                 0         -
+ssp-core/src/results/trades.rs                 450                26    94.22%          20                 5    75.00%         182                 6    96.70%           0                 0         -
+ssp-core/src/results/view.rs                   116                 5    95.69%           9                 0   100.00%          54                 0   100.00%           0                 0         -
+ssp-core/src/sim/book.rs                       440                 4    99.09%          36                 0   100.00%         300                 1    99.67%           0                 0         -
+ssp-core/src/sim/carry.rs                      217                 1    99.54%          16                 0   100.00%         140                 1    99.29%           0                 0         -
+ssp-core/src/sim/close.rs                      146                 1    99.32%           8                 0   100.00%         107                 1    99.07%           0                 0         -
+ssp-core/src/sim/day.rs                         11                 0   100.00%           1                 0   100.00%          18                 0   100.00%           0                 0         -
+ssp-core/src/sim/fill.rs                        18                 0   100.00%           4                 0   100.00%          14                 0   100.00%           0                 0         -
+ssp-core/src/sim/intent.rs                      85                 0   100.00%           7                 0   100.00%          52                 0   100.00%           0                 0         -
+ssp-core/src/sim/order.rs                       51                 7    86.27%           6                 0   100.00%          37                 4    89.19%           0                 0         -
+ssp-core/src/sim/quote.rs                      196                16    91.84%          13                 0   100.00%         107                 2    98.13%           0                 0         -
+ssp-core/src/sim/record.rs                     194                 2    98.97%          14                 0   100.00%         159                 0   100.00%           0                 0         -
+ssp-core/src/sim/settle.rs                     342                23    93.27%          22                 1    95.45%         232                12    94.83%           0                 0         -
+ssp-core/src/spec/carry.rs                     174                 4    97.70%          12                 0   100.00%         108                 2    98.15%           0                 0         -
+ssp-core/src/spec/decimal.rs                    94                 1    98.94%          10                 0   100.00%          48                 0   100.00%           0                 0         -
+ssp-core/src/spec/document.rs                   82                 1    98.78%          11                 0   100.00%          44                 0   100.00%           0                 0         -
+ssp-core/src/spec/entries.rs                   437                33    92.45%          20                 0   100.00%         241                13    94.61%           0                 0         -
+ssp-core/src/spec/holding.rs                   335                21    93.73%          15                 0   100.00%         200                12    94.00%           0                 0         -
+ssp-core/src/spec/issue.rs                      69                 0   100.00%           8                 0   100.00%          55                 0   100.00%           0                 0         -
+ssp-core/src/spec/json.rs                      308                23    92.53%          20                 3    85.00%         213                14    93.43%           0                 0         -
+ssp-core/src/spec/levels.rs                    101                 0   100.00%          12                 0   100.00%          56                 0   100.00%           0                 0         -
+ssp-core/src/spec/params.rs                    212                 2    99.06%          14                 0   100.00%         107                 2    98.13%           0                 0         -
+ssp-core/src/spec/read.rs                      383                40    89.56%          28                 0   100.00%         219                15    93.15%           0                 0         -
+ssp-core/src/spec/read_document.rs             597                52    91.29%          21                 0   100.00%         210                 7    96.67%           0                 0         -
+ssp-core/src/spec/read_filters.rs              261                19    92.72%          14                 0   100.00%         132                 7    94.70%           0                 0         -
+ssp-core/src/spec/read_legs.rs                 557                55    90.13%          26                 0   100.00%         234                12    94.87%           0                 0         -
+ssp-core/src/spec/read_params.rs               198                29    85.35%          12                 0   100.00%          85                 7    91.76%           0                 0         -
+ssp-core/src/spec/resolve.rs                   222                21    90.54%          13                 0   100.00%         104                 1    99.04%           0                 0         -
+ssp-core/src/spec/risk.rs                      202                23    88.61%           9                 0   100.00%          87                 8    90.80%           0                 0         -
+ssp-core/src/spec/schema.rs                    164                 3    98.17%          16                 0   100.00%         100                 3    97.00%           0                 0         -
+ssp-core/src/spec/series.rs                    113                 0   100.00%          14                 0   100.00%          91                 0   100.00%           0                 0         -
+ssp-core/src/spec/strategy.rs                  201                 1    99.50%          19                 0   100.00%         129                 1    99.22%           0                 0         -
+ssp-core/src/spec/strike.rs                     87                 7    91.95%           9                 0   100.00%          56                 6    89.29%           0                 0         -
+ssp-core/src/spec/underlying.rs                 99                 1    98.99%           9                 0   100.00%          60                 0   100.00%           0                 0         -
+ssp-core/src/spec/validate.rs                  249                 6    97.59%          13                 0   100.00%         155                 4    97.42%           0                 0         -
+ssp-core/src/spec/values.rs                    126                 6    95.24%          15                 0   100.00%          79                 1    98.73%           0                 0         -
+ssp-core/src/tables.rs                         121                 0   100.00%          29                 0   100.00%         131                 0   100.00%           0                 0         -
+ssp-core/src/view.rs                           302                 6    98.01%          44                 0   100.00%         176                 0   100.00%           0                 0         -
+ssp-core/src/view/bars.rs                      151                 1    99.34%          11                 0   100.00%         110                 0   100.00%           0                 0         -
+ssp-core/src/view/matrix.rs                    103                 2    98.06%          13                 0   100.00%          58                 0   100.00%           0                 0         -
+ssp-core/src/view/series.rs                    266                 2    99.25%          30                 0   100.00%         143                 1    99.30%           0                 0         -
+ssp-core/src/view/warmup.rs                    148                22    85.14%           8                 0   100.00%          90                13    85.56%           0                 0         -
+ssp-feed/src/config.rs                          34                 0   100.00%           8                 0   100.00%          25                 0   100.00%           0                 0         -
+ssp-feed/src/http.rs                            17                 0   100.00%           3                 0   100.00%          12                 0   100.00%           0                 0         -
+ssp-feed/src/lib.rs                             22                 7    68.18%           2                 0   100.00%          19                 2    89.47%           0                 0         -
+ssp-feed/src/main.rs                            52                 6    88.46%           6                 1    83.33%          27                 1    96.30%           0                 0         -
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                        35626              2165    93.92%        2861               113    96.05%       22017               623    97.17%           0                 0         -

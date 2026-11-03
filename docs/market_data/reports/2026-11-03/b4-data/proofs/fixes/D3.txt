@@ -1,0 +1,27 @@
+# D3 — warm-up chain identity
+
+Landed `a092ddadf086b8dd6ff502fdabe186bc84328729`,
+`fix(view): refuse foreign chain sources during warm-up`.
+The builder was rate-limited after landing; this handoff is completed from
+its saved commit body, raw logs and machine-readable command records.
+
+Relative ChainSpot/Option tracks validate their active and prior chain
+underlying before seeding. Missing/foreign chains are named and retain
+shortages; older matching history and explicit matrix tracks still work.
+Expiry is intentionally not part of relative-history source identity.
+Original fixtures, session/date guards and warm-up assertions are preserved.
+
+- RED: `cargo test --locked -p ssp-core --lib view::warmup::tests::identity:: -- --nocapture`
+  compiled; seven new tests failed on refusal/shortage assertions
+  (`D3-red.log`, `D3-red.json`).
+- GREEN: the same target passed (`D3-green-final.log/.json`), then the
+  recorded view suite passed 61 (`D3-green-view.log/.json`).
+- Strict core clippy and format passed (`D3-clippy.json`, `D3-fmt-pass.json`).
+- The shared helper committed the three explicit source/test paths and
+  fast-forwarded main; its locked suite passed 1,043 with no failures or
+  ignored tests: 126 app unit, 215 app integration, 693 core, 6 feed unit,
+  3 feed integration (`D3-land.log/.json`).
+- Class search and file hashes are retained in `D3-class-final.json`.
+
+No broad re-review, coverage rerun or milestone docs happened here. Parent
+still needs the original reviewer's focused follow-up and DATA close checks.

@@ -1,0 +1,71 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 9 tests
+
+thread 'view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery' (1604441) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:86:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: Some(800), gapped: 58, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 104, high: 104, low: 104, close: 104, volume: Some(100), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: None, gapped: 58, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 104, high: 104, low: 104, close: 104, volume: Some(100), gapped: 59, partial: false }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar' (1604443) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:50:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(100), gapped: 59, partial: false }, Bar { start: 1793245620, end: 1793245680, open: 103, high: 103, low: 103, close: 103, volume: Some(600), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(100), gapped: 59, partial: false }, Bar { start: 1793245620, end: 1793245680, open: 103, high: 103, low: 103, close: 103, volume: Some(100), gapped: 59, partial: false }]
+
+thread 'view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base' (1604445) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:18:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(200), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(100), gapped: 59, partial: false }]
+
+thread 'view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown' (1604442) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:68:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: Some(800), gapped: 57, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 104, high: 104, low: 104, close: 104, volume: Some(100), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: None, gapped: 57, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 104, high: 104, low: 104, close: 104, volume: Some(100), gapped: 59, partial: false }]
+
+thread 'view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar' (1604444) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:32:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(100), gapped: 59, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 102, high: 102, low: 102, close: 102, volume: Some(400), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(400), gapped: 59, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 102, high: 102, low: 102, close: 102, volume: Some(100), gapped: 59, partial: false }]
+
+thread 'view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second' (1604446) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:116:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(100), gapped: 59, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 102, high: 102, low: 102, close: 102, volume: Some(400), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: None, gapped: 59, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 102, high: 102, low: 102, close: 102, volume: None, gapped: 59, partial: false }]
+
+thread 'view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped' (1604447) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:102:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: Some(200), gapped: 59, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 101, low: 101, close: 101, volume: None, gapped: 59, partial: false }]
+test view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base ... FAILED
+test view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar ... FAILED
+test view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown ... FAILED
+test view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar ... FAILED
+test view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery ... FAILED
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second ... FAILED
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped ... FAILED
+
+thread 'view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery' (1604448) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:134:5:
+assertion `left == right` failed
+  left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: Some(800), gapped: 58, partial: false }]
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 103, low: 101, close: 103, volume: None, gapped: 58, partial: false }]
+test view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery ... FAILED
+test view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar ... ok
+
+failures:
+
+failures:
+    view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery
+    view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown
+    view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar
+    view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar
+    view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base
+    view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second
+    view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped
+    view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery
+
+test result: FAILED. 1 passed; 8 failed; 0 ignored; 0 measured; 677 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

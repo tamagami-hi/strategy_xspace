@@ -56,7 +56,7 @@ The same template for every milestone, for a session working alone on `main` (a 
 Build milestone <M> of docs/plans/next/build-order.md. Follow the standing orders in docs/plans/next/build-prompts.md §1. Stop when <M> is done and report.
 ```
 
-Milestones that run on `beonedge` for their evidence: **A1** (every index chain file decodes, `ssp-app check decode`), **A2** (every index chain day registered, `ssp-app check register`, at the operator's request), **A7** (the gate, `ssp-app check run`), **B1**, **B3**, **B2** (built in that order), **B10** (today's file read while tickvault writes it, so B10's live check is the one that runs **during** the session: read-only, no write, no lock).
+Milestones that run on `beonedge` for their evidence: **A1** (every index chain file decodes, `ssp-app check decode`), **A2** (every index chain day registered, `ssp-app check register`, at the operator's request), **A7** (the gate, `ssp-app check run`), **B1**, **B3**, **B2** (built in that order), **B10** (documented requests over finished archived days only, while tickvault is idle). B10 has no live-capture check (FEED-3, FEED-4); B4's DATA part requires no `beonedge` evidence.
 
 ## 4. Stage C: when the operator is ready
 

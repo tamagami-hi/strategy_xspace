@@ -1,0 +1,71 @@
+[
+ {
+  "name": "stub: a date's matrices not opened",
+  "failed": [
+   {
+    "test": "clock::sources::tests::a_date_opens_its_chain_and_its_matrices_together",
+    "message": "assertion `left == right` failed |   left: [] |  right: [(IndexFno, 2026-10-29, 3, [\"NIFTY\"]), (Stocks, 2026-10-29, 7, [\"M&M\"])]"
+   },
+   {
+    "test": "clock::sources::tests::a_date_without_one_of_its_sources_is_refused_naming_it",
+    "message": "assertion `left == right` failed |   left: (2026-09-01, Ok(2026-09-01)) |  right: (2026-09-01, Err(Day(Missing { underlying: \"INDICES_FnO\", date: 2026-09-01 })))"
+   },
+   {
+    "test": "clock::sources::tests::one_budget_holds_every_source_of_a_date",
+    "message": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the budget held by the chain alone",
+  "failed": [
+   {
+    "test": "clock::sources::tests::one_budget_holds_every_source_of_a_date",
+    "message": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the budget not checked",
+  "failed": [
+   {
+    "test": "clock::sources::tests::one_budget_holds_every_source_of_a_date",
+    "message": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a matrix's missing day taken as an empty one",
+  "failed": [
+   {
+    "test": "clock::sources::tests::a_date_without_one_of_its_sources_is_refused_naming_it",
+    "message": "assertion `left == right` failed |   left: (2026-09-01, Ok(2026-09-01)) |  right: (2026-09-01, Err(Day(Missing { underlying: \"INDICES_FnO\", date: 2026-09-01 })))"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a prefetch while the day before is held",
+  "failed": [
+   {
+    "test": "clock::sources::tests::the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it",
+    "message": "assertion `left == right` failed: a third day was prefetched |   left: 2 |  right: 1"
+   },
+   {
+    "test": "clock::tests::the_clock_never_holds_a_third_day",
+    "message": "assertion `left == right` failed: a third day was prefetched |   left: 2 |  right: 1"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the prefetched day handed out in place of the date asked",
+  "failed": [],
+  "did_not_fail": [
+   "the_clock_never_holds_a_third_day"
+  ]
+ }
+]

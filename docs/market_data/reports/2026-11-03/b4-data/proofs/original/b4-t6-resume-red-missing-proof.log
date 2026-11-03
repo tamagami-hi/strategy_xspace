@@ -1,0 +1,56 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.24s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 11 tests
+test clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty ... ok
+test clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view ... ok
+test clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed ... FAILED
+test clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay ... FAILED
+test clock::replay::tests::a_step_moves_one_grid_second_only_while_paused ... ok
+test clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed ... ok
+test clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day ... ok
+test clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age ... ok
+test clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses ... FAILED
+test clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction ... ok
+test clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction ... FAILED
+
+failures:
+
+---- clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed stdout ----
+
+thread 'clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed' (1319911) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:81:13:
+assertion `left == right` failed: One 500000000
+  left: None
+ right: Some((1787802300, 1787802301))
+
+---- clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay stdout ----
+
+thread 'clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay' (1319907) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:298:5:
+assertion `left == right` failed
+  left: Ok(0)
+ right: Err(NoFrames)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses stdout ----
+
+thread 'clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses' (1319910) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:193:5:
+assertion `left == right` failed
+  left: Some(Moved { from: 1787802310, to: 1787802311 })
+ right: None
+
+---- clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction stdout ----
+
+thread 'clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction' (1319906) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:175:5:
+assertion failed: backwards.backwards()
+
+
+failures:
+    clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction
+    clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay
+    clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses
+    clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed
+
+test result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

@@ -1,0 +1,5172 @@
+commit 2bf69ba4fd368fbb6a9f3efae74dd21812777b94
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Sat Oct 31 15:50:31 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Sat Oct 31 15:51:02 2026 +0530
+
+    feat(view): derived bars from a series' captured seconds (BAR-3)
+    
+    B4's derived bars, simulator §3, as one rule the view, warm-up, the
+    replay and the feed can share. view::bars::day_bars(date, timeframe,
+    close, samples) builds a day's bars of one price series from its
+    captured seconds, in time order.
+    
+    Windows are aligned to 09:15:00 IST; a second before it belongs to no
+    bar and serves only as the first bar's volume base, and a second at or
+    after the session's close belongs to none. Open and close are the
+    first and last captured LTP, high and low over them, and a second whose
+    LTP is unknown (0) is missing from its bar. Volume is the change in
+    cumulative volume from the last captured second before the bar to the
+    bar's last; with no earlier second, an index's unknown volume or a fall,
+    it is unknown. An empty window makes no bar. gapped counts a window's
+    seconds without a known LTP, partial marks a window the close cuts, and
+    Timeframe::Session (1d) is one bar from 09:15:00 to the close.
+    
+    Flags are fixed from the window alone, so a window the capture's end
+    cuts shows as gapped: whether a later frame comes is not known at t
+    (rule 6). closed_by(bars, t) gives the bars whose window has passed.
+    Its test rebuilds the day from the seconds at or before each t, over
+    1,060 seconds, and finds the same bars.
+    
+    10 tests, each first failed on its assertion against a stub returning
+    no bar; 12 guards, each undoing one rule by hand, failed them again.
+    818 tests pass.
+
+diff --git a/crates/ssp-core/src/view.rs b/crates/ssp-core/src/view.rs
+index a59cd76..080dc1f 100644
+--- a/crates/ssp-core/src/view.rs
++++ b/crates/ssp-core/src/view.rs
+@@ -1,3 +1,5 @@
++pub mod bars;
++
+ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+ use crate::archive::chain::day::DayColumns;
+ use crate::archive::layout::Underlying;
+diff --git a/crates/ssp-core/src/view/bars.rs b/crates/ssp-core/src/view/bars.rs
+new file mode 100644
+index 0000000..c79eccf
+--- /dev/null
++++ b/crates/ssp-core/src/view/bars.rs
+@@ -0,0 +1,156 @@
++use crate::clock::unix_second;
++use std::num::NonZeroU16;
++use time::macros::time;
++use time::{Date, Time};
++
++pub const BAR_ORIGIN: Time = time!(09:15);
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
++pub enum Timeframe {
++    Minutes(NonZeroU16),
++    Session,
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct Sample {
++    pub second: u64,
++    pub ltp: Option<i64>,
++    pub volume: Option<u64>,
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct Bar {
++    pub start: u64,
++    pub end: u64,
++    pub open: i64,
++    pub high: i64,
++    pub low: i64,
++    pub close: i64,
++    pub volume: Option<u64>,
++    pub gapped: u32,
++    pub partial: bool,
++}
++
++struct Window {
++    index: u64,
++    start: u64,
++    end: u64,
++    partial: bool,
++}
++
++struct Forming {
++    window: Window,
++    open: i64,
++    high: i64,
++    low: i64,
++    close: i64,
++    seconds: u64,
++    last_second: u64,
++    base_volume: Option<u64>,
++    last_volume: Option<u64>,
++}
++
++impl Forming {
++    fn new(window: Window, sample: Sample, ltp: i64, base_volume: Option<u64>) -> Self {
++        Self {
++            window,
++            open: ltp,
++            high: ltp,
++            low: ltp,
++            close: ltp,
++            seconds: 1,
++            last_second: sample.second,
++            base_volume,
++            last_volume: sample.volume,
++        }
++    }
++
++    fn add(&mut self, sample: Sample, ltp: i64) {
++        self.high = self.high.max(ltp);
++        self.low = self.low.min(ltp);
++        self.close = ltp;
++        self.last_volume = sample.volume;
++        if sample.second > self.last_second {
++            self.seconds += 1;
++            self.last_second = sample.second;
++        }
++    }
++
++    fn finish(self) -> Bar {
++        let window = self.window;
++        let length = window.end - window.start;
++        Bar {
++            start: window.start,
++            end: window.end,
++            open: self.open,
++            high: self.high,
++            low: self.low,
++            close: self.close,
++            volume: self
++                .last_volume
++                .zip(self.base_volume)
++                .and_then(|(last, base)| last.checked_sub(base)),
++            gapped: u32::try_from(length.saturating_sub(self.seconds)).unwrap_or(u32::MAX),
++            partial: window.partial,
++        }
++    }
++}
++
++pub fn day_bars(
++    date: Date,
++    timeframe: Timeframe,
++    close: u64,
++    samples: impl IntoIterator<Item = Sample>,
++) -> Vec<Bar> {
++    let origin = unix_second(date, BAR_ORIGIN);
++    let mut bars = Vec::new();
++    if close <= origin {
++        return bars;
++    }
++    let width = match timeframe {
++        Timeframe::Minutes(minutes) => u64::from(minutes.get()) * 60,
++        Timeframe::Session => close - origin,
++    };
++    let mut base_volume = None;
++    let mut forming: Option<Forming> = None;
++    for sample in samples {
++        let Some(ltp) = sample.ltp else {
++            continue;
++        };
++        if sample.second < origin {
++            base_volume = sample.volume;
++            continue;
++        }
++        if sample.second >= close {
++            break;
++        }
++        let index = (sample.second - origin) / width;
++        match forming.as_mut() {
++            Some(bar) if bar.window.index == index => bar.add(sample, ltp),
++            _ => {
++                if let Some(done) = forming.take() {
++                    base_volume = done.last_volume;
++                    bars.push(done.finish());
++                }
++                let start = origin + index * width;
++                let window = Window {
++                    index,
++                    start,
++                    end: (start + width).min(close),
++                    partial: start + width > close,
++                };
++                forming = Some(Forming::new(window, sample, ltp, base_volume));
++            }
++        }
++    }
++    bars.extend(forming.map(Forming::finish));
++    bars
++}
++
++pub fn closed_by(bars: &[Bar], second: u64) -> &[Bar] {
++    &bars[..bars.partition_point(|bar| bar.end <= second)]
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/view/bars.rs"]
++mod tests;
+diff --git a/tests/unit/core/view/bars.rs b/tests/unit/core/view/bars.rs
+new file mode 100644
+index 0000000..ceebe49
+--- /dev/null
++++ b/tests/unit/core/view/bars.rs
+@@ -0,0 +1,257 @@
++use super::*;
++use time::macros::{date, time};
++
++const DATE: Date = date!(2026 - 10 - 29);
++const ORIGIN: u64 = 1_793_245_500;
++const CLOSE: u64 = ORIGIN + 22_500;
++
++fn minutes(count: u16) -> Timeframe {
++    Timeframe::Minutes(NonZeroU16::new(count).unwrap())
++}
++
++fn second(offset: i64) -> u64 {
++    (ORIGIN as i64 + offset) as u64
++}
++
++fn at(offset: i64, ltp: i64, volume: u64) -> Sample {
++    Sample {
++        second: second(offset),
++        ltp: Some(ltp),
++        volume: Some(volume),
++    }
++}
++
++fn bar(start: i64, end: i64, prices: [i64; 4], volume: Option<u64>, gapped: u32) -> Bar {
++    Bar {
++        start: second(start),
++        end: second(end),
++        open: prices[0],
++        high: prices[1],
++        low: prices[2],
++        close: prices[3],
++        volume,
++        gapped,
++        partial: false,
++    }
++}
++
++fn volumes(bars: &[Bar]) -> Vec<Option<u64>> {
++    bars.iter().map(|bar| bar.volume).collect()
++}
++
++#[test]
++fn bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar() {
++    assert_eq!(unix_second(DATE, time!(09:15)), ORIGIN);
++    assert_eq!(unix_second(DATE, time!(15:30)), CLOSE);
++    let samples = [
++        at(-2, 100, 1_000),
++        at(0, 101, 1_010),
++        at(30, 99, 1_040),
++        at(59, 102, 1_100),
++        at(60, 103, 1_130),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 102, 99, 102], Some(100), 57),
++            bar(60, 120, [103, 103, 103, 103], Some(30), 59),
++        ]
++    );
++    assert_eq!(
++        day_bars(DATE, minutes(5), CLOSE, samples),
++        [bar(0, 300, [101, 103, 99, 103], Some(130), 296)]
++    );
++    assert!(day_bars(DATE, minutes(1), CLOSE, [at(-1, 100, 1_000)]).is_empty());
++}
++
++#[test]
++fn open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them() {
++    let samples = [
++        at(10, 120, 0),
++        at(20, 125, 0),
++        at(30, 118, 0),
++        at(40, 121, 0),
++    ];
++    let bars = day_bars(DATE, minutes(5), CLOSE, samples);
++    assert_eq!(
++        bars.iter()
++            .map(|bar| [bar.open, bar.high, bar.low, bar.close])
++            .collect::<Vec<_>>(),
++        [[120, 125, 118, 121]]
++    );
++}
++
++#[test]
++fn a_second_whose_ltp_is_unknown_is_missing_from_its_bar() {
++    let unknown = |offset| Sample {
++        second: second(offset),
++        ltp: None,
++        volume: Some(1_300),
++    };
++    let samples = [
++        at(0, 101, 1_000),
++        unknown(1),
++        at(2, 105, 1_200),
++        unknown(60),
++        unknown(61),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [bar(0, 60, [101, 105, 101, 105], None, 58)]
++    );
++}
++
++#[test]
++fn volume_is_the_change_since_the_last_captured_second_before_the_bar() {
++    let samples = [
++        at(-5, 100, 1_000),
++        at(0, 101, 1_200),
++        at(10, 102, 1_500),
++        at(60, 103, 1_600),
++        at(100, 104, 1_800),
++        at(180, 105, 2_600),
++    ];
++    let bars = day_bars(DATE, minutes(1), CLOSE, samples);
++    assert_eq!(
++        bars.iter().map(|bar| bar.start).collect::<Vec<_>>(),
++        [second(0), second(60), second(180)]
++    );
++    assert_eq!(volumes(&bars), [Some(500), Some(300), Some(800)]);
++}
++
++#[test]
++fn a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown() {
++    let first = [at(0, 101, 1_200), at(10, 102, 1_500), at(60, 103, 1_600)];
++    assert_eq!(
++        volumes(&day_bars(DATE, minutes(1), CLOSE, first)),
++        [None, Some(100)]
++    );
++    let index = first.map(|sample| Sample {
++        volume: None,
++        ..sample
++    });
++    assert_eq!(
++        volumes(&day_bars(DATE, minutes(1), CLOSE, index)),
++        [None, None]
++    );
++    let fall = [at(-1, 100, 1_000), at(0, 101, 1_500), at(60, 102, 1_400)];
++    assert_eq!(
++        volumes(&day_bars(DATE, minutes(1), CLOSE, fall)),
++        [Some(500), None]
++    );
++}
++
++#[test]
++fn an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count() {
++    let mut samples = vec![at(0, 101, 1_000), at(59, 102, 1_010)];
++    samples.extend((120..180).map(|offset| at(offset, 103, 1_020 + offset as u64)));
++    let bars = day_bars(DATE, minutes(1), CLOSE, samples);
++    assert_eq!(
++        bars.iter()
++            .map(|bar| (bar.start, bar.gapped))
++            .collect::<Vec<_>>(),
++        [(second(0), 58), (second(120), 0)]
++    );
++}
++
++#[test]
++fn the_session_s_close_cuts_the_last_window_into_a_partial_bar() {
++    let mut samples: Vec<Sample> = (0..7).map(|k| at(k * 3_600, 100 + k, 0)).collect();
++    samples.extend([at(22_499, 200, 0), at(22_500, 300, 0), at(22_560, 400, 0)]);
++    let bars = day_bars(DATE, minutes(60), CLOSE, samples.iter().copied());
++    assert_eq!(bars.len(), 7);
++    let last = bars[6];
++    assert_eq!(
++        last,
++        Bar {
++            partial: true,
++            ..bar(21_600, 22_500, [106, 200, 106, 200], Some(0), 898)
++        }
++    );
++    assert!(
++        bars[..6]
++            .iter()
++            .all(|bar| !bar.partial && bar.gapped == 3_599)
++    );
++    let fives = day_bars(DATE, minutes(5), CLOSE, samples);
++    let last_five = fives.last().unwrap();
++    assert_eq!(
++        (last_five.start, last_five.end, last_five.partial),
++        (second(22_200), CLOSE, false)
++    );
++}
++
++#[test]
++fn a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut() {
++    let samples = [
++        at(-10, 90, 0),
++        at(0, 100, 0),
++        at(100, 120, 0),
++        at(22_499, 110, 0),
++        at(22_500, 500, 0),
++    ];
++    assert_eq!(
++        day_bars(DATE, Timeframe::Session, CLOSE, samples),
++        [bar(0, 22_500, [100, 120, 100, 110], Some(0), 22_497)]
++    );
++    assert!(day_bars(DATE, Timeframe::Session, ORIGIN, samples).is_empty());
++}
++
++#[test]
++fn every_timeframe_cuts_the_session_into_its_windows() {
++    let samples: Vec<Sample> = (0..375).map(|k| at(k * 60, 100, 0)).collect();
++    for count in [1u16, 3, 5, 10, 15, 30, 60] {
++        let bars = day_bars(DATE, minutes(count), CLOSE, samples.iter().copied());
++        let width = u64::from(count) * 60;
++        let windows = 375usize.div_ceil(usize::from(count));
++        assert_eq!(bars.len(), windows, "{count}m");
++        for (k, found) in bars.iter().enumerate() {
++            let start = ORIGIN + k as u64 * width;
++            let end = (start + width).min(CLOSE);
++            let captured = (end - start).div_ceil(60);
++            let want = (
++                start,
++                end,
++                (end - start - captured) as u32,
++                end < start + width,
++            );
++            assert_eq!(
++                (found.start, found.end, found.gapped, found.partial),
++                want,
++                "{count}m bar {k}"
++            );
++        }
++    }
++}
++
++#[test]
++fn a_bar_is_seen_only_from_the_first_second_after_its_window() {
++    let samples: Vec<Sample> = (-20..1_000)
++        .filter(|offset| offset % 7 != 3 && !(200..330).contains(offset))
++        .map(|offset| {
++            at(
++                offset,
++                2_000 + (offset * 37) % 101,
++                (5_000 + offset * 3) as u64,
++            )
++        })
++        .collect();
++    let all = day_bars(DATE, minutes(1), CLOSE, samples.iter().copied());
++    assert_eq!(all.len(), 16);
++    for now in second(-30)..=second(1_030) {
++        let seen = closed_by(&all, now);
++        let known: Vec<Sample> = samples
++            .iter()
++            .copied()
++            .filter(|sample| sample.second <= now)
++            .collect();
++        let rebuilt = day_bars(DATE, minutes(1), CLOSE, known);
++        assert_eq!(seen, closed_by(&rebuilt, now), "{now}");
++        assert!(seen.iter().all(|bar| bar.end <= now), "{now}");
++        let next = all.get(seen.len());
++        assert!(next.is_none_or(|bar| bar.end > now), "{now}");
++    }
++    let first = all[0];
++    assert!(closed_by(&all, first.end - 1).is_empty());
++    assert_eq!(closed_by(&all, first.end), [first]);
++}
+commit 99c97e529eb8f32a4b963ab788092f68326c3663
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Sat Oct 31 16:05:06 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Sat Oct 31 16:05:06 2026 +0530
+
+    feat(archive): a matrix day held as the columns of the rows a run reads
+    
+    B4's view over a run's several sources needs the STOCKS and INDICES_FnO
+    days as a run reads them: one underlying's row, not the whole matrix,
+    whose STOCKS day is about 5.5 GB raw.
+    
+    archive::matrix::day::MatrixDay holds the kept frames of one matrix day
+    for the symbols asked, each frame's row found by its symbol in its own
+    segment's header, so a row that moves between segments (ABB inserted
+    in the .p2) or is absent from one is read where it is. Its four legs
+    hold the chain's Column set: Bid, Ask, BidQty and AskQty from depth
+    level 0, the touch a fill reads; the rest from the scalars. A price of
+    0, a leg of a future slot the row does not list, and a row the frame's
+    header does not list are unknown; a quantity of 0 is 0. Each future
+    slot keeps its frame's expiry, so a contract is known by its key.
+    
+    archive::matrix::plan builds it in two streaming reads, as the chain's:
+    the scan and merge first, so heap_bytes() is known before any cell
+    exists, then the cells, refusing a file that changed between the reads.
+    Cells are 8 bytes: one row of four legs is at most about 10 MiB a day,
+    so the chain's 4-byte packing is not needed. scan_matrix_stream takes a
+    visitor, its first reader in src; the chain plan's kept_positions and
+    refused are shared rather than copied.
+    
+    9 tests; 15 guards (2 stubs and 13 rules undone) each failed them on
+    their assertions. One full run failed 2 ssp-app tests on the shared
+    database's "too many clients already"; the rerun passed 832.
+
+diff --git a/crates/ssp-core/src/archive/chain/plan.rs b/crates/ssp-core/src/archive/chain/plan.rs
+index b7f0350..016fd63 100644
+--- a/crates/ssp-core/src/archive/chain/plan.rs
++++ b/crates/ssp-core/src/archive/chain/plan.rs
+@@ -242,7 +242,11 @@ impl DayColumns {
+     }
+ }
+ 
+-fn kept_positions(kept: &[FrameRef], segment: usize, entries: usize) -> Vec<Option<usize>> {
++pub(crate) fn kept_positions(
++    kept: &[FrameRef],
++    segment: usize,
++    entries: usize,
++) -> Vec<Option<usize>> {
+     let mut positions = vec![None; entries];
+     for (position, frame) in kept.iter().enumerate() {
+         if frame.segment == segment {
+@@ -252,7 +256,7 @@ fn kept_positions(kept: &[FrameRef], segment: usize, entries: usize) -> Vec<Opti
+     positions
+ }
+ 
+-fn refused(file: &SegmentFile, detail: String) -> DayError {
++pub(crate) fn refused(file: &SegmentFile, detail: String) -> DayError {
+     DayError::FileRefused {
+         file: file.relative.clone(),
+         error: FileError::Read(detail),
+diff --git a/crates/ssp-core/src/archive/matrix/day.rs b/crates/ssp-core/src/archive/matrix/day.rs
+new file mode 100644
+index 0000000..9b06cf2
+--- /dev/null
++++ b/crates/ssp-core/src/archive/matrix/day.rs
+@@ -0,0 +1,187 @@
++use crate::archive::chain::columns::{Column, PriceField, QuantityField};
++use crate::archive::error::DayError;
++use crate::archive::layout::MatrixKind;
++use crate::archive::matrix::columns::{LEGS, Leg};
++use crate::archive::matrix::header::MAX_FUTURES;
++use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
++use std::mem::size_of;
++use std::path::Path;
++use time::Date;
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub(super) struct FrameRow {
++    pub(super) timestamp_ms: u64,
++    pub(super) segment: u32,
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++pub(super) struct RowLegs {
++    pub(super) listed: bool,
++    pub(super) futures: [Option<Date>; MAX_FUTURES],
++}
++
++#[derive(Debug)]
++pub struct MatrixDay {
++    pub(super) kind: MatrixKind,
++    pub(super) date: Date,
++    pub(super) duplicates: u64,
++    pub(super) refused_frames: u64,
++    pub(super) symbols: Vec<String>,
++    pub(super) prices: Vec<PriceField>,
++    pub(super) quantities: Vec<QuantityField>,
++    pub(super) frames: Vec<FrameRow>,
++    pub(super) rows: Vec<RowLegs>,
++    pub(super) price_cells: Vec<i64>,
++    pub(super) quantity_cells: Vec<u64>,
++}
++
++impl MatrixDay {
++    pub fn open(
++        root: &Path,
++        kind: MatrixKind,
++        date: Date,
++        symbols: &[String],
++        columns: &[Column],
++    ) -> Result<Self, DayError> {
++        plan_matrix_day(matrix_files_of_day(root, kind, date)?, symbols, columns)?.build()
++    }
++
++    pub fn kind(&self) -> MatrixKind {
++        self.kind
++    }
++
++    pub fn date(&self) -> Date {
++        self.date
++    }
++
++    pub fn duplicates(&self) -> u64 {
++        self.duplicates
++    }
++
++    pub fn refused_frames(&self) -> u64 {
++        self.refused_frames
++    }
++
++    pub fn symbols(&self) -> &[String] {
++        &self.symbols
++    }
++
++    pub fn row_of(&self, symbol: &str) -> Option<usize> {
++        self.symbols.iter().position(|asked| asked == symbol)
++    }
++
++    pub fn listed(&self, row: usize) -> bool {
++        (0..self.frames.len()).any(|frame| self.legs(frame, row).listed)
++    }
++
++    pub fn len(&self) -> usize {
++        self.frames.len()
++    }
++
++    pub fn is_empty(&self) -> bool {
++        self.frames.is_empty()
++    }
++
++    pub fn holds(&self, column: Column) -> bool {
++        match column {
++            Column::Price(field) => self.prices.contains(&field),
++            Column::Quantity(field) => self.quantities.contains(&field),
++        }
++    }
++
++    pub fn timestamp_ms(&self, frame: usize) -> u64 {
++        self.frames[frame].timestamp_ms
++    }
++
++    pub fn second(&self, frame: usize) -> u64 {
++        self.timestamp_ms(frame) / 1000
++    }
++
++    pub fn has_leg(&self, frame: usize, row: usize, leg: Leg) -> bool {
++        let legs = self.legs(frame, row);
++        legs.listed
++            && leg
++                .future_slot()
++                .is_none_or(|slot| legs.futures[slot].is_some())
++    }
++
++    pub fn expiry(&self, frame: usize, row: usize, leg: Leg) -> Option<Date> {
++        self.legs(frame, row).futures[leg.future_slot()?]
++    }
++
++    pub fn price(&self, frame: usize, row: usize, leg: Leg, field: PriceField) -> Option<i64> {
++        let column = self
++            .prices
++            .iter()
++            .position(|held| *held == field)
++            .expect("the day holds the price column it is asked for");
++        let at = self.cell(frame, row, leg) * self.prices.len() + column;
++        let value = self.price_cells[at];
++        (self.has_leg(frame, row, leg) && value != 0).then_some(value)
++    }
++
++    pub fn quantity(
++        &self,
++        frame: usize,
++        row: usize,
++        leg: Leg,
++        field: QuantityField,
++    ) -> Option<u64> {
++        let column = self
++            .quantities
++            .iter()
++            .position(|held| *held == field)
++            .expect("the day holds the quantity column it is asked for");
++        let at = self.cell(frame, row, leg) * self.quantities.len() + column;
++        self.has_leg(frame, row, leg)
++            .then_some(self.quantity_cells[at])
++    }
++
++    pub fn at_second(&self, second: u64) -> Option<usize> {
++        self.frames
++            .binary_search_by_key(&second, |row| row.timestamp_ms / 1000)
++            .ok()
++    }
++
++    pub fn first_from(&self, second: u64) -> usize {
++        self.frames
++            .partition_point(|row| row.timestamp_ms / 1000 < second)
++    }
++
++    pub fn at_or_before(&self, second: u64) -> Option<usize> {
++        self.first_from(second + 1).checked_sub(1)
++    }
++
++    pub fn heap_bytes(&self) -> usize {
++        self.symbols.capacity() * size_of::<String>()
++            + self.symbols.iter().map(String::capacity).sum::<usize>()
++            + self.prices.capacity() * size_of::<PriceField>()
++            + self.quantities.capacity() * size_of::<QuantityField>()
++            + self.frames.capacity() * size_of::<FrameRow>()
++            + self.rows.capacity() * size_of::<RowLegs>()
++            + self.price_cells.capacity() * size_of::<i64>()
++            + self.quantity_cells.capacity() * size_of::<u64>()
++    }
++
++    pub(super) fn cell(&self, frame: usize, row: usize, leg: Leg) -> usize {
++        (frame * self.symbols.len() + self.inside(row)) * LEGS + leg.wire_index()
++    }
++
++    fn legs(&self, frame: usize, row: usize) -> RowLegs {
++        let segment = self.frames[frame].segment as usize;
++        self.rows[segment * self.symbols.len() + self.inside(row)]
++    }
++
++    fn inside(&self, row: usize) -> usize {
++        assert!(
++            row < self.symbols.len(),
++            "row {row} is outside the {} rows the day was opened with",
++            self.symbols.len()
++        );
++        row
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../../tests/unit/core/archive/matrix/day.rs"]
++mod tests;
+diff --git a/crates/ssp-core/src/archive/matrix/frame.rs b/crates/ssp-core/src/archive/matrix/frame.rs
+index aac4c05..77fb645 100644
+--- a/crates/ssp-core/src/archive/matrix/frame.rs
++++ b/crates/ssp-core/src/archive/matrix/frame.rs
+@@ -92,10 +92,14 @@ pub struct MatrixFrame<'a> {
+ impl<'a> MatrixFrame<'a> {
+     pub fn parse(payload: &'a [u8], header: &'a MatrixHeader) -> Result<Self, FrameRefusal> {
+         validate_record(0, payload, header)?;
+-        Ok(Self {
++        Ok(Self::validated(payload, header))
++    }
++
++    pub(crate) fn validated(payload: &'a [u8], header: &'a MatrixHeader) -> Self {
++        Self {
+             payload,
+             rows: &header.rows,
+-        })
++        }
+     }
+ 
+     pub fn timestamp_ms(&self) -> u64 {
+diff --git a/crates/ssp-core/src/archive/matrix/mod.rs b/crates/ssp-core/src/archive/matrix/mod.rs
+index 6cc2141..6bb9622 100644
+--- a/crates/ssp-core/src/archive/matrix/mod.rs
++++ b/crates/ssp-core/src/archive/matrix/mod.rs
+@@ -1,6 +1,8 @@
+ pub mod columns;
++pub mod day;
+ pub mod frame;
+ pub mod header;
++pub mod plan;
+ pub mod report;
+ pub mod scan;
+ 
+diff --git a/crates/ssp-core/src/archive/matrix/plan.rs b/crates/ssp-core/src/archive/matrix/plan.rs
+new file mode 100644
+index 0000000..1147f07
+--- /dev/null
++++ b/crates/ssp-core/src/archive/matrix/plan.rs
+@@ -0,0 +1,247 @@
++use crate::archive::chain::columns::{Column, PriceField, QuantityField};
++use crate::archive::chain::plan::{kept_positions, refused};
++use crate::archive::error::DayError;
++use crate::archive::layout::{MatrixDayFiles, MatrixKind, SegmentFile, matrix_day_files};
++use crate::archive::matrix::columns::{BookSide, LEGS, Leg, MatrixPrice, MatrixQuantity};
++use crate::archive::matrix::day::{FrameRow, MatrixDay, RowLegs};
++use crate::archive::matrix::frame::MatrixFrame;
++use crate::archive::matrix::header::MatrixRow;
++use crate::archive::matrix::scan::{
++    MatrixDayScan, MatrixSegmentScan, scan_matrix_day, scan_matrix_stream,
++};
++use crate::archive::source;
++use std::io::{self, Read};
++use std::mem::size_of;
++use std::path::Path;
++use time::Date;
++
++#[derive(Debug)]
++pub struct MatrixPlan {
++    files: MatrixDayFiles,
++    scan: MatrixDayScan,
++    positions: Vec<Option<usize>>,
++    day: MatrixDay,
++}
++
++impl MatrixPlan {
++    pub fn heap_bytes(&self) -> usize {
++        let day = &self.day;
++        let cells = day.frames.len() * day.symbols.len() * LEGS;
++        day.heap_bytes()
++            + cells
++                * (day.prices.len() * size_of::<i64>() + day.quantities.len() * size_of::<u64>())
++    }
++
++    pub fn build(self) -> Result<MatrixDay, DayError> {
++        self.build_reading(|file| source::open(&file.path).map(|opened| opened.reader))
++    }
++
++    pub(crate) fn build_reading<R: Read>(
++        self,
++        mut reopen: impl FnMut(&SegmentFile) -> io::Result<R>,
++    ) -> Result<MatrixDay, DayError> {
++        let Self {
++            files,
++            scan,
++            positions,
++            mut day,
++        } = self;
++        let cells = day.frames.len() * day.symbols.len() * LEGS;
++        day.price_cells = vec![0; cells * day.prices.len()];
++        day.quantity_cells = vec![0; cells * day.quantities.len()];
++        let rows = day.symbols.len();
++        for (segment, file) in files.segments.iter().enumerate() {
++            let reader = reopen(file).map_err(|error| refused(file, error.to_string()))?;
++            let at = &positions[segment * rows..(segment + 1) * rows];
++            day.fill(segment, file, reader, &scan, at)?;
++        }
++        Ok(day)
++    }
++}
++
++pub fn matrix_files_of_day(
++    root: &Path,
++    kind: MatrixKind,
++    date: Date,
++) -> Result<MatrixDayFiles, DayError> {
++    matrix_day_files(root, kind, date)
++        .map_err(|error| DayError::Listing(error.to_string()))?
++        .ok_or_else(|| DayError::Missing {
++            underlying: kind.folder().to_string(),
++            date,
++        })
++}
++
++pub fn plan_matrix_day(
++    files: MatrixDayFiles,
++    symbols: &[String],
++    columns: &[Column],
++) -> Result<MatrixPlan, DayError> {
++    let scan = scan_matrix_day(&files);
++    if let Some(error) = &scan.error {
++        return Err(error.clone());
++    }
++    let (mut prices, mut quantities) = (Vec::new(), Vec::new());
++    for column in columns {
++        match *column {
++            Column::Price(field) if !prices.contains(&field) => prices.push(field),
++            Column::Quantity(field) if !quantities.contains(&field) => quantities.push(field),
++            _ => {}
++        }
++    }
++    prices.shrink_to_fit();
++    quantities.shrink_to_fit();
++    let mut rows = Vec::with_capacity(scan.segments.len() * symbols.len());
++    let mut positions = Vec::with_capacity(rows.capacity());
++    for segment in &scan.segments {
++        let header = segment
++            .header
++            .as_ref()
++            .expect("a segment of a day the scan does not refuse has its header");
++        for symbol in symbols {
++            let position = header.rows.iter().position(|row| row.symbol == *symbol);
++            rows.push(position.map_or_else(RowLegs::default, |at| legs_of(&header.rows[at])));
++            positions.push(position);
++        }
++    }
++    let frames = scan
++        .kept
++        .iter()
++        .map(|kept| FrameRow {
++            timestamp_ms: kept.timestamp_ms,
++            segment: kept.segment as u32,
++        })
++        .collect();
++    let day = MatrixDay {
++        kind: files.kind,
++        date: files.date,
++        duplicates: scan.duplicates,
++        refused_frames: scan.refused_frames(),
++        symbols: symbols.to_vec(),
++        prices,
++        quantities,
++        frames,
++        rows,
++        price_cells: Vec::new(),
++        quantity_cells: Vec::new(),
++    };
++    Ok(MatrixPlan {
++        files,
++        scan,
++        positions,
++        day,
++    })
++}
++
++fn legs_of(row: &MatrixRow) -> RowLegs {
++    let mut legs = RowLegs {
++        listed: true,
++        ..RowLegs::default()
++    };
++    for (slot, future) in legs.futures.iter_mut().zip(&row.futures) {
++        *slot = Some(future.expiry);
++    }
++    legs
++}
++
++impl MatrixDay {
++    fn fill(
++        &mut self,
++        segment: usize,
++        file: &SegmentFile,
++        reader: impl Read,
++        planned: &MatrixDayScan,
++        positions: &[Option<usize>],
++    ) -> Result<(), DayError> {
++        let entries = &planned.segments[segment].entries;
++        let kept = kept_positions(&planned.kept, segment, entries.len());
++        let mut scan = MatrixSegmentScan::empty(file);
++        let (mut valid, mut differs) = (0, false);
++        let (kind, date) = (self.kind, self.date);
++        scan_matrix_stream(
++            &mut scan,
++            reader,
++            kind,
++            date,
++            &mut |entry, payload, header| {
++                if entries.get(valid) != Some(entry) {
++                    differs = true;
++                } else if let Some(frame) = kept[valid] {
++                    self.project(frame, &MatrixFrame::validated(payload, header), positions);
++                }
++                valid += 1;
++            },
++        );
++        if let Some(error) = scan.error {
++            return Err(DayError::FileRefused {
++                file: file.relative.clone(),
++                error,
++            });
++        }
++        if differs || valid != entries.len() {
++            return Err(refused(
++                file,
++                "it changed between its two reads".to_string(),
++            ));
++        }
++        Ok(())
++    }
++
++    fn project(&mut self, frame: usize, matrix: &MatrixFrame<'_>, positions: &[Option<usize>]) {
++        for (row, position) in positions.iter().enumerate() {
++            let Some(position) = *position else {
++                continue;
++            };
++            for leg in Leg::ALL {
++                if !matrix.holds(leg, position) {
++                    continue;
++                }
++                let cell = self.cell(frame, row, leg);
++                for (column, field) in self.prices.iter().enumerate() {
++                    let value = price_of(matrix, leg, *field, position);
++                    self.price_cells[cell * self.prices.len() + column] = value.unwrap_or(0);
++                }
++                for (column, field) in self.quantities.iter().enumerate() {
++                    let value = quantity_of(matrix, leg, *field, position);
++                    self.quantity_cells[cell * self.quantities.len() + column] = value.unwrap_or(0);
++                }
++            }
++        }
++    }
++}
++
++fn price_of(matrix: &MatrixFrame<'_>, leg: Leg, field: PriceField, row: usize) -> Option<i64> {
++    let scalar = |price| matrix.price(leg, price, row);
++    match field {
++        PriceField::Ltp => scalar(MatrixPrice::Ltp),
++        PriceField::Bid => matrix.depth_price(leg, BookSide::Bid, 0, row),
++        PriceField::Ask => matrix.depth_price(leg, BookSide::Ask, 0, row),
++        PriceField::OhlcOpen => scalar(MatrixPrice::OhlcOpen),
++        PriceField::OhlcHigh => scalar(MatrixPrice::OhlcHigh),
++        PriceField::OhlcLow => scalar(MatrixPrice::OhlcLow),
++        PriceField::OhlcClose => scalar(MatrixPrice::OhlcClose),
++    }
++}
++
++fn quantity_of(
++    matrix: &MatrixFrame<'_>,
++    leg: Leg,
++    field: QuantityField,
++    row: usize,
++) -> Option<u64> {
++    let scalar = |quantity| matrix.quantity(leg, quantity, row);
++    match field {
++        QuantityField::Oi => scalar(MatrixQuantity::Oi),
++        QuantityField::Volume => scalar(MatrixQuantity::Volume),
++        QuantityField::BuyQuantity => scalar(MatrixQuantity::BuyQuantity),
++        QuantityField::SellQuantity => scalar(MatrixQuantity::SellQuantity),
++        QuantityField::BidQty => matrix.depth_quantity(leg, BookSide::Bid, 0, row),
++        QuantityField::AskQty => matrix.depth_quantity(leg, BookSide::Ask, 0, row),
++        QuantityField::OiDayHigh => scalar(MatrixQuantity::OiDayHigh),
++        QuantityField::OiDayLow => scalar(MatrixQuantity::OiDayLow),
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../../tests/unit/core/archive/matrix/plan.rs"]
++mod tests;
+diff --git a/crates/ssp-core/src/archive/matrix/scan.rs b/crates/ssp-core/src/archive/matrix/scan.rs
+index 7111044..b9e658c 100644
+--- a/crates/ssp-core/src/archive/matrix/scan.rs
++++ b/crates/ssp-core/src/archive/matrix/scan.rs
+@@ -42,13 +42,9 @@ pub fn scan_matrix_stream(
+     reader: impl Read,
+     kind: MatrixKind,
+     date: Date,
++    visit: &mut impl FnMut(&FrameEntry, &[u8], &MatrixHeader),
+ ) {
+-    segment::scan_stream_with(
+-        scan,
+-        reader,
+-        &MatrixFormat { kind, date },
+-        &mut |_, _, _| {},
+-    );
++    segment::scan_stream_with(scan, reader, &MatrixFormat { kind, date }, visit);
+ }
+ 
+ pub fn scan_matrix_segment(file: &SegmentFile, kind: MatrixKind, date: Date) -> MatrixSegmentScan {
+diff --git a/tests/unit/core/archive/matrix/day.rs b/tests/unit/core/archive/matrix/day.rs
+new file mode 100644
+index 0000000..6e8d3db
+--- /dev/null
++++ b/tests/unit/core/archive/matrix/day.rs
+@@ -0,0 +1,264 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::layout::parse_date;
++use crate::archive::matrix::support::{LEG_NAMES, Written, matrix_day, matrix_file, written};
++use crate::archive::support::fixtures;
++use serde_json::Value;
++use time::macros::date;
++
++const DATE: Date = date!(2026 - 10 - 29);
++const STOCKS: [&str; 5] = ["ABB", "M&M", "RELIANCE", "ZYDUSLIFE", "NOSUCH"];
++const INDICES: [&str; 4] = ["NIFTY", "BANKNIFTY", "SENSEX", "FINNIFTY"];
++
++fn names(symbols: &[&str]) -> Vec<String> {
++    symbols.iter().map(|symbol| symbol.to_string()).collect()
++}
++
++fn opened(root: &str, kind: MatrixKind, symbols: &[&str], columns: &[Column]) -> MatrixDay {
++    MatrixDay::open(&fixtures().join(root), kind, DATE, &names(symbols), columns).unwrap()
++}
++
++fn kept_frames(root: &str, kind: MatrixKind) -> Vec<(&'static Value, &'static Value)> {
++    let day = matrix_day(root, kind.folder());
++    day["kept"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .map(|kept| {
++            let file = matrix_file(&format!("{root}/{}", kept["file"].as_str().unwrap()));
++            let frame = file["frames"]
++                .as_array()
++                .unwrap()
++                .iter()
++                .find(|f| f["timestamp_ms"] == kept["timestamp_ms"] && f["mark"] == kept["mark"])
++                .unwrap();
++            (file, frame)
++        })
++        .collect()
++}
++
++fn position(file: &Value, symbol: &str) -> Option<usize> {
++    file["header"]["rows"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .position(|row| row["name"] == symbol)
++}
++
++fn wire_name(column: Column) -> (&'static str, Option<usize>) {
++    match column {
++        Column::Price(PriceField::Bid) => ("bid_price", Some(0)),
++        Column::Price(PriceField::Ask) => ("ask_price", Some(0)),
++        Column::Quantity(QuantityField::BidQty) => ("bid_qty", Some(0)),
++        Column::Quantity(QuantityField::AskQty) => ("ask_qty", Some(0)),
++        other => (other.name(), None),
++    }
++}
++
++fn written_value(want: &Written<'_>, leg: usize, column: Column, at: usize) -> Option<u64> {
++    let (name, level) = wire_name(column);
++    if want.zeroed(LEG_NAMES[leg].0, name, level.map(|level| level as u64), at) {
++        return None;
++    }
++    Some(match level {
++        None => want.scalar(leg, name, at),
++        Some(level) => want.depth(leg, name, level, at),
++    })
++}
++
++fn check_day(root: &str, kind: MatrixKind, symbols: &[&str]) -> (usize, usize) {
++    let day = opened(root, kind, symbols, &WIRE_ORDER);
++    let kept = kept_frames(root, kind);
++    assert_eq!(day.len(), kept.len(), "{root} {kind:?}");
++    let (mut values, mut held_legs) = (0, 0);
++    for (frame, (file, written_frame)) in kept.iter().enumerate() {
++        assert_eq!(
++            Some(day.timestamp_ms(frame)),
++            written_frame["timestamp_ms"].as_u64()
++        );
++        let want = written(written_frame);
++        for (row, symbol) in symbols.iter().enumerate() {
++            assert_eq!(day.row_of(symbol), Some(row));
++            let at = position(file, symbol);
++            let futures = at.map_or(0, |at| {
++                file["header"]["rows"][at]["futures"].as_u64().unwrap() as usize
++            });
++            for (leg, (_, kind_of_leg)) in LEG_NAMES.iter().enumerate() {
++                let held = at.is_some() && leg <= futures;
++                let place = format!("{symbol} frame {frame} leg {leg}");
++                assert_eq!(day.has_leg(frame, row, *kind_of_leg), held, "{place}");
++                held_legs += usize::from(held);
++                let expiry = at.filter(|_| held && leg > 0).map(|at| {
++                    let refs = &file["tickvault_reader"]["refs"][at]["futures"][leg - 1];
++                    parse_date(refs["expiry"].as_str().unwrap()).unwrap()
++                });
++                assert_eq!(day.expiry(frame, row, *kind_of_leg), expiry, "{place}");
++                for column in WIRE_ORDER {
++                    let value = at
++                        .filter(|_| held)
++                        .map(|at| written_value(&want, leg, column, at));
++                    match column {
++                        Column::Price(field) => assert_eq!(
++                            day.price(frame, row, *kind_of_leg, field),
++                            value.flatten().map(|v| i64::try_from(v).unwrap()),
++                            "{place} {}",
++                            column.name()
++                        ),
++                        Column::Quantity(field) => assert_eq!(
++                            day.quantity(frame, row, *kind_of_leg, field),
++                            value.map(|v| v.unwrap_or(0)),
++                            "{place} {}",
++                            column.name()
++                        ),
++                    }
++                    values += 1;
++                }
++            }
++        }
++    }
++    (values, held_legs)
++}
++
++#[test]
++fn every_kept_frame_holds_every_value_its_rows_were_written_with() {
++    assert_eq!(
++        check_day("matrix", MatrixKind::Stocks, &STOCKS),
++        (7 * 5 * 4 * 15, 4 * 11 + 3 * 13)
++    );
++    assert_eq!(
++        check_day("matrix", MatrixKind::IndexFno, &INDICES),
++        (3 * 4 * 4 * 15, 3 * 11)
++    );
++}
++
++#[test]
++fn a_row_is_read_by_its_symbol_in_each_frame_s_own_segment() {
++    let day = opened("matrix", MatrixKind::Stocks, &STOCKS, &WIRE_ORDER);
++    let (abb, mm, nosuch) = (0, 1, 4);
++    let frames: Vec<bool> = (0..day.len())
++        .map(|frame| day.has_leg(frame, abb, Leg::Spot))
++        .collect();
++    assert_eq!(frames, [false, false, true, true, true, false, false]);
++    assert!(day.listed(abb) && day.listed(mm) && !day.listed(nosuch));
++    assert!((0..day.len()).all(|frame| day.has_leg(frame, mm, Leg::FutFar)));
++    assert_eq!(day.row_of("TCS"), None);
++    assert_eq!(day.symbols(), names(&STOCKS));
++    assert_eq!((day.kind(), day.date()), (MatrixKind::Stocks, DATE));
++    assert_eq!((day.duplicates(), day.refused_frames()), (1, 0));
++}
++
++#[test]
++fn an_unused_future_slot_and_an_unlisted_row_are_unknown() {
++    let day = opened("matrix", MatrixKind::Stocks, &STOCKS, &WIRE_ORDER);
++    let (zydus, nosuch) = (3, 4);
++    for frame in 0..day.len() {
++        assert!(day.has_leg(frame, zydus, Leg::FutMid));
++        assert!(!day.has_leg(frame, zydus, Leg::FutFar));
++        assert_eq!(day.price(frame, zydus, Leg::FutFar, PriceField::Ltp), None);
++        assert_eq!(
++            day.quantity(frame, zydus, Leg::FutFar, QuantityField::Oi),
++            None
++        );
++        assert_eq!(day.expiry(frame, zydus, Leg::FutFar), None);
++        assert_eq!(day.expiry(frame, zydus, Leg::Spot), None);
++        for leg in Leg::ALL {
++            assert_eq!(day.price(frame, nosuch, leg, PriceField::Ask), None);
++            assert_eq!(
++                day.quantity(frame, nosuch, leg, QuantityField::Volume),
++                None
++            );
++        }
++    }
++    assert_eq!(
++        day.expiry(0, 1, Leg::FutCurrent),
++        Some(date!(2026 - 11 - 24))
++    );
++}
++
++#[test]
++fn a_day_s_frames_are_found_by_their_second() {
++    let day = opened("matrix", MatrixKind::IndexFno, &INDICES, &WIRE_ORDER);
++    let first = 1_793_245_500;
++    assert_eq!(
++        (0..day.len()).map(|f| day.second(f)).collect::<Vec<_>>(),
++        [first, first + 1, first + 2]
++    );
++    assert_eq!(day.at_second(first + 1), Some(1));
++    assert_eq!(day.at_second(first + 3), None);
++    assert_eq!(day.at_or_before(first - 1), None);
++    assert_eq!(day.at_or_before(first + 9), Some(2));
++    assert_eq!(
++        (day.first_from(first + 1), day.first_from(first + 3)),
++        (1, 3)
++    );
++    assert!(!day.is_empty());
++}
++
++#[test]
++fn a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it() {
++    let broken = fixtures().join("matrix_broken/short_payload");
++    let day = MatrixDay::open(
++        &broken,
++        MatrixKind::Stocks,
++        DATE,
++        &names(&["M&M"]),
++        &WIRE_ORDER,
++    );
++    let day = day.unwrap();
++    assert_eq!((day.len(), day.refused_frames()), (5, 1));
++    let refused = fixtures().join("matrix_broken/unknown_schema");
++    let error = MatrixDay::open(&refused, MatrixKind::Stocks, DATE, &[], &WIRE_ORDER);
++    assert_eq!(
++        error.map(|day| day.len()).map_err(|e| e.kind()),
++        Err("file_refused")
++    );
++    let missing = MatrixDay::open(
++        &fixtures().join("archive"),
++        MatrixKind::Stocks,
++        DATE,
++        &[],
++        &WIRE_ORDER,
++    );
++    assert_eq!(
++        missing.map(|day| day.len()),
++        Err(DayError::Missing {
++            underlying: "STOCKS".to_string(),
++            date: DATE
++        })
++    );
++    let later = MatrixDay::open(
++        &fixtures().join("matrix"),
++        MatrixKind::IndexFno,
++        date!(2026 - 10 - 30),
++        &[],
++        &WIRE_ORDER,
++    );
++    assert_eq!(
++        later.map(|day| day.len()).map_err(|e| e.to_string()),
++        Err("no INDICES_FnO file for 2026-10-30".to_string())
++    );
++}
++
++#[test]
++fn only_the_columns_asked_for_are_held() {
++    let columns = [
++        Column::Price(PriceField::Ltp),
++        Column::Price(PriceField::Ltp),
++    ];
++    let day = opened("matrix", MatrixKind::IndexFno, &INDICES, &columns);
++    assert!(day.holds(Column::Price(PriceField::Ltp)));
++    assert!(!day.holds(Column::Price(PriceField::Bid)));
++    assert!(!day.holds(Column::Quantity(QuantityField::Volume)));
++}
++
++#[test]
++#[should_panic(expected = "the day holds the quantity column it is asked for")]
++fn a_column_the_day_does_not_hold_is_never_read_as_unknown() {
++    let day = opened(
++        "matrix",
++        MatrixKind::IndexFno,
++        &INDICES,
++        &[Column::Price(PriceField::Ltp)],
++    );
++    day.quantity(0, 0, Leg::Spot, QuantityField::Volume);
++}
+diff --git a/tests/unit/core/archive/matrix/plan.rs b/tests/unit/core/archive/matrix/plan.rs
+new file mode 100644
+index 0000000..39cc1c2
+--- /dev/null
++++ b/tests/unit/core/archive/matrix/plan.rs
+@@ -0,0 +1,73 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::matrix::day::{FrameRow, RowLegs};
++use crate::archive::support::{Fails, fixtures};
++use time::macros::date;
++
++const DATE: Date = date!(2026 - 10 - 29);
++const EXAMPLE_A: [Column; 5] = [
++    Column::Price(PriceField::Ltp),
++    Column::Price(PriceField::Bid),
++    Column::Price(PriceField::Ask),
++    Column::Quantity(QuantityField::BidQty),
++    Column::Quantity(QuantityField::AskQty),
++];
++
++fn planned(kind: MatrixKind, symbols: &[&str], columns: &[Column]) -> MatrixPlan {
++    let files = matrix_files_of_day(&fixtures().join("matrix"), kind, DATE).unwrap();
++    let symbols: Vec<String> = symbols.iter().map(|symbol| symbol.to_string()).collect();
++    plan_matrix_day(files, &symbols, columns).unwrap()
++}
++
++fn formula(
++    frames: usize,
++    segments: usize,
++    symbols: &[&str],
++    prices: usize,
++    quantities: usize,
++) -> usize {
++    let rows = symbols.len();
++    let names: usize = symbols.iter().map(|symbol| symbol.len()).sum();
++    frames * (size_of::<FrameRow>() + rows * LEGS * 8 * (prices + quantities))
++        + segments * rows * size_of::<RowLegs>()
++        + rows * size_of::<String>()
++        + names
++        + prices
++        + quantities
++}
++
++#[test]
++fn a_day_holds_the_bytes_its_plan_names_before_its_cells_exist() {
++    assert_eq!((size_of::<FrameRow>(), size_of::<RowLegs>()), (16, 16));
++    let nifty = planned(MatrixKind::IndexFno, &["NIFTY"], &EXAMPLE_A);
++    assert_eq!(nifty.heap_bytes(), 578);
++    assert_eq!(nifty.heap_bytes(), formula(3, 1, &["NIFTY"], 3, 2));
++    assert_eq!(nifty.build().unwrap().heap_bytes(), 578);
++    let symbols = ["ABB", "M&M", "RELIANCE"];
++    let stocks = planned(MatrixKind::Stocks, &symbols, &WIRE_ORDER);
++    let want = formula(7, 2, &symbols, 7, 8);
++    assert_eq!(stocks.heap_bytes(), want);
++    assert_eq!(stocks.build().unwrap().heap_bytes(), want);
++}
++
++#[test]
++fn a_file_that_changed_between_its_two_reads_refuses_the_day() {
++    let plan = planned(MatrixKind::Stocks, &["M&M"], &EXAMPLE_A);
++    let other = plan.files.segments[1].path.clone();
++    let swapped = plan.build_reading(|_| source::open(&other).map(|opened| opened.reader));
++    assert_eq!(
++        swapped.map(|day| day.len()),
++        Err(DayError::FileRefused {
++            file: "STOCKS/2026-10-29.bin.zst".to_string(),
++            error: crate::archive::error::FileError::Read(
++                "it changed between its two reads".to_string()
++            ),
++        })
++    );
++    let plan = planned(MatrixKind::Stocks, &["M&M"], &EXAMPLE_A);
++    let failing = plan.build_reading(|_| Ok(Fails));
++    assert_eq!(
++        failing.map(|day| day.len()).map_err(|error| error.kind()),
++        Err("file_refused")
++    );
++}
+diff --git a/tests/unit/core/archive/matrix/scan.rs b/tests/unit/core/archive/matrix/scan.rs
+index 5dc01ef..bd75d0c 100644
+--- a/tests/unit/core/archive/matrix/scan.rs
++++ b/tests/unit/core/archive/matrix/scan.rs
+@@ -250,6 +250,7 @@ fn a_matrix_file_that_fails_part_way_keeps_none_of_its_frames() {
+         raw.as_slice().chain(Fails),
+         MatrixKind::Stocks,
+         date_of(good),
++        &mut |_, _, _| {},
+     );
+     assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
+     assert_eq!(failing.valid_frames(), 0);
+@@ -263,6 +264,7 @@ fn a_matrix_file_that_fails_part_way_keeps_none_of_its_frames() {
+         raw.as_slice().chain(Fails),
+         MatrixKind::Stocks,
+         date_of(refused),
++        &mut |_, _, _| {},
+     );
+     assert_eq!(failing.error.as_ref().map(FileError::kind), Some("read"));
+ }
+commit a86244f8bf21cc0489e95a8d34b9a805b11c8b1c
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Sat Oct 31 16:11:50 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Sat Oct 31 16:11:50 2026 +0530
+
+    feat(clock): open a run's several sources together, under one budget
+    
+    A run that trades a future or a stock reads more than its index's
+    chain: INDICES_FnO for an index's futures, STOCKS for a stock and its
+    futures (the plan check's G3). The clock now opens them as one day.
+    
+    Clock is generic over what it opens (Opens: a date to a day), with
+    DaySource, A3's chain, as the default, so Clock::new(DaySource, ...),
+    next_day and Opened read as before and backtest::run is unchanged.
+    clock::sources::Sources names the archive, an optional chain and the
+    matrix rows a run reads, with one day budget; it opens a date as
+    SourceDays: the chain's DayColumns and each MatrixDay, in order.
+    
+    Every source of a date is planned before any is built, so the sum of
+    their heap_bytes() is checked against the budget before a cell exists
+    (OverBudget names it). A date one source lacks is refused naming that
+    source, "no INDICES_FnO file for 2026-09-01", and the clock goes on, as
+    for a missing chain day. The day is handed out as one Arc<SourceDays>,
+    so open_days() still counts it once and never passes two.
+    
+    4 tests; 6 guards (a stub opening no matrix, the budget on the chain
+    alone or not checked, a missing matrix day skipped, a prefetch while
+    the day before is held, the chain opened from the day after) each
+    failed them on their assertions. 846 tests pass.
+
+diff --git a/crates/ssp-core/src/clock.rs b/crates/ssp-core/src/clock.rs
+index 47c7276..bdc3f4f 100644
+--- a/crates/ssp-core/src/clock.rs
++++ b/crates/ssp-core/src/clock.rs
+@@ -1,3 +1,5 @@
++pub mod sources;
++
+ use crate::archive::chain::columns::Column;
+ use crate::archive::chain::day::DayColumns;
+ use crate::archive::chain::header::IST;
+@@ -29,24 +31,30 @@ pub enum ClockError {
+     Prefetch,
+ }
+ 
+-pub type Opened = Result<Arc<DayColumns>, ClockError>;
++pub trait Opens: Send + Sync + 'static {
++    type Day: Send + Sync + std::fmt::Debug + 'static;
++
++    fn open(&self, date: Date) -> Result<Self::Day, ClockError>;
++}
++
++pub type Opened<D = DayColumns> = Result<Arc<D>, ClockError>;
+ 
+ #[derive(Debug)]
+-struct Prefetch {
++struct Prefetch<D> {
+     date: Date,
+-    opening: JoinHandle<Opened>,
++    opening: JoinHandle<Result<D, ClockError>>,
+ }
+ 
+ #[derive(Debug)]
+-pub struct Clock {
+-    source: Arc<DaySource>,
++pub struct Clock<S: Opens = DaySource> {
++    source: Arc<S>,
+     days: VecDeque<Date>,
+-    current: Weak<DayColumns>,
+-    prefetch: Option<Prefetch>,
++    current: Weak<S::Day>,
++    prefetch: Option<Prefetch<S::Day>>,
+ }
+ 
+-impl Clock {
+-    pub fn new(source: DaySource, days: impl IntoIterator<Item = Date>) -> Self {
++impl<S: Opens> Clock<S> {
++    pub fn new(source: S, days: impl IntoIterator<Item = Date>) -> Self {
+         Self {
+             source: Arc::new(source),
+             days: days.into_iter().collect(),
+@@ -55,21 +63,22 @@ impl Clock {
+         }
+     }
+ 
+-    pub fn next_day(&mut self) -> Option<(Date, Opened)> {
++    pub fn next_day(&mut self) -> Option<(Date, Opened<S::Day>)> {
+         let date = self.days.pop_front()?;
+         let opened = match self.prefetch.take() {
+             Some(prefetch) if prefetch.date == date => {
+                 prefetch.opening.join().unwrap_or(Err(ClockError::Prefetch))
+             }
+-            _ => open(&self.source, date),
+-        };
++            _ => self.source.open(date),
++        }
++        .map(Arc::new);
+         let previous_released = self.current.strong_count() == 0;
+         self.current = opened.as_ref().map(Arc::downgrade).unwrap_or_default();
+         if previous_released && let Some(&next) = self.days.front() {
+             let source = Arc::clone(&self.source);
+             self.prefetch = Some(Prefetch {
+                 date: next,
+-                opening: thread::spawn(move || open(&source, next)),
++                opening: thread::spawn(move || source.open(next)),
+             });
+         }
+         Some((date, opened))
+@@ -80,6 +89,26 @@ impl Clock {
+     }
+ }
+ 
++impl Opens for DaySource {
++    type Day = DayColumns;
++
++    fn open(&self, date: Date) -> Result<DayColumns, ClockError> {
++        let plan = plan_day(
++            files_of_day(&self.archive, self.underlying, date)?,
++            &self.columns,
++        )?;
++        within_budget(plan.heap_bytes(), self.day_budget_bytes)?;
++        Ok(plan.build()?)
++    }
++}
++
++pub(crate) fn within_budget(bytes: usize, budget: usize) -> Result<(), ClockError> {
++    if bytes > budget {
++        return Err(ClockError::OverBudget { bytes, budget });
++    }
++    Ok(())
++}
++
+ pub fn session_frames(day: &DayColumns, open: Time, close: Time) -> Range<usize> {
+     let first = day.first_from(unix_second(day.date(), open));
+     let end = day.first_from(unix_second(day.date(), close));
+@@ -92,21 +121,6 @@ pub fn unix_second(date: Date, time: Time) -> u64 {
+         .unix_timestamp() as u64
+ }
+ 
+-fn open(source: &DaySource, date: Date) -> Opened {
+-    let plan = plan_day(
+-        files_of_day(&source.archive, source.underlying, date)?,
+-        &source.columns,
+-    )?;
+-    let bytes = plan.heap_bytes();
+-    if bytes > source.day_budget_bytes {
+-        return Err(ClockError::OverBudget {
+-            bytes,
+-            budget: source.day_budget_bytes,
+-        });
+-    }
+-    Ok(Arc::new(plan.build()?))
+-}
+-
+ #[cfg(test)]
+ #[path = "../../../tests/unit/core/clock.rs"]
+ mod tests;
+diff --git a/crates/ssp-core/src/clock/sources.rs b/crates/ssp-core/src/clock/sources.rs
+new file mode 100644
+index 0000000..ce36fab
+--- /dev/null
++++ b/crates/ssp-core/src/clock/sources.rs
+@@ -0,0 +1,103 @@
++use crate::archive::chain::columns::Column;
++use crate::archive::chain::day::DayColumns;
++use crate::archive::chain::plan::{files_of_day, plan_day};
++use crate::archive::layout::{MatrixKind, Underlying};
++use crate::archive::matrix::day::MatrixDay;
++use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
++use crate::clock::{ClockError, Opens, within_budget};
++use std::path::PathBuf;
++use time::Date;
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct ChainSource {
++    pub underlying: Underlying,
++    pub columns: Vec<Column>,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct MatrixSource {
++    pub kind: MatrixKind,
++    pub symbols: Vec<String>,
++    pub columns: Vec<Column>,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct Sources {
++    pub archive: PathBuf,
++    pub chain: Option<ChainSource>,
++    pub matrices: Vec<MatrixSource>,
++    pub day_budget_bytes: usize,
++}
++
++#[derive(Debug)]
++pub struct SourceDays {
++    date: Date,
++    chain: Option<DayColumns>,
++    matrices: Vec<MatrixDay>,
++}
++
++impl SourceDays {
++    pub fn date(&self) -> Date {
++        self.date
++    }
++
++    pub fn chain(&self) -> Option<&DayColumns> {
++        self.chain.as_ref()
++    }
++
++    pub fn matrices(&self) -> &[MatrixDay] {
++        &self.matrices
++    }
++
++    pub fn matrix(&self, kind: MatrixKind) -> Option<&MatrixDay> {
++        self.matrices.iter().find(|day| day.kind() == kind)
++    }
++
++    pub fn heap_bytes(&self) -> usize {
++        self.chain.as_ref().map_or(0, DayColumns::heap_bytes)
++            + self
++                .matrices
++                .iter()
++                .map(MatrixDay::heap_bytes)
++                .sum::<usize>()
++    }
++}
++
++impl Opens for Sources {
++    type Day = SourceDays;
++
++    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
++        let chain = match &self.chain {
++            Some(source) => Some(plan_day(
++                files_of_day(&self.archive, source.underlying, date)?,
++                &source.columns,
++            )?),
++            None => None,
++        };
++        let mut matrices = Vec::with_capacity(self.matrices.len());
++        for source in &self.matrices {
++            let files = matrix_files_of_day(&self.archive, source.kind, date)?;
++            matrices.push(plan_matrix_day(files, &source.symbols, &source.columns)?);
++        }
++        let bytes = chain.as_ref().map_or(0, |plan| plan.heap_bytes())
++            + matrices.iter().map(|plan| plan.heap_bytes()).sum::<usize>();
++        within_budget(bytes, self.day_budget_bytes)?;
++        let chain = match chain {
++            Some(plan) => Some(plan.build()?),
++            None => None,
++        };
++        let mut built = Vec::with_capacity(matrices.len());
++        for plan in matrices {
++            built.push(plan.build()?);
++        }
++        Ok(SourceDays {
++            date,
++            chain,
++            matrices: built,
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/clock/sources.rs"]
++mod tests;
+diff --git a/tests/unit/core/clock/sources.rs b/tests/unit/core/clock/sources.rs
+new file mode 100644
+index 0000000..8cfa593
+--- /dev/null
++++ b/tests/unit/core/clock/sources.rs
+@@ -0,0 +1,170 @@
++use super::*;
++use crate::archive::chain::columns::{PriceField, QuantityField};
++use crate::archive::chain::plan::{files_of_day, plan_day};
++use crate::archive::error::DayError;
++use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
++use crate::archive::support::{day, named};
++use crate::clock::Clock;
++use crate::registry::support::three_roots;
++use std::path::Path;
++use std::sync::Arc;
++use time::macros::date;
++
++const SHARE: usize = 160 * 1024 * 1024;
++const EXAMPLE_A: [Column; 5] = [
++    Column::Price(PriceField::Ltp),
++    Column::Price(PriceField::Bid),
++    Column::Price(PriceField::Ask),
++    Column::Quantity(QuantityField::BidQty),
++    Column::Quantity(QuantityField::AskQty),
++];
++const BOTH: Date = date!(2026 - 10 - 29);
++
++fn nifty() -> ChainSource {
++    ChainSource {
++        underlying: named("NIFTY"),
++        columns: EXAMPLE_A.to_vec(),
++    }
++}
++
++fn matrix(kind: MatrixKind, symbols: &[&str]) -> MatrixSource {
++    MatrixSource {
++        kind,
++        symbols: symbols.iter().map(|symbol| symbol.to_string()).collect(),
++        columns: EXAMPLE_A.to_vec(),
++    }
++}
++
++fn sources(archive: &Path, chain: Option<ChainSource>, budget: usize) -> Sources {
++    Sources {
++        archive: archive.to_path_buf(),
++        chain,
++        matrices: vec![
++            matrix(MatrixKind::IndexFno, &["NIFTY"]),
++            matrix(MatrixKind::Stocks, &["M&M"]),
++        ],
++        day_budget_bytes: budget,
++    }
++}
++
++fn kept(underlying: &str, date: &str) -> usize {
++    day("archive", underlying, date)["kept"]
++        .as_array()
++        .unwrap()
++        .len()
++}
++
++#[test]
++fn a_date_opens_its_chain_and_its_matrices_together() {
++    let root = three_roots();
++    let mut clock = Clock::new(sources(root.path(), Some(nifty()), SHARE), [BOTH]);
++    let (date, opened) = clock.next_day().unwrap();
++    let days = opened.unwrap();
++    assert_eq!((date, days.date()), (BOTH, BOTH));
++    let chain = days.chain().unwrap();
++    assert_eq!(
++        (chain.underlying(), chain.date(), chain.len()),
++        (named("NIFTY"), BOTH, kept("NIFTY", "2026-10-29"))
++    );
++    let lengths: Vec<(MatrixKind, Date, usize, Vec<String>)> = days
++        .matrices()
++        .iter()
++        .map(|day| (day.kind(), day.date(), day.len(), day.symbols().to_vec()))
++        .collect();
++    assert_eq!(
++        lengths,
++        [
++            (MatrixKind::IndexFno, BOTH, 3, vec!["NIFTY".to_string()]),
++            (MatrixKind::Stocks, BOTH, 7, vec!["M&M".to_string()]),
++        ]
++    );
++    assert_eq!(
++        days.matrix(MatrixKind::Stocks).map(|day| day.len()),
++        Some(7)
++    );
++    let only_matrices = sources(root.path(), None, SHARE);
++    let days = only_matrices.open(BOTH).unwrap();
++    assert!(days.chain().is_none());
++    assert_eq!(days.matrices().len(), 2);
++}
++
++#[test]
++fn a_date_without_one_of_its_sources_is_refused_naming_it() {
++    let root = three_roots();
++    let earlier = date!(2026 - 09 - 01);
++    let mut clock = Clock::new(sources(root.path(), Some(nifty()), SHARE), [earlier, BOTH]);
++    let (date, refused) = clock.next_day().unwrap();
++    assert_eq!(
++        (date, refused.map(|days| days.date())),
++        (
++            earlier,
++            Err(ClockError::Day(DayError::Missing {
++                underlying: "INDICES_FnO".to_string(),
++                date: earlier
++            }))
++        )
++    );
++    assert!(clock.next_day().unwrap().1.is_ok());
++    let no_chain = sources(root.path(), Some(nifty()), SHARE).open(date!(2026 - 10 - 28));
++    assert_eq!(
++        no_chain.map(|days| days.date()).map_err(|e| e.to_string()),
++        Err("no NIFTY file for 2026-10-28".to_string())
++    );
++}
++
++#[test]
++fn one_budget_holds_every_source_of_a_date() {
++    let root = three_roots();
++    let chain = plan_day(
++        files_of_day(root.path(), named("NIFTY"), BOTH).unwrap(),
++        &EXAMPLE_A,
++    )
++    .unwrap();
++    let mut bytes = chain.heap_bytes();
++    for source in &sources(root.path(), None, SHARE).matrices {
++        let files = matrix_files_of_day(root.path(), source.kind, BOTH).unwrap();
++        bytes += plan_matrix_day(files, &source.symbols, &source.columns)
++            .unwrap()
++            .heap_bytes();
++    }
++    let tight = sources(root.path(), Some(nifty()), bytes - 1).open(BOTH);
++    assert_eq!(
++        tight.map(|days| days.date()),
++        Err(ClockError::OverBudget {
++            bytes,
++            budget: bytes - 1
++        })
++    );
++    let enough = sources(root.path(), Some(nifty()), bytes)
++        .open(BOTH)
++        .unwrap();
++    assert_eq!(enough.heap_bytes(), bytes);
++}
++
++#[test]
++fn the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it() {
++    let root = three_roots();
++    let days = [date!(2026 - 08 - 31), date!(2026 - 09 - 01), BOTH];
++    let chain_only = Sources {
++        matrices: Vec::new(),
++        ..sources(root.path(), Some(nifty()), SHARE)
++    };
++    let mut clock = Clock::new(chain_only, days);
++    let first = clock.next_day().unwrap().1.unwrap();
++    assert_eq!(clock.open_days(), 2);
++    let chain = first.chain().unwrap();
++    assert_eq!((first.date(), chain.date()), (days[0], days[0]));
++    let next_midnight = crate::clock::unix_second(days[1], time::macros::time!(00:00));
++    assert!((0..chain.len()).all(|frame| chain.second(frame) < next_midnight));
++    let second = clock.next_day().unwrap().1.unwrap();
++    assert_eq!(clock.open_days(), 1, "a third day was prefetched");
++    assert_eq!(second.date(), days[1]);
++    let (first_weak, second_weak) = (Arc::downgrade(&first), Arc::downgrade(&second));
++    drop((first, second));
++    assert_eq!(
++        (first_weak.strong_count(), second_weak.strong_count()),
++        (0, 0)
++    );
++    assert_eq!(clock.next_day().unwrap().1.unwrap().date(), BOTH);
++    assert!(clock.next_day().is_none());
++}
+commit a76b5befae94749e0107f2e8d0e773a5fa76c926
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 12:52:51 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 12:52:51 2026 +0530
+
+    feat(view): show a run's matrix sources under registry ids
+    
+    Futures and equity need their own source frame, not the chain's clock or
+    cells. Keep View generic over Arc<SourceDays>, with Arc<DayColumns> as its
+    default so the existing simulator, interpreter and Greeks callers stay
+    unchanged. Each source keeps its latest frame at or before replay time
+    and its own age; exact-second queries expose no gap or future frame.
+    
+    Matrix contracts resolve by slot or explicit expiry from the visible
+    frame's header. Index F&O spots share the chain's B3 id without replacing
+    its canonical price; stocks and both kinds of future use their registry
+    keys. Zero prices, unused slots and absent symbols remain unknown, and a
+    stock view needs no chain.
+    
+    Preserve the stopped task's source and visible-frame Greeks test intact.
+    Extend the matrix tests for all three expiry lookups, zero quantities,
+    absent rows, backward advances and day isolation. The original assertion
+    proof stands, including its corrected guard runs; six contained breaks
+    proved the four new tests and restored every file exactly. No assertion
+    was weakened. This is B4 data task 4 only; bars and warm-up remain task 5.
+
+diff --git a/crates/ssp-core/src/view.rs b/crates/ssp-core/src/view.rs
+index 080dc1f..c5d34c2 100644
+--- a/crates/ssp-core/src/view.rs
++++ b/crates/ssp-core/src/view.rs
+@@ -1,45 +1,84 @@
+ pub mod bars;
++pub mod matrix;
+ 
+ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+ use crate::archive::chain::day::DayColumns;
+-use crate::archive::layout::Underlying;
++use crate::archive::layout::{MatrixKind, Underlying};
++use crate::archive::matrix::day::MatrixDay;
++use crate::clock::sources::SourceDays;
+ use crate::registry::key::{Index, Key};
+ use crate::registry::table::Registry;
++use matrix::MatrixSnapshot;
+ use std::sync::Arc;
+ use time::Date;
+ 
++pub trait Holds {
++    fn chain(&self) -> Option<&DayColumns>;
++
++    fn matrices(&self) -> &[MatrixDay];
++}
++
++impl Holds for Arc<DayColumns> {
++    fn chain(&self) -> Option<&DayColumns> {
++        Some(self)
++    }
++
++    fn matrices(&self) -> &[MatrixDay] {
++        &[]
++    }
++}
++
++impl Holds for Arc<SourceDays> {
++    fn chain(&self) -> Option<&DayColumns> {
++        SourceDays::chain(self)
++    }
++
++    fn matrices(&self) -> &[MatrixDay] {
++        SourceDays::matrices(self)
++    }
++}
++
+ #[derive(Debug, Clone)]
+-pub struct View<'r> {
+-    day: Arc<DayColumns>,
++pub struct View<'r, D = Arc<DayColumns>> {
++    days: D,
+     ids: &'r Registry,
+     index: Option<Index>,
+     now: Option<u64>,
+     latest: Option<usize>,
++    matrix_latest: Vec<Option<usize>>,
+ }
+ 
+ #[derive(Debug, Clone, Copy)]
+ pub struct Snapshot<'v> {
+     day: &'v DayColumns,
+-    view: &'v View<'v>,
++    ids: &'v Registry,
++    index: Option<Index>,
+     frame: usize,
+     now: u64,
+ }
+ 
+-impl<'r> View<'r> {
+-    pub fn new(day: Arc<DayColumns>, ids: &'r Registry) -> Self {
+-        let index = Index::classified(day.underlying());
++impl<'r, D: Holds> View<'r, D> {
++    pub fn new(days: D, ids: &'r Registry) -> Self {
++        let index = days
++            .chain()
++            .and_then(|day| Index::classified(day.underlying()));
++        let matrix_latest = vec![None; days.matrices().len()];
+         Self {
+-            day,
++            days,
+             ids,
+             index,
+             now: None,
+             latest: None,
++            matrix_latest,
+         }
+     }
+ 
+     pub fn advance(&mut self, second: u64) {
+         self.now = Some(second);
+-        self.latest = self.day.at_or_before(second);
++        self.latest = self.days.chain().and_then(|day| day.at_or_before(second));
++        for (latest, day) in self.matrix_latest.iter_mut().zip(self.days.matrices()) {
++            *latest = day.at_or_before(second);
++        }
+     }
+ 
+     pub fn now(&self) -> Option<u64> {
+@@ -54,7 +93,7 @@ impl<'r> View<'r> {
+         if second > self.now? {
+             return None;
+         }
+-        self.snapshot(self.day.at_second(second)?)
++        self.snapshot(self.days.chain()?.at_second(second)?)
+     }
+ 
+     pub fn captured(&self) -> impl Iterator<Item = Snapshot<'_>> + '_ {
+@@ -70,10 +109,43 @@ impl<'r> View<'r> {
+         self.ids.id(&Key::IndiaVix)
+     }
+ 
++    pub fn matrix_latest(&self, kind: MatrixKind) -> Option<MatrixSnapshot<'_>> {
++        let (at, day) = self.matrix(kind)?;
++        Some(MatrixSnapshot::new(
++            day,
++            self.ids,
++            self.matrix_latest[at]?,
++            self.now?,
++        ))
++    }
++
++    pub fn matrix_at(&self, kind: MatrixKind, second: u64) -> Option<MatrixSnapshot<'_>> {
++        let now = self.now?;
++        if second > now {
++            return None;
++        }
++        let (_, day) = self.matrix(kind)?;
++        Some(MatrixSnapshot::new(
++            day,
++            self.ids,
++            day.at_second(second)?,
++            now,
++        ))
++    }
++
++    fn matrix(&self, kind: MatrixKind) -> Option<(usize, &MatrixDay)> {
++        self.days
++            .matrices()
++            .iter()
++            .enumerate()
++            .find(|(_, day)| day.kind() == kind)
++    }
++
+     fn snapshot(&self, frame: usize) -> Option<Snapshot<'_>> {
+         Some(Snapshot {
+-            day: &self.day,
+-            view: self,
++            day: self.days.chain()?,
++            ids: self.ids,
++            index: self.index,
+             frame,
+             now: self.now?,
+         })
+@@ -135,12 +207,12 @@ impl Snapshot<'_> {
+ 
+     pub fn security_id(&self, side: Side, position: usize) -> Option<u32> {
+         let key = Key::IndexOption {
+-            index: self.view.index?,
++            index: self.index?,
+             expiry: self.day.expiry_date(),
+             strike_paise: self.strikes()[position],
+             side,
+         };
+-        self.view.ids.id(&key)
++        self.ids.id(&key)
+     }
+ }
+ 
+diff --git a/crates/ssp-core/src/view/matrix.rs b/crates/ssp-core/src/view/matrix.rs
+new file mode 100644
+index 0000000..05d6936
+--- /dev/null
++++ b/crates/ssp-core/src/view/matrix.rs
+@@ -0,0 +1,97 @@
++use crate::archive::chain::columns::{PriceField, QuantityField};
++use crate::archive::layout::{MatrixKind, Underlying};
++use crate::archive::matrix::columns::Leg;
++use crate::archive::matrix::day::MatrixDay;
++use crate::registry::key::{Index, Key};
++use crate::registry::table::Registry;
++use time::Date;
++
++#[derive(Debug, Clone, Copy)]
++pub struct MatrixSnapshot<'v> {
++    day: &'v MatrixDay,
++    ids: &'v Registry,
++    frame: usize,
++    now: u64,
++}
++
++impl<'v> MatrixSnapshot<'v> {
++    pub(crate) fn new(day: &'v MatrixDay, ids: &'v Registry, frame: usize, now: u64) -> Self {
++        Self {
++            day,
++            ids,
++            frame,
++            now,
++        }
++    }
++
++    pub fn kind(&self) -> MatrixKind {
++        self.day.kind()
++    }
++
++    pub fn timestamp_ms(&self) -> u64 {
++        self.day.timestamp_ms(self.frame)
++    }
++
++    pub fn second(&self) -> u64 {
++        self.day.second(self.frame)
++    }
++
++    pub fn age(&self) -> u64 {
++        self.now - self.second()
++    }
++
++    pub fn row_of(&self, symbol: &str) -> Option<usize> {
++        self.day.row_of(symbol)
++    }
++
++    pub fn has_leg(&self, row: usize, leg: Leg) -> bool {
++        self.day.has_leg(self.frame, row, leg)
++    }
++
++    pub fn expiry(&self, row: usize, leg: Leg) -> Option<Date> {
++        self.day.expiry(self.frame, row, leg)
++    }
++
++    pub fn leg_of(&self, row: usize, expiry: Date) -> Option<Leg> {
++        Leg::ALL
++            .into_iter()
++            .find(|leg| self.expiry(row, *leg) == Some(expiry))
++    }
++
++    pub fn price(&self, row: usize, leg: Leg, field: PriceField) -> Option<i64> {
++        self.day.price(self.frame, row, leg, field)
++    }
++
++    pub fn quantity(&self, row: usize, leg: Leg, field: QuantityField) -> Option<u64> {
++        self.day.quantity(self.frame, row, leg, field)
++    }
++
++    pub fn security_id(&self, row: usize, leg: Leg) -> Option<u32> {
++        if !self.has_leg(row, leg) {
++            return None;
++        }
++        let symbol = &self.day.symbols()[row];
++        let expiry = self.expiry(row, leg);
++        let key = match self.day.kind() {
++            MatrixKind::IndexFno => {
++                let index = Index::classified(Underlying::from_name(symbol)?)?;
++                match expiry {
++                    None => Key::IndexSpot(index),
++                    Some(expiry) => Key::IndexFuture { index, expiry },
++                }
++            }
++            MatrixKind::Stocks => {
++                let symbol = symbol.clone();
++                match expiry {
++                    None => Key::Stock { symbol },
++                    Some(expiry) => Key::StockFuture { symbol, expiry },
++                }
++            }
++        };
++        self.ids.id(&key)
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/view/matrix.rs"]
++mod tests;
+diff --git a/tests/unit/core/greeks.rs b/tests/unit/core/greeks.rs
+index 797e0cd..7ec0351 100644
+--- a/tests/unit/core/greeks.rs
++++ b/tests/unit/core/greeks.rs
+@@ -180,6 +180,35 @@ fn sensex_s_time_to_expiry_runs_to_bse_s_close_and_nifty_s_to_nse_s() {
+     }
+ }
+ 
++#[test]
++fn greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one() {
++    let ids = Registry::default();
++    let day = opened("archive", "NIFTY", "2026-09-01");
++    let rates = [rate(date!(2026 - 08 - 01), 52_500_000)];
++    let rows = differing_closes();
++    let expiry = expiry_instant_ms(day.expiry_date(), Exchange::Nse, &rows).unwrap();
++    let mut view = View::new(Arc::clone(&day), &ids);
++    let (first, last) = (day.second(0), day.second(day.len() - 1));
++    let mut priced = 0;
++    for now in first - 1..=last + 1 {
++        view.advance(now);
++        let Some(chain) = view.latest() else {
++            assert!(now < first, "{now}");
++            continue;
++        };
++        let pricing = frame_pricing(&chain, &rates, &rows).unwrap();
++        let shown = day.at_or_before(now).unwrap();
++        let years = years_between(day.timestamp_ms(shown), expiry).unwrap();
++        assert_eq!(pricing.years, years, "{now}");
++        if shown + 1 < day.len() {
++            let later = years_between(day.timestamp_ms(shown + 1), expiry).unwrap();
++            assert!(pricing.years > later, "{now}");
++        }
++        priced += 1;
++    }
++    assert_eq!(priced, last + 2 - first);
++}
++
+ #[test]
+ fn a_day_with_no_rate_in_force_or_no_session_has_no_iv_and_no_greeks() {
+     let ids = Registry::default();
+diff --git a/tests/unit/core/view/matrix.rs b/tests/unit/core/view/matrix.rs
+new file mode 100644
+index 0000000..20de890
+--- /dev/null
++++ b/tests/unit/core/view/matrix.rs
+@@ -0,0 +1,348 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::matrix::support::matrix_day;
++use crate::archive::support::{day, fixtures, named};
++use crate::clock::sources::{ChainSource, MatrixSource, SourceDays, Sources};
++use crate::clock::{Clock, Opens};
++use crate::registry::log::read_log;
++use crate::registry::support::three_roots;
++use crate::view::View;
++use serde_json::Value;
++use std::path::Path;
++use std::sync::Arc;
++use time::macros::date;
++
++const DATE: Date = date!(2026 - 10 - 29);
++
++fn sources(root: &Path, with_chain: bool) -> Sources {
++    let matrix = |kind, symbols: &[&str]| MatrixSource {
++        kind,
++        symbols: symbols.iter().map(|symbol| symbol.to_string()).collect(),
++        columns: WIRE_ORDER.to_vec(),
++    };
++    Sources {
++        archive: root.to_path_buf(),
++        chain: with_chain.then(|| ChainSource {
++            underlying: named("NIFTY"),
++            columns: WIRE_ORDER.to_vec(),
++        }),
++        matrices: vec![
++            matrix(MatrixKind::IndexFno, &["NIFTY", "SENSEX"]),
++            matrix(
++                MatrixKind::Stocks,
++                &["M&M", "ABB", "RELIANCE", "ZYDUSLIFE", "NOSUCH"],
++            ),
++        ],
++        day_budget_bytes: 160 * 1024 * 1024,
++    }
++}
++
++fn opened(root: &Path, with_chain: bool) -> Arc<SourceDays> {
++    Arc::new(sources(root, with_chain).open(DATE).unwrap())
++}
++
++fn golden() -> Registry {
++    let log = std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
++    read_log(&log).registry
++}
++
++fn id_of(ids: &Registry, spelling: &str) -> u32 {
++    ids.keys()
++        .find(|(_, key)| key.spelling() == spelling)
++        .map(|(id, _)| id)
++        .unwrap_or_else(|| panic!("{spelling} is not in the golden registry"))
++}
++
++fn seconds(kept: &Value) -> Vec<u64> {
++    kept.as_array()
++        .unwrap()
++        .iter()
++        .map(|frame| frame["timestamp_ms"].as_u64().unwrap() / 1000)
++        .collect()
++}
++
++#[test]
++fn at_every_second_each_source_shows_only_its_frames_at_or_before_it() {
++    let root = three_roots();
++    let ids = golden();
++    let mut view = View::new(opened(root.path(), true), &ids);
++    assert!(view.matrix_latest(MatrixKind::Stocks).is_none());
++    let chain = seconds(&day("archive", "NIFTY", "2026-10-29")["kept"]);
++    let fno = seconds(&matrix_day("matrix", "INDICES_FnO")["kept"]);
++    let stocks = seconds(&matrix_day("matrix", "STOCKS")["kept"]);
++    assert_eq!((chain.len(), fno.len(), stocks.len()), (3, 3, 7));
++    let first = chain[0].min(fno[0]).min(stocks[0]);
++    let last = stocks[6].max(fno[2]).max(chain[2]);
++    for now in first - 2..=last + 2 {
++        view.advance(now);
++        for (kind, kept) in [(MatrixKind::IndexFno, &fno), (MatrixKind::Stocks, &stocks)] {
++            assert!(
++                view.matrix_latest(kind)
++                    .is_none_or(|s| s.timestamp_ms() / 1000 <= now),
++                "{kind:?} {now}"
++            );
++            let visible: Vec<u64> = kept.iter().copied().filter(|s| *s <= now).collect();
++            assert_eq!(
++                view.matrix_latest(kind)
++                    .map(|s| (s.kind(), s.second(), s.age())),
++                visible.last().map(|s| (kind, *s, now - s)),
++                "{kind:?} {now}"
++            );
++            for second in kept {
++                assert_eq!(
++                    view.matrix_at(kind, *second).map(|s| s.second()),
++                    (*second <= now).then_some(*second),
++                    "{kind:?} {now} {second}"
++                );
++            }
++            assert!(view.matrix_at(kind, now + 1).is_none(), "{now}");
++        }
++        let shown = view.latest().map(|s| s.second());
++        let want = chain.iter().copied().rfind(|s| *s <= now);
++        assert_eq!(shown, want, "chain {now}");
++    }
++    view.advance(last + 86_400);
++    let ended = view.matrix_latest(MatrixKind::Stocks).unwrap();
++    assert_eq!(
++        (ended.second(), ended.age()),
++        (stocks[6], last + 86_400 - stocks[6])
++    );
++}
++
++#[test]
++fn futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids() {
++    let root = three_roots();
++    let days = opened(root.path(), true);
++    let ids = golden();
++    let mut view = View::new(Arc::clone(&days), &ids);
++    let fno_kept = seconds(&matrix_day("matrix", "INDICES_FnO")["kept"]);
++    view.advance(fno_kept[2]);
++    let fno = view.matrix_latest(MatrixKind::IndexFno).unwrap();
++    let (nifty, sensex) = (fno.row_of("NIFTY").unwrap(), fno.row_of("SENSEX").unwrap());
++    let spot = id_of(&ids, "IDX:NSE:NIFTY");
++    assert_eq!(fno.security_id(nifty, Leg::Spot), Some(spot));
++    assert_eq!(view.spot_id(), Some(spot));
++    for (leg, expiry, spelling) in [
++        (
++            Leg::FutCurrent,
++            date!(2026 - 11 - 24),
++            "FUT:NFO:NIFTY:2026-11-24",
++        ),
++        (
++            Leg::FutMid,
++            date!(2026 - 12 - 29),
++            "FUT:NFO:NIFTY:2026-12-29",
++        ),
++        (
++            Leg::FutFar,
++            date!(2027 - 01 - 26),
++            "FUT:NFO:NIFTY:2027-01-26",
++        ),
++    ] {
++        assert_eq!(fno.security_id(nifty, leg), Some(id_of(&ids, spelling)));
++        assert_eq!(fno.expiry(nifty, leg), Some(expiry));
++        assert_eq!(fno.leg_of(nifty, expiry), Some(leg));
++    }
++    assert_eq!(fno.leg_of(nifty, date!(2026 - 12 - 29)), Some(Leg::FutMid));
++    assert_eq!(fno.leg_of(nifty, date!(2027 - 02 - 23)), None);
++    assert_eq!(
++        fno.security_id(sensex, Leg::Spot),
++        Some(id_of(&ids, "IDX:BSE:SENSEX"))
++    );
++    assert_eq!(
++        fno.security_id(sensex, Leg::FutCurrent),
++        Some(id_of(&ids, "FUT:BFO:SENSEX:2026-11-26"))
++    );
++    assert_eq!(fno.security_id(sensex, Leg::FutFar), None);
++    let matrix = days.matrix(MatrixKind::IndexFno).unwrap();
++    assert_eq!(
++        fno.price(nifty, Leg::FutCurrent, PriceField::Ask),
++        matrix.price(2, nifty, Leg::FutCurrent, PriceField::Ask)
++    );
++    assert!(fno.price(nifty, Leg::FutCurrent, PriceField::Ask).is_some());
++    assert_eq!(
++        fno.quantity(nifty, Leg::FutMid, QuantityField::BidQty),
++        matrix.quantity(2, nifty, Leg::FutMid, QuantityField::BidQty)
++    );
++    assert!(fno.has_leg(sensex, Leg::FutMid) && !fno.has_leg(sensex, Leg::FutFar));
++    let stocks_kept = seconds(&matrix_day("matrix", "STOCKS")["kept"]);
++    let mut view = View::new(Arc::clone(&days), &ids);
++    for (at, abb_listed) in [(stocks_kept[2], true), (stocks_kept[6], false)] {
++        view.advance(at);
++        let stocks = view.matrix_latest(MatrixKind::Stocks).unwrap();
++        let (mm, abb) = (stocks.row_of("M&M").unwrap(), stocks.row_of("ABB").unwrap());
++        assert_eq!(
++            stocks.security_id(mm, Leg::Spot),
++            Some(id_of(&ids, "EQ:NSE:M&M"))
++        );
++        assert_eq!(
++            stocks.security_id(mm, Leg::FutCurrent),
++            Some(id_of(&ids, "FUT:NFO:M&M:2026-11-24"))
++        );
++        assert_eq!(stocks.expiry(mm, Leg::FutFar), Some(date!(2027 - 01 - 26)));
++        let abb_ids = (
++            stocks.security_id(abb, Leg::Spot),
++            stocks.security_id(abb, Leg::FutCurrent),
++        );
++        let want = abb_listed.then(|| {
++            (
++                id_of(&ids, "EQ:NSE:ABB"),
++                id_of(&ids, "FUT:NFO:ABB:2026-11-24"),
++            )
++        });
++        assert_eq!((abb_ids.0.zip(abb_ids.1)), want, "{at}");
++    }
++    let bare = Registry::default();
++    let mut unregistered = View::new(days, &bare);
++    unregistered.advance(fno_kept[2]);
++    let fno = unregistered.matrix_latest(MatrixKind::IndexFno).unwrap();
++    assert_eq!(fno.security_id(nifty, Leg::FutCurrent), None);
++}
++
++#[test]
++fn a_stock_s_view_has_no_chain_and_still_shows_its_matrices() {
++    let root = three_roots();
++    let ids = golden();
++    let mut view = View::new(opened(root.path(), false), &ids);
++    let stocks = seconds(&matrix_day("matrix", "STOCKS")["kept"]);
++    view.advance(stocks[0] - 1);
++    assert!(view.matrix_latest(MatrixKind::Stocks).is_none());
++    view.advance(stocks[3]);
++    assert!(view.latest().is_none());
++    assert!(view.at(stocks[3]).is_none());
++    assert_eq!(view.captured().count(), 0);
++    assert_eq!(view.spot_id(), None);
++    let shown = view.matrix_latest(MatrixKind::Stocks);
++    assert_eq!(shown.map(|s| (s.second(), s.age())), Some((stocks[3], 0)));
++}
++
++#[test]
++fn matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values() {
++    let root = three_roots();
++    let ids = golden();
++    let mut view = View::new(opened(root.path(), false), &ids);
++    let first = 1_793_245_500;
++    view.advance(first + 3);
++    let stocks = view.matrix_at(MatrixKind::Stocks, first + 1).unwrap();
++    let mm = stocks.row_of("M&M").unwrap();
++    let reliance = stocks.row_of("RELIANCE").unwrap();
++    assert_eq!(stocks.price(reliance, Leg::Spot, PriceField::Ltp), None);
++    assert_eq!(
++        stocks.price(mm, Leg::Spot, PriceField::Ltp),
++        Some(100_102_000)
++    );
++    assert_eq!(
++        stocks.quantity(mm, Leg::FutCurrent, QuantityField::Volume),
++        Some(0)
++    );
++    let later = view.matrix_latest(MatrixKind::Stocks).unwrap();
++    let abb = later.row_of("ABB").unwrap();
++    assert_eq!(
++        later.price(abb, Leg::FutCurrent, PriceField::OhlcClose),
++        None
++    );
++    assert_eq!(later.quantity(abb, Leg::Spot, QuantityField::Oi), Some(0));
++    let fno = view.matrix_latest(MatrixKind::IndexFno).unwrap();
++    let sensex = fno.row_of("SENSEX").unwrap();
++    assert_eq!(fno.price(sensex, Leg::Spot, PriceField::OhlcOpen), None);
++    assert_eq!(
++        fno.price(sensex, Leg::Spot, PriceField::Ltp),
++        Some(100_303_000)
++    );
++}
++
++#[test]
++fn unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown() {
++    let root = three_roots();
++    let ids = golden();
++    let mut view = View::new(opened(root.path(), false), &ids);
++    let kept = seconds(&matrix_day("matrix", "STOCKS")["kept"]);
++    for (frame, second) in kept.into_iter().enumerate() {
++        view.advance(second);
++        let stocks = view.matrix_latest(MatrixKind::Stocks).unwrap();
++        assert_eq!(stocks.row_of("TCS"), None);
++        let zydus = stocks.row_of("ZYDUSLIFE").unwrap();
++        let nosuch = stocks.row_of("NOSUCH").unwrap();
++        let abb = stocks.row_of("ABB").unwrap();
++        let mut absent = vec![(zydus, Leg::FutFar)];
++        absent.extend(Leg::ALL.map(|leg| (nosuch, leg)));
++        if !(2..=4).contains(&frame) {
++            absent.extend(Leg::ALL.map(|leg| (abb, leg)));
++        }
++        for (row, leg) in absent {
++            assert!(!stocks.has_leg(row, leg), "{frame} {row} {leg:?}");
++            assert_eq!(stocks.security_id(row, leg), None);
++            assert_eq!(stocks.expiry(row, leg), None);
++            for field in PriceField::ALL {
++                assert_eq!(stocks.price(row, leg, field), None, "{frame} {field:?}");
++            }
++            for field in QuantityField::ALL {
++                assert_eq!(stocks.quantity(row, leg, field), None, "{frame} {field:?}");
++            }
++        }
++        assert_eq!(stocks.leg_of(zydus, date!(2027 - 01 - 26)), None);
++        assert_eq!(stocks.leg_of(nosuch, date!(2026 - 11 - 24)), None);
++    }
++}
++
++#[test]
++fn rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap() {
++    let root = three_roots();
++    let ids = golden();
++    let mut view = View::new(opened(root.path(), true), &ids);
++    let first = 1_793_245_500;
++    for now in [first + 6, first + 3, first - 1, first + 1, first, first + 8] {
++        view.advance(now);
++        for kind in [MatrixKind::IndexFno, MatrixKind::Stocks] {
++            let kept = seconds(&matrix_day("matrix", kind.folder())["kept"]);
++            let want = kept.into_iter().rfind(|second| *second <= now);
++            let shown = view.matrix_latest(kind);
++            assert_eq!(shown.map(|s| s.second()), want, "{kind:?} {now}");
++            assert_eq!(shown.map(|s| s.age()), want.map(|s| now - s));
++            assert!(view.matrix_at(kind, now + 1).is_none());
++            assert!(view.matrix_at(kind, first + 7).is_none());
++        }
++        let kept = seconds(&day("archive", "NIFTY", "2026-10-29")["kept"]);
++        let want = kept.into_iter().rfind(|second| *second <= now);
++        assert_eq!(view.latest().map(|s| s.second()), want, "chain {now}");
++        assert_eq!(view.latest().map(|s| s.age()), want.map(|s| now - s));
++    }
++}
++
++#[test]
++fn a_sources_view_sees_only_the_day_the_clock_handed_out() {
++    let root = three_roots();
++    let ids = golden();
++    let days = [date!(2026 - 08 - 31), date!(2026 - 09 - 01), DATE];
++    let chain_only = Sources {
++        matrices: Vec::new(),
++        ..sources(root.path(), true)
++    };
++    let mut clock = Clock::new(chain_only, days);
++    let mut before = View::new(clock.next_day().unwrap().1.unwrap(), &ids);
++    let next_first = 1_788_234_300;
++    before.advance(next_first + 10);
++    assert!(before.latest().unwrap().second() < next_first);
++    assert_eq!(before.latest().unwrap().date(), days[0]);
++    assert!(before.at(next_first).is_none());
++    drop(before);
++    let mut after = View::new(clock.next_day().unwrap().1.unwrap(), &ids);
++    after.advance(next_first - 1);
++    assert!(after.latest().is_none());
++    after.advance(next_first);
++    assert_eq!(after.latest().map(|s| s.date()), Some(days[1]));
++    after.advance(1_793_245_500);
++    assert_eq!(after.latest().unwrap().second(), next_first + 17);
++    for kind in [MatrixKind::IndexFno, MatrixKind::Stocks] {
++        assert!(after.matrix_latest(kind).is_none());
++        assert!(after.matrix_at(kind, 1_793_245_500).is_none());
++    }
++    let mut matrices = View::new(opened(root.path(), true), &ids);
++    matrices.advance(next_first + 17);
++    assert!(matrices.latest().is_none());
++    assert_eq!(matrices.captured().count(), 0);
++    for kind in [MatrixKind::IndexFno, MatrixKind::Stocks] {
++        assert!(matrices.matrix_latest(kind).is_none());
++        assert!(matrices.matrix_at(kind, next_first).is_none());
++    }
++}
+commit 61548354196cc996c085afa54c8003bc65136ef0
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 13:49:53 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 13:49:53 2026 +0530
+
+    feat(view): warm derived bars from prior source days
+    
+    Indicators need their own captured sampling clocks and enough closed
+    bars, not filled gaps or a forming window. Project the chain's spot,
+    options by each frame's strike axis, and matrix slots or explicit future
+    expiries through one PriceSeries. Cache each tracked series' derived
+    bars once; expose only the closed prefix, unknown until its requested
+    lookback is available.
+    
+    Warm-up reads unique prior dates newest first through the same shared
+    view, retaining the most recent required known bars in chronological
+    order. Only one warm-up day is open beside the active day; no trade or
+    active-frame state changes. Missing/refused sources, a wrong returned
+    date and a missing date/series session close are named and leave explicit
+    shortages. Session closes are supplied for each date, never copied from
+    today or defaulted.
+    
+    Eleven tests have compiling assertion proof: nine against stubs, two
+    against contained breaks, plus a strike-position fallback break. Correct
+    two test beliefs against the frozen fixtures: September 1's axis slide
+    starts at second ten, and a refusal displays its relative path and schema
+    3 rather than the machine code. Their absence/refusal requirements stay
+    unchanged. Task 4's Greeks test and proof remain intact.
+
+diff --git a/crates/ssp-core/src/view.rs b/crates/ssp-core/src/view.rs
+index c5d34c2..187d2db 100644
+--- a/crates/ssp-core/src/view.rs
++++ b/crates/ssp-core/src/view.rs
+@@ -1,5 +1,7 @@
+ pub mod bars;
+ pub mod matrix;
++pub mod series;
++pub mod warmup;
+ 
+ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+ use crate::archive::chain::day::DayColumns;
+@@ -9,16 +11,23 @@ use crate::clock::sources::SourceDays;
+ use crate::registry::key::{Index, Key};
+ use crate::registry::table::Registry;
+ use matrix::MatrixSnapshot;
++use series::TrackedBars;
+ use std::sync::Arc;
+ use time::Date;
+ 
+ pub trait Holds {
++    fn date(&self) -> Date;
++
+     fn chain(&self) -> Option<&DayColumns>;
+ 
+     fn matrices(&self) -> &[MatrixDay];
+ }
+ 
+ impl Holds for Arc<DayColumns> {
++    fn date(&self) -> Date {
++        DayColumns::date(self)
++    }
++
+     fn chain(&self) -> Option<&DayColumns> {
+         Some(self)
+     }
+@@ -29,6 +38,10 @@ impl Holds for Arc<DayColumns> {
+ }
+ 
+ impl Holds for Arc<SourceDays> {
++    fn date(&self) -> Date {
++        SourceDays::date(self)
++    }
++
+     fn chain(&self) -> Option<&DayColumns> {
+         SourceDays::chain(self)
+     }
+@@ -46,6 +59,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
+     now: Option<u64>,
+     latest: Option<usize>,
+     matrix_latest: Vec<Option<usize>>,
++    tracked: Vec<TrackedBars>,
+ }
+ 
+ #[derive(Debug, Clone, Copy)]
+@@ -70,6 +84,7 @@ impl<'r, D: Holds> View<'r, D> {
+             now: None,
+             latest: None,
+             matrix_latest,
++            tracked: Vec::new(),
+         }
+     }
+ 
+diff --git a/crates/ssp-core/src/view/series.rs b/crates/ssp-core/src/view/series.rs
+new file mode 100644
+index 0000000..fd1ae30
+--- /dev/null
++++ b/crates/ssp-core/src/view/series.rs
+@@ -0,0 +1,188 @@
++use crate::archive::chain::columns::{PriceField, QuantityField, Side};
++use crate::archive::layout::MatrixKind;
++use crate::archive::matrix::columns::Leg;
++use crate::archive::matrix::day::MatrixDay;
++use crate::clock::unix_second;
++use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
++use crate::view::{Holds, View};
++use time::{Date, Time};
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub enum PriceSeries {
++    ChainSpot,
++    Option {
++        side: Side,
++        strike_paise: i64,
++    },
++    Matrix {
++        kind: MatrixKind,
++        symbol: String,
++        leg: Leg,
++    },
++    MatrixFuture {
++        kind: MatrixKind,
++        symbol: String,
++        expiry: Date,
++    },
++}
++
++#[derive(Debug, Clone)]
++pub(super) struct TrackedBars {
++    pub(super) series: PriceSeries,
++    pub(super) timeframe: Timeframe,
++    pub(super) lookback: usize,
++    pub(super) bars: Vec<Bar>,
++}
++
++impl PriceSeries {
++    pub fn samples<D: Holds>(&self, view: &View<'_, D>) -> Vec<Sample> {
++        let Some(now) = view.now else {
++            return Vec::new();
++        };
++        self.all_samples(&view.days)
++            .into_iter()
++            .take_while(|sample| sample.second <= now)
++            .collect()
++    }
++
++    fn all_samples(&self, days: &impl Holds) -> Vec<Sample> {
++        match self {
++            Self::ChainSpot => days.chain().map_or_else(Vec::new, |day| {
++                (0..day.len())
++                    .map(|frame| Sample {
++                        second: day.second(frame),
++                        ltp: day.spot(frame),
++                        volume: None,
++                    })
++                    .collect()
++            }),
++            Self::Option { side, strike_paise } => days.chain().map_or_else(Vec::new, |day| {
++                (0..day.len())
++                    .map(|frame| {
++                        let position = day.strikes(frame).binary_search(strike_paise).ok();
++                        Sample {
++                            second: day.second(frame),
++                            ltp: position.and_then(|p| day.price(frame, *side, PriceField::Ltp, p)),
++                            volume: position
++                                .map(|p| day.quantity(frame, *side, QuantityField::Volume, p)),
++                        }
++                    })
++                    .collect()
++            }),
++            Self::Matrix { kind, symbol, leg } => {
++                matrix_samples(days, *kind, symbol, |_, _, _| Some(*leg))
++            }
++            Self::MatrixFuture {
++                kind,
++                symbol,
++                expiry,
++            } => matrix_samples(days, *kind, symbol, |day, frame, row| {
++                Leg::ALL
++                    .into_iter()
++                    .find(|leg| day.expiry(frame, row, *leg) == Some(*expiry))
++            }),
++        }
++    }
++}
++
++fn matrix_samples(
++    days: &impl Holds,
++    kind: MatrixKind,
++    symbol: &str,
++    leg: impl Fn(&MatrixDay, usize, usize) -> Option<Leg>,
++) -> Vec<Sample> {
++    let Some(day) = days.matrices().iter().find(|day| day.kind() == kind) else {
++        return Vec::new();
++    };
++    let row = day.row_of(symbol);
++    (0..day.len())
++        .map(|frame| {
++            let selected = row.and_then(|row| leg(day, frame, row).map(|leg| (row, leg)));
++            Sample {
++                second: day.second(frame),
++                ltp: selected.and_then(|(row, leg)| day.price(frame, row, leg, PriceField::Ltp)),
++                volume: selected.and_then(|(row, leg)| {
++                    if kind == MatrixKind::IndexFno && leg == Leg::Spot {
++                        None
++                    } else {
++                        day.quantity(frame, row, leg, QuantityField::Volume)
++                    }
++                }),
++            }
++        })
++        .collect()
++}
++
++impl<'r, D: Holds> View<'r, D> {
++    pub fn track_bars(
++        &mut self,
++        series: PriceSeries,
++        timeframe: Timeframe,
++        close: Time,
++        lookback: usize,
++    ) -> usize {
++        let track = self.tracked.len();
++        let bars = day_bars(
++            self.days.date(),
++            timeframe,
++            unix_second(self.days.date(), close),
++            series.all_samples(&self.days),
++        );
++        self.tracked.push(TrackedBars {
++            series,
++            timeframe,
++            lookback,
++            bars,
++        });
++        track
++    }
++
++    pub fn bars(&self, track: usize) -> Option<&[Bar]> {
++        let track = self.tracked.get(track)?;
++        let visible = closed_by(&track.bars, self.now?);
++        (visible.len() >= track.lookback).then_some(visible)
++    }
++
++    pub fn bar_shortage(&self, track: usize) -> Option<usize> {
++        let track = self.tracked.get(track)?;
++        let known = self.now.map_or(0, |now| closed_by(&track.bars, now).len());
++        Some(track.lookback.saturating_sub(known))
++    }
++
++    pub(super) fn warm_shortages(&self) -> Vec<(usize, usize)> {
++        let origin = unix_second(self.days.date(), BAR_ORIGIN);
++        self.tracked
++            .iter()
++            .enumerate()
++            .filter_map(|(id, track)| {
++                let known = track.bars.partition_point(|bar| bar.start < origin);
++                let missing = track.lookback.saturating_sub(known);
++                (missing > 0).then_some((id, missing))
++            })
++            .collect()
++    }
++
++    pub(super) fn clear_warmup(&mut self) {
++        let origin = unix_second(self.days.date(), BAR_ORIGIN);
++        for track in &mut self.tracked {
++            track.bars.retain(|bar| bar.start >= origin);
++        }
++    }
++
++    pub(super) fn seed_bars(&mut self, id: usize, bars: &[Bar]) {
++        let origin = unix_second(self.days.date(), BAR_ORIGIN);
++        let track = &mut self.tracked[id];
++        let warm = track.bars.partition_point(|bar| bar.start < origin);
++        let mut current = track.bars.split_off(warm);
++        track.bars.extend_from_slice(bars);
++        track.bars.sort_by_key(|bar| bar.start);
++        track.bars.dedup_by_key(|bar| bar.start);
++        let discard = track.bars.len().saturating_sub(track.lookback);
++        track.bars.drain(..discard);
++        track.bars.append(&mut current);
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/view/series.rs"]
++mod tests;
+diff --git a/crates/ssp-core/src/view/warmup.rs b/crates/ssp-core/src/view/warmup.rs
+new file mode 100644
+index 0000000..c82bbbb
+--- /dev/null
++++ b/crates/ssp-core/src/view/warmup.rs
+@@ -0,0 +1,92 @@
++use crate::clock::{Opens, unix_second};
++use crate::view::series::PriceSeries;
++use crate::view::{Holds, View};
++use std::sync::Arc;
++use time::macros::time;
++use time::{Date, Time};
++
++#[derive(Debug, Default)]
++pub struct WarmUp {
++    read: Vec<Date>,
++    refused: Vec<(Date, String)>,
++    shortages: Vec<(usize, usize)>,
++}
++
++impl WarmUp {
++    pub fn read_days(&self) -> &[Date] {
++        &self.read
++    }
++    pub fn refused(&self) -> &[(Date, String)] {
++        &self.refused
++    }
++    pub fn shortages(&self) -> &[(usize, usize)] {
++        &self.shortages
++    }
++}
++
++pub fn warm_up<S: Opens>(
++    source: &S,
++    dates: impl IntoIterator<Item = Date>,
++    view: &mut View<'_, Arc<S::Day>>,
++    mut close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
++) -> WarmUp
++where
++    Arc<S::Day>: Holds,
++{
++    let first = view.days.date();
++    let cutoff = unix_second(first, time!(00:00)) - 1;
++    let mut dates: Vec<Date> = dates.into_iter().filter(|date| *date < first).collect();
++    dates.sort_unstable_by(|a, b| b.cmp(a));
++    dates.dedup();
++    view.clear_warmup();
++    let mut report = WarmUp {
++        shortages: view.warm_shortages(),
++        ..WarmUp::default()
++    };
++    for date in dates {
++        if report.shortages.is_empty() {
++            break;
++        }
++        report.read.push(date);
++        let day = match source.open(date) {
++            Ok(day) => Arc::new(day),
++            Err(error) => {
++                report.refused.push((date, error.to_string()));
++                continue;
++            }
++        };
++        if day.date() != date {
++            report.refused.push((
++                date,
++                format!("warm-up requested {date}, source opened {}", day.date()),
++            ));
++            continue;
++        }
++        let mut prior = View::new(day, view.ids);
++        let mut tracks = Vec::new();
++        for &(id, _) in &report.shortages {
++            let track = &view.tracked[id];
++            let Some(close) = close(date, &track.series) else {
++                report
++                    .refused
++                    .push((date, format!("no session close for {:?}", track.series)));
++                continue;
++            };
++            let prior_id = prior.track_bars(track.series.clone(), track.timeframe, close, 0);
++            tracks.push((id, prior_id));
++        }
++        prior.advance(cutoff);
++        for (id, prior_id) in tracks {
++            if let Some(bars) = prior.bars(prior_id) {
++                view.seed_bars(id, bars);
++            }
++        }
++        drop(prior);
++        report.shortages = view.warm_shortages();
++    }
++    report
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/view/warmup.rs"]
++mod tests;
+diff --git a/tests/unit/core/view/series.rs b/tests/unit/core/view/series.rs
+new file mode 100644
+index 0000000..4f13dee
+--- /dev/null
++++ b/tests/unit/core/view/series.rs
+@@ -0,0 +1,230 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::chain::day::DayColumns;
++use crate::archive::layout::Underlying;
++use crate::archive::support::fixtures;
++use crate::clock::Opens;
++use crate::clock::sources::{ChainSource, MatrixSource, Sources};
++use crate::registry::support::three_roots;
++use crate::registry::table::Registry;
++use std::num::NonZeroU16;
++use std::sync::Arc;
++use time::macros::{date, time};
++
++const FIRST: u64 = 1_793_245_500;
++
++fn minute() -> Timeframe {
++    Timeframe::Minutes(NonZeroU16::new(1).unwrap())
++}
++
++fn chain(date: Date) -> Arc<DayColumns> {
++    Arc::new(
++        DayColumns::open(
++            &fixtures().join("archive"),
++            Underlying::from_name("NIFTY").unwrap(),
++            date,
++            &WIRE_ORDER,
++        )
++        .unwrap(),
++    )
++}
++
++#[test]
++fn a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view() {
++    let ids = Registry::default();
++    let mut view = View::new(chain(date!(2026 - 10 - 29)), &ids);
++    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    assert!(view.bars(track).is_none());
++    for now in FIRST..FIRST + 60 {
++        view.advance(now);
++        assert!(view.bars(track).is_none(), "{now}");
++        assert_eq!(view.bar_shortage(track), Some(1));
++    }
++    view.advance(FIRST + 60);
++    assert_eq!(
++        view.bars(track).map(|bars| bars
++            .iter()
++            .map(|b| (
++                b.start, b.end, b.open, b.high, b.low, b.close, b.volume, b.gapped, b.partial,
++            ))
++            .collect::<Vec<_>>()),
++        Some(vec![(
++            FIRST,
++            FIRST + 60,
++            2_456_706,
++            2_456_708,
++            2_456_706,
++            2_456_708,
++            None,
++            57,
++            false
++        )])
++    );
++    assert_eq!(view.bar_shortage(track), Some(0));
++    view.advance(FIRST + 59);
++    assert!(view.bars(track).is_none());
++    assert!(view.bars(track + 1).is_none());
++}
++
++#[test]
++fn option_samples_use_each_visible_frames_own_strike_axis_and_volume() {
++    let ids = Registry::default();
++    let mut view = View::new(chain(date!(2026 - 10 - 29)), &ids);
++    let option = PriceSeries::Option {
++        side: Side::Call,
++        strike_paise: 2_420_000,
++    };
++    view.advance(FIRST + 1);
++    assert_eq!(
++        option.samples(&view),
++        [
++            Sample {
++                second: FIRST,
++                ltp: Some(2_420_100),
++                volume: Some(2_010_140)
++            },
++            Sample {
++                second: FIRST + 1,
++                ltp: Some(2_420_200),
++                volume: Some(2_020_140)
++            },
++        ]
++    );
++    let mut shifted = View::new(chain(date!(2026 - 09 - 01)), &ids);
++    shifted.advance(1_788_234_310);
++    let absent = PriceSeries::Option {
++        side: Side::Call,
++        strike_paise: 2_450_000,
++    };
++    assert_eq!(
++        absent.samples(&shifted).last().copied(),
++        Some(Sample {
++            second: 1_788_234_310,
++            ltp: None,
++            volume: None,
++        })
++    );
++    assert!(
++        absent
++            .samples(&shifted)
++            .iter()
++            .all(|s| s.second <= 1_788_234_310)
++    );
++}
++
++#[test]
++fn matrix_series_keep_their_own_sampling_clock_and_unknown_rows() {
++    let root = three_roots();
++    let matrix = |kind, symbols: &[&str]| MatrixSource {
++        kind,
++        symbols: symbols.iter().map(|s| s.to_string()).collect(),
++        columns: WIRE_ORDER.to_vec(),
++    };
++    let sources = Sources {
++        archive: root.path().to_path_buf(),
++        chain: Some(ChainSource {
++            underlying: Underlying::from_name("NIFTY").unwrap(),
++            columns: WIRE_ORDER.to_vec(),
++        }),
++        matrices: vec![
++            matrix(MatrixKind::IndexFno, &["NIFTY"]),
++            matrix(MatrixKind::Stocks, &["M&M", "ABB", "NOSUCH"]),
++        ],
++        day_budget_bytes: 160 * 1024 * 1024,
++    };
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
++    view.advance(FIRST + 6);
++    let fno = PriceSeries::Matrix {
++        kind: MatrixKind::IndexFno,
++        symbol: "NIFTY".into(),
++        leg: Leg::Spot,
++    };
++    let mm = PriceSeries::Matrix {
++        kind: MatrixKind::Stocks,
++        symbol: "M&M".into(),
++        leg: Leg::FutCurrent,
++    };
++    assert_eq!(
++        fno.samples(&view)
++            .iter()
++            .map(|s| s.second)
++            .collect::<Vec<_>>(),
++        [FIRST, FIRST + 1, FIRST + 2]
++    );
++    assert!(fno.samples(&view).iter().all(|s| s.volume.is_none()));
++    assert_eq!(
++        mm.samples(&view)
++            .iter()
++            .map(|s| s.second)
++            .collect::<Vec<_>>(),
++        (FIRST..=FIRST + 6).collect::<Vec<_>>()
++    );
++    assert_eq!(mm.samples(&view)[1].volume, Some(0));
++    let abb = PriceSeries::Matrix {
++        kind: MatrixKind::Stocks,
++        symbol: "ABB".into(),
++        leg: Leg::Spot,
++    };
++    let samples = abb.samples(&view);
++    assert_eq!(
++        samples.iter().map(|s| s.ltp.is_some()).collect::<Vec<_>>(),
++        [false, false, true, true, true, false, false]
++    );
++    let missing = PriceSeries::Matrix {
++        kind: MatrixKind::Stocks,
++        symbol: "NOSUCH".into(),
++        leg: Leg::Spot,
++    };
++    assert_eq!(missing.samples(&view).len(), 7);
++    assert!(
++        missing
++            .samples(&view)
++            .iter()
++            .all(|s| s.ltp.is_none() && s.volume.is_none())
++    );
++}
++
++#[test]
++fn a_matrix_future_series_resolves_its_expiry_in_each_frame() {
++    let root = three_roots();
++    let sources = Sources {
++        archive: root.path().to_path_buf(),
++        chain: None,
++        matrices: vec![MatrixSource {
++            kind: MatrixKind::IndexFno,
++            symbols: vec!["NIFTY".into()],
++            columns: WIRE_ORDER.to_vec(),
++        }],
++        day_budget_bytes: 160 * 1024 * 1024,
++    };
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
++    view.advance(FIRST + 1);
++    let future = PriceSeries::MatrixFuture {
++        kind: MatrixKind::IndexFno,
++        symbol: "NIFTY".into(),
++        expiry: date!(2026 - 12 - 29),
++    };
++    assert_eq!(
++        future
++            .samples(&view)
++            .iter()
++            .map(|s| s.ltp)
++            .collect::<Vec<_>>(),
++        [Some(120_101_000), Some(120_102_000)]
++    );
++    let absent = PriceSeries::MatrixFuture {
++        kind: MatrixKind::IndexFno,
++        symbol: "NIFTY".into(),
++        expiry: date!(2027 - 02 - 23),
++    };
++    assert_eq!(
++        absent
++            .samples(&view)
++            .iter()
++            .map(|s| s.ltp)
++            .collect::<Vec<_>>(),
++        [None, None]
++    );
++}
+diff --git a/tests/unit/core/view/warmup.rs b/tests/unit/core/view/warmup.rs
+new file mode 100644
+index 0000000..6e07175
+--- /dev/null
++++ b/tests/unit/core/view/warmup.rs
+@@ -0,0 +1,318 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::chain::day::DayColumns;
++use crate::archive::matrix::day::MatrixDay;
++use crate::archive::support::fixtures;
++use crate::clock::{ClockError, DaySource};
++use crate::registry::support::three_roots;
++use crate::registry::table::Registry;
++use crate::view::bars::Timeframe;
++use std::num::NonZeroU16;
++use std::sync::{
++    Mutex,
++    atomic::{AtomicUsize, Ordering},
++};
++use time::macros::{date, time};
++
++const FIRST: Date = date!(2026 - 10 - 29);
++
++#[derive(Debug)]
++struct WatchedDay {
++    day: DayColumns,
++    alive: Arc<AtomicUsize>,
++}
++
++impl Drop for WatchedDay {
++    fn drop(&mut self) {
++        self.alive.fetch_sub(1, Ordering::SeqCst);
++    }
++}
++
++impl Holds for Arc<WatchedDay> {
++    fn date(&self) -> Date {
++        self.day.date()
++    }
++    fn chain(&self) -> Option<&DayColumns> {
++        Some(&self.day)
++    }
++    fn matrices(&self) -> &[MatrixDay] {
++        &[]
++    }
++}
++
++struct WatchedSource {
++    source: DaySource,
++    read: Mutex<Vec<Date>>,
++    alive: Arc<AtomicUsize>,
++    maximum: AtomicUsize,
++}
++
++impl Opens for WatchedSource {
++    type Day = WatchedDay;
++    fn open(&self, date: Date) -> Result<Self::Day, ClockError> {
++        self.read.lock().unwrap().push(date);
++        let day = self.source.open(date)?;
++        let live = self.alive.fetch_add(1, Ordering::SeqCst) + 1;
++        self.maximum.fetch_max(live, Ordering::SeqCst);
++        Ok(WatchedDay {
++            day,
++            alive: Arc::clone(&self.alive),
++        })
++    }
++}
++
++fn source(archive: &std::path::Path) -> WatchedSource {
++    WatchedSource {
++        source: DaySource {
++            archive: archive.to_path_buf(),
++            underlying: crate::archive::support::named("NIFTY"),
++            columns: WIRE_ORDER.to_vec(),
++            day_budget_bytes: 160 * 1024 * 1024,
++        },
++        read: Mutex::new(Vec::new()),
++        alive: Arc::new(AtomicUsize::new(0)),
++        maximum: AtomicUsize::new(0),
++    }
++}
++
++fn minute() -> Timeframe {
++    Timeframe::Minutes(NonZeroU16::new(1).unwrap())
++}
++
++#[test]
++fn warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time() {
++    let source = source(&fixtures().join("archive"));
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
++    source.read.lock().unwrap().clear();
++    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 2);
++    let dates = [
++        date!(2026 - 08 - 27),
++        FIRST,
++        date!(2026 - 08 - 31),
++        date!(2026 - 09 - 01),
++        date!(2026 - 09 - 01),
++        date!(2026 - 11 - 01),
++    ];
++    let report = warm_up(&source, dates, &mut view, |_, _| Some(time!(15:40)));
++    assert_eq!(
++        report.read_days(),
++        [date!(2026 - 09 - 01), date!(2026 - 08 - 31)]
++    );
++    assert_eq!(*source.read.lock().unwrap(), report.read_days());
++    assert!(report.refused().is_empty());
++    assert!(report.shortages().is_empty());
++    assert_eq!(source.maximum.load(Ordering::SeqCst), 2);
++    assert_eq!(source.alive.load(Ordering::SeqCst), 1);
++    assert_eq!(view.now(), None);
++    view.advance(1_793_245_500);
++    assert_eq!(
++        view.bars(track)
++            .map(|bars| bars.iter().map(|b| b.start).collect::<Vec<_>>()),
++        Some(vec![1_788_147_900, 1_788_234_300])
++    );
++    assert!(view.latest().is_some_and(|s| s.date() == FIRST));
++    assert!(view.at(1_788_234_300).is_none());
++}
++
++#[test]
++fn missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days() {
++    let root = three_roots();
++    let bad = fixtures().join("broken/unknown_schema/INDICES/NIFTY/2026-09-02.bin.zst");
++    std::fs::copy(bad, root.path().join("INDICES/NIFTY/2026-09-02.bin.zst")).unwrap();
++    let source = source(root.path());
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
++    view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let report = warm_up(
++        &source,
++        [
++            date!(2026 - 09 - 01),
++            date!(2026 - 09 - 03),
++            date!(2026 - 09 - 02),
++        ],
++        &mut view,
++        |_, _| Some(time!(15:40)),
++    );
++    assert_eq!(
++        report.read_days(),
++        [
++            date!(2026 - 09 - 03),
++            date!(2026 - 09 - 02),
++            date!(2026 - 09 - 01)
++        ]
++    );
++    assert_eq!(report.refused().len(), 2);
++    assert!(
++        report.refused()[0]
++            .1
++            .contains("no NIFTY file for 2026-09-03")
++    );
++    assert_eq!(
++        report.refused()[1].1,
++        "INDICES/NIFTY/2026-09-02.bin.zst is refused: the header names schema 3, which the reader does not know"
++    );
++    assert!(report.shortages().is_empty());
++}
++
++#[test]
++fn each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close() {
++    let source = source(&fixtures().join("archive"));
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let option = view.track_bars(
++        PriceSeries::Option {
++            side: crate::archive::chain::columns::Side::Call,
++            strike_paise: 2_420_000,
++        },
++        minute(),
++        time!(15:40),
++        1,
++    );
++    let report = warm_up(
++        &source,
++        [
++            date!(2026 - 08 - 27),
++            date!(2026 - 09 - 01),
++            date!(2026 - 08 - 31),
++        ],
++        &mut view,
++        |_, _| Some(time!(15:40)),
++    );
++    assert_eq!(report.shortages(), [(option, 1)]);
++    assert_eq!(report.read_days().len(), 3);
++    view.advance(1_793_245_500);
++    assert_eq!(view.bars(spot).map(|bars| bars.len()), Some(1));
++    assert!(view.bars(option).is_none());
++    view.advance(1_793_245_559);
++    assert!(view.bars(option).is_none());
++    view.advance(1_793_245_560);
++    assert_eq!(view.bars(option).map(|bars| bars.len()), Some(1));
++}
++
++#[test]
++fn the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow() {
++    let source = source(&fixtures().join("archive"));
++    let first = date!(2026 - 08 - 27);
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(first).unwrap()), &ids);
++    source.read.lock().unwrap().clear();
++    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 3);
++    let report = warm_up(
++        &source,
++        [first, date!(2026 - 08 - 28)],
++        &mut view,
++        |_, _| Some(time!(15:40)),
++    );
++    assert_eq!(report.shortages(), [(track, 3)]);
++    assert!(report.read_days().is_empty());
++    assert!(source.read.lock().unwrap().is_empty());
++    view.advance(1_787_802_300 + 660);
++    assert_eq!(view.bar_shortage(track), Some(1));
++    assert!(view.bars(track).is_none());
++}
++
++#[test]
++fn warmup_uses_each_dates_configured_close_and_names_a_missing_close() {
++    let source = source(&fixtures().join("archive"));
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
++    let track = view.track_bars(PriceSeries::ChainSpot, Timeframe::Session, time!(15:40), 1);
++    let report = warm_up(
++        &source,
++        [date!(2026 - 08 - 31), date!(2026 - 09 - 01)],
++        &mut view,
++        |date, _| (date == date!(2026 - 08 - 31)).then_some(time!(15:30)),
++    );
++    assert_eq!(report.refused().len(), 1);
++    assert!(report.refused()[0].1.contains("no session close"));
++    view.advance(1_793_245_500);
++    assert_eq!(
++        view.bars(track).map(|bars| bars[0].end),
++        Some(1_788_170_400)
++    );
++    assert!(report.shortages().is_empty());
++}
++
++#[test]
++fn a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown() {
++    use crate::archive::layout::MatrixKind;
++    use crate::archive::matrix::columns::Leg;
++    use crate::clock::sources::{MatrixSource, Sources};
++    let root = three_roots();
++    let sources = Sources {
++        archive: root.path().to_path_buf(),
++        chain: None,
++        matrices: vec![MatrixSource {
++            kind: MatrixKind::Stocks,
++            symbols: vec!["M&M".into()],
++            columns: WIRE_ORDER.to_vec(),
++        }],
++        day_budget_bytes: 160 * 1024 * 1024,
++    };
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(sources.open(FIRST).unwrap()), &ids);
++    let track = view.track_bars(
++        PriceSeries::Matrix {
++            kind: MatrixKind::Stocks,
++            symbol: "M&M".into(),
++            leg: Leg::Spot,
++        },
++        minute(),
++        time!(15:30),
++        1,
++    );
++    let report = warm_up(
++        &sources,
++        [
++            date!(2026 - 08 - 31),
++            FIRST,
++            date!(2026 - 09 - 01),
++            date!(2026 - 10 - 30),
++        ],
++        &mut view,
++        |_, _| Some(time!(15:30)),
++    );
++    assert_eq!(
++        report.read_days(),
++        [date!(2026 - 09 - 01), date!(2026 - 08 - 31)]
++    );
++    assert_eq!(report.refused().len(), 2);
++    assert_eq!(report.refused()[0].1, "no STOCKS file for 2026-09-01");
++    assert_eq!(report.shortages(), [(track, 1)]);
++    view.advance(1_793_245_559);
++    assert!(view.bars(track).is_none());
++    view.advance(1_793_245_560);
++    assert_eq!(view.bars(track).map(|bars| bars.len()), Some(1));
++}
++
++struct LaterSource(DaySource);
++
++impl Opens for LaterSource {
++    type Day = DayColumns;
++    fn open(&self, _: Date) -> Result<Self::Day, ClockError> {
++        self.0.open(FIRST)
++    }
++}
++
++#[test]
++fn a_source_that_returns_a_later_day_cannot_seed_warmup() {
++    let source = LaterSource(source(&fixtures().join("archive")).source);
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
++    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let report = warm_up(&source, [date!(2026 - 09 - 01)], &mut view, |_, _| {
++        Some(time!(15:40))
++    });
++    assert_eq!(
++        report.refused(),
++        [(
++            date!(2026 - 09 - 01),
++            "warm-up requested 2026-09-01, source opened 2026-10-29".to_string()
++        )]
++    );
++    assert_eq!(report.shortages(), [(track, 1)]);
++    view.advance(1_793_245_500);
++    assert!(view.bars(track).is_none());
++}
+commit 75a12ad72419c8852c7c5f428622d1e62248bd6a
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 14:13:46 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 14:13:46 2026 +0530
+
+    feat(clock): control one-day replay at exact fractional speeds
+    
+    Replay needs data time, not rounded timer ticks. Preserve the stopped
+    task's clock implementation and multi-source view bounds: the first and
+    last captured seconds bound one owned day, gaps stay absent, and no
+    prefetched day is reachable.
+    
+    Integer data nanoseconds retain the earned fraction across wall ticks,
+    pauses and speed changes at exactly 1/2/5/10/30/60. A paused step advances
+    one grid second. Manual moves restart fractional time; an invalid seek
+    changes nothing. Reaching or seeking the last second pauses and discards
+    excess elapsed time. Returned movement metadata identifies backward seeks
+    so the session can reset its strategy separately from this clock.
+    
+    Retain all nine original tests and seven existing assertion proofs. Add
+    hand-written nanosecond partitions for all six speeds and the forward
+    seek/paused-step/end sequence. Four contained breaks prove the two
+    previously unproven tests and these two additions on assertions; restore
+    every source byte to its preserved hash. All eleven replay tests pass,
+    as do formatting, strict core checks and the full locked Rust suite before
+    the task commit. Tasks 4 and 5 remain intact; independent DATA-part review
+    and milestone documentation are the next step, not part of this commit.
+
+diff --git a/crates/ssp-core/src/clock.rs b/crates/ssp-core/src/clock.rs
+index bdc3f4f..bacdc63 100644
+--- a/crates/ssp-core/src/clock.rs
++++ b/crates/ssp-core/src/clock.rs
+@@ -1,3 +1,4 @@
++pub mod replay;
+ pub mod sources;
+ 
+ use crate::archive::chain::columns::Column;
+diff --git a/crates/ssp-core/src/clock/replay.rs b/crates/ssp-core/src/clock/replay.rs
+new file mode 100644
+index 0000000..a86e9aa
+--- /dev/null
++++ b/crates/ssp-core/src/clock/replay.rs
+@@ -0,0 +1,178 @@
++use crate::archive::chain::day::DayColumns;
++use crate::view::{Holds, View};
++use std::sync::Arc;
++use std::time::Duration;
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++#[repr(u8)]
++pub enum Speed {
++    One = 1,
++    Two = 2,
++    Five = 5,
++    Ten = 10,
++    Thirty = 30,
++    Sixty = 60,
++}
++
++impl Speed {
++    pub const ALL: [Self; 6] = [
++        Self::One,
++        Self::Two,
++        Self::Five,
++        Self::Ten,
++        Self::Thirty,
++        Self::Sixty,
++    ];
++    pub fn multiplier(self) -> u8 {
++        self as u8
++    }
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
++pub enum ReplayError {
++    #[error("replay speed {0} is not one of 1, 2, 5, 10, 30, 60")]
++    Speed(u8),
++    #[error("the day has no captured source frames")]
++    NoFrames,
++    #[error("second {second} is outside the replay day {first}..={last}")]
++    OutsideDay { second: u64, first: u64, last: u64 },
++    #[error("pause the replay before stepping")]
++    Playing,
++}
++
++impl TryFrom<u8> for Speed {
++    type Error = ReplayError;
++    fn try_from(value: u8) -> Result<Self, Self::Error> {
++        Self::ALL
++            .into_iter()
++            .find(|speed| speed.multiplier() == value)
++            .ok_or(ReplayError::Speed(value))
++    }
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct Moved {
++    from: u64,
++    to: u64,
++}
++
++impl Moved {
++    pub fn from(self) -> u64 {
++        self.from
++    }
++    pub fn to(self) -> u64 {
++        self.to
++    }
++    pub fn backwards(self) -> bool {
++        self.to < self.from
++    }
++}
++
++#[derive(Debug)]
++pub struct Replay<'r, D = Arc<DayColumns>> {
++    view: View<'r, D>,
++    first: u64,
++    last: u64,
++    second: u64,
++    speed: Speed,
++    playing: bool,
++    fraction: u128,
++}
++
++impl<'r, D: Holds> Replay<'r, D> {
++    pub fn new(mut view: View<'r, D>) -> Result<Self, ReplayError> {
++        let (first, last) = view.bounds().ok_or(ReplayError::NoFrames)?;
++        view.advance(first);
++        Ok(Self {
++            view,
++            first,
++            last,
++            second: first,
++            speed: Speed::One,
++            playing: false,
++            fraction: 0,
++        })
++    }
++
++    pub fn view(&self) -> &View<'r, D> {
++        &self.view
++    }
++    pub fn first(&self) -> u64 {
++        self.first
++    }
++    pub fn last(&self) -> u64 {
++        self.last
++    }
++    pub fn second(&self) -> u64 {
++        self.second
++    }
++    pub fn speed(&self) -> Speed {
++        self.speed
++    }
++    pub fn is_playing(&self) -> bool {
++        self.playing
++    }
++    pub fn play(&mut self) {
++        self.playing = self.second < self.last;
++    }
++    pub fn pause(&mut self) {
++        self.playing = false;
++    }
++    pub fn set_speed(&mut self, speed: Speed) {
++        self.speed = speed;
++    }
++
++    pub fn seek(&mut self, second: u64) -> Result<Moved, ReplayError> {
++        if second < self.first || second > self.last {
++            return Err(ReplayError::OutsideDay {
++                second,
++                first: self.first,
++                last: self.last,
++            });
++        }
++        self.fraction = 0;
++        Ok(self.move_to(second))
++    }
++
++    pub fn step(&mut self) -> Result<Option<Moved>, ReplayError> {
++        if self.playing {
++            return Err(ReplayError::Playing);
++        }
++        if self.second == self.last {
++            return Ok(None);
++        }
++        self.seek(self.second + 1).map(Some)
++    }
++
++    pub fn tick(&mut self, elapsed: Duration) -> Option<Moved> {
++        if !self.playing {
++            return None;
++        }
++        let nanos = self.fraction + elapsed.as_nanos() * u128::from(self.speed.multiplier());
++        let seconds = nanos / 1_000_000_000;
++        self.fraction = nanos % 1_000_000_000;
++        if seconds == 0 {
++            return None;
++        }
++        let advance = seconds.min(u128::from(self.last - self.second)) as u64;
++        Some(self.move_to(self.second + advance))
++    }
++
++    fn move_to(&mut self, second: u64) -> Moved {
++        let moved = Moved {
++            from: self.second,
++            to: second,
++        };
++        self.second = second;
++        self.view.advance(second);
++        if second == self.last {
++            self.playing = false;
++            self.fraction = 0;
++        }
++        moved
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../tests/unit/core/clock/replay.rs"]
++mod tests;
+diff --git a/crates/ssp-core/src/view.rs b/crates/ssp-core/src/view.rs
+index 187d2db..6c18a2e 100644
+--- a/crates/ssp-core/src/view.rs
++++ b/crates/ssp-core/src/view.rs
+@@ -124,6 +124,22 @@ impl<'r, D: Holds> View<'r, D> {
+         self.ids.id(&Key::IndiaVix)
+     }
+ 
++    pub(crate) fn bounds(&self) -> Option<(u64, u64)> {
++        let mut bounds = self
++            .days
++            .chain()
++            .filter(|day| !day.is_empty())
++            .map(|day| (day.second(0), day.second(day.len() - 1)));
++        for day in self.days.matrices().iter().filter(|day| !day.is_empty()) {
++            let first = day.second(0);
++            let last = day.second(day.len() - 1);
++            bounds = Some(bounds.map_or((first, last), |(start, end)| {
++                (start.min(first), end.max(last))
++            }));
++        }
++        bounds
++    }
++
+     pub fn matrix_latest(&self, kind: MatrixKind) -> Option<MatrixSnapshot<'_>> {
+         let (at, day) = self.matrix(kind)?;
+         Some(MatrixSnapshot::new(
+diff --git a/tests/unit/core/clock/replay.rs b/tests/unit/core/clock/replay.rs
+new file mode 100644
+index 0000000..37e24c6
+--- /dev/null
++++ b/tests/unit/core/clock/replay.rs
+@@ -0,0 +1,302 @@
++use super::*;
++use crate::archive::chain::columns::WIRE_ORDER;
++use crate::archive::support::{fixtures, named};
++use crate::clock::Opens;
++use crate::clock::sources::{MatrixSource, Sources};
++use crate::registry::support::three_roots;
++use crate::registry::table::Registry;
++use time::macros::date;
++
++const FIRST: u64 = 1_787_802_300;
++const LAST: u64 = FIRST + 602;
++
++fn replay(ids: &Registry) -> Replay<'_> {
++    let day = DayColumns::open(
++        &fixtures().join("archive"),
++        named("NIFTY"),
++        date!(2026 - 08 - 27),
++        &WIRE_ORDER,
++    )
++    .unwrap();
++    Replay::new(View::new(Arc::new(day), ids)).unwrap()
++}
++
++fn moved(moved: Option<Moved>) -> Option<(u64, u64)> {
++    moved.map(|m| (m.from(), m.to()))
++}
++
++#[test]
++fn the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty() {
++    assert_eq!(Speed::ALL.map(Speed::multiplier), [1, 2, 5, 10, 30, 60]);
++    for multiplier in 0..=65u8 {
++        let want = [1, 2, 5, 10, 30, 60].contains(&multiplier);
++        assert_eq!(Speed::try_from(multiplier).is_ok(), want, "{multiplier}");
++        if want {
++            assert_eq!(
++                Speed::try_from(multiplier).map(Speed::multiplier),
++                Ok(multiplier)
++            );
++        }
++    }
++}
++
++#[test]
++fn three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed() {
++    let ids = Registry::default();
++    for (speed, seconds) in [(Speed::One, [0, 0, 1]), (Speed::Sixty, [19, 39, 60])] {
++        let mut replay = replay(&ids);
++        replay.set_speed(speed);
++        replay.play();
++        for (millis, offset) in [333, 333, 334].into_iter().zip(seconds) {
++            replay.tick(Duration::from_millis(millis));
++            assert_eq!(replay.second(), FIRST + offset, "{speed:?} {millis}");
++            assert_eq!(replay.view().now(), Some(FIRST + offset));
++        }
++        assert!(replay.is_playing());
++        assert_eq!(replay.speed(), speed);
++    }
++}
++
++#[test]
++fn nanosecond_ticks_accumulate_exactly_at_every_allowed_speed() {
++    let ids = Registry::default();
++    let cases = [
++        (Speed::One, [0, 0, 0, 1]),
++        (Speed::Two, [0, 0, 1, 2]),
++        (Speed::Five, [0, 1, 2, 5]),
++        (Speed::Ten, [1, 3, 5, 10]),
++        (Speed::Thirty, [5, 10, 15, 30]),
++        (Speed::Sixty, [10, 20, 30, 60]),
++    ];
++    for (speed, seconds) in cases {
++        let mut replay = replay(&ids);
++        replay.set_speed(speed);
++        replay.play();
++        for (nanos, offset) in [166_666_667, 166_666_667, 166_666_666, 500_000_000]
++            .into_iter()
++            .zip(seconds)
++        {
++            let from = replay.second();
++            let to = FIRST + offset;
++            assert_eq!(
++                moved(replay.tick(Duration::from_nanos(nanos))),
++                (to > from).then_some((from, to)),
++                "{speed:?} {nanos}"
++            );
++            assert_eq!(replay.second(), to);
++            assert_eq!(replay.view().now(), Some(to));
++        }
++        assert_eq!(replay.tick(Duration::ZERO), None);
++        assert_eq!(replay.second(), FIRST + u64::from(speed.multiplier()));
++        assert!(replay.is_playing());
++    }
++}
++
++#[test]
++fn a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    replay.play();
++    assert_eq!(replay.tick(Duration::from_millis(300)), None);
++    replay.pause();
++    assert_eq!(replay.tick(Duration::from_secs(10)), None);
++    replay.play();
++    assert_eq!(
++        moved(replay.tick(Duration::from_millis(700))),
++        Some((FIRST, FIRST + 1))
++    );
++    replay.set_speed(Speed::Two);
++    assert_eq!(replay.tick(Duration::from_millis(250)), None);
++    replay.set_speed(Speed::Five);
++    assert_eq!(
++        moved(replay.tick(Duration::from_millis(100))),
++        Some((FIRST + 1, FIRST + 2))
++    );
++}
++
++#[test]
++fn a_step_moves_one_grid_second_only_while_paused() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    assert_eq!(
++        (replay.first(), replay.last(), replay.second()),
++        (FIRST, LAST, FIRST)
++    );
++    assert!(!replay.is_playing());
++    assert_eq!(replay.step().map(moved), Ok(Some((FIRST, FIRST + 1))));
++    replay.play();
++    assert_eq!(replay.step(), Err(ReplayError::Playing));
++    assert_eq!(replay.second(), FIRST + 1);
++    replay.pause();
++    assert_eq!(replay.step().map(moved), Ok(Some((FIRST + 1, FIRST + 2))));
++}
++
++#[test]
++fn seeking_outside_the_day_is_refused_without_changing_the_view() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    for second in [FIRST - 1, LAST + 1, LAST + 86_400] {
++        assert_eq!(
++            replay.seek(second),
++            Err(ReplayError::OutsideDay {
++                second,
++                first: FIRST,
++                last: LAST
++            })
++        );
++        assert_eq!(replay.second(), FIRST);
++        assert_eq!(replay.view().now(), Some(FIRST));
++    }
++    let move_to_gap = replay.seek(FIRST + 20).unwrap();
++    assert_eq!((move_to_gap.from(), move_to_gap.to()), (FIRST, FIRST + 20));
++    assert!(replay.view().at(FIRST + 20).is_none());
++    assert_eq!(
++        replay.view().latest().map(|s| (s.second(), s.age())),
++        Some((FIRST + 7, 13))
++    );
++    replay.play();
++    replay.tick(Duration::from_millis(900));
++    assert!(replay.seek(LAST + 1).is_err());
++    assert!(replay.is_playing());
++    assert_eq!(
++        moved(replay.tick(Duration::from_millis(100))),
++        Some((FIRST + 20, FIRST + 21))
++    );
++}
++
++#[test]
++fn a_backward_seek_is_reported_and_discards_the_old_fraction() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    replay.seek(FIRST + 100).unwrap();
++    replay.play();
++    replay.tick(Duration::from_millis(900));
++    let backwards = replay.seek(FIRST + 1).unwrap();
++    assert!(backwards.backwards());
++    assert_eq!((backwards.from(), backwards.to()), (FIRST + 100, FIRST + 1));
++    assert_eq!(replay.tick(Duration::from_millis(100)), None);
++    assert_eq!(replay.second(), FIRST + 1);
++    let same = replay.seek(FIRST + 1).unwrap();
++    assert!(!same.backwards());
++    assert_eq!(same.from(), same.to());
++}
++
++#[test]
++fn manual_moves_clear_fraction_and_seeking_the_last_second_pauses() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    replay.play();
++    assert_eq!(replay.tick(Duration::from_millis(900)), None);
++    let forward = replay.seek(FIRST + 10).unwrap();
++    assert_eq!((forward.from(), forward.to()), (FIRST, FIRST + 10));
++    assert!(!forward.backwards());
++    assert_eq!(replay.tick(Duration::from_millis(100)), None);
++    replay.pause();
++    assert_eq!(replay.step().map(moved), Ok(Some((FIRST + 10, FIRST + 11))));
++    replay.play();
++    assert_eq!(replay.tick(Duration::from_millis(900)), None);
++    assert_eq!(
++        moved(replay.tick(Duration::from_millis(100))),
++        Some((FIRST + 11, FIRST + 12))
++    );
++    let end = replay.seek(LAST).unwrap();
++    assert_eq!((end.from(), end.to()), (FIRST + 12, LAST));
++    assert!(!replay.is_playing());
++    assert_eq!(replay.view().now(), Some(LAST));
++    assert_eq!(replay.tick(Duration::from_secs(1)), None);
++    replay.seek(FIRST).unwrap();
++    assert!(!replay.is_playing());
++    replay.play();
++    assert_eq!(replay.tick(Duration::from_millis(999)), None);
++    assert_eq!(
++        moved(replay.tick(Duration::from_millis(1))),
++        Some((FIRST, FIRST + 1))
++    );
++}
++
++#[test]
++fn reaching_the_last_second_pauses_and_never_advances_into_another_day() {
++    let ids = Registry::default();
++    let mut replay = replay(&ids);
++    replay.seek(LAST - 1).unwrap();
++    replay.set_speed(Speed::Sixty);
++    replay.play();
++    assert_eq!(
++        moved(replay.tick(Duration::from_secs(2))),
++        Some((LAST - 1, LAST))
++    );
++    assert!(!replay.is_playing());
++    replay.play();
++    assert!(!replay.is_playing());
++    assert_eq!(replay.tick(Duration::from_secs(86_400)), None);
++    assert_eq!(replay.step(), Ok(None));
++    assert_eq!(replay.view().latest().map(|s| s.second()), Some(LAST));
++}
++
++#[test]
++fn replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age() {
++    use crate::archive::layout::MatrixKind;
++    let root = three_roots();
++    let sources = Sources {
++        archive: root.path().to_path_buf(),
++        chain: None,
++        matrices: vec![
++            MatrixSource {
++                kind: MatrixKind::IndexFno,
++                symbols: vec!["NIFTY".into()],
++                columns: WIRE_ORDER.to_vec(),
++            },
++            MatrixSource {
++                kind: MatrixKind::Stocks,
++                symbols: vec!["M&M".into()],
++                columns: WIRE_ORDER.to_vec(),
++            },
++        ],
++        day_budget_bytes: 160 * 1024 * 1024,
++    };
++    let ids = Registry::default();
++    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
++    let mut replay = Replay::new(view).unwrap();
++    let first = 1_793_245_500;
++    assert_eq!((replay.first(), replay.last()), (first, first + 6));
++    replay.play();
++    replay.tick(Duration::from_secs(4));
++    assert_eq!(replay.second(), first + 4);
++    assert_eq!(
++        replay
++            .view()
++            .matrix_latest(MatrixKind::IndexFno)
++            .map(|s| (s.second(), s.age())),
++        Some((first + 2, 2))
++    );
++    assert_eq!(
++        replay
++            .view()
++            .matrix_latest(MatrixKind::Stocks)
++            .map(|s| (s.second(), s.age())),
++        Some((first + 4, 0))
++    );
++    assert!(
++        replay
++            .view()
++            .matrix_at(MatrixKind::IndexFno, first + 4)
++            .is_none()
++    );
++}
++
++#[test]
++fn a_day_with_no_captured_source_frames_cannot_start_a_replay() {
++    let root = three_roots();
++    let sources = Sources {
++        archive: root.path().to_path_buf(),
++        chain: None,
++        matrices: Vec::new(),
++        day_budget_bytes: 0,
++    };
++    let ids = Registry::default();
++    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
++    assert_eq!(
++        Replay::new(view).map(|r| r.second()),
++        Err(ReplayError::NoFrames)
++    );
++}
+commit 7d2cd434996c5c8969b6784c0e99cb035ea2b52b
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 16:00:43 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 16:00:43 2026 +0530
+
+    fix(archive): fingerprint both reads of each planned segment
+    
+    Equal frame metadata did not mean equal source data: a same-length header
+    reorder or expiry change reused first-read identities for second-read cells,
+    and changed prices escaped the promised refusal entirely.
+    
+    Stream SHA-256 over every decompressed byte as the existing framer reads it,
+    including headers, unselected columns and discarded frames. Retain only a
+    32-byte fingerprint per segment, not raw days. Compare each segment's header
+    identity before projecting saved positions and its whole fingerprint before
+    returning a day. Reuse the existing aws-lc-rs dependency without changing the
+    lockfile, archive format, registry or economic behavior.
+    
+    Class search across ssp-core archive rereads and entry comparisons confirmed
+    the same defect in the chain plan, including saved schema-1 and frame axes;
+    both plans now use the shared streaming check. No other metadata-only reread
+    builder was found.
+    
+    Tests first: all 12 same-length header, axis, expiry, captured-price, unselected
+    cell and discarded-frame regressions compiled and failed on their exact
+    changed-file assertions. They now pass; 146 archive tests pass, formatting and
+    strict core clippy pass. Original tests and frozen fixtures are preserved.
+    The full locked Rust suite gates this single task's landing.
+
+diff --git a/crates/ssp-core/Cargo.toml b/crates/ssp-core/Cargo.toml
+index 1b13e4d..d1a1b6b 100644
+--- a/crates/ssp-core/Cargo.toml
++++ b/crates/ssp-core/Cargo.toml
+@@ -7,6 +7,7 @@ publish.workspace = true
+ 
+ [dependencies]
+ arrow.workspace = true
++aws-lc-rs.workspace = true
+ blackscholes.workspace = true
+ crc32c.workspace = true
+ jsonwebtoken.workspace = true
+@@ -19,7 +20,6 @@ time.workspace = true
+ zstd.workspace = true
+ 
+ [dev-dependencies]
+-aws-lc-rs.workspace = true
+ base64.workspace = true
+ tempfile.workspace = true
+ 
+diff --git a/crates/ssp-core/src/archive/chain/plan.rs b/crates/ssp-core/src/archive/chain/plan.rs
+index 016fd63..acc5830 100644
+--- a/crates/ssp-core/src/archive/chain/plan.rs
++++ b/crates/ssp-core/src/archive/chain/plan.rs
+@@ -157,8 +157,10 @@ impl DayColumns {
+         reader: impl Read,
+         axes: &DayAxes,
+     ) -> Result<(), DayError> {
+-        let planned = &axes.scan().segments[segment].entries;
+-        let kept = kept_positions(&axes.scan().kept, segment, planned.len());
++        let planned = &axes.scan().segments[segment];
++        let entries = &planned.entries;
++        let expected_header = planned.header.as_ref();
++        let kept = kept_positions(&axes.scan().kept, segment, entries.len());
+         let mut scan = SegmentScan::empty(file);
+         let (mut valid, mut differs) = (0, false);
+         let (underlying, date) = (self.underlying, self.date);
+@@ -168,7 +170,14 @@ impl DayColumns {
+             underlying,
+             date,
+             &mut |entry, payload, header| {
+-                if planned.get(valid) != Some(entry) {
++                if expected_header.is_none_or(|expected| {
++                    header.schema_version != expected.schema_version
++                        || header.trading_date != expected.trading_date
++                        || header.underlying != expected.underlying
++                        || header.expiry_date != expected.expiry_date
++                        || header.header_axis != expected.header_axis
++                }) || entries.get(valid) != Some(entry)
++                {
+                     differs = true;
+                 } else if let Some(position) = kept[valid] {
+                     self.project(
+@@ -185,7 +194,7 @@ impl DayColumns {
+                 error,
+             });
+         }
+-        if differs || valid != planned.len() {
++        if differs || valid != entries.len() || scan.fingerprint != planned.fingerprint {
+             return Err(refused(
+                 file,
+                 "it changed between its two reads".to_string(),
+diff --git a/crates/ssp-core/src/archive/matrix/plan.rs b/crates/ssp-core/src/archive/matrix/plan.rs
+index 1147f07..458c6f3 100644
+--- a/crates/ssp-core/src/archive/matrix/plan.rs
++++ b/crates/ssp-core/src/archive/matrix/plan.rs
+@@ -153,7 +153,9 @@ impl MatrixDay {
+         planned: &MatrixDayScan,
+         positions: &[Option<usize>],
+     ) -> Result<(), DayError> {
+-        let entries = &planned.segments[segment].entries;
++        let original = &planned.segments[segment];
++        let entries = &original.entries;
++        let expected_header = original.header.as_ref();
+         let kept = kept_positions(&planned.kept, segment, entries.len());
+         let mut scan = MatrixSegmentScan::empty(file);
+         let (mut valid, mut differs) = (0, false);
+@@ -164,7 +166,10 @@ impl MatrixDay {
+             kind,
+             date,
+             &mut |entry, payload, header| {
+-                if entries.get(valid) != Some(entry) {
++                if expected_header.is_none_or(|expected| {
++                    header.trading_date != expected.trading_date || header.rows != expected.rows
++                }) || entries.get(valid) != Some(entry)
++                {
+                     differs = true;
+                 } else if let Some(frame) = kept[valid] {
+                     self.project(frame, &MatrixFrame::validated(payload, header), positions);
+@@ -178,7 +183,7 @@ impl MatrixDay {
+                 error,
+             });
+         }
+-        if differs || valid != entries.len() {
++        if differs || valid != entries.len() || scan.fingerprint != original.fingerprint {
+             return Err(refused(
+                 file,
+                 "it changed between its two reads".to_string(),
+diff --git a/crates/ssp-core/src/archive/segment.rs b/crates/ssp-core/src/archive/segment.rs
+index a0bfed7..ee7271e 100644
+--- a/crates/ssp-core/src/archive/segment.rs
++++ b/crates/ssp-core/src/archive/segment.rs
+@@ -5,8 +5,9 @@ use crate::archive::layout::SegmentFile;
+ use crate::archive::order::{FrameRef, Merged, merge};
+ use crate::archive::source;
+ use crate::archive::wire::array;
++use aws_lc_rs::digest::{Context, SHA256};
+ use std::collections::{BTreeMap, BTreeSet};
+-use std::io::Read;
++use std::io::{self, Read};
+ use std::time::{Duration, Instant};
+ 
+ const TAG_AND_TIMESTAMP: usize = 12;
+@@ -43,6 +44,7 @@ pub struct SegmentScan<H> {
+     pub header: Option<H>,
+     pub compressed_bytes: u64,
+     pub raw_bytes: u64,
++    pub fingerprint: [u8; 32],
+     pub records: u64,
+     pub data_frames: u64,
+     pub first_timestamp_ms: Option<u64>,
+@@ -64,6 +66,7 @@ impl<H> SegmentScan<H> {
+             header: None,
+             compressed_bytes: 0,
+             raw_bytes: 0,
++            fingerprint: [0; 32],
+             records: 0,
+             data_frames: 0,
+             first_timestamp_ms: None,
+@@ -135,13 +138,30 @@ impl<H> SegmentScan<H> {
+     }
+ }
+ 
++struct Fingerprinted<'a, R> {
++    reader: R,
++    digest: &'a mut Context,
++}
++
++impl<R: Read> Read for Fingerprinted<'_, R> {
++    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
++        let read = self.reader.read(buffer)?;
++        self.digest.update(&buffer[..read]);
++        Ok(read)
++    }
++}
++
+ pub fn scan_stream_with<F: Format>(
+     scan: &mut SegmentScan<F::Header>,
+     reader: impl Read,
+     format: &F,
+     visit: &mut impl FnMut(&FrameEntry, &[u8], &F::Header),
+ ) {
+-    let mut framer = Framer::new(reader);
++    let mut digest = Context::new(&SHA256);
++    let mut framer = Framer::new(Fingerprinted {
++        reader,
++        digest: &mut digest,
++    });
+     loop {
+         match framer.next_step() {
+             Ok(Step::Record(record)) => scan.take(record, format, visit),
+@@ -157,6 +177,8 @@ pub fn scan_stream_with<F: Format>(
+         }
+     }
+     scan.raw_bytes = framer.consumed();
++    drop(framer);
++    scan.fingerprint = array(digest.finish().as_ref());
+     if scan.records == 0 && scan.error.is_none() {
+         scan.error = Some(FileError::NoHeader);
+     }
+diff --git a/tests/unit/core/archive/chain/plan.rs b/tests/unit/core/archive/chain/plan.rs
+index 1fa9465..2793986 100644
+--- a/tests/unit/core/archive/chain/plan.rs
++++ b/tests/unit/core/archive/chain/plan.rs
+@@ -2,6 +2,7 @@ use super::*;
+ use crate::archive::chain::columns::WIRE_ORDER;
+ use crate::archive::chain::day::DayColumns;
+ use crate::archive::support::{Fails, day, day_files, days, decompressed, manifest_kept_axes};
++use crate::archive::wire::{Wire, array};
+ use serde_json::Value;
+ use std::io::Cursor;
+ 
+@@ -70,3 +71,111 @@ fn a_file_that_differs_on_its_second_read_refuses_the_day() {
+         Some("the file could not be read: vanished")
+     );
+ }
++
++fn same_length_change(date: &str, change: impl FnOnce(&mut [u8], &SegmentScan)) {
++    let files = day_files(day("archive", "NIFTY", date));
++    let plan = plan_day(files.clone(), &EXAMPLE_A).unwrap();
++    let file = &files.segments[0];
++    let before = decompressed(&file.path);
++    let mut raw = before.clone();
++    change(&mut raw, &plan.axes.scan().segments[0]);
++    assert_eq!(raw.len(), before.len());
++    assert_ne!(raw, before);
++    let mut changed = SegmentScan::empty(file);
++    scan_stream_with(
++        &mut changed,
++        raw.as_slice(),
++        files.underlying,
++        files.date,
++        &mut |_, _, _| {},
++    );
++    assert_eq!(changed.error, None);
++    assert_eq!(changed.entries, plan.axes.scan().segments[0].entries);
++    assert_eq!(changed.raw_bytes, plan.axes.scan().segments[0].raw_bytes);
++    let result = plan.build_reading(|opened| {
++        Ok(Cursor::new(if opened.relative == file.relative {
++            raw.clone()
++        } else {
++            decompressed(&opened.path)
++        }))
++    });
++    assert_eq!(
++        result.map(|day| day.len()),
++        Err(refused(
++            file,
++            "it changed between its two reads".to_string()
++        ))
++    );
++}
++
++#[test]
++fn a_same_length_chain_header_axis_change_refuses_the_day() {
++    same_length_change("2026-08-27", |raw, _| {
++        let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
++        let mut wire = Wire::new(&raw[4..end]);
++        wire.take(8).unwrap();
++        for _ in 0..3 {
++            wire.string().unwrap();
++        }
++        wire.f64().unwrap();
++        wire.u64().unwrap();
++        let at = 4 + wire.position();
++        let strike = i64::from_le_bytes(array(&raw[at..at + 8]));
++        raw[at..at + 8].copy_from_slice(&(strike - 1).to_le_bytes());
++    });
++}
++
++#[test]
++fn a_same_length_chain_frame_axis_change_refuses_the_day() {
++    same_length_change("2026-09-01", |raw, scan| {
++        let frame = scan.entries[0];
++        let at = frame.offset as usize + 4 + 36 + 15 * (8 + 8 * frame.width) + 8;
++        let strike = i64::from_le_bytes(array(&raw[at..at + 8]));
++        raw[at..at + 8].copy_from_slice(&(strike - 1).to_le_bytes());
++    });
++}
++
++#[test]
++fn a_same_length_chain_expiry_change_refuses_the_day() {
++    same_length_change("2026-10-29", |raw, _| {
++        let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
++        let at = raw[..end]
++            .windows(10)
++            .position(|bytes| bytes == b"2026-11-03")
++            .unwrap();
++        raw[at..at + 10].copy_from_slice(b"2026-11-04");
++    });
++}
++
++#[test]
++fn a_same_length_chain_captured_spot_change_refuses_the_day() {
++    same_length_change("2026-09-01", |raw, scan| {
++        let at = scan.entries[0].offset as usize + 4 + 20;
++        raw[at] ^= 1;
++    });
++}
++
++#[test]
++fn a_same_length_chain_captured_price_change_refuses_the_day() {
++    same_length_change("2026-09-01", |raw, scan| {
++        let at = scan.entries[0].offset as usize + 4 + 36 + 8;
++        raw[at] ^= 1;
++    });
++}
++
++#[test]
++fn a_same_length_unselected_chain_cell_change_refuses_the_day() {
++    same_length_change("2026-09-01", |raw, scan| {
++        let frame = scan.entries[0];
++        let at = frame.offset as usize + 4 + 36 + 8 + 8 * frame.width + 8;
++        raw[at] ^= 1;
++    });
++}
++
++#[test]
++fn a_same_length_discarded_chain_frame_change_refuses_the_day() {
++    same_length_change("2026-09-01", |raw, scan| {
++        let at = scan.entries[1].offset as usize + 4 + 20;
++        raw[at] ^= 1;
++    });
++}
+diff --git a/tests/unit/core/archive/matrix/plan.rs b/tests/unit/core/archive/matrix/plan.rs
+index 39cc1c2..4b9faef 100644
+--- a/tests/unit/core/archive/matrix/plan.rs
++++ b/tests/unit/core/archive/matrix/plan.rs
+@@ -1,7 +1,10 @@
+ use super::*;
+ use crate::archive::chain::columns::WIRE_ORDER;
+ use crate::archive::matrix::day::{FrameRow, RowLegs};
+-use crate::archive::support::{Fails, fixtures};
++use crate::archive::support::{Fails, decompressed, fixtures};
++use crate::archive::wire::{Wire, array};
++use std::io::Cursor;
++use std::ops::Range;
+ use time::macros::date;
+ 
+ const DATE: Date = date!(2026 - 10 - 29);
+@@ -71,3 +74,112 @@ fn a_file_that_changed_between_its_two_reads_refuses_the_day() {
+         Err("file_refused")
+     );
+ }
++
++fn same_length_change(change: impl FnOnce(&mut [u8], &MatrixSegmentScan)) {
++    let plan = planned(MatrixKind::Stocks, &["M&M"], &EXAMPLE_A);
++    let file = plan.files.segments[0].clone();
++    let before = decompressed(&file.path);
++    let mut raw = before.clone();
++    change(&mut raw, &plan.scan.segments[0]);
++    assert_eq!(raw.len(), before.len());
++    assert_ne!(raw, before);
++    let mut changed = MatrixSegmentScan::empty(&file);
++    scan_matrix_stream(
++        &mut changed,
++        raw.as_slice(),
++        MatrixKind::Stocks,
++        DATE,
++        &mut |_, _, _| {},
++    );
++    assert_eq!(changed.error, None);
++    assert_eq!(changed.entries, plan.scan.segments[0].entries);
++    assert_eq!(changed.raw_bytes, plan.scan.segments[0].raw_bytes);
++    let result = plan.build_reading(|opened| {
++        Ok(Cursor::new(if opened.relative == file.relative {
++            raw.clone()
++        } else {
++            decompressed(&opened.path)
++        }))
++    });
++    assert_eq!(
++        result.map(|day| day.len()),
++        Err(refused(
++            &file,
++            "it changed between its two reads".to_string()
++        ))
++    );
++}
++
++fn header_rows(raw: &[u8]) -> Vec<Range<usize>> {
++    let end = 4 + u32::from_le_bytes(array(&raw[..4])) as usize;
++    let mut wire = Wire::new(&raw[4..end]);
++    wire.take(8).unwrap();
++    wire.string().unwrap();
++    wire.f64().unwrap();
++    let count = wire.u64().unwrap();
++    (0..count)
++        .map(|_| {
++            let start = 4 + wire.position();
++            wire.string().unwrap();
++            wire.string().unwrap();
++            wire.u64().unwrap();
++            wire.u32().unwrap();
++            for _ in 0..wire.u64().unwrap() {
++                wire.u64().unwrap();
++                wire.string().unwrap();
++                wire.u32().unwrap();
++            }
++            start..4 + wire.position()
++        })
++        .collect()
++}
++
++#[test]
++fn a_same_length_matrix_header_reorder_refuses_the_day() {
++    same_length_change(|raw, _| {
++        let rows = header_rows(raw);
++        let reordered: Vec<u8> = raw[rows[1].clone()]
++            .iter()
++            .chain(&raw[rows[0].clone()])
++            .copied()
++            .collect();
++        raw[rows[0].start..rows[1].end].copy_from_slice(&reordered);
++    });
++}
++
++#[test]
++fn a_same_length_matrix_expiry_change_refuses_the_day() {
++    same_length_change(|raw, _| {
++        let end = header_rows(raw).last().unwrap().end;
++        let at = raw[..end]
++            .windows(10)
++            .position(|bytes| bytes == b"2026-11-24")
++            .unwrap();
++        raw[at..at + 10].copy_from_slice(b"2026-11-25");
++    });
++}
++
++#[test]
++fn a_same_length_matrix_captured_price_change_refuses_the_day() {
++    same_length_change(|raw, scan| {
++        let at = scan.entries[0].offset as usize + 4 + 20 + 8;
++        raw[at] ^= 1;
++    });
++}
++
++#[test]
++fn a_same_length_unselected_matrix_cell_change_refuses_the_day() {
++    same_length_change(|raw, scan| {
++        let frame = scan.entries[0];
++        let at = frame.offset as usize + 4 + 20 + 2 * (8 + 8 * frame.width) + 8;
++        raw[at] ^= 1;
++    });
++}
++
++#[test]
++fn a_same_length_discarded_matrix_frame_change_refuses_the_day() {
++    same_length_change(|raw, scan| {
++        let at = scan.entries[2].offset as usize + 4 + 20 + 8;
++        raw[at] ^= 1;
++    });
++}
+commit 5de70884f9825ece1602f60ceb784c9262b826ef
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 16:07:07 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 16:07:07 2026 +0530
+
+    fix(view): retain captured volume independently of bar prices
+    
+    BAR-3 uses the last captured cumulative-volume observations, not the last
+    priced seconds. Skipping an unknown LTP changed both the current endpoint
+    and the next window's base, silently moving volume between bars.
+    
+    Keep volume observations for every captured sample, independently of the
+    optional OHLC state. An unpriced window advances the captured base but emits
+    no bar. Unknown base/end quantities stay unknown. Compare consecutive known
+    counter observations within each window, retaining a detected fall through
+    recovery; only that window is unknown, so a later valid base can be used.
+    No price is filled, and known-LTP gap counts, alignment, partial flags and
+    closed-prefix visibility are unchanged.
+    
+    Searched ssp-core for cumulative-volume fields, endpoint subtraction and
+    bar builders. This is the only derived-volume implementation; chain and
+    matrix series already expose price and volume independently and share it.
+    
+    Eight new tests first compiled and failed on exact bar assertions: unknown
+    LTP bases/endpoints, unknown volume endpoints, an unpriced intermediate
+    window, and falling/recovering counters with priced or unpriced samples.
+    All eight now pass, alongside the unchanged original assertions: 54 view
+    tests pass, formatting and strict core clippy pass. The new volume tests are
+    split into a mirrored module to keep every source/test file below 400 lines.
+    No fixture or stored format changes. Full locked Rust tests gate landing.
+
+diff --git a/crates/ssp-core/src/view/bars.rs b/crates/ssp-core/src/view/bars.rs
+index c79eccf..c920471 100644
+--- a/crates/ssp-core/src/view/bars.rs
++++ b/crates/ssp-core/src/view/bars.rs
+@@ -38,61 +38,92 @@ struct Window {
+     partial: bool,
+ }
+ 
+-struct Forming {
+-    window: Window,
++struct Prices {
+     open: i64,
+     high: i64,
+     low: i64,
+     close: i64,
+     seconds: u64,
+     last_second: u64,
+-    base_volume: Option<u64>,
+-    last_volume: Option<u64>,
+ }
+ 
+-impl Forming {
+-    fn new(window: Window, sample: Sample, ltp: i64, base_volume: Option<u64>) -> Self {
++impl Prices {
++    fn new(second: u64, ltp: i64) -> Self {
+         Self {
+-            window,
+             open: ltp,
+             high: ltp,
+             low: ltp,
+             close: ltp,
+             seconds: 1,
+-            last_second: sample.second,
+-            base_volume,
+-            last_volume: sample.volume,
++            last_second: second,
+         }
+     }
+ 
+-    fn add(&mut self, sample: Sample, ltp: i64) {
++    fn add(&mut self, second: u64, ltp: i64) {
+         self.high = self.high.max(ltp);
+         self.low = self.low.min(ltp);
+         self.close = ltp;
+-        self.last_volume = sample.volume;
+-        if sample.second > self.last_second {
++        if second > self.last_second {
+             self.seconds += 1;
+-            self.last_second = sample.second;
++            self.last_second = second;
++        }
++    }
++}
++
++struct Forming {
++    window: Window,
++    prices: Option<Prices>,
++    base_volume: Option<u64>,
++    last_volume: Option<u64>,
++    last_known_volume: Option<u64>,
++    volume_fell: bool,
++}
++
++impl Forming {
++    fn new(window: Window, base_volume: Option<u64>) -> Self {
++        Self {
++            window,
++            prices: None,
++            base_volume,
++            last_volume: None,
++            last_known_volume: base_volume,
++            volume_fell: false,
+         }
+     }
+ 
+-    fn finish(self) -> Bar {
++    fn add(&mut self, sample: Sample) {
++        self.last_volume = sample.volume;
++        if let Some(volume) = sample.volume {
++            self.volume_fell |= self.last_known_volume.is_some_and(|last| volume < last);
++            self.last_known_volume = Some(volume);
++        }
++        if let Some(ltp) = sample.ltp {
++            match self.prices.as_mut() {
++                Some(prices) => prices.add(sample.second, ltp),
++                None => self.prices = Some(Prices::new(sample.second, ltp)),
++            }
++        }
++    }
++
++    fn finish(self) -> Option<Bar> {
++        let prices = self.prices?;
+         let window = self.window;
+         let length = window.end - window.start;
+-        Bar {
++        Some(Bar {
+             start: window.start,
+             end: window.end,
+-            open: self.open,
+-            high: self.high,
+-            low: self.low,
+-            close: self.close,
++            open: prices.open,
++            high: prices.high,
++            low: prices.low,
++            close: prices.close,
+             volume: self
+                 .last_volume
+                 .zip(self.base_volume)
++                .filter(|_| !self.volume_fell)
+                 .and_then(|(last, base)| last.checked_sub(base)),
+-            gapped: u32::try_from(length.saturating_sub(self.seconds)).unwrap_or(u32::MAX),
++            gapped: u32::try_from(length.saturating_sub(prices.seconds)).unwrap_or(u32::MAX),
+             partial: window.partial,
+-        }
++        })
+     }
+ }
+ 
+@@ -114,9 +145,6 @@ pub fn day_bars(
+     let mut base_volume = None;
+     let mut forming: Option<Forming> = None;
+     for sample in samples {
+-        let Some(ltp) = sample.ltp else {
+-            continue;
+-        };
+         if sample.second < origin {
+             base_volume = sample.volume;
+             continue;
+@@ -126,11 +154,11 @@ pub fn day_bars(
+         }
+         let index = (sample.second - origin) / width;
+         match forming.as_mut() {
+-            Some(bar) if bar.window.index == index => bar.add(sample, ltp),
++            Some(bar) if bar.window.index == index => bar.add(sample),
+             _ => {
+                 if let Some(done) = forming.take() {
+                     base_volume = done.last_volume;
+-                    bars.push(done.finish());
++                    bars.extend(done.finish());
+                 }
+                 let start = origin + index * width;
+                 let window = Window {
+@@ -139,11 +167,13 @@ pub fn day_bars(
+                     end: (start + width).min(close),
+                     partial: start + width > close,
+                 };
+-                forming = Some(Forming::new(window, sample, ltp, base_volume));
++                let mut bar = Forming::new(window, base_volume);
++                bar.add(sample);
++                forming = Some(bar);
+             }
+         }
+     }
+-    bars.extend(forming.map(Forming::finish));
++    bars.extend(forming.and_then(Forming::finish));
+     bars
+ }
+ 
+diff --git a/tests/unit/core/view/bars.rs b/tests/unit/core/view/bars.rs
+index ceebe49..25fc4ab 100644
+--- a/tests/unit/core/view/bars.rs
++++ b/tests/unit/core/view/bars.rs
+@@ -255,3 +255,6 @@ fn a_bar_is_seen_only_from_the_first_second_after_its_window() {
+     assert!(closed_by(&all, first.end - 1).is_empty());
+     assert_eq!(closed_by(&all, first.end), [first]);
+ }
++
++#[path = "bars/volume.rs"]
++mod volume;
+diff --git a/tests/unit/core/view/bars/volume.rs b/tests/unit/core/view/bars/volume.rs
+new file mode 100644
+index 0000000..2e8fe4a
+--- /dev/null
++++ b/tests/unit/core/view/bars/volume.rs
+@@ -0,0 +1,134 @@
++use super::*;
++
++fn unpriced(offset: i64, volume: Option<u64>) -> Sample {
++    Sample {
++        second: second(offset),
++        ltp: None,
++        volume,
++    }
++}
++
++#[test]
++fn an_unknown_ltp_before_the_bar_is_its_captured_volume_base() {
++    let samples = [
++        at(-2, 100, 1_000),
++        unpriced(-1, Some(1_100)),
++        at(0, 101, 1_200),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [bar(0, 60, [101, 101, 101, 101], Some(100), 59)]
++    );
++}
++
++#[test]
++fn an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_100),
++        unpriced(59, Some(1_400)),
++        at(60, 102, 1_500),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 101, 101, 101], Some(400), 59),
++            bar(60, 120, [102, 102, 102, 102], Some(100), 59),
++        ]
++    );
++}
++
++#[test]
++fn a_window_without_prices_advances_the_volume_base_without_a_zero_bar() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_100),
++        unpriced(60, Some(1_400)),
++        unpriced(119, Some(1_600)),
++        at(120, 103, 1_700),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 101, 101, 101], Some(100), 59),
++            bar(120, 180, [103, 103, 103, 103], Some(100), 59),
++        ]
++    );
++}
++
++#[test]
++fn a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_500),
++        at(10, 102, 1_200),
++        at(20, 103, 1_800),
++        at(60, 104, 1_900),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 103, 101, 103], None, 57),
++            bar(60, 120, [104, 104, 104, 104], Some(100), 59),
++        ]
++    );
++}
++
++#[test]
++fn a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_500),
++        unpriced(10, Some(1_200)),
++        at(20, 103, 1_800),
++        at(60, 104, 1_900),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 103, 101, 103], None, 58),
++            bar(60, 120, [104, 104, 104, 104], Some(100), 59),
++        ]
++    );
++}
++
++#[test]
++fn an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped() {
++    let samples = [at(-2, 100, 1_000), unpriced(-1, None), at(0, 101, 1_200)];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [bar(0, 60, [101, 101, 101, 101], None, 59)]
++    );
++}
++
++#[test]
++fn an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_100),
++        unpriced(59, None),
++        at(60, 102, 1_500),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [
++            bar(0, 60, [101, 101, 101, 101], None, 59),
++            bar(60, 120, [102, 102, 102, 102], None, 59),
++        ]
++    );
++}
++
++#[test]
++fn an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery() {
++    let samples = [
++        at(-1, 100, 1_000),
++        at(0, 101, 1_500),
++        unpriced(10, None),
++        unpriced(20, Some(1_200)),
++        at(30, 103, 1_800),
++    ];
++    assert_eq!(
++        day_bars(DATE, minutes(1), CLOSE, samples),
++        [bar(0, 60, [101, 103, 101, 103], None, 58)]
++    );
++}
+commit a092ddadf086b8dd6ff502fdabe186bc84328729
+Author:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+AuthorDate: Tue Nov 3 16:19:05 2026 +0530
+Commit:     tamagami-hi <193059379+tamagami-hi@users.noreply.github.com>
+CommitDate: Tue Nov 3 16:19:05 2026 +0530
+
+    fix(view): refuse foreign chain sources during warm-up
+    
+    Warm-up accepted a source separately from the active view, and matching
+    dates did not guarantee matching underlyings. ChainSpot and Option are
+    context-relative series, so a standard BANKNIFTY source could make a NIFTY
+    track ready with another underlying's bars.
+    
+    Validate the active and prior chain identity for each relative track before
+    building its prior bars. Name missing active/prior chains and mismatches,
+    retain their shortages, and continue older days and unrelated tracks.
+    Explicit matrix spots, future slots and expiries remain independent of the
+    chain. Relative history intentionally crosses chain expiries, so identity
+    checks only the underlying, not a prior option expiry. Date, session-close
+    and one-prior-day guards remain unchanged; no source or stored format is
+    invented.
+    
+    Class search across ssp-core PriceSeries projections and warm-up/seeding
+    calls found this sole cross-day seeding path. Normal sampling remains
+    relative to the view's own chain; the shared source reader is unchanged.
+    
+    Seven new tests first compiled and failed on refusal/shortage assertions
+    using frozen NIFTY, BANKNIFTY and matrix fixtures, without rewriting them.
+    They now pass, including the reverse underlying mismatch, missing chains,
+    older matching history across expiries and four unrelated matrix tracks.
+    All 61 view tests pass; original warm-up assertions are retained. Formatting
+    and strict core clippy pass. Full locked Rust tests gate this task's landing.
+
+diff --git a/crates/ssp-core/src/view/warmup.rs b/crates/ssp-core/src/view/warmup.rs
+index c82bbbb..375fc9d 100644
+--- a/crates/ssp-core/src/view/warmup.rs
++++ b/crates/ssp-core/src/view/warmup.rs
+@@ -66,6 +66,10 @@ where
+         let mut tracks = Vec::new();
+         for &(id, _) in &report.shortages {
+             let track = &view.tracked[id];
++            if let Some(reason) = chain_refusal(&track.series, &view.days, &prior.days) {
++                report.refused.push((date, reason));
++                continue;
++            }
+             let Some(close) = close(date, &track.series) else {
+                 report
+                     .refused
+@@ -87,6 +91,30 @@ where
+     report
+ }
+ 
++fn chain_refusal(series: &PriceSeries, active: &impl Holds, prior: &impl Holds) -> Option<String> {
++    if !matches!(series, PriceSeries::ChainSpot | PriceSeries::Option { .. }) {
++        return None;
++    }
++    let Some(active) = active.chain() else {
++        return Some(format!("no active INDICES chain for {series:?}"));
++    };
++    let expected = active.underlying();
++    let Some(prior) = prior.chain() else {
++        return Some(format!(
++            "no INDICES/{} chain for {series:?}",
++            expected.name()
++        ));
++    };
++    let found = prior.underlying();
++    (expected != found).then(|| {
++        format!(
++            "mismatched chain for {series:?}: expected INDICES/{}, source opened INDICES/{}",
++            expected.name(),
++            found.name()
++        )
++    })
++}
++
+ #[cfg(test)]
+ #[path = "../../../../tests/unit/core/view/warmup.rs"]
+ mod tests;
+diff --git a/tests/unit/core/view/warmup.rs b/tests/unit/core/view/warmup.rs
+index 6e07175..3438a10 100644
+--- a/tests/unit/core/view/warmup.rs
++++ b/tests/unit/core/view/warmup.rs
+@@ -316,3 +316,6 @@ fn a_source_that_returns_a_later_day_cannot_seed_warmup() {
+     view.advance(1_793_245_500);
+     assert!(view.bars(track).is_none());
+ }
++
++#[path = "warmup/identity.rs"]
++mod identity;
+diff --git a/tests/unit/core/view/warmup/identity.rs b/tests/unit/core/view/warmup/identity.rs
+new file mode 100644
+index 0000000..caef886
+--- /dev/null
++++ b/tests/unit/core/view/warmup/identity.rs
+@@ -0,0 +1,247 @@
++use super::*;
++use crate::archive::chain::columns::Side;
++use crate::archive::layout::MatrixKind;
++use crate::archive::matrix::columns::Leg;
++use crate::archive::support::named;
++use crate::clock::sources::{ChainSource, MatrixSource, Sources};
++
++const PRIOR: Date = date!(2026 - 09 - 01);
++const OLDER: Date = date!(2026 - 08 - 31);
++
++fn chain_source(name: &str) -> DaySource {
++    DaySource {
++        underlying: named(name),
++        ..source(&fixtures().join("archive")).source
++    }
++}
++
++fn sources(name: Option<&str>, root: &std::path::Path, matrices: Vec<MatrixSource>) -> Sources {
++    Sources {
++        archive: root.to_path_buf(),
++        chain: name.map(|name| ChainSource {
++            underlying: named(name),
++            columns: WIRE_ORDER.to_vec(),
++        }),
++        matrices,
++        day_budget_bytes: 160 * 1024 * 1024,
++    }
++}
++
++fn option(strike_paise: i64) -> PriceSeries {
++    PriceSeries::Option {
++        side: Side::Call,
++        strike_paise,
++    }
++}
++
++#[test]
++fn nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source() {
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
++    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
++        Some(time!(15:40))
++    });
++    assert_eq!(report.shortages(), [(track, 1)]);
++    assert_eq!(report.refused(), [(PRIOR,
++        "mismatched chain for ChainSpot: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY".to_string())]);
++    assert_eq!(report.read_days(), [PRIOR]);
++    assert_eq!(view.now(), None);
++    view.advance(unix_second(FIRST, time!(09:15)));
++    assert!(view.bars(track).is_none());
++    assert_eq!(view.latest().unwrap().underlying(), named("NIFTY"));
++}
++
++#[test]
++fn nifty_options_cannot_be_warmed_by_the_standard_banknifty_source() {
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
++    let track = view.track_bars(option(5_470_000), minute(), time!(15:40), 1);
++    let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
++        Some(time!(15:40))
++    });
++    assert_eq!(report.shortages(), [(track, 1)]);
++    assert_eq!(report.refused(), [(PRIOR,
++        "mismatched chain for Option { side: Call, strike_paise: 5470000 }: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY".to_string())]);
++    view.advance(unix_second(FIRST, time!(09:15)));
++    assert!(view.bars(track).is_none());
++}
++
++#[test]
++fn a_prior_day_without_the_active_chain_is_named_per_relative_track() {
++    let root = fixtures().join("archive");
++    let active = sources(Some("NIFTY"), &root, Vec::new());
++    let prior = sources(None, &root, Vec::new());
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()), &ids);
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
++    let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
++    assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
++    assert_eq!(
++        report.refused(),
++        [
++            (PRIOR, "no INDICES/NIFTY chain for ChainSpot".to_string()),
++            (
++                PRIOR,
++                "no INDICES/NIFTY chain for Option { side: Call, strike_paise: 2460000 }"
++                    .to_string()
++            ),
++        ]
++    );
++}
++
++#[test]
++fn a_missing_active_chain_cannot_borrow_a_prior_chain() {
++    let root = fixtures().join("archive");
++    let active = sources(None, &root, Vec::new());
++    let prior = sources(Some("BANKNIFTY"), &root, Vec::new());
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()), &ids);
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let option = view.track_bars(option(5_470_000), minute(), time!(15:40), 1);
++    let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
++    assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
++    assert_eq!(
++        report.refused(),
++        [
++            (PRIOR, "no active INDICES chain for ChainSpot".to_string()),
++            (
++                PRIOR,
++                "no active INDICES chain for Option { side: Call, strike_paise: 5470000 }"
++                    .to_string()
++            ),
++        ]
++    );
++    view.advance(unix_second(FIRST, time!(09:15)));
++    assert!(view.bars(spot).is_none());
++    assert!(view.bars(option).is_none());
++}
++
++struct VaryingChains;
++
++impl Opens for VaryingChains {
++    type Day = DayColumns;
++
++    fn open(&self, date: Date) -> Result<DayColumns, ClockError> {
++        chain_source(if date == PRIOR { "BANKNIFTY" } else { "NIFTY" }).open(date)
++    }
++}
++
++#[test]
++fn a_mismatch_keeps_older_matching_chain_history_available_across_expiries() {
++    let active = chain_source("NIFTY").open(FIRST).unwrap();
++    let older_expiry = chain_source("NIFTY").open(OLDER).unwrap().expiry_date();
++    assert_ne!(active.expiry_date(), older_expiry);
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(active), &ids);
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
++    let report = warm_up(&VaryingChains, [OLDER, PRIOR], &mut view, |_, _| {
++        Some(time!(15:40))
++    });
++    assert_eq!(report.refused(), [
++        (PRIOR, "mismatched chain for ChainSpot: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY".to_string()),
++        (PRIOR, "mismatched chain for Option { side: Call, strike_paise: 2460000 }: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY".to_string()),
++    ]);
++    assert_eq!(report.read_days(), [PRIOR, OLDER]);
++    assert!(report.shortages().is_empty());
++    view.advance(unix_second(FIRST, time!(09:15)));
++    for track in [spot, option] {
++        assert_eq!(
++            view.bars(track).map(|bars| bars[0].start),
++            Some(unix_second(OLDER, time!(09:15)))
++        );
++    }
++}
++
++#[test]
++fn missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries() {
++    let root = fixtures().join("matrix");
++    let active = sources(None, &root, Vec::new());
++    let prior = sources(
++        None,
++        &root,
++        vec![
++            MatrixSource {
++                kind: MatrixKind::Stocks,
++                symbols: vec!["M&M".into()],
++                columns: WIRE_ORDER.to_vec(),
++            },
++            MatrixSource {
++                kind: MatrixKind::IndexFno,
++                symbols: vec!["NIFTY".into()],
++                columns: WIRE_ORDER.to_vec(),
++            },
++        ],
++    );
++    let first = date!(2026 - 11 - 01);
++    let ids = Registry::default();
++    let mut view = View::new(Arc::new(active.open(first).unwrap()), &ids);
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:30), 1);
++    let option = view.track_bars(option(2_420_000), minute(), time!(15:30), 1);
++    let mut explicit = Vec::new();
++    for series in [
++        PriceSeries::Matrix {
++            kind: MatrixKind::Stocks,
++            symbol: "M&M".into(),
++            leg: Leg::Spot,
++        },
++        PriceSeries::Matrix {
++            kind: MatrixKind::Stocks,
++            symbol: "M&M".into(),
++            leg: Leg::FutCurrent,
++        },
++        PriceSeries::MatrixFuture {
++            kind: MatrixKind::Stocks,
++            symbol: "M&M".into(),
++            expiry: date!(2026 - 11 - 24),
++        },
++        PriceSeries::Matrix {
++            kind: MatrixKind::IndexFno,
++            symbol: "NIFTY".into(),
++            leg: Leg::Spot,
++        },
++    ] {
++        explicit.push(view.track_bars(series, minute(), time!(15:30), 1));
++    }
++    let report = warm_up(&prior, [FIRST], &mut view, |_, _| Some(time!(15:30)));
++    assert_eq!(
++        report.refused(),
++        [
++            (FIRST, "no active INDICES chain for ChainSpot".to_string()),
++            (
++                FIRST,
++                "no active INDICES chain for Option { side: Call, strike_paise: 2420000 }"
++                    .to_string()
++            ),
++        ]
++    );
++    assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
++    view.advance(unix_second(first, time!(09:15)));
++    for track in explicit {
++        assert_eq!(
++            view.bars(track).map(|bars| bars[0].start),
++            Some(unix_second(FIRST, time!(09:15)))
++        );
++    }
++}
++
++#[test]
++fn a_banknifty_view_never_accepts_nifty_chain_relative_history() {
++    let ids = Registry::default();
++    let mut view = View::new(
++        Arc::new(chain_source("BANKNIFTY").open(PRIOR).unwrap()),
++        &ids,
++    );
++    let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
++    let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
++    let report = warm_up(&chain_source("NIFTY"), [OLDER], &mut view, |_, _| {
++        Some(time!(15:40))
++    });
++    assert_eq!(report.shortages(), [(spot, 1), (option, 1)]);
++    assert_eq!(report.refused(), [
++        (OLDER, "mismatched chain for ChainSpot: expected INDICES/BANKNIFTY, source opened INDICES/NIFTY".to_string()),
++        (OLDER, "mismatched chain for Option { side: Call, strike_paise: 2460000 }: expected INDICES/BANKNIFTY, source opened INDICES/NIFTY".to_string()),
++    ]);
++}

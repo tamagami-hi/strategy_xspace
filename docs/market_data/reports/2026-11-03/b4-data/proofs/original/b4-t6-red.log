@@ -1,0 +1,80 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.70s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 9 tests
+test clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty ... FAILED
+test clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day ... FAILED
+test clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay ... ok
+test clock::replay::tests::a_step_moves_one_grid_second_only_while_paused ... FAILED
+test clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view ... FAILED
+test clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction ... FAILED
+test clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed ... FAILED
+test clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction ... ok
+test clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age ... FAILED
+
+failures:
+
+---- clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty stdout ----
+
+thread 'clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty' (1290493) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:28:9:
+assertion `left == right` failed: 0
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day stdout ----
+
+thread 'clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day' (1290490) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:119:5:
+assertion `left == right` failed
+  left: None
+ right: Some((1787802901, 1787802902))
+
+---- clock::replay::tests::a_step_moves_one_grid_second_only_while_paused stdout ----
+
+thread 'clock::replay::tests::a_step_moves_one_grid_second_only_while_paused' (1290489) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:72:5:
+assertion `left == right` failed
+  left: Ok(None)
+ right: Ok(Some((1787802300, 1787802301)))
+
+---- clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view stdout ----
+
+thread 'clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view' (1290492) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:85:9:
+assertion `left == right` failed
+  left: Ok(Moved { from: 1787802300, to: 1787802299 })
+ right: Err(OutsideDay { second: 1787802299, first: 1787802300, last: 1787802902 })
+
+---- clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction stdout ----
+
+thread 'clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction' (1290488) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:59:5:
+assertion `left == right` failed
+  left: None
+ right: Some((1787802300, 1787802301))
+
+---- clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed stdout ----
+
+thread 'clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed' (1290494) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:42:13:
+assertion `left == right` failed: One 334
+  left: 1787802300
+ right: 1787802301
+
+---- clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age stdout ----
+
+thread 'clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age' (1290491) panicked at crates/ssp-core/src/clock/../../../../tests/unit/core/clock/replay.rs:147:5:
+assertion `left == right` failed
+  left: 1793245500
+ right: 1793245504
+
+
+failures:
+    clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction
+    clock::replay::tests::a_step_moves_one_grid_second_only_while_paused
+    clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day
+    clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age
+    clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view
+    clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty
+    clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed
+
+test result: FAILED. 2 passed; 7 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

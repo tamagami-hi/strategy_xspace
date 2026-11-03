@@ -1,0 +1,5 @@
+crates/ssp-core/src/view/warmup.rs:27:pub fn warm_up<S: Opens>(
+crates/ssp-core/src/view/warmup.rs:81:                view.seed_bars(id, bars);
+crates/ssp-core/src/view/series.rs:12:    ChainSpot,
+crates/ssp-core/src/view/series.rs:50:            Self::ChainSpot => days.chain().map_or_else(Vec::new, |day| {
+crates/ssp-core/src/view/series.rs:172:    pub(super) fn seed_bars(&mut self, id: usize, bars: &[Bar]) {

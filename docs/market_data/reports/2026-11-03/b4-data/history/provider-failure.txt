@@ -1,0 +1,50 @@
+# Provider failure capture and contained recovery
+
+- Failed sessions: data `ses_e5fc5ab3affem8xydf5fjsr5Pn`,
+  engine `ses_e5fc5aa2bffeAzywZssKq0gLue`.
+- Error: `rate_limit_exceeded: Your requests to gpt-6.1-sol for
+  gpt-6.1-sol in eastus2 have exceeded token rate limit.`
+- Last meaningful landed work: data task5 `6154835`, engine T4
+  `f7d2150` and question rows33/34 `29bffbe`, product task5 `6911181`.
+- Error classification: provider quota, not a failing code assertion.
+  No provider reset time or detailed rate telemetry was supplied.
+- Possible contributing pressure: long-lived child contexts with multiple
+  large documentation/source reads and three concurrent lanes.
+- Actual state inspected after errors: engine has three unfinished T5
+  files; data has four unfinished task6 files. Exact files, tracked diffs
+  and SHA-256 snapshots are saved in `engine-rate-limit/` and
+  `data-rate-limit/`. Nothing was discarded.
+- Model discovery: only azure/gpt-6.1-sol is configured. The Opus5.5 from
+  the stopped workflow is not available here. No model/provider changed.
+- Contained recovery: fresh single-task contexts for data and product;
+  main thread handles engine T5 inline. Existing proof/checkpoints are
+  retained; no broad replay of completed work and no immediate retry loop.
+- Success criterion: each preserved task passes its assertion-proven tests
+  and lands once through the shared lock. Milestones remain open until
+  their review, full checks and documentation close.
+
+## Subsequent failure capture: matrix execution and DATA close
+
+- ENGINE session `ses_e5f203b14ffeLFbRcab4otCHg8` returned the same
+  `rate_limit_exceeded` for gpt-6.1-sol in eastus2. The user reported it
+  as frozen and asked for a check.
+- Direct check: track/engine is clean at T7a
+  `ed80ae5405cc4b0bd00dc1932df1d9414b0e71bd`; no T7b directory or
+  uncommitted work exists, and no engine-owned build/test-server process
+  is running. No T7b implementation can be claimed or discarded.
+- DATA session `ses_e5f19d0aeffed2yYoCMvSVh4Lx` also returned the quota
+  error, but after landing D1 `7d2cd43`, D2 `5de7088`, D3 `a092dda`.
+  DATA and main are clean; the latest helper log records 1,043 locked
+  Rust tests passed. D1/D2 notes and D3 raw proof/landing records exist;
+  only the final handoff/index and focused follow-up remain unfinished.
+- PRODUCT's clock-only fix `6a58938` is preserved, with 94 Python tests
+  and 90.72% coverage recorded in its checkpoint. It does not close B9.
+- Diagnosis: provider token-rate quota, not a stuck local process or
+  a reported test failure. No reset time, retry-after, request telemetry
+  or provider stack trace was supplied. Several large concurrent contexts
+  are a possible pressure source, not a measured cause.
+- Contained recovery: retain all commits/proofs; finish the missing DATA
+  handoff from its saved logs; use a fresh, single-subtask ENGINE context
+  rather than resending the full matrix-runtime brief. Do not change the
+  model/provider or claim the quota itself is fixed. If that bounded
+  attempt is rate-limited too, leave the lane blocked without a retry loop.

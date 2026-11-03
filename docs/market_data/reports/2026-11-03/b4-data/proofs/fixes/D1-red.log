@@ -1,0 +1,122 @@
+   Compiling once_cell v1.21.4
+   Compiling serde_core v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling serde v1.0.229
+   Compiling syn v2.0.119
+   Compiling syn v3.0.9
+   Compiling regex-automata v0.4.18
+   Compiling aws-lc-rs v1.19.0
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.3
+   Compiling typenum v1.20.1
+   Compiling aws-lc-sys v0.47.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling tempfile v3.27.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling ref-cast-impl v1.0.27
+   Compiling regex v1.13.1
+   Compiling deranged v0.5.9
+   Compiling ref-cast v1.0.27
+   Compiling schemars_derive v1.2.3
+   Compiling thiserror v2.0.21
+   Compiling time v0.3.55
+   Compiling zerocopy-derive v0.8.63
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.1
+   Compiling schemars v1.2.3
+   Compiling zerocopy v0.8.63
+   Compiling simple_asn1 v0.6.4
+   Compiling half v2.7.1
+   Compiling ahash v0.8.12
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling arrow-buffer v60.1.0
+   Compiling rand v0.8.8
+   Compiling rand_distr v0.4.3
+   Compiling arrow-data v60.1.0
+   Compiling nalgebra v0.29.0
+   Compiling arrow-array v60.1.0
+   Compiling jsonwebtoken v11.1.0
+   Compiling arrow-cmp v60.1.0
+   Compiling arrow-arith v60.1.0
+   Compiling arrow-row v60.1.0
+   Compiling arrow-select v60.1.0
+   Compiling statrs v0.16.1
+   Compiling blackscholes v0.24.0
+   Compiling arrow-ord v60.1.0
+   Compiling arrow-string v60.1.0
+   Compiling arrow-ipc v60.1.0
+   Compiling parquet v60.1.0
+   Compiling arrow-cast v60.1.0
+   Compiling arrow v60.1.0
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.04s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 8 tests
+
+thread 'archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_or_discarded_frame_change_refuses_the_day' (1587391) panicked at crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:98:5:
+assertion `left == right` failed
+  left: Ok(7)
+ right: Err(FileRefused { file: "STOCKS/2026-10-29.bin.zst", error: Read("it changed between its two reads") })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day' (1587390) panicked at crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:98:5:
+assertion `left == right` failed
+  left: Ok(7)
+ right: Err(FileRefused { file: "STOCKS/2026-10-29.bin.zst", error: Read("it changed between its two reads") })
+
+thread 'archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day' (1587389) panicked at crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:98:5:
+assertion `left == right` failed
+  left: Ok(7)
+ right: Err(FileRefused { file: "STOCKS/2026-10-29.bin.zst", error: Read("it changed between its two reads") })
+test archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_or_discarded_frame_change_refuses_the_day ... FAILED
+test archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day ... FAILED
+test archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day ... FAILED
+
+thread 'archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day' (1587388) panicked at crates/ssp-core/src/archive/matrix/../../../../../tests/unit/core/archive/matrix/plan.rs:98:5:
+assertion `left == right` failed
+  left: Ok(7)
+ right: Err(FileRefused { file: "STOCKS/2026-10-29.bin.zst", error: Read("it changed between its two reads") })
+test archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day ... FAILED
+
+thread 'archive::chain::plan::tests::a_same_length_chain_header_axis_change_refuses_the_day' (1587387) panicked at crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:96:5:
+assertion `left == right` failed
+  left: Ok(11)
+ right: Err(FileRefused { file: "INDICES/NIFTY/2026-08-27.bin.zst", error: Read("it changed between its two reads") })
+test archive::chain::plan::tests::a_same_length_chain_header_axis_change_refuses_the_day ... FAILED
+
+thread 'archive::chain::plan::tests::a_same_length_chain_captured_or_unselected_value_change_refuses_the_day' (1587384) panicked at crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:96:5:
+assertion `left == right` failed
+  left: Ok(13)
+ right: Err(FileRefused { file: "INDICES/NIFTY/2026-09-01.bin.zst", error: Read("it changed between its two reads") })
+test archive::chain::plan::tests::a_same_length_chain_captured_or_unselected_value_change_refuses_the_day ... FAILED
+
+thread 'archive::chain::plan::tests::a_same_length_chain_frame_axis_change_refuses_the_day' (1587386) panicked at crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:96:5:
+assertion `left == right` failed
+  left: Ok(13)
+ right: Err(FileRefused { file: "INDICES/NIFTY/2026-09-01.bin.zst", error: Read("it changed between its two reads") })
+test archive::chain::plan::tests::a_same_length_chain_frame_axis_change_refuses_the_day ... FAILED
+
+thread 'archive::chain::plan::tests::a_same_length_chain_expiry_change_refuses_the_day' (1587385) panicked at crates/ssp-core/src/archive/chain/../../../../../tests/unit/core/archive/chain/plan.rs:96:5:
+assertion `left == right` failed
+  left: Ok(3)
+ right: Err(FileRefused { file: "INDICES/NIFTY/2026-10-29.bin.zst", error: Read("it changed between its two reads") })
+test archive::chain::plan::tests::a_same_length_chain_expiry_change_refuses_the_day ... FAILED
+
+failures:
+
+failures:
+    archive::chain::plan::tests::a_same_length_chain_captured_or_unselected_value_change_refuses_the_day
+    archive::chain::plan::tests::a_same_length_chain_expiry_change_refuses_the_day
+    archive::chain::plan::tests::a_same_length_chain_frame_axis_change_refuses_the_day
+    archive::chain::plan::tests::a_same_length_chain_header_axis_change_refuses_the_day
+    archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day
+    archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day
+    archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day
+    archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_or_discarded_frame_change_refuses_the_day
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 666 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

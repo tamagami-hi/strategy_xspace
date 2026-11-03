@@ -1,0 +1,12 @@
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/warmup.rs:100:
+     };
+     let expected = active.underlying();
+     let Some(prior) = prior.chain() else {
+[31m-        return Some(format!("no INDICES/{} chain for {series:?}", expected.name()));
+(B[m[32m+        return Some(format!(
+(B[m[32m+            "no INDICES/{} chain for {series:?}",
+(B[m[32m+            expected.name()
+(B[m[32m+        ));
+(B[m     };
+     let found = prior.underlying();
+     (expected != found).then(|| {

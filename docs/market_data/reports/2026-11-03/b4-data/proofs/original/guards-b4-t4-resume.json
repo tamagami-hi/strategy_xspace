@@ -1,0 +1,50 @@
+[
+  {
+    "name": "a matrix zero price returned as a value",
+    "file": "crates/ssp-core/src/view/matrix.rs",
+    "find": "        self.day.price(self.frame, row, leg, field)",
+    "replace": "        self.day.price(self.frame, row, leg, field).or(Some(0))",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values", "unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown"]
+  },
+  {
+    "name": "a matrix zero quantity hidden as unknown",
+    "file": "crates/ssp-core/src/view/matrix.rs",
+    "find": "        self.day.quantity(self.frame, row, leg, field)",
+    "replace": "        self.day.quantity(self.frame, row, leg, field).filter(|value| *value != 0)",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values"]
+  },
+  {
+    "name": "an unused slot or absent row reported as present",
+    "file": "crates/ssp-core/src/view/matrix.rs",
+    "find": "        self.day.has_leg(self.frame, row, leg)",
+    "replace": "        self.day.has_leg(self.frame, row, leg) || row < self.day.symbols().len()",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown"]
+  },
+  {
+    "name": "a backward advance retains the later source frames",
+    "file": "crates/ssp-core/src/view.rs",
+    "find": "    pub fn advance(&mut self, second: u64) {\n        self.now = Some(second);",
+    "replace": "    pub fn advance(&mut self, second: u64) {\n        if self.now.is_some_and(|now| second < now) {\n            self.now = Some(second);\n            return;\n        }\n        self.now = Some(second);",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap"]
+  },
+  {
+    "name": "a newly handed out day exposes its last chain frame before its first",
+    "file": "crates/ssp-core/src/view.rs",
+    "find": "        self.latest = self.days.chain().and_then(|day| day.at_or_before(second));",
+    "replace": "        self.latest = self.days.chain().and_then(|day| day.len().checked_sub(1));",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["a_sources_view_sees_only_the_day_the_clock_handed_out"]
+  },
+  {
+    "name": "an uncaptured matrix second silently takes the preceding frame",
+    "file": "crates/ssp-core/src/view.rs",
+    "find": "            day.at_second(second)?,",
+    "replace": "            day.at_or_before(second)?,",
+    "runs": [["-p", "ssp-core", "--lib", "view::matrix::"]],
+    "tests": ["rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap"]
+  }
+]

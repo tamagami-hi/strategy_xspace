@@ -1,0 +1,18 @@
+crates/ssp-core/src/view/bars.rs:64:            last_volume: sample.volume,
+crates/ssp-core/src/view/bars.rs:72:        self.last_volume = sample.volume;
+crates/ssp-core/src/view/bars.rs:92:                .and_then(|(last, base)| last.checked_sub(base)),
+crates/ssp-core/src/view/bars.rs:99:pub fn day_bars(
+crates/ssp-core/src/view/bars.rs:117:        let Some(ltp) = sample.ltp else {
+crates/ssp-core/src/view/bars.rs:121:            base_volume = sample.volume;
+crates/ssp-core/src/view/bars.rs:64:            last_volume: sample.volume,
+crates/ssp-core/src/view/bars.rs:72:        self.last_volume = sample.volume;
+crates/ssp-core/src/view/bars.rs:92:                .and_then(|(last, base)| last.checked_sub(base)),
+crates/ssp-core/src/view/bars.rs:99:pub fn day_bars(
+crates/ssp-core/src/view/bars.rs:117:        let Some(ltp) = sample.ltp else {
+crates/ssp-core/src/view/bars.rs:121:            base_volume = sample.volume;
+crates/ssp-core/src/view/series.rs:6:use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+crates/ssp-core/src/view/series.rs:125:        let bars = day_bars(
+crates/ssp-core/src/view/series.rs:6:use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+crates/ssp-core/src/view/series.rs:125:        let bars = day_bars(
+crates/ssp-core/src/sim/book.rs:221:            if let Some(ltp) = quotes
+crates/ssp-core/src/sim/book.rs:237:            |((realised, unrealised), base)| realised.checked_add(unrealised)?.checked_sub(base),

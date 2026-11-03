@@ -1,0 +1,17 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.56s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 9 tests
+test view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar ... ok
+test view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base ... ok
+test view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second ... ok
+test view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown ... ok
+test view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery ... ok
+test view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar ... ok
+test view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 677 filtered out; finished in 0.00s
+

@@ -1,0 +1,5 @@
+[
+ {"name": "a second before 09:15 put in the first bar", "file": "crates/ssp-core/src/view/bars.rs",
+  "find": "        if sample.second < origin {\n            base_volume = sample.volume;\n            continue;\n        }\n        if sample.second >= close {\n            break;\n        }\n        let index = (sample.second - origin) / width;", "replace": "        if sample.second >= close {\n            break;\n        }\n        let index = sample.second.saturating_sub(origin) / width;",
+  "runs": [["-p", "ssp-core", "--lib", "view::bars"]], "tests": ["bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar", "a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut"]}
+]

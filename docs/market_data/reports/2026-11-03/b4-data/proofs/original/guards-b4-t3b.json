@@ -1,0 +1,5 @@
+[
+ {"name": "a date's chain opened from the day after", "file": "crates/ssp-core/src/clock/sources.rs",
+  "find": "                files_of_day(&self.archive, source.underlying, date)?,", "replace": "                files_of_day(&self.archive, source.underlying, date.next_day().unwrap())?,",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it"]}
+]

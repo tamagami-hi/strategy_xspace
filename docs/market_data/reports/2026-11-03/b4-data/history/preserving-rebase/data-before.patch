@@ -1,0 +1,624 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index e2f0c44..2534028 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -2,7 +2,7 @@
+ 
+ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to prepare context and how the documents are kept. Where this file and RULES.md differ, RULES.md wins and this file is corrected. [README.md](README.md) describes the project for readers and governs nothing.
+ 
+-## Where the project stands (2026-10-31)
++## Where the project stands (2026-11-03)
+ 
+ - **Phase 0 is done** (2026-10-28): rules, documents, `release_manager/`, CI, the remote, the archive surveyed and measured. See [docs/plans/build-log.md](docs/plans/build-log.md).
+ - **The plans are done** (2026-10-29, P0c to P0e): the operator decided the shape (multi-user, with sharing; strategies only in a visual builder, never compiled in, Python for analytics and charts after each run; per-second and OHLC modes; a columnar replay store; a separate market data API that also serves today; Google then app login; fills at the next second's touch with slippage reported, a slippage percentage and VIX filters adjustable after a run; admin tables for lot sizes, charges and the repo rate; Greeks with the `blackscholes` crate; no backtesting while the market is open), and every part is planned on researched references.
+@@ -22,6 +22,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
+ - **A7 is built** (2026-10-31, the `product` track, `21e4b73` to `5eec747`, with its review's fixes `74169e9` to `19a7c3b`, [build log](docs/plans/build-log.md) A7): `ssp-app check run`, a builder document run headless over the archive, the registry folder and the admin rows file, reporting the base view, one adjustment, the days left out, the largest open day and `VmHWM`; the dashboard's sign-in, builder with the catalogue's picker, run setup, jobs list, results page with its adjustments panel, and the market-hours banner; and one Playwright journey. **Stage A's gate evidence** ([report](docs/reports/2026-10-31/a7-run.md)): on `beonedge`, `check run` ran example A over every NIFTY day from 2026-07-23 to 2026-10-30 in 36.6 s. It left out the 28 schema-1 days (row 28), traded 40 of the other 41, and netted ₹34,896.51 in the base view and ₹15,016.11 under one adjustment, excl. brokerage and from unverified rows. `VmHWM` was 176.3 MiB of a builder job's 384 MiB, and the largest open day 89.7 MiB of the 160 MiB day budget. At `19a7c3b` 808 Rust and 76 Vitest tests pass and lines are 96.95% covered ([code checks](docs/code-checks.md)). The gate is the operator's.
+ - **Stage A passed its gate** (2026-10-31): the operator's conditional approval is recorded in [the gate report](docs/reports/2026-10-31/stage-a-gate.md); CI was green on `d0ff4a5` (run 41188902369).
+ - **Stage B has started** (2026-10-31): the three tracks of [parallel-build.md](docs/plans/next/parallel-build.md) resumed after the gate. B4's data and engine parts and B9 are in progress; take their unfinished state from git and each track's `.temp/` notes. Milestone documents and [code checks](docs/code-checks.md) are updated only at a milestone's close (rule 21).
++- **B4's DATA part is built** (2026-11-03, `2bf69ba` to `75a12ad`, review fixes `7d2cd43`, `5de7088`, `a092dda`; [market data build log](docs/market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)): archive-backed multi-source days and matrix views under B3's ids, derived bars, guarded warm-up and exact one-day seek/speed controls; checked at `a03496a`. B2 is DATA's next handoff, not started here; ENGINE's B4 fills/runs, PRODUCT's replay sessions and Stage B remain unfinished.
+ - **Nothing of the app is deployed.** The VPS is provisioned (2026-10-28), and the edge is live (2026-10-29): the tunnel route, DNS, the nginx site and the Access application `strategy-space` (Google, `beonedgellp@gmail.com`) put `https://strategyspace.beonedge.in` behind sign-in, where `ssp-placeholder` serves a clock page on 47450 until the first deploy removes it. `/srv/dev_stack/STRATEGY_SPACE/data` exists (10001:10001, 750). Still needed: the operator's `.env`: [docs/manual/containers-and-deployment.md](docs/manual/containers-and-deployment.md).
+ - **Open questions:** row 28 ([market data](docs/market_data/questions.md): the schema-1 index days with untrusted strike axes, left out of runs meanwhile), and rows 33 and 34 ([engine](docs/engine/questions.md): exercise-STT base and fractional-paisa settlement precision, kept unknown where unconfigured). Row 32 was answered on 2026-10-31: StrategySpace reads only the archive, never tickvault's live folder, and the market data API serves archived days only (the market data library's FEED-3 and FEED-4). Rows 29, 30 and 31 were answered on 2026-10-30: the keys stay spelled as built (the market data library's SID-3), work is held while either exchange's F&O session is open (PRJ-8), and the build may run in parallel tracks on `track/<name>` branches (REL-3, rule 16). A question the build meets goes into its group's `questions.md` from row 35 ([platform](docs/plans/questions.md), [engine](docs/engine/questions.md)). Never decide one in code.
+ - **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main` when working alone, or to your track's branch `track/<name>`, landed on `main` by fast-forward (rule 16, REL-3); push only when the operator asks, never a `track/*` branch, and never change the repository's visibility (REL-4: private).
+diff --git a/README.md b/README.md
+index cd37aa6..a06bcd1 100644
+--- a/README.md
++++ b/README.md
+@@ -4,14 +4,14 @@
+ 
+ StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It will be served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
+ 
+-> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3 and B6 built. Nothing is deployed yet.**
++> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3, B6 and B4's DATA part built (2026-11-03). Nothing is deployed yet.**
+ > - **A0** laid the workspace: the Rust crates, the database schema and its seeds, the worker's and the dashboard's scaffolds, the three images and CI.
+ > - **A1 and A2** read the archive's index option chains, decoding all 386 files on the server as tickvault's own scan does. They gave every index, India VIX and option a permanent id: all 390 index chain days registered, and the registry rebuilt the same from the archive. They added the calendar: days, expiries, days to expiry and market hours.
+ > - **A3 to A5** built the engine's thin slice: the clock, the view and Greeks; charges and fills at the next second's touch; a run's files and metrics; and the builder's first features.
+ > - **A6 and A7** built the service and the first dashboard: sign-in and sessions; the job queue, held during market hours; strategies, runs, results and adjustments; the admin's forms; and `ssp-app check run`.
+ > - **Stage A's gate:** on the server, example A ran over every NIFTY day from 2026-07-23 to 2026-10-30 in 36.6 s, peaking at 176.3 MiB.
+-> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker.
+-> - **Tests:** 808 Rust, 94 Python and 76 dashboard tests pass, with 96.95% of Rust lines covered ([code checks](docs/code-checks.md)), and CI is green on `d0ff4a5`.
++> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker. [B4's DATA part](docs/market_data/reports/2026-11-03/b4-data.md) adds their guarded views, derived bars, warm-up and one-day clock controls; ENGINE's fills/runs and PRODUCT's replay sessions remain unfinished. The replay store (B2) is DATA's next handoff.
++> - **Verification:** the local sweep, Rust/Python/UI coverage and both Playwright tests pass at `a03496a` ([current code checks](docs/code-checks.md)). The last recorded green CI is `d0ff4a5`, not this newer fingerprint; nothing was pushed here.
+ >
+ > See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
+ 
+@@ -90,7 +90,8 @@ crates/
+   ssp-core/            the engine, a library, so far: archive (tickvault's index chain and matrix files), registry (the
+                        security ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier),
+                        tables (the admin tables' rows), catalogue (what can be backtested), clock, view and greeks (a
+-                       run's days, what a strategy sees at a second, IV and Greeks), spec (the strategy document),
++                       run's multi-source days, guarded matrix views, derived bars, warm-up and replay clock controls,
++                       IV and Greeks), spec (the strategy document),
+                        backtest (a run's one entry point), sim (fills), costs (charges), results (a run's files),
+                        metrics, adjust (a finished run seen through a view) and access (the Access JWT check)
+   ssp-app/             the dashboard's service (accounts, jobs, runs, results, admin) and the headless check runners:
+@@ -199,7 +200,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
+ | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
+ | Plans | Every part planned and researched for a one-pass build | **done** |
+ | A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | **done** (A0 to A7; its gate 2026-10-31) |
+-| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3 and B6 built) |
++| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3, B6 and B4 DATA built; overall B4 and Stage B unfinished) |
+ | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
+ 
+ Details are in the [build order](docs/plans/next/build-order.md).
+diff --git a/docs/engine/next/simulator.md b/docs/engine/next/simulator.md
+index f04a82c..631f162 100644
+--- a/docs/engine/next/simulator.md
++++ b/docs/engine/next/simulator.md
+@@ -2,6 +2,8 @@
+ 
+ **Status: planned 2026-10-29 from the operator's decisions ENG-2 to ENG-5, ENG-7 to ENG-9, SPEC-4, SIM-1 to SIM-5, ANA-6, ANA-7 and VAL-3 ([decisions.md](../decisions.md)), the platform's PRJ-6 ([its decisions](../../plans/decisions.md)) and the market data library's BAR-3, BAR-4, REP-2 and SRC-6 ([its decisions](../../market_data/decisions.md)); revised the same day after the operator's second and third rounds (no user code, slippage and day filters applied after the run, the repo rate entered by the admin, no backtesting while the market is open, calendar DTE, slippage from the LTP) and after two readiness reviews. The mechanics below are the planning agent's build choices; the one open point is row 28 (schema-1 index days). The market facts (sessions, settlement, charges, lot sizes) come from [indian-market-costs-and-contracts.md](../../plans/reference/indian-market-costs-and-contracts.md), the options mathematics from [return-risk-and-regime-analytics.md](../reference/return-risk-and-regime-analytics.md) §8. Corrected 2026-10-30 for the platform's PRJ-9: the sessions, the charges and the expiry instant are the underlying's exchange's, from the one classifier (§2, §6, §8), and a run the catalogue cannot back is refused before it starts (§1, §6); a memory budget per run, met by holding each open day as shared, read-only columns (§2); and the run's one entry point, `backtest::run`, fixed for the parallel tracks (§1). Built for A4 (2026-10-31): `sim`, `costs` and `adjust`, in the "As built" paragraphs of §4, §6 and §10; and for A5 the same day: `backtest::run`, in §1's "As built".** The simulator is the `clock`, `view`, `sim`, `costs`, `greeks` and `results` modules of `ssp-core` ([architecture](../../plans/next/architecture.md) §2). It runs builder strategies ([strategy-spec](strategy-spec.md)), the only kind there is (ENG-2), in runs, sweeps, walk-forwards and replays alike.
+ 
++**B4 DATA part built (2026-11-03):** the archive-backed multi-source day, guarded matrix view, derived bars, warm-up and one-day clock controls below, through `a092dda`, with the approved review/fixes and close evidence in [the market data build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03). This remains a plan in `next/`: ENGINE's fills/runs and PRODUCT's replay sessions are separate unfinished B4 parts; the store is B2, indicator wiring B5 and broker-candle close C1 (BAR-4).
++
+ ## 1. The loop
+ 
+ ```
+@@ -51,7 +53,7 @@ pub fn run(input: &RunInput, progress: &mut dyn FnMut(&Progress), stop: &AtomicB
+ | `ohlc` | every close of a `bar_timeframe` candle from tickvault's candle files (BAR-2) | a decision at a candle's close fills at the next candle's open: candles carry no bid or ask, so there is no touch. **A stop or a target is a resting order from the moment its position fills** (an SL-M or a limit placed then), so a later candle that trades through it fills it at its level, or at that candle's open if the candle opened beyond it; nothing is priced before the order existed. A stop and a target both inside one candle count the stop first (the pessimistic reading) | BAR-4: until tickvault has written candle files and the reader is built against them, an OHLC run is refused with "no candle data" |
+ | `hybrid` | candle closes for the strategy's conditions, every captured second for stops, targets and fills | as `per_second` | BAR-4; a day with candles but no per-second data for the instrument is refused for that run ("no seconds"), never silently run as `ohlc` |
+ 
+-**The grid.** A frame's second is its `timestamp_unix_ms` floored to the second, in IST. The `archive` module applies one ordering rule to the archive and to tickvault's live file alike ([the market data library's reader](../../market_data/reference/tickvault-archive.md)): a source's frames (a day's segments merged) are **stably sorted by `timestamp_unix_ms`** (`sequence` resets when tickvault restarts, so it is never a sort key), and **within one second the last frame in that order is kept**, the others counted in the day's diagnostics. The frame keeps its own `timestamp_unix_ms`, which time to expiry uses (§8); the replay store keeps it per source beside each second (`ts_ms`). A second at which a source has no frame is a **gap** for that source: nothing is forward-filled (RULES.md rule 5). The view still holds that source's latest frame, **with its age** (§3), so a strategy can see it is old; the builder decides, checks risk and fills only on fresh frames (§4).
++**The grid.** A frame's second is its `timestamp_unix_ms` floored to the second, in IST. The `archive` module applies one ordering rule to archived sources ([the market data library's reader](../../market_data/reference/tickvault-archive.md)): a source's frames (a day's segments merged) are **stably sorted by `timestamp_unix_ms`** (`sequence` resets when tickvault restarts, so it is never a sort key), and **within one second the last frame in that order is kept**, the others counted in the day's diagnostics. The frame keeps its own `timestamp_unix_ms`, which time to expiry uses (§8); the replay store keeps it per source beside each second (`ts_ms`). A second at which a source has no frame is a **gap** for that source: nothing is forward-filled (RULES.md rule 5). The view still holds that source's latest frame, **with its age** (§3), so a strategy can see it is old; the builder decides, checks risk and fills only on fresh frames (§4). StrategySpace reads no live capture folder (FEED-3).
+ 
+ **Zero is no data.** tickvault writes `0` for a price it did not capture ([bin-structure-spec](../../market_data/reference/tickvault-archive.md), "a price of `0` means no data"). In `view`, **every price field equal to 0 is unknown**: `ltp`, `bid`, `ask`, `ohlc_open`, `ohlc_high`, `ohlc_low`, `ohlc_close`, a depth level's `bid_price` and `ask_price`, the chain's `spot_price` and `vix`. Quantities equal to 0 (`oi`, `volume`, `bid_qty`, `ask_qty`, `buy_quantity`, `sell_quantity`, order counts) stay values. Every rule reads prices through `view`, so an unknown price never marks a position, triggers a stop, resolves a premium rule, satisfies a `re_cost` wait, fills an order (§4) or enters IV (§8).
+ 
+@@ -75,12 +77,18 @@ pub fn run(input: &RunInput, progress: &mut dyn FnMut(&Progress), stop: &AtomicB
+ - **Nothing repaired, nothing filled** (rule 5). The frames are the day's kept frames after the one ordering rule above, each with its own `timestamp_unix_ms`, spot, VIX and axis, never another frame's. A refused frame is not in it, a second without a frame has no row, and a price of 0 reads as unknown. It is A1's decoded day, smaller.
+ - **Built streaming:** each segment is read through zstd frame by frame and projected as it goes, so a day's raw bytes are never held whole.
+ - **Read-only and shared:** once built it never changes and is handed out as `Arc<DayColumns>` (`Send` and `Sync`), so the view holds a reference, never a copy, and a sweep's trials read one open day (below). The replay store (B2) fills the same type from its blocks, so the budget is the same from the store as from the archive.
+-- **Its size** for an index day of 23,100 frames of 101 strikes: 94 MB (90 MiB) with example A's 10 columns, 131 MB (125 MiB) with all 14; the longest day in the archive, 24,101 frames, is 137 MB (131 MiB) with 14. Every builder strategy's open day stays under 160 MiB, so two open days always fit the job.
++- **Its size** for an index day of 23,100 frames of 101 strikes: 94 MB (90 MiB) with example A's 10 columns, 131 MB (125 MiB) with all 14; the longest day in the archive, 24,101 frames, is 137 MB (131 MiB) with 14. These are chain-only sizing estimates, not a guarantee that every selected multi-source day fits. B4's source opener checks the aggregate requested day and refuses it before cells exist when it exceeds the explicit budget.
+ - **A sweep shares its days.** Its trials advance in waves, day by day together: each open day is built once for the wave, with the columns any of its trials reads, read by all of them, and dropped when the last has finished it, while the next is prefetched. B7 fixes a wave's size from the measured state per trial within the job's 64 MiB, and the days held stay two whatever the number of trials. One trial is still single-threaded and deterministic (§1), so a wave changes no result.
+ - **Measured:** A3's tests check `DayColumns::heap_bytes()`, the sum of its allocations, against the formula above for every fixture day; A7's evidence records `ssp-app check run`'s peak resident memory (`VmHWM`, from `/proc/self/status`) and its largest open day's bytes, over every trusted NIFTY day, against these numbers (rule 19).
+ 
+ **As built (A3, `ssp-core::clock`, `archive::chain::plan` and `day`).** `Clock::new(DaySource { archive, underlying, columns, day_budget_bytes }, days)` takes a run's dates in order. `next_day()` returns each date with `Ok(Arc<DayColumns>)` or its `ClockError`, taking the prefetched day when it is that date. It starts opening the next date on a thread only once the day it last handed out has been dropped, so `open_days()` never passes 2. A missing or refused day is that date's `ClockError::Day`, and the clock goes on; a day whose plan needs more than `day_budget_bytes` is `ClockError::OverBudget`, refused before its cells exist. `session_frames(&day, open, close)` gives the frames from the session's open to before its close, the times read in IST (`unix_second(date, time)`). A day opens as `plan_day(files_of_day(archive, underlying, date)?, &columns)?.build()`, or in one call as `DayColumns::open(archive, underlying, date, &columns)`, and the plan's `heap_bytes()` equals the built day's. A column is `Column::Price(field)` or `Column::Quantity(field)`, held for both sides. `DayColumns` gives its `underlying()`, `date()`, `expiry_date()`, `axis_untrusted()`, `duplicates()`, `refused_frames()`, `len()`, `holds(column)` and `heap_bytes()`; for a frame, its `timestamp_ms`, `second`, `spot` and `vix` (`None` when 0), `strikes` and `width`; for a cell, `price(frame, side, field, position)` (`None` when 0) and `quantity(frame, side, field, position)`; and `at_second(s)`, `at_or_before(s)` and `first_from(s)` find a frame by its second. Reading a column the day was not opened with panics.
+ 
++**As built (B4 DATA, multiple sources).** The chain defaults above remain: `Clock::new(DaySource, days)`, `Opened` and `Arc<DayColumns>`. `Clock<S: Opens>` also accepts `clock::sources::Sources { archive, chain: Option<ChainSource>, matrices: Vec<MatrixSource>, day_budget_bytes }`; `Opens::open(date)` returns its associated day or `ClockError`. `ChainSource` names the underlying and columns; `MatrixSource` names its kind, symbols and columns. Every source is planned before any cells are built, and the sum of their `heap_bytes()` must fit the supplied budget. A missing/refused source refuses that date with its name; the clock continues. `Arc<SourceDays>` shares the selected sources for one date, with `date()`, `chain()`, `matrices()`, `matrix(kind)` and `heap_bytes()`. The existing two-day lifetime rule still makes the prefetch unreachable from the active view.
++
++`MatrixDay::open(root, kind, date, symbols, columns)` or `plan_matrix_day(matrix_files_of_day(root, kind, date)?, symbols, columns)?.build()` projects STOCKS/INDICES_FnO in two streaming reads. `MatrixPlan::heap_bytes()` sizes it before cells exist. Rows are selected by symbol in each segment's own header; each matrix cell is 8 bytes, using the chain's `Column` set, with bid/ask prices and quantities from depth level 0. An absent row, unlisted future slot or zero price is unknown; a zero quantity remains a value. The day keeps each retained frame's timestamp and that segment's future expiries. Accessors are `kind`, `date`, `symbols`, `row_of`, `listed`, `len`, `is_empty`, `holds`, `duplicates`, `refused_frames`, `timestamp_ms`, `second`, `has_leg`, `expiry`, `price`, `quantity`, `at_second`, `at_or_before`, `first_from` and `heap_bytes`.
++
++Both chain and matrix planners compare source-header identity before projecting saved positions and the complete streaming SHA-256 of each decompressed segment before returning a day (`7d2cd43`). Changed headers, axes, prices, unselected cells and discarded frames refuse the day even when frame entries and raw lengths are equal. No raw day is buffered and no persisted format changed. The store remains B2's.
++
+ ## 3. The view, and the look-ahead guard
+ 
+ The `view` module is the only door a strategy has to market data. At second *t* it shows:
+@@ -90,7 +98,7 @@ The `view` module is the only door a strategy has to market data. At second *t*
+ | every frame captured at or before *t*, each with its second; per source, the latest such frame and its **age** (*t* minus its second) | any frame after *t* |
+ | a derived bar whose last second is before *t* (§3, BAR-3) | the bar still forming at *t* |
+ | a broker candle whose close time (its open time plus its timeframe) is at or before *t* | a candle closing after *t* |
+-| every earlier trading day, whole | a later day, including a prefetched one |
++| retained closed bars from earlier trading days, through warm-up | a later day, including a prefetched one; unrestricted access to prior raw days |
+ | IV and Greeks computed from a visible frame (§8) | |
+ 
+ The prefetched day and the store's next blocks are held where the view cannot reach them until the clock gets there; the guard is the type, not a convention. Tests probe every accessor at each boundary (§11).
+@@ -101,12 +109,18 @@ The prefetched day and the store's next blocks are held where the view cannot re
+ 
+ - aligned to 09:15:00 IST: a `5m` bar covers 09:15:00–09:19:59, 09:20:00–09:24:59, …; seconds before 09:15:00 belong to no bar (they stay visible as seconds);
+ - open and close are the first and last captured LTP in the window, high and low over the captured LTPs;
+-- **volume** is the change in the day's cumulative volume between the bar's last captured second and the last captured second before the bar; an index has no volume, so its bars' volume is unknown, and a day's first bar with no earlier frame has volume unknown;
+-- a window with no captured second makes **no bar** (unknown, never a zero bar); a window missing seconds is flagged `gapped` with the count; the last bar of a day cut by the grid's end or the session is flagged `partial`;
++- **volume** is the change in cumulative volume between the actual last captured sample in the window and the actual last captured sample before it, independently of LTP. Unknown endpoints stay unknown; a counter fall inside the window stays unknown through recovery. An unpriced window advances the next volume base without creating a zero bar. An index has no volume, and a first bar with no earlier frame has unknown volume;
++- a window with no known LTP makes **no bar** (unknown, never a zero bar); `gapped` counts seconds without a known LTP across its window; `partial` means only that the session close cuts the window. An early capture end leaves a gapped window, not a partial flag inferred from knowledge of a future frame;
+ - a bar becomes visible at the first second after its window (RULES.md rule 6).
+ 
+ **Warm-up.** An indicator over bars continues across days: a run reads as many earlier trading days as its longest lookback needs (read, never traded). When the archive has none, the indicator is unknown until enough bars have closed. The overnight gap is not bridged by any filled value.
+ 
++**As built (B4 DATA, `view`).** `View<'r, D = Arc<DayColumns>>` accepts any `Holds` day, including `Arc<SourceDays>`, keeping the chain snapshot API above. `advance(t)` independently recomputes each source's visible frame, also when moving backwards. `matrix_latest(kind)` and `matrix_at(kind, second)` return `MatrixSnapshot`; an exact query never substitutes a gap or a future frame. Its accessors are `kind`, `timestamp_ms`, `second`, `age`, `row_of`, `has_leg`, `expiry`, `leg_of(row, expiry)`, `price`, `quantity` and `security_id`. Slots and explicit expiries resolve against the visible frame's own header. Stocks and futures use B3's registry keys; an INDICES_FnO spot shares the chain's id without replacing its canonical price. A stock view needs no chain.
++
++`view::bars::{Timeframe, Sample, Bar, day_bars, closed_by}` builds derived bars from ordered captured samples. `Timeframe::Minutes(NonZeroU16)` and `Session` are supported; `1d` is one session bar from 09:15 to the actual date's supplied close, not a broker candle. `closed_by` returns only `end <= t`. `PriceSeries::{ChainSpot, Option { side, strike_paise }, Matrix { kind, symbol, leg }, MatrixFuture { kind, symbol, expiry }}` projects on the series' own source clock. Options use each frame's strike axis, never a positional fallback; index spot volume is unknown.
++
++`View::track_bars(series, timeframe, close, lookback)` caches the track and returns its id. `bars(id)` returns only its closed prefix, remaining unknown until the requested lookback is available; `bar_shortage(id)` names the missing count. `warm_up(source, dates, &mut view, close_callback)` reads unique prior dates newest first, one prior day beside the active day, until every track has enough known bars. Retained history is chronological and limited to the most recent required bars; it neither advances nor trades the active day. The callback supplies a close per prior date and series, never copied from today. Missing/refused dates, the wrong returned date, missing closes and missing/foreign chain underlyings are named and leave shortages. Relative chain history may cross expiries; explicit matrix series remain independent of the chain. `WarmUp::{read_days, refused, shortages}` reports it. ENGINE still owns the interpreter's B5 wiring.
++
+ ## 4. Orders and fills
+ 
+ **Intents** (what the builder's steps decide):
+@@ -192,6 +206,10 @@ A plan row with neither F nor P is refused when it is saved. **A run with no pla
+ 
+ ## 7. Runs and replays
+ 
++**As built (B4 DATA, data-time control only).** `clock::replay::{Speed, Replay, Moved, ReplayError}` controls one owned day through its guarded view, initially paused at the first captured second across its nonempty sources. Those sources' first and last seconds bound it; no prefetch or next day is reachable. `Speed::try_from(u8)` accepts exactly 1, 2, 5, 10, 30 and 60. `Replay::{play, pause, set_speed, seek, step, tick}` advances data time; `tick(Duration)` retains fractional data nanoseconds through wall ticks, pauses and speed changes. Manual moves restart the fraction; invalid seeks change nothing; stepping moves one grid second only while paused. Reaching or seeking the last second pauses and discards excess elapsed time. Read access is `view`, `first`, `last`, `second`, `speed`, `is_playing`; `Moved::{from, to, backwards}` tells the caller when strategy state needs resetting.
++
++This control does not implement the replay session below. PRODUCT owns its API, three-per-second publication/coalescing, event delivery, market-hours refusal and strategy re-execution after a seek; ENGINE owns the strategy's day-step API. Neither part is closed by DATA's evidence.
++
+ **A run** (ENG-5) is a background job: it updates its job row's progress (days done of days total, the current day, the trades and the net P&L so far) **at most once a second**, and the dashboard reads that over server-sent events. It sends no frames.
+ 
+ **The hold-out** (VAL-3). A run, sweep or walk-forward of a strategy whose range touches a range locked in `holdouts` for that strategy and not yet spent is refused with `409 holdout_locked`; spending it is one run over the locked range, recorded once (the analytics plan §4).
+@@ -268,10 +286,10 @@ Any key may be `null` (no filter; the percentage unset). `vix.op` `above` keeps
+ 
+ Written first, in `tests/unit/core/` (the hold-out's refusal and the market-hours hold, which go through the routes and the job queue, in `tests/integration/app/`), each guard watched failing with its fix undone (RULES.md rule 12):
+ 
+-- **Look-ahead** at every boundary: the second, a derived bar's close, a candle's close, the day's end, warm-up days, the prefetched day (unreadable until reached), Greeks from the visible frame only.
++- **Look-ahead** at every boundary: the second, a derived bar's close, a candle's close, the day's end, warm-up days, the prefetched day (unreadable until reached), Greeks from the visible frame only. DATA's exact source/test names and retained assertion proofs are in the [B4 DATA checklist](../../market_data/reports/2026-11-03/b4-data.md#the-scoped-checklist). The broker-candle close boundary lands with C1's real-file reader (BAR-4), not this DATA close.
+ - **Fill timing:** a decision at *t* fills at *t + 1* under `next_touch`; at the next captured second across a gap, with its delay; never on a touch of 0; an exit with no later touch before the close fills at the decision second's touch or is `unfilled_at_close`, and never takes a price from before the decision.
+ - **Zero is no data:** every price field equal to 0 is unknown in `view` (a 0 LTP neither marks nor stops nor satisfies `re_cost`; a 0 bid fills nothing); a 0 quantity is a value.
+-- **Ordering:** two frames in one second keep the last after a stable sort by `timestamp_unix_ms`; a `sequence` reset does not reorder; the archive path and the live-file path give the same frames.
++- **Ordering:** two frames in one second keep the last after a stable sort by `timestamp_unix_ms`; a `sequence` reset does not reorder; every archived source applies the same rule. There is no live-file path (FEED-3).
+ - **One pending order per leg:** a leg stop and an overall stop in the same second queue one exit for the leg; `square_off: complete` after a leg stop queues no second exit for it.
+ - **Schema-1 days:** a fixture schema-1 index day is `axis_untrusted`, left out of the run and listed; a schema-1 frame whose vectors differ in length from the header axis is refused.
+ - **Gaps:** no value forward-filled; a gap second is never a fill or a risk check for the builder.
+diff --git a/docs/manual/containers-and-deployment.md b/docs/manual/containers-and-deployment.md
+index c494683..7ad7327 100644
+--- a/docs/manual/containers-and-deployment.md
++++ b/docs/manual/containers-and-deployment.md
+@@ -15,7 +15,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
+ | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
+ | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
+ | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
+-| tickvault's live capture | `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (uid 10001, folders 755, files 0644; checked 2026-10-29: `INDICES/NIFTY/2026-10-29.bin` being written) |
++| Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
+ | Until the first deploy | `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/`) holds `127.0.0.1:47450`, so the hostname shows a page instead of a 502; `status.sh --diagnose` sees 47450 in use while it runs, and the first deploy stops and removes it before `ssp-app` binds the port (step 3) |
+ 
+ ## Step 0: the three directories (once, needs your sudo password; done 2026-10-28)
+@@ -33,7 +33,7 @@ The replay store belongs to uid 10001 because the app runs as that uid to read t
+ ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
+ ```
+ 
+-**tickvault's live folder needs nothing:** its folders are 755 and its files 0644, so `ssp-feed` mounts it read-only at `/live` (`SSP_LIVE_DIR`) as it is, to serve today's session (FEED-3). Nothing in this stack writes to it, changes its permissions or signals tickvault.
++**No capture-folder setup:** StrategySpace reads finished archived days only (FEED-3, FEED-4). There is no live mount, tailer or broker request to configure; today's data comes from the broker API in the operator's other applications. This documentation correction changes no environment example or deployment code.
+ 
+ ## Step 1: the subdomain and the tunnel (DEP-2)
+ 
+diff --git a/docs/market_data/decisions.md b/docs/market_data/decisions.md
+index e1ce4d5..4fdcea4 100644
+--- a/docs/market_data/decisions.md
++++ b/docs/market_data/decisions.md
+@@ -16,12 +16,12 @@
+ | CACHE-2 | **The cache is a columnar store by security,** not the raw decompressed `.bin`: each day is decoded once into columns per security id on the 1-second grid, in compressed blocks, because a raw cache on this disk reads back slower than the archive decompresses (was row 9). | the operator, 2026-10-29 | decided, not built: [replay-store-plan](next/replay-store-plan.md) |
+ | CACHE-3 | **The cache's budget is the admin's setting,** changeable on the admin page; up to about 1.5 TB is acceptable on `/srv/backup`, whose read speed, not its size, is the limit. Whole days are evicted, least recently replayed first, and never a day in use (was row 10). | the operator, 2026-10-29 | decided, not built: [replay-store-plan](next/replay-store-plan.md) §3 |
+ | REP-1 | **A day and then many days are traversed fast enough not to feel stuck or late:** about 23,300 seconds a day, day after day. The targets in the [replay store plan](next/replay-store-plan.md) §4 are measured when it is built. | the operator, 2026-10-28 | decided, not built |
+-| REP-2 | **Every captured second is replayable:** a day's grid runs from its first captured frame to its last, seconds without a frame are explicit gaps that are never filled, and a strategy narrows the window itself (09:15–15:30, or its own) (was row 11). | the operator, 2026-10-29 | decided, not built |
++| REP-2 | **Every captured second is replayable:** a day's grid runs from its first captured frame to its last, seconds without a frame are explicit gaps that are never filled, and a strategy narrows the window itself (09:15–15:30, or its own) (was row 11). | the operator, 2026-10-29 | built for archive-backed DATA clocks/views in B4 (`a86244f`, `a76b5be`, `75a12ad`, 2026-11-03): each source keeps its gaps and own timestamps, and a replay is bounded by its owned day's first/last captured seconds ([build log](build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)); the persisted store (B2) and PRODUCT's replay-session delivery remain unfinished |
+ | SID-1 | **Every element gets a security id of our own,** mapped "like how api subscription to brokers like dhan and zerodha does." | the operator, 2026-10-28 | built for the archive: the registry for index chains (A2, `175569c`–`0a75743`), and for the stocks, futures and spot legs of the matrices with their Kite tokens and lot sizes as attributes (B3, `544f73b`, `19925b2`); candles' keys wait for C1: [security-id-plan](next/security-id-plan.md) |
+ | SID-2 | **The ids are dense `u32` numbers from a durable, append-only registry,** assigned in archive order, never reused or reassigned (was row 13). | the operator, 2026-10-29 | built for the archive: the registry for index chains (A2, `175569c`–`0a75743`) and the matrices (B3, `544f73b`, `19925b2`, the third golden `434e450`): [security-id-plan](next/security-id-plan.md) §3 |
+ | SID-3 | **Every key is spelled as [security-id-plan](next/security-id-plan.md) §2's literal keys are, as A2 built it** (was row 29): the exchange for a spot, India VIX or a stock (`NSE`, `BSE`), the derivatives segment for an option or a future (`NFO`, `BFO`), the header's `underlying` and `expiry_date` verbatim, the strike in paise as a plain integer, `CE` or `PE`: `IDX:NSE:NIFTY`, `IDX:NSE:INDIAVIX`, `OPT:NFO:NIFTY:2026-11-03:2420000:CE` and `OPT:BFO:SENSEX:2026-10-29:8200000:PE`. | the operator, 2026-10-30 ("Confirm both": row 29's reading, as built) | in force: `ssp-core::registry::key` spells all six kinds (A2, `175569c`); registration writes the index chains' keys from A2 and the futures' and stocks' from B3 (`544f73b`): [security-id-plan](next/security-id-plan.md) §2 |
+ | BAR-2 | **OHLC candles come from tickvault, not from the 1-second grid.** tickvault is being upgraded (the operator, this week) to download the broker's historical candles for every instrument it finds, in every timeframe, and save them separately under `/srv/data/`, categorised. OHLC backtests read those files; their layout is BAR-4. | the operator, 2026-10-29 | decided, not built: [candles-plan](next/candles-plan.md); waits on tickvault's files (BAR-4) |
+-| BAR-3 | **In per-second mode a strategy may also use bars built from the seconds' LTPs** for its indicators, labelled *derived* and kept apart from the broker's candles: aligned to 09:15:00 IST, volume from the change in cumulative volume, a partial or gapped bar flagged and never hidden (row 12's conservative reading, accepted). | the operator, 2026-10-29 | decided, not built: [simulator](../engine/next/simulator.md) §3 |
++| BAR-3 | **In per-second mode a strategy may also use bars built from the seconds' LTPs** for its indicators, labelled *derived* and kept apart from the broker's candles: aligned to 09:15:00 IST, volume from the change in cumulative volume, a partial or gapped bar flagged and never hidden (row 12's conservative reading, accepted). | the operator, 2026-10-29 | built in B4's DATA part (`2bf69ba`, `6154835`, fix `5de7088`, 2026-11-03): `view::bars`, per-source series, closed-prefix tracking and warm-up ([build log](build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)); ENGINE's indicator/interpreter wiring remains B5, and broker candles remain BAR-2/BAR-4 |
+ | BAR-4 | **The candle files follow the proposed contract** ([candles-plan](next/candles-plan.md) §3: folders by timeframe, segment and underlying; the timeframe and the instrument's identity in the header; nothing written as zero that was not captured), **stored date-wise, one file per day,** for whatever tickvault downloads (1-minute data and any other timeframe the broker gives). **Nothing reads candles until tickvault has written them;** the reader is then built here against the real files (was row 18). | the operator, 2026-10-29 | decided, not built: waits on tickvault's files |
+ | FEED-1 | **"Streaming market data" is a service of its own: an API for the operator's other applications** (several draw charts), separate from backtesting, that hands over data up to a requested point in time. It serves OHLC by default and per-second data only when asked, and has its own manual describing every request and response (replaces STRM-1, was row 6). | the operator, 2026-10-29 | decided, not built: [feed-api-plan](next/feed-api-plan.md) |
+ | FEED-2 | **The API is reachable only through Cloudflare Access with a service token** per consuming application (the platform's ACC-4). | the operator, 2026-10-29 | decided, not built |
+diff --git a/docs/market_data/next/feed-api-plan.md b/docs/market_data/next/feed-api-plan.md
+index 28daa1c..93ea7ab 100644
+--- a/docs/market_data/next/feed-api-plan.md
++++ b/docs/market_data/next/feed-api-plan.md
+@@ -1,12 +1,11 @@
+ # The market data API (`ssp-feed`): a plan and the manual to be
+ 
+-**Status: proposed 2026-10-29 by the planning agent. FEED-1 to FEED-4 are decided ([decisions.md](../decisions.md)), and so is the platform's ACC-4. The API is a service of its own for the operator's other applications. It hands over data up to a requested point in time, OHLC by default and per-second only when asked, and is reachable only with a Cloudflare Access service token. Today's session is served, and streamed on request, while tickvault is still capturing it (FEED-3). Candles are read once tickvault has written them (BAR-4). Today's OHLC is derived from the live seconds in memory only (FEED-4). Revised the same day for the readiness reviews: one timestamp rule with the archive, a field table per instrument kind, canonical sources and the `origin` qualifier, prices of `0` read as absent, and schema-1 index days refused unless asked for (row 28). Corrected 2026-10-30 for the platform's PRJ-9: `GET /api/feed/v1/underlyings`, what can be backtested, answers the dashboard's catalogue (§4), and the role `ssp_feed` reads `lot_sizes` and `charge_rates` beside the rates and sessions (§1). Built so far: the `ssp-feed` skeleton, `GET /health` (status and version) and its image (A0, 2026-10-29).** When it is built, §3 to §8 move to `docs/manual/feed-api.md` as the manual consumers read, and this plan moves to `completed/`.
++**Status: proposed 2026-10-29. FEED-1, FEED-2 and the platform's ACC-4 are decided ([decisions.md](../decisions.md)); FEED-3/FEED-4 were replaced by the operator on 2026-10-31 (row 32), and this archive-only correction is published at the permitted DATA close on 2026-11-03. The API serves finished archived days only, up to the requested point in time, OHLC by default and seconds only when asked, behind a Cloudflare Access service token. It never reads an ongoing capture or reaches a broker. Candles wait on tickvault's real files (BAR-4); derived bars from archived seconds stay separate. The existing timestamp rule, per-kind fields, canonical `origin`, unknown zero prices and schema-1 refusal (row 28) remain. `underlyings` answers the dashboard's catalogue (PRJ-9), and `ssp_feed` reads four admin tables. Built so far is only the skeleton, `GET /health` (status/version) and its image (A0). B10 remains unbuilt; this correction changes no environment example, fixture or source.** When built, §3 to §8 move to `docs/manual/feed-api.md`, and the plan to `completed/`.
+ 
+ ## 1. What it is, and what it is not
+ 
+ - **It is** `ssp-feed`, a Rust axum binary in its own container on `127.0.0.1:47451`, behind nginx's `location /api/feed/` ([architecture](../../plans/next/architecture.md) §1). It is **read-only**. It reads, all mounted read-only, through `ssp-core`'s `feed` module:
+   - the archive (`/data/archive`);
+-  - tickvault's live capture folder (`/live`, `SSP_LIVE_DIR`, §5);
+   - the replay store (`/data/store`);
+   - the registry (`/app/data/registry`, written only by `ssp-app`, [security-id-plan](security-id-plan.md) §3);
+   - the candles (`/data/candles`) and the candles index `ssp-app` builds beside the store ([candles-plan](candles-plan.md) §4).
+@@ -17,7 +16,7 @@
+   - a backtester;
+   - a broker feed. **No request reaches a broker,** and nothing is pushed unless a consumer opened a stream (§5).
+ - **"Up to the requested point in time"** (FEED-1): every data route takes a time `to` (and usually `from`) and answers with what had happened by `to`: candles that had **closed** by `to`, and seconds captured at or before `to`. A consumer drawing a chart "as of 11:42" gets exactly what a screen showed at 11:42, never later data.
+-- **Today's session is served too** (FEED-3), from tickvault's live raw files, read as §5 describes. A `to` later than the latest captured second answers with everything captured so far and says so (`"truncated_at": "capture_in_progress"`, with `as_of_ts` the latest captured second).
++- **A day exists only once it is archived** (FEED-3, FEED-4). An unarchived date answers `404 no_data`; it never falls back to an ongoing capture or a broker. Today's data comes from the broker API in the operator's other applications.
+ - **The market stays open to it:** backtests never run during the F&O session (the platform's PRJ-6), but the API serves and streams throughout.
+ 
+ ## 2. Authentication
+@@ -57,7 +56,7 @@
+   - A second without a frame and a minute without a candle are not in the response; `gaps` lists them.
+ - **Identity:**
+   - Instruments are addressed by `security_id`, the platform's own dense id (SID-2), which never changes meaning, or by the canonical `key` ([security-id-plan](security-id-plan.md) §2). Every route that takes one takes the other.
+-  - The response always carries the `key`. It carries the `security_id` once the registry holds the key: a contract first seen today gets its id after the close (§5).
++   - The response always carries the `key`, and the `security_id` once the registry holds that archived contract's key. Registration remains `ssp-app`'s, never the feed's.
+   - **One canonical source per id** ([security-id-plan](security-id-plan.md) §3): an index spot comes from its own chain file's `spot_price`, India VIX from NIFTY's chain file. Another source is read only when the request names it with `origin` (`origin=index_fno` for the `INDICES_FnO` spot leg, `origin=chain:BANKNIFTY` for VIX from that file), and `meta.origin` always says which source answered.
+ - **Schema-1 index days** (row 28) are `axis_untrusted`: a data route reaching one answers `409 axis_untrusted` unless the request adds `allow_untrusted=1`, and then `meta.axis_untrusted` is `true`.
+ 
+@@ -65,11 +64,11 @@
+ 
+ ```json
+ { "data": … ,
+-  "meta": { "source": "store" | "archive" | "live" | "candles" | "derived",
++  "meta": { "source": "store" | "archive" | "candles" | "derived",
+             "origin": "chain:NIFTY" | "index_fno" | "stocks" | null,
+             "axis_untrusted": false,
+             "as_of_ts": 1793165520000,
+-            "truncated_at": null | "capture_in_progress" | "no_candles_today" | "limit",
++            "truncated_at": null | "limit",
+             "next_cursor": null | "…",
+             "request_id": "01JB…" } }
+ ```
+@@ -90,23 +89,22 @@ Errors:
+ | 422 | `unconfigured` (candles before tickvault has written them, BAR-4: "no candle data") |
+ | 429 | `rate_limited`, with `Retry-After`; `too_many_streams` |
+ | 500 | `internal` |
+-| 502 | `live_frame_refused` (a complete live frame failed to decode; §5) |
+-| stream `error` event | `too_slow` (the consumer fell behind its buffer; §5), `live_frame_refused` |
++| stream `error` event | `too_slow` (the consumer fell behind its buffer; §5) |
+ 
+ ## 4. Routes
+ 
+ | Method and path | Query | Returns |
+ | --- | --- | --- |
+-| `GET /health` | | `{"status":"ok"\|"unconfigured","version":"…","archive_days":502,"store_days":40,"live":{"date":"2026-10-29","files":3,"last_ts":…},"candles":"unconfigured"}`. `status` is `unconfigured` while a variable the feed needs is unset (`SSP_ARCHIVE_DIR` or `SSP_FEED_DATABASE_URL` since A0); the fields after `version` arrive with their readers (B10). Loopback only through nginx; behind Access from outside. |
++| `GET /health` | | `{"status":"ok"\|"unconfigured","version":"…","archive_days":502,"store_days":40,"candles":"unconfigured"}` (counts illustrative). `status` is `unconfigured` while a required variable is unset (`SSP_ARCHIVE_DIR` or `SSP_FEED_DATABASE_URL` since A0); fields after `version` arrive with their readers in B10, not this close. Loopback only through nginx; behind Access outside. |
+ | `GET /api/feed/v1/underlyings` | `from`, `to`, `allow_untrusted=1` | **What can be backtested** (the platform's PRJ-9): the catalogue of the dashboard's `GET /api/v1/market/underlyings` ([http-api](../../plans/next/http-api.md) §8), the same object with the same fields, order and reasons, in `data` (`meta.source: "archive"`). Every underlying the archive holds, its kind and exchange from the one classifier, its instruments with their first and last days and day counts, its untrusted days (row 28), and whether each instrument can be backtested over the range, with the reasons when it cannot. `allow_untrusted=1` counts schema-1 index days as usable, as a run's `include_untrusted_days` does, and the object's `include_untrusted_days` says so. The lot sizes, charge rates and sessions it checks are read through the role `ssp_feed` (§1). Built in B10. |
+-| `GET /api/feed/v1/days` | `source=index:NIFTY\|stocks\|index_fno\|candles`, `from`, `to` | The trading days available. Each has `seconds`, `expiry` (index chains, from the header's `expiry_date`), `in_store`, `axis_untrusted` (row 28), and `live: true` for a day still being captured. |
+-| `GET /api/feed/v1/instruments` | `q` (free text: `NIFTY 25000 CE 2026-10-28`), `kind=IDX\|EQ\|FUT\|OPT`, `underlying`, `expiry`, `date` (alive that day), `limit`, `cursor` | `{"security_id"?,"key","kind","exchange","underlying","tradingsymbol"?,"expiry"?,"strike_paise"?,"option_type"?,"first_date","last_date","has_seconds":true,"candle_timeframes":["1m","5m"]}`. `security_id` is absent for a key first seen today (§5). |
++| `GET /api/feed/v1/days` | `source=index:NIFTY\|stocks\|index_fno\|candles`, `from`, `to` | Archived trading days available, each with `seconds`, `expiry` (index chains, from the header), `in_store` and `axis_untrusted` (row 28). No ongoing-capture day is listed. |
++| `GET /api/feed/v1/instruments` | `q` (free text: `NIFTY 25000 CE 2026-10-28`), `kind=IDX\|EQ\|FUT\|OPT`, `underlying`, `expiry`, `date` (alive that archived day), `limit`, `cursor` | `{"security_id"?,"key","kind","exchange","underlying","tradingsymbol"?,"expiry"?,"strike_paise"?,"option_type"?,"first_date","last_date","has_seconds":true,"candle_timeframes":["1m","5m"]}`. An unregistered archived key is still addressable by `key`. |
+ | `GET /api/feed/v1/instruments/{security_id or key}` | | One instrument, with the broker tokens seen and their dates. |
+-| `GET /api/feed/v1/candles` | `security_id` or `key` (or several, comma-separated, at most 20), `timeframe=1m\|3m\|5m\|10m\|15m\|30m\|60m\|1d`, `from`, `to`, `source=candles\|derived` (default `candles`), `format` | Candles whose **close** is in `(from, to]`: `{"ts_open","ts_close","open_paise","high_paise","low_paise","close_paise","volume","oi"?}`. `source=derived` builds them from finished days' seconds (BAR-3) and says so. `source=candles` answers `422 unconfigured` until tickvault has written candles (BAR-4). For today, `source=derived` builds bars from the live seconds (FEED-4) and returns each once it has closed; `source=candles` reaching into today returns up to the last day that has candles, with `truncated_at: "no_candles_today"`. Derived bars, today's or a finished day's, are computed in memory and never written anywhere. |
+-| `GET /api/feed/v1/seconds` | `security_id` or `key` (at most 50), `fields=ltp,bid,ask,bid_qty,ask_qty,volume,oi,…` (**required**, no default), `from`, `to`, `format` | Per-second rows `{"ts","security_id"?,"key",fields…}` at or before `to`, today included (`source: "live"`). **Only on request** (FEED-1), and limited to one trading day per request (§6). |
+-| `GET /api/feed/v1/chain` | `underlying`, `ts` (the second; the latest captured at or before it), `strikes=all\|atm±N` | The option chain at that second, today included: `{"ts","spot_paise","vix_x100","expiry","forward_paise","strikes":[{"strike_paise","ce":{…},"pe":{…}}]}`. With `greeks=1`, IV and delta come from `greeks` (ENG-7), using the admin's risk-free rate in force that day (the engine's ENG-8), which `ssp-feed` reads with its read-only role `ssp_feed` (`SSP_FEED_DATABASE_URL`, §1) and reloads every minute ([architecture](../../plans/next/architecture.md)). With no rate in force, they are absent. |
+-| `GET /api/feed/v1/snapshot` | `security_id` or `key` (at most 200), `ts` | The latest captured values of each at or before `ts`, and the second each came from (`value_ts`), so a stale value is visible as stale. Today included. |
+-| `GET /api/feed/v1/stream` | either `security_id` or `key` (at most 50) with `fields` (**required**), or `underlying` with `strikes=all\|atm±N` (a chain stream); `from` (optional, a second of today) | **Server-sent events of today's session as it is captured** (§5). Only today; a stream for a finished day is refused with `400 bad_request` (use `seconds`). |
++| `GET /api/feed/v1/candles` | `security_id` or `key` (or several, comma-separated, at most 20), `timeframe=1m\|3m\|5m\|10m\|15m\|30m\|60m\|1d`, `from`, `to`, `source=candles\|derived` (default `candles`), `format` | Candles whose **close** is in `(from, to]`: `{"ts_open","ts_close","open_paise","high_paise","low_paise","close_paise","volume","oi"?}`. `source=derived` builds from archived seconds (BAR-3), labels the source and returns only closed bars. `source=candles` answers `422 unconfigured` until tickvault writes candles (BAR-4). Derived bars are computed in memory, never persisted. |
++| `GET /api/feed/v1/seconds` | `security_id` or `key` (at most 50), `fields=ltp,bid,ask,bid_qty,ask_qty,volume,oi,…` (**required**, no default), `from`, `to`, `format` | Archived per-second rows `{"ts","security_id"?,"key",fields…}` at or before `to`. **Only on request** (FEED-1), one archived trading day per request (§6). |
++| `GET /api/feed/v1/chain` | `underlying`, `ts` (the second; the latest captured at or before it), `strikes=all\|atm±N` | The archived option chain at that second: `{"ts","spot_paise","vix_x100","expiry","forward_paise","strikes":[{"strike_paise","ce":{…},"pe":{…}}]}`. With `greeks=1`, IV/delta use `greeks` and the admin's rate in force that day (ENG-7/ENG-8), read through `ssp_feed` and reloaded every minute. With no rate in force they are absent. |
++| `GET /api/feed/v1/snapshot` | `security_id` or `key` (at most 200), `ts` | Latest archived values at or before `ts`, each with `value_ts` so stale remains visible. |
++| `GET /api/feed/v1/stream` | either `security_id` or `key` (at most 50) with `fields` (**required**), or `underlying` with `strikes=all\|atm±N`; `from`, `to` (an archived day) | Ordered server-sent events from that finished archived range (§5), never ongoing capture. B10 fixes its delivery implementation before coding; DATA's B4 clock control is not this service. |
+ 
+ `fields` for seconds, snapshots and streams are the archive's own column names ([tickvault-archive](../reference/tickvault-archive.md)), per instrument kind and source:
+ 
+@@ -119,74 +117,11 @@ Errors:
+ 
+ `ohlc_*` are the exchange's day OHLC as tickvault captured them each second, not candles. A field the instrument does not have is refused (`400 unknown_field`), not returned empty.
+ 
+-## 5. Today's session (FEED-3)
++## 5. Archived availability and streams (FEED-3, FEED-4)
+ 
+-### Where it comes from
++The old ongoing-capture section and its tailer, latency target and raw/archive handover are withdrawn by row 32. No capture folder is mounted, no growing file is watched and no write latency is claimed. An archived day can be served before its transcode exists; the archive is the truth, and the store remains rebuildable. `registry_check` assigns keys in archive order after the close.
+ 
+-tickvault writes each day raw, uncompressed, during the session, then compresses it whole into the archive and removes the raw file once the archive is verified ([tickvault-archive](../reference/tickvault-archive.md)).
+-
+-- **The live folder.** On the VPS it is `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA`, mounted **read-only** at `/live` in `ssp-feed` (`SSP_LIVE_DIR=/live`). The feed reads:
+-  - `INDICES/<INDEX>/<date>.bin`;
+-  - `INDICES_FnO/<date>.bin`;
+-  - `STOCKS/<date>.bin`;
+-  - each file's axis segments, `<date>.pN.bin`.
+-
+-  It never reads `_state/` (mode 0700) or `_instruments/`.
+-- **Checked on 2026-10-29 at 11:12 IST** (`ssh beonedge ls -la …`, read-only): `INDICES/NIFTY/2026-10-29.bin` was 178,897,565 bytes, owner uid 10001, mode 0644, in folders of mode 755. `ssp-feed` runs as uid 10001 (SRC-4) and can read them.
+-- **Nothing is done to tickvault.** Its files are opened read-only and never written, locked, renamed or signalled. Its ZMQ market data bus (off by default in tickvault's configuration) is not used.
+-
+-### Reading a file that is still growing
+-
+-- **One tailer per live file,** in `ssp-core`'s `archive` module (`archive::live`), started on the first request for that file and shared by every request and stream that needs it. It decodes each new frame once, with the archive's decoder.
+-- **Complete frames only.** A file is `[u32 len][payload]` frames: the header, then one data frame per captured second. The tailer keeps the offset of the next frame and works like this:
+-  1. It reads the length prefix once at least 4 bytes lie beyond that offset.
+-  2. It decodes the frame only once `offset + 4 + len` bytes exist.
+-  3. A prefix whose payload is not fully written is the tail: it is waited for, never read early, and never padded (rule 5).
+-- **New bytes are noticed** by inotify on the file and its folder, with a stat poll as the fallback.
+-- **The archive's one rule, applied live** ([tickvault-archive](../reference/tickvault-archive.md), "Order, duplicates and torn records"): frames are ordered by `timestamp_unix_ms`, and within one second the last frame is kept. So a second is **served once it is closed**: when any segment of the day has a complete frame of a later second, or at the end of the session. Target: under 2 s from tickvault's write to the second being served (`-unverified` until measured on `beonedge`).
+-- **An offset index** (the file offset of every captured second of today, 8 bytes each, about 190 KB a day) is built once, by walking the length prefixes from the start, and extended as frames arrive. `seconds`, `chain` and `snapshot` for today seek through it rather than rescanning.
+-- **Segments.** tickvault rolls to `<date>.p2.bin` when the board's width changes, and an oscillating board goes back to a segment that already matches, so more than one segment can still be growing.
+-  - The tailer watches the folder for new segments (dotfiles skipped) and tails every segment of the day.
+-  - Each frame is decoded against its own segment's header (index chains also against their own per-frame strikes, schema 2).
+-  - The day is the union of the segments, ordered by timestamp.
+-  - A frame arriving for a second earlier than one already served (which tickvault's single writer does not produce in normal running) cannot be placed live: it is counted, reported as a `late` event, and not served live. After the close the archive path, which sorts the whole day, is the authority for that second.
+-- **A complete frame that fails to decode is refused, never repaired:**
+-  - requests reading it answer `502 live_frame_refused`, naming the file and the offset;
+-  - streams send an `error` event with the same detail;
+-  - the feed stops reading that file for the day. The archive reader refuses the same frame, counts it and reads the file's other frames; after the close, the archive path is the authority for the rest of that day.
+-
+-### Security ids for today
+-
+-The registry assigns ids in archive order (SID-2), and it is written by `ssp-app`, not by the feed.
+-
+-- A key already in the registry is served with its `security_id`.
+-- A key first seen today, such as a new expiry's strikes or a new strike, is served by its canonical `key` alone. It gets its id when the day is archived and the registry appends it after the close, in archive order. A consumer may address any instrument by `key`, so nothing waits for the id.
+-
+-### Streams
+-
+-`GET /api/feed/v1/stream` answers `text/event-stream`:
+-
+-| Event | Data | When |
+-| --- | --- | --- |
+-| `frame` | `{"ts","rows":[{"security_id"?,"key",fields…}]}` (or a chain, as `chain` returns it) | Each captured second, as soon as its frame is complete; `id:` is the frame's `ts`. |
+-| `gap` | `{"from_ts","to_ts"}` | When a new frame shows that seconds were not captured since the previous one; a gap is reported, never filled. |
+-| `late` | `{"ts","file","offset"}` | A frame for a second already served (above); it is not served live. |
+-| `heartbeat` | `{"as_of_ts"}` | Every 15 s without a frame, so a consumer can tell a quiet market from a dead connection. |
+-| `error` | `{"code","file","offset"}` | A refused frame (above); the stream ends. |
+-| `end` | `{"reason":"session_closed","last_ts"}` | After the F&O session's close in force (`market_sessions`), at the first poll that finds no new complete frame. |
+-
+-- **Resuming.** A consumer that reconnects with `Last-Event-ID: <ts>`, or with `from`, gets every frame after that second from the file, then the live frames. Nothing is missed or sent twice.
+-- **A slow consumer.** Each stream has a bounded buffer of 300 frames (a target). A consumer that falls further behind is sent `error` with `code: "too_slow"` and disconnected, and resumes with `Last-Event-ID`. The tailer never waits for a consumer.
+-
+-### After the close: the handover to the archive
+-
+-- **While the raw file exists, today is read from it.** Once tickvault has removed it, the day is read from the archive.
+-- **tickvault removes the raw file only after the archive file is verified** and in place under its final name (written as a dotfile, then renamed). So at any instant at least one complete source exists.
+-- **No gap, no duplicate.**
+-  - A request reads its whole answer from one source. A tailer holding the raw file open keeps reading it after the unlink, since Linux keeps an open file readable.
+-  - A stream has ended at the close before the handover. A consumer resuming with `Last-Event-ID` afterwards is served from the archive, from the next second on.
+-  - A test proves that both sources give the same frames under the archive's rule (§10).
+-- **The day joins the store after the close.** `transcode` and `registry_check` run after the session (PRJ-6). Until then, the finished day is served from the archive, `source: "archive"`.
++The planned SSE route reads a finished archived range in timestamp order, retaining explicit gaps, per-frame source identities and `Last-Event-ID` resume without loss or duplication. Slow consumers remain bounded and receive `too_slow`; the archived reader never waits for them. The stream ends at the requested archived range, not at a future wall-clock market close. B10 fixes the exact archived delivery details before implementation; this DATA close builds none of that service and changes no example/environment code.
+ 
+ ## 6. Limits and paging
+ 
+@@ -205,9 +140,8 @@ Paging is by cursor only (opaque, stable): pass `cursor` back with the same quer
+ ## 7. Caching
+ 
+ - **A finished day never changes,** so its responses carry `Cache-Control: private, max-age=86400` and a strong `ETag` (a hash of the query and the store's day version); `If-None-Match` answers `304`.
+-- **Anything that touches today** (`source: "live"`) carries `Cache-Control: no-store`, since it changes every second.
+ - **The `instruments` list and the catalogue (`underlyings`)** carry `max-age=60`: the catalogue changes when a day is registered or an admin row changes, and the feed builds it again every minute.
+-- `ssp-feed` keeps decoded store blocks and candle files in an in-memory LRU within its 256 MiB. The live tailers keep only their offset indexes and the latest frame of each file. **Derived bars are never written anywhere** (FEED-4): no file, no store block, no database row; they are built in memory for each request and are gone when the process restarts.
++- `ssp-feed` will keep decoded store blocks and candle files in an in-memory LRU within its 256 MiB. There is no live tailer. **Derived bars are never persisted:** no file, store block or database row; they are built from archived seconds in memory for each request and are gone when the process restarts.
+ 
+ ## 8. Examples
+ 
+@@ -220,7 +154,7 @@ curl -s "${AUTH[@]}" "$FEED/instruments?q=NIFTY%2025000%20CE&date=2026-10-27"
+ curl -s "${AUTH[@]}" "$FEED/candles?security_id=1&timeframe=5m&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T11:42:00%2B05:30&source=derived"
+ curl -s "${AUTH[@]}" "$FEED/seconds?security_id=1042&fields=ltp,bid,ask&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30&format=csv"
+ curl -s "${AUTH[@]}" "$FEED/chain?underlying=NIFTY&ts=2026-10-27T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1"
+-curl -sN "${AUTH[@]}" "$FEED/stream?underlying=NIFTY&strikes=atm%C2%B15"
++curl -sN "${AUTH[@]}" "$FEED/stream?underlying=NIFTY&strikes=atm%C2%B15&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30"
+ ```
+ 
+ The token's id and secret come from the consumer's own configuration; they are shown here as variables only.
+@@ -232,39 +166,31 @@ The token's id and secret come from the consumer's own configuration; they are s
+   - `http/`: routes, the envelope, formats, server-sent events;
+   - `auth/`: a thin layer over `ssp-core::access`, where the Access JWT check lives once for both services ([architecture](../../plans/next/architecture.md) §2); `ssp-feed` passes its own audience, `SSP_FEED_ACCESS_AUD`.
+ 
+-  All market logic lives in `ssp-core::feed`; the live tailer lives in `ssp-core::archive::live`.
++  All market logic will live in `ssp-core::feed`, reading archived sources through the existing archive modules. No `archive::live` is planned.
+ - **The image:** `ssp-feed`, non-root uid 10001, read-only root filesystem.
+-  - Its mounts, all `:ro`: the archive, the store (with the candles index `ssp-app` builds), the registry at `/app/data/registry`, the candles, and `/live` (`SSP_LIVE_DIR`, the host path from `paths.json`'s `data` section). It writes nothing to disk.
++  - Its mounts, all `:ro`: the archive, the store (with the candles index `ssp-app` builds), the registry at `/app/data/registry` and the candles when available. No capture-folder mount. It writes nothing to disk.
+   - Started unconfigured, it logs `feed configuration incomplete` and `serving the market data API on 0.0.0.0:47451`, which the export's acceptance run checks ([architecture](../../plans/next/architecture.md) §7).
+-  - With `SSP_LIVE_DIR` unset, today is not served: a `to` inside today answers up to the last archived day, and `stream` answers `422 unconfigured`.
++  - An unarchived day is `404 no_data`, never an ongoing-capture fallback.
+ - **The manual:** `docs/manual/feed-api.md` is written from §3 to §8 in the same change that ships the service (RULES.md rule 21).
+ 
+ ## 10. Tests
+ 
+-In `tests/unit/core/feed/`, `tests/unit/core/archive/` (the live tailer), `tests/unit/feed/` and `tests/integration/feed/` (RULES.md rule 12):
++In `tests/unit/core/feed/`, `tests/unit/feed/` and `tests/integration/feed/` (RULES.md rule 12); still B10 work, not tests claimed by this DATA close:
+ 
+ - **Up to `to`:** for every route, no candle whose close is after `to` and no second after `to`; `snapshot` returns the latest at or before `ts`, with its `value_ts`.
+ - **Absent:** a gap in the seconds stays a gap; a missing field is omitted in JSON and null in Arrow and CSV, never `0`; `unknown_field` for a field the instrument lacks.
+-- **The live tail:**
+-  - **Growing file.** A fixture file is grown frame by frame and byte by byte inside a frame. The tailer never returns a partial frame, and returns each complete frame exactly once.
+-  - **Segments.** Two segments grow alternately, as an oscillating board makes them; frames come out in timestamp order, each decoded against its own segment's header.
+-  - **The one rule.** Two frames in one second: the later is served, once the second has closed, exactly as the archive path chooses; a frame for an already-served second gives a `late` event and is not served.
+-  - **Refusal.** A corrupt complete frame gives `502 live_frame_refused`, and the stream's `error` names the file and offset.
+-  - **Read-only.** The fixture directory is read-only, and the tailer still works, proving it never writes or locks.
++- **Archived sources:** each segment is read against its own header/axis under the archive's timestamp rule; malformed frames remain refused, never repaired, and the source directory is never written or locked. An unarchived date answers `no_data` without opening a capture folder or broker path.
+ - **Streams:**
+   - `frame` events arrive in order, and `gap` is sent for missing seconds;
+   - `Last-Event-ID` resumes with no frame lost or repeated;
+   - a consumer that stops reading gets `too_slow` while the others carry on;
+-  - `end` follows the close in force.
+-- **Handover:**
+-  - The same fixture day is served from the raw file, then from the archive copy after the raw file is removed mid-request. The frames are identical, with no gap and no duplicate.
+-  - A tailer holding the unlinked file finishes its read.
+-- **Today's ids:** a key first seen today is served by `key` without a `security_id`, and addressing it by `key` works.
++  - `end` follows the requested archived range; no ongoing-capture or handover behavior exists.
++- **Archived ids:** a key not yet registered is addressable by `key`, with no invented `security_id`.
+ - **What can be backtested:** `underlyings` answers, in `data`, the object `ssp-app`'s `GET /api/v1/market/underlyings` answers for the same fixture archive, registry and admin rows, reason for reason; `allow_untrusted=1` gives what `include_untrusted_days=true` gives; with `ssp_feed`'s grants alone it reads every table it needs, and nothing else.
+ - **Sources:** an index spot and VIX come from their canonical files with `meta.origin` saying so; `origin=index_fno` reads the spot leg; a day without the canonical file answers absent unless `origin` names another.
+ - **Zeros:** a price written as `0` in a fixture is absent in every format; a volume of `0` is returned as `0`.
+ - **Schema 1:** a v1 fixture day answers `409 axis_untrusted`, and with `allow_untrusted=1` returns its frames with `meta.axis_untrusted: true`, a v1 frame whose vectors differ in length from the header axis being absent.
+-- **Today's candles (FEED-4):** `source=derived` reaching into today answers the bars closed so far, built from the live seconds, equal to the same bars derived from the archive once the day is archived; `source=candles` answers up to the previous day with `truncated_at: "no_candles_today"`. A test checks that serving derived bars creates no file and no database row.
++- **Derived bars:** `source=derived` returns only bars closed by `to`, built from archived seconds with BAR-3's gap/session-cut flags. Serving them creates no file or database row.
+ - **Candles before tickvault writes them (BAR-4):** `source=candles` answers `422 unconfigured`; `source=derived` works for finished days and names its source.
+ - **Formats:** JSON, Arrow and CSV of one query carry identical values.
+ - **Auth:** the JWT checks of [accounts-and-access](../../plans/next/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged, and the secret never is.
+diff --git a/docs/market_data/next/replay-store-plan.md b/docs/market_data/next/replay-store-plan.md
+index 78b14b3..1959379 100644
+--- a/docs/market_data/next/replay-store-plan.md
++++ b/docs/market_data/next/replay-store-plan.md
+@@ -34,10 +34,10 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
+ ```
+ 
+ - **Read by mmap**, block by block. Inside a block a security's values are contiguous, so one security's field for a block is one slice. A strategy subscribed to 20 securities and 4 fields reads 80 slices per block, and nothing else.
+-- **Read into the run's own day form.** The reader fills the clock's `DayColumns` ([simulator](../../engine/next/simulator.md) §2) from the blocks of the fields a run reads, so a run holds the same bytes, within the same budget, whether its day comes from the store or the archive ([architecture](../../plans/next/architecture.md) §6). The transcoder streams a day field by field, within the 96 MiB of `ssp-app`'s one system job, and never holds a day's raw bytes.
++- **Read into the run's own day form.** B2's reader will fill the clock's chain `DayColumns` and matrix `MatrixDay`, shared as `SourceDays` when several sources are selected ([simulator](../../engine/next/simulator.md) §2), from the blocks of the fields a run reads. The same aggregate budget and guarded view apply whether the day comes from the store or the archive ([architecture](../../plans/next/architecture.md) §6). B4 DATA built those archive-backed interfaces; no store reader is built yet. The transcoder will stream a day field by field, within the 96 MiB of `ssp-app`'s one system job, never holding a day's raw bytes.
+ - **A chain at one second** (the dashboard's option-chain view) reads one value per security from the blocks that hold that second. The decoded block stays in memory while the cursor is inside it.
+ - **Absent is absent.** A strike outside the day's window at some second has its bit clear in the presence bitmap. A price tickvault wrote as `0` is stored as absent too ([tickvault-archive](../reference/tickvault-archive.md)): never a zero (RULES.md rule 5). A second tickvault did not capture is a gap in its source's `grid.bin`.
+-- **One second, one frame, by `ssp-core::archive`'s rule:** segments merged, frames stably sorted by `timestamp_unix_ms`, the last frame of each second kept and the others counted ([tickvault-archive](../reference/tickvault-archive.md), "Order, duplicates and torn records"). The store, the archive path and the live path apply the same rule, so a day reads the same from any of them.
++- **One second, one frame, by `ssp-core::archive`'s rule:** segments merged, frames stably sorted by `timestamp_unix_ms`, the last frame of each second kept and the others counted ([tickvault-archive](../reference/tickvault-archive.md), "Order, duplicates and torn records"). The planned store and the archive path apply the same rule. There is no live path (FEED-3, FEED-4).
+ - **The frame's own time is kept** in `ts_ms.col`, per source and per captured second, because time to expiry is measured from it, not from the floored second (the engine's ENG-9).
+ - **Schema-1 index days** (row 28) are transcoded like any other, with `axis_untrusted` in the manifest and their refused frames (vector lengths that differ from the header axis) left as gaps and counted. The store hands them to a reader only when the request names untrusted days explicitly, and the flag travels with them.
+ - **Prices stay integer paise**, as the archive has them. Rupees exist only at the edge: the API, the dashboard, a strategy's report.
+@@ -48,7 +48,7 @@ The cost is not decompression. It is the **shape** of the data. A raw frame hold
+ 
+ - **An uncached day replays straight from the archive**, decoded as a stream (0.3 s for an index day, 2.5 s for STOCKS, on one core). Its transcode is queued, runs alongside on a capped worker (after the close, if the session is open), and is used from the next replay on.
+ - **Builds run after the close** (the platform's PRJ-6). `transcode` and `registry_check` are jobs like any other, and no job runs during the F&O session in force on a trading day. Both follow the close, not a clock time: they are queued at `ssp-app`'s start and, after each close, once that day's archive file exists. A day replayed without a strategy during the session (viewing, not backtesting) is read straight from the archive, and its transcode waits in the queue until the close. A build still running at the open is stopped and queued again; a half-built day under `.building/` is discarded, never used.
+-- **Today is not in the store.** While tickvault captures it, today exists only as its live raw files, which the market data API reads ([feed-api-plan](feed-api-plan.md) §5, FEED-3). After the close, once tickvault has archived it, today is transcoded like any other day.
++- **An unarchived day does not exist for StrategySpace.** Neither the store nor the market data API reads an ongoing capture (FEED-3, FEED-4). Once tickvault has saved and compressed the day in the archive, it can be served and later transcoded like any other archived day.
+ - **A multi-day replay prefetches.** While day *d* replays, day *d + 1* is decoded (or transcoded) on another core, so crossing midnight costs nothing visible (REP-1).
+ - **The budget** (CACHE-3) is the admin's setting (`cache_budget_gib`, seeded from `SSP_CACHE_BUDGET_GIB`, changed on the admin's storage page). The operator accepts up to about 1.5 TB of `/srv/backup`; the disk's read speed, not its size, is the limit. It is enforced per whole day, least recently replayed first, and lowering it evicts at once. A day in use is never evicted. With no budget set, the store is unconfigured and every day replays straight from the archive.
+ 
+diff --git a/docs/plans/next/architecture.md b/docs/plans/next/architecture.md
+index 8a4282c..78d9fe7 100644
+--- a/docs/plans/next/architecture.md
++++ b/docs/plans/next/architecture.md
+@@ -2,6 +2,8 @@
+ 
+ **Status: decided 2026-10-29 by the operator's answers (PRJ-4 to PRJ-7, STK-3 to STK-7, ACC-1 to ACC-5, the engine's ENG-1 to ENG-8, PY-1, PY-2, ANA-6, ANA-7, the market data library's CACHE-2, BAR-2, BAR-4, FEED-1, FEED-3), the names and the split being the planning agent's build choices; revised the same day when the operator removed Python strategies, held backtesting during market hours and made results adjustable after a run, and again after two readiness reviews (the data mode on the run, sweeps over declared parameters, the hold-out, day registration, the toolchain). Built so far: §2's workspace, crates, images and CI (A0, 2026-10-29); `ssp-core::archive` for the index chain files and `ssp-app check decode` (A1, 2026-10-30); `ssp-core::registry` and `ssp-core::calendar` for index chains and `ssp-app check register` (A2, 2026-10-30); `ssp-core::access` and `ssp-app`'s `http`, `auth`, `jobs`, `admin`, `db`, `catalogue` and `clock`, with its two admin subcommands (A6, 2026-10-31, the `product` track); `ssp-core::archive` for the stock and index F&O matrices, with `check decode` over them (B1, 2026-10-31, the `data` track); `ssp-core::registry` and `ssp-core::catalogue` for the matrices (their stocks, futures and spot legs, the Kite tokens and lot sizes as attributes), and `check register` with the admin rows file, the market table and the catalogue (B3, 2026-10-31, the `data` track). Corrected 2026-10-30 for the operator's scope (PRJ-9): one exchange classifier, the underlyings named by the archive and the catalogue of what can be backtested with its two routes (§2), and the feed's role reading four admin tables (§1, §5, §7, §8); a memory budget per job inside `ssp-app`'s cap (§6); and `backtest`, the run's one entry point, fixed for the parallel tracks of [parallel-build](parallel-build.md) (§2).** This is the backbone every other plan uses: the names of services, crates, modules, directories, ports and environment variables are fixed here, and a plan that needs another name adds it here first.
+ 
++**B4 DATA status (2026-11-03): built**, the archive-backed multi-source day/view, derived bars, warm-up and one-day data clock controls ([DATA build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). The store is still B2; ENGINE's B4 fills/runs and PRODUCT's replay sessions remain unfinished. This plan stays in `next/`.
++
+ ## 1. The shape
+ 
+ ```
+@@ -21,7 +23,7 @@
+               │                                    │                │ Python       │
+               ▼                                    ▼                │ analytics on │
+    /data/archive (ro)  /data/candles (ro)  /data/store (rw app,     │ stored       │
+-   /live (ro, feed)    broker candles      ro feed)    /app/data    │ results      │
++                      broker candles      ro feed)    /app/data    │ results      │
+    tickvault's files                                   (rw app,     └──────────────┘
+                                                         worker)
+ ```
+@@ -32,7 +34,7 @@
+ | --- | --- | --- | --- | --- |
+ | `ssp-app` | `ssp-app` | Rust (axum, tokio) | the dashboard (served from `/app/ui/dist`), accounts, sessions and sharing, the strategy store, the job queue and its market-hours hold (PRJ-6), builder runs, sweeps, single-day replays, the replay store's transcoder, per-run metrics and post-run adjustments (ANA-6), the admin pages | 47450 |
+ | `ssp-worker` | `ssp-worker` | Python 3.13 with the libraries of [analytics-plan](../../engine/next/analytics-plan.md) §11 | the analyses and their Plotly figure specifications, computed from stored results after every run, sweep, walk-forward and adjustment (PY-1, PY-2); it runs no user code | none |
+-| `ssp-feed` | `ssp-feed` | Rust (axum) | the market data API for the operator's other applications (FEED-1): archived days, and today's session from tickvault's live files (FEED-3); stateless and read-only. For the IV and Greeks of its chains it reads `risk_free_rates` and `market_sessions`, and for what can be backtested (`GET /api/feed/v1/underlyings`) `lot_sizes` and `charge_rates` with them, through a read-only database role, `ssp_feed`, reloading them every minute | 47451 |
++| `ssp-feed` | `ssp-feed` | Rust (axum) | the market data API for the operator's other applications (FEED-1): finished archived days only (FEED-3, FEED-4), stateless and read-only; no live tailer or broker request. For the IV and Greeks of its chains it reads `risk_free_rates` and `market_sessions`, and for what can be backtested (`GET /api/feed/v1/underlyings`) `lot_sizes` and `charge_rates` with them, through a read-only database role, `ssp_feed`, reloading them every minute | 47451 |
+ | `ssp-postgres` | `postgres:17-alpine` (pinned upstream by digest) | | the database `strategy_space`: users, sessions, shares, strategies and their versions, runs, adjustments, jobs, sweeps, hold-outs, the trial ledger, admin tables | none (internal network) |
+ 
+ Three images are built from this repository (`docker/app.Dockerfile`, `docker/worker.Dockerfile`, `docker/feed.Dockerfile`) and shipped by `release_manager/` (`app.tar.gz`, `worker.tar.gz`, `feed.tar.gz`); Postgres is pulled on the VPS. **The three built containers run as uid 10001** (SRC-4), with a read-only root filesystem, a `/tmp` tmpfs, `no-new-privileges` and every capability dropped, as env_home's `cbl-app` does. **`ssp-postgres` is the exception:** the official image runs as its own `postgres` user, which must own its data directory, so it keeps its image's user, its data in the named volume `ssp_pg_data`, `no-new-privileges`, and only the internal network, as env_home's `cbl-postgres` does.
+@@ -91,14 +93,14 @@ The names below are the ones every plan uses. Each is a directory of files of 20
+ | --- | --- | --- |
+ | `exchange` | **the exchange classifier, the one place an underlying's exchange is kept** (PRJ-9): a row per index, `BANKEX` and `SENSEX` on BSE (derivatives segment BFO), `BANKNIFTY`, `FINNIFTY`, `MIDCPNIFTY`, `NIFTY` and India VIX (`INDIAVIX`) on NSE (NFO), and one rule for stocks: every F&O stock is NSE's (NFO). `Exchange` (`Nse`, `Bse`, named `NSE` and `BSE`, each naming its derivatives segment `NFO` or `BFO`), `UnderlyingKind` (`Index`, `Stock`) and `exchange_of(kind, name) -> Option<Exchange>`, `None` for an index it has no row for. Its `Exchange` replaces A2's `calendar::market::Exchange`, and `registry::key`'s four codes (`NSE`, `BSE`, `NFO`, `BFO`) are derived from it and the key's kind. Compiled into `ssp-core`, so every binary and every `ssp-app check` runner reads it with no database and no file (below) | [security-id-plan](../../market_data/next/security-id-plan.md) §2 |
+ | `tables` | the rows of the admin tables of [data-model](data-model.md) §2 as plain data, which `ssp-app` and `ssp-feed` load from Postgres and pass in, so no other module queries the database: `SessionRow` and `HolidayRow` (A2's, moved here from `calendar::market`), `LotSizeRow`, `ChargeRow`, `RiskFreeRateRow` and `BrokeragePlanRow`, each with its table's columns but the audit trail's (`source`, `note`, `description`, `verified_by`, `verified_at`, `entered_by`, `entered_at` and a holiday's `id`), which only the admin pages show; and the one lookup of the row in force (a session, a holiday or a rate by the trading date, a charge by the fill's date, a lot size by the contract's expiry) | [data-model](data-model.md) §2, [simulator](../../engine/next/simulator.md) §6 |
+-| `archive` | tickvault's framing, the index chain (schemas 1 and 2; a schema-1 index day is marked `axis_untrusted` and a schema-1 frame whose vectors differ in length from the header's axis is refused, row 28; the underlying is its folder's name under `INDICES/`, any name of capital letters and digits, compared byte by byte, never one of a fixed list), the stock and index F&O matrices, `.pN` segments merged by timestamp, streaming zstd, validation that refuses a malformed frame; a streaming per-frame axis scan for registration (A2); and a live, uncompressed file still being written, read up to its last complete frame (FEED-3) | [tickvault-archive](../../market_data/reference/tickvault-archive.md) |
++| `archive` | tickvault's framing, the index chain (schemas 1 and 2; a schema-1 index day is marked `axis_untrusted` and a schema-1 frame whose vectors differ in length from the header's axis is refused, row 28; the underlying is its folder's name under `INDICES/`, any name of capital letters and digits, compared byte by byte, never one of a fixed list), the stock and index F&O matrices, `.pN` segments merged by timestamp, streaming zstd, validation that refuses a malformed frame; a streaming per-frame axis scan for registration (A2); chain and matrix day projections in two reads, with complete streaming source fingerprints compared before returning a day (B4 DATA). Archived files only (FEED-3) | [tickvault-archive](../../market_data/reference/tickvault-archive.md), [simulator](../../engine/next/simulator.md) §2 |
+ | `registry` | the security-id registry: canonical keys, dense `u32` ids, the append-only versioned file, attributes; each day's record keeps tickvault's header rate as `tickvault_rate`, never used (ENG-8); day registration in archive order (`register_archive`: each day's index chains by name, then from B3 its `INDICES_FnO` and `STOCKS` matrices; `ssp-app check register` calls it from A2, the `registry_check` job from A6, §3), which lists the source-days of an underlying `exchange` has no row for as `unclassified` and registers none of them (an `INDICES_FnO` day naming one waits whole), and from B3 the matrices' Kite tokens and lot sizes as attribute records | [security-id-plan](../../market_data/next/security-id-plan.md) |
+ | `store` | the columnar replay store: writer (transcode), reader (mmap, blocks), manifest, budget and eviction | [replay-store-plan](../../market_data/next/replay-store-plan.md) |
+ | `candles` | the broker candle reader, built against tickvault's real files once they exist (BAR-4: one file per day) | [candles-plan](../../market_data/next/candles-plan.md) |
+ | `calendar` | the days present per source and whether each index day's axis is trusted (row 28), expiries (from each file's header), DTE in calendar days (ENG-9), sessions from `market_sessions` for the underlying's exchange (`exchange`), trading days from the data and, for today and later, from `exchange_holidays`; whether the market is open now (PRJ-6, both exchanges, PRJ-8) | [simulator](../../engine/next/simulator.md) §2 |
+ | `catalogue` | **what can be backtested** (PRJ-9): every underlying the archive holds, its kind and exchange from `exchange`, the instruments it has with their days, its untrusted days (row 28), and whether each instrument can be backtested over a range, with fixed reasons when it cannot, from the archive's days and the `tables` lot sizes, charges and sessions; one answer for `GET /api/v1/market/underlyings`, `GET /api/feed/v1/underlyings`, the builder's validation and a run's | [http-api](http-api.md) §8 |
+-| `clock` | the replay clock over a day's grid and across days, seek, speed, prefetch of the next day, each day opened as `archive`'s `DayColumns` (the columns the run reads, shared read-only, within the job's memory budget, §6) | [simulator](../../engine/next/simulator.md) §2, §7 |
+-| `view` | what a strategy may see at second *t*: the chain, quotes, the spot, derived bars, its positions; the look-ahead guard (rule 6) | [simulator](../../engine/next/simulator.md) §3 |
++| `clock` | `Clock<S: Opens>` across archive days, with the default chain source retained and `Sources` opening the selected chain/matrices as one shared `SourceDays`, all planned under one explicit day budget before cells exist; at most two open days, prefetch unreachable from the view. `clock::replay::Replay` controls one owned day without prefetch, with bounded seek/paused step and exact fractional time at 1/2/5/10/30/60 (B4 DATA) | [simulator](../../engine/next/simulator.md) §2, §7 |
++| `view` | `View<D: Holds>` over the chain and independently clocked matrices at or before *t*, exact gaps and ages, B3 ids and visible-header future expiry resolution; source-specific derived bars, their closed prefixes and lookback shortages, and prior-only one-day-at-a-time warm-up that validates relative chain identity (B4 DATA). Strategy positions remain the simulator/interpreter's | [simulator](../../engine/next/simulator.md) §3 |
+ | `greeks` | Black-76 through the `blackscholes` crate, the forward from put-call parity, IV (ENG-7), with the admin's risk-free rate in force on the day (ENG-8) | [simulator](../../engine/next/simulator.md) §8 |
+ | `expr` | the expression language and its indicators, for the builder's conditions | [strategy-spec](../../engine/next/strategy-spec.md) §8 |
+ | `spec` | the builder's document types, validation and interpreter | [strategy-spec](../../engine/next/strategy-spec.md) |
+@@ -109,7 +111,7 @@ The names below are the ones every plan uses. Each is a directory of files of 20
+ | `metrics` | the per-run metrics computed in Rust at the end of every run and for every adjustment | [analytics-plan](../../engine/next/analytics-plan.md) §2 |
+ | `backtest` | the run of [simulator](../../engine/next/simulator.md) §1 over a range: `run(input, progress, stop)`, the one function the `builder_run` job and `ssp-app check run` call. It refuses what `catalogue` cannot back, walks the days with `clock`, `view`, `spec`, `sim` and `costs`, and writes the run's files with `results`, `adjust` and `metrics` | [simulator](../../engine/next/simulator.md) §1 |
+ | `sweep` | grids and random draws over a strategy's declared parameters, walk-forward splits, the hold-out (VAL-3), the trial ledger (VAL-1) | [analytics-plan](../../engine/next/analytics-plan.md) §4 |
+-| `feed` | the queries the market data API answers, over the archive, the store and tickvault's live files, shared by `ssp-feed` and the dashboard's charts | [feed-api-plan](../../market_data/next/feed-api-plan.md) |
++| `feed` | the queries the market data API will answer over finished archived days, the store and broker candles when available, shared by `ssp-feed` and the dashboard's charts; no live capture input (FEED-3, FEED-4), still B10 | [feed-api-plan](../../market_data/next/feed-api-plan.md) |
+ | `access` | verifying a Cloudflare Access JWT (signature against the team's keys, audience, issuer, expiry), with no web framework in it, so `ssp-app` and `ssp-feed` share one implementation | [accounts-and-access](accounts-and-access.md) §2, §6 |
+ 
+ **The exchange is read in four places and nowhere else** (PRJ-9: "exchange should not matter for strategy space"): the key's spelling (`registry::key`: `NSE` or `BSE` for a spot, India VIX or a stock, `NFO` or `BFO` for an option or a future, SID-3), the charges (`costs`, by `charge_rates.exchange`), the session hours and the holidays (`calendar`, by `market_sessions.exchange` and `exchange_holidays.exchange`). Each takes it from `exchange`, and `catalogue` reports it. No other code branches on it, a strategy never names one (the builder's document has no such field, [strategy-spec](../../engine/next/strategy-spec.md) §2), and the market-hours hold reads both exchanges' sessions without asking which underlying (PRJ-8).
+@@ -142,7 +144,7 @@ The names below are the ones every plan uses. Each is a directory of files of 20
+ 
+ **The market-hours hold** (PRJ-6). The job runners of `ssp-app` and `ssp-worker` claim nothing while **either exchange's** F&O session in force is open on that exchange's trading day: `calendar` answers from `market_sessions` (each exchange's `fo` open and close in force on the date) and `exchange_holidays` (a weekday is a trading day for an exchange unless a row for that exchange lists it; an empty table means every weekday is one). NSE and BSE both have F&O rows (BSE's for SENSEX and BANKEX), so a holiday releases the hold only when both exchanges list it (PRJ-8). A session is open from its open, inclusive, to its close, exclusive, in IST, and `expiring_index_close` does not end it; a trading day with no `fo` row in force for an exchange is held all day, since its hours are unknown (rule 5). Jobs created then stay `queued`, and the API says when they will start (the close in force). At the open, a running job stops at its next check (a run between seconds, a sweep between trials, a walk-forward between folds, an analysis between steps), its partial output is removed, and it returns to `queued` with `last_reason = 'requeued_at_open'`; a sweep's finished trials and a walk-forward's finished folds stay and are not run again. A replay with a strategy attached is refused while the session is open (`409 market_open`), and one already playing at the open stops with that error. Signing in, building strategies, reading results, applying adjustments (their analyses wait for the close), replaying a past day without a strategy and the market data API are not held. `GET /api/v1/market/status` reports the hold.
+ 
+-**Today in the feed** (FEED-3): `ssp-feed` reads tickvault's live raw file of the session being captured, mounted read-only at `/live`, up to its last complete frame, with the archive's decoder; a client may ask for data up to a time or follow new frames as they are written ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Today's OHLC is derived from those seconds in memory only, never saved (FEED-4).
++**Archived days in the feed** (FEED-3, FEED-4): a day exists for StrategySpace only once tickvault has saved and compressed it in the archive. B10 serves those finished days; it reads no capture folder and makes no broker request. Today's data belongs to the operator's other applications' broker APIs ([feed-api-plan](../../market_data/next/feed-api-plan.md)). Derived bars remain separate from broker candles.
+ 
+ **Day registration** (`registry_check`, a system job: `jobs.owner_id` is null). For each archived day not yet registered, in archive order, it appends the day's new keys to the registry and writes the day's row of the per-day market table `market/daily/<UNDERLYING>.parquet` (§4). It is queued at `ssp-app`'s start and after each close once that day's archive file exists (`calendar` watches for it), it does not depend on the store's budget, and it is held during the session like every job. The registration is the function `register_archive` in `ssp-core::registry` (A2's `register_index_chains`, which B3 widened to the matrices and renamed), run by `ssp-app check register` (§2); A6 queues it as this job, which also writes the row of every registered index day whose market file has none (the `product` track's `37cddcb`).
+ 
+@@ -153,7 +155,6 @@ The names below are the ones every plan uses. Each is a directory of files of 20
+ | Host path | In the containers | Mode | What |
+ | --- | --- | --- | --- |
+ | `/srv/data/DATA_DOWNLOADER/ARCHIVE` | `/data/archive` | ro, `ssp-app` and `ssp-feed` | tickvault's sessions (SRC-1, rule 4) |
+-| `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` | `/live` | ro, `ssp-feed` only | tickvault's raw files of the session being captured (FEED-3): folders 755 and files 0644, owner uid 10001, so the mount needs no sudo |
+ | tickvault's candle root (BAR-4; proposed `/srv/data/DATA_DOWNLOADER/CANDLES`, one file per day) | `/data/candles` | ro, `ssp-app` and `ssp-feed` | the broker's candles (BAR-2); mounted once tickvault writes them |
+ | `/srv/backup/market_data_cache` | `/data/store` | rw `ssp-app`, ro `ssp-feed` | the replay store (CACHE-1 to CACHE-3), and the rebuildable index of candle headers `/data/store/candles-index/`, built by `ssp-app` and read by `ssp-feed` |
+ | `/srv/dev_stack/STRATEGY_SPACE/data` | `/app/data` | rw `ssp-app` and `ssp-worker` (the worker's only mount) | the registry, the per-day market table (`market/daily/<UNDERLYING>.parquet`, written by `registry_check`), per-user results (Parquet), views and analysis output; on the SSD |
+@@ -203,13 +204,13 @@ Phase 0 built it for one image and no database. The build extends it, and its RE
+ 
+ - `images`: `app`, `worker`, `feed`; each with its own acceptance run in the export (the log lines each prints when started unconfigured, uid not root);
+ - `database`: enabled, container `ssp-postgres`, dump before every deploy, `keep_dumps` as env_home's 14. The feed's role `ssp_feed` is made by `ssp-app` at start, idempotently: `CREATE ROLE ssp_feed LOGIN` (the user `SSP_FEED_DATABASE_URL` names: `ssp_feed` in production, a name of its own in each test, since roles are shared by the whole Postgres cluster) with the password in `SSP_FEED_DATABASE_URL`, `GRANT SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` only, nothing else granted (§5);
+-- `paths.json`: in `data`, add `candles_root` (optional until tickvault writes candles, BAR-4), `live_root` (`/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA`, read-only, FEED-3) and `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`); paths validation, provisioning and the diagnosis check `live_root` exists and is readable as uid 10001, and never write to it;
++- `paths.json`: in `data`, add `candles_root` (optional until tickvault writes candles, BAR-4) and `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`); no capture-folder path or mount is planned (FEED-3, FEED-4). This close changes no `paths.json` or release code;
+ - `health`: both `http://127.0.0.1:47450/health` and `http://127.0.0.1:47451/health`;
+ - `edge/nginx-strategy-space.conf`: done 2026-10-29: `location /api/feed/` to 47451 and server-sent events unbuffered on both; the unused `/ws/` block removed;
+-- compose: the four services, the internal network for Postgres (`ssp-feed` on it too), the mounts of §4 (among them `live_root` read-only at `/live` and the registry read-only at `/app/data/registry` in `ssp-feed` only, with `SSP_LIVE_DIR=/live`), the store's mount moved from phase 0's `/data/cache` to `/data/store` (`SSP_CACHE_DIR=/data/store`), phase 0's named volume `ssp_app_data` dropped for the bind mount of `app_data` (nothing is deployed, so nothing migrates), `ssp-postgres` with `ssp_pg_data`, `SSP_DATABASE_URL` to `ssp-app` and `ssp-worker`, `SSP_FEED_DATABASE_URL` to `ssp-app` and `ssp-feed`, and the per-container caps of §6 in place of phase 0's single 4-core, 4 GiB cap;
++- compose: the four services, the internal network for Postgres (`ssp-feed` on it too), the mounts of §4 (the registry read-only at `/app/data/registry` in `ssp-feed`, no capture-folder mount), the store's mount moved from phase 0's `/data/cache` to `/data/store` (`SSP_CACHE_DIR=/data/store`), phase 0's named volume `ssp_app_data` dropped for the bind mount of `app_data` (nothing is deployed, so nothing migrates), `ssp-postgres` with `ssp_pg_data`, `SSP_DATABASE_URL` to `ssp-app` and `ssp-worker`, `SSP_FEED_DATABASE_URL` to `ssp-app` and `ssp-feed`, and the per-container caps of §6 in place of phase 0's single 4-core, 4 GiB cap. Deployment changes remain C3's;
+ - the placeholder: until the first deploy, `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/` on `127.0.0.1:47450`) answers the hostname; the first deploy stops and removes it before `ssp-app` binds 47450, and `status.sh --diagnose` reports 47450 in use while it runs;
+ - the edge as it stands (2026-10-29): the tunnel rule and the DNS record are in place, the dashboard's Access application `strategy-space` exists (team domain `summer-wave-bff1`), the feed's waits for its first consumer, and the nginx site and the `cloudflared` restart are the operator's sudo steps ([manual](../../manual/containers-and-deployment.md));
+-- `APP_GUIDE.md`: the four containers, their mounts (the live folder and the feed's registry among them), the per-container caps of §6, the feed's read-only role, the market-hours hold and the `ssp-app check` runners.
++- `APP_GUIDE.md`: the four containers, their mounts (the archive and the feed's registry, never a capture folder), the per-container caps of §6, the feed's read-only role, the market-hours hold and the `ssp-app check` runners.
+ - the export: since A0 the root `Cargo.toml` is a virtual workspace (its version in `[workspace.package]`) and the images are `docker/*.Dockerfile`, so `lib/version.sh` (a root `[package]`) and `ops_export.sh` (a root `Dockerfile` with `COPY migrations`, migrations embedded by `include_str!` under `src/`) stop the export until C3 points them at `[workspace.package]`, the three Dockerfiles and `sqlx::migrate!`;
+ - shellcheck: CI runs it with `-x -S error` from A0; at `-S warning` it reports 20 findings in these 17 scripts (shellcheck 0.11.0, 2026-10-29: SC2154 12, SC2034 6, SC2054 1, SC2043 1), which C3 fixes before raising CI's severity;
+ 
+diff --git a/docs/plans/next/build-order.md b/docs/plans/next/build-order.md
+index 72d2fcc..572dcd7 100644
+--- a/docs/plans/next/build-order.md
++++ b/docs/plans/next/build-order.md
+@@ -2,6 +2,8 @@
+ 
+ **Status: written 2026-10-29 for the coding agent that builds StrategySpace in one pass (PRJ-5), and revised the same day for the operator's later answers (PRJ-6, PRJ-7, ACC-5, the engine's ENG-2, ENG-8, SPEC-4, SIM-3, PY-1, PY-2, ANA-6, ANA-7, the market data library's BAR-4, FEED-3), and again after two readiness reviews the same day. A0, A1 and A2 are built (2026-10-29 and 2026-10-30; [the platform's build log](../build-log.md) A0, [the market data library's build log](../../market_data/build-log.md) A1 and A2), and A3 by the `data` track (2026-10-31, the same build log's A3). A4 is built (2026-10-31, [the engine's build log](../../engine/build-log.md) A4), and A5 (2026-10-31, the same build log's A5). A6 is built by the `product` track (2026-10-31, [the platform's build log](../build-log.md) A6). A7 is built by the `product` track (2026-10-31, the same build log's A7), and its evidence for Stage A's gate was measured on `beonedge` the same day ([report](../../reports/2026-10-31/a7-run.md)); the gate is the operator's. B1 is built by the `data` track (2026-10-31, [the market data library's build log](../../market_data/build-log.md) B1), and B3 (2026-10-31, the same build log's B3). B6 is built by the `product` track (2026-10-31, [the engine's build log](../../engine/build-log.md) B6): the worker over a run's views, its sweeps' and walk-forwards' analyses with B7. Corrected 2026-10-30 for the operator's scope (PRJ-9): A3 to A7 and B3 deliver the exchange classifier, the underlyings named by the data and the catalogue of what can be backtested.** It turns the plans into milestones, each with what it delivers, the tests that must exist before it is done, the evidence that closes it, and the documents it updates. The operator wants as much of the whole application as possible, as soon as possible; so the order builds **one thin slice end to end first** (a NIFTY short straddle, written in the builder, run from the dashboard, its results on screen), then widens every part of it, then adds what waits on the operator.
+ 
++**B4 DATA status (2026-11-03): built**, with [committed close evidence](../../market_data/reports/2026-11-03/b4-data.md) and [the DATA build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03). This is only the multi-source day/view, derived bars, warm-up and clock seek/speed part. ENGINE's fills/runs and PRODUCT's replay sessions remain unfinished, so B4 and Stage B stay open. B2, then B10, are DATA's next milestones, not built by this close.
++
+ ## How to use this
+ 
+ - **Read first:** what [build-prompts](build-prompts.md) §1 item 1 lists.
+@@ -69,13 +71,13 @@ Each step widens one part to its plan in full. B1 to B3 widen the data; B4 to B7
+ | B1 | the reader | the stock matrix (L5) and the index F&O matrix, header-axis segments | every archive file decodes; counts match tickvault's scan |
+ | B2 | the store (after B3: it keys columns by the ids B3 assigns) | [replay-store-plan](../../market_data/next/replay-store-plan.md): transcoder (streaming, within the system job's 96 MiB), mmap reader filling A3's `DayColumns`, manifest, budget and eviction (CACHE-2, CACHE-3), `transcode` jobs after each close and on the admin's request, held during the session (PRJ-6) | the plan's §4 targets measured on `beonedge`, each with its command; the block length and codec chosen from measurements |
+ | B3 | the registry (before B2) | stocks, stock and index futures, VIX, both index spots (SRC-6), Kite tokens as attributes; the market table's rows for every archived day; the catalogue's index futures, `INDICES_FnO` spots, stocks and stock futures, each F&O stock NSE's by the classifier's one rule (PRJ-9) | ids stable across a rebuild of the whole archive; a market-table row for every archived index day; the catalogue lists every F&O stock the archive holds |
+-| B4 | the simulator | [simulator](../../engine/next/simulator.md) in full: limit and stop intents, the other fill models, positional and BTST holds (their filters inside the run), expiry settlement, derived bars (BAR-3), the replay session (ENG-5) with a strategy refused during the session | look-ahead tests at every boundary the plan lists |
++| B4 | the simulator | [simulator](../../engine/next/simulator.md) in full: limit and stop intents, the other fill models, positional and BTST holds (their filters inside the run), expiry settlement, derived bars (BAR-3), the replay session (ENG-5) with a strategy refused during the session. DATA's multi-source clock/view, derived bars, warm-up and seek/speed part is built; ENGINE/PRODUCT parts remain unfinished | DATA's [look-ahead checklist](../../market_data/reports/2026-11-03/b4-data.md#the-scoped-checklist) is recorded; overall B4 still needs its other parts' evidence. The broker-candle close boundary belongs to C1 (BAR-4) |
+ | B5 | the builder | [strategy-spec](../../engine/next/strategy-spec.md) in full: every strike rule of SPEC-1 including the chain pick, overall risk, trailing, every re-entry, momentum, range breakout, the expression language and its indicators, every filter including regimes | each worked example of the spec reproduces its hand-written fills |
+ | B6 | the analytics worker | [analytics-worker](../../engine/next/analytics-worker.md): the `ssp_worker` supervisor and child, the `analysis` job queued after every run, sweep, walk-forward and adjustment (PY-2), the views Rust writes for it, the market-hours check, the limits | an analysis is queued exactly once per finished run and per new adjustment; the child reads nothing but its view, the market table and `job.json`; the same view analysed twice gives a byte-identical report |
+ | B7 | analytics | [analytics-plan](../../engine/next/analytics-plan.md): the full Rust per-run set, recomputed for every view; sweeps (grid and random over declared parameters, each trial a run, the trials advancing in waves that share each open day within the job's 384 MiB, [simulator](../../engine/next/simulator.md) §2) and walk-forward with the trial ledger by family (VAL-1, adjustments counted); the hold-out's lock and spend (VAL-3); the Python analyses and their figures | each statistic checked against its reference implementation on a fixed series, within the stated tolerance |
+ | B8 | the dashboard (after B7 and B9, whose routes its pages use) | [dashboard](dashboard.md) in full: the chain panel and chain pick, the adjustments panel in full, the parameters section and the hold-out controls, sharing and "shared with me", the replay viewer at 1x–60x with at most three updates a second, sweep heatmaps, the analytics pages, compare, admin | Playwright journeys for each page |
+ | B9 | accounts | [accounts-and-access](accounts-and-access.md) in full: admin pages for users, a user's work read-only, storage, lot sizes (with the `fo_mktlots.csv` import), charges, brokerage plans, sessions and market events, the risk-free rate and its reminder (ENG-8), exchange holidays (PRJ-6), jobs; sharing and copies (ACC-5); the audit log; rate limits | the security tests of that plan, the sharing table among them |
+-| B10 | the feed | [feed-api-plan](../../market_data/next/feed-api-plan.md): `ssp-feed`, archived days and today's session from tickvault's live files, followed as they are written (FEED-3), today's OHLC derived from those seconds in memory only (FEED-4), `GET /api/feed/v1/underlyings` answering the dashboard's catalogue (PRJ-9), its read-only database role for the rates, sessions, lot sizes and charge rates, and its manual in `docs/manual/` | every documented example request answers as documented; `underlyings` answers what `ssp-app`'s route answers over the same archive; today's file is read to its last complete frame while tickvault writes it, without a write or a lock on tickvault's side |
++| B10 | the feed | [feed-api-plan](../../market_data/next/feed-api-plan.md): `ssp-feed` over finished archived days only (FEED-3, FEED-4), `GET /api/feed/v1/underlyings` answering the dashboard's catalogue (PRJ-9), its read-only database role for the rates, sessions, lot sizes and charge rates, and its manual in `docs/manual/`. No live tailer or broker request | every documented example request answers as documented over archived days; `underlyings` answers what `ssp-app`'s route answers over the same archive; evidence on `beonedge` only while tickvault is idle |
+ 
+ ## 3. Stage C: what waits on the operator
+ 
+diff --git a/docs/plans/next/build-prompts.md b/docs/plans/next/build-prompts.md
+index 2198abb..d653deb 100644
+--- a/docs/plans/next/build-prompts.md
++++ b/docs/plans/next/build-prompts.md
+@@ -56,7 +56,7 @@ The same template for every milestone, for a session working alone on `main` (a
+ Build milestone <M> of docs/plans/next/build-order.md. Follow the standing orders in docs/plans/next/build-prompts.md §1. Stop when <M> is done and report.
+ ```
+ 
+-Milestones that run on `beonedge` for their evidence: **A1** (every index chain file decodes, `ssp-app check decode`), **A2** (every index chain day registered, `ssp-app check register`, at the operator's request), **A7** (the gate, `ssp-app check run`), **B1**, **B3**, **B2** (built in that order), **B10** (today's file read while tickvault writes it, so B10's live check is the one that runs **during** the session: read-only, no write, no lock).
++Milestones that run on `beonedge` for their evidence: **A1** (every index chain file decodes, `ssp-app check decode`), **A2** (every index chain day registered, `ssp-app check register`, at the operator's request), **A7** (the gate, `ssp-app check run`), **B1**, **B3**, **B2** (built in that order), **B10** (documented requests over finished archived days only, while tickvault is idle). B10 has no live-capture check (FEED-3, FEED-4); B4's DATA part requires no `beonedge` evidence.
+ 
+ ## 4. Stage C: when the operator is ready
+ 
+diff --git a/docs/plans/next/parallel-build.md b/docs/plans/next/parallel-build.md
+index a9060c0..4bf3e09 100644
+--- a/docs/plans/next/parallel-build.md
++++ b/docs/plans/next/parallel-build.md
+@@ -2,6 +2,8 @@
+ 
+ **Status: proposed 2026-10-30 at the operator's request (Part 3 of that day's prompt), and approved as written the same day (row 31), with no memory cap (§5 item 6).** It splits what remains of [build-order](build-order.md), A3 to A7 and then Stage B, into three tracks that run at the same time, each in its own git worktree on a branch `track/<name>`, rebased on `main` and landed by fast-forward. That changed RULES.md rule 16 ("Commit to `main`") and the platform's REL-3 ("One branch, `main`"), which now read as [RULES.md](../../../RULES.md) and [decisions.md](../decisions.md) have them. The milestones, their deliverables, tests and evidence stay build-order's; this plan says who builds which part, in which order, and how three sessions share one repository.
+ 
++**DATA handoff (2026-11-03):** B4's view/clock/matrix/derived-bar/warm-up/control part is built, reviewed and checked ([DATA build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). B2 is next on handoff, then B10; neither starts in this close. ENGINE's B4 fills/runs and PRODUCT's replay sessions remain unfinished. The simulator plan stays in `next/`, and overall B4/Stage B are not closed.
++
+ ## 1. What runs at once
+ 
+ [Build-order](build-order.md) §4 already lets A6 be built beside A3 to A5, and the data steps (B1, then B3, then B2) beside the engine. The operator added, on 2026-10-30, the self-contained parts of A4 and A5 (costs, results, metrics, the strategy document's parsing) beside A3, and the Python worker (B6) against [data-model](data-model.md) §3's fixed Parquet schema. Three tracks follow from that:
+@@ -38,7 +40,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
+ 9. **The catalogue** (`ssp-core::catalogue`, [http-api](http-api.md) §8) for the index chains and India VIX.
+ 10. A3's docs commit.
+ 
+-**Then** B1 (the matrix files) and B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), and **stop at the gate**. After it, B4's `view` and `clock` part, which `engine`'s B4 and B5 and `product`'s B8 wait on (derived bars with their look-ahead tests at every boundary, [simulator](../../engine/next/simulator.md) §3 and §11; the clock's seek and speed, §7), then B2 (`ssp-core::store`, its reader filling `DayColumns`, its evidence through a headless `ssp-app check` runner) and B10 (`ssp-feed` in full, `GET /api/feed/v1/underlyings` among its routes).
++**Then** B1 (the matrix files) and B3 (stocks, futures, VIX's attributes, both spots, the market table for every day, and the catalogue's futures and stocks), and **stop at the gate**. After it, B4's `view` and `clock` part, built 2026-11-03: multiple sources under B3's ids, derived bars and warm-up with their look-ahead tests ([simulator](../../engine/next/simulator.md) §2, §3 and §11), and one-day seek/speed controls (§7). Its interfaces are available to `engine`'s B4/B5 and `product`'s B8; this does not finish their parts. Next on handoff is B2 (`ssp-core::store`, filling the same chain/matrix day forms within the budget, evidence through a headless `ssp-app check` runner), then B10 (`ssp-feed` over archived days only, `GET /api/feed/v1/underlyings` among its routes).
+ 
+ **Owns:**
+ - `crates/ssp-core/src/` modules `exchange`, `tables`, `archive`, `registry`, `calendar`, `catalogue`, `clock`, `view`, `greeks`, `store`, `feed` (and `candles` for C1), with their tests under `tests/unit/core/<module>/`;
+@@ -119,11 +121,12 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
+ | **The strategy document, its validation and its JSON Schema** | `engine` 3 | `product` (A6, A7) | [strategy-spec](../../engine/next/strategy-spec.md), [http-api](http-api.md) §3 |
+ | **The run's entry point:** `ssp_core::backtest::run(input, progress, stop)`, its input, summary and errors | `engine` 7 | `product` (the runner, `check run`) | [simulator](../../engine/next/simulator.md) §1 |
+ | **The day form and the budget:** `DayColumns`, two open days per job, 384 MiB | `data` 4 | `engine` (`sim`, sweeps), `product` (replays) | [simulator](../../engine/next/simulator.md) §2, [architecture](architecture.md) §6 |
++| **B4 DATA interfaces, built:** `Clock<S: Opens>`/`Sources`/`Arc<SourceDays>`, `MatrixDay`, `View<D: Holds>`/`MatrixSnapshot`, `PriceSeries`/tracked derived bars/`warm_up`, and one-day `Replay`/`Speed`/`Moved` | `data` B4 | `engine` (matrix execution and B5 indicators), `product` (replay session) | [simulator](../../engine/next/simulator.md) §2, §3, §7; [approved close evidence](../../market_data/reports/2026-11-03/b4-data.md) |
+ | **The market table:** `market/daily/<UNDERLYING>.parquet`, its columns and types | `data` 8 | `product` (B6, B7's Python part) | [analytics-plan](../../engine/next/analytics-plan.md) §1 |
+ | **The feed's role:** `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` | `product` 4 | `data` (B10) | [architecture](architecture.md) §5, §7 |
+ | **The Access check:** `ssp_core::access` | `product` 1 | `data` (B10) | [accounts-and-access](accounts-and-access.md) §2, §6 |
+ 
+-The clock's and the view's own calls are not fixed here: `engine` starts `sim` and the interpreter only once `data`'s tasks 5 and 6 are on `main`, and then codes against what they built, which `data` writes into simulator §2 and §3 in A3's docs commit, under §4's row for another track's files.
++The clock's and the view's calls are described as built in simulator §2 and §3 (A3 and B4 DATA), with the data-time controls in §7. The new row fixes DATA's interfaces only: `engine` still owns fills/runs and the interpreter, `product` the replay session, publication and seek reset. The store's interface arrives with B2, not this close.
+ 
+ ## 4. The files every track touches: who edits each, and when
+ 

@@ -1,0 +1,1108 @@
+{
+  "new_data_tests": 53,
+  "with_assertion_proof": 53,
+  "missing_proof": [],
+  "tests": [
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 42,
+      "test": "view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a bar's close taken from the next window's first second",
+          "observed": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 102, low: 99, close: 103, volume: Some(100), gapped: 57, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 103, high: 103, low: 103, close: 103, volume: Some(30), gapped: 59, partial: false }] |  right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 102, low: 99, clos",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1b.out.json",
+          "guard": "a second before 09:15 put in the first bar",
+          "observed": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793245560, open: 100, high: 102, low: 99, close: 102, volume: None, gapped: 56, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 103, high: 103, low: 103, close: 103, volume: Some(30), gapped: 59, partial: false }] |  right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 102, low: 99, close: 10",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 67,
+      "test": "view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "the high and low not tracked",
+          "observed": "assertion `left == right` failed |   left: [[120, 120, 120, 121]] |  right: [[120, 125, 118, 121]]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 84,
+      "test": "view::bars::tests::a_second_whose_ltp_is_unknown_is_missing_from_its_bar",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "an unknown LTP read as 0",
+          "observed": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 105, low: 0, close: 105, volume: None, gapped: 57, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 0, high: 0, low: 0, close: 0, volume: Some(100), gapped: 58, partial: false }] |  right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 105, low: 101, close: 105, volu",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t1-stub.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 105, low: 101, close: 105, volume: None, gapped: 58, partial: false }]\nthread 'view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them' (3723122) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:76:5:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 104,
+      "test": "view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "the volume's base never moved past the day's start",
+          "observed": "assertion `left == right` failed |   left: [Some(500), Some(800), Some(1600)] |  right: [Some(500), Some(300), Some(800)]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 122,
+      "test": "view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "the volume's base never moved past the day's start",
+          "observed": "assertion `left == right` failed |   left: [None, None] |  right: [None, Some(100)]",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a fall in cumulative volume read as 0",
+          "observed": "assertion `left == right` failed |   left: [Some(500), Some(0)] |  right: [Some(500), None]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 144,
+      "test": "view::bars::tests::an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "the gap not counted",
+          "observed": "assertion `left == right` failed |   left: [(1793245500, 0), (1793245620, 0)] |  right: [(1793245500, 58), (1793245620, 0)]",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t1-stub.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [(1793245500, 58), (1793245620, 0)]\nthread 'view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window' (3723115) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:225:5:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 157,
+      "test": "view::bars::tests::the_session_s_close_cuts_the_last_window_into_a_partial_bar",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a window cut by the close not flagged",
+          "observed": "assertion `left == right` failed |   left: Bar { start: 1793267100, end: 1793268000, open: 106, high: 200, low: 106, close: 200, volume: Some(0), gapped: 898, partial: false } |  right: Bar { start: 1793267100, end: 1793268000, open: 106, high: 200, low: 106, close: 200, volume: Some(0), gapped: 898, partial: true }",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a window not cut at the close",
+          "observed": "assertion `left == right` failed |   left: Bar { start: 1793267100, end: 1793270700, open: 106, high: 200, low: 106, close: 200, volume: Some(0), gapped: 3598, partial: true } |  right: Bar { start: 1793267100, end: 1793268000, open: 106, high: 200, low: 106, close: 200, volume: Some(0), gapped: 898, partial: true }",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "seconds at or after the close put in a bar",
+          "observed": "assertion `left == right` failed |   left: Bar { start: 1793267100, end: 1793268000, open: 106, high: 400, low: 106, close: 400, volume: Some(0), gapped: 896, partial: true } |  right: Bar { start: 1793267100, end: 1793268000, open: 106, high: 200, low: 106, close: 200, volume: Some(0), gapped: 898, partial: true }",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t1-stub.log",
+          "observed": "assertion `left == right` failed\n  left: 0\n right: 7\nthread 'view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar' (3723124) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:115:5:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 184,
+      "test": "view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "seconds at or after the close put in a bar",
+          "observed": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, close: 110, volume: Some(0), gapped: 22497, partial: false }, Bar { start: 1793268000, end: 1793268000, open: 500, high: 500, low: 500, close: 500, volume: Some(0), gapped: 0, partial: true }] |  right: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, clos",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1b.out.json",
+          "guard": "a second before 09:15 put in the first bar",
+          "observed": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793268000, open: 90, high: 120, low: 90, close: 110, volume: None, gapped: 22496, partial: false }] |  right: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, close: 110, volume: Some(0), gapped: 22497, partial: false }]",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t1-stub.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, close: 110, volume: Some(0), gapped: 22497, partial: false }]\nthread 'view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar' (3723120) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:53:5:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 200,
+      "test": "view::bars::tests::every_timeframe_cuts_the_session_into_its_windows",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a window cut by the close not flagged",
+          "observed": "assertion `left == right` failed: 10m bar 37 |   left: (1793267700, 1793268000, 295, false) |  right: (1793267700, 1793268000, 295, true)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a window not cut at the close",
+          "observed": "assertion `left == right` failed: 10m bar 37 |   left: (1793267700, 1793268300, 595, true) |  right: (1793267700, 1793268000, 295, true)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "the gap not counted",
+          "observed": "assertion `left == right` failed: 1m bar 0 |   left: (1793245500, 1793245560, 0, false) |  right: (1793245500, 1793245560, 59, false)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t1-stub.log",
+          "observed": "assertion `left == right` failed: 1m\n  left: 0\n right: 375\nthread 'view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown' (3723116) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:125:5:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 1,
+      "path": "tests/unit/core/view/bars.rs",
+      "line": 227,
+      "test": "view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window",
+      "proof": [
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a bar seen a second before its window has passed",
+          "observed": "1793245559 | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t1.out.json",
+          "guard": "a bar's close taken from the next window's first second",
+          "observed": "assertion `left == right` failed: 1793245740 |   left: [Bar { start: 1793245500, end: 1793245560, open: 2000, high: 2100, low: 2000, close: 2099, volume: Some(177), gapped: 9, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 2099, high: 2099, low: 2001, close: 2097, volume: Some(183), gapped: 8, partial: false }, Bar { start: 1793245620, end: 1793245680, open: 2097, high: 2100, lo",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 122,
+      "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "stub: no row listed and nothing projected",
+          "observed": "assertion `left == right` failed: M&M frame 0 leg 0 |   left: false |  right: true",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "stub: nothing projected",
+          "observed": "assertion `left == right` failed: M&M frame 0 leg 0 ltp |   left: None |  right: Some(100101000)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a row read at its place in the first segment",
+          "observed": "assertion `left == right` failed: ABB frame 2 leg 0 ltp |   left: None |  right: Some(100404000)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a frame read against the first segment's rows",
+          "observed": "assertion `left == right` failed: ABB frame 2 leg 0 |   left: false |  right: true",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "an unused future slot read as held",
+          "observed": "assertion `left == right` failed: ZYDUSLIFE frame 0 leg 3 |   left: true |  right: false",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a price of 0 read as a price",
+          "observed": "assertion `left == right` failed: RELIANCE frame 1 leg 0 ltp |   left: Some(0) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "the bid read from the last traded price",
+          "observed": "assertion `left == right` failed: M&M frame 0 leg 0 bid |   left: Some(100101000) |  right: Some(500101000)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "the ask quantity read from the second depth level",
+          "observed": "assertion `left == right` failed: M&M frame 0 leg 0 ask_qty |   left: Some(9000101001) |  right: Some(8000101001)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a future's expiry taken from the next slot",
+          "observed": "assertion `left == right` failed: M&M frame 0 leg 1 |   left: Some(2026-12-29) |  right: Some(2026-11-24)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "every frame's time read as the day's first",
+          "observed": "assertion `left == right` failed |   left: Some(1793245500400) |  right: Some(1793245501400)",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 134,
+      "test": "archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "stub: no row listed and nothing projected",
+          "observed": "assertion `left == right` failed |   left: [false, false, false, false, false, false, false] |  right: [false, false, true, true, true, false, false]",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a frame read against the first segment's rows",
+          "observed": "assertion `left == right` failed |   left: [false, false, false, false, false, false, false] |  right: [false, false, true, true, true, false, false]",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "refusals and duplicates not counted",
+          "observed": "assertion `left == right` failed |   left: (0, 0) |  right: (1, 0)",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 150,
+      "test": "archive::matrix::day::tests::an_unused_future_slot_and_an_unlisted_row_are_unknown",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "stub: no row listed and nothing projected",
+          "observed": "assertion failed: day.has_leg(frame, zydus, Leg::FutMid) |  | ---- archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment stdout ----",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "an unused future slot read as held",
+          "observed": "assertion failed: !day.has_leg(frame, zydus, Leg::FutFar) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a future's expiry taken from the next slot",
+          "observed": "assertion `left == right` failed |   left: Some(2026-11-24) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 178,
+      "test": "archive::matrix::day::tests::a_day_s_frames_are_found_by_their_second",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "every frame's time read as the day's first",
+          "observed": "assertion `left == right` failed |   left: [1793245500, 1793245500, 1793245500] |  right: [1793245500, 1793245501, 1793245502]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 197,
+      "test": "archive::matrix::day::tests::a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "refusals and duplicates not counted",
+          "observed": "assertion `left == right` failed |   left: (5, 0) |  right: (5, 1)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "a missing day read as an empty one",
+          "observed": "assertion `left == right` failed |   left: Err(Listing(\"\")) |  right: Err(Missing { underlying: \"STOCKS\", date: 2026-10-29 })",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 242,
+      "test": "archive::matrix::day::tests::only_the_columns_asked_for_are_held",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "every column held",
+          "observed": "assertion failed: !day.holds(Column::Price(PriceField::Bid)) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/day.rs",
+      "line": 254,
+      "test": "archive::matrix::day::tests::a_column_the_day_does_not_hold_is_never_read_as_unknown",
+      "proof": [
+        {
+          "path": "b4-t2-close-missing-proof.log",
+          "observed": "test did not panic as expected",
+          "kind": "recorded compiling should_panic harness assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/plan.rs",
+      "line": 39,
+      "test": "archive::matrix::plan::tests::a_day_holds_the_bytes_its_plan_names_before_its_cells_exist",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "every column held",
+          "observed": "assertion `left == right` failed |   left: 1548 |  right: 578",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "the plan's bytes without its cells",
+          "observed": "assertion `left == right` failed |   left: 98 |  right: 578",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "path": "tests/unit/core/archive/matrix/plan.rs",
+      "line": 53,
+      "test": "archive::matrix::plan::tests::a_file_that_changed_between_its_two_reads_refuses_the_day",
+      "proof": [
+        {
+          "path": "guards-b4-t2.out.json",
+          "guard": "the second read not compared with the first",
+          "observed": "assertion `left == right` failed |   left: Ok(7) |  right: Err(FileRefused { file: \"STOCKS/2026-10-29.bin.zst\", error: Read(\"it changed between its two reads\") })",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 3,
+      "path": "tests/unit/core/clock/sources.rs",
+      "line": 57,
+      "test": "clock::sources::tests::a_date_opens_its_chain_and_its_matrices_together",
+      "proof": [
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "stub: a date's matrices not opened",
+          "observed": "assertion `left == right` failed |   left: [] |  right: [(IndexFno, 2026-10-29, 3, [\"NIFTY\"]), (Stocks, 2026-10-29, 7, [\"M&M\"])]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 3,
+      "path": "tests/unit/core/clock/sources.rs",
+      "line": 91,
+      "test": "clock::sources::tests::a_date_without_one_of_its_sources_is_refused_naming_it",
+      "proof": [
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "stub: a date's matrices not opened",
+          "observed": "assertion `left == right` failed |   left: (2026-09-01, Ok(2026-09-01)) |  right: (2026-09-01, Err(Day(Missing { underlying: \"INDICES_FnO\", date: 2026-09-01 })))",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "a matrix's missing day taken as an empty one",
+          "observed": "assertion `left == right` failed |   left: (2026-09-01, Ok(2026-09-01)) |  right: (2026-09-01, Err(Day(Missing { underlying: \"INDICES_FnO\", date: 2026-09-01 })))",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 3,
+      "path": "tests/unit/core/clock/sources.rs",
+      "line": 115,
+      "test": "clock::sources::tests::one_budget_holds_every_source_of_a_date",
+      "proof": [
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "stub: a date's matrices not opened",
+          "observed": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "the budget held by the chain alone",
+          "observed": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "the budget not checked",
+          "observed": "assertion `left == right` failed |   left: Ok(2026-10-29) |  right: Err(OverBudget { bytes: 14906, budget: 14905 })",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 3,
+      "path": "tests/unit/core/clock/sources.rs",
+      "line": 144,
+      "test": "clock::sources::tests::the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it",
+      "proof": [
+        {
+          "path": "guards-b4-t3.out.json",
+          "guard": "a prefetch while the day before is held",
+          "observed": "assertion `left == right` failed: a third day was prefetched |   left: 2 |  right: 1",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t3b.out.json",
+          "guard": "a date's chain opened from the day after",
+          "observed": "assertion `left == right` failed |   left: (2026-08-31, 2026-09-01) |  right: (2026-08-31, 2026-08-31)",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 64,
+      "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+      "proof": [
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a matrix frame after t reachable by its second",
+          "observed": "assertion `left == right` failed: IndexFno 1793245498 1793245500 |   left: Some(1793245500) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "the matrices not advanced with the chain",
+          "observed": "assertion `left == right` failed: IndexFno 1793245500 |   left: None |  right: Some((IndexFno, 1793245500, 0))",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a matrix frame's age counted from the second after",
+          "observed": "assertion `left == right` failed: IndexFno 1793245500 |   left: Some((IndexFno, 1793245500, 1)) |  right: Some((IndexFno, 1793245500, 0))",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4b.out.json",
+          "guard": "a matrix's latest frame taken a second ahead",
+          "observed": "IndexFno 1793245499 |  | ",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4b.out.json",
+          "guard": "the matrices not advanced with the chain",
+          "observed": "assertion `left == right` failed: IndexFno 1793245500 |   left: None |  right: Some((IndexFno, 1793245500, 0))",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 112,
+      "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+      "proof": [
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a leg's id given though the frame does not hold it",
+          "observed": "assertion `left == right` failed |   left: Some(246) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "an index future keyed as its spot",
+          "observed": "assertion `left == right` failed |   left: Some(1) |  right: Some(261)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a stock future keyed as its stock",
+          "observed": "assertion `left == right` failed |   left: Some(269) |  right: Some(270)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "an index's matrix spot keyed apart from its chain's",
+          "observed": "assertion `left == right` failed |   left: Some(2) |  right: Some(1)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a contract's slot taken as the current one",
+          "observed": "assertion `left == right` failed |   left: Some(FutCurrent) |  right: Some(FutMid)",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 202,
+      "test": "view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices",
+      "proof": [
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a matrix frame's age counted from the second after",
+          "observed": "assertion `left == right` failed |   left: (1793245503, 1) |  right: (1793245503, 0)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4b.out.json",
+          "guard": "the matrices not advanced with the chain",
+          "observed": "assertion `left == right` failed |   left: None |  right: Some((1793245503, 0))",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 219,
+      "test": "view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values",
+      "proof": [
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "a matrix zero price returned as a value",
+          "observed": "assertion `left == right` failed |   left: Some(0) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "a matrix zero quantity hidden as unknown",
+          "observed": "assertion `left == right` failed |   left: None |  right: Some(0)",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 254,
+      "test": "view::matrix::tests::unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown",
+      "proof": [
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "a matrix zero price returned as a value",
+          "observed": "assertion `left == right` failed: 0 Ltp |   left: Some(0) |  right: None",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "an unused slot or absent row reported as present",
+          "observed": "0 3 FutFar | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 288,
+      "test": "view::matrix::tests::rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap",
+      "proof": [
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "a backward advance retains the later source frames",
+          "observed": "assertion `left == right` failed: Stocks 1793245503 |   left: Some(1793245506) |  right: Some(1793245503)",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "an uncaptured matrix second silently takes the preceding frame",
+          "observed": "assertion failed: view.matrix_at(kind, first + 7).is_none() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/view/matrix.rs",
+      "line": 312,
+      "test": "view::matrix::tests::a_sources_view_sees_only_the_day_the_clock_handed_out",
+      "proof": [
+        {
+          "path": "guards-b4-t4-resume.out.json",
+          "guard": "a newly handed out day exposes its last chain frame before its first",
+          "observed": "assertion failed: after.latest().is_none() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | ",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 4,
+      "path": "tests/unit/core/greeks.rs",
+      "line": 183,
+      "test": "greeks::tests::greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one",
+      "proof": [
+        {
+          "path": "guards-b4-t4.out.json",
+          "guard": "a chain snapshot timed by the next frame",
+          "observed": "assertion `left == right` failed: 1788234300 |   left: 0.0007324422881785895 |  right: 0.0007324898528665651",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/series.rs",
+      "line": 32,
+      "test": "view::series::tests::a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: None\n right: Some([(1793245500, 1793245560, 2456706, 2456708, 2456706, 2456708, None, 57, false)])",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/series.rs",
+      "line": 69,
+      "test": "view::series::tests::option_samples_use_each_visible_frames_own_strike_axis_and_volume",
+      "proof": [
+        {
+          "path": "guards-b4-t5-extra.out.json",
+          "guard": "a strike absent from its frame falls back to position zero",
+          "observed": "assertion `left == right` failed |   left: Some(Sample { second: 1788234310, ltp: Some(2455800), volume: Some(2080000) }) |  right: Some(Sample { second: 1788234310, ltp: None, volume: None })",
+          "kind": "recorded compiling guard assertion"
+        },
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [Sample { second: 1793245500, ltp: Some(2420100), volume: Some(2010140) }, Sample { second: 1793245501, ltp: Some(2420200), volume: Some(2020140) }]",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/series.rs",
+      "line": 115,
+      "test": "view::series::tests::matrix_series_keep_their_own_sampling_clock_and_unknown_rows",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [1793245500, 1793245501, 1793245502]",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/series.rs",
+      "line": 188,
+      "test": "view::series::tests::a_matrix_future_series_resolves_its_expiry_in_each_frame",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [Some(120101000), Some(120102000)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 82,
+      "test": "view::warmup::tests::warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [2026-09-01, 2026-08-31]",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 118,
+      "test": "view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days",
+      "proof": [
+        {
+          "path": "b4-t5-red-refusal.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [2026-09-03, 2026-09-02, 2026-09-01]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 158,
+      "test": "view::warmup::tests::each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [(1, 1)]",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 194,
+      "test": "view::warmup::tests::the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: []\n right: [(0, 3)]",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 216,
+      "test": "view::warmup::tests::warmup_uses_each_dates_configured_close_and_names_a_missing_close",
+      "proof": [
+        {
+          "path": "b4-t5-red-assertions.log",
+          "observed": "assertion `left == right` failed\n  left: 0\n right: 1",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 238,
+      "test": "view::warmup::tests::a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown",
+      "proof": [
+        {
+          "path": "guards-b4-t5-extra.out.json",
+          "guard": "matrix warm-up skips the required prior-source reads",
+          "observed": "assertion `left == right` failed |   left: [] |  right: [2026-09-01, 2026-08-31]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 5,
+      "path": "tests/unit/core/view/warmup.rs",
+      "line": 299,
+      "test": "view::warmup::tests::a_source_that_returns_a_later_day_cannot_seed_warmup",
+      "proof": [
+        {
+          "path": "guards-b4-t5-extra.out.json",
+          "guard": "a requested prior date accepts a later returned day",
+          "observed": "assertion `left == right` failed |   left: [] |  right: [(2026-09-01, \"warm-up requested 2026-09-01, source opened 2026-10-29\")]",
+          "kind": "recorded compiling guard assertion"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 28,
+      "test": "clock::replay::tests::the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed: 0\n  left: true\n right: false\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 43,
+      "test": "clock::replay::tests::three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed: One 334\n  left: 1787802300\n right: 1787802301",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 60,
+      "test": "clock::replay::tests::nanosecond_ticks_accumulate_exactly_at_every_allowed_speed",
+      "proof": [
+        {
+          "path": "b4-t6-resume-red-missing-proof.log",
+          "observed": "assertion `left == right` failed: One 500000000\n  left: None\n right: Some((1787802300, 1787802301))",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 95,
+      "test": "clock::replay::tests::a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed\n  left: None\n right: Some((1787802300, 1787802301))",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 117,
+      "test": "clock::replay::tests::a_step_moves_one_grid_second_only_while_paused",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed\n  left: Ok(None)\n right: Ok(Some((1787802300, 1787802301)))",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 134,
+      "test": "clock::replay::tests::seeking_outside_the_day_is_refused_without_changing_the_view",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed\n  left: Ok(Moved { from: 1787802300, to: 1787802299 })\n right: Err(OutsideDay { second: 1787802299, first: 1787802300, last: 1787802902 })",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 167,
+      "test": "clock::replay::tests::a_backward_seek_is_reported_and_discards_the_old_fraction",
+      "proof": [
+        {
+          "path": "b4-t6-resume-red-missing-proof.log",
+          "observed": "assertion failed: backwards.backwards()\n\n\nfailures:",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 184,
+      "test": "clock::replay::tests::manual_moves_clear_fraction_and_seeking_the_last_second_pauses",
+      "proof": [
+        {
+          "path": "b4-t6-resume-red-missing-proof.log",
+          "observed": "assertion `left == right` failed\n  left: Some(Moved { from: 1787802310, to: 1787802311 })\n right: None",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 217,
+      "test": "clock::replay::tests::reaching_the_last_second_pauses_and_never_advances_into_another_day",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed\n  left: None\n right: Some((1787802901, 1787802902))",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 236,
+      "test": "clock::replay::tests::replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age",
+      "proof": [
+        {
+          "path": "b4-t6-red.log",
+          "observed": "assertion `left == right` failed\n  left: 1793245500\n right: 1793245504",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    },
+    {
+      "task": 6,
+      "path": "tests/unit/core/clock/replay.rs",
+      "line": 287,
+      "test": "clock::replay::tests::a_day_with_no_captured_source_frames_cannot_start_a_replay",
+      "proof": [
+        {
+          "path": "b4-t6-resume-red-missing-proof.log",
+          "observed": "assertion `left == right` failed\n  left: Ok(0)\n right: Err(NoFrames)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "kind": "recorded compiling assertion RED"
+        }
+      ]
+    }
+  ],
+  "file_lengths": {
+    "crates/ssp-core/src/clock.rs": 127,
+    "crates/ssp-core/src/clock/sources.rs": 103,
+    "crates/ssp-core/src/clock/replay.rs": 178,
+    "crates/ssp-core/src/view.rs": 263,
+    "crates/ssp-core/src/view/bars.rs": 156,
+    "crates/ssp-core/src/view/matrix.rs": 97,
+    "crates/ssp-core/src/view/series.rs": 188,
+    "crates/ssp-core/src/view/warmup.rs": 92,
+    "crates/ssp-core/src/archive/chain/plan.rs": 268,
+    "crates/ssp-core/src/archive/matrix/day.rs": 187,
+    "crates/ssp-core/src/archive/matrix/plan.rs": 247,
+    "crates/ssp-core/src/archive/matrix/frame.rs": 223,
+    "crates/ssp-core/src/archive/matrix/scan.rs": 120,
+    "crates/ssp-core/src/archive/matrix/mod.rs": 11,
+    "tests/unit/core/view/bars.rs": 257,
+    "tests/unit/core/archive/matrix/day.rs": 264,
+    "tests/unit/core/archive/matrix/plan.rs": 73,
+    "tests/unit/core/clock/sources.rs": 170,
+    "tests/unit/core/view/matrix.rs": 348,
+    "tests/unit/core/greeks.rs": 325,
+    "tests/unit/core/view/series.rs": 230,
+    "tests/unit/core/view/warmup.rs": 318,
+    "tests/unit/core/clock/replay.rs": 302
+  },
+  "hygiene": {
+    "crates/ssp-core/src/clock.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "a684182619f7608c1943365f875ad772b763c8c44a71bfb5472113df75111c79"
+    },
+    "crates/ssp-core/src/clock/sources.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "637bcafba12f1c15b1f90f62dc7ef9c5876a935e15c828346a9603e5c358576d"
+    },
+    "crates/ssp-core/src/clock/replay.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "c1e3b33c8d28a78eed2f0ab2aed2834b778d89b8e24d97c696cfd77ff25a33ec"
+    },
+    "crates/ssp-core/src/view.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "8a095e60dd81917d31e457c041d8b35185ac78bd613b7fd84f10bd9d2f4d6581"
+    },
+    "crates/ssp-core/src/view/bars.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "29150790256165d8c3b1c5ef8dba9a542c2421f149d7918f6ab98f04d4ee79cb"
+    },
+    "crates/ssp-core/src/view/matrix.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "2abda4d8f29c64ef6fade5dd8fd0e07aaab39dacc920d088de3ca2aef73f1543"
+    },
+    "crates/ssp-core/src/view/series.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "e626e78710d1622092be5f4e01c2dcccbfa1bb4ceb6e3cad26707786ba4e14c0"
+    },
+    "crates/ssp-core/src/view/warmup.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "bac01cd32f1a5c7b23ad233d5a349be89efe33e29923469d3960cdb11305cbd4"
+    },
+    "crates/ssp-core/src/archive/chain/plan.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "c4fe0c9acc949215a48c689807ca60d2a695b37c363a874aa8c0b6b7dade042e"
+    },
+    "crates/ssp-core/src/archive/matrix/day.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "c54b606556057f1f489155e3476a6692f601b34be2da48c299d81d4d19e51d3e"
+    },
+    "crates/ssp-core/src/archive/matrix/plan.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "5086f4d92aa1677754a24652ad571b3bda76866881866d10d4fa2fd5d4bd38ff"
+    },
+    "crates/ssp-core/src/archive/matrix/frame.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "a066399c08e5e241e13c177a4db75dfa7af2992bb25fa97518ae0fc4b80e0b3c"
+    },
+    "crates/ssp-core/src/archive/matrix/scan.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "5e3324597964e69ecaedeb838d318749b6ab0a0e636e41a4ade53ffbb4cb0742"
+    },
+    "crates/ssp-core/src/archive/matrix/mod.rs": {
+      "under_400_lines": true,
+      "no_comments_allow_expect": true,
+      "sha256": "f8a353cdf9d780d021272df1ead0c4c4ea8a0e44437bfb38d5a2fcba0fff5ed8"
+    }
+  },
+  "reused_outputs": {
+    "guards-b4-t1.out.json": "3a1827c52523cf12939472a7253a7a555c823ed853140e913dc257620a25af70",
+    "guards-b4-t1b.out.json": "3cb998422f37143453eef1be40898c205837df42bf267e4adefe8d25b192bd39",
+    "guards-b4-t2.out.json": "58334de3c2379a0e1af2d90b97a2808acb4063d324ad6e96de2f6b6e0098ae9c",
+    "guards-b4-t3.out.json": "cae46e41c2f2efb6775a95a07e235f36164816c588936c7d47ce2360cf3da01d",
+    "guards-b4-t3b.out.json": "6a1d2d5e1e5640b8d061fc4dc6a9042df0ec26344661c0b2dda58c79d9ba33c7",
+    "guards-b4-t4.out.json": "9332f50eda680ec3b12599ef27130b9647083e18a11e1c4ece596f83098d4df9",
+    "guards-b4-t4b.out.json": "bc223af13203ae38c7b3724be05a460010c0fb8d77b8583e6d7ea620df8d51f3",
+    "guards-b4-t4-resume.out.json": "456bc558567de20283da7ed4354d0e914fa615929efdbceacea5596850d740b7",
+    "guards-b4-t5-extra.out.json": "b9060600d0bbde81f2dc216f09d4e32aa5daf1d85336d397dc936f0dc22928ac",
+    "b4-t1-stub.log": "1f7c7db451b71182a6b742246858df571fcd067e799c290eddd33952b2520e49",
+    "b4-t5-red-assertions.log": "9a1d04d84b281c192a8019ef71318e861a6e95ba9badaa7d5f6914319dbceee3",
+    "b4-t5-red-refusal.log": "8e84b3feed5cec62cce1636722ba88a212c6dbb8061aa66b9878647bc903ef46",
+    "b4-t6-red.log": "7231ee2c9d9ef9f3df0d8a33139df843e4d1b450eb6dedef2f6e3b9c493feb65",
+    "b4-t6-resume-red-missing-proof.log": "38bbfcbdb98a25e20b3b5a5eb2befb6e4dd97bda88d0498e64101dc8bc6e4c25",
+    "b4-t2-close-missing-proof.log": "6a0f0858e0da9adc03900167e6d007a25b9cb245656aa10f866049aff59cb9fd"
+  },
+  "note": "Existing valid RED and corrected guard proof is reused intact. The legacy collector did not match - should panic ... FAILED lines; its did_not_fail entry alone is not a captured assertion proof."
+}

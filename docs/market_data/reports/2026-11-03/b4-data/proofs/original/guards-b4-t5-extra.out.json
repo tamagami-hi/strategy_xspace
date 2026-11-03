@@ -1,0 +1,32 @@
+[
+ {
+  "name": "matrix warm-up skips the required prior-source reads",
+  "failed": [
+   {
+    "test": "view::warmup::tests::a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown",
+    "message": "assertion `left == right` failed |   left: [] |  right: [2026-09-01, 2026-08-31]"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a requested prior date accepts a later returned day",
+  "failed": [
+   {
+    "test": "view::warmup::tests::a_source_that_returns_a_later_day_cannot_seed_warmup",
+    "message": "assertion `left == right` failed |   left: [] |  right: [(2026-09-01, \"warm-up requested 2026-09-01, source opened 2026-10-29\")]"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a strike absent from its frame falls back to position zero",
+  "failed": [
+   {
+    "test": "view::series::tests::option_samples_use_each_visible_frames_own_strike_axis_and_volume",
+    "message": "assertion `left == right` failed |   left: Some(Sample { second: 1788234310, ltp: Some(2455800), volume: Some(2080000) }) |  right: Some(Sample { second: 1788234310, ltp: None, volume: None })"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

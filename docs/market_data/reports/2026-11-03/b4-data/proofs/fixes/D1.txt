@@ -1,0 +1,22 @@
+# D1 — source reread identity
+
+Landed commit: `7d2cd434996c5c8969b6784c0e99cb035ea2b52b` (`fix(archive): fingerprint both reads of each planned segment`).
+
+The shared segment scanner hashes every decompressed byte with streaming SHA-256 from the existing aws-lc-rs dependency. Both planners compare the retained whole-segment fingerprint before returning a day. Header source/axis identity is checked before projecting saved positions; ignored header metadata is still covered by the whole-byte fingerprint. Only digest state and 32 bytes per segment are added, with same-change source readers. No whole-day buffer, lockfile, persistent format or fixture-byte change.
+
+| Proof | Exact command / result | Raw log and machine record |
+| --- | --- | --- |
+| RED, final separate cases | `cargo test --locked -p ssp-core --lib same_length -- --nocapture`: 0 passed, 12 assertion failures; target compiled | `D1-red-cases.log:1–98`, `D1-red-cases.json` |
+| GREEN, same cases | Same command: 12 passed, 0 failed | `D1-green-cases-final.log`, `D1-green-cases-final.json` |
+| Focused archive regression | `cargo test --locked -p ssp-core --lib archive::`: 146 passed, 0 failed | `D1-green-archive.log`, `D1-green-archive.json` |
+| Strict core clippy | `cargo clippy --locked -p ssp-core --all-targets -- -D warnings`: exit 0 | `D1-clippy.log`, `D1-clippy.json` |
+| Format | `cargo fmt --check -p ssp-core`: exit 0 | `D1-fmt-final.log`, `D1-fmt-final.json` |
+| Serialized landing | `land.py data --message D1-commit.txt` with the six explicit source/test files: exit 0; locked workspace tests 126 app unit + 215 app integration + 678 core + 6 feed unit + 3 feed integration = 1,028 passed | `D1-land.log`, `D1-land.json` |
+
+RED failures are the exact changed-file assertion, not setup, compilation or an unwrap: matrix `Ok(7)` versus refusal (log lines 7–36); chain `Ok(11/13/3)` versus refusal (38–77). All mutations are in-memory copies of the frozen codec fixtures, independently checked to leave valid frame entries and raw lengths identical. Matrix cases cover header row reorder, expiry, captured price, unselected quantity and discarded frame. Chain cases cover schema-1 header axis, schema-2 frame axis, expiry, captured spot/price, unselected quantity and discarded frame. Original two plan-test bodies are unchanged; their normal regression assertions still pass.
+
+Class search: `rg --hidden --no-ignore -n 'fingerprint|\.get\(valid\)|build_reading|read_to_end|decode_all' crates/ssp-core/src/archive` (`D1-class-search.log/.json`). Exactly the matrix and chain reread builders contain entry comparisons; both now also check their source header and fingerprint. No raw-day buffering was added.
+
+Preserved diagnostics, not claimed as GREEN: `D1-red.log` was the initial eight combined cases, split into independent cases so every scenario got its own assertion failure; `D1-green-cases.log` caught one temporary local-name compile error, corrected before the passing run. `D1-fmt-check.log` caught formatting of newly added tests, patched before the final format check.
+
+The original 53 assertion proofs were not repeated. V1, parent focused follow-up, close sweep/coverage and milestone documents remain pending. No part or gate is declared closed.

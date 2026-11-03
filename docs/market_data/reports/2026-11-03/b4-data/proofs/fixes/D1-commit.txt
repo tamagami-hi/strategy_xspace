@@ -1,0 +1,23 @@
+fix(archive): fingerprint both reads of each planned segment
+
+Equal frame metadata did not mean equal source data: a same-length header
+reorder or expiry change reused first-read identities for second-read cells,
+and changed prices escaped the promised refusal entirely.
+
+Stream SHA-256 over every decompressed byte as the existing framer reads it,
+including headers, unselected columns and discarded frames. Retain only a
+32-byte fingerprint per segment, not raw days. Compare each segment's header
+identity before projecting saved positions and its whole fingerprint before
+returning a day. Reuse the existing aws-lc-rs dependency without changing the
+lockfile, archive format, registry or economic behavior.
+
+Class search across ssp-core archive rereads and entry comparisons confirmed
+the same defect in the chain plan, including saved schema-1 and frame axes;
+both plans now use the shared streaming check. No other metadata-only reread
+builder was found.
+
+Tests first: all 12 same-length header, axis, expiry, captured-price, unselected
+cell and discarded-frame regressions compiled and failed on their exact
+changed-file assertions. They now pass; 146 archive tests pass, formatting and
+strict core clippy pass. Original tests and frozen fixtures are preserved.
+The full locked Rust suite gates this single task's landing.

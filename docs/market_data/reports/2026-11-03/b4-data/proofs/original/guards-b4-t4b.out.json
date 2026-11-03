@@ -1,0 +1,26 @@
+[
+ {
+  "name": "a matrix's latest frame taken a second ahead",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "IndexFno 1793245499 |  | "
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the matrices not advanced with the chain",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "assertion `left == right` failed: IndexFno 1793245500 |   left: None |  right: Some((IndexFno, 1793245500, 0))"
+   },
+   {
+    "test": "view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices",
+    "message": "assertion `left == right` failed |   left: None |  right: Some((1793245503, 0))"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

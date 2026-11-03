@@ -1,0 +1,32 @@
+{
+  "head": "0a07eee2037600aa53f751ab5183d7cf42625369",
+  "measured_utc": "2026-11-03T09:15:32.722543+00:00",
+  "checks_lock": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/checks.lock",
+  "checks": [
+    {
+      "command": [
+        "ss",
+        "-ltnp",
+        "sport = :47450"
+      ],
+      "exit": 0,
+      "stdout": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ss",
+        "-tan",
+        "sport = :47450"
+      ],
+      "exit": 0,
+      "stdout": "State Recv-Q Send-Q Local Address:Port Peer Address:Port\n",
+      "stderr": ""
+    }
+  ],
+  "owned_test_processes_remaining": [],
+  "listener_closed": true,
+  "lifecycle": "Playwright gracefulShutdown SIGTERM invokes serve.sh TERM trap, which kills its child PID and waits; EXIT drops only its owned database/data folder.",
+  "correction": "An immediate bind without SO_REUSEADDR cannot distinguish a listener from TCP TIME_WAIT; use socket/listener and owned-process readbacks, not another Playwright run.",
+  "shared_postgres": "retained; no cleanup or restart requested"
+}

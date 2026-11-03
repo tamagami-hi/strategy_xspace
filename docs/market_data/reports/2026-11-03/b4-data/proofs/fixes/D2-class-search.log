@@ -1,0 +1,25 @@
+crates/ssp-core/src/view/series.rs:6:use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+crates/ssp-core/src/view/series.rs:125:        let bars = day_bars(
+crates/ssp-core/src/view/bars.rs:76:    base_volume: Option<u64>,
+crates/ssp-core/src/view/bars.rs:77:    last_volume: Option<u64>,
+crates/ssp-core/src/view/bars.rs:78:    last_known_volume: Option<u64>,
+crates/ssp-core/src/view/bars.rs:79:    volume_fell: bool,
+crates/ssp-core/src/view/bars.rs:83:    fn new(window: Window, base_volume: Option<u64>) -> Self {
+crates/ssp-core/src/view/bars.rs:87:            base_volume,
+crates/ssp-core/src/view/bars.rs:88:            last_volume: None,
+crates/ssp-core/src/view/bars.rs:89:            last_known_volume: base_volume,
+crates/ssp-core/src/view/bars.rs:90:            volume_fell: false,
+crates/ssp-core/src/view/bars.rs:95:        self.last_volume = sample.volume;
+crates/ssp-core/src/view/bars.rs:96:        if let Some(volume) = sample.volume {
+crates/ssp-core/src/view/bars.rs:97:            self.volume_fell |= self.last_known_volume.is_some_and(|last| volume < last);
+crates/ssp-core/src/view/bars.rs:98:            self.last_known_volume = Some(volume);
+crates/ssp-core/src/view/bars.rs:100:        if let Some(ltp) = sample.ltp {
+crates/ssp-core/src/view/bars.rs:120:                .last_volume
+crates/ssp-core/src/view/bars.rs:121:                .zip(self.base_volume)
+crates/ssp-core/src/view/bars.rs:122:                .filter(|_| !self.volume_fell)
+crates/ssp-core/src/view/bars.rs:130:pub fn day_bars(
+crates/ssp-core/src/view/bars.rs:145:    let mut base_volume = None;
+crates/ssp-core/src/view/bars.rs:149:            base_volume = sample.volume;
+crates/ssp-core/src/view/bars.rs:160:                    base_volume = done.last_volume;
+crates/ssp-core/src/view/bars.rs:170:                let mut bar = Forming::new(window, base_volume);
+crates/ssp-core/src/sim/book.rs:221:            if let Some(ltp) = quotes

@@ -1,0 +1,13 @@
+crates/ssp-core/src/view/series.rs:12:    ChainSpot,
+crates/ssp-core/src/view/series.rs:13:    Option {
+crates/ssp-core/src/view/series.rs:50:            Self::ChainSpot => days.chain().map_or_else(Vec::new, |day| {
+crates/ssp-core/src/view/series.rs:59:            Self::Option { side, strike_paise } => days.chain().map_or_else(Vec::new, |day| {
+crates/ssp-core/src/view/series.rs:172:    pub(super) fn seed_bars(&mut self, id: usize, bars: &[Bar]) {
+crates/ssp-core/src/view/warmup.rs:27:pub fn warm_up<S: Opens>(
+crates/ssp-core/src/view/warmup.rs:69:            if let Some(reason) = chain_refusal(&track.series, &view.days, &prior.days) {
+crates/ssp-core/src/view/warmup.rs:85:                view.seed_bars(id, bars);
+crates/ssp-core/src/view/warmup.rs:94:fn chain_refusal(series: &PriceSeries, active: &impl Holds, prior: &impl Holds) -> Option<String> {
+crates/ssp-core/src/view/warmup.rs:95:    if !matches!(series, PriceSeries::ChainSpot | PriceSeries::Option { .. }) {
+crates/ssp-core/src/view/warmup.rs:101:    let expected = active.underlying().name();
+crates/ssp-core/src/view/warmup.rs:105:    let found = prior.underlying().name();
+crates/ssp-core/src/backtest/run.rs:95:        crate::spec::document::Instrument::Option { .. } => None,

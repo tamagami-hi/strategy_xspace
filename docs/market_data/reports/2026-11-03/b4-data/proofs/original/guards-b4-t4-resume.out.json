@@ -1,0 +1,66 @@
+[
+ {
+  "name": "a matrix zero price returned as a value",
+  "failed": [
+   {
+    "test": "view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values",
+    "message": "assertion `left == right` failed |   left: Some(0) |  right: None"
+   },
+   {
+    "test": "view::matrix::tests::unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown",
+    "message": "assertion `left == right` failed: 0 Ltp |   left: Some(0) |  right: None"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a matrix zero quantity hidden as unknown",
+  "failed": [
+   {
+    "test": "view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values",
+    "message": "assertion `left == right` failed |   left: None |  right: Some(0)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "an unused slot or absent row reported as present",
+  "failed": [
+   {
+    "test": "view::matrix::tests::unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown",
+    "message": "0 3 FutFar | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a backward advance retains the later source frames",
+  "failed": [
+   {
+    "test": "view::matrix::tests::rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap",
+    "message": "assertion `left == right` failed: Stocks 1793245503 |   left: Some(1793245506) |  right: Some(1793245503)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a newly handed out day exposes its last chain frame before its first",
+  "failed": [
+   {
+    "test": "view::matrix::tests::a_sources_view_sees_only_the_day_the_clock_handed_out",
+    "message": "assertion failed: after.latest().is_none() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "an uncaptured matrix second silently takes the preceding frame",
+  "failed": [
+   {
+    "test": "view::matrix::tests::rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap",
+    "message": "assertion failed: view.matrix_at(kind, first + 7).is_none() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+   }
+  ],
+  "did_not_fail": []
+ }
+]

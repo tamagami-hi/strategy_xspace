@@ -1,0 +1,55 @@
+# PRODUCT clock-only checkpoint
+
+Landed on main: **6a5893805d553f253eb448f8ad7edb9443d9f036** (15:44:42 IST, 2026-11-03).
+Affected file only: tests/python/ssp_worker/test_supervisor.py (320 lines).
+One passing commit, exact operator author/committer, RED/GREEN body, no trailers.
+The real configured run and every original assertion/deadline stay; production hold,
+sessions/rates, original fixtures and original DATA failure logs are unchanged.
+
+## Exact RED/GREEN commands
+
+Working directory: /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product.
+Each command below is preceded by `python3 .temp/product/clock-fix/check.py <options> --`.
+Options/results: `--ambient open red-open`: assertion RED, 60.27s;
+`--ambient closed red-closed`: timestamp assertion RED, 2.28s;
+`--ambient open green-open`: 1 passed, 2.25s;
+`--ambient closed green-closed`: 1 passed, 2.22s.
+All four executed this exact target command; no compile/setup error counted as RED:
+
+```sh
+uv run --locked pytest ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped -p ambient_clock -s -q -o cache_dir=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/pytest-cache
+```
+
+check.py sets TMPDIR/UV/Ruff/coverage caches under this PRODUCT folder, supplies the
+local test database, and compares docs/code-checks versus track/main before checks.
+ambient_clock.py changes only the test process's existing UTC datetime dependency.
+It verifies market-open/closed against unchanged seeded rows. Fresh log labels are
+required for any future run: never overwrite these captured RED/GREEN logs.
+
+## Exact Python checks (working directory: product/python)
+
+```sh
+uv run --locked ruff check
+uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80 --cov-report=term-missing --cov-report=json:/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/python-coverage.json -o cache_dir=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/pytest-cache
+```
+
+Required Ruff: PASS. Pytest: 94 passed in 31.31s; coverage 90.72% (722/67 missed).
+All existing hold/market-hours tests pass. Logs: ruff-required.log, python-coverage.log.
+Optional broader `uv run --locked ruff check . ../tests/python` found five pre-existing
+test-directory lint findings; none suppressed/changed. Details: evidence.md, ruff.log.
+
+## Exact landing
+
+```sh
+python3 /home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py --message /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/commit.txt product tests/python/ssp_worker/test_supervisor.py
+```
+
+Rebased onto ed80ae5, cargo test --locked **1016 passed**, zero failed/ignored, then
+one commit and fast-forward (land.log). Tested file/production/original DATA hashes
+remain exact through landing; no other Python/migration input changed. Python proof
+is reused, not rerun. Both checkouts clean; no owned worker/app/feed process remains
+(post-land.log). Shared Postgres stays up. No tracked Markdown or code-check edit.
+
+**Stop here.** B9 pending: 7 copies; 8 rate limits; 9 admin market; 10 isolation/CSRF;
+11 B2 store/transcode integration (after DATA B2). Copies not started; parent chooses
+the next bounded task. B9/B4 are not declared closed by this support fix.

@@ -1,0 +1,61 @@
+# B4-view-clock: data's part of B4 (task list, scratch)
+
+Track `data`, worktree `.temp/worktrees/data`, branch `track/data`, rebased on main `694cdc5` (code fingerprint `f090b54`, docs/code-checks.md matches).
+Plans: simulator §2, §3, §7, §11; strategy-spec §8 (bar(), future(), spot); BAR-3, REP-2; notes-for-data G1 to G3.
+Each task: tests first (stub that compiles, fails on its assertion, then the code), one commit, rebased and landed by `--ff-only`.
+
+## Tasks
+
+1. **Derived bars** (BAR-3): `crates/ssp-core/src/view/bars.rs` (`Timeframe`, `Sample`, `Bar`, `day_bars`, `closed_by`); `pub mod bars;` in `view.rs`.
+   Tests first: `tests/unit/core/view/bars.rs`: alignment to 09:15:00 IST (seconds before it in no bar), OHLC from captured LTPs, a second with an unknown LTP missing,
+   volume from cumulative volume (base before the bar, a day's first bar with no earlier second unknown, an index's unknown, a fall unknown), an empty window no bar,
+   `gapped` with its count, `partial` when the session's close cuts the window, `Session` (1d) never cut, each timeframe; look-ahead: a bar visible only from its end.
+2. **A matrix day as columns**: `archive/matrix/day.rs` and `archive/matrix/plan.rs` (`MatrixDay`, `plan_matrix_day`, `MatrixPlan::{heap_bytes, build}`), two streaming reads as the chain's.
+   Rows by symbol (each frame read against its own segment's header), columns as the chain's `Column` (Bid/Ask/BidQty/AskQty from depth level 0), cells in 8 bytes.
+   Tests first: `tests/unit/core/archive/matrix/day.rs`: every kept frame of STOCKS and INDICES_FnO 2026-10-29 holds every value written (manifest scheme), rows moved
+   between segments read by symbol, an unused future slot and an unlisted row unknown, each slot's expiry from its frame's header, `heap_bytes()` equal to the formula,
+   broken days refused as the scan refuses them, a file changed between reads refused.
+3. **The clock over a run's several sources**: `clock.rs` generic over `Opens` (`DaySource` the default), `clock/sources.rs` (`Sources`, `ChainSource`, `MatrixSource`, `SourceDays`).
+   Tests first: `tests/unit/core/clock/sources.rs`: a date opens the chain and the matrices together, a missing source refuses the date naming it, one budget over the
+   sum, never a third day, the prefetched day unreachable until `next_day`; the old `Clock::new(DaySource, …)` tests unchanged.
+4. **The view over several sources, under B3's ids**: `view.rs` generic over what it holds (`Arc<DayColumns>` the default, `Arc<SourceDays>`), `view/matrix.rs` (`MatrixSnapshot`).
+   Tests first: `tests/unit/core/view/matrix.rs`: at every second only frames at or before it per source, each with its own age; futures by slot and by expiry,
+   equity, the INDICES_FnO spot under the chain's id, `FUT:NFO:NIFTY:…`, `EQ:NSE:M&M`, `FUT:NFO:M&M:…` ids from the third golden; a stock run with no chain.
+5. **The view's derived bars and warm-up**: `view/series.rs` (`PriceSeries`: the chain's spot, an option by strike, a matrix leg), `View::track_bars`, `View::bars`;
+   `view/warmup.rs` (`warm_up`: earlier days newest first until each series has its bars, read never traded, one day open at a time).
+   Tests first: `tests/unit/core/view/series.rs`, `tests/unit/core/view/warmup.rs`: a bar of the day visible from its end only; warm-up reads only days before the
+   first, newest first, stops when enough bars closed, a refused day skipped and named, the archive's first day leaves the series short (unknown until enough bars).
+   Greeks from the visible frame only (`tests/unit/core/view.rs`).
+6. **The replay clock: seek and speed** (simulator §7): `clock/replay.rs` (`Speed` 1x to 60x, `Replay::{play, pause, set_speed, seek, step, tick}`, `Moved`).
+   Tests first: `tests/unit/core/clock/replay.rs`: speeds, a tick carries the part second, 3 ticks a second at 1x and 60x, step only while paused, seek inside the
+   day only, the end pauses, seek backwards reported.
+
+## Decided (one line each, for the close step's build-log section)
+
+- A candle's close (simulator §11) is a look-ahead boundary that lands with C1's `candles` reader (BAR-4).
+- Flags are fixed when a bar becomes visible, from its window: `gapped` counts seconds without a known LTP, `partial` a window cut by the session's close; a window
+  the grid's end cuts shows as `gapped`, since a later frame is not known at *t* (simulator §3's "cut by the grid's end" corrected, rule 20, rule 6).
+- A second whose LTP is unknown (0) is missing from a bar; `1d` is one bar from 09:15:00 to the close.
+- A matrix day keeps 8-byte cells: one underlying's row of four legs is at most about 10 MiB a day.
+
+## Review checklist (build-order B4 row, data's part; stage-b.md item 1)
+
+| Item | Task |
+| --- | --- |
+| Delivers: derived bars (BAR-3) in `view` | 1, 5 |
+| Delivers: warm-up (G2) | 5 |
+| Delivers: the clock and view over a run's several sources, the matrices under B3's ids (G3) | 2, 3, 4 |
+| Delivers: the clock's seek and speed (simulator §7) | 6 |
+| Tests: look-ahead at the second | 4 (and A3's `view.rs`) |
+| Tests: look-ahead at a derived bar's close | 1, 5 |
+| Tests: look-ahead at the day's end | 4 (and A3's `view.rs`) |
+| Tests: look-ahead at warm-up days | 5 |
+| Tests: look-ahead at the prefetched day | 3 |
+| Tests: Greeks from the visible frame only | 5 |
+| Tests: a candle's close | Decided: with C1 |
+| Evidence: the look-ahead tests; no beonedge run | 1 to 6 |
+| Docs (close step): simulator §3 "As built" and §7, build log "B4 (data's part)", code-checks, CLAUDE.md | close |
+
+## Task 4 status, 2026-11-03
+
+Complete and landed as a76b5be through the serialized landing script; evidence and choices in B4-t4-resume.md. The original visible-frame Greeks test is retained. Next task is 5; this is not B4's milestone close.

@@ -4,14 +4,14 @@
 
 StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It will be served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
 
-> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3 and B6 built. Nothing is deployed yet.**
+> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3, B6 and B4's DATA part built (2026-11-03). Nothing is deployed yet.**
 > - **A0** laid the workspace: the Rust crates, the database schema and its seeds, the worker's and the dashboard's scaffolds, the three images and CI.
 > - **A1 and A2** read the archive's index option chains, decoding all 386 files on the server as tickvault's own scan does. They gave every index, India VIX and option a permanent id: all 390 index chain days registered, and the registry rebuilt the same from the archive. They added the calendar: days, expiries, days to expiry and market hours.
 > - **A3 to A5** built the engine's thin slice: the clock, the view and Greeks; charges and fills at the next second's touch; a run's files and metrics; and the builder's first features.
 > - **A6 and A7** built the service and the first dashboard: sign-in and sessions; the job queue, held during market hours; strategies, runs, results and adjustments; the admin's forms; and `ssp-app check run`.
 > - **Stage A's gate:** on the server, example A ran over every NIFTY day from 2026-07-23 to 2026-10-30 in 36.6 s, peaking at 176.3 MiB.
-> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker.
-> - **Tests:** 808 Rust, 94 Python and 76 dashboard tests pass, with 96.95% of Rust lines covered ([code checks](docs/code-checks.md)), and CI is green on `d0ff4a5`.
+> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker. [B4's DATA part](docs/market_data/reports/2026-11-03/b4-data.md) adds their guarded views, derived bars, warm-up and one-day clock controls; ENGINE's fills/runs and PRODUCT's replay sessions remain unfinished. The replay store (B2) is DATA's next handoff.
+> - **Verification:** current code `58b59d3` is verified by the local sweep, changed-app refresh, Rust/Python/UI coverage and both Playwright tests ([code checks](docs/code-checks.md)). The last recorded green CI is `d0ff4a5`, not this newer fingerprint; nothing was pushed here.
 >
 > See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
 
@@ -90,7 +90,8 @@ crates/
   ssp-core/            the engine, a library, so far: archive (tickvault's index chain and matrix files), registry (the
                        security ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier),
                        tables (the admin tables' rows), catalogue (what can be backtested), clock, view and greeks (a
-                       run's days, what a strategy sees at a second, IV and Greeks), spec (the strategy document),
+                       run's multi-source days, guarded matrix views, derived bars, warm-up and replay clock controls,
+                       IV and Greeks), spec (the strategy document),
                        backtest (a run's one entry point), sim (fills), costs (charges), results (a run's files),
                        metrics, adjust (a finished run seen through a view) and access (the Access JWT check)
   ssp-app/             the dashboard's service (accounts, jobs, runs, results, admin) and the headless check runners:
@@ -199,7 +200,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
 | A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | **done** (A0 to A7; its gate 2026-10-31) |
-| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3 and B6 built) |
+| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3, B6 and B4 DATA built; overall B4 and Stage B unfinished) |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 
 Details are in the [build order](docs/plans/next/build-order.md).

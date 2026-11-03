@@ -1,0 +1,25 @@
+fix(view): retain captured volume independently of bar prices
+
+BAR-3 uses the last captured cumulative-volume observations, not the last
+priced seconds. Skipping an unknown LTP changed both the current endpoint
+and the next window's base, silently moving volume between bars.
+
+Keep volume observations for every captured sample, independently of the
+optional OHLC state. An unpriced window advances the captured base but emits
+no bar. Unknown base/end quantities stay unknown. Compare consecutive known
+counter observations within each window, retaining a detected fall through
+recovery; only that window is unknown, so a later valid base can be used.
+No price is filled, and known-LTP gap counts, alignment, partial flags and
+closed-prefix visibility are unchanged.
+
+Searched ssp-core for cumulative-volume fields, endpoint subtraction and
+bar builders. This is the only derived-volume implementation; chain and
+matrix series already expose price and volume independently and share it.
+
+Eight new tests first compiled and failed on exact bar assertions: unknown
+LTP bases/endpoints, unknown volume endpoints, an unpriced intermediate
+window, and falling/recovering counters with priced or unpriced samples.
+All eight now pass, alongside the unchanged original assertions: 54 view
+tests pass, formatting and strict core clippy pass. The new volume tests are
+split into a mirrored module to keep every source/test file below 400 lines.
+No fixture or stored format changes. Full locked Rust tests gate landing.

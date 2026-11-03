@@ -1,0 +1,20 @@
+# B4 DATA: concrete fixes for focused follow-up
+
+The original independent review is `B4-review.md/.json` at `0a07eee`.
+Review only these fix commits, their new regression proofs and PRODUCT's
+V1 fix; do not repeat the original broad review or its intact 53 proofs.
+
+| Finding | Landed commit | Assertion proof and verification |
+| --- | --- | --- |
+| D1: complete source identity across both reads | `7d2cd434996c5c8969b6784c0e99cb035ea2b52b` | `B4-fixes/D1.md`, twelve new RED/GREEN cases, archive146; locked Rust1028 |
+| D2: volume independent of LTP and counter fall/recovery | `5de70884f9825ece1602f60ceb784c9262b826ef` | `B4-fixes/D2.md`, eight new RED/GREEN cases, view54; locked Rust1036 |
+| D3: relative warm-up chain underlying identity | `a092ddadf086b8dd6ff502fdabe186bc84328729` | `B4-fixes/D3.md`, seven new RED/GREEN cases, view61; locked Rust1043 |
+| V1: deterministic configured-worker test clock | `6a5893805d553f253eb448f8ad7edb9443d9f036` | PRODUCT `.temp/product/clock-fix/checkpoint.md`: both open/closed clock proofs; Python94, coverage90.72% |
+
+All three DATA commits are on main; DATA was clean at `a092dda`. The
+builder's provider quota failure interrupted only the final handoff, not
+the passing commits. Parent completed this index from saved measured logs,
+without rerunning completed checks or touching implementation/fixtures.
+
+Pending: focused follow-up, required close verification/coverage and the
+single milestone docs commit. DATA B4, overall B4 and Stage B remain open.

@@ -1,0 +1,36 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+error[E0716]: temporary value dropped while borrowed
+   --> crates/ssp-core/src/view/warmup.rs:101:20
+    |
+101 |     let expected = active.underlying().name();
+    |                    ^^^^^^^^^^^^^^^^^^^       - temporary value is freed at the end of this statement
+    |                    |
+    |                    creates a temporary value which is freed while still in use
+102 |     let Some(prior) = prior.chain() else {
+103 |         return Some(format!("no INDICES/{expected} chain for {series:?}"));
+    |                                          -------- borrow later used here
+    |
+help: consider using a `let` binding to create a longer lived value
+    |
+101 ~     let binding = active.underlying();
+102 ~     let expected = binding.name();
+    |
+
+error[E0716]: temporary value dropped while borrowed
+   --> crates/ssp-core/src/view/warmup.rs:105:17
+    |
+105 |     let found = prior.underlying().name();
+    |                 ^^^^^^^^^^^^^^^^^^       - temporary value is freed at the end of this statement
+    |                 |
+    |                 creates a temporary value which is freed while still in use
+106 |     (expected != found).then(|| {
+    |                  ----- borrow later used here
+    |
+help: consider using a `let` binding to create a longer lived value
+    |
+105 ~     let binding = prior.underlying();
+106 ~     let found = binding.name();
+    |
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `ssp-core` (lib test) due to 2 previous errors

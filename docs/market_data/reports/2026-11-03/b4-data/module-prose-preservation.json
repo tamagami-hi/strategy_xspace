@@ -1,0 +1,25 @@
+{
+  "source": "docs/code-checks.md at 34238a0",
+  "candidate": "B4-code-checks-final.md",
+  "other_module_prose_sections": 17,
+  "unchanged_prose_sha256": {
+    "### `ssp-core::registry`: security ids (A2 for index chains; the classifier's keys and `market` in A3; the matrices and their attributes in B3)": "849adf72963c7cffe4cadd558694eefe8d488fae519854abae8b5cf5d3e7cb8b",
+    "### `ssp-core::calendar`: days, expiries, DTE and market hours (A2)": "f16e79efc99b7931b2e4cf44bee2c9f1b6c6346dffc0dc37e860283f93faab87",
+    "### `ssp-core::exchange` and `ssp-core::tables`: the classifier and the admin rows (A3)": "9d79046fc1ca2677de182f08ae1d7d5fd32bdc3d1eb9484650c585c3694283d6",
+    "### `ssp-core::catalogue`: what can be backtested (A3; the matrices' instruments in B3)": "f4c2d20815c26d90cb09bb40869a7839d9b81e4ede9170f4143e4b79daaa3745",
+    "### `ssp-core::access`: the Access JWT check (A6, the `product` track's)": "9666de9bed7c0b2d7c3ddcb360872ee8a9190f3f6ee7d9d54b13994e32d0777b",
+    "### `ssp-core::results`: a run's and a view's files (A4)": "fe6dcdc273f6a041a7b3821e49a00c8d540258187661b59ca021042c4539236e",
+    "### `ssp-core::metrics`: the thin slice's metrics (A4)": "519a8bcac5085a3566cf591e40fb0247e6899f1d1bdf5574b7d21619fb46b0be",
+    "### `ssp-core::spec`: the strategy document and its interpreter (A5; its parsing built in the `engine` track's A4)": "68b46e7e831fb74195edf5c69bbede6872747d71519759b778e8e184995934c8",
+    "### `ssp-core::costs`: charges, brokerage and lot sizes (A4)": "b3c521d64ad23c21089f2cc8565e58bc7c53f9743477fb061a67463210e9674f",
+    "### `ssp-core::sim`: fills, positions and P&L (A4)": "f275f704ba4d0ae9ff18e374d3a4e70c93fe60609317dfde3f01d693a10d8ae2",
+    "### `ssp-core::adjust`: a view of a finished run (A4)": "495986ad9f093230b06c9afa25fe323e9c4e15794736ab2bb7a39396b64ffbc8",
+    "### `ssp-core::backtest`: the run's one entry point (A5)": "620143b883abbe1aac37f292027b23a91942b5cec2b48426dea70db53c53a14a",
+    "### `ssp-app`: the service and its headless runners (A0 to A3; `check register`'s admin rows, market table and catalogue in B3; `check run` in A7)": "5950a15587cad58fc21979fdb8f704ff26fb202edb35a3038d6c8b8a69fc323d",
+    "### `ssp-app`: accounts, jobs, runs and results (A6, the `product` track's)": "157396cc6de566587902217eca220d65cc8737001cb58fa3502fb14f4be9022d",
+    "### `ssp-feed`: the market data API (A0 skeleton)": "940f70868bac8faa9bcabc867748af66b1a5c156fa15344e18cc60749825e54e",
+    "### `python/ssp_worker`: the analytics worker (A0 scaffold, B6, the `product` track's)": "23e739a7e80ce04ac8064308b6210a49a7713fc646dc8984a6b58c2413d43230",
+    "### `ui/`: the dashboard (the A0 scaffold, the admin's plain forms in A6, A7's pages)": "5b4e3373334e8b09019514cab76c676c142c37a684954f2881ed846511c8dcd4"
+  },
+  "candidate_sha256": "cc900b1889267daaeddf46a0bd45a8af681e81fc606e810643acdc02e732d7fa"
+}

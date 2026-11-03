@@ -2,9 +2,11 @@
 
 **Status: phase 0 built 2026-10-28; the plans completed 2026-10-29 (PRJ-5); the build is ordered in [build-order.md](next/build-order.md) and has started: A0, the workspace and CI, was built on 2026-10-29 ([build-log.md](build-log.md) A0), A1, the archive reader for the index chain files, on 2026-10-30, and A2, the registry and the calendar for the index chains, the same day ([the market data library's build log](../market_data/build-log.md) A1 and A2).** This page is the map: what the platform is, which plan covers which part, and in what order it is built. The phases 1 to 7 proposed on 2026-10-28 are replaced by the build order's stages, because the operator's answers of 2026-10-29 changed the shape (multi-user, strategies written in the app, the market data API, candles from tickvault). Later answers the same day removed Python strategies (Python only analyses the results), held backtesting during market hours, made a finished result adjustable without a rerun, and added sharing, the admin's risk-free rate and today's session in the feed.
 
+**DATA update (2026-11-03):** B4's multi-source view/clock, derived bars, warm-up and one-day controls are built ([DATA build log](../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). B2/B10 remain DATA's next work; overall B4 and Stage B remain unfinished. SRC-7 and SPEC-5 are confirmed as built, SIM-6/SIM-7 are decided but await ENGINE implementation, and no question is open (next 36).
+
 ## What is being built
 
-A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PRJ-4): the operator and a teammate now, a subscription product later. A user writes a strategy in a visual builder (ENG-1, ENG-2), runs it over tickvault's second-by-second sessions or, once tickvault provides them, the broker's candles (ENG-3, BAR-2), watches a day replayed at up to 60x (ENG-5), changes a finished result's slippage percentage and VIX rule without running it again (ANA-6), and studies it with analytics, prepared automatically after each run, that test whether it is real (ANA-1, PY-1, VAL-1). A user may share a result or give a copy of a strategy (ACC-5). No backtest runs while the market is open (PRJ-6). A separate API serves the same market data, today's session included, to the operator's other applications (FEED-1, FEED-3). Nothing places an order (rule 1).
+A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PRJ-4): the operator and a teammate now, a subscription product later. A user writes a strategy in a visual builder (ENG-1, ENG-2), runs it over tickvault's second-by-second sessions or, once tickvault provides them, the broker's candles (ENG-3, BAR-2), watches a day replayed at up to 60x (ENG-5), changes a finished result's slippage percentage and VIX rule without running it again (ANA-6), and studies it with analytics, prepared automatically after each run, that test whether it is real (ANA-1, PY-1, VAL-1). A user may share a result or give a copy of a strategy (ACC-5). No backtest runs while the market is open (PRJ-6). A separate API serves finished archived market data to the operator's other applications (FEED-1, FEED-3, FEED-4); today's data comes from their broker APIs, never a capture folder here. Nothing places an order (rule 1).
 
 ## The plans
 
@@ -37,7 +39,7 @@ The references they rest on: [validation and overfitting](../engine/reference/va
 **The build,** in [build-order.md](next/build-order.md):
 
 - **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
-- **Stage B, widen every part:** the whole archive, the registry and then the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API with today's session.
+- **Stage B, widen every part:** the whole archive, the registry and then the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API over finished archived days only.
 - **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), and the deploy, which only the operator runs (rule 2).
 
 ## Gates

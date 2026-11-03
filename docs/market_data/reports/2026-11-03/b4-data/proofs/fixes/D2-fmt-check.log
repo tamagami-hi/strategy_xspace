@@ -1,0 +1,13 @@
+Diff in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core/src/view/../../../../tests/unit/core/view/bars/volume.rs:94:
+ 
+ #[test]
+ fn an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped() {
+[31m-    let samples = [
+(B[m[31m-        at(-2, 100, 1_000),
+(B[m[31m-        unpriced(-1, None),
+(B[m[31m-        at(0, 101, 1_200),
+(B[m[31m-    ];
+(B[m[32m+    let samples = [at(-2, 100, 1_000), unpriced(-1, None), at(0, 101, 1_200)];
+(B[m     assert_eq!(
+         day_bars(DATE, minutes(1), CLOSE, samples),
+         [bar(0, 60, [101, 101, 101, 101], None, 59)]

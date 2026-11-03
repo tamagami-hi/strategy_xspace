@@ -1,0 +1,42 @@
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product: docs=f090b54, code=0a07eee, dirty=tests/python/ssp_worker/test_supervisor.py
+/home/nethunter07/PROJECTS/strategy_xspace: docs=f090b54, code=f0a780b, dirty=none
+cwd=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python
+command=uv run --locked pytest ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped -p ambient_clock -s -q -o cache_dir=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/pytest-cache
+ambient utc_now=2026-10-30T04:30:00+00:00, market=open
+F
+=================================== FAILURES ===================================
+_______ test_a_configured_worker_seeds_its_limit_and_runs_until_stopped ________
+
+database = 'postgres://ssp_test:ssp_test@127.0.0.1:54329/ssp_test_681cc2dce0914e07963063460adfb916'
+tmp_path = PosixPath('/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/tmp/pytest-of-nethunter07/pytest-0/test_a_configured_worker_seeds0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f3fd8f43770>
+
+    def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(
+        database, tmp_path, caplog
+    ):
+        caplog.set_level(logging.INFO)
+        queued = queue_analysis(database, tmp_path)
+        stop = threading.Event()
+        config = WorkerConfig(
+            missing=(), database_url=database, data_dir=tmp_path, analysis_jobs=1
+        )
+        worker = threading.Thread(target=run, args=(config, stop, logging.getLogger("t")))
+        worker.start()
+        try:
+            deadline = time.monotonic() + 60
+            while job_row(database, queued.job)["status"] != "done":
+>               assert time.monotonic() < deadline, job_row(database, queued.job)
+E               AssertionError: {'id': UUID('5470ccba-fd11-4bd1-a3e9-316eb3a23fe5'), 'owner_id': UUID('8f3a3aa8-8333-4f6e-9ed1-b193d6ed6186'), 'kind': 'analysis', 'target': {'analysis_id': 'b6116bbd-10b0-468e-af5d-87ac329a75c8'}, ...}
+E               assert 379185.641201581 < 379185.606430269
+E                +  where 379185.641201581 = <built-in function monotonic>()
+E                +    where <built-in function monotonic> = time.monotonic
+
+../tests/python/ssp_worker/test_supervisor.py:232: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     t:__main__.py:75 worker waiting for jobs
+INFO     t:__main__.py:88 worker stopped
+=========================== short test summary info ============================
+FAILED ../tests/python/ssp_worker/test_supervisor.py::test_a_configured_worker_seeds_its_limit_and_runs_until_stopped
+1 failed in 60.27s (0:01:00)
+
+exit=1, wall_seconds=61.63

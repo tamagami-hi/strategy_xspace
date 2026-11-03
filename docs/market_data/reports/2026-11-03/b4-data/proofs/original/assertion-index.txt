@@ -1,0 +1,61 @@
+# B4 DATA assertion proof index
+
+53 new DATA tests; 53 with captured assertion proof.
+
+| Task | Test path and function | Existing proof |
+| --- | --- | --- |
+| 1 | `tests/unit/core/view/bars.rs:42` `bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar` | guards-b4-t1.out.json, guards-b4-t1b.out.json |
+| 1 | `tests/unit/core/view/bars.rs:67` `open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them` | guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:84` `a_second_whose_ltp_is_unknown_is_missing_from_its_bar` | b4-t1-stub.log, guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:104` `volume_is_the_change_since_the_last_captured_second_before_the_bar` | guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:122` `a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown` | guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:144` `an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count` | b4-t1-stub.log, guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:157` `the_session_s_close_cuts_the_last_window_into_a_partial_bar` | b4-t1-stub.log, guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:184` `a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut` | b4-t1-stub.log, guards-b4-t1.out.json, guards-b4-t1b.out.json |
+| 1 | `tests/unit/core/view/bars.rs:200` `every_timeframe_cuts_the_session_into_its_windows` | b4-t1-stub.log, guards-b4-t1.out.json |
+| 1 | `tests/unit/core/view/bars.rs:227` `a_bar_is_seen_only_from_the_first_second_after_its_window` | guards-b4-t1.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:122` `every_kept_frame_holds_every_value_its_rows_were_written_with` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:134` `a_row_is_read_by_its_symbol_in_each_frame_s_own_segment` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:150` `an_unused_future_slot_and_an_unlisted_row_are_unknown` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:178` `a_day_s_frames_are_found_by_their_second` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:197` `a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:242` `only_the_columns_asked_for_are_held` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/day.rs:254` `a_column_the_day_does_not_hold_is_never_read_as_unknown` | b4-t2-close-missing-proof.log |
+| 2 | `tests/unit/core/archive/matrix/plan.rs:39` `a_day_holds_the_bytes_its_plan_names_before_its_cells_exist` | guards-b4-t2.out.json |
+| 2 | `tests/unit/core/archive/matrix/plan.rs:53` `a_file_that_changed_between_its_two_reads_refuses_the_day` | guards-b4-t2.out.json |
+| 3 | `tests/unit/core/clock/sources.rs:57` `a_date_opens_its_chain_and_its_matrices_together` | guards-b4-t3.out.json |
+| 3 | `tests/unit/core/clock/sources.rs:91` `a_date_without_one_of_its_sources_is_refused_naming_it` | guards-b4-t3.out.json |
+| 3 | `tests/unit/core/clock/sources.rs:115` `one_budget_holds_every_source_of_a_date` | guards-b4-t3.out.json |
+| 3 | `tests/unit/core/clock/sources.rs:144` `the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it` | guards-b4-t3.out.json, guards-b4-t3b.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:64` `at_every_second_each_source_shows_only_its_frames_at_or_before_it` | guards-b4-t4.out.json, guards-b4-t4b.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:112` `futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids` | guards-b4-t4.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:202` `a_stock_s_view_has_no_chain_and_still_shows_its_matrices` | guards-b4-t4.out.json, guards-b4-t4b.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:219` `matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values` | guards-b4-t4-resume.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:254` `unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown` | guards-b4-t4-resume.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:288` `rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap` | guards-b4-t4-resume.out.json |
+| 4 | `tests/unit/core/view/matrix.rs:312` `a_sources_view_sees_only_the_day_the_clock_handed_out` | guards-b4-t4-resume.out.json |
+| 4 | `tests/unit/core/greeks.rs:183` `greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one` | guards-b4-t4.out.json |
+| 5 | `tests/unit/core/view/series.rs:32` `a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/series.rs:69` `option_samples_use_each_visible_frames_own_strike_axis_and_volume` | b4-t5-red-assertions.log, guards-b4-t5-extra.out.json |
+| 5 | `tests/unit/core/view/series.rs:115` `matrix_series_keep_their_own_sampling_clock_and_unknown_rows` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/series.rs:188` `a_matrix_future_series_resolves_its_expiry_in_each_frame` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/warmup.rs:82` `warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/warmup.rs:118` `missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days` | b4-t5-red-refusal.log |
+| 5 | `tests/unit/core/view/warmup.rs:158` `each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/warmup.rs:194` `the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/warmup.rs:216` `warmup_uses_each_dates_configured_close_and_names_a_missing_close` | b4-t5-red-assertions.log |
+| 5 | `tests/unit/core/view/warmup.rs:238` `a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown` | guards-b4-t5-extra.out.json |
+| 5 | `tests/unit/core/view/warmup.rs:299` `a_source_that_returns_a_later_day_cannot_seed_warmup` | guards-b4-t5-extra.out.json |
+| 6 | `tests/unit/core/clock/replay.rs:28` `the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:43` `three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:60` `nanosecond_ticks_accumulate_exactly_at_every_allowed_speed` | b4-t6-resume-red-missing-proof.log |
+| 6 | `tests/unit/core/clock/replay.rs:95` `a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:117` `a_step_moves_one_grid_second_only_while_paused` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:134` `seeking_outside_the_day_is_refused_without_changing_the_view` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:167` `a_backward_seek_is_reported_and_discards_the_old_fraction` | b4-t6-resume-red-missing-proof.log |
+| 6 | `tests/unit/core/clock/replay.rs:184` `manual_moves_clear_fraction_and_seeking_the_last_second_pauses` | b4-t6-resume-red-missing-proof.log |
+| 6 | `tests/unit/core/clock/replay.rs:217` `reaching_the_last_second_pauses_and_never_advances_into_another_day` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:236` `replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age` | b4-t6-red.log |
+| 6 | `tests/unit/core/clock/replay.rs:287` `a_day_with_no_captured_source_frames_cannot_start_a_replay` | b4-t6-resume-red-missing-proof.log |
+
+The original proof files are unchanged; the JSON retains the observed assertion text and their SHA-256. Invalid overflow/unwrap-only outputs are not used. Source/test lengths are measured in the accompanying JSON.

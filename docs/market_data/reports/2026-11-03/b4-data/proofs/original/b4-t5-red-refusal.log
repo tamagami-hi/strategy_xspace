@@ -1,0 +1,48 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+warning: unused imports: `PriceField` and `QuantityField`
+ --> crates/ssp-core/src/view/series.rs:1:38
+  |
+1 | use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+  |                                      ^^^^^^^^^^  ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `series`, `timeframe`, and `close` are never read
+  --> crates/ssp-core/src/view/series.rs:18:16
+   |
+17 | pub(super) struct TrackedBars {
+   |                   ----------- fields in this struct
+18 |     pub(super) series: PriceSeries,
+   |                ^^^^^^
+19 |     pub(super) timeframe: Timeframe,
+   |                ^^^^^^^^^
+20 |     pub(super) close: Time,
+   |                ^^^^^
+   |
+   = note: `TrackedBars` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ssp-core` (lib test) generated 2 warnings (run `cargo fix --lib -p ssp-core --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.23s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 1 test
+test view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days ... FAILED
+
+failures:
+
+---- view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days stdout ----
+
+thread 'view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days' (1257224) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup.rs:97:5:
+assertion `left == right` failed
+  left: []
+ right: [2026-09-03, 2026-09-02, 2026-09-01]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

@@ -1,0 +1,15 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.31s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 7 tests
+test view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain ... ok
+test view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history ... ok
+test view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries ... ok
+test view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track ... ok
+test view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 686 filtered out; finished in 0.01s
+

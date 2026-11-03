@@ -1,0 +1,46 @@
+# B4 DATA — focused fix follow-up
+
+**APPROVED for this focused follow-up.** D1, D2, D3 and PRODUCT V1 are resolved. No concrete new fix-caused blocker was found. This is not DATA's milestone close, overall B4 closure or Stage B closure: the parent's final close sweep, coverage and required documentation remain pending gates, not unfixed review findings.
+
+Reviewed DATA HEAD/code fingerprint: `a092ddadf086b8dd6ff502fdabe186bc84328729` / `a092dda`. DATA was clean. Scope is only the original review's four findings and commits `7d2cd434996c5c8969b6784c0e99cb035ea2b52b`, `5de70884f9825ece1602f60ceb784c9262b826ef`, `a092ddadf086b8dd6ff502fdabe186bc84328729`, and PRODUCT `6a5893805d553f253eb448f8ad7edb9443d9f036` (an ancestor of this HEAD). Original review reports/proofs are retained unchanged. No tests, RED proofs, sweep, coverage, servers, fixtures, helper scripts or agent/API dispatches were executed during this follow-up. Only the two follow-up reports were written.
+
+## Findings settled
+
+### D1 — RESOLVED (`7d2cd43`)
+
+- `crates/ssp-core/src/archive/segment.rs:141–181` fingerprints bytes incrementally through `Read`; the existing framer consumes prefixes, headers, complete records and torn tails without holding a raw day. The digest includes unselected cells and discarded frames, not just kept frame metadata.
+- `crates/ssp-core/src/archive/matrix/plan.rs:158–186` validates first/second header row identity before projecting saved positions and compares the complete segment fingerprint before returning a day. The same class is fixed in `crates/ssp-core/src/archive/chain/plan.rs:162–197`, including schema-1 header identity and schema-2 content/axis changes.
+- The new `SegmentScan::fingerprint` field (`segment.rs:47`) is written at `:181` and read by both planners in this commit. The wrapper's reader/digest fields are used in `Read::read`; no dead configuration/state was introduced. `aws-lc-rs` moves from the crate's dev dependencies to runtime dependencies; Cargo.lock and persisted formats are unchanged.
+- Twelve independent regressions: matrix tests at `tests/unit/core/archive/matrix/plan.rs:138,151,163,171,180`; chain tests at `tests/unit/core/archive/chain/plan.rs:112,129,139,151,159,167,176`. Their helpers verify equal raw lengths and valid/equal frame entries before asserting refusal. They cover row reorder, expiry, header/frame axes, captured values, unselected cells and discarded frames.
+- Evidence: `.temp/data/B4-fixes/D1-red-cases.log:1–98` / `.json` (12 assertion failures); `D1-green-cases-final.log:19` / `.json` (12 pass); `D1-green-archive.log:152` / `.json` (146 pass). Original plan-test assertions remain unchanged.
+
+### D2 — RESOLVED (`5de70884`)
+
+- `crates/ssp-core/src/view/bars.rs:94–123,145–173` processes every captured volume observation independently of the optional price state. Unknown-LTP bases/endpoints are retained, unpriced windows advance the next base without creating zero bars, and unknown base/end quantities stay unknown.
+- `last_known_volume` and `volume_fell` are read/written in `bars.rs:97–98,122`; a detected fall remains unknown through recovery, including across unknown-volume observations. A later window can use its own valid captured base. OHLC, known-LTP gap counts, alignment, session-cut flags and `closed_by` (`:180–181`) retain the original boundary semantics.
+- Eight independent cases in `tests/unit/core/view/bars/volume.rs:12,25,42,60,78,96,105,122` cover the original counterexamples, unknown endpoints and fall/recovery. The original ten bar-test bodies are untouched; only their mirrored submodule inclusion is added.
+- Evidence: `.temp/data/B4-fixes/D2-red.log:1–71` / `.json` (eight new assertion failures); `D2-green.log:16` / `.json` (nine pass including the existing volume test); `D2-green-view.log:60` / `.json` (54 pass).
+
+### D3 — RESOLVED (`a092ddad`)
+
+- `crates/ssp-core/src/view/warmup.rs:69–72,94–116` checks active/prior chain underlyings before seeding each context-relative `ChainSpot` or `Option` track. Missing/foreign chains are named and retain shortages; they do not stop older matching dates or unrelated tracks.
+- Identity deliberately excludes expiry for relative history. Explicit matrix spots, slots and expiry-bound series remain independent of chain identity. Existing date rejection, newest-first/prior-only traversal, date/series close callback, closed-prefix seeding and one-prior-day lifetime are unchanged.
+- Seven independent cases in `tests/unit/core/view/warmup/identity.rs:38,56,71,95,132,159,231` cover both underlying mismatch directions, both missing-chain cases, older matching history across expiries and four explicit matrix tracks. Original warm-up assertions are untouched.
+- Evidence: `.temp/data/B4-fixes/D3-red.log:1–63` / `.json` (seven assertion failures); `D3-green-final.log/.json` (seven pass); `D3-green-view.log:67` / `.json` (61 pass).
+
+### V1 — RESOLVED, PRODUCT test-only (`6a589380`)
+
+- `tests/python/ssp_worker/test_supervisor.py:219–224` binds only this test's configured-worker constructor to the existing deterministic CLOSED clock. The real worker/child, limits, completion deadline, shutdown/join and original assertions remain. New timestamp assertions at `:248–249` catch a wall-clock fallback even outside market hours.
+- Both injected ambient environments pass: PRODUCT `clock-fix/green-open.log:5–9` and `green-closed.log:5–9`. The saved REDs fail on the original open-session deadline and the added closed-session timestamp assertion, not setup.
+- PRODUCT `clock-fix/python-coverage.log:44–49` records **94 passed, 90.72% coverage (655/722)**; required Ruff passes. The fixed test and the three production worker/hold source hashes match the checkpoint's preservation record in this DATA checkout. V1 changes no production Python or market-hours behavior.
+- Evidence root: `/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix/`; `checkpoint.md`, `evidence.md`, the two GREEN logs, both RED logs and the Python/Ruff logs. No new Python blocker remains from this finding.
+
+## Recorded checks and boundary preservation
+
+- **27 additional DATA cases** have captured assertion RED and recorded GREEN: D1 12, D2 8, D3 7. The original 53 proofs remain valid and were not repeated.
+- Latest serialized helper run: `.temp/data/B4-fixes/D3-land.log:137,364,1063,1075,1090` / `.json`: **1,043 Rust tests pass**, including **693 core**, with zero failures/ignored tests. Final strict core clippy and fmt records for each fix have exit 0.
+- Some targeted GREEN records precede formatting. Their saved formatting diagnostics explain the early hash differences (D1 test layout, D2 test-array layout, D3 missing-chain message wrapping). Final fmt/clippy/landing records match the current changed-path hashes, and the locked landing suite tested the final formatted code; no intact check was rerun to reconcile these records.
+- The 11 changed Rust source/test files are under 400 lines (maximum 321); the PRODUCT test is 320. New state fields have same-change source readers. No new source comments, allow/expect attributes, raw-day buffer, fixture edits, persisted schema changes or economic defaults occur in these fixes.
+- The focused archive/view runs include the original bar/second/day/warm-up/prefetch/Greeks boundary tests. The fixes do not alter replay fractional-speed controls, bounded seek, source-specific ages or exact gaps; those untouched original proofs are retained rather than re-reviewed broadly.
+
+**Next owner: parent.** Perform the required final DATA close verification/coverage and publish DATA-only doc corrections from applicable measured evidence. This approval clears the four findings; it does not waive that upcoming gate or declare any milestone/Stage B closed.

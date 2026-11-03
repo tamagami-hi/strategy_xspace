@@ -1,0 +1,29 @@
+{
+  "command": [
+    "git",
+    "rebase",
+    "--autostash",
+    "main"
+  ],
+  "exit": 0,
+  "head_before": "b04a0adef9b8b769350e85a565db4ae9ae0aa787",
+  "main_before": "34238a098a527cbcc83f3634f82b54444f3c7206",
+  "head_after": "34238a098a527cbcc83f3634f82b54444f3c7206",
+  "data_document_sha256_before": {
+    "CLAUDE.md": "b91fd1298691c09b2999fe0da02b83b6b5e5646ad82d35b891cbca1f6ff17f9a",
+    "README.md": "1232e61baaad31ce988b477a8cf4e7f0ad1e06e3c9044c06f50f1314ce723ddf",
+    "docs/engine/next/simulator.md": "98ebf01cb76e1f4b4a00d87e29922b289e22421c477d1408b6cd7e2c35d85486",
+    "docs/manual/containers-and-deployment.md": "847e1d21fa750565e9b6c6bfabb8b3765250f4658815ebcd487c7355c2b86ac0",
+    "docs/market_data/decisions.md": "8d1a489ea0833bb30b536e8e984cd48f2a947f7f6912d96dffacfd674061765a",
+    "docs/market_data/next/feed-api-plan.md": "f40df3ed41cba57f640440b6c7878e3afde8c78fa98d22f4a88e2f83b2350e69",
+    "docs/market_data/next/replay-store-plan.md": "b5025b135adf05e726f21e6694781189ef4a2c88afbd396daba18950f2eb63be",
+    "docs/plans/next/architecture.md": "ba94e8af2dbbf40d11031d849c5a02072c783a501edab3125ef38c68c4715a4b",
+    "docs/plans/next/build-order.md": "2daa0ea029dce088997a4fe0a67f572075dd085257b0132c83344d79a4b14512",
+    "docs/plans/next/build-prompts.md": "78a70576fc7980a1ce6428a9f94fc7e6033fa6528c22a0834edfc36fbdb3294a",
+    "docs/plans/next/parallel-build.md": "0043685ffc547dda5a2309d14f911499ff5f33dabb67bd0c04636db0f0889128"
+  },
+  "code_fingerprint_after": "58b59d3",
+  "status_after": "M CLAUDE.md\n M README.md\n M docs/engine/next/simulator.md\n M docs/manual/containers-and-deployment.md\n M docs/market_data/decisions.md\n M docs/market_data/next/feed-api-plan.md\n M docs/market_data/next/replay-store-plan.md\n M docs/plans/next/architecture.md\n M docs/plans/next/build-order.md\n M docs/plans/next/build-prompts.md\n M docs/plans/next/parallel-build.md",
+  "unmerged": [],
+  "retention": "all backups/autostash/workflow records preserved; no worktree removed"
+}

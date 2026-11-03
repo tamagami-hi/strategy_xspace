@@ -1,0 +1,11 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+error[E0609]: no field `kept` on type `&segment::SegmentScan<archive::matrix::header::MatrixHeader>`
+   --> crates/ssp-core/src/archive/matrix/plan.rs:162:44
+    |
+162 |         let kept = kept_positions(&planned.kept, segment, entries.len());
+    |                                            ^^^^ unknown field
+    |
+    = note: available fields are: `relative`, `segment`, `schema_version`, `header`, `compressed_bytes` ... and 12 others
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `ssp-core` (lib test) due to 1 previous error

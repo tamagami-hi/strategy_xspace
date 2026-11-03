@@ -1,0 +1,126 @@
+{
+  "verdict": "APPROVED",
+  "reviewed_head": "a092ddadf086b8dd6ff502fdabe186bc84328729",
+  "code_fingerprint": "a092dda",
+  "scope": "Focused follow-up only of original B4 DATA D1-D3 and PRODUCT V1; not a second broad review or milestone-close sweep",
+  "worktree": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+  "original_review": ".temp/data/B4-review.json",
+  "reviewDoc": ".temp/data/B4-followup.md",
+  "findings": [],
+  "open_original_findings": [],
+  "new_fix_caused_blockers": [],
+  "verification_blockers_from_original_review": [],
+  "resolutions": [
+    {
+      "id": "D1",
+      "status": "RESOLVED",
+      "commit": "7d2cd434996c5c8969b6784c0e99cb035ea2b52b",
+      "sources": ["crates/ssp-core/src/archive/segment.rs:47,141-181", "crates/ssp-core/src/archive/matrix/plan.rs:158-186", "crates/ssp-core/src/archive/chain/plan.rs:162-197"],
+      "reason": "Streaming SHA-256 covers all decompressed segment bytes. Header identities are checked before saved-position projection; both matrix and chain planners refuse fingerprint differences before returning a day. New digest/state fields have source readers in this commit; no raw-day buffering, lockfile or persisted-format change.",
+      "new_assertion_cases": 12,
+      "test_files": ["tests/unit/core/archive/matrix/plan.rs", "tests/unit/core/archive/chain/plan.rs"],
+      "proof": {"red": ".temp/data/B4-fixes/D1-red-cases.log:1-98", "red_json": ".temp/data/B4-fixes/D1-red-cases.json", "green": ".temp/data/B4-fixes/D1-green-cases-final.log:19", "green_json": ".temp/data/B4-fixes/D1-green-cases-final.json", "regression": ".temp/data/B4-fixes/D1-green-archive.log:152", "regression_passed": 146}
+    },
+    {
+      "id": "D2",
+      "status": "RESOLVED",
+      "commit": "5de70884f9825ece1602f60ceb784c9262b826ef",
+      "sources": ["crates/ssp-core/src/view/bars.rs:94-123,145-173,180-181"],
+      "reason": "Captured volume bases/endpoints are independent of OHLC. Unpriced windows advance the next actual base without a zero bar, unknown endpoint/base quantities remain unknown, and counter falls survive recovery. Price gap counts, flags, alignment and closed-prefix boundaries are preserved. last_known_volume/volume_fell have same-change readers.",
+      "new_assertion_cases": 8,
+      "test_files": ["tests/unit/core/view/bars/volume.rs"],
+      "proof": {"red": ".temp/data/B4-fixes/D2-red.log:1-71", "red_json": ".temp/data/B4-fixes/D2-red.json", "green": ".temp/data/B4-fixes/D2-green.log:16", "green_json": ".temp/data/B4-fixes/D2-green.json", "regression": ".temp/data/B4-fixes/D2-green-view.log:60", "regression_passed": 54}
+    },
+    {
+      "id": "D3",
+      "status": "RESOLVED",
+      "commit": "a092ddadf086b8dd6ff502fdabe186bc84328729",
+      "sources": ["crates/ssp-core/src/view/warmup.rs:58,69-72,79-86,94-116"],
+      "reason": "Context-relative ChainSpot/Option warm-up validates active/prior underlying identity, names absent/foreign chains and retains shortages. Older matching history across expiries and explicit matrix spots/slots/expiries remain available. Date, session-close, prior-only ordering and day-lifetime guards are preserved.",
+      "new_assertion_cases": 7,
+      "test_files": ["tests/unit/core/view/warmup/identity.rs"],
+      "proof": {"red": ".temp/data/B4-fixes/D3-red.log:1-63", "red_json": ".temp/data/B4-fixes/D3-red.json", "green": ".temp/data/B4-fixes/D3-green-final.log", "green_json": ".temp/data/B4-fixes/D3-green-final.json", "regression": ".temp/data/B4-fixes/D3-green-view.log:67", "regression_passed": 61}
+    },
+    {
+      "id": "V1",
+      "status": "RESOLVED",
+      "category": "PRODUCT verification support; test-only",
+      "commit": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+      "ancestor_of_reviewed_head": true,
+      "sources": ["tests/python/ssp_worker/test_supervisor.py:219-224,248-249"],
+      "reason": "The configured worker test injects the existing CLOSED clock while retaining its real execution, original deadlines/shutdown and assertions. Job timestamps enforce deterministic time outside market hours too. Both open/closed ambient clock GREENs pass; production worker/market-hours source is unchanged.",
+      "evidence_root": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/clock-fix",
+      "proof": {"checkpoint": "checkpoint.md", "preservation": "evidence.md:22-27,69-94", "red_open": "red-open.log:26-42", "red_closed": "red-closed.log:40-57", "green_open": "green-open.log:5-9", "green_closed": "green-closed.log:5-9", "python": "python-coverage.log:44-49", "ruff": "ruff-required.log:5-7"},
+      "python_passed": 94,
+      "python_coverage_percent": 90.72,
+      "python_covered_statements": 655,
+      "python_total_statements": 722,
+      "current_test_and_production_hash_mismatches": []
+    }
+  ],
+  "new_test_cases": [
+    {"id": "D1", "file": "tests/unit/core/archive/matrix/plan.rs", "tests": [
+      {"line": 138, "function": "a_same_length_matrix_header_reorder_refuses_the_day"},
+      {"line": 151, "function": "a_same_length_matrix_expiry_change_refuses_the_day"},
+      {"line": 163, "function": "a_same_length_matrix_captured_price_change_refuses_the_day"},
+      {"line": 171, "function": "a_same_length_unselected_matrix_cell_change_refuses_the_day"},
+      {"line": 180, "function": "a_same_length_discarded_matrix_frame_change_refuses_the_day"}
+    ]},
+    {"id": "D1", "file": "tests/unit/core/archive/chain/plan.rs", "tests": [
+      {"line": 112, "function": "a_same_length_chain_header_axis_change_refuses_the_day"},
+      {"line": 129, "function": "a_same_length_chain_frame_axis_change_refuses_the_day"},
+      {"line": 139, "function": "a_same_length_chain_expiry_change_refuses_the_day"},
+      {"line": 151, "function": "a_same_length_chain_captured_spot_change_refuses_the_day"},
+      {"line": 159, "function": "a_same_length_chain_captured_price_change_refuses_the_day"},
+      {"line": 167, "function": "a_same_length_unselected_chain_cell_change_refuses_the_day"},
+      {"line": 176, "function": "a_same_length_discarded_chain_frame_change_refuses_the_day"}
+    ]},
+    {"id": "D2", "file": "tests/unit/core/view/bars/volume.rs", "tests": [
+      {"line": 12, "function": "an_unknown_ltp_before_the_bar_is_its_captured_volume_base"},
+      {"line": 25, "function": "an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar"},
+      {"line": 42, "function": "a_window_without_prices_advances_the_volume_base_without_a_zero_bar"},
+      {"line": 60, "function": "a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown"},
+      {"line": 78, "function": "a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery"},
+      {"line": 96, "function": "an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped"},
+      {"line": 105, "function": "an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second"},
+      {"line": 122, "function": "an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery"}
+    ]},
+    {"id": "D3", "file": "tests/unit/core/view/warmup/identity.rs", "tests": [
+      {"line": 38, "function": "nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source"},
+      {"line": 56, "function": "nifty_options_cannot_be_warmed_by_the_standard_banknifty_source"},
+      {"line": 71, "function": "a_prior_day_without_the_active_chain_is_named_per_relative_track"},
+      {"line": 95, "function": "a_missing_active_chain_cannot_borrow_a_prior_chain"},
+      {"line": 132, "function": "a_mismatch_keeps_older_matching_chain_history_available_across_expiries"},
+      {"line": 159, "function": "missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries"},
+      {"line": 231, "function": "a_banknifty_view_never_accepts_nifty_chain_relative_history"}
+    ]}
+  ],
+  "checklist": [
+    {"item": "D1 source identity, complete streaming fingerprint and same-change readers", "status": "PASS"},
+    {"item": "D2 actual captured volume, unknown endpoints and counter fall/recovery", "status": "PASS"},
+    {"item": "D3 relative underlying identity without blocking cross-expiry or explicit matrix history", "status": "PASS"},
+    {"item": "V1 deterministic ambient-open/closed behavior with production hold unchanged", "status": "PASS"},
+    {"item": "Original boundaries and assertions preserved by these fixes", "status": "NO_FIX_CAUSED_REGRESSION_FOUND", "original_assertion_proofs_retained": 53},
+    {"item": "New fix cases have captured assertion RED and recorded GREEN", "status": "PASS", "cases": 27, "per_finding": {"D1": 12, "D2": 8, "D3": 7}, "missing_proof": []},
+    {"item": "Changed Rust source/test length and field usage", "status": "PASS", "files": 11, "max_lines": 321, "over_400": [], "new_dead_fields": []},
+    {"item": "Final DATA close sweep, coverage and docs", "status": "PENDING_PARENT_GATE_NOT_AN_UNFIXED_FINDING", "owner": "parent"}
+  ],
+  "recorded_verification": {
+    "rerun_during_followup": false,
+    "latest_helper_record": ".temp/data/B4-fixes/D3-land.json",
+    "latest_helper_log": ".temp/data/B4-fixes/D3-land.log:137,364,1063,1075,1090",
+    "rust_passed": 1043,
+    "rust_core_passed": 693,
+    "rust_failed": 0,
+    "rust_ignored": 0,
+    "strict_core_clippy_and_fmt": "Final D1/D2/D3 JSON records have exit 0 and current changed-path hashes match.",
+    "early_green_hash_differences": "Saved formatting diffs explain D1 archive-test layout, D2 volume-test array layout and D3 missing-chain message wrapping. Final clippy/fmt/landing records match current code; final locked landing tests pass.",
+    "full_close_sweep_performed_by_reviewer": false,
+    "coverage_performed_by_reviewer": false,
+    "original_reds_repeated_by_reviewer": false
+  },
+  "parent_close_required": ["final DATA close sweep", "coverage", "required DATA-only milestone docs"],
+  "milestone_closed": false,
+  "overall_b4_closed": false,
+  "stage_b_closed": false
+}

@@ -1,0 +1,57 @@
+command: python3 /home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/land.py --message /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/b4/t7b1/commit.txt engine crates/ssp-core/src/sim/book.rs crates/ssp-core/src/sim/carry.rs crates/ssp-core/src/sim/close.rs crates/ssp-core/src/sim/order.rs crates/ssp-core/src/sim/quote.rs crates/ssp-core/src/sim/record.rs crates/ssp-core/src/sim/settle.rs crates/ssp-core/src/spec/entries.rs crates/ssp-core/src/spec/risk.rs crates/ssp-core/src/spec/strategy.rs tests/unit/core/backtest/holds/gaps.rs tests/unit/core/sim/quote.rs tests/unit/core/sim/quote_matrix.rs tests/unit/core/sim/record.rs tests/unit/core/sim/settle.rs tests/unit/core/sim/support.rs tests/fixtures/matrix_bridge/generate.py tests/fixtures/matrix_bridge/manifest.json tests/fixtures/matrix_bridge/STOCKS/2026-10-29.bin.zst tests/fixtures/matrix_bridge/STOCKS/2026-10-29.p2.bin.zst
+exit: 0
+test result: ok. 126 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 231 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.53s
+test result: ok. 699 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+[track/engine a03496a] feat(sim): bridge matrix quotes and trade records
+Fast-forward
+engine landed at a03496a
+test check::a_refused_matrix_file_exits_1_naming_it ... ok
+test register_matrix::a_refused_or_unclassified_matrix_day_is_listed_by_its_source ... ok
+test archive::layout::tests::a_matrix_folder_lists_its_days_with_their_segments_and_sets_dotfiles_apart ... ok
+test archive::matrix::frame::tests::a_row_outside_the_matrix_is_never_read ... ok
+test archive::matrix::header::tests::a_malformed_matrix_header_is_bad_never_guessed ... ok
+test archive::matrix::header::tests::every_matrix_header_reads_as_the_manifest_lists_it ... ok
+test archive::matrix::report::tests::a_refused_matrix_file_refuses_its_day_in_the_report ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_discarded_matrix_frame_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day ... ok
+test archive::matrix::report::tests::the_matrix_json_has_its_planned_fields ... ok
+test archive::matrix::scan::tests::a_matrix_file_that_fails_part_way_keeps_none_of_its_frames ... ok
+test archive::matrix::report::tests::the_matrix_folders_decode_whole_and_agree_with_the_manifest ... ok
+test archive::matrix::scan::tests::every_matrix_file_counts_as_tickvaults_scan_counts_it ... ok
+test archive::matrix::scan::tests::every_matrix_file_reports_the_refusals_resets_and_error_the_manifest_names ... ok
+test archive::matrix::scan::tests::every_matrix_day_keeps_exactly_the_frames_the_manifest_names ... ok
+test backtest::run::instrument_tests::a_typed_future_cannot_run_as_options_before_matrix_execution_is_built ... ok
+test catalogue::matrix::tests::an_index_only_the_index_fno_matrix_holds_is_listed_without_a_chain ... ok
+test catalogue::matrix::tests::a_range_without_a_matrix_day_lists_its_instruments_without_days ... ok
+test registry::golden_matrix::a_bad_crc_in_a_matrix_batch_is_refused_at_its_offset_and_the_file_left_unchanged ... ok
+test registry::matrix::tests::the_merge_s_order_not_the_files_assigns_the_matrix_ids ... ok
+test registry::golden_matrix::a_torn_record_in_a_matrix_batch_goes_back_to_its_batch_and_registers_again ... ok
+test registry::matrix::tests::a_matrix_row_no_key_can_hold_refuses_its_day_and_adds_nothing ... ok
+test registry::matrix::tests::a_refused_matrix_file_refuses_its_day_and_adds_nothing ... ok
+test registry::matrix::tests::a_registered_matrix_day_is_counted_and_appends_nothing ... ok
+test registry::matrix::tests::the_matrix_days_register_after_the_chains_with_the_keys_the_manifest_derives ... ok
+test registry::matrix::tests::the_rebuild_derives_the_matrix_days_again_and_names_one_it_cannot ... ok
+test sim::quote::matrix_tests::a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_source ... ok
+test sim::quote::matrix_tests::matrix_contracts_never_borrow_another_id_symbol_expiry_or_source ... ok
+test sim::quote::matrix_tests::matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay_null ... ok
+test sim::quote::matrix_tests::matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_boundaries ... ok
+test spec::read_legs::instrument_tests::matrix_legs_still_require_the_strike_key_even_when_its_value_is_null ... ok
+test spec::read_legs::instrument_tests::a_matrix_leg_keeps_exact_lots_parameters_and_risk_resolution ... ok
+test sim::quote::matrix_tests::matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_ids ... ok
+test sim::record::tests::non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata ... ok
+test view::series::tests::a_matrix_future_series_resolves_its_expiry_in_each_frame ... ok
+test view::warmup::tests::a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown ... ok
+test view::series::tests::matrix_series_keep_their_own_sampling_clock_and_unknown_rows ... ok
+test view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values ... ok
+test view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries ... ok

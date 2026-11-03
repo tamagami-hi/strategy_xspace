@@ -1,0 +1,187 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "reviewed_head": "0a07eee2037600aa53f751ab5183d7cf42625369",
+  "code_fingerprint": "0a07eee",
+  "scope": "B4 DATA view/clock only: derived bars, selected matrix days, multi-source clock/view, warm-up and one-day replay clock; ENGINE carry/fills and PRODUCT API/replay are excluded; candle-file close is C1",
+  "worktree": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+  "commits": ["2bf69ba4fd368fbb6a9f3efae74dd21812777b94", "99c97e529eb8f32a4b963ab788092f68326c3663", "a86244f8bf21cc0489e95a8d34b9a805b11c8b1c", "a76b5befae94749e0107f2e8d0e773a5fa76c926", "61548354196cc996c085afa54c8003bc65136ef0", "75a12ad72419c8852c7c5f428622d1e62248bd6a"],
+  "code_findings_count": 3,
+  "verification_blockers_count": 1,
+  "findings": [
+    {
+      "id": "D1",
+      "category": "DATA code",
+      "severity": "high",
+      "blocking": true,
+      "file": "crates/ssp-core/src/archive/matrix/plan.rs",
+      "line": 166,
+      "summary": "The second read compares only FrameEntry metadata, then projects using first-read symbol positions/expiries against the second-read header. Same-size header reorders or expiry changes keep entries equal and can return another symbol/contract's values under the original B3 identity; same-size payload changes also evade the changed-file refusal.",
+      "fix": "Retain and compare a streaming fingerprint of each segment's header and content across reads, and verify header identity before applying saved positions. Refuse changes before returning the day without retaining whole raw days. Extend the mirrored read-consistency test with unchanged-entry header reorder, expiry and payload changes; check the same metadata-only pattern in the supporting chain plan when fixing this class.",
+      "rules": [5],
+      "checklist": ["D-sources", "T-rule5", "E-lookahead"],
+      "tests": [{"file": "tests/unit/core/archive/matrix/plan.rs", "line": 53, "function": "a_file_that_changed_between_its_two_reads_refuses_the_day", "gap": "Existing segment swap/read-error cases do not preserve entry metadata."}]
+    },
+    {
+      "id": "D2",
+      "category": "DATA code",
+      "severity": "medium",
+      "blocking": true,
+      "file": "crates/ssp-core/src/view/bars.rs",
+      "line": 117,
+      "summary": "Skipping an unknown LTP discards its captured cumulative volume too, so bar volume uses priced rather than captured endpoints. At offsets -2/-1/0 with volumes 1000/1100/1200 and LTPs 100/unknown/101, the first bar returns 200 instead of 100. Endpoint-only checked_sub also misses an intra-window counter fall followed by recovery.",
+      "fix": "Track volume independently of OHLC and known-LTP gap counts, use the actual last captured base/end observations, preserve unknown endpoints and mark a fall/reset unknown. Add unknown-LTP base/end, empty-priced-window volume and fall/recovery regression cases without weakening existing assertions.",
+      "rules": [5],
+      "decisions": ["BAR-3"],
+      "checklist": ["D-bars", "T-rule5"],
+      "tests": [
+        {"file": "tests/unit/core/view/bars.rs", "line": 84, "function": "a_second_whose_ltp_is_unknown_is_missing_from_its_bar"},
+        {"file": "tests/unit/core/view/bars.rs", "line": 104, "function": "volume_is_the_change_since_the_last_captured_second_before_the_bar"},
+        {"file": "tests/unit/core/view/bars.rs", "line": 122, "function": "a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown"}
+      ]
+    },
+    {
+      "id": "D3",
+      "category": "DATA code",
+      "severity": "medium",
+      "blocking": true,
+      "file": "crates/ssp-core/src/view/warmup.rs",
+      "line": 58,
+      "summary": "warm_up checks a returned day's date but does not bind its chain underlying to the active view. A standard BANKNIFTY DaySource can seed an active NIFTY ChainSpot/Option track because both sources return DayColumns and the series are context-relative. The shortage can become known for the wrong source with no refusal.",
+      "fix": "Bind context-relative chain tracks to the active underlying or validate that identity before seeding each prior track. Name mismatched/missing chains and preserve shortages. Add a mirrored test using the existing NIFTY/BANKNIFTY fixtures; do not require matching expiries for intentionally strike/slot-relative series.",
+      "rules": [5],
+      "decisions": ["PRJ-9"],
+      "checklist": ["D-warmup", "T-warmup", "T-rule5"],
+      "tests": [{"file": "tests/unit/core/view/warmup.rs", "line": 299, "function": "a_source_that_returns_a_later_day_cannot_seed_warmup", "gap": "Date identity is covered; chain-source identity is not."}]
+    },
+    {
+      "id": "V1",
+      "category": "verification; PRODUCT-owned, not DATA code",
+      "severity": "medium",
+      "blocking": true,
+      "file": "tests/python/ssp_worker/test_supervisor.py",
+      "line": 232,
+      "summary": "test_a_configured_worker_seeds_its_limit_and_runs_until_stopped depends on actual market time. Both saved Python runs fail its 60-second completion assertion during market hours: 93 passed/1 failed each. Coverage is 90.86%, but the required test gate is not green.",
+      "fix": "PRODUCT must use a deterministic off-session test clock before starting the worker, retaining PRJ-6 hold behavior and the separate hold tests. Land the fix and pass changed Python tests/coverage at the resulting fingerprint. Do not increase the timeout, weaken the assertion or rerun intact DATA/sweep/RED checks merely for this test-clock fix.",
+      "checklist": ["E-lookahead", "V-sweep"],
+      "evidence": [".temp/data/B4-sweep-0a07eee/pytest.log:19-52", ".temp/data/B4-sweep-0a07eee/python-coverage.log:19-75"]
+    }
+  ],
+  "reviewDoc": ".temp/data/B4-review.md",
+  "checklist": [
+    {"id": "D-bars", "item": "Delivers: derived bars (BAR-3) in view", "tasks": [1, 5], "status": "CHANGES_REQUESTED", "findings": ["D2"], "sources": ["crates/ssp-core/src/view/bars.rs:99-151", "crates/ssp-core/src/view/series.rs:117-149"], "test_groups": ["T1", "T5-series"]},
+    {"id": "D-warmup", "item": "Delivers: warm-up (G2)", "tasks": [5], "status": "CHANGES_REQUESTED", "findings": ["D3"], "sources": ["crates/ssp-core/src/view/warmup.rs:27-87", "crates/ssp-core/src/view/series.rs:152-182"], "test_groups": ["T5-warmup"]},
+    {"id": "D-sources", "item": "Delivers: clock/view over a run's sources; matrices under B3 ids (G3)", "tasks": [2, 3, 4], "status": "CHANGES_REQUESTED", "findings": ["D1"], "sources": ["crates/ssp-core/src/archive/matrix/day.rs:38-169", "crates/ssp-core/src/archive/matrix/plan.rs:75-210", "crates/ssp-core/src/clock/sources.rs:69-99", "crates/ssp-core/src/view.rs:74-183", "crates/ssp-core/src/view/matrix.rs:18-93"], "test_groups": ["T2-day", "T2-plan", "T3", "T4-matrix"]},
+    {"id": "D-replay", "item": "Delivers: clock seek/speed", "tasks": [6], "status": "PRESENT_NO_CODE_FINDING", "sources": ["crates/ssp-core/src/clock/replay.rs:82-174", "crates/ssp-core/src/view.rs:127-140"], "test_groups": ["T6"]},
+    {"id": "T-second", "item": "Tests: look-ahead at the second", "status": "PRESENT", "tests": ["tests/unit/core/view.rs:56 at_every_second_only_the_frames_at_or_before_it_are_seen", "tests/unit/core/view/matrix.rs:64 at_every_second_each_source_shows_only_its_frames_at_or_before_it", "tests/unit/core/view/matrix.rs:288 rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap"]},
+    {"id": "T-bar-close", "item": "Tests: look-ahead at a derived bar's close", "status": "PRESENT", "tests": ["tests/unit/core/view/bars.rs:227 a_bar_is_seen_only_from_the_first_second_after_its_window", "tests/unit/core/view/series.rs:32 a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view"]},
+    {"id": "T-day-end", "item": "Tests: look-ahead at the day's end", "status": "PRESENT", "tests": ["tests/unit/core/view.rs:96 after_the_day_s_last_frame_it_stays_the_latest_and_ages", "tests/unit/core/view.rs:109 a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after", "tests/unit/core/view/matrix.rs:312 a_sources_view_sees_only_the_day_the_clock_handed_out", "tests/unit/core/clock/replay.rs:217 reaching_the_last_second_pauses_and_never_advances_into_another_day"]},
+    {"id": "T-warmup", "item": "Tests: look-ahead at warm-up days", "status": "PRESENT_WITH_SOURCE_IDENTITY_GAP", "findings": ["D3"], "tests": ["tests/unit/core/view/warmup.rs:194 the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow", "tests/unit/core/view/warmup.rs:299 a_source_that_returns_a_later_day_cannot_seed_warmup"]},
+    {"id": "T-prefetch", "item": "Tests: look-ahead at the prefetched day", "status": "PRESENT", "tests": ["tests/unit/core/clock/sources.rs:144 the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it", "tests/unit/core/clock.rs:66 the_clock_never_holds_a_third_day", "tests/unit/core/view/matrix.rs:312 a_sources_view_sees_only_the_day_the_clock_handed_out"]},
+    {"id": "T-greeks", "item": "Tests: Greeks from the visible frame only", "status": "PRESENT", "sources": ["crates/ssp-core/src/greeks.rs:64-76", "crates/ssp-core/src/view.rs:199-201"], "test_groups": ["T4-greeks"]},
+    {"id": "T-candle-close", "item": "Tests: a candle-file close", "status": "C1_NOT_A_DATA_GAP", "blocking": false, "evidence": ["docs/market_data/decisions.md:25 BAR-4", ".temp/data/B4-view-clock-tasks.md:35,55", ".temp/data/B4-doc-contract.md:3,34"]},
+    {"id": "E-lookahead", "item": "Evidence: look-ahead tests; no beonedge run", "status": "EXISTING_DATA_PROOF_PRESENT_VERIFICATION_BLOCKED", "findings": ["V1"], "evidence": [".temp/data/B4-assertion-index.md", ".temp/data/B4-assertion-index.json", ".temp/data/B4-sweep-0a07eee/verification.json"], "remote_measurement_required": false},
+    {"id": "DOC-close", "item": "Required final simulator/build-log/code-checks/CLAUDE corrections", "status": "PENDING_REQUIRED_FINAL_DOCS_NOT_ALREADY_CLOSED", "blocking_finding": false, "evidence": [".temp/data/B4-doc-contract.md:5-37"], "fix": "After concrete fixes and passing applicable checks, publish DATA-only API/refusal/status corrections and measured code-checks. Preserve ENGINE/PRODUCT unfinished state; candle-file close remains C1."}
+  ],
+  "test_inventory": [
+    {"group": "T1", "task": 1, "file": "tests/unit/core/view/bars.rs", "tests": [
+      {"line": 42, "function": "bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar"},
+      {"line": 67, "function": "open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them"},
+      {"line": 84, "function": "a_second_whose_ltp_is_unknown_is_missing_from_its_bar"},
+      {"line": 104, "function": "volume_is_the_change_since_the_last_captured_second_before_the_bar"},
+      {"line": 122, "function": "a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown"},
+      {"line": 144, "function": "an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count"},
+      {"line": 157, "function": "the_session_s_close_cuts_the_last_window_into_a_partial_bar"},
+      {"line": 184, "function": "a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut"},
+      {"line": 200, "function": "every_timeframe_cuts_the_session_into_its_windows"},
+      {"line": 227, "function": "a_bar_is_seen_only_from_the_first_second_after_its_window"}
+    ]},
+    {"group": "T2-day", "task": 2, "file": "tests/unit/core/archive/matrix/day.rs", "tests": [
+      {"line": 122, "function": "every_kept_frame_holds_every_value_its_rows_were_written_with"},
+      {"line": 134, "function": "a_row_is_read_by_its_symbol_in_each_frame_s_own_segment"},
+      {"line": 150, "function": "an_unused_future_slot_and_an_unlisted_row_are_unknown"},
+      {"line": 178, "function": "a_day_s_frames_are_found_by_their_second"},
+      {"line": 197, "function": "a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it"},
+      {"line": 242, "function": "only_the_columns_asked_for_are_held"},
+      {"line": 254, "function": "a_column_the_day_does_not_hold_is_never_read_as_unknown"}
+    ]},
+    {"group": "T2-plan", "task": 2, "file": "tests/unit/core/archive/matrix/plan.rs", "tests": [
+      {"line": 39, "function": "a_day_holds_the_bytes_its_plan_names_before_its_cells_exist"},
+      {"line": 53, "function": "a_file_that_changed_between_its_two_reads_refuses_the_day"}
+    ]},
+    {"group": "T3", "task": 3, "file": "tests/unit/core/clock/sources.rs", "tests": [
+      {"line": 57, "function": "a_date_opens_its_chain_and_its_matrices_together"},
+      {"line": 91, "function": "a_date_without_one_of_its_sources_is_refused_naming_it"},
+      {"line": 115, "function": "one_budget_holds_every_source_of_a_date"},
+      {"line": 144, "function": "the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it"}
+    ]},
+    {"group": "T4-matrix", "task": 4, "file": "tests/unit/core/view/matrix.rs", "tests": [
+      {"line": 64, "function": "at_every_second_each_source_shows_only_its_frames_at_or_before_it"},
+      {"line": 112, "function": "futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids"},
+      {"line": 202, "function": "a_stock_s_view_has_no_chain_and_still_shows_its_matrices"},
+      {"line": 219, "function": "matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values"},
+      {"line": 254, "function": "unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown"},
+      {"line": 288, "function": "rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap"},
+      {"line": 312, "function": "a_sources_view_sees_only_the_day_the_clock_handed_out"}
+    ]},
+    {"group": "T4-greeks", "task": 4, "file": "tests/unit/core/greeks.rs", "tests": [
+      {"line": 183, "function": "greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one"}
+    ]},
+    {"group": "T5-series", "task": 5, "file": "tests/unit/core/view/series.rs", "tests": [
+      {"line": 32, "function": "a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view"},
+      {"line": 69, "function": "option_samples_use_each_visible_frames_own_strike_axis_and_volume"},
+      {"line": 115, "function": "matrix_series_keep_their_own_sampling_clock_and_unknown_rows"},
+      {"line": 188, "function": "a_matrix_future_series_resolves_its_expiry_in_each_frame"}
+    ]},
+    {"group": "T5-warmup", "task": 5, "file": "tests/unit/core/view/warmup.rs", "tests": [
+      {"line": 82, "function": "warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time"},
+      {"line": 118, "function": "missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days"},
+      {"line": 158, "function": "each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close"},
+      {"line": 194, "function": "the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow"},
+      {"line": 216, "function": "warmup_uses_each_dates_configured_close_and_names_a_missing_close"},
+      {"line": 238, "function": "a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown"},
+      {"line": 299, "function": "a_source_that_returns_a_later_day_cannot_seed_warmup"}
+    ]},
+    {"group": "T6", "task": 6, "file": "tests/unit/core/clock/replay.rs", "tests": [
+      {"line": 28, "function": "the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty"},
+      {"line": 43, "function": "three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed"},
+      {"line": 60, "function": "nanosecond_ticks_accumulate_exactly_at_every_allowed_speed"},
+      {"line": 95, "function": "a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction"},
+      {"line": 117, "function": "a_step_moves_one_grid_second_only_while_paused"},
+      {"line": 134, "function": "seeking_outside_the_day_is_refused_without_changing_the_view"},
+      {"line": 167, "function": "a_backward_seek_is_reported_and_discards_the_old_fraction"},
+      {"line": 184, "function": "manual_moves_clear_fraction_and_seeking_the_last_second_pauses"},
+      {"line": 217, "function": "reaching_the_last_second_pauses_and_never_advances_into_another_day"},
+      {"line": 236, "function": "replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age"},
+      {"line": 287, "function": "a_day_with_no_captured_source_frames_cannot_start_a_replay"}
+    ]}
+  ],
+  "rules_audit": [
+    {"id": "T-rule5", "rule": 5, "status": "CHANGES_REQUESTED", "findings": ["D1", "D2", "D3"]},
+    {"rule": 6, "status": "NO_ADDITIONAL_LOOKAHEAD_FINDING", "evidence": ["T-second", "T-bar-close", "T-day-end", "T-warmup", "T-prefetch", "T-greeks", "T6"]},
+    {"rule": 7, "status": "NO_NEW_HIDDEN_ECONOMIC_DEFAULT", "evidence": ["crates/ssp-core/src/clock/sources.rs:81-83", "crates/ssp-core/src/view/series.rs:117-129", "crates/ssp-core/src/view/warmup.rs:69-75"]},
+    {"rule": 9, "status": "NO_PERSISTED_FORMAT_CHANGE_IN_SCOPED_COMMITS"},
+    {"rules": [11, 14, 15], "status": "NO_ADDITIONAL_HYGIENE_OR_DEAD_OPERATIONAL_STATE_FINDING", "scoped_source_test_files": 23, "largest_lines": 348, "largest_file": "tests/unit/core/view/matrix.rs", "evidence": ".temp/data/B4-assertion-index.json:993-1088"},
+    {"rule": 12, "status": "ALL_53_EXISTING_NEW_TESTS_HAVE_CAPTURED_ASSERTION_PROOF", "per_task": {"1": 10, "2": 9, "3": 4, "4": 8, "5": 11, "6": 11}, "missing_proof": [], "proof_index": ".temp/data/B4-assertion-index.json", "proof_output_hashes_checked": 15, "hash_mismatches": [], "tests_rerun": false, "note": "Supplementary should-panic/T6 proofs and restoration records are retained. Invalid overflow/unwrap-only outputs are not counted. D1-D3 need additional regression cases, not repeated intact proof."}
+  ],
+  "verification": {
+    "id": "V-sweep",
+    "record": ".temp/data/B4-sweep-0a07eee/verification.json",
+    "raw_result": "FAIL",
+    "reused_without_rerun": true,
+    "code_unchanged_in_record": true,
+    "current_scoped_code_hash_mismatches": [],
+    "rust_tests": {"passed": 978, "failed": 0, "app_unit": 126, "app_integration": 215, "core": 628, "feed_unit": 6, "feed_integration": 3, "log": ".temp/data/B4-sweep-0a07eee/rust-tests.log"},
+    "rust_coverage": {"line_percent": 97.20, "covered": 20619, "total": 21214, "log": ".temp/data/B4-sweep-0a07eee/rust-coverage.log:1507"},
+    "python_tests": {"runs": 2, "passed_per_run": 93, "failed_per_run": 1, "blocking_finding": "V1"},
+    "python_coverage": {"line_percent": 90.86, "covered": 656, "total": 722, "test_exit": 1, "log": ".temp/data/B4-sweep-0a07eee/python-coverage.log:70-75"},
+    "ui": {"tests_passed": 76, "test_files": 21, "line_percent": 98.98, "covered": 683, "total": 690, "typecheck_exit": 0, "build_exit": 0, "log": ".temp/data/B4-sweep-0a07eee/ui-coverage.log:62"},
+    "fmt_clippy_release_audits": "Recorded exit 0; strict clippy -D warnings; ShellCheck 0.11.0 -x -S error; no cargo/npm vulnerabilities; existing paste informational warning is non-blocking.",
+    "playwright": {"passed": 2, "exit": 0, "log": ".temp/data/B4-sweep-0a07eee/playwright.log:30"},
+    "e2e_port_after": {"original_exit": 1, "outstanding_blocker": false, "reason": "Immediate bind failure was TIME_WAIT, not a listener; subsequent saved listener/socket/process readbacks are empty.", "cleanup_record": ".temp/data/B4-e2e-cleanup.json", "shared_postgres": "retained"},
+    "remote_measurement_required": false
+  },
+  "required_final_docs": {"contract": ".temp/data/B4-doc-contract.md", "already_closed": false, "corrections_required": true, "note": "Publish DATA-only contract/status corrections after D1-D3 and V1 fixes with applicable passing measured checks. Do not declare overall B4 or Stage B closed."},
+  "follow_up": "Review only concrete fix commits and applicable changed-code checks; do not dispatch another broad reviewer.",
+  "milestone_closed": false,
+  "stage_b_closed": false
+}

@@ -1,0 +1,12 @@
+# B4 task 5 choices and evidence
+
+- API: PriceSeries identifies the chain spot, an option by strike/side, a matrix slot or an explicit future expiry; its samples obey the view's time on the series' own source clock.
+- View tracks derived bars with an explicit timeframe, session close and required lookback; bars stays unknown until enough captured bars have closed.
+- Warm-up uses the same View over one prior source-day at a time. Candidate dates are unique, prior-only, newest first; retained bar samples are chronological and restricted to the most recent required known bars per track. Current-day frames remain unchanged.
+- Each prior date/series gets an explicit session close callback: no close is named and leaves that track short, never guessed from the current day.
+- Tests first: b4-t5-red-assertions.log proves eight assertions against compiling projection/tracking/warm-up stubs; b4-t5-red-refusal.log proves the ninth after correcting its saved broken fixture path. Initial compilation needed Debug on the test's watched day. No assertion was weakened and no task-4 proof rerun.
+- Corrected test beliefs against the committed manifest and existing error contract: the September 1 strike-axis slide starts at second +10, not +4; FileError's display names schema 3, not the machine code unknown_schema. Both tests keep their intended absence/refusal assertions at the actual boundary.
+- Added direct SourceDays matrix warm-up and wrong-returned-day checks; guards-b4-t5-extra.json and guards-b4-t5-extra.out.json prove both on assertions, plus the corrected axis-absence assertion. Before/after hashes of all five task files match in b4-t5-guards-{before,after}.json.
+- Targeted cargo test --locked -p ssp-core: 608 passed (b4-t5-core.log), including all 11 series/warm-up tests. cargo fmt --check and cargo clippy --locked -p ssp-core --all-targets -- -D warnings pass (b4-t5-{fmt,clippy}.log).
+- All five files remain under 400 lines: view.rs 247, view/series.rs 188, view/warmup.rs 92, tests/unit/core/view/series.rs 230, tests/unit/core/view/warmup.rs 318. New fields have src readers in projection, closed-prefix readiness, warm-up seeding/control and report accessors; no stored session-close field was added without a reader.
+- Serialized full-test/landing output: b4-t5-landing.log; message msg-b4-t5.txt. Landed 6154835, 915 tests passed (109 app unit, 189 app integration, 608 core, 6 feed unit, 3 feed integration). Next is task 6, not a milestone close.

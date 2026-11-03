@@ -1,0 +1,20 @@
+[
+ {"name": "stub: a date's matrices not opened", "file": "crates/ssp-core/src/clock/sources.rs",
+  "find": "        for source in &self.matrices {\n            let files", "replace": "        for source in self.matrices.iter().take(0) {\n            let files",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["a_date_opens_its_chain_and_its_matrices_together", "a_date_without_one_of_its_sources_is_refused_naming_it", "one_budget_holds_every_source_of_a_date"]},
+ {"name": "the budget held by the chain alone", "file": "crates/ssp-core/src/clock/sources.rs",
+  "find": "            + matrices.iter().map(|plan| plan.heap_bytes()).sum::<usize>();", "replace": "            + 0 * matrices.iter().map(|plan| plan.heap_bytes()).sum::<usize>();",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["one_budget_holds_every_source_of_a_date"]},
+ {"name": "the budget not checked", "file": "crates/ssp-core/src/clock/sources.rs",
+  "find": "        within_budget(bytes, self.day_budget_bytes)?;", "replace": "        within_budget(0 * bytes, self.day_budget_bytes)?;",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["one_budget_holds_every_source_of_a_date"]},
+ {"name": "a matrix's missing day taken as an empty one", "file": "crates/ssp-core/src/clock/sources.rs",
+  "find": "            let files = matrix_files_of_day(&self.archive, source.kind, date)?;", "replace": "            let Ok(files) = matrix_files_of_day(&self.archive, source.kind, date) else { continue };",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["a_date_without_one_of_its_sources_is_refused_naming_it"]},
+ {"name": "a prefetch while the day before is held", "file": "crates/ssp-core/src/clock.rs",
+  "find": "        if previous_released && let Some(&next) = self.days.front() {", "replace": "        if (previous_released || true) && let Some(&next) = self.days.front() {",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it", "the_clock_never_holds_a_third_day"]},
+ {"name": "the prefetched day handed out in place of the date asked", "file": "crates/ssp-core/src/clock.rs",
+  "find": "            Some(prefetch) if prefetch.date == date => {", "replace": "            Some(prefetch) if prefetch.date >= date => {",
+  "runs": [["-p", "ssp-core", "--lib", "clock::"]], "tests": ["the_clock_never_holds_a_third_day"]}
+]

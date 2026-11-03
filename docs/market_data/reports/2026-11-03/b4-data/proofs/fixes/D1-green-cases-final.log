@@ -1,0 +1,20 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.31s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 12 tests
+test archive::matrix::plan::tests::a_same_length_matrix_expiry_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_unselected_matrix_cell_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_header_reorder_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_matrix_captured_price_change_refuses_the_day ... ok
+test archive::matrix::plan::tests::a_same_length_discarded_matrix_frame_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_frame_axis_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_discarded_chain_frame_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_header_axis_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_captured_spot_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_unselected_chain_cell_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_captured_price_change_refuses_the_day ... ok
+test archive::chain::plan::tests::a_same_length_chain_expiry_change_refuses_the_day ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 666 filtered out; finished in 0.01s
+

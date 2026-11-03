@@ -1,0 +1,186 @@
+[
+ {
+  "name": "stub: no row listed and nothing projected",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: M&M frame 0 leg 0 |   left: false |  right: true"
+   },
+   {
+    "test": "archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment",
+    "message": "assertion `left == right` failed |   left: [false, false, false, false, false, false, false] |  right: [false, false, true, true, true, false, false]"
+   },
+   {
+    "test": "archive::matrix::day::tests::an_unused_future_slot_and_an_unlisted_row_are_unknown",
+    "message": "assertion failed: day.has_leg(frame, zydus, Leg::FutMid) |  | ---- archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment stdout ----"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "stub: nothing projected",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: M&M frame 0 leg 0 ltp |   left: None |  right: Some(100101000)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a row read at its place in the first segment",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: ABB frame 2 leg 0 ltp |   left: None |  right: Some(100404000)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a frame read against the first segment's rows",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: ABB frame 2 leg 0 |   left: false |  right: true"
+   },
+   {
+    "test": "archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment",
+    "message": "assertion `left == right` failed |   left: [false, false, false, false, false, false, false] |  right: [false, false, true, true, true, false, false]"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "an unused future slot read as held",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: ZYDUSLIFE frame 0 leg 3 |   left: true |  right: false"
+   },
+   {
+    "test": "archive::matrix::day::tests::an_unused_future_slot_and_an_unlisted_row_are_unknown",
+    "message": "assertion failed: !day.has_leg(frame, zydus, Leg::FutFar) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a price of 0 read as a price",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: RELIANCE frame 1 leg 0 ltp |   left: Some(0) |  right: None"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the bid read from the last traded price",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: M&M frame 0 leg 0 bid |   left: Some(100101000) |  right: Some(500101000)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the ask quantity read from the second depth level",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: M&M frame 0 leg 0 ask_qty |   left: Some(9000101001) |  right: Some(8000101001)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a future's expiry taken from the next slot",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed: M&M frame 0 leg 1 |   left: Some(2026-12-29) |  right: Some(2026-11-24)"
+   },
+   {
+    "test": "archive::matrix::day::tests::an_unused_future_slot_and_an_unlisted_row_are_unknown",
+    "message": "assertion `left == right` failed |   left: Some(2026-11-24) |  right: None"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "every frame's time read as the day's first",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::every_kept_frame_holds_every_value_its_rows_were_written_with",
+    "message": "assertion `left == right` failed |   left: Some(1793245500400) |  right: Some(1793245501400)"
+   },
+   {
+    "test": "archive::matrix::day::tests::a_day_s_frames_are_found_by_their_second",
+    "message": "assertion `left == right` failed |   left: [1793245500, 1793245500, 1793245500] |  right: [1793245500, 1793245501, 1793245502]"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "refusals and duplicates not counted",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it",
+    "message": "assertion `left == right` failed |   left: (5, 0) |  right: (5, 1)"
+   },
+   {
+    "test": "archive::matrix::day::tests::a_row_is_read_by_its_symbol_in_each_frame_s_own_segment",
+    "message": "assertion `left == right` failed |   left: (0, 0) |  right: (1, 0)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a missing day read as an empty one",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::a_refused_frame_is_not_in_the_day_and_a_refused_file_refuses_it",
+    "message": "assertion `left == right` failed |   left: Err(Listing(\"\")) |  right: Err(Missing { underlying: \"STOCKS\", date: 2026-10-29 })"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "every column held",
+  "failed": [
+   {
+    "test": "archive::matrix::day::tests::only_the_columns_asked_for_are_held",
+    "message": "assertion failed: !day.holds(Column::Price(PriceField::Bid)) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+   },
+   {
+    "test": "archive::matrix::plan::tests::a_day_holds_the_bytes_its_plan_names_before_its_cells_exist",
+    "message": "assertion `left == right` failed |   left: 1548 |  right: 578"
+   }
+  ],
+  "did_not_fail": [
+   "a_column_the_day_does_not_hold_is_never_read_as_unknown"
+  ]
+ },
+ {
+  "name": "the plan's bytes without its cells",
+  "failed": [
+   {
+    "test": "archive::matrix::plan::tests::a_day_holds_the_bytes_its_plan_names_before_its_cells_exist",
+    "message": "assertion `left == right` failed |   left: 98 |  right: 578"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the second read not compared with the first",
+  "failed": [
+   {
+    "test": "archive::matrix::plan::tests::a_file_that_changed_between_its_two_reads_refuses_the_day",
+    "message": "assertion `left == right` failed |   left: Ok(7) |  right: Err(FileRefused { file: \"STOCKS/2026-10-29.bin.zst\", error: Read(\"it changed between its two reads\") })"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

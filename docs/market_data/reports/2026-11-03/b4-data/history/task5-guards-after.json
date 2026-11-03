@@ -1,0 +1,7 @@
+{
+  "crates/ssp-core/src/view.rs": "ba764b105ba7859282beb7a207c4064fdf8250ce93540e156f9d6d7b9cb74b34",
+  "crates/ssp-core/src/view/series.rs": "e626e78710d1622092be5f4e01c2dcccbfa1bb4ceb6e3cad26707786ba4e14c0",
+  "crates/ssp-core/src/view/warmup.rs": "bac01cd32f1a5c7b23ad233d5a349be89efe33e29923469d3960cdb11305cbd4",
+  "tests/unit/core/view/series.rs": "fa3aeefa79b82ad2ff34c133eb3bb569064a8d911f77f2b246053611bc84b256",
+  "tests/unit/core/view/warmup.rs": "b63baeaed6f6de20645d30e294d25434ca558dfb5ba67f76dc3bfa13bf14b824"
+}

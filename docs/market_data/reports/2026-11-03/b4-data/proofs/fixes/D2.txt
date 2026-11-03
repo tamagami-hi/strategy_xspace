@@ -1,0 +1,22 @@
+# D2 — captured volume independent of prices
+
+Landed commit: `5de70884f9825ece1602f60ceb784c9262b826ef` (`fix(view): retain captured volume independently of bar prices`).
+
+Every captured sample now updates the actual cumulative-volume endpoint. A price-only state controls OHLC and known-LTP gap counts; an unpriced window advances the next base without emitting a zero bar. Unknown base/end observations remain unknown. A fall between known observations marks that window unknown through recovery, including when the fall is on an unknown LTP or separated by an unknown-volume observation. The next window may use its own captured base. No filled prices, flag/alignment/close changes or persisted format changes.
+
+| Proof | Exact command / result | Raw log and machine record |
+| --- | --- | --- |
+| RED | `cargo test --locked -p ssp-core --lib view::bars::tests::volume -- --nocapture`: target compiled; all 8 new volume tests failed on exact bar assertions; 1 unchanged original volume test passed | `D2-red.log:1–71`, `D2-red.json` |
+| GREEN | Same command: 9 passed, 0 failed (8 new + 1 original) | `D2-green.log`, `D2-green.json` |
+| Focused view regression | `cargo test --locked -p ssp-core --lib view::`: 54 passed, 0 failed | `D2-green-view.log`, `D2-green-view.json` |
+| Strict core clippy | `cargo clippy --locked -p ssp-core --all-targets -- -D warnings`: exit 0 | `D2-clippy.log`, `D2-clippy.json` |
+| Format | `cargo fmt --check -p ssp-core`: exit 0 | `D2-fmt-final.log`, `D2-fmt-final.json` |
+| Serialized landing | `land.py data --message D2-commit.txt` with the three explicit source/test files: exit 0; locked workspace tests 126 app unit + 215 app integration + 686 core + 6 feed unit + 3 feed integration = 1,036 passed | `D2-land.log`, `D2-land.json` |
+
+Exact RED counterexamples: unknown-LTP pre-bar base returned volume 200 instead of 100 (lines 18–21); an unknown-LTP endpoint moved 300 units into the next bar (28–31); an unpriced window left the next volume 600 instead of 100 (13–16); falls/recovery yielded `Some(800)` instead of unknown (7–10, 23–26, 50–53); unknown captured base/end quantities were silently skipped (33–41). OHLC/gap/partial fields are otherwise identical in these assertion diffs.
+
+New tests live in `tests/unit/core/view/bars/volume.rs`; the original 10 tests and their alignment, flags, volume and closed-prefix assertions are untouched. Source 186 lines, original test module 260, new volume module 134. `D2-fmt-check.log` is the preserved diagnostic for one new array's formatting, patched before the passing format check.
+
+Class search: `rg --hidden --no-ignore -n 'cumulative_volume|base_volume|last_volume|last_known_volume|volume_fell|day_bars|\.volume|let Some\(ltp\)' crates/ssp-core/src` (`D2-class-search.log/.json`; pre-fix search also saved). `view/bars.rs` is the only cumulative-volume delta builder. `view/series.rs` already retains independent chain/matrix price and volume samples and shares this builder; the sim LTP check is pricing, not volume aggregation.
+
+The original assertion proofs were not repeated. D3, V1 and parent focused follow-up/close verification/coverage/docs remain pending. No milestone or gate is declared closed.

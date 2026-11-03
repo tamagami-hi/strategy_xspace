@@ -1,0 +1,103 @@
+# Portable ShellCheck tooling readiness
+
+- Binary: `/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck`
+- Version measured with `--version`: **0.11.0**.
+- `file` reports a statically linked Linux x86-64 ELF executable.
+- Official release: https://github.com/koalaman/shellcheck/releases/tag/v0.11.0
+- Official asset metadata: https://api.github.com/repos/koalaman/shellcheck/releases/assets/279056942
+- Metadata retained in `shellcheck-v0.11.0.asset.json`; uploader `github-actions[bot]`, state `uploaded`.
+- Download: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+- Archive: `shellcheck-v0.11.0.linux.x86_64.tar.xz`, published and measured size **2,559,196 bytes**.
+- Published archive SHA-256: `8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198`.
+- Measured archive SHA-256: `8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198`.
+- Digest matched **before tar inspection, extraction, or binary execution**. This checksum is for the archive, not the extracted executable.
+- Inspected all three tar members: `shellcheck-v0.11.0/LICENSE.txt` (35,149 bytes), `shellcheck-v0.11.0/README.txt` (2,374 bytes), `shellcheck-v0.11.0/shellcheck` (16,213,136 bytes). All are regular files, relative and confined; no absolute/`..` paths, symlinks, hardlinks, devices or duplicate paths.
+- All writes stayed in this git-ignored scratch directory. No source/worktree changes, repository lint/sweep/tests, installs, commits, pushes, deployments, credential changes or stage/milestone closure.
+
+## Commands executed
+
+Working directory for download, verification and extraction: `/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools`.
+
+Official discovery, then selected metadata capture:
+
+```sh
+gh api --hostname github.com repos/koalaman/shellcheck/releases/tags/v0.11.0 --jq '{tag_name,html_url,published_at,body,assets:[.assets[] | {id,name,size,digest,browser_download_url,url,content_type,uploader:.uploader.login}]}'
+set -C
+gh api --hostname github.com repos/koalaman/shellcheck/releases/assets/279056942 > shellcheck-v0.11.0.asset.json
+```
+
+Bounded HTTPS download:
+
+```sh
+set -C
+curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --connect-timeout 15 --max-time 90 --max-filesize 2559196 'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz' > shellcheck-v0.11.0.linux.x86_64.tar.xz
+```
+
+Digest measurement/comparison and tar inspection, executed once:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path, PurePosixPath
+import hashlib
+import json
+import re
+import tarfile
+
+scratch = Path.cwd()
+metadata = json.loads((scratch / 'shellcheck-v0.11.0.asset.json').read_text())
+if metadata['id'] != 279056942 or metadata['name'] != 'shellcheck-v0.11.0.linux.x86_64.tar.xz':
+    raise SystemExit('Unexpected official release asset')
+if not re.fullmatch(r'sha256:[0-9a-f]{64}', metadata.get('digest', '')):
+    raise SystemExit('No published SHA-256; refusing archive inspection or execution')
+archive = scratch / metadata['name']
+if archive.is_symlink() or archive.stat().st_size != metadata['size'] or metadata['size'] != 2559196:
+    raise SystemExit('Unexpected archive path or byte size')
+with archive.open('rb') as stream:
+    measured = hashlib.sha256(stream.read()).hexdigest()
+published = metadata['digest'].removeprefix('sha256:')
+print(f'PUBLISHED_SHA256 {published}')
+print(f'MEASURED_SHA256  {measured}')
+if measured != published:
+    raise SystemExit('Digest mismatch; refusing archive inspection or execution')
+print(f'MATCH size={archive.stat().st_size} bytes')
+with tarfile.open(archive, 'r:xz') as bundle:
+    members = bundle.getmembers()
+    if len(members) > 20 or sum(member.size for member in members) > 50 * 1024 * 1024:
+        raise SystemExit('Unexpected archive expansion')
+    seen = set()
+    for member in members:
+        path = PurePosixPath(member.name)
+        if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] != 'shellcheck-v0.11.0':
+            raise SystemExit(f'Unsafe tar path: {member.name!r}')
+        if '\\' in member.name or not (member.isdir() or member.isfile()) or path in seen:
+            raise SystemExit(f'Unsupported or duplicate tar member: {member.name!r}')
+        seen.add(path)
+        print(f'TAR {"dir" if member.isdir() else "file"} mode={member.mode:o} size={member.size} path={member.name}')
+print('All tar paths are relative and confined; no symlinks, hardlinks, devices or escaping paths.')
+PY
+```
+
+Whitelisted extraction, then version and portability checks:
+
+```sh
+tar --extract --xz --file shellcheck-v0.11.0.linux.x86_64.tar.xz --directory . --keep-old-files --no-same-owner --no-same-permissions -- shellcheck-v0.11.0/LICENSE.txt shellcheck-v0.11.0/README.txt shellcheck-v0.11.0/shellcheck
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck --version
+file /home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck
+```
+
+Measured version output:
+
+```text
+ShellCheck - shell script analysis tool
+version: 0.11.0
+license: GNU General Public License, version 3
+website: https://www.shellcheck.net
+```
+
+## Later full-verification command — NOT RUN
+
+Matches `.github/workflows/ci.yml` error severity. Run from the repository root only when the parent session owns the verification gate:
+
+```sh
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck -x -S error release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh
+```

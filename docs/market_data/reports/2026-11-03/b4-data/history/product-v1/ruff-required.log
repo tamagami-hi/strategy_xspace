@@ -1,0 +1,7 @@
+/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product: docs=f090b54, code=0a07eee, dirty=tests/python/ssp_worker/test_supervisor.py
+/home/nethunter07/PROJECTS/strategy_xspace: docs=f090b54, code=f0a780b, dirty=none
+cwd=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python
+command=uv run --locked ruff check
+All checks passed!
+
+exit=0, wall_seconds=0.03

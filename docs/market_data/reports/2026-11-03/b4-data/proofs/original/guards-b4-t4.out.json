@@ -1,0 +1,124 @@
+[
+ {
+  "name": "a matrix frame after t reachable by its second",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "assertion `left == right` failed: IndexFno 1793245498 1793245500 |   left: Some(1793245500) |  right: None"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a matrix's latest frame taken a second ahead",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "attempt to subtract with overflow |  | "
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "the matrices not advanced with the chain",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "assertion `left == right` failed: IndexFno 1793245500 |   left: None |  right: Some((IndexFno, 1793245500, 0))"
+   },
+   {
+    "test": "view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices",
+    "message": "called `Option::unwrap()` on a `None` value |  | ---- view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it stdout ----"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a matrix frame's age counted from the second after",
+  "failed": [
+   {
+    "test": "view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it",
+    "message": "assertion `left == right` failed: IndexFno 1793245500 |   left: Some((IndexFno, 1793245500, 1)) |  right: Some((IndexFno, 1793245500, 0))"
+   },
+   {
+    "test": "view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices",
+    "message": "assertion `left == right` failed |   left: (1793245503, 1) |  right: (1793245503, 0)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a leg's id given though the frame does not hold it",
+  "failed": [
+   {
+    "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+    "message": "assertion `left == right` failed |   left: Some(246) |  right: None"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "an index future keyed as its spot",
+  "failed": [
+   {
+    "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+    "message": "assertion `left == right` failed |   left: Some(1) |  right: Some(261)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a stock future keyed as its stock",
+  "failed": [
+   {
+    "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+    "message": "assertion `left == right` failed |   left: Some(269) |  right: Some(270)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "an index's matrix spot keyed apart from its chain's",
+  "failed": [
+   {
+    "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+    "message": "assertion `left == right` failed |   left: Some(2) |  right: Some(1)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a contract's slot taken as the current one",
+  "failed": [
+   {
+    "test": "view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids",
+    "message": "assertion `left == right` failed |   left: Some(FutCurrent) |  right: Some(FutMid)"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a chain snapshot timed by the next frame",
+  "failed": [
+   {
+    "test": "greeks::tests::greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one",
+    "message": "assertion `left == right` failed: 1788234300 |   left: 0.0007324422881785895 |  right: 0.0007324898528665651"
+   }
+  ],
+  "did_not_fail": []
+ },
+ {
+  "name": "a chain snapshot priced from the next frame's cells",
+  "failed": [
+   {
+    "test": "view::tests::a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value",
+    "message": "assertion `left == right` failed |   left: Some(2475911) |  right: None"
+   },
+   {
+    "test": "sim::quote::tests::a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now",
+    "message": "assertion `left == right` failed |   left: Some(2460300) |  right: Some(2460100)"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

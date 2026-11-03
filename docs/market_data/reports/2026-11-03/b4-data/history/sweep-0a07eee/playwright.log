@@ -1,0 +1,30 @@
+npm notice run ssp-ui@0.1.0 e2e
+npm notice run playwright test --reporter=line,json --output=/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-sweep-0a07eee/playwright-artifacts
+[WebServer] 2026-11-03T09:09:50.821472Z  INFO ssp_app: development sign-in as e2e@strategyspace.test
+
+[WebServer] 2026-11-03T09:09:51.004416Z  INFO ssp_app: database migrated to version 2
+
+[WebServer] 2026-11-03T09:09:51.077895Z  INFO ssp_app: admin account seeded
+
+[WebServer] 2026-11-03T09:09:51.082610Z  WARN ssp_app: SSP_FEED_DATABASE_URL is unset: the feed's role is not made
+
+[WebServer] 2026-11-03T09:09:51.087643Z  INFO ssp_app: jobs: registry_check queued at start
+
+[WebServer] 2026-11-03T09:09:51.094461Z  INFO ssp_app: serving the dashboard from /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/ui/dist
+
+
+Running 2 tests using 1 worker
+
+(node:1459450) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/2] [chromium] › tests/e2e/journey.spec.ts:34:1 › sign in, build the straddle, run it, read its trades, and adjust it with no new run
+[WebServer] 2026-11-03T09:09:52.914731Z  INFO ssp_app::jobs::registry: registry_check: started, queued {}
+
+[WebServer] 2026-11-03T09:09:52.925471Z  INFO ssp_app::jobs::registry: registry_check: created /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data//target/e2e-data/ssp_test_d8b276a82dcada634976e63451b94b6d/registry/registry.v1.log
+
+[WebServer] 2026-11-03T09:09:52.982391Z  INFO ssp_app::jobs::registry: registry_check: 7 source-days registered on 7 dates, 68 new keys, 0 already, 0 refused, 0 unclassified; 7 market rows written
+
+[2/2] [chromium] › tests/e2e/smoke.spec.ts:2:1 › ssp-app serves the dashboard, which reads a healthy service and database once signed in
+  2 passed (5.4s)

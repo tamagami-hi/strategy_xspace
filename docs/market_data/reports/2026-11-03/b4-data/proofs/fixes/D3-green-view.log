@@ -1,0 +1,68 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 61 tests
+test results::view::tests::a_view_s_daily_table_is_the_daily_columns_then_kept_removed_by_and_the_percentage ... ok
+test view::bars::tests::a_second_whose_ltp_is_unknown_is_missing_from_its_bar ... ok
+test view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut ... ok
+test view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown ... ok
+test view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar ... ok
+test view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them ... ok
+test adjust::view::tests::an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown ... ok
+test view::bars::tests::the_session_s_close_cuts_the_last_window_into_a_partial_bar ... ok
+test adjust::view::tests::a_day_a_filter_removes_is_flat_and_counted_and_a_gap_leaves_the_series ... ok
+test adjust::view::tests::the_percentage_moves_no_decision_only_the_booked_prices_charges_and_net ... ok
+test adjust::view::tests::a_run_with_no_brokerage_plan_says_excl_brokerage ... ok
+test results::view::tests::view_json_round_trips_with_its_settings ... ok
+test adjust::view::tests::every_kept_day_and_trade_satisfies_the_decomposition_identity ... ok
+test view::bars::tests::every_timeframe_cuts_the_session_into_its_windows ... ok
+test adjust::view::tests::the_base_view_is_the_strategy_s_own_filters_and_percentage ... ok
+test view::bars::tests::an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count ... ok
+test view::bars::tests::volume::a_counter_fall_then_recovery_inside_a_bar_keeps_its_volume_unknown ... ok
+test view::bars::tests::volume::a_counter_fall_on_an_unknown_ltp_stays_unknown_despite_recovery ... ok
+test view::bars::tests::volume::a_window_without_prices_advances_the_volume_base_without_a_zero_bar ... ok
+test view::bars::tests::volume::an_unknown_ltp_at_the_window_end_keeps_volume_in_its_own_bar ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_volume_before_the_bar_is_not_skipped ... ok
+test view::bars::tests::volume::an_unknown_ltp_before_the_bar_is_its_captured_volume_base ... ok
+test view::bars::tests::volume::an_unknown_ltp_with_unknown_endpoint_volume_does_not_reuse_a_priced_second ... ok
+test view::bars::tests::volume::an_unknown_volume_observation_cannot_hide_a_captured_fall_and_recovery ... ok
+test view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar ... ok
+test view::series::tests::a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view ... ok
+test view::series::tests::a_matrix_future_series_resolves_its_expiry_in_each_frame ... ok
+test view::matrix::tests::matrix_prices_of_zero_are_unknown_and_quantities_of_zero_are_values ... ok
+test view::series::tests::matrix_series_keep_their_own_sampling_clock_and_unknown_rows ... ok
+test view::warmup::tests::a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown ... ok
+test view::series::tests::option_samples_use_each_visible_frames_own_strike_axis_and_volume ... ok
+test view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain ... ok
+test view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history ... ok
+test view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track ... ok
+test view::warmup::tests::a_source_that_returns_a_later_day_cannot_seed_warmup ... ok
+test view::tests::a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after ... ok
+test view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries ... ok
+test view::matrix::tests::rewinding_recomputes_each_source_and_an_uncaptured_second_is_a_gap ... ok
+test view::matrix::tests::unused_slots_and_symbols_absent_from_the_visible_frame_stay_unknown ... ok
+test view::matrix::tests::at_every_second_each_source_shows_only_its_frames_at_or_before_it ... ok
+test view::matrix::tests::a_stock_s_view_has_no_chain_and_still_shows_its_matrices ... ok
+test view::tests::sensex_s_chain_is_served_under_its_own_ids_with_atm_82000 ... ok
+test view::matrix::tests::a_sources_view_sees_only_the_day_the_clock_handed_out ... ok
+test view::warmup::tests::each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close ... ok
+test view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test results::view::tests::a_view_s_days_and_trades_round_trip ... ok
+test view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries ... ok
+test view::warmup::tests::the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow ... ok
+test view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source ... ok
+test view::tests::a_gap_second_has_no_frame_of_its_own_and_shows_the_latest_with_its_age ... ok
+test view::tests::before_its_first_second_a_view_shows_nothing ... ok
+test view::tests::after_the_day_s_last_frame_it_stays_the_latest_and_ages ... ok
+test view::tests::atm_is_the_listed_strike_nearest_the_spot_and_a_tie_takes_the_lower ... ok
+test view::tests::at_every_second_only_the_frames_at_or_before_it_are_seen ... ok
+test view::tests::a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value ... ok
+test view::warmup::tests::warmup_uses_each_dates_configured_close_and_names_a_missing_close ... ok
+test view::tests::nifty_s_chain_is_served_under_the_golden_ids_and_an_unregistered_key_has_none ... ok
+test view::matrix::tests::futures_by_slot_and_by_expiry_and_each_spot_under_b3_s_ids ... ok
+test view::warmup::tests::missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days ... ok
+test view::warmup::tests::warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time ... ok
+test view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window ... ok
+
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 632 filtered out; finished in 0.06s
+

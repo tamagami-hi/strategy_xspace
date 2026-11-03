@@ -1,0 +1,12 @@
+[
+ {
+  "name": "a date's chain opened from the day after",
+  "failed": [
+   {
+    "test": "clock::sources::tests::the_prefetched_day_is_handed_out_only_when_the_clock_reaches_it",
+    "message": "assertion `left == right` failed |   left: (2026-08-31, 2026-09-01) |  right: (2026-08-31, 2026-08-31)"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

@@ -1,0 +1,99 @@
+# Configured worker clock failure: bounded PRODUCT support task
+
+Start: clean track/product at 0a07eee2037600aa53f751ab5183d7cf42625369.
+Scope: test_a_configured_worker_seeds_its_limit_and_runs_until_stopped only.
+Production PRJ-6/PRJ-8, all sessions/rates, original fixtures and B9 tasks stay unchanged.
+The initial code-check record is stale: f090b54 versus track code 0a07eee.
+check.py compares both track and operator fingerprints before every check.
+
+## Captured original DATA evidence (read only, never edited)
+
+DATA .temp/data/B4-sweep-0a07eee/pytest.log lines 19–52:
+- Assertion at test_supervisor.py:232: monotonic deadline expired while analysis remained queued.
+- INFO worker waiting for jobs; INFO worker stopped; no analysis-start log.
+- 1 failed, 93 passed in 97.01s.
+- SHA-256 fb8370adbea84ba873c6f9ce1cc33c3ac39ef965e0c8c2d31616ee81db08016c.
+
+DATA .temp/data/B4-sweep-0a07eee/python-coverage.log lines 19–75:
+- Same deadline assertion; 1 failed, 93 passed in 102.09s.
+- Coverage 90.86%, but the test failure prevents a passing check.
+- SHA-256 9045c6de7c8ae232eb284dedbeb2d5d0ba4556eea316b7f65d3697ecad7ea296.
+
+## Preservation baseline
+
+- Original test SHA-256 054764d79328ecf39e147e8c054517ab0ab16941c9671c861128eddafddd8e81.
+- __main__.py SHA-256 47badbcbec791fea7650ae5b6541995a0e5c3e8d568e93daa55d69f191044712.
+- supervisor.py SHA-256 732689ed2591a6bb8397e686d55d83cc8d5f3f5deca7ca2e946ee33789c53f7b.
+- market_hours.py SHA-256 97fcb0af2d70342d5800c3e6ed93037af88e2d54cacbc804fab2df5408c64e12.
+
+## Test-first guarantee
+
+The configured entry-point test must run and stop its real worker, seed exactly one
+analysis slot, finish the queued analysis, and store CLOSED in both job timestamps.
+Its original 60-second deadline, 30-second join and existing assertions remain intact.
+The timestamp assertion is added before the clock fix. Deterministic scratch runs
+set only the existing production UTC clock's datetime dependency to Friday 10:00 IST
+(open) or 15:40 IST (closed), as already used by test_hold.py. No session rows change.
+RED must compile and fail inside the test, not during setup or collection.
+One passing task commit only; no RED checkpoint commit; no B9 copies work.
+
+## RED (before injection; both compiled and executed the test)
+
+From the product worktree, through check.py (exact uv commands in each log):
+- `--ambient open red-open`: 1 failed in 60.27s, original deadline assertion
+  at test_supervisor.py:232; job remains queued; no child launched.
+- `--ambient closed red-closed`: 1 failed in 2.28s, new timestamp assertion
+  at test_supervisor.py:245; analysis completed but used Friday 15:40 IST,
+  not the fixture's CLOSED Saturday instant.
+- Neither result is a collection, compilation, setup or dependency failure.
+
+Minimal fix: monkeypatch only the test's __main__.Supervisor binding to
+partial(Supervisor, clock=lambda: CLOSED). The real configured run, limits,
+one-second production tick, child process and all existing assertions/deadlines
+remain. Production source, calendar tables and shared clock fixtures are untouched.
+Searched all Supervisor, target=run, utc_now, datetime.now and clock= call sites in
+tests/python/ssp_worker: this is the only running configured entry point without
+clock injection; test_main's configured calls already have their stop event set.
+
+## GREEN and verification before landing
+
+- Same exact pytest target/plugin command under `--ambient open green-open`:
+  1 passed in 2.25s. Under `--ambient closed green-closed`: 1 passed in 2.22s.
+- `uv run --locked ruff check` from python/: all checks passed (ruff-required.log).
+- `uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80
+  --cov-report=term-missing --cov-report=json:<clock-fix>/python-coverage.json`:
+  collected/passed 94 in 31.31s; 90.72%, 722 statements/67 missed. All three hold
+  tests and all nine market-hours tests passed unchanged. Exact command/cache
+  options and both fingerprints are in python-coverage.log.
+- `git diff --check`: passes. Only tracked change: test_supervisor.py, now 320 lines.
+- Fixed test SHA-256 340f8cecc9717c5397125896423ae2d2f2dd96182ca0c6c74261ecb8f961c5d5.
+- All three production hashes still equal the baseline. Incoming main f0a780b
+  changes no python/, tests/python/ or migrations/ input, so Python verification
+  remains applicable after the helper's preserving rebase if those bytes stay exact.
+
+An optional broader `uv run --locked ruff check . ../tests/python` found five
+pre-existing test-directory findings (ruff.log): PLW1510 in conftest.py,
+test_child_audit.py and test_limits.py; UP017 in test_market_hours.py; ISC004
+in test_supervisor.py's unchanged fake-child string. None is caused by the
+clock diff; none was suppressed or changed. The repository's required source
+Ruff command above passes. No unrelated suite or lint cleanup was pursued.
+
+## Passing landing and final preservation
+
+- Root land.py alone rebased/autostashed onto ed80ae5, ran cargo test --locked,
+  committed the one explicit path and fast-forwarded main on its first attempt.
+- Landed 6a5893805d553f253eb448f8ad7edb9443d9f036 at 2026-11-03 15:44:42 IST.
+  One file, seven insertions/one deletion; exact operator author and committer,
+  RED/GREEN commit body, no attribution trailers; no failing checkpoint commit.
+- land.log contains 126 app unit + 215 app integration + 666 core unit + 6 feed
+  unit + 3 feed integration = 1016 passed, zero failed/ignored. The total is parsed
+  from that existing log by post_land.py; no Rust suite was repeated.
+- Post-landing test SHA-256 remains 340f8cecc9717c5397125896423ae2d2f2dd96182ca0c6c74261ecb8f961c5d5.
+  All three production hashes and both original DATA log hashes still match the
+  preservation baseline. Relative to 0a07eee, the only python/tests/python/migration
+  change is this test. Verified Python input bytes therefore survived the rebase.
+- Both checkouts are clean. post-land.log confirms 320 test lines and no owned
+  worker/app/feed process. Shared ssp-test-postgres stays up; no cleanup was needed.
+- docs/code-checks.md still records f090b54 while actual code is 6a58938; no tracked
+  Markdown or milestone-close document changed in this task.
+- Stop: B9 tasks 7–11 remain; no copies work, B7/B8 work or milestone close started.

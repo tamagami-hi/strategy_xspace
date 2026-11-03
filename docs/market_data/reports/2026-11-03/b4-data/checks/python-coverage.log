@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data
+plugins: cov-7.1.0
+collected 94 items
+
+../tests/python/ssp_worker/analyses/test_permutation.py ........         [  8%]
+../tests/python/ssp_worker/test_child.py ........                        [ 17%]
+../tests/python/ssp_worker/test_child_audit.py .                         [ 18%]
+../tests/python/ssp_worker/test_hold.py ...                              [ 21%]
+../tests/python/ssp_worker/test_inputs.py .....................          [ 43%]
+../tests/python/ssp_worker/test_jobs.py .........                        [ 53%]
+../tests/python/ssp_worker/test_limits.py .......                        [ 60%]
+../tests/python/ssp_worker/test_main.py ...........                      [ 72%]
+../tests/python/ssp_worker/test_market_hours.py .........                [ 81%]
+../tests/python/ssp_worker/test_series.py ..                             [ 84%]
+../tests/python/ssp_worker/test_supervisor.py ...............            [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.15-final-0 _______________
+
+Name                                 Stmts   Miss  Cover   Missing
+------------------------------------------------------------------
+ssp_worker/__init__.py                   0      0   100%
+ssp_worker/__main__.py                  66      8    88%   72, 85-87, 99-101, 111
+ssp_worker/analyses/__init__.py          5      0   100%
+ssp_worker/analyses/base.py             21      0   100%
+ssp_worker/analyses/permutation.py      41      2    95%   36, 56
+ssp_worker/child.py                    102     28    73%   32, 35, 38, 87, 125-131, 135-140, 144-155, 159
+ssp_worker/figures/__init__.py           0      0   100%
+ssp_worker/figures/distribution.py      12      0   100%
+ssp_worker/inputs.py                    75      0   100%
+ssp_worker/jobs.py                      67      1    99%   58
+ssp_worker/market_hours.py              47      0   100%
+ssp_worker/report.py                    70      5    93%   21, 75, 98-99, 101
+ssp_worker/series.py                     6      0   100%
+ssp_worker/supervisor.py               210     23    89%   66, 98, 118-119, 138, 140, 171, 188-191, 225-226, 229-230, 234, 269-270, 278-280, 309-310
+------------------------------------------------------------------
+TOTAL                                  722     67    91%
+Coverage JSON written to file /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B4-sweep-a03496a/python-coverage.json
+Required test coverage of 80% reached. Total coverage: 90.72%
+============================= 94 passed in 35.84s ==============================

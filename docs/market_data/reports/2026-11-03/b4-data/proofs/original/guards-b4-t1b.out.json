@@ -1,0 +1,16 @@
+[
+ {
+  "name": "a second before 09:15 put in the first bar",
+  "failed": [
+   {
+    "test": "view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar",
+    "message": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793245560, open: 100, high: 102, low: 99, close: 102, volume: None, gapped: 56, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 103, high: 103, low: 103, close: 103, volume: Some(30), gapped: 59, partial: false }] |  right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 102, low: 99, close: 10"
+   },
+   {
+    "test": "view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut",
+    "message": "assertion `left == right` failed |   left: [Bar { start: 1793245500, end: 1793268000, open: 90, high: 120, low: 90, close: 110, volume: None, gapped: 22496, partial: false }] |  right: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, close: 110, volume: Some(0), gapped: 22497, partial: false }]"
+   }
+  ],
+  "did_not_fail": []
+ }
+]

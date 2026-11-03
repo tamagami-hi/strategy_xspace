@@ -1,0 +1,63 @@
+   Compiling ssp-core v0.1.0 (/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/crates/ssp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.26s
+     Running unittests src/lib.rs (target/debug/deps/ssp_core-d773ee3c1f93b18a)
+
+running 7 tests
+
+thread 'view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain' (1626862) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:97:5:
+assertion `left == right` failed
+  left: []
+ right: [(0, 1), (1, 1)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain ... FAILED
+
+thread 'view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track' (1626863) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:81:5:
+assertion `left == right` failed
+  left: []
+ right: [(2026-09-01, "no INDICES/NIFTY chain for ChainSpot"), (2026-09-01, "no INDICES/NIFTY chain for Option { side: Call, strike_paise: 2460000 }")]
+
+thread 'view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history' (1626860) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:186:5:
+assertion `left == right` failed
+  left: []
+ right: [(0, 1), (1, 1)]
+test view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track ... FAILED
+test view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history ... FAILED
+
+thread 'view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source' (1626866) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:63:5:
+assertion `left == right` failed
+  left: []
+ right: [(0, 1)]
+test view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source ... FAILED
+
+thread 'view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source' (1626865) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:45:5:
+assertion `left == right` failed
+  left: []
+ right: [(0, 1)]
+test view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source ... FAILED
+
+thread 'view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries' (1626864) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:165:5:
+assertion `left == right` failed
+  left: []
+ right: [(2026-10-29, "no active INDICES chain for ChainSpot"), (2026-10-29, "no active INDICES chain for Option { side: Call, strike_paise: 2420000 }")]
+test view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries ... FAILED
+
+thread 'view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries' (1626861) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/warmup/identity.rs:129:5:
+assertion `left == right` failed
+  left: []
+ right: [(2026-09-01, "mismatched chain for ChainSpot: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY"), (2026-09-01, "mismatched chain for Option { side: Call, strike_paise: 2460000 }: expected INDICES/NIFTY, source opened INDICES/BANKNIFTY")]
+test view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries ... FAILED
+
+failures:
+
+failures:
+    view::warmup::tests::identity::a_banknifty_view_never_accepts_nifty_chain_relative_history
+    view::warmup::tests::identity::a_mismatch_keeps_older_matching_chain_history_available_across_expiries
+    view::warmup::tests::identity::a_missing_active_chain_cannot_borrow_a_prior_chain
+    view::warmup::tests::identity::a_prior_day_without_the_active_chain_is_named_per_relative_track
+    view::warmup::tests::identity::missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries
+    view::warmup::tests::identity::nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source
+    view::warmup::tests::identity::nifty_options_cannot_be_warmed_by_the_standard_banknifty_source
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 686 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p ssp-core --lib`

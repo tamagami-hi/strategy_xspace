@@ -1,0 +1,15 @@
+crates/ssp-core/src/view/warmup.rs:2:use crate::view::series::PriceSeries;
+crates/ssp-core/src/view/warmup.rs:27:pub fn warm_up<S: Opens>(
+crates/ssp-core/src/view/warmup.rs:31:    mut close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
+crates/ssp-core/src/view/warmup.rs:69:            if let Some(reason) = chain_refusal(&track.series, &view.days, &prior.days) {
+crates/ssp-core/src/view/warmup.rs:85:                view.seed_bars(id, bars);
+crates/ssp-core/src/view/warmup.rs:94:fn chain_refusal(series: &PriceSeries, active: &impl Holds, prior: &impl Holds) -> Option<String> {
+crates/ssp-core/src/view/warmup.rs:95:    if !matches!(series, PriceSeries::ChainSpot | PriceSeries::Option { .. }) {
+crates/ssp-core/src/view/series.rs:11:pub enum PriceSeries {
+crates/ssp-core/src/view/series.rs:31:    pub(super) series: PriceSeries,
+crates/ssp-core/src/view/series.rs:37:impl PriceSeries {
+crates/ssp-core/src/view/series.rs:42:        self.all_samples(&view.days)
+crates/ssp-core/src/view/series.rs:48:    fn all_samples(&self, days: &impl Holds) -> Vec<Sample> {
+crates/ssp-core/src/view/series.rs:119:        series: PriceSeries,
+crates/ssp-core/src/view/series.rs:129:            series.all_samples(&self.days),
+crates/ssp-core/src/view/series.rs:172:    pub(super) fn seed_bars(&mut self, id: usize, bars: &[Bar]) {

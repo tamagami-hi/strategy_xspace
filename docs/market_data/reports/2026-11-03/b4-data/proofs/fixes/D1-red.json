@@ -1,0 +1,40 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "ssp-core",
+    "--lib",
+    "same_length",
+    "--",
+    "--nocapture"
+  ],
+  "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+  "elapsed_seconds": 37.111,
+  "exit": 101,
+  "head_before": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+  "head_after": "6a5893805d553f253eb448f8ad7edb9443d9f036",
+  "file_sha256_before": {
+    "Cargo.lock": "83833d57097a75ed26b989dd0ddcb404dcb3881c5654111feca08030eefb2926",
+    "crates/ssp-core/Cargo.toml": "cc3660703400fa4dec6ee023992985ae29a14511ea8623ebf74eba154fa2c585",
+    "crates/ssp-core/src/archive/chain/plan.rs": "c4fe0c9acc949215a48c689807ca60d2a695b37c363a874aa8c0b6b7dade042e",
+    "crates/ssp-core/src/archive/matrix/plan.rs": "5086f4d92aa1677754a24652ad571b3bda76866881866d10d4fa2fd5d4bd38ff",
+    "crates/ssp-core/src/archive/segment.rs": "33d9b1651ff1cd273134c0ce7a933e801c1587dca5965ebec8cf536930fb5302",
+    "crates/ssp-core/src/archive/source.rs": "789e4997f70ab0a4fd7a5d926a7e7a150c97bce8112648b80dabac2a588c9542",
+    "crates/ssp-core/src/view/bars.rs": "29150790256165d8c3b1c5ef8dba9a542c2421f149d7918f6ab98f04d4ee79cb",
+    "crates/ssp-core/src/view/series.rs": "e626e78710d1622092be5f4e01c2dcccbfa1bb4ceb6e3cad26707786ba4e14c0",
+    "crates/ssp-core/src/view/warmup.rs": "bac01cd32f1a5c7b23ad233d5a349be89efe33e29923469d3960cdb11305cbd4",
+    "tests/unit/core/archive/chain/plan.rs": "56339490e166e47b5b159d8af52d742da5b281659450cdceac9b8c4757d950a3",
+    "tests/unit/core/archive/matrix/plan.rs": "91139045ffe438da6722796c5fc12a1a3ac06669991f6b5f110f4d06d0e6546d",
+    "tests/unit/core/view/bars.rs": "08b7d4fe3fdb2c13a88f31c68b462100f4172ca3a51db66505668d4433b9e49d",
+    "tests/unit/core/view/warmup.rs": "b63baeaed6f6de20645d30e294d25434ca558dfb5ba67f76dc3bfa13bf14b824"
+  },
+  "environment": {
+    "SSP_TEST_DATABASE_URL": "postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+    "TMPDIR": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tmp",
+    "CARGO_TARGET_DIR": "unset: own target/",
+    "CARGO_BUILD_JOBS": "unset: default",
+    "RUST_TEST_THREADS": "unset: default"
+  }
+}

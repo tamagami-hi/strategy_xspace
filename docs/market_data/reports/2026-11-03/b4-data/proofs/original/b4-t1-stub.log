@@ -1,0 +1,51 @@
+test view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut ... FAILED
+test view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar ... FAILED
+test view::bars::tests::an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count ... FAILED
+test view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window ... FAILED
+test view::bars::tests::every_timeframe_cuts_the_session_into_its_windows ... FAILED
+test view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown ... FAILED
+test view::bars::tests::a_second_whose_ltp_is_unknown_is_missing_from_its_bar ... FAILED
+test view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them ... FAILED
+test view::bars::tests::the_session_s_close_cuts_the_last_window_into_a_partial_bar ... FAILED
+test view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar ... FAILED
+thread 'view::bars::tests::a_session_bar_runs_from_09_15_to_the_close_and_is_never_cut' (3723118) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:189:5:
+assertion `left == right` failed
+  left: []
+ right: [Bar { start: 1793245500, end: 1793268000, open: 100, high: 120, low: 100, close: 110, volume: Some(0), gapped: 22497, partial: false }]
+thread 'view::bars::tests::bars_are_aligned_to_09_15_and_a_second_before_it_is_in_no_bar' (3723120) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:53:5:
+assertion `left == right` failed
+  left: []
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 102, low: 99, close: 102, volume: Some(100), gapped: 57, partial: false }, Bar { start: 1793245560, end: 1793245620, open: 103, high: 103, low: 103, close: 103, volume: Some(30), gapped: 59, partial: false }]
+thread 'view::bars::tests::an_empty_window_makes_no_bar_and_a_window_missing_seconds_is_gapped_by_their_count' (3723119) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:149:5:
+assertion `left == right` failed
+  left: []
+ right: [(1793245500, 58), (1793245620, 0)]
+thread 'view::bars::tests::a_bar_is_seen_only_from_the_first_second_after_its_window' (3723115) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:225:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+thread 'view::bars::tests::every_timeframe_cuts_the_session_into_its_windows' (3723121) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:203:9:
+assertion `left == right` failed: 1m
+  left: 0
+ right: 375
+thread 'view::bars::tests::a_first_bar_with_no_earlier_second_an_index_and_a_fall_have_volume_unknown' (3723116) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:125:5:
+assertion `left == right` failed
+  left: []
+ right: [None, Some(100)]
+thread 'view::bars::tests::a_second_whose_ltp_is_unknown_is_missing_from_its_bar' (3723117) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:98:5:
+assertion `left == right` failed
+  left: []
+ right: [Bar { start: 1793245500, end: 1793245560, open: 101, high: 105, low: 101, close: 105, volume: None, gapped: 58, partial: false }]
+thread 'view::bars::tests::open_and_close_are_the_first_and_last_ltp_and_high_and_low_are_over_them' (3723122) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:76:5:
+assertion `left == right` failed
+  left: []
+ right: [[120, 125, 118, 121]]
+thread 'view::bars::tests::the_session_s_close_cuts_the_last_window_into_a_partial_bar' (3723123) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:162:5:
+assertion `left == right` failed
+  left: 0
+ right: 7
+thread 'view::bars::tests::volume_is_the_change_since_the_last_captured_second_before_the_bar' (3723124) panicked at crates/ssp-core/src/view/../../../../tests/unit/core/view/bars.rs:115:5:
+assertion `left == right` failed
+  left: []
+ right: [1793245500, 1793245560, 1793245680]
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 530 filtered out; finished in 0.00s
