@@ -778,6 +778,251 @@
         "bytes": 148
       },
       "note": "indexed from .temp/worktrees/data/.temp/data/B2/task3/inspection.json"
+    },
+    {
+      "id": "cdc0f9a61d40fdcd9517d64011fc5638",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::",
+        "--",
+        "--skip",
+        "store::grid::",
+        "--skip",
+        "store::wire::",
+        "--skip",
+        "store::block::",
+        "--skip",
+        "store::layout::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:34:33.374Z",
+      "seconds": 40.03292918205261,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/red-assertions.log",
+        "sha256": "8bf59e1a3c784094a5b8fe749b09fa0dfacd5d0cfa9bd3178bbb6803b2d7d913",
+        "bytes": 17466
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 22,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/red-assertions.json"
+    },
+    {
+      "id": "de96a8cf4fa4fbc8f05a2cdb97d92c7a",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::publication::tests::failures::a_post_commit_sync_failure"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:36:58.454Z",
+      "seconds": 10.583432674407959,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/red-commit-boundary.log",
+        "sha256": "170d0e842910729be6cec52b9fb32bd33fe60bb30cecc11fa6b9fe0993d38e84",
+        "bytes": 1203
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/red-commit-boundary.json"
+    },
+    {
+      "id": "0f92c86a35a37611a1d5e121172c2a33",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:44:58.210Z",
+      "seconds": 0.41637635231018066,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/format.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/format.json"
+    },
+    {
+      "id": "a6729bb84d2cec58ed1af39846aca3fb",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "check",
+        "--offline",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:45:19.032Z",
+      "seconds": 16.799885034561157,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/lock-update.log",
+        "sha256": "d3963904a407f930b8f84567693d4c7684072175ff538b2c7c32cd4cacda5a4b",
+        "bytes": 3680
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/lock-update.json"
+    },
+    {
+      "id": "ed70437ec6ab1a5016bf9b8567cb70ae",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::",
+        "--",
+        "--skip",
+        "store::grid::",
+        "--skip",
+        "store::wire::",
+        "--skip",
+        "store::block::",
+        "--skip",
+        "store::layout::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:45:45.376Z",
+      "seconds": 25.209141492843628,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/green-assertions.log",
+        "sha256": "42275ca2fddb03eed87c838b3eaf30a9b3a7350c7147ac546d0fe98e2540f3a5",
+        "bytes": 2974
+      },
+      "summary": {
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/green-assertions.json"
+    },
+    {
+      "id": "6dd7321730036cf54c6003620d47d7a7",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::publication::tests::sources::adding_a_chain_or_matrix_segment"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:49:31.852Z",
+      "seconds": 6.4564573764801025,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/red-added-segments.log",
+        "sha256": "9bf2bbd1fc0e62bb8fa39e0d67cf159939d90ae7fa4c1264d2d00ab0a3c18f36",
+        "bytes": 3499
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/red-added-segments.json"
+    },
+    {
+      "id": "af2933f5d39888543c8734b527344d91",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::publication::tests::sources::a_multi_source_day"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:49:56.506Z",
+      "seconds": 3.4579992294311523,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/red-secondary-source.log",
+        "sha256": "467d1df370c6c42fc6ea3d9881847617621983093b385179f5a81dd29fbe1a51",
+        "bytes": 1228
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/red-secondary-source.json"
+    },
+    {
+      "id": "e9da1066546cab190a963fb28fce624e",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "import",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "store::manifest::tests::omitting_any_required"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-03T14:59:44.301Z",
+      "seconds": 8.94677186012268,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/task4/red-required-artifacts.log",
+        "sha256": "0eaad23b1e16916e486c07bdec403cc3f699762f199ecd832b4043825a364a32",
+        "bytes": 1116
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "indexed from .temp/worktrees/data/.temp/data/B2/task4/red-required-artifacts.json"
     }
   ]
 }
