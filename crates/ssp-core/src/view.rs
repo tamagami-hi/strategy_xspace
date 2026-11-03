@@ -1,5 +1,7 @@
 pub mod bars;
 pub mod matrix;
+pub mod series;
+pub mod warmup;
 
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
@@ -9,16 +11,23 @@ use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
 use matrix::MatrixSnapshot;
+use series::TrackedBars;
 use std::sync::Arc;
 use time::Date;
 
 pub trait Holds {
+    fn date(&self) -> Date;
+
     fn chain(&self) -> Option<&DayColumns>;
 
     fn matrices(&self) -> &[MatrixDay];
 }
 
 impl Holds for Arc<DayColumns> {
+    fn date(&self) -> Date {
+        DayColumns::date(self)
+    }
+
     fn chain(&self) -> Option<&DayColumns> {
         Some(self)
     }
@@ -29,6 +38,10 @@ impl Holds for Arc<DayColumns> {
 }
 
 impl Holds for Arc<SourceDays> {
+    fn date(&self) -> Date {
+        SourceDays::date(self)
+    }
+
     fn chain(&self) -> Option<&DayColumns> {
         SourceDays::chain(self)
     }
@@ -46,6 +59,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
     now: Option<u64>,
     latest: Option<usize>,
     matrix_latest: Vec<Option<usize>>,
+    tracked: Vec<TrackedBars>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,6 +84,7 @@ impl<'r, D: Holds> View<'r, D> {
             now: None,
             latest: None,
             matrix_latest,
+            tracked: Vec::new(),
         }
     }
 

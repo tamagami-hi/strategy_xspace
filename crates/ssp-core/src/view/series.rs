@@ -1,0 +1,188 @@
+use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+use crate::archive::layout::MatrixKind;
+use crate::archive::matrix::columns::Leg;
+use crate::archive::matrix::day::MatrixDay;
+use crate::clock::unix_second;
+use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+use crate::view::{Holds, View};
+use time::{Date, Time};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PriceSeries {
+    ChainSpot,
+    Option {
+        side: Side,
+        strike_paise: i64,
+    },
+    Matrix {
+        kind: MatrixKind,
+        symbol: String,
+        leg: Leg,
+    },
+    MatrixFuture {
+        kind: MatrixKind,
+        symbol: String,
+        expiry: Date,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct TrackedBars {
+    pub(super) series: PriceSeries,
+    pub(super) timeframe: Timeframe,
+    pub(super) lookback: usize,
+    pub(super) bars: Vec<Bar>,
+}
+
+impl PriceSeries {
+    pub fn samples<D: Holds>(&self, view: &View<'_, D>) -> Vec<Sample> {
+        let Some(now) = view.now else {
+            return Vec::new();
+        };
+        self.all_samples(&view.days)
+            .into_iter()
+            .take_while(|sample| sample.second <= now)
+            .collect()
+    }
+
+    fn all_samples(&self, days: &impl Holds) -> Vec<Sample> {
+        match self {
+            Self::ChainSpot => days.chain().map_or_else(Vec::new, |day| {
+                (0..day.len())
+                    .map(|frame| Sample {
+                        second: day.second(frame),
+                        ltp: day.spot(frame),
+                        volume: None,
+                    })
+                    .collect()
+            }),
+            Self::Option { side, strike_paise } => days.chain().map_or_else(Vec::new, |day| {
+                (0..day.len())
+                    .map(|frame| {
+                        let position = day.strikes(frame).binary_search(strike_paise).ok();
+                        Sample {
+                            second: day.second(frame),
+                            ltp: position.and_then(|p| day.price(frame, *side, PriceField::Ltp, p)),
+                            volume: position
+                                .map(|p| day.quantity(frame, *side, QuantityField::Volume, p)),
+                        }
+                    })
+                    .collect()
+            }),
+            Self::Matrix { kind, symbol, leg } => {
+                matrix_samples(days, *kind, symbol, |_, _, _| Some(*leg))
+            }
+            Self::MatrixFuture {
+                kind,
+                symbol,
+                expiry,
+            } => matrix_samples(days, *kind, symbol, |day, frame, row| {
+                Leg::ALL
+                    .into_iter()
+                    .find(|leg| day.expiry(frame, row, *leg) == Some(*expiry))
+            }),
+        }
+    }
+}
+
+fn matrix_samples(
+    days: &impl Holds,
+    kind: MatrixKind,
+    symbol: &str,
+    leg: impl Fn(&MatrixDay, usize, usize) -> Option<Leg>,
+) -> Vec<Sample> {
+    let Some(day) = days.matrices().iter().find(|day| day.kind() == kind) else {
+        return Vec::new();
+    };
+    let row = day.row_of(symbol);
+    (0..day.len())
+        .map(|frame| {
+            let selected = row.and_then(|row| leg(day, frame, row).map(|leg| (row, leg)));
+            Sample {
+                second: day.second(frame),
+                ltp: selected.and_then(|(row, leg)| day.price(frame, row, leg, PriceField::Ltp)),
+                volume: selected.and_then(|(row, leg)| {
+                    if kind == MatrixKind::IndexFno && leg == Leg::Spot {
+                        None
+                    } else {
+                        day.quantity(frame, row, leg, QuantityField::Volume)
+                    }
+                }),
+            }
+        })
+        .collect()
+}
+
+impl<'r, D: Holds> View<'r, D> {
+    pub fn track_bars(
+        &mut self,
+        series: PriceSeries,
+        timeframe: Timeframe,
+        close: Time,
+        lookback: usize,
+    ) -> usize {
+        let track = self.tracked.len();
+        let bars = day_bars(
+            self.days.date(),
+            timeframe,
+            unix_second(self.days.date(), close),
+            series.all_samples(&self.days),
+        );
+        self.tracked.push(TrackedBars {
+            series,
+            timeframe,
+            lookback,
+            bars,
+        });
+        track
+    }
+
+    pub fn bars(&self, track: usize) -> Option<&[Bar]> {
+        let track = self.tracked.get(track)?;
+        let visible = closed_by(&track.bars, self.now?);
+        (visible.len() >= track.lookback).then_some(visible)
+    }
+
+    pub fn bar_shortage(&self, track: usize) -> Option<usize> {
+        let track = self.tracked.get(track)?;
+        let known = self.now.map_or(0, |now| closed_by(&track.bars, now).len());
+        Some(track.lookback.saturating_sub(known))
+    }
+
+    pub(super) fn warm_shortages(&self) -> Vec<(usize, usize)> {
+        let origin = unix_second(self.days.date(), BAR_ORIGIN);
+        self.tracked
+            .iter()
+            .enumerate()
+            .filter_map(|(id, track)| {
+                let known = track.bars.partition_point(|bar| bar.start < origin);
+                let missing = track.lookback.saturating_sub(known);
+                (missing > 0).then_some((id, missing))
+            })
+            .collect()
+    }
+
+    pub(super) fn clear_warmup(&mut self) {
+        let origin = unix_second(self.days.date(), BAR_ORIGIN);
+        for track in &mut self.tracked {
+            track.bars.retain(|bar| bar.start >= origin);
+        }
+    }
+
+    pub(super) fn seed_bars(&mut self, id: usize, bars: &[Bar]) {
+        let origin = unix_second(self.days.date(), BAR_ORIGIN);
+        let track = &mut self.tracked[id];
+        let warm = track.bars.partition_point(|bar| bar.start < origin);
+        let mut current = track.bars.split_off(warm);
+        track.bars.extend_from_slice(bars);
+        track.bars.sort_by_key(|bar| bar.start);
+        track.bars.dedup_by_key(|bar| bar.start);
+        let discard = track.bars.len().saturating_sub(track.lookback);
+        track.bars.drain(..discard);
+        track.bars.append(&mut current);
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/view/series.rs"]
+mod tests;
