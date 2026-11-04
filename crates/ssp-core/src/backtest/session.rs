@@ -127,7 +127,14 @@ pub fn window(
         return Err(RunError::NotBacktestable(vec![reason]));
     };
     let close_time = match row.expiring_index_close {
-        Some(expiring) if kind == InstrumentKind::IndexOption && expiry == Some(date) => expiring,
+        Some(expiring)
+            if matches!(
+                kind,
+                InstrumentKind::IndexOption | InstrumentKind::IndexFuture
+            ) && expiry == Some(date) =>
+        {
+            expiring
+        }
         _ => row.close,
     };
     let open = unix_second(date, row.open);

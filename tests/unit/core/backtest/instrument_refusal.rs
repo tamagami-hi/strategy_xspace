@@ -27,23 +27,3 @@ fn future_day_dte_filters_remain_guarded_without_a_matrix_day_attribution_contra
         );
     }
 }
-
-#[test]
-fn a_mixed_option_and_future_document_is_refused_before_any_result_is_written() {
-    let bench = Bench::archive();
-    let mut input = example_a();
-    input["legs"][1]["instrument"] = json!({ "type": "future", "slot": "current" });
-    input["legs"][1]["strike"] = Value::Null;
-    let validation = validate(&input.to_string());
-    assert!(validation.valid(), "{:?}", validation.issues);
-    let document = validation.document.unwrap();
-    let (folder, result) = bench.run(
-        &document,
-        fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29)),
-    );
-    assert_eq!(files_in(folder.path()), Vec::<String>::new());
-    assert!(
-        matches!(result, Err(RunError::Unsupported(_))),
-        "{result:?}"
-    );
-}

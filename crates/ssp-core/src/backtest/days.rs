@@ -72,8 +72,8 @@ pub fn simulate(
         mut days,
         mut left_out,
     } = match super::matrix::source_kind(document) {
-        Some(kind) => super::matrix::days(input, kind)?,
-        None => run_days(input, traded_underlying(document)?.0)?,
+        Some(kind) if !super::matrix::trades_options(document) => super::matrix::days(input, kind)?,
+        _ => run_days(input, traded_underlying(document)?.0)?,
     };
     let run_dates: Vec<Date> = dates
         .iter()
@@ -92,7 +92,7 @@ pub fn simulate(
         super::matrix::name(document),
         origin,
         &run_dates,
-        super::matrix::source_kind(document).is_none(),
+        super::matrix::trades_options(document),
     );
     let settings = base_settings(document);
     let in_run = if document.strategy_type == StrategyType::Intraday {

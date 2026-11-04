@@ -5,6 +5,7 @@ use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
+use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
 use crate::results::settings::{DayOfWeek, Settings};
@@ -26,6 +27,7 @@ pub struct DayRules<'a> {
     pub lot_sizes: &'a [LotSizeRow],
     pub session_end: u64,
     pub session_close: Time,
+    pub registry: &'a Registry,
     pub in_run: Option<&'a Settings>,
 }
 

@@ -4,10 +4,10 @@ use crate::archive::chain::columns::PriceField;
 use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
-use crate::registry::key::SecurityKind;
-use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
+use crate::sim::settle::ProxySource;
+use crate::spec::document::{Document, FutureSlot, Instrument, StrategyType, Underlying};
 use crate::tables::InstrumentKind;
-use crate::view::Holds;
+use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn name(document: &Document) -> &str {
@@ -18,7 +18,7 @@ pub fn name(document: &Document) -> &str {
 }
 
 pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
-    let kinds: Vec<_> = document
+    let kinds: BTreeSet<_> = document
         .legs
         .iter()
         .map(|leg| match leg.instrument {
@@ -30,19 +30,22 @@ pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
             Instrument::Equity => InstrumentKind::EquityIntraday,
         })
         .collect();
-    let first = kinds
-        .first()
+    kinds
+        .iter()
         .copied()
-        .ok_or_else(|| RunError::Unsupported("no instrument legs".into()))?;
-    if kinds.iter().any(|kind| *kind != first) {
-        return Err(RunError::Unsupported(
-            "mixed instrument kinds wait on per-leg sessions and adjustment wiring in T7b2".into(),
-        ));
-    }
-    Ok(first)
+        .find(|kind| *kind != InstrumentKind::IndexOption)
+        .or(kinds.first().copied())
+        .ok_or_else(|| RunError::Unsupported("no instrument legs".into()))
 }
 
-pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
+pub fn trades_options(document: &Document) -> bool {
+    document
+        .legs
+        .iter()
+        .any(|leg| matches!(leg.instrument, Instrument::Option { .. }))
+}
+
+pub(super) fn supported(document: &Document) -> Result<(), RunError> {
     if document
         .legs
         .iter()
@@ -52,32 +55,63 @@ pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(),
             "equity lot metadata has no expiry-effective row contract (row 36)".into(),
         ));
     }
-    let kind = kind(document)?;
-    if kind != InstrumentKind::IndexOption {
-        if document.strategy_type != StrategyType::Intraday {
-            return Err(RunError::Unsupported("future holding waits on T7c".into()));
-        }
-        if document.filters.dte.is_some() {
+    if !trades_options(document) {
+        let by_day = matches!(document.strategy_type, StrategyType::Positional { .. });
+        if by_day || document.filters.dte.is_some() {
             return Err(RunError::Unsupported(
                 "matrix day-DTE attribution is unknown (row 37)".into(),
             ));
         }
-        let expires = input.registry.keys().any(|(_, key)| {
-            matches!(
-                key.kind(),
-                SecurityKind::IndexFuture | SecurityKind::StockFuture
-            ) && key.symbol() == name(document)
-                && key.expiry().is_some_and(|expiry| {
-                    input.fields.date_from <= expiry && expiry <= input.fields.date_to
-                })
-        });
-        if expires {
-            return Err(RunError::Unsupported(
-                "future expiry settlement waits on T7c".into(),
-            ));
-        }
     }
     Ok(())
+}
+
+pub(super) fn expiring_today(days: &impl Holds, document: &Document) -> bool {
+    let Some(kind) = source_kind(document) else {
+        return false;
+    };
+    let Some(day) = days.matrices().iter().find(|day| day.kind() == kind) else {
+        return false;
+    };
+    let row = day.row_of(name(document));
+    document.legs.iter().any(|leg| {
+        let Instrument::Future { slot } = leg.instrument else {
+            return false;
+        };
+        let held = match slot {
+            FutureSlot::Current => Leg::FutCurrent,
+            FutureSlot::Mid => Leg::FutMid,
+            FutureSlot::Far => Leg::FutFar,
+        };
+        !day.is_empty() && row.and_then(|row| day.expiry(0, row, held)) == Some(days.date())
+    })
+}
+
+pub(super) fn settlement_spots<D: Holds>(
+    view: &View<'_, D>,
+    days: &D,
+    document: &Document,
+) -> (Vec<(u64, Option<i64>)>, ProxySource) {
+    if trades_options(document) {
+        let spots = view.captured().map(|frame| (frame.second(), frame.spot()));
+        return (spots.collect(), ProxySource::Chain);
+    }
+    let Some(kind) = source_kind(document) else {
+        return (Vec::new(), ProxySource::Chain);
+    };
+    let spots = days
+        .matrices()
+        .iter()
+        .find(|day| day.kind() == kind)
+        .map_or_else(Vec::new, |day| {
+            let row = day.row_of(name(document));
+            let spot =
+                |frame| row.and_then(|row| day.price(frame, row, Leg::Spot, PriceField::Ltp));
+            (0..day.len())
+                .map(|frame| (day.second(frame), spot(frame)))
+                .collect()
+        });
+    (spots, ProxySource::Matrix(kind))
 }
 
 pub fn source_kind(document: &Document) -> Option<MatrixKind> {
@@ -88,6 +122,10 @@ pub fn source_kind(document: &Document) -> Option<MatrixKind> {
     {
         return None;
     }
+    matrix_kind(document)
+}
+
+fn matrix_kind(document: &Document) -> Option<MatrixKind> {
     Some(match document.underlying {
         Underlying::Index { .. } => MatrixKind::IndexFno,
         Underlying::Stock { .. } => MatrixKind::Stocks,
@@ -99,23 +137,19 @@ pub(super) fn sources(input: &RunInput<'_>, document: &Document) -> Result<Sourc
         .into_iter()
         .map(super::days::column_of)
         .collect();
-    let (chain, matrices) = match source_kind(document) {
-        Some(kind) => (
-            None,
-            vec![MatrixSource {
-                kind,
-                symbols: vec![name(document).into()],
-                columns,
-            }],
-        ),
-        None => (
-            Some(ChainSource {
-                underlying: traded_underlying(document)?.0,
-                columns,
-            }),
-            Vec::new(),
-        ),
-    };
+    let matrices = source_kind(document).map(|kind| MatrixSource {
+        kind,
+        symbols: vec![name(document).into()],
+        columns: columns.clone(),
+    });
+    let chain = trades_options(document)
+        .then(|| traded_underlying(document).map(|(underlying, _)| underlying))
+        .transpose()?
+        .map(|underlying| ChainSource {
+            underlying,
+            columns,
+        });
+    let matrices = matrices.into_iter().collect();
     Ok(Sources {
         archive: input.archive.into(),
         chain,
@@ -171,7 +205,7 @@ pub(super) fn seconds(days: &impl Holds, window: DayWindow) -> Vec<u64> {
 }
 
 pub(super) fn captured(days: &impl Holds, document: &Document, window: DayWindow) -> usize {
-    match source_kind(document) {
+    match source_kind(document).filter(|_| !trades_options(document)) {
         None => days.chain().map_or(0, |day| {
             day.first_from(window.end) - day.first_from(window.start)
         }),
@@ -191,7 +225,7 @@ pub(super) fn spot(
     second: u64,
     opening: bool,
 ) -> Option<i64> {
-    match source_kind(document) {
+    match source_kind(document).filter(|_| !trades_options(document)) {
         None => {
             let day = days.chain()?;
             let frame = if opening {

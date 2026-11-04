@@ -1,5 +1,5 @@
 use super::filters::{kept, removed_by};
-use super::slippage::{Booked, Percentage, book};
+use super::slippage::{Booked, Percentage, book, kind_of};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -86,12 +86,20 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .filter(|fill| kept_dates.contains(&fill.date))
         .collect();
+    let option_fills: BTreeSet<u32> = stored
+        .trades
+        .iter()
+        .filter(|trade| trade.option_type.is_some())
+        .flat_map(|trade| [Some(trade.entry_fill_id), trade.exit_fill_id])
+        .flatten()
+        .collect();
     let booked: BTreeMap<u32, Booked> = fills
         .iter()
         .map(|fill| {
+            let kind = kind_of(&option_fills, fill, run.kind);
             (
                 fill.fill_id,
-                book(fill, percentage, &run.tables, run.exchange, run.kind),
+                book(fill, percentage, &run.tables, run.exchange, kind),
             )
         })
         .collect();
@@ -181,8 +189,8 @@ fn view_day(
     for fill in fills.iter().filter(|fill| fill.date == day.date) {
         let booked = &booked[&fill.fill_id];
         match &booked.charged {
-            Some(charged) => charges.add(run.exchange, run.kind, charged),
-            None => charges.add_unknown(run.exchange, run.kind),
+            Some(charged) => charges.add(run.exchange, booked.kind, charged),
+            None => charges.add_unknown(run.exchange, booked.kind),
         }
         pct = sum([pct, booked.pct_nano]);
     }

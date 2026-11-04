@@ -121,6 +121,20 @@ impl Bench {
         bench
     }
 
+    pub fn mixed() -> Self {
+        let mut bench = Self::fixture(fixtures().join("examples/matrix-runs/mixed"));
+        bench.plan = false;
+        bench.lot_sizes.push(LotSizeRow {
+            id: 90,
+            underlying: "NIFTY".to_string(),
+            instrument_kind: InstrumentKind::IndexFuture,
+            lot_size: 65,
+            first_expiry: date!(2026 - 01 - 06),
+            verified: false,
+        });
+        bench
+    }
+
     fn fixture(archive: PathBuf) -> Self {
         let (folder, _) = registered(&archive);
         Self {

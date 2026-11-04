@@ -4,6 +4,7 @@ use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
 use crate::tables::InstrumentKind;
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Percentage {
@@ -35,8 +36,17 @@ pub fn moved_price_nano(fill: &Fill, ppb: i64) -> i128 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Booked {
+    pub kind: InstrumentKind,
     pub pct_nano: Option<i128>,
     pub charged: Option<Charged>,
+}
+
+pub fn kind_of(option_fills: &BTreeSet<u32>, fill: &Fill, run: InstrumentKind) -> InstrumentKind {
+    if option_fills.contains(&fill.fill_id) {
+        InstrumentKind::IndexOption
+    } else {
+        run
+    }
 }
 
 pub fn book(
@@ -48,6 +58,7 @@ pub fn book(
 ) -> Booked {
     if fill.is_settlement() {
         return Booked {
+            kind,
             pct_nano: percentage.map(|_| 0),
             charged: (!fill.unfilled_at_close).then(|| stored_settlement(fill)),
         };
@@ -76,7 +87,11 @@ pub fn book(
             },
         )
     });
-    Booked { pct_nano, charged }
+    Booked {
+        kind,
+        pct_nano,
+        charged,
+    }
 }
 
 fn stored_settlement(fill: &Fill) -> Charged {

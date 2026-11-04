@@ -1,3 +1,5 @@
+#[path = "matrix_hold.rs"]
+mod hold;
 #[path = "matrix_support.rs"]
 mod support;
 use crate::results::table::read_table;
@@ -220,19 +222,7 @@ fn unsupported_matrix_branches_are_named_and_refused_before_writing() {
     equity["legs"][0]["instrument"] = serde_json::json!({"type":"equity"});
     let mut dte = serde_json::to_value(document(false, "current")).unwrap();
     dte["filters"]["dte"] = serde_json::json!([26]);
-    let mut holding = serde_json::to_value(document(false, "current")).unwrap();
-    holding["strategy_type"] = serde_json::json!({"type":"btst","exit_next_day_at":"09:15:04"});
-    holding["timing"]["exit_time"] = serde_json::Value::Null;
-    for (json, to, message) in [
-        (equity, FIRST, "36"),
-        (dte, FIRST, "37"),
-        (holding, FIRST, "T7c"),
-        (
-            serde_json::to_value(document(false, "current")).unwrap(),
-            date!(2026 - 11 - 24),
-            "T7c",
-        ),
-    ] {
+    for (json, to, message) in [(equity, FIRST, "36"), (dte, FIRST, "37")] {
         let document = read_only(&json);
         let (folder, result) = bench.run(&document, to);
         assert!(

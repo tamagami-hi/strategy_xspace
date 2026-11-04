@@ -2,6 +2,7 @@ use super::*;
 use crate::costs::charges::Tables;
 use crate::costs::units::NANO;
 use crate::sim::quote::Instrument;
+use crate::tables::InstrumentKind;
 
 fn option_book(
     date: Date,

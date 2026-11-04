@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-24",
+  "files": [
+    "expiring/INDICES_FnO/2026-11-24.bin.zst",
+    "expiring/STOCKS/2026-11-24.bin.zst"
+  ],
+  "tickvault_commit": "5f62a2f9d09db97032b46c406998fe318b4e2a5a"
+}

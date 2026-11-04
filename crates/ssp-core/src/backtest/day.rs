@@ -101,16 +101,23 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let exchange = exchange(document)?;
         let kind = super::matrix::kind(document)?;
         let date = day.date();
-        let expiry = (kind == InstrumentKind::IndexOption)
+        let options = super::matrix::trades_options(document);
+        let expiry = options
             .then(|| day.chain().map(DayColumns::expiry_date))
             .flatten();
+        let closing =
+            expiry.or_else(|| super::matrix::expiring_today(&day, document).then_some(date));
         let window = window(
             setup.tables.sessions,
             document,
             exchange,
             date,
-            kind,
-            expiry,
+            if options {
+                InstrumentKind::IndexOption
+            } else {
+                kind
+            },
+            closing,
         )?;
         let lot = expiry.and_then(|expiry| {
             lot_size(
@@ -129,6 +136,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             lot_sizes: setup.tables.lot_sizes,
             session_end: window.end,
             session_close: window.close_time,
+            registry: setup.registry,
             in_run: setup.in_run,
         };
         let context = Context {
@@ -200,27 +208,19 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             };
             self.strategy.step(&mut self.view, &mut self.sim, now);
         }
-        if self
-            .day
-            .chain()
-            .is_some_and(|day| day.expiry_date() == day.date())
-            && super::matrix::source_kind(self.strategy.rules_document()).is_none()
-            && second >= self.window.close
-            && !self.expiry_closed
-        {
+        if self.sim.holds_expiring() && second >= self.window.close && !self.expiry_closed {
             if stop.load(Ordering::Relaxed) {
                 return Err(RunError::Stopped);
             }
             let close = self.window.close;
             self.view.advance(close);
-            let samples = self
-                .view
-                .captured()
-                .map(|frame| (frame.second(), frame.spot()));
+            let document = self.strategy.rules_document();
+            let (samples, source) =
+                super::matrix::settlement_spots(&self.view, &self.day, document);
             if let Some(proxy) =
                 spot_proxy(self.day.date(), self.window.open, close, close, samples)
             {
-                let settled = self.sim.settle_expiry(close, &proxy);
+                let settled = self.sim.settle_expiry(close, &proxy.from_source(source));
                 let mark = self.sim.mark(&self.view, close);
                 let realised = self
                     .realised_before

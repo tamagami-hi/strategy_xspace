@@ -90,7 +90,7 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
     if !issues.is_empty() {
         return Err(RunError::Invalid(issues));
     }
-    super::matrix::supported(input, &document)?;
+    super::matrix::supported(&document)?;
     if fields.data_mode != DataMode::PerSecond {
         return Err(RunError::Unsupported(format!(
             "an {} run waits on tickvault's candle files (BAR-4)",

@@ -13,19 +13,18 @@ use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 
 pub(super) fn fresh<D: Holds>(view: &View<'_, D>, document: &Document, second: u64) -> bool {
-    let matrix = document
-        .legs
-        .iter()
-        .any(|leg| !matches!(leg.instrument, Instrument::Option { .. }));
-    if matrix {
-        let kind = match document.underlying {
-            Underlying::Index { .. } => MatrixKind::IndexFno,
-            Underlying::Stock { .. } => MatrixKind::Stocks,
-        };
-        view.matrix_at(kind, second).is_some()
-    } else {
-        view.at(second).is_some()
-    }
+    let needs = |matrix: bool| {
+        document
+            .legs
+            .iter()
+            .any(|leg| matches!(leg.instrument, Instrument::Option { .. }) != matrix)
+    };
+    let kind = match document.underlying {
+        Underlying::Index { .. } => MatrixKind::IndexFno,
+        Underlying::Stock { .. } => MatrixKind::Stocks,
+    };
+    (!needs(false) || view.at(second).is_some())
+        && (!needs(true) || view.matrix_at(kind, second).is_some())
 }
 
 impl Strategy<'_> {
@@ -80,9 +79,6 @@ impl Strategy<'_> {
                     FutureSlot::Far => MatrixLeg::FutFar,
                 };
                 let expiry = snapshot.expiry(row, slot).ok_or(Unresolved::NotListed)?;
-                if expiry <= self.rules.date {
-                    return Err(Unresolved::InstrumentNotBuilt);
-                }
                 let id = snapshot
                     .security_id(row, slot)
                     .ok_or(Unresolved::NoSecurityId)?;

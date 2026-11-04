@@ -2,6 +2,7 @@ use super::document::{Action, OnUnresolvedLeg};
 use super::levels::{came_back, moved};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
 use crate::adjust::filters::filtered_by;
+use crate::registry::attributes::LOT_SIZE;
 use crate::results::fills::{FillReason, Side};
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
@@ -91,16 +92,22 @@ impl Strategy<'_> {
             return;
         }
         for (index, (contract, lot, watched_price)) in resolved {
-            let non_option = contract.option_details().is_none();
+            let archive_lot = contract
+                .option_details()
+                .is_none()
+                .then(|| {
+                    self.rules
+                        .registry
+                        .attribute(contract.security_id, LOT_SIZE)
+                })
+                .flatten()
+                .and_then(|lot| lot.parse::<i32>().ok())
+                .filter(|archive| *archive != lot.size);
             self.legs[index].contract = Some(contract);
             self.legs[index].lot = Some(lot);
-            if non_option {
-                self.event(
-                    now.second,
-                    "lot_comparison_pending",
-                    Some(index),
-                    json!({"task":"T7c", "admin_row":lot.row}),
-                );
+            if let Some(archive) = archive_lot {
+                let detail = json!({ "table": lot.size, "archive": archive, "row": lot.row });
+                self.event(now.second, "lot_disagreement", Some(index), detail);
             }
             match document.legs[index].momentum {
                 Some(_) => {
