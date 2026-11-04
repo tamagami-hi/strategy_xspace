@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "date": "2026-10-31",
+  "name": "b3-register",
+  "group": "market_data",
+  "narrative": "docs/market_data/reports/2026-10-31/b3-register.md",
+  "cites": {
+    "evidence": [],
+    "decisions": [],
+    "questions": []
+  },
+  "bundled": []
+}
