@@ -1362,6 +1362,35 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "d6a244f4-7651-43a5-82eb-67695af612c6",
+      "task": "T7b2 future/equity legs run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:02:17.611Z",
+      "seconds": 5.005,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T03-02-17-611Z-green-T7b2_future_equity_legs_run.log",
+        "sha256": "9d54f5f032d17509b1b51cddd508479ec4599a959810cf9d2387cebe29a93b7a",
+        "bytes": 76302
+      },
+      "summary": {
+        "passed": 798,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }

@@ -304,6 +304,37 @@
         "sha256": "c8395fbbcc70b950545d67b5f5a9c2ea7d00fa56deab3b297b5e5b1cc951bde0",
         "bytes": 184
       }
+    },
+    {
+      "id": "621cfae8-1229-4238-a47f-ebed4e56ccb7",
+      "task": "8b job admission and quotas",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:00:46.756Z",
+      "seconds": 52.781,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-00-46-756Z-green-8b_job_admission_and_quotas.log",
+        "sha256": "9f1344b0bd2023ec6bd84ba8c3ece6246f43b54c7e254e17eb034ad96400dba9",
+        "bytes": 37042
+      },
+      "summary": {
+        "passed": 409,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "A malformed value is 400 per http-api's error table; the test first expected 422 in error."
     }
   ]
 }
