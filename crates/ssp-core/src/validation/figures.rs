@@ -1,3 +1,4 @@
+use super::cpcv::{CpcvPaths, PathSharpe, summary};
 use super::cscv::{Cscv, PBO_THRESHOLD, Selection};
 use super::degradation::{Degradation, degradation, loss_probability};
 use super::frame::Frame;
@@ -34,6 +35,7 @@ pub struct Scope {
     pub direction: Direction,
     pub groups: usize,
     pub steps: Vec<usize>,
+    pub carries_positions: bool,
     pub stop: Arc<AtomicBool>,
 }
 
@@ -41,6 +43,7 @@ pub struct Scope {
 pub struct ScopeResult {
     pub figures: ScopeFigures,
     pub selections: Vec<Selection>,
+    pub paths: Vec<PathSharpe>,
 }
 
 fn overfitting(found: &Cscv) -> Overfitting {
@@ -54,6 +57,10 @@ fn overfitting(found: &Cscv) -> Overfitting {
 
 fn degraded(found: &Cscv) -> Result<Degradation, Unknown> {
     degradation(&found.selections).ok_or(Unknown::NoInSampleSpread)
+}
+
+fn summed(paths: &[PathSharpe], groups: usize) -> Result<CpcvPaths, Unknown> {
+    summary(paths, groups).ok_or(Unknown::TooFewTrials)
 }
 
 fn lost(found: &Cscv) -> Result<f64, Unknown> {
@@ -71,6 +78,7 @@ pub fn figures(scope: &Scope) -> ScopeResult {
     });
     let (sweep, family) = (frame.sweep, frame.family);
     let split = frame.cscv();
+    let paths = frame.paths(&split);
     let figures = ScopeFigures {
         window: scope.window,
         trials_total: sweep.total,
@@ -99,12 +107,19 @@ pub fn figures(scope: &Scope) -> ScopeResult {
             sweep,
             split.as_ref().map_err(|reason| *reason).and_then(lost),
         ),
+        cpcv_paths: Figure::of(
+            sweep,
+            paths
+                .as_ref()
+                .map_err(|reason| *reason)
+                .and_then(|found| summed(found, scope.groups)),
+        ),
         plateau: Figure::of(sweep, frame.plateau()),
     };
-    let selections = split.map_or_else(|_| Vec::new(), |found| found.selections);
     ScopeResult {
         figures,
-        selections,
+        selections: split.map_or_else(|_| Vec::new(), |found| found.selections),
+        paths: paths.unwrap_or_default(),
     }
 }
 

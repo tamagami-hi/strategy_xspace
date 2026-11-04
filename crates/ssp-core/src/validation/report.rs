@@ -1,3 +1,4 @@
+use super::cpcv::{CpcvPaths, PathSharpe};
 use super::cscv::Selection;
 use super::degradation::Degradation;
 use super::haircut::Haircuts;
@@ -5,11 +6,12 @@ use super::plateau::Plateau;
 use crate::results::ResultsError;
 use crate::results::table::{Columns, Table, field, values};
 use arrow::array::ArrayRef;
-use arrow::datatypes::{DataType, Field, Float64Type};
+use arrow::datatypes::{DataType, Field, Float64Type, Int32Type};
 use serde::Serialize;
 
 pub const VALIDATION_FILE: &str = "validation.json";
 pub const CSCV_FILE: &str = "cscv.parquet";
+pub const CPCV_FILE: &str = "cpcv.parquet";
 pub const SHARPE_OF_PNL: &str = "pnl_no_risk_free_deduction";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -31,6 +33,7 @@ pub enum Unknown {
     NoInSampleSpread,
     OffTheGrid,
     NoNeighbours,
+    CarriesPositions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,6 +137,7 @@ pub struct ScopeFigures {
     pub pbo: Figure<Overfitting>,
     pub degradation: Figure<Degradation>,
     pub out_of_sample_loss: Figure<f64>,
+    pub cpcv_paths: Figure<CpcvPaths>,
     pub plateau: Figure<Plateau>,
 }
 
@@ -148,6 +152,39 @@ pub fn cscv_file(window: Option<i32>) -> String {
     match window {
         None => CSCV_FILE.to_string(),
         Some(window) => format!("cscv.{window}.parquet"),
+    }
+}
+
+pub fn cpcv_file(window: Option<i32>) -> String {
+    match window {
+        None => CPCV_FILE.to_string(),
+        Some(window) => format!("cpcv.{window}.parquet"),
+    }
+}
+
+impl Table for PathSharpe {
+    fn fields() -> Vec<Field> {
+        vec![
+            field("path", DataType::Int32, false),
+            field("sharpe", DataType::Float64, false),
+        ]
+    }
+
+    fn columns(rows: &[Self]) -> Result<Vec<ArrayRef>, ResultsError> {
+        Ok(vec![
+            values::<Int32Type, _>(rows.iter().map(|row| row.path)),
+            values::<Float64Type, _>(rows.iter().map(|row| row.sharpe)),
+        ])
+    }
+
+    fn rows(columns: &mut Columns<'_>) -> Result<Vec<Self>, ResultsError> {
+        let path = columns.i32();
+        let sharpe = columns.primitive::<Float64Type>();
+        let row = |at: usize| Self {
+            path: path.value(at),
+            sharpe: sharpe.value(at),
+        };
+        Ok((0..columns.rows()).map(row).collect())
     }
 }
 

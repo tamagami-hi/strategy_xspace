@@ -19,7 +19,7 @@ use ssp_core::costs::brokerage::Plan;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
-use ssp_core::spec::document::Document;
+use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamValues;
 use std::fs;
@@ -299,10 +299,11 @@ impl Sweeper {
             most,
         };
         let picks = combinations(&declared, search).map_err(text)?;
+        let carries_positions = !matches!(document.strategy_type, StrategyType::Intraday);
         let document = Arc::new(document);
         if sweep.kind == WALK_FORWARD {
             self.walk(&job, &sweep, &document, &tables, &picks).await?;
-            return self.ended(&sweep, &folder).await;
+            return self.ended(&sweep, &folder, carries_positions).await;
         }
         let open = rows.iter().filter(|row| row.status != "done");
         let pending: Vec<Pending> = open
@@ -315,15 +316,21 @@ impl Sweeper {
             self.wave(&job, &sweep, &document, &tables, fields, pending)
                 .await?;
         }
-        self.ended(&sweep, &folder).await
+        self.ended(&sweep, &folder, carries_positions).await
     }
 
-    async fn ended(&self, sweep: &SweepRow, folder: &Path) -> Result<Outcome, String> {
+    async fn ended(
+        &self,
+        sweep: &SweepRow,
+        folder: &Path,
+        carries_positions: bool,
+    ) -> Result<Outcome, String> {
         let rows = sweeps::trials(&self.builder.pool, sweep.id)
             .await
             .map_err(text)?;
         write_summary(folder, &rows)?;
-        self.validated(sweep, &rows, folder).await?;
+        self.validated(sweep, &rows, folder, carries_positions)
+            .await?;
         let done = json!({ "folder": sweep_relative(sweep.owner_id, sweep.id) });
         Ok(Outcome::Done(Some(done)))
     }

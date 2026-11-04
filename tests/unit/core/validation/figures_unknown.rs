@@ -20,6 +20,40 @@ fn a_family_counted_above_its_series_leaves_the_family_s_figures_unknown() {
 }
 
 #[test]
+fn the_paths_of_a_scope_come_with_their_figure_and_its_sweep_s_counts() {
+    let mut scope = scope();
+    scope.groups = 4;
+    let found = figures(&scope);
+    let figure = found.figures.cpcv_paths.value.expect("known");
+    assert_eq!((figure.paths, figure.groups), (3, 4));
+    assert_eq!(found.paths.len(), 3);
+    assert_eq!(found.figures.cpcv_paths.trials_total, SWEPT);
+}
+
+#[test]
+fn a_strategy_that_carries_a_position_has_no_paths_and_keeps_its_pbo() {
+    let mut scope = scope();
+    scope.carries_positions = true;
+    let found = figures(&scope);
+    let reason = Some(Unknown::CarriesPositions);
+    assert_eq!(found.figures.cpcv_paths.unknown, reason);
+    assert!(found.paths.is_empty());
+    assert!(found.figures.pbo.value.is_some());
+}
+
+#[test]
+fn paths_rest_on_every_trial_of_the_sweep() {
+    let mut scope = scope();
+    scope.trials[2].series = None;
+    let found = figures(&scope);
+    assert_eq!(
+        found.figures.cpcv_paths.unknown,
+        Some(Unknown::TrialLeftOut)
+    );
+    assert_eq!(found.figures.cpcv_paths.trials_left_out, 1);
+}
+
+#[test]
 fn a_stopped_job_stops_its_combinations() {
     let scope = scope();
     scope.stop.store(true, Ordering::Relaxed);

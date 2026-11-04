@@ -1,6 +1,6 @@
 use crate::metrics::stats::moments::mean;
 use crate::sweep::error::SplitError;
-use crate::sweep::groups::{even_groups, symmetric_splits};
+use crate::sweep::groups::{TestGroups, even_groups, symmetric_splits};
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,6 +21,8 @@ pub struct Cscv {
     pub groups: usize,
     pub pbo: f64,
     pub selections: Vec<Selection>,
+    pub splits: Vec<TestGroups>,
+    pub chosen: Vec<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -40,14 +42,14 @@ pub enum CscvError {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Block {
+pub(super) struct Block {
     count: f64,
     mean: f64,
     spread: f64,
 }
 
 impl Block {
-    fn of(values: &[f64]) -> Self {
+    pub(super) fn of(values: &[f64]) -> Self {
         let centre = mean(values).unwrap_or_default();
         Self {
             count: values.len() as f64,
@@ -56,7 +58,20 @@ impl Block {
         }
     }
 
-    fn with(self, other: Self) -> Self {
+    pub(super) fn sharpe(self) -> Result<f64, CscvError> {
+        if self.count < 2.0 {
+            return Err(CscvError::ShortHalf);
+        }
+        if self.spread > 0.0 {
+            return Ok(self.mean / (self.spread / (self.count - 1.0)).sqrt());
+        }
+        if self.mean == 0.0 {
+            return Ok(0.0);
+        }
+        Err(CscvError::ConstantHalf)
+    }
+
+    pub(super) fn with(self, other: Self) -> Self {
         let count = self.count + other.count;
         let gap = other.mean - self.mean;
         Self {
@@ -81,17 +96,10 @@ impl Trial {
 
     fn sharpe(&self, groups: &[usize]) -> Result<f64, CscvError> {
         let chosen = groups.iter().map(|group| self.blocks[*group]);
-        let half = chosen.reduce(Block::with).ok_or(CscvError::ShortHalf)?;
-        if half.count < 2.0 {
-            return Err(CscvError::ShortHalf);
-        }
-        if half.spread > 0.0 {
-            return Ok(half.mean / (half.spread / (half.count - 1.0)).sqrt());
-        }
-        if half.mean == 0.0 {
-            return Ok(0.0);
-        }
-        Err(CscvError::ConstantHalf)
+        chosen
+            .reduce(Block::with)
+            .ok_or(CscvError::ShortHalf)?
+            .sharpe()
     }
 }
 
@@ -115,17 +123,22 @@ fn rank_of(value: f64, values: &[f64]) -> f64 {
     below as f64 + (level as f64 + 1.0) / 2.0
 }
 
-fn selected(trials: &[Trial], test: &[usize], groups: usize) -> Result<Selection, CscvError> {
+fn selected(
+    trials: &[Trial],
+    test: &[usize],
+    groups: usize,
+) -> Result<(Selection, usize), CscvError> {
     let train: Vec<usize> = (0..groups).filter(|one| !test.contains(one)).collect();
     let held = sharpes(trials, &train)?;
     let tried = sharpes(trials, test)?;
     let chosen = first_highest(&held);
     let share = rank_of(tried[chosen], &tried) / (trials.len() + 1) as f64;
-    Ok(Selection {
+    let selection = Selection {
         in_sample: held[chosen],
         out_of_sample: tried[chosen],
         logit: (share / (1.0 - share)).ln(),
-    })
+    };
+    Ok((selection, chosen))
 }
 
 pub fn cscv(series: &[Vec<f64>], groups: usize) -> Result<Cscv, CscvError> {
@@ -148,17 +161,22 @@ pub fn cscv_until(
     let blocks = even_groups(days, groups)?;
     let trials: Vec<Trial> = series.iter().map(|one| Trial::of(one, &blocks)).collect();
     let mut selections = Vec::with_capacity(splits.len());
+    let mut chosen = Vec::with_capacity(splits.len());
     for test in &splits {
         if stop.load(Ordering::Relaxed) {
             return Err(CscvError::Stopped);
         }
-        selections.push(selected(&trials, test, groups)?);
+        let (selection, trial) = selected(&trials, test, groups)?;
+        selections.push(selection);
+        chosen.push(trial);
     }
     let overfit = selections.iter().filter(|one| one.logit <= 0.0).count();
     Ok(Cscv {
         groups,
         pbo: overfit as f64 / selections.len() as f64,
         selections,
+        splits,
+        chosen,
     })
 }
 

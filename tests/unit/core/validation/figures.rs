@@ -43,6 +43,7 @@ pub(super) fn scope_of(rows: &[Vec<f64>], swept: usize) -> Scope {
         direction: Direction::Maximise,
         groups: GROUPS,
         steps: vec![3, 4],
+        carries_positions: false,
         stop: Arc::default(),
     }
 }
@@ -285,6 +286,7 @@ fn a_scope_with_no_trial_is_unknown_throughout() {
         direction: Direction::Maximise,
         groups: GROUPS,
         steps: Vec::new(),
+        carries_positions: false,
         stop: Arc::default(),
     })
     .figures;
@@ -333,6 +335,7 @@ fn the_report_s_keys_are_the_ones_the_dashboard_reads() {
         "pbo",
         "degradation",
         "out_of_sample_loss",
+        "cpcv_paths",
         "plateau",
     ] {
         let figure = one[key].as_object().expect(key);

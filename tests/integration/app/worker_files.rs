@@ -7,6 +7,8 @@ use arrow::datatypes::{
 use serde_json::{Map, Value};
 use ssp_core::results::json::write_json;
 use ssp_core::results::table::{Table, days_date, write_table};
+use ssp_core::validation::cpcv::path_sharpes;
+use ssp_core::validation::cscv::cscv;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,6 +16,8 @@ use std::sync::Arc;
 const REWRITE: &str = "SSP_WRITE_WORKER_FIXTURES";
 const VALUES: &str = "values.json";
 const VIEW: &str = "run/analysis/base/view";
+const SWEEP_VIEW: &str = "sweep/analysis/base/view";
+const GROUPS: usize = 4;
 
 fn committed() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/python/fixtures/results")
@@ -87,6 +91,14 @@ fn table<T: Table>(root: &Path, values: &mut Map<String, Value>, name: &str, row
     values.insert(name.to_string(), rows_of(rows));
 }
 
+fn trials() -> Vec<Vec<f64>> {
+    vec![
+        vec![120.0, -40.0, 75.0, 30.0, -60.0, 95.0, 15.0, -20.0],
+        vec![-35.0, 80.0, 20.0, -55.0, 110.0, 5.0, -15.0, 60.0],
+        vec![45.0, 25.0, -70.0, 90.0, 10.0, -30.0, 65.0, 35.0],
+    ]
+}
+
 fn write_fixtures(root: &Path) {
     let mut values = Map::new();
     table(
@@ -125,6 +137,13 @@ fn write_fixtures(root: &Path) {
     table(root, &mut values, &trades, &worker_rows::view_trades());
     let market = "market/daily/NIFTY.parquet";
     table(root, &mut values, market, &worker_rows::market());
+    let series = trials();
+    let found = cscv(&series, GROUPS).unwrap();
+    let cscv_table = format!("{SWEEP_VIEW}/cscv.parquet");
+    table(root, &mut values, &cscv_table, &found.selections);
+    let cpcv_table = format!("{SWEEP_VIEW}/cpcv.parquet");
+    let paths = path_sharpes(&series, &found).unwrap();
+    table(root, &mut values, &cpcv_table, &paths);
     let record = worker_rows::view_record();
     write_json(&root.join(VIEW).join("view.json"), &record).unwrap();
     let mut written = serde_json::to_value(&record).unwrap();
@@ -153,7 +172,7 @@ fn the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today() {
     let mut files = Vec::new();
     files_under(fresh.path(), fresh.path(), &mut files);
     files.sort();
-    assert_eq!(files.len(), 10, "{files:?}");
+    assert_eq!(files.len(), 12, "{files:?}");
     if std::env::var_os(REWRITE).is_some() {
         for file in &files {
             let target = committed().join(file);

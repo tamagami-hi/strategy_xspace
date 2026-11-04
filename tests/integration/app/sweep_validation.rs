@@ -1,10 +1,12 @@
 use crate::limits::support::{Ready, ready};
 use crate::runs::{post_run, run_body};
+use crate::strategy::{create, edited};
 use crate::sweeps::{SWEEPS, grid_body, post};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::sweep::sweep_folder;
 use ssp_core::results::table::read_table;
+use ssp_core::validation::cpcv::PathSharpe;
 use ssp_core::validation::cscv::Selection;
 use std::fs;
 use std::time::Duration as Wait;
@@ -226,10 +228,14 @@ async fn a_walk_forward_reports_each_window_over_its_own_family_and_its_own_grou
         assert_eq!(scope["sessions"], 5, "{scope}");
         assert_eq!(scope["family_trials"], scope["trials_total"], "{scope}");
         let rows: Vec<Selection> = read_table(&view.join(format!("cscv.{at}.parquet"))).unwrap();
+        let paths: Vec<PathSharpe> = read_table(&view.join(format!("cpcv.{at}.parquet"))).unwrap();
         if known(scope) {
             assert_eq!(scope["pbo"]["value"]["groups"], 2, "{scope}");
             assert_eq!(scope["pbo"]["value"]["combinations"], 2, "{scope}");
             assert_eq!(rows.len(), 2, "{scope}");
+            assert_eq!(scope["cpcv_paths"]["value"]["paths"], 1, "{scope}");
+            assert_eq!(scope["cpcv_paths"]["value"]["spread"], Value::Null);
+            assert_eq!(paths.len(), 1, "{scope}");
         } else {
             assert_eq!(scope["pbo"]["unknown"], "constant_series", "{scope}");
             assert!(rows.is_empty(), "{scope}");
@@ -268,6 +274,24 @@ async fn a_sweep_with_no_file_reads_with_validation_null() {
     let answer = read(&ready, id).await;
     assert_eq!(answer["validation"], Value::Null);
     assert_eq!(answer["status"], "done");
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_positional_sweep_has_no_paths_and_says_why() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let spec = edited(|spec| {
+        spec["strategy_type"] = json!({"type": "btst", "exit_next_day_at": "09:20:00"});
+        spec["timing"]["exit_time"] = Value::Null;
+    });
+    let made = create(&work.app, &work.owner, "held", spec).await;
+    assert_eq!(made.status, 201, "{}", made.text);
+    let strategy: Uuid = made.body["id"].as_str().unwrap().parse().unwrap();
+    let id = swept(&ready, grid_body(strategy)).await;
+    let answer = read(&ready, id).await;
+    let paths = &answer["validation"]["scopes"][0]["cpcv_paths"];
+    assert_eq!(paths["unknown"], "carries_positions", "{paths}");
     ready.work.app.stop().await;
 }
 

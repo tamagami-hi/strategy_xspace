@@ -40,3 +40,22 @@ fn a_walk_forward_keeps_each_window_s_combinations_in_a_file_of_its_own() {
     assert_eq!(cscv_file(None), "cscv.parquet");
     assert_eq!(cscv_file(Some(3)), "cscv.3.parquet");
 }
+
+#[test]
+fn the_paths_table_reads_back_as_written_with_its_schema() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let path = folder.path().join(cpcv_file(None));
+    let rows = vec![
+        PathSharpe {
+            path: 0,
+            sharpe: 0.25,
+        },
+        PathSharpe {
+            path: 1,
+            sharpe: -0.5,
+        },
+    ];
+    write_table(&path, &rows).expect("written");
+    assert_eq!(read_table::<PathSharpe>(&path).expect("read"), rows);
+    assert_eq!(cpcv_file(Some(2)), "cpcv.2.parquet");
+}

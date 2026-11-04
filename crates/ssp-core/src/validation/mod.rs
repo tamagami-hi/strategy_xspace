@@ -1,4 +1,5 @@
 pub mod adjusted;
+pub mod cpcv;
 pub mod cscv;
 pub mod deflated;
 pub mod degradation;

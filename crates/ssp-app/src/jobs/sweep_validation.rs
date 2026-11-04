@@ -11,7 +11,9 @@ use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::view::{VIEW_DIR, ViewDay};
 use ssp_core::validation::cscv::PAPER_GROUPS;
 use ssp_core::validation::figures::{Scope, ScopeTrial, Series, figures, series_of};
-use ssp_core::validation::report::{SHARPE_OF_PNL, VALIDATION_FILE, ValidationReport, cscv_file};
+use ssp_core::validation::report::{
+    SHARPE_OF_PNL, VALIDATION_FILE, ValidationReport, cpcv_file, cscv_file,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -38,6 +40,7 @@ struct Planned {
 
 struct Plan {
     stop: Arc<AtomicBool>,
+    carries_positions: bool,
     objective: String,
     direction: Direction,
     groups: usize,
@@ -147,6 +150,7 @@ fn scope_of(data: &Path, plan: &Plan, scope: Planned) -> Scope {
         direction: plan.direction,
         groups: plan.groups,
         steps: plan.steps.clone(),
+        carries_positions: plan.carries_positions,
         stop: plan.stop.clone(),
     }
 }
@@ -163,6 +167,8 @@ fn written(data: &Path, folder: &Path, mut plan: Plan) -> Result<(), String> {
         }
         let file = view.join(cscv_file(scope.window));
         write_table(&file, &found.selections).map_err(text)?;
+        let file = view.join(cpcv_file(scope.window));
+        write_table(&file, &found.paths).map_err(text)?;
         scopes.push(found.figures);
     }
     let report = ValidationReport {
@@ -180,6 +186,7 @@ impl Sweeper {
         sweep: &SweepRow,
         rows: &[TrialRow],
         folder: &Path,
+        carries_positions: bool,
     ) -> Result<(), String> {
         let direction = direction_of(&sweep.objective).ok_or("the objective has no direction")?;
         let declared = declared_of(sweep);
@@ -196,6 +203,7 @@ impl Sweeper {
         let _stop_on_drop = StopOnDrop(stop.clone());
         let plan = Plan {
             stop,
+            carries_positions,
             objective: sweep.objective.clone(),
             direction,
             groups: groups_of(sweep),

@@ -1,4 +1,5 @@
 use super::adjusted::{benjamini_hochberg, benjamini_yekutieli, holm};
+use super::cpcv::{PathSharpe, path_sharpes};
 use super::cscv::{Cscv, CscvError, cscv_until};
 use super::deflated::{
     DSR_THRESHOLD, average_correlation, deflated, effective_trials, min_backtest_years,
@@ -285,6 +286,14 @@ impl<'a> Frame<'a> {
         let rows = self.sweep_rows()?;
         let stop = self.scope.stop.as_ref();
         cscv_until(rows, self.scope.groups, stop).map_err(reason_of)
+    }
+
+    pub(super) fn paths(&self, split: &Result<Cscv, Unknown>) -> Result<Vec<PathSharpe>, Unknown> {
+        if self.scope.carries_positions {
+            return Err(Unknown::CarriesPositions);
+        }
+        let found = split.as_ref().map_err(|reason| *reason)?;
+        path_sharpes(self.sweep_rows()?, found).map_err(reason_of)
     }
 
     pub(super) fn plateau(&self) -> Result<Plateau, Unknown> {
