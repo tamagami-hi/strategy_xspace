@@ -15,8 +15,9 @@ export interface JobProgress {
 export interface JobRow extends Omit<Job, 'target' | 'progress'> {
   target: JobTarget
   progress: JobProgress | null
-  started_ts?: number | null
-  finished_ts?: number | null
+  created_ts: number
+  started_ts: number | null
+  finished_ts: number | null
 }
 export interface RunSummary {
   id: string

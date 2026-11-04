@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Positions } from '../../src/replay/Positions'
 
 const POSITION = { leg: 1, security_id: 72, qty: -65, avg_paise: 10_170, ltp_paise: 9_000, pnl_paise: 76_050 }
-const PNL = { realised_paise: 123_456_78, unrealised_paise: -5_000, charges_paise: 6_203, slippage_paise: 1_500 }
+const PNL = { realised_paise: 123_456_78, unrealised_paise: -5_000, charges_paise: 6_203, slippage_paise: 1_500, slippage_pct_paise: 2_500 }
 
 function cells(name: string) {
   const row = screen.getByRole('cell', { name }).closest('tr')
@@ -32,12 +32,31 @@ describe('Positions', () => {
     expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('-₹50.00')
     expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('₹62.03')
     expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('3 fills · excl. brokerage')
-    expect(screen.getByRole('group', { name: 'Slippage' })).toHaveTextContent('₹15.00')
+    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('₹15.00')
+  })
+
+  it("shows the version's slippage percentage as its own line, moving no other", () => {
+    render(<Positions positions={[]} pnl={PNL} fills={3} />)
+    const line = screen.getByRole('group', { name: 'Percentage slippage' })
+    expect(line).toHaveTextContent('₹25.00')
+    expect(line).toHaveTextContent('moves no decision')
+    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('₹15.00')
+    expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹1,23,456.78')
   })
 
   it('shows an unset slippage percentage as unset, never 0', () => {
+    render(<Positions positions={[]} pnl={{ ...PNL, slippage_pct_paise: null }} fills={0} />)
+    expect(screen.getByRole('group', { name: 'Percentage slippage' })).toHaveTextContent('unset')
+  })
+
+  it('shows a percentage of nothing yet as zero, since the version set one', () => {
+    render(<Positions positions={[]} pnl={{ ...PNL, slippage_pct_paise: 0 }} fills={0} />)
+    expect(screen.getByRole('group', { name: 'Percentage slippage' })).toHaveTextContent('₹0.00')
+  })
+
+  it('says measured slippage it was not given is unknown, not unset', () => {
     render(<Positions positions={[]} pnl={{ ...PNL, slippage_paise: null }} fills={0} />)
-    expect(screen.getByRole('group', { name: 'Slippage' })).toHaveTextContent('unset')
+    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('unknown')
   })
 
   it('says a replay does not name its cost rows, and shows no sum before a state has come', () => {

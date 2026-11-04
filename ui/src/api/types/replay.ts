@@ -43,6 +43,7 @@ export interface ReplayPnl {
   unrealised_paise: number | null
   charges_paise: number | null
   slippage_paise: number | null
+  slippage_pct_paise: number | null
 }
 export interface ReplayState {
   ts: number

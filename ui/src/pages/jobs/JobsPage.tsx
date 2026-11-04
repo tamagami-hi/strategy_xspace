@@ -65,7 +65,11 @@ function spanText(ms: number) {
 
 export function durationText(job: JobRow, now: number) {
   const end = job.finished_ts ?? (job.status === 'running' ? now : null)
-  return job.started_ts == null || end === null ? '' : spanText(end - job.started_ts)
+  return job.started_ts === null || end === null ? '' : spanText(end - job.started_ts)
+}
+
+function timeOr(ts: number | null, absent: string) {
+  return ts === null ? absent : istDateTime(ts)
 }
 
 function Subject({ job }: { job: JobRow }) {
@@ -104,7 +108,9 @@ export function JobsPage() {
   const cancel = useCancelJob()
   const columns: Column<JobRow>[] = [
     ...JOB_SUMMARY,
-    { key: 'start', header: 'Start', cell: (job) => (job.started_ts == null ? '' : istDateTime(job.started_ts)) },
+    { key: 'created', header: 'Created', cell: (job) => istDateTime(job.created_ts) },
+    { key: 'started', header: 'Started', cell: (job) => timeOr(job.started_ts, 'not started') },
+    { key: 'finished', header: 'Finished', cell: (job) => timeOr(job.finished_ts, 'not finished') },
     { key: 'duration', header: 'Duration', cell: (job) => durationText(job, Date.now()) },
     JOB_NOTE,
     {

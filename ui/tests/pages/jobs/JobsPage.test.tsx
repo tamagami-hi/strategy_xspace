@@ -27,20 +27,29 @@ function cellsOf(rows: HTMLElement[]) {
 }
 
 describe('the jobs list', () => {
-  it('shows each job, newest first, with its progress, start and duration, a held one with when it starts and one stopped at the open', async () => {
+  it('shows each job, newest first, with its progress, its times and duration, a held one with when it starts and one stopped at the open', async () => {
     renderAt('/jobs', { [JOBS_PATH]: json(page(JOBS)) })
     await screen.findByRole('cell', { name: '3 of 7 days' })
+    const created = '2026-10-30 09:15'
     const started = '2026-10-30 09:30'
+    const finished = '2026-10-30 09:32'
+    const waiting = [created, 'not started', 'not finished', '']
     const [running] = cellsOf(screen.getAllByRole('row')).filter((cells) => cells[3] === '3 of 7 days')
-    expect(running.slice(0, 5)).toEqual(['Run', 'The run', 'running', '3 of 7 days', started])
-    expect(running[7]).toBe('Cancel')
+    expect(running.slice(0, 7)).toEqual(['Run', 'The run', 'running', '3 of 7 days', created, started, 'not finished'])
+    expect(running[9]).toBe('Cancel')
     expect(cellsOf(screen.getAllByRole('row')).filter((cells) => cells !== running && cells[2] !== 'running')).toEqual([
-      ['Run', 'The run', 'failed', '', '', '', 'the run was stopped', ''],
-      ['Analysis', '', 'queued', '', '', '', '', ''],
-      ['Run', 'Results', 'done', '6 of 7 days traded', started, '2 min 05 s', '', ''],
-      ['Run', 'The run', 'queued', '', '', '', 'requeued at the open', 'Cancel'],
-      ['Run', 'The run', 'queued', '', '', '', 'starts after 15:40', 'Cancel'],
+      ['Run', 'The run', 'failed', '', ...waiting, 'the run was stopped', ''],
+      ['Analysis', '', 'queued', '', ...waiting, '', ''],
+      ['Run', 'Results', 'done', '6 of 7 days traded', created, started, finished, '2 min 05 s', '', ''],
+      ['Run', 'The run', 'queued', '', ...waiting, 'requeued at the open', 'Cancel'],
+      ['Run', 'The run', 'queued', '', ...waiting, 'starts after 15:40', 'Cancel'],
     ])
+  })
+
+  it('heads the times by what each says', async () => {
+    renderAt('/jobs', { [JOBS_PATH]: json(page(JOBS)) })
+    const table = await screen.findByRole('table', { name: 'Jobs' })
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent).slice(4, 8)).toEqual(['Created', 'Started', 'Finished', 'Duration'])
   })
 
   it('reads every page of the jobs, so a newer job past the first page still shows', async () => {

@@ -21,7 +21,7 @@ export function state(seconds: number, overrides: Partial<ReplayState> = {}): Re
     vix_x100: 1425,
     chart_points: [],
     positions: [],
-    pnl: { realised_paise: 0, unrealised_paise: 0, charges_paise: 0, slippage_paise: null },
+    pnl: { realised_paise: 0, unrealised_paise: 0, charges_paise: 0, slippage_paise: null, slippage_pct_paise: null },
     chain_version: 1,
     ...overrides,
   }

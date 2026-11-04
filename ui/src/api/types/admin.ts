@@ -111,6 +111,7 @@ export interface AdminJob extends Job {
   name: string | null
   created_ts: number
   started_ts: number | null
+  finished_ts: number | null
 }
 export interface JobCancelled {
   job_id: string

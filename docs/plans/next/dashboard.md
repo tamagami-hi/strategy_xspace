@@ -72,7 +72,7 @@ ui/src/
 
 - **Login:** username and password; the error never says which was wrong; it shows the Google email the request came with ("signed in to Google as …") and, on `identity_mismatch`, says that this account is bound to another email ([accounts-and-access](accounts-and-access.md) §2).
 - **Home:** the user's running and queued jobs (with progress, and when held jobs start), the last ten runs with their headline metrics, the runs shared with the user, the strategies edited most recently, a "new run" button.
-- **Jobs:** every job of the user with status, progress, start, duration, cancel; a held job shows "starts after 15:40", one stopped at the open "requeued at the open" (PRJ-6).
+- **Jobs:** every job of the user with status, progress, its created, started and finished times (`created_ts`, `started_ts`, `finished_ts`; "not started" and "not finished" while it has not), duration, cancel; a held job shows "starts after 15:40", one stopped at the open "requeued at the open" (PRJ-6).
 - **Shared with me** (`/shared`, ACC-5): the runs other users shared, with the owner's username and when; each opens read-only.
 
 ## 5. The strategy builder (SPEC-1, SPEC-2, SPEC-4)
@@ -138,9 +138,9 @@ Below the form: a **JSON preview** (read-only, copyable) of the document, the **
 
 ## 9. The replay viewer
 
-**One day, watched (ENG-5).** Layout: the price chart (lightweight-charts: the underlying's spot, or a chosen security, derived bars of a chosen timeframe or the per-second line; fills as markers), the controls (play, pause, step one second, seek on a slider over the day's grid with gaps shaded, speed 1x, 2x, 5x, 10x, 30x, 60x), the clock (IST, the second shown), the positions table with P&L, charges and slippage, the strategy's events, and the option chain panel (§5) for the current second when open.
+**One day, watched (ENG-5).** Layout: the price chart (lightweight-charts: the underlying's spot, or a chosen security, derived bars of a chosen timeframe or the per-second line; fills as markers), the controls (play, pause, step one second, seek on a slider over the day's grid with gaps shaded, speed 1x, 2x, 5x, 10x, 30x, 60x), the clock (IST, the second shown), the positions table with P&L, charges, the spread slippage measured (unknown when not given) and the version's percentage slippage as its own line (`pnl.slippage_pct_paise`, "unset" when the version sets none, never 0, and moving no decision: SIM-3), the strategy's events, and the option chain panel (§5) for the current second when open.
 
-**During the market session** a strategy cannot be attached (PRJ-6): the strategy picker is disabled with the time it opens again, and a replay with a strategy still playing at the open stops with a message; the day can still be watched without one.
+**During the market session** a strategy cannot be attached (PRJ-6): the strategy picker is disabled with the time it opens again, and a replay with a strategy still playing at the open stops with a message; the day can still be watched without one. A strategy with expressions attaches like any other, and one that reads a future or a stock is refused by the server's `422 unconfigured`, shown as it comes.
 
 **Updating:** `useReplayStream` opens `GET /replays/{id}/stream`; each `state` event (≤ 3 a second) goes into a ref; one `requestAnimationFrame` applies the latest state to React state and appends `chart_points` with `series.update`. The chain panel refetches `…/chain` only when `chain_version` changed and at most once a second. Seeking pauses, refetches the chart for the new position and resumes if it was playing. The browser never holds more than the day's per-second line (≈23,300 points) per chart.
 

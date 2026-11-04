@@ -19,11 +19,11 @@ function Tile({ label, value, basis }: { label: string; value: string; basis?: s
   )
 }
 
-function slippageText(pnl: ReplayPnl | null) {
+function percentageText(pnl: ReplayPnl | null) {
   if (!pnl) {
     return ''
   }
-  return pnl.slippage_paise === null ? 'unset' : formatRupees(pnl.slippage_paise)
+  return pnl.slippage_pct_paise === null ? 'unset' : formatRupees(pnl.slippage_pct_paise)
 }
 
 export function Positions({
@@ -41,7 +41,8 @@ export function Positions({
         <Tile label="Realised" value={money(pnl?.realised_paise)} />
         <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />
         <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${fills} fills · excl. brokerage`} />
-        <Tile label="Slippage" value={slippageText(pnl)} />
+        <Tile label="Spread slippage" value={money(pnl?.slippage_paise)} />
+        <Tile label="Percentage slippage" value={percentageText(pnl)} basis="moves no decision" />
       </div>
       <p className={styles.note}>The replay does not say whether its cost rows are verified.</p>
       <div className={styles.scroller}>

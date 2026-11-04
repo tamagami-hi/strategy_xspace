@@ -72,6 +72,17 @@ describe('a strategy in the replay', () => {
     expect(screen.getByText(`Watching ${DAY}, NIFTY, with straddle, version 2`)).toBeInTheDocument()
   })
 
+  it("shows the server's refusal of a strategy that reads what a replay does not hold", async () => {
+    const message = "a replay holds a chain day alone, so this strategy's future reads nothing"
+    renderAt(PATH, replayRoutes({ ...PICKING, 'POST /api/v1/replays': json({ error: { code: 'unconfigured', message } }, 422) }))
+    await strategyOption()
+    await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
+    await screen.findByRole('option', { name: 'version 3' })
+    await pressWatch()
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByRole('timer', { name: 'Replay clock' })).not.toBeInTheDocument()
+  })
+
   it('takes the latest version unless another is chosen, and no capital as none', async () => {
     const { sent } = renderAt(PATH, replayRoutes(PICKING))
     await strategyOption()
