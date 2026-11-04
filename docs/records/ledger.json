@@ -544,7 +544,80 @@
       "name": "market data API",
       "track": "data",
       "weight": 5,
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 feed core: ids, sources, days",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 seconds and snapshot",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 chain at a second",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 derived candles",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 instruments",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 http: auth, envelope, limits",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 routes and formats",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 underlyings over ssp_feed",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 archived stream",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 feed manual",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 feed evidence on beonedge",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "B10 data close",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        }
+      ]
     },
     {
       "id": "B8",
