@@ -1,0 +1,150 @@
+import math
+from dataclasses import dataclass
+from datetime import date
+
+import numpy as np
+import statsmodels.api as sm
+from arch import arch_model
+
+from ssp_worker.series import Market
+
+REFIT_SESSIONS = 20
+FEWEST_RETURNS = 60
+FEWEST_HISTORY = 20
+HAR_LAGS = (1, 5, 22)
+FEWEST_HAR = 60
+FEWEST_HAR_ROWS = 30
+PERCENT = 100.0
+MODELS = {
+    "garch": {"vol": "GARCH", "o": 0},
+    "gjr": {"vol": "GARCH", "o": 1},
+    "egarch": {"vol": "EGARCH", "o": 1},
+}
+
+
+@dataclass(frozen=True)
+class Returns:
+    dates: tuple[date, ...]
+    values: np.ndarray
+
+
+@dataclass(frozen=True)
+class Forecast:
+    variance: np.ndarray
+    fits: int
+    failed: int
+    fitted: dict | None
+    fitted_through: date | None
+
+
+def market_returns(market: Market) -> Returns:
+    closes = market.spot_close
+    known = np.isfinite(closes[1:]) & np.isfinite(closes[:-1])
+    with np.errstate(invalid="ignore"):
+        values = PERCENT * np.log(closes[1:] / closes[:-1])
+    dates = tuple(day for day, kept in zip(market.dates[1:], known) if kept)
+    return Returns(dates, values[known])
+
+
+def fit(values: np.ndarray, split: int, model: str):
+    built = arch_model(
+        values,
+        mean="Constant",
+        p=1,
+        q=1,
+        dist="normal",
+        rescale=False,
+        **MODELS[model],
+    )
+    return built.fit(last_obs=split, disp="off", show_warning=False)
+
+
+def admissible(result, model: str) -> bool:
+    if result.convergence_flag != 0:
+        return False
+    return model != "egarch" or result.params["alpha[1]"] >= 0
+
+
+def forecast_variance(returns: Returns, model: str) -> Forecast:
+    size = len(returns.values)
+    variance = np.full(size, np.nan)
+    fits = failed = 0
+    fitted, through = None, None
+    for split in range(FEWEST_RETURNS, size, REFIT_SESSIONS):
+        result = fit(returns.values, split, model)
+        fits += 1
+        if not admissible(result, model):
+            failed += 1
+            continue
+        stop = min(split + REFIT_SESSIONS, size)
+        path = result.forecast(horizon=1, start=split - 1, reindex=False)
+        variance[split:stop] = path.variance.to_numpy()[: stop - split, 0]
+        fitted = {name: float(value) for name, value in result.params.items()}
+        through = returns.dates[split - 1]
+    return Forecast(variance, fits, failed, fitted, through)
+
+
+def annualised(variance: np.ndarray, sessions: float) -> np.ndarray:
+    return np.sqrt(variance * sessions)
+
+
+def persistence(model: str, fitted: dict) -> float:
+    if model == "egarch":
+        return fitted["beta[1]"]
+    leverage = fitted.get("gamma[1]", 0.0) / 2
+    return fitted["alpha[1]"] + leverage + fitted["beta[1]"]
+
+
+def half_life(persistent: float) -> float | None:
+    if not 0 < persistent < 1:
+        return None
+    return math.log(0.5) / math.log(persistent)
+
+
+def causal_terciles(values: np.ndarray) -> list[str | None]:
+    labels = []
+    for place, value in enumerate(values):
+        history = np.sort(values[:place][np.isfinite(values[:place])])
+        count = len(history)
+        if count < FEWEST_HISTORY or not np.isfinite(value):
+            labels.append(None)
+            continue
+        low = history[math.ceil(count / 3) - 1]
+        high = history[math.ceil(2 * count / 3) - 1]
+        labels.append("low" if value <= low else "high" if value > high else "mid")
+    return labels
+
+
+def expanding_mean_before(values: np.ndarray) -> np.ndarray:
+    found = np.full(len(values), np.nan)
+    for place in range(len(values)):
+        history = values[:place][np.isfinite(values[:place])]
+        if len(history) >= FEWEST_HISTORY:
+            found[place] = history.mean()
+    return found
+
+
+def har_features(realised: np.ndarray) -> np.ndarray:
+    size = len(realised)
+    features = np.full((size, len(HAR_LAGS)), np.nan)
+    for place in range(HAR_LAGS[-1] - 1, size):
+        for column, lag in enumerate(HAR_LAGS):
+            features[place, column] = realised[place - lag + 1 : place + 1].mean()
+    return features
+
+
+def har_forecast(realised: np.ndarray) -> np.ndarray:
+    size = len(realised)
+    features = har_features(realised)
+    forecast = np.full(size, np.nan)
+    known = np.isfinite(features).all(axis=1)
+    for split in range(FEWEST_HAR, size, REFIT_SESSIONS):
+        rows = np.flatnonzero(known[: split - 1] & np.isfinite(realised[1:split]))
+        if len(rows) < FEWEST_HAR_ROWS:
+            continue
+        design = sm.add_constant(features[rows], has_constant="add")
+        beta = sm.OLS(realised[rows + 1], design).fit().params
+        for place in range(split, min(split + REFIT_SESSIONS, size)):
+            if known[place - 1]:
+                forecast[place] = beta[0] + features[place - 1] @ beta[1:]
+    return np.where(forecast > 0, forecast, np.nan)

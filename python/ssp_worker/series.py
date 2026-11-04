@@ -148,6 +148,9 @@ def market_of(view: View) -> Market | None:
     if view.market is None:
         return None
     rows = sorted(view.market.to_pylist(), key=lambda row: row["date"])
+    if len(view.daily):
+        last = max(view.daily.column("date").to_pylist())
+        rows = [row for row in rows if row["date"] <= last]
 
     def column(name: str, scale: float = 1.0) -> np.ndarray:
         return floats((row[name] for row in rows), scale)

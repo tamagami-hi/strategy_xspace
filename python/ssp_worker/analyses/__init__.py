@@ -1,5 +1,6 @@
 from ssp_worker.analyses import (
     bootstrap,
+    clustering,
     dependence,
     distribution,
     montecarlo,
@@ -15,6 +16,7 @@ BUILT = (
     distribution.ANALYSIS,
     dependence.ANALYSIS,
     stability.ANALYSIS,
+    clustering.ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)

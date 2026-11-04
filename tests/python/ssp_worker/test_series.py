@@ -171,5 +171,12 @@ def test_the_market_table_reads_in_date_order_with_unknown_kept_unknown():
     assert np.isnan(market.iv_close[2])
 
 
+def test_the_market_stops_at_the_view_s_last_day_so_a_later_row_changes_nothing():
+    when = session_dates(4)
+    rows = [market_row(day, 2_400_000) for day in when]
+    view = view_of([day_row(when[0], 5), day_row(when[1], 5)], market=rows)
+    assert market_of(view).dates == tuple(when[:2])
+
+
 def test_a_view_without_a_market_table_has_no_market():
     assert market_of(view_of([])) is None

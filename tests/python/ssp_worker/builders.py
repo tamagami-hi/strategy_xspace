@@ -1,4 +1,6 @@
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -6,6 +8,7 @@ import pyarrow.parquet as pq
 from ssp_worker.inputs import MARKET, VIEW_DAILY, VIEW_TRADES, View
 
 START = date(2026, 1, 5)
+SERIES = Path(__file__).resolve().parents[1] / "fixtures" / "series" / "series.json"
 NANO = 10**9
 
 
@@ -109,8 +112,17 @@ def view_of(rows, trades=(), market=None, name="NIFTY", **record):
     )
 
 
-def daily_view(nets, trades=None, market=None, **record):
-    dates = session_dates(len(nets))
+def fixed_series():
+    return json.loads(SERIES.read_text())
+
+
+def fixed_market():
+    rows = fixed_series()["market"]
+    return [row | {"date": date.fromisoformat(row["date"])} for row in rows]
+
+
+def daily_view(nets, trades=None, market=None, start=START, **record):
+    dates = session_dates(len(nets), start)
     rows = [day_row(when, net) for when, net in zip(dates, nets)]
     if trades is None:
         trades = [
@@ -119,6 +131,17 @@ def daily_view(nets, trades=None, market=None, **record):
             if net != 0
         ]
     return view_of(rows, trades, market, **record)
+
+
+def write_view(folder, view):
+    (folder / "view").mkdir(parents=True)
+    marked = {"ssp_schema": "1"}
+    for name, table in (("daily", view.daily), ("trades", view.trades)):
+        pq.write_table(
+            table.replace_schema_metadata(marked), folder / "view" / f"{name}.parquet"
+        )
+    record = view.record | {"ssp_schema": 1}
+    (folder / "view" / "view.json").write_text(json.dumps(record))
 
 
 def write_market(path, rows):
