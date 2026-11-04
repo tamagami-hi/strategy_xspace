@@ -1418,6 +1418,39 @@
         "ignored": 0
       },
       "note": "Rule 12: code written with its tests, each new test proven by breaking the code by hand: future slots reversed, a field's name, an unclassified index admitted, the expected generation ignored"
+    },
+    {
+      "id": "15d6db63-c592-4ea3-8f37-45e8a2186a84",
+      "task": "6 streaming matrix transcoder",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::transcode_matrix",
+        "store::transcode_day"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:05:31.498Z",
+      "seconds": 0.258,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-05-31-498Z-red-6_streaming_matrix_transcoder.log",
+        "sha256": "dc57e62241cfc7ca00f6960347af5e6c087ef0fc6631ea38a025fd1d58c83c02",
+        "bytes": 3891
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "Rule 12: code written with its tests, each new test proven by breaking the code by hand: future slots reversed, a field's name, an unclassified index admitted, the expected generation ignored"
     }
   ]
 }
