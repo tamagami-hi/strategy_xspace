@@ -1422,6 +1422,33 @@
         "ignored": 0
       },
       "note": "hand break: kind_of ignores option fills, so the mixed day's view charges the option as a future"
+    },
+    {
+      "id": "4b35f0cf-872b-4003-ad0d-267e80b00f24",
+      "task": "T7b2 future/equity legs run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:02:52.629Z",
+      "seconds": 2.537,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T03-02-52-629Z-clippy-T7b2_future_equity_legs_run.log",
+        "sha256": "4a974b9b508ba9064c2cfceb59804c5b3e7f83620776db108821b9ad298ddc81",
+        "bytes": 185
+      }
     }
   ]
 }
