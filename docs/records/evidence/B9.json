@@ -765,6 +765,42 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "522892ab-7384-46f9-a462-34e1561cbb07",
+      "task": "10 isolation table/CSRF",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "isolation",
+        "route_table::",
+        "access::",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:46:01.126Z",
+      "seconds": 11.115,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-46-01-126Z-green-10_isolation_table_CSRF.log",
+        "sha256": "9ae377d75728a928a7c53f7127c1d479e4e63b45b536819d2d44b541fb009088",
+        "bytes": 1998
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "Proven by hand breaks of the CSRF check, owns_strategy and owns_run: .temp/product/b9/t10/breaks.log."
     }
   ]
 }
