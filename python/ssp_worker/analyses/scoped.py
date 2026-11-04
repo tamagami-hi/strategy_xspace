@@ -11,6 +11,10 @@ from ssp_worker.report import item
 BINS = "numpy's auto rule"
 NO_FILE = "the sweep ended before validation.json existed"
 NO_SCOPE = "validation.json holds no scope"
+CARRIES = "unpurged: this strategy carries positions,"
+SERIES = "and the daily series can drop whole sessions but never one trade"
+UNPURGED = f"{CARRIES} {SERIES}"
+DRAWN_UNPURGED = f"{CARRIES}<br>{SERIES}"
 
 
 @dataclass(frozen=True)
@@ -22,7 +26,7 @@ class Drawing:
     unknown: str
     headline: str
     kept: tuple[str, ...]
-    figures: Callable[[pa.Table, int | None], dict[str, go.Figure]]
+    figures: Callable[[pa.Table, int | None, str | None], dict[str, go.Figure]]
 
 
 def in_window(window: int | None) -> str:
@@ -56,7 +60,9 @@ def scope_output(
     if figure["unknown"] is not None:
         reason = f"{drawing.unknown} ({figure['unknown']}), so nothing is drawn"
         return nothing(drawing, reason, params=counts), {}
-    drawn = drawing.figures(read_stored(validation, scope, stored), window)
+    carries = scope.get("carries_positions") is True
+    note = DRAWN_UNPURGED if carries else None
+    drawn = drawing.figures(read_stored(validation, scope, stored), window, note)
     value = figure["value"]
     params = counts | {name: value[name] for name in drawing.kept}
     params |= {
@@ -64,6 +70,8 @@ def scope_output(
         "bins": BINS,
         "figures": sorted(drawn),
     }
+    if carries:
+        params["reading"] = UNPURGED
     found = item(
         value[drawing.headline],
         value[stored.rows],

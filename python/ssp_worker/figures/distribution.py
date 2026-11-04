@@ -1,6 +1,8 @@
 import numpy as np
 import plotly.graph_objects as go
 
+from ssp_worker.figures.diagnostics import with_note
+
 BINS = 40
 OBSERVED = "#d62728"
 INTERVAL = "#1f77b4"
@@ -15,7 +17,7 @@ def vertical(where: float, color: str, dash: str = "solid") -> dict:
     }
 
 
-def histogram(values, title, axis, counted, shapes, annotations, bins=BINS):
+def histogram(values, title, axis, counted, shapes, annotations, bins=BINS, note=None):
     counts, edges = np.histogram(values, bins=bins)
     centres = (edges[:-1] + edges[1:]) / 2
     return go.Figure(
@@ -25,16 +27,19 @@ def histogram(values, title, axis, counted, shapes, annotations, bins=BINS):
             width=float(edges[1] - edges[0]),
             name=counted,
         ),
-        layout={
-            "template": "none",
-            "title": {"text": title},
-            "xaxis": {"title": {"text": axis}},
-            "yaxis": {"title": {"text": counted}},
-            "bargap": 0,
-            "showlegend": False,
-            "shapes": shapes,
-            "annotations": annotations,
-        },
+        layout=with_note(
+            {
+                "template": "none",
+                "title": {"text": title},
+                "xaxis": {"title": {"text": axis}},
+                "yaxis": {"title": {"text": counted}},
+                "bargap": 0,
+                "showlegend": False,
+                "shapes": shapes,
+                "annotations": annotations,
+            },
+            note,
+        ),
     )
 
 
@@ -62,7 +67,16 @@ def interval_distribution(
     return histogram(values, title, axis, "resamples", shapes, annotations)
 
 
-def split_at_zero(values: np.ndarray, title: str, axis: str, counted: str, label: str):
+def split_at_zero(
+    values: np.ndarray,
+    title: str,
+    axis: str,
+    counted: str,
+    label: str,
+    note: str | None = None,
+):
     shapes = [vertical(0.0, OBSERVED)]
     annotations = [line_label(0.0, label)]
-    return histogram(values, title, axis, counted, shapes, annotations, bins="auto")
+    return histogram(
+        values, title, axis, counted, shapes, annotations, bins="auto", note=note
+    )

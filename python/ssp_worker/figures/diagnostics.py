@@ -5,6 +5,7 @@ from scipy import stats
 CURVE_POINTS = 200
 LINE = "#d62728"
 BAND = "#7f7f7f"
+NOTE_MARGIN = 130
 
 
 def plain_layout(title: str, x: str, y: str) -> dict:
@@ -14,6 +15,13 @@ def plain_layout(title: str, x: str, y: str) -> dict:
         "xaxis": {"title": {"text": x}},
         "yaxis": {"title": {"text": y}},
     }
+
+
+def with_note(layout: dict, note: str | None) -> dict:
+    if note is None:
+        return layout
+    title = layout["title"] | {"subtitle": {"text": note}}
+    return layout | {"title": title, "margin": {"t": NOTE_MARGIN}}
 
 
 def normal_histogram(values: np.ndarray, title: str, axis: str) -> go.Figure:

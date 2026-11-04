@@ -12,7 +12,9 @@ HISTOGRAM = f"{NAME}_histogram"
 METHOD = "the median of CPCV's paths as Rust computed it, drawn from each path's Sharpe"
 
 
-def figures_of(table: pa.Table, window: int | None) -> dict[str, go.Figure]:
+def figures_of(
+    table: pa.Table, window: int | None, note: str | None
+) -> dict[str, go.Figure]:
     return {
         f"{HISTOGRAM}{ending(window)}": split_at_zero(
             table.column("sharpe").to_numpy(),
@@ -20,6 +22,7 @@ def figures_of(table: pa.Table, window: int | None) -> dict[str, go.Figure]:
             "daily Sharpe ratio of a path",
             "paths",
             "below zero to the left",
+            note,
         )
     }
 

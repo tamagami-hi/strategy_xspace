@@ -235,9 +235,11 @@ def unknown_figure(reason, trials=5, left_out=0):
     }
 
 
-def write_validation(folder, scopes, paths=None):
+def write_validation(folder, scopes, paths=None, carries=None):
+    claim = {} if carries is None else {"carries_positions": carries}
     written = [
         {"window": window, "pbo": pbo}
+        | claim
         | ({"cpcv_paths": paths[window]} if window in (paths or {}) else {})
         for window, pbo in scopes
     ]
