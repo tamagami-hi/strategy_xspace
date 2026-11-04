@@ -602,6 +602,10 @@
     {
       "commit": "0ff1004",
       "note": "docs(rules): decisions, checks and build logs are records"
+    },
+    {
+      "commit": "69f3cc2",
+      "note": "engine's B4 hand-off: same_touch and ltp accepted, OPTIMISTIC_FILLS carried onto adjustments"
     }
   ]
 }
