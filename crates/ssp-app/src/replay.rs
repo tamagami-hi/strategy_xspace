@@ -49,6 +49,8 @@ pub enum Command {
 pub struct Handle {
     pub id: Uuid,
     pub owner: Uuid,
+    pub underlying: Underlying,
+    pub first_second: u64,
     commands: Sender<Command>,
     state: watch::Receiver<Value>,
     events: broadcast::Sender<Published>,
@@ -161,6 +163,7 @@ impl Replays {
         self: &Arc<Self>,
         owner: Uuid,
         most: usize,
+        underlying: Underlying,
         day: DayColumns,
         registry: Registry,
         clock: Arc<dyn Clock>,
@@ -175,6 +178,8 @@ impl Replays {
         let handle = Arc::new(Handle {
             id,
             owner,
+            underlying,
+            first_second: seconds.first().copied().unwrap_or_default(),
             commands,
             state: watching,
             events: events.clone(),

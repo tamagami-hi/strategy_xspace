@@ -10,6 +10,7 @@ use std::time::Duration as Wait;
 use time::macros::{date, datetime};
 use time::{Date, Duration, OffsetDateTime};
 
+mod chain;
 mod stream;
 
 pub const REPLAYS: &str = "/api/v1/replays";

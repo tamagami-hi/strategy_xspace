@@ -161,6 +161,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route("/api/v1/replays/{id}/control", post(replays::control))
         .route("/api/v1/replays/{id}/stream", get(replays::stream))
+        .route("/api/v1/replays/{id}/chain", get(replays::chain))
         .route(
             "/api/v1/admin/risk-free-rates",
             get(rates::list_rates).post(rates::enter_rate),

@@ -3,10 +3,12 @@ use crate::auth::session::SignedIn;
 use crate::db::{sessions, settings};
 use crate::http::AppState;
 use crate::http::error::ApiError;
-use crate::http::extract::{Body, Ids};
+use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
+use crate::http::market_series::chain_at;
 use crate::jobs::transcode::parse_date;
+use crate::replay::grid::MILLIS;
 use crate::replay::session::Published;
 use crate::replay::{Control, ControlError, Handle, open_day};
 use axum::Json;
@@ -42,6 +44,11 @@ pub struct ControlBody {
     pub ts: Option<u64>,
     pub speed: Option<u8>,
     pub seconds: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChainAsked {
+    pub ts: u64,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -115,9 +122,14 @@ pub async fn open(
         .filter(|day| !day.is_empty())
         .ok_or_else(ApiError::not_found)?;
     let registry = state.catalogues.registry().unwrap_or_default();
-    let opened = state
-        .replays
-        .open(signed.user.id, most, day, registry, state.clock.clone());
+    let opened = state.replays.open(
+        signed.user.id,
+        most,
+        underlying,
+        day,
+        registry,
+        state.clock.clone(),
+    );
     let mut answer = json!({ "replay_id": opened.handle.id, "grid": opened.grid });
     if let Some(closed) = opened.closed.first() {
         answer["closed_replay_id"] = json!(closed);
@@ -133,6 +145,21 @@ pub async fn read(
     let handle = session_of(&state, &signed, id)?;
     handle.touch(state.clock.now());
     Ok(Json(handle.state()))
+}
+
+pub async fn chain(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Params(asked): Params<ChainAsked>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    handle.touch(state.clock.now());
+    let reached = handle.state()["ts"].as_u64().unwrap_or_default();
+    if !(handle.first_second * MILLIS..=reached).contains(&asked.ts) {
+        return Err(refused("ts", "a second of the day the replay has reached"));
+    }
+    Ok(Json(chain_at(&state, handle.underlying, asked.ts).await?))
 }
 
 pub async fn control(
