@@ -1737,6 +1737,66 @@
         "bytes": 1454
       },
       "note": "Rule 12: check written with its tests, proven by breaking it by hand: the source, the error code, requests dropped, a flag given twice. Run outside tally because the lock was busy"
+    },
+    {
+      "id": "c5f12912-9c2d-41f0-ba9b-e841c267b6c5",
+      "task": "10b headless feed check",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:39:35.357Z",
+      "seconds": 138.196,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-39-35-357Z-green-10b_headless_feed_check.log",
+        "sha256": "dd3d13b192dafbbbeb35a5bf23c08708e053858c7ca02fa525aaeade0972d1c4",
+        "bytes": 14309
+      },
+      "summary": {
+        "passed": 53,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "At the landed f5a4ca5; earlier tries were refused by the lock"
+    },
+    {
+      "id": "13e9fb35-e06e-45b0-b706-628a01ede72e",
+      "task": "10b headless feed check",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:42:45.304Z",
+      "seconds": 2.252,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-42-45-304Z-green-10b_headless_feed_check.log",
+        "sha256": "ec8df1bc26b32b75c484a5bf276976cc4357d3df5726e27cfe7ecda92b00e89b",
+        "bytes": 5142
+      },
+      "summary": {
+        "passed": 53,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "At the landed f5a4ca5; earlier tries were refused by the lock"
     }
   ]
 }
