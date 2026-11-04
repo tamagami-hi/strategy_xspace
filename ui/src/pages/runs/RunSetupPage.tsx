@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ACCEPT_NO_DTE, useCreateRun } from '../../api/queries/runs'
+import { ACCEPTED_NO_DTE, useCreateRun } from '../../api/queries/runs'
 import styles from '../../styles/runs.module.css'
 import { RunFields } from './RunFields'
 import {
@@ -36,7 +36,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
     if (!fields || !strategy || !version) {
       return
     }
-    const accepted = dte?.choice === 'continue' ? { [ACCEPT_NO_DTE]: true } : {}
+    const accepted = dte?.choice === 'continue' ? ACCEPTED_NO_DTE : {}
     const body = {
       strategy_id: strategy.id,
       strategy_version: version.version,

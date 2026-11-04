@@ -8,7 +8,7 @@ import type { Range } from './strategies'
 export const jobsKey = ['jobs']
 export const runListKey = ['run-list']
 export const ACTIVE = ['queued', 'claimed', 'running']
-export const ACCEPT_NO_DTE = 'dte_filter_not_applied'
+export const ACCEPTED_NO_DTE = { accepted_warnings: ['W_DTE_NO_EXPIRY'] }
 const JOB_POLL_MS = 2_000
 const LIST_POLL_MS = 10_000
 

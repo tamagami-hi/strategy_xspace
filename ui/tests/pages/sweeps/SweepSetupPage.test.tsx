@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { ACCEPT_NO_DTE } from '../../../src/api/queries/runs'
 import { CATALOGUE } from '../../builder/catalogue'
 import { changes, json } from '../admin/serve'
 import { EQUITY_LEG, RANGE, strategyRoutes, withInstrument } from '../runs/setupFixtures'
@@ -256,7 +255,7 @@ describe('the sweep form', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
-    expect(sweepRequests(sent)[0].body).toMatchObject({ [ACCEPT_NO_DTE]: true })
+    expect(sweepRequests(sent)[0].body).toMatchObject({ accepted_warnings: ['W_DTE_NO_EXPIRY'] })
   })
 
   it('asks for a strategy when it came with none', async () => {

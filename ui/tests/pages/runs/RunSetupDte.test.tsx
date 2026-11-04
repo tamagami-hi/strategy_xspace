@@ -1,7 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { ACCEPT_NO_DTE } from '../../../src/api/queries/runs'
 import { changes, json } from '../admin/serve'
 import { renderAt } from '../../support/routed'
 import { EQUITY_LEG, FUTURE_LEG, SETUP, strategyRoutes, withInstrument } from './setupFixtures'
@@ -52,8 +51,7 @@ describe('run setup: a DTE filter on an equity-only strategy (SPEC-6)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(changes(sent).some((each) => each.path === '/api/v1/runs')).toBe(true))
     const run = changes(sent).find((each) => each.path === '/api/v1/runs')
-    expect(run?.body).toMatchObject({ [ACCEPT_NO_DTE]: true })
-    expect(ACCEPT_NO_DTE).toBe('dte_filter_not_applied')
+    expect(run?.body).toMatchObject({ accepted_warnings: ['W_DTE_NO_EXPIRY'] })
   })
 
   it('asks in its own words when the server cannot be asked', async () => {

@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ACCEPT_NO_DTE } from '../../api/queries/runs'
+import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
 import type { SetupSpec } from '../../api/types/runs'
 import styles from '../../styles/runs.module.css'
@@ -54,7 +54,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       name: setup.form.name.trim() || namePlaceholder,
       ...fields,
       ...searchFields(form),
-      ...(setup.dte?.choice === 'continue' ? { [ACCEPT_NO_DTE]: true } : {}),
+      ...(setup.dte?.choice === 'continue' ? ACCEPTED_NO_DTE : {}),
     }
     create.mutate(body, { onSuccess: () => void navigate({ to: '/jobs' }) })
   }
