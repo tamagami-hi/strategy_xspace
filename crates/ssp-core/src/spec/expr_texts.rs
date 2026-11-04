@@ -6,6 +6,9 @@ use super::values::ParamValue as Declared;
 use crate::expr::{
     E_EXPR_PARSE, E_EXPR_TYPE, Env, Param, ParamValue, Program, Underlying, ValueType, compile,
 };
+use crate::sweep::declared::declared as sweep_values;
+
+const MOST_SWEPT: usize = 10_000;
 
 fn declared(name: &str, value: &Declared) -> Param {
     let value = match value {
@@ -149,6 +152,49 @@ pub fn expression_issues(document: &Document) -> Vec<Issue> {
         }
     }
     issues
+}
+
+fn with_value(env: &Env, name: &str, value: &Declared) -> Env {
+    let swept = declared(name, value);
+    let parameters = env.parameters.iter().map(|parameter| {
+        if parameter.name == name {
+            swept.clone()
+        } else {
+            parameter.clone()
+        }
+    });
+    Env {
+        parameters: parameters.collect(),
+        ..env.clone()
+    }
+}
+
+pub fn sweep_issues(document: &Document) -> Vec<Issue> {
+    let env = env_of(document);
+    let mut texts = texts(document);
+    texts.retain(|text| compile(text.text, &env).is_ok());
+    let Ok(swept) = sweep_values(&document.parameters, MOST_SWEPT) else {
+        return Vec::new();
+    };
+    let root = Pointer::root().key("parameters");
+    let refuses = |env: &Env| texts.iter().any(|text| compile(text.text, env).is_err());
+    swept
+        .iter()
+        .filter(|parameter| {
+            let values = parameter.values.iter();
+            values
+                .into_iter()
+                .any(|value| refuses(&with_value(&env, &parameter.name, value)))
+        })
+        .map(|parameter| {
+            let message = "a value of this sweep does not fit an expression that reads it";
+            Issue::new(
+                Code::ParamType,
+                &root.key(&parameter.name).key("sweep"),
+                message,
+            )
+        })
+        .collect()
 }
 
 pub fn programs(document: &Document) -> Vec<Program> {

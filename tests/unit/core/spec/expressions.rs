@@ -212,3 +212,21 @@ fn the_reader_takes_only_points_for_a_level_s_unit() {
     });
     assert!(codes(&read).contains(&pair("E_TYPE", "/legs/0/risk/target/as")));
 }
+
+#[test]
+fn a_sweep_value_an_expression_refuses_is_named_at_its_parameter() {
+    let swept = |values: serde_json::Value| {
+        edited(|doc| {
+            doc["timing"]["entry"] = json!({ "between": ["09:30:00", "14:20:00"] });
+            doc["entry"] = json!({
+                "type": "condition", "expr": "sma(spot, param(\"fast\")) > 1", "max_entries": 2
+            });
+            doc["parameters"]["fast"] = json!({ "value": 5, "sweep": { "values": values } });
+        })
+    };
+    assert_eq!(found(&swept(json!([5, 9]))), []);
+    assert_eq!(
+        found(&swept(json!([5, 0]))),
+        [pair("E_PARAM_TYPE", "/parameters/fast/sweep")]
+    );
+}
