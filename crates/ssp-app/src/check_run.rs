@@ -1,9 +1,11 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
+use crate::check_run_files::{Files, adjusted};
 use crate::check_run_report::{Adjustment, LargestDay, Refused, Report, Timing, Viewed};
 use crate::cli::{RunArgs, USAGE};
+use crate::jobs::market::market_rows;
+use crate::jobs::transcode::LIMIT_BYTES;
 use crate::register::peak_rss_kib;
-use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::backtest::days::column_of;
@@ -11,26 +13,24 @@ use ssp_core::backtest::input::{
     AdminRows as RunTables, DAY_BUDGET_BYTES, FillModel, Progress, RunFields,
 };
 use ssp_core::backtest::matrix;
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::backtest::{Accepted, Extras, RunInput, RunSummary, run_with};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::costs::charges::Tables;
-use ssp_core::metrics::report::{Metrics, UNVERIFIED_RATES};
+use ssp_core::metrics::report::Metrics;
 use ssp_core::metrics::value::Value as MetricValue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
-use ssp_core::results::daily::{DAILY_FILE, DailyRow};
-use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
-use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::daily::DailyRow;
 use ssp_core::results::folder::PartialFolder;
+use ssp_core::results::json::read_json;
 use ssp_core::results::settings::Settings;
-use ssp_core::results::table::read_table;
-use ssp_core::results::trades::{TRADES_FILE, Trade};
-use ssp_core::results::view::StrategyVersion;
+use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::{DataMode, columns};
 use ssp_core::spec::validate::validate;
+use ssp_core::store::day_source::StoreAccess;
 use std::fs;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -39,10 +39,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const RUN_FOLDER: &str = "run";
 
-struct Given {
-    document: Document,
-    strategy: StrategyVersion,
-    rows: AdminRows,
+pub(crate) struct Given {
+    pub(crate) document: Document,
+    pub(crate) strategy: StrategyVersion,
+    pub(crate) rows: AdminRows,
     registry: Registry,
     settings: Option<Settings>,
 }
@@ -176,7 +176,11 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     let stored = Files::read(&folder)?;
     if let Some(settings) = &given.settings {
         let adjusting = Instant::now();
-        let metrics = adjusted(given, &summary.metrics, &stored, settings)?;
+        let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
+        let viewed: ViewRecord = read_json(&view.join(VIEW_FILE))
+            .map_err(|error| Refused::other("results", error.to_string()))?;
+        let rates = &viewed.risk_free_rates;
+        let metrics = adjusted(given, &summary.metrics, rates, &stored, settings)?;
         report.timing.adjust_ms = Some(millis(adjusting.elapsed()));
         report.adjustment = Some(Adjustment {
             settings: settings.clone(),
@@ -223,6 +227,17 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let catalogue = build_catalogue(&inputs, &query, now_ms());
     let written = |error: io::Error| Refused::other("results", error.to_string());
     let partial = PartialFolder::create(&args.out, RUN_FOLDER).map_err(written)?;
+    let underlying = Underlying::from_name(matrix::name(&given.document));
+    let market_rows = args
+        .data
+        .as_deref()
+        .zip(underlying)
+        .map_or_else(Vec::new, |(data, underlying)| market_rows(data, underlying));
+    let store = args.cache.as_ref().map(|cache| StoreAccess {
+        cache: cache.clone(),
+        limit: LIMIT_BYTES,
+        allow_untrusted: fields.include_untrusted_days,
+    });
     let input = RunInput {
         document: &given.document,
         strategy: &given.strategy,
@@ -237,7 +252,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         },
         catalogue: &catalogue,
         folder: partial.path(),
-        store: None,
+        store: store.as_ref(),
     };
     let mut progress = |step: &Progress| {
         tracing::info!("check run: {} of {} days", step.days_done, step.days_total);
@@ -245,7 +260,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let extras = Extras {
         accepted: Accepted::default(),
         risk_free_rates: &rows.rates,
-        market_rows: &[],
+        market_rows: &market_rows,
     };
     match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {
         Ok(summary) => {
@@ -259,55 +274,6 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
             Err(Refused::of(&error))
         }
     }
-}
-
-struct Files {
-    fills: Vec<Fill>,
-    trades: Vec<Trade>,
-    days: Vec<DailyRow>,
-    equity: Vec<EquityPoint>,
-}
-
-impl Files {
-    fn read(folder: &Path) -> Result<Self, Refused> {
-        let refused =
-            |error: ssp_core::results::ResultsError| Refused::other("results", error.to_string());
-        Ok(Self {
-            fills: read_table(&folder.join(FILLS_FILE)).map_err(refused)?,
-            trades: read_table(&folder.join(TRADES_FILE)).map_err(refused)?,
-            days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
-            equity: read_table(&folder.join(EQUITY_FILE)).map_err(refused)?,
-        })
-    }
-}
-
-fn adjusted(
-    given: &Given,
-    base: &Metrics,
-    stored: &Files,
-    settings: &Settings,
-) -> Result<Metrics, Refused> {
-    let (_, exchange) = traded_underlying(&given.document).map_err(|error| Refused::of(&error))?;
-    let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;
-    let run = Run {
-        exchange,
-        kind,
-        tables: Tables {
-            charges: &given.rows.charges,
-            plan: None,
-        },
-        unverified_rates: base.labels.iter().any(|label| label == UNVERIFIED_RATES),
-        capital_paise: None,
-        risk_free_rates: Vec::new(),
-        strategy: given.strategy.clone(),
-    };
-    let stored = Stored {
-        fills: &stored.fills,
-        trades: &stored.trades,
-        days: &stored.days,
-        equity: &stored.equity,
-    };
-    Ok(adjust(&stored, settings, &run).metrics)
 }
 
 fn largest_day(

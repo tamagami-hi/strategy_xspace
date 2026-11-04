@@ -63,6 +63,7 @@ mod results;
 mod route_table;
 mod run_delete;
 mod run_views;
+mod run_wiring;
 mod runs;
 mod runs_accept;
 mod runs_reads;

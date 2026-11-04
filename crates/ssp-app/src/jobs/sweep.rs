@@ -211,6 +211,7 @@ impl Sweeper {
             version: sweep.strategy_version as u32,
         };
         let before = sweep.trials_done as usize;
+        let store = builder.store_of(&fields);
         let (document, tables) = (document.clone(), tables.clone());
         let mut task = tokio::task::spawn_blocking(move || {
             let brokerage = tables.plan.as_ref().map(|(name, rows)| Plan { name, rows });
@@ -228,7 +229,7 @@ impl Sweeper {
                 },
                 catalogue: &catalogue,
                 folder: &parent,
-                store: None,
+                store: store.as_ref(),
             };
             let mut partials = Vec::with_capacity(pending.len());
             for one in &pending {
@@ -250,7 +251,7 @@ impl Sweeper {
             let extras = Extras {
                 accepted,
                 risk_free_rates: &tables.risk_free_rates,
-                market_rows: &[],
+                market_rows: &tables.market_rows,
             };
             let mut report = |step: &TrialProgress| {
                 progress.send_replace(Some(*step));
@@ -330,7 +331,7 @@ impl Sweeper {
         if builder.awaiting(&job, &document, &fields).await? {
             return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
         }
-        let tables = Arc::new(builder.tables(&run).await?);
+        let tables = Arc::new(builder.tables(&run, &document).await?);
         let folder = sweep_folder(&builder.app_data, sweep.owner_id, id);
         keep_rows(&folder, &tables)?;
         let most = sweep.trials_total.max(1) as usize;

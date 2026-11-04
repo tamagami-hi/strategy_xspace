@@ -4,18 +4,22 @@ use crate::db::runs::{self, RunRow};
 use crate::db::{strategies, tables, trials};
 use crate::jobs::analysis;
 use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS};
+use crate::jobs::market;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
+use crate::jobs::transcode::LIMIT_BYTES;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::input::{AdminRows, FillModel, Progress, RunFields};
+use ssp_core::backtest::matrix;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::{self, Accepted, Extras, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
+use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::register::source_of;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
@@ -23,6 +27,7 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use ssp_core::spec::validate::validate;
+use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{BrokeragePlanRow, ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,6 +43,7 @@ pub struct Builder {
     pub pool: PgPool,
     pub archive: PathBuf,
     pub app_data: PathBuf,
+    pub cache: Option<PathBuf>,
     pub catalogues: Arc<Catalogues>,
     pub clock: Arc<dyn Clock>,
 }
@@ -110,6 +116,7 @@ pub(crate) struct Tables {
     pub(crate) charges: Vec<ChargeRow>,
     pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
+    pub(crate) market_rows: Vec<MarketRow>,
 }
 
 fn summary_of(
@@ -148,8 +155,20 @@ pub fn handler(builder: Arc<Builder>) -> Handler {
 }
 
 impl Builder {
-    pub(crate) async fn tables(&self, run: &RunRow) -> Result<Tables, String> {
+    pub(crate) fn store_of(&self, fields: &RunFields) -> Option<StoreAccess> {
+        self.cache.as_ref().map(|cache| StoreAccess {
+            cache: cache.clone(),
+            limit: LIMIT_BYTES,
+            allow_untrusted: fields.include_untrusted_days,
+        })
+    }
+
+    pub(crate) async fn tables(&self, run: &RunRow, document: &Document) -> Result<Tables, String> {
         let pool = &self.pool;
+        let underlying = Underlying::from_name(matrix::name(document));
+        let market_rows = underlying.map_or_else(Vec::new, |underlying| {
+            market::market_rows(&self.app_data, underlying)
+        });
         let plan = match run.brokerage_plan_id {
             None => None,
             Some(plan) => Some(
@@ -165,6 +184,7 @@ impl Builder {
             charges: tables::charges(pool).await.map_err(text)?,
             plan,
             risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
+            market_rows,
         })
     }
 
@@ -247,7 +267,9 @@ impl Builder {
             charges,
             plan,
             risk_free_rates,
-        } = self.tables(&run).await?;
+            market_rows,
+        } = self.tables(&run, &document).await?;
+        let store = self.store_of(&fields);
         let parent = runs_folder(&self.app_data, run.owner_id);
         let leftover = parent.join(format!(".{id}.partial"));
         if leftover.exists() {
@@ -287,7 +309,7 @@ impl Builder {
                 },
                 catalogue: &catalogue,
                 folder: partial.path(),
-                store: None,
+                store: store.as_ref(),
             };
             let mut report = |step: &Progress| {
                 progress.send_replace(Some(*step));
@@ -295,7 +317,7 @@ impl Builder {
             let extras = Extras {
                 accepted,
                 risk_free_rates: &risk_free_rates,
-                market_rows: &[],
+                market_rows: &market_rows,
             };
             match backtest::run_with(&input, &extras, &mut report, &stop) {
                 Ok(summary) => partial

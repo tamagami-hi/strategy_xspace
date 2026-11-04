@@ -11,7 +11,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--admin <file>] [--data <dir>] \
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
-                         [--adjustment <file>] \
+                         [--adjustment <file>] [--data <dir>] [--cache <dir>] \
                          | check store --archive <dir> --registry <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \
@@ -55,6 +55,8 @@ pub struct RunArgs {
     pub to: Date,
     pub out: PathBuf,
     pub adjustment: Option<PathBuf>,
+    pub data: Option<PathBuf>,
+    pub cache: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -216,7 +218,7 @@ fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs
 }
 
 fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
-    let mut paths: [Option<PathBuf>; 6] = Default::default();
+    let mut paths: [Option<PathBuf>; 8] = Default::default();
     let (mut from, mut to) = (None, None);
     while let Some(flag) = args.next() {
         let Some(at) = RUN_PATHS.iter().position(|name| *name == flag) else {
@@ -237,7 +239,16 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageErr
         let value = value_of(&mut args, name)?;
         once(&mut paths[at], PathBuf::from(value), name)?;
     }
-    let [archive, registry, admin, strategy, out, adjustment] = paths;
+    let [
+        archive,
+        registry,
+        admin,
+        strategy,
+        out,
+        adjustment,
+        data,
+        cache,
+    ] = paths;
     let needed =
         |path: Option<PathBuf>, at: usize| path.ok_or(UsageError::MissingRunFlag(RUN_PATHS[at]));
     let (archive, registry, admin, strategy) = (
@@ -261,6 +272,8 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageErr
         to,
         out,
         adjustment,
+        data,
+        cache,
     })
 }
 
@@ -338,13 +351,15 @@ const STORE_FLAGS: [&str; 10] = [
     "--limit-mib",
 ];
 
-const RUN_PATHS: [&str; 6] = [
+const RUN_PATHS: [&str; 8] = [
     "--archive",
     "--registry",
     "--admin",
     "--strategy",
     "--out",
     "--adjustment",
+    "--data",
+    "--cache",
 ];
 
 fn value_of(

@@ -5,6 +5,7 @@ pub mod auth;
 pub mod catalogue;
 pub mod check;
 pub mod check_run;
+mod check_run_files;
 pub mod check_run_report;
 pub mod check_store;
 pub mod cli;
@@ -220,6 +221,7 @@ async fn start_jobs(
         pool: pool.clone(),
         archive: archive.clone(),
         app_data: app_data.to_path_buf(),
+        cache: cache_dir.clone(),
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
     });

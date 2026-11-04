@@ -5,7 +5,7 @@ use crate::jobs::{charged, queue};
 use serde_json::Value;
 use sqlx::PgPool;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
-use ssp_core::backtest::record::{ANALYSIS_DIR, RUN_FILE, RunRecord};
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
@@ -21,7 +21,7 @@ use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
-use ssp_core::results::view::{VIEW_DIR, VIEW_FILE};
+use ssp_core::results::view::{RateUsed, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::tables::{BrokeragePlanRow, ChargeRow, InstrumentKind};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -31,6 +31,7 @@ const CARRIED: [&str; 2] = [OPTIMISTIC_FILLS, DTE_NOT_APPLIED];
 
 pub(super) struct Context {
     record: RunRecord,
+    rates: Vec<RateUsed>,
     charges: Vec<ChargeRow>,
     plan: Option<(String, Vec<BrokeragePlanRow>)>,
     unverified: bool,
@@ -84,6 +85,8 @@ pub(super) async fn context_of(
 ) -> Result<Context, ApiError> {
     let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let base: Metrics = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
+    let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
+    let viewed: ViewRecord = read_json(&view.join(VIEW_FILE)).map_err(ApiError::internal)?;
     let summary = rows_of(pool, run, folder).await?;
     let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
     let plan = match &record.brokerage_plan {
@@ -99,6 +102,7 @@ pub(super) async fn context_of(
     let kind = charged::run_kind(&record.document).map_err(ApiError::internal)?;
     Ok(Context {
         record,
+        rates: viewed.risk_free_rates,
         charges,
         plan,
         unverified,
@@ -143,7 +147,7 @@ pub(super) fn computed(
         },
         unverified_rates: context.unverified,
         capital_paise: record.capital_paise,
-        risk_free_rates: Vec::new(),
+        risk_free_rates: context.rates.clone(),
         strategy: record.strategy.clone(),
     };
     let stored = Stored {

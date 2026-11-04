@@ -1,7 +1,7 @@
 use super::*;
 use time::macros::date;
 
-const ALL: [&str; 16] = [
+const ALL: [&str; 20] = [
     "--archive",
     "a",
     "--registry",
@@ -18,6 +18,10 @@ const ALL: [&str; 16] = [
     "o",
     "--adjustment",
     "vix.json",
+    "--data",
+    "d",
+    "--cache",
+    "c",
 ];
 
 fn run_with(flags: &[&str]) -> Result<Command, UsageError> {
@@ -44,6 +48,8 @@ fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
         to: date!(2026 - 10 - 28),
         out: PathBuf::from("o"),
         adjustment: Some(PathBuf::from("vix.json")),
+        data: Some(PathBuf::from("d")),
+        cache: Some(PathBuf::from("c")),
     };
     assert_eq!(run_with(&ALL), Ok(Command::CheckRun(every.clone())));
     let mut reversed: Vec<&str> = Vec::new();
