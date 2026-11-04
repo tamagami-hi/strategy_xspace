@@ -63,9 +63,30 @@ struct Target {
     security: u32,
 }
 
-pub(super) fn read_store(
+pub(super) struct Member {
+    sid: u32,
+    security: u32,
+}
+
+pub(super) fn members_of(
     feed: &Feed,
     stored: &StoredSource,
+    group: &[&Asked],
+) -> Option<Vec<Member>> {
+    let ids = stored.grid().ids();
+    group
+        .iter()
+        .map(|one| {
+            let sid = feed.registry.id(&one.instrument.key)?;
+            let security = ids.binary_search(&sid).ok()? as u32;
+            Some(Member { sid, security })
+        })
+        .collect()
+}
+
+pub(super) fn read_store(
+    stored: &StoredSource,
+    members: &[Member],
     group: &[&Asked],
     range: Range,
 ) -> Result<Read, FeedError> {
@@ -80,20 +101,14 @@ pub(super) fn read_store(
         axis_untrusted: grid.axis_untrusted(),
         ..Read::default()
     };
-    for (at, one) in group.iter().enumerate() {
-        let Some(sid) = feed.registry.id(&one.instrument.key) else {
-            continue;
-        };
-        let Ok(security) = grid.ids().binary_search(&sid) else {
-            continue;
-        };
+    for (at, (one, member)) in group.iter().zip(members).enumerate() {
         let targets: Vec<Target> = captures
             .iter()
             .enumerate()
-            .filter(|(_, (second, _))| grid.present(sid, *second))
+            .filter(|(_, (second, _))| grid.present(member.sid, *second))
             .map(|(capture, _)| Target {
                 capture,
-                security: security as u32,
+                security: member.security,
             })
             .collect();
         let start = read.rows.len();

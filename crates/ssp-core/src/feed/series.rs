@@ -1,7 +1,7 @@
 use super::address::{Instrument, Origin};
 use super::field::Field;
 use super::read_archive::read_archive;
-use super::read_store::read_store;
+use super::read_store::{members_of, read_store};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::header::{IST, ist_date};
@@ -189,8 +189,12 @@ impl Feed {
         };
         for (origin, members) in origins.into_values() {
             let group: Vec<&Asked> = members.iter().map(|at| &asked[*at]).collect();
-            let one = match self.stored_source(origin, date) {
-                Some(stored) => read_store(self, &stored, &group, range)?,
+            let stored = self.stored_source(origin, date);
+            let held = stored
+                .as_ref()
+                .and_then(|stored| Some((stored, members_of(self, stored, &group)?)));
+            let one = match held {
+                Some((stored, members)) => read_store(stored, &members, &group, range)?,
                 None => read_archive(self, origin, date, &group, range)?,
             };
             if one.axis_untrusted && !range.allow_untrusted {

@@ -6,6 +6,7 @@ use crate::archive::support::fixtures;
 use crate::feed::address::Instrument;
 use crate::registry::key::Index;
 use crate::registry::log::read_log;
+use crate::registry::table::Registry;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::day_source::StoreAccess;
@@ -185,6 +186,55 @@ fn nothing_after_to_is_answered_and_the_store_and_the_archive_agree_exactly() {
         assert!(!read.rows.is_empty());
         assert!(read.rows.iter().all(|row| row.timestamp_ms <= cut));
     }
+}
+
+#[test]
+fn a_key_a_stored_day_cannot_name_is_answered_from_the_archive() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let cache = tempfile::tempdir().unwrap();
+    stored(archive.path(), cache.path(), date);
+    let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
+    let day = DayColumns::open(archive.path(), nifty(), date, &[]).unwrap();
+    let option = first_option(&day, 0);
+    let known = asked(&wrapped, &option, None, &["ltp"]);
+    let from_store = wrapped.read(&[known], whole_day(date)).unwrap();
+    assert!(from_store.stored && !from_store.rows.is_empty());
+    let unregistered = Feed {
+        registry: Arc::new(Registry::default()),
+        ..wrapped.clone()
+    };
+    let one = asked(&unregistered, &option, None, &["ltp"]);
+    assert_eq!(one.instrument.security_id, None);
+    let read = unregistered.read(&[one], whole_day(date)).unwrap();
+    assert!(!read.stored);
+    assert_eq!(read.rows, from_store.rows);
+}
+
+#[test]
+fn a_key_registered_on_another_day_sends_its_whole_group_to_the_archive() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let cache = tempfile::tempdir().unwrap();
+    stored(archive.path(), cache.path(), date);
+    let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
+    let today = DayColumns::open(archive.path(), nifty(), date, &[]).unwrap();
+    let elsewhere = DayColumns::open(
+        &fixtures().join("archive"),
+        nifty(),
+        date!(2026 - 09 - 01),
+        &[],
+    )
+    .unwrap();
+    let listed = asked(&wrapped, &first_option(&today, 0), None, &["ltp"]);
+    let absent = asked(&wrapped, &first_option(&elsewhere, 0), None, &["ltp"]);
+    assert!(absent.instrument.security_id.is_some());
+    let alone = std::slice::from_ref(&listed);
+    let from_store = wrapped.read(alone, whole_day(date)).unwrap();
+    assert!(from_store.stored);
+    let read = wrapped.read(&[listed, absent], whole_day(date)).unwrap();
+    assert!(!read.stored);
+    assert_eq!(read.rows, from_store.rows);
 }
 
 #[test]
