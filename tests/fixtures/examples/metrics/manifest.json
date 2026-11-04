@@ -1,0 +1,21 @@
+{
+ "files": [
+  "series.json",
+  "expected.json",
+  "sweep.json"
+ ],
+ "generator": "generate.py",
+ "series_seed": 20261176,
+ "sessions": 68,
+ "trades": 97,
+ "versions": {
+  "empyrical-reloaded": "0.7.2",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.4",
+  "pandas": "3.1.0",
+  "quantstats": "0.0.86",
+  "scipy": "1.18.1",
+  "skfolio": "1.12.5",
+  "statsmodels": "0.15.0"
+ }
+}

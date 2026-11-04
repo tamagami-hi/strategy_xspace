@@ -1,0 +1,900 @@
+{
+ "days": {
+  "episodes": [
+   {
+    "calendar_days": 27,
+    "depth": 999648,
+    "recovery": "2026-08-18",
+    "start": null,
+    "trading_days": 19,
+    "trough": "2026-07-28"
+   },
+   {
+    "calendar_days": 7,
+    "depth": 169001,
+    "recovery": "2026-08-27",
+    "start": "2026-08-20",
+    "trading_days": 5,
+    "trough": "2026-08-25"
+   },
+   {
+    "calendar_days": 2,
+    "depth": 6515,
+    "recovery": "2026-09-04",
+    "start": "2026-09-02",
+    "trading_days": 2,
+    "trough": "2026-09-03"
+   },
+   {
+    "calendar_days": 4,
+    "depth": 80091,
+    "recovery": "2026-09-08",
+    "start": "2026-09-04",
+    "trading_days": 2,
+    "trough": "2026-09-07"
+   },
+   {
+    "calendar_days": 12,
+    "depth": 357649,
+    "recovery": "2026-09-21",
+    "start": "2026-09-09",
+    "trading_days": 7,
+    "trough": "2026-09-15"
+   },
+   {
+    "calendar_days": 18,
+    "depth": 749360,
+    "recovery": "2026-10-13",
+    "start": "2026-09-25",
+    "trading_days": 11,
+    "trough": "2026-09-28"
+   },
+   {
+    "calendar_days": 3,
+    "depth": 135519,
+    "recovery": "2026-10-16",
+    "start": "2026-10-13",
+    "trading_days": 3,
+    "trough": "2026-10-14"
+   },
+   {
+    "calendar_days": 6,
+    "depth": 180447,
+    "recovery": "2026-10-22",
+    "start": "2026-10-16",
+    "trading_days": 3,
+    "trough": "2026-10-19"
+   },
+   {
+    "calendar_days": 1,
+    "depth": 144693,
+    "recovery": null,
+    "start": "2026-10-28",
+    "trading_days": 1,
+    "trough": "2026-10-29"
+   }
+  ],
+  "months": [
+   [
+    2026,
+    7,
+    -883749
+   ],
+   [
+    2026,
+    8,
+    1599070
+   ],
+   [
+    2026,
+    9,
+    559330
+   ],
+   [
+    2026,
+    10,
+    1217465
+   ]
+  ],
+  "streak_loss_days": {
+   "reference": "itertools.groupby",
+   "tolerance": 0.0,
+   "value": 3
+  },
+  "streak_win_days": {
+   "reference": "itertools.groupby",
+   "tolerance": 0.0,
+   "value": 5
+  },
+  "weeks": [
+   [
+    2026,
+    30,
+    -845771
+   ],
+   [
+    2026,
+    31,
+    -37978
+   ],
+   [
+    2026,
+    32,
+    549263
+   ],
+   [
+    2026,
+    33,
+    116051
+   ],
+   [
+    2026,
+    34,
+    453345
+   ],
+   [
+    2026,
+    35,
+    170279
+   ],
+   [
+    2026,
+    36,
+    945484
+   ],
+   [
+    2026,
+    37,
+    -17675
+   ],
+   [
+    2026,
+    38,
+    55660
+   ],
+   [
+    2026,
+    39,
+    422339
+   ],
+   [
+    2026,
+    40,
+    -382750
+   ],
+   [
+    2026,
+    41,
+    139007
+   ],
+   [
+    2026,
+    42,
+    443518
+   ],
+   [
+    2026,
+    43,
+    415706
+   ],
+   [
+    2026,
+    44,
+    65638
+   ]
+  ]
+ },
+ "distribution": {
+  "beta_quantile": [
+   [
+    0.025,
+    1.0,
+    1.0,
+    0.025
+   ],
+   [
+    0.5,
+    2.5,
+    7.5,
+    0.23287867775885507
+   ],
+   [
+    0.975,
+    40.0,
+    58.0,
+    0.5065309637038681
+   ],
+   [
+    0.3,
+    300.0,
+    280.0,
+    0.5063715682628844
+   ],
+   [
+    0.9,
+    5.0,
+    0.5,
+    0.9983414871448768
+   ]
+  ],
+  "normal_cdf": [
+   [
+    -12.0,
+    1.776482112077679e-33
+   ],
+   [
+    -11.75,
+    3.530942395885993e-32
+   ],
+   [
+    -11.5,
+    6.595771446113675e-31
+   ],
+   [
+    -11.25,
+    1.1579603185686417e-29
+   ],
+   [
+    -11.0,
+    1.9106595744986757e-28
+   ],
+   [
+    -10.75,
+    2.9630808780943587e-27
+   ],
+   [
+    -10.5,
+    4.3190063178092304e-26
+   ],
+   [
+    -10.25,
+    5.917176907365617e-25
+   ],
+   [
+    -10.0,
+    7.619853024160525e-24
+   ],
+   [
+    -9.75,
+    9.223413524939418e-23
+   ],
+   [
+    -9.5,
+    1.0494515075362608e-21
+   ],
+   [
+    -9.25,
+    1.1224633591327982e-20
+   ],
+   [
+    -9.0,
+    1.1285884059538405e-19
+   ],
+   [
+    -8.75,
+    1.0667637375474858e-18
+   ],
+   [
+    -8.5,
+    9.479534822203318e-18
+   ],
+   [
+    -8.25,
+    7.919726314642477e-17
+   ],
+   [
+    -8.0,
+    6.220960574271784e-16
+   ],
+   [
+    -7.75,
+    4.5946274357785954e-15
+   ],
+   [
+    -7.5,
+    3.1908916729108963e-14
+   ],
+   [
+    -7.25,
+    2.0838581586720695e-13
+   ],
+   [
+    -7.0,
+    1.279812543885835e-12
+   ],
+   [
+    -6.75,
+    7.392257778017822e-12
+   ],
+   [
+    -6.5,
+    4.016000583859118e-11
+   ],
+   [
+    -6.25,
+    2.0522634252189388e-10
+   ],
+   [
+    -6.0,
+    9.86587645037698e-10
+   ],
+   [
+    -5.75,
+    4.462172453901612e-09
+   ],
+   [
+    -5.5,
+    1.8989562465887718e-08
+   ],
+   [
+    -5.25,
+    7.604960516488715e-08
+   ],
+   [
+    -5.0,
+    2.866515718791939e-07
+   ],
+   [
+    -4.75,
+    1.0170832425687032e-06
+   ],
+   [
+    -4.5,
+    3.3976731247300603e-06
+   ],
+   [
+    -4.25,
+    1.068852577493442e-05
+   ],
+   [
+    -4.0,
+    3.1671241833119924e-05
+   ],
+   [
+    -3.75,
+    8.841728520080387e-05
+   ],
+   [
+    -3.5,
+    0.00023262907903552504
+   ],
+   [
+    -3.25,
+    0.000577025042390767
+   ],
+   [
+    -3.0,
+    0.0013498980316300946
+   ],
+   [
+    -2.75,
+    0.002979763235054557
+   ],
+   [
+    -2.5,
+    0.006209665325776135
+   ],
+   [
+    -2.25,
+    0.012224472655044703
+   ],
+   [
+    -2.0,
+    0.02275013194817921
+   ],
+   [
+    -1.75,
+    0.04005915686381709
+   ],
+   [
+    -1.5,
+    0.06680720126885807
+   ],
+   [
+    -1.25,
+    0.10564977366685525
+   ],
+   [
+    -1.0,
+    0.15865525393145705
+   ],
+   [
+    -0.75,
+    0.2266273523768682
+   ],
+   [
+    -0.5,
+    0.3085375387259869
+   ],
+   [
+    -0.25,
+    0.4012936743170763
+   ],
+   [
+    0.0,
+    0.5
+   ],
+   [
+    0.25,
+    0.5987063256829237
+   ],
+   [
+    0.5,
+    0.6914624612740131
+   ],
+   [
+    0.75,
+    0.7733726476231318
+   ],
+   [
+    1.0,
+    0.8413447460685429
+   ],
+   [
+    1.25,
+    0.8943502263331448
+   ],
+   [
+    1.5,
+    0.9331927987311419
+   ],
+   [
+    1.75,
+    0.9599408431361829
+   ],
+   [
+    2.0,
+    0.9772498680518208
+   ],
+   [
+    2.25,
+    0.9877755273449553
+   ],
+   [
+    2.5,
+    0.9937903346742238
+   ],
+   [
+    2.75,
+    0.9970202367649454
+   ],
+   [
+    3.0,
+    0.9986501019683699
+   ],
+   [
+    3.25,
+    0.9994229749576092
+   ],
+   [
+    3.5,
+    0.9997673709209645
+   ],
+   [
+    3.75,
+    0.9999115827147992
+   ],
+   [
+    4.0,
+    0.9999683287581669
+   ],
+   [
+    4.25,
+    0.9999893114742251
+   ],
+   [
+    4.5,
+    0.9999966023268753
+   ],
+   [
+    4.75,
+    0.9999989829167575
+   ],
+   [
+    5.0,
+    0.9999997133484281
+   ],
+   [
+    5.25,
+    0.9999999239503948
+   ],
+   [
+    5.5,
+    0.9999999810104375
+   ],
+   [
+    5.75,
+    0.9999999955378276
+   ],
+   [
+    6.0,
+    0.9999999990134123
+   ],
+   [
+    6.25,
+    0.9999999997947736
+   ],
+   [
+    6.5,
+    0.99999999995984
+   ],
+   [
+    6.75,
+    0.9999999999926077
+   ],
+   [
+    7.0,
+    0.9999999999987201
+   ],
+   [
+    7.25,
+    0.9999999999997916
+   ],
+   [
+    7.5,
+    0.9999999999999681
+   ],
+   [
+    7.75,
+    0.9999999999999954
+   ],
+   [
+    8.0,
+    0.9999999999999993
+   ],
+   [
+    -37.0,
+    5.725571222524577e-300
+   ],
+   [
+    -25.0,
+    3.056696706382561e-138
+   ],
+   [
+    -1.96,
+    0.024997895148220435
+   ],
+   [
+    1.645,
+    0.9500150944608786
+   ]
+  ],
+  "normal_quantile": [
+   [
+    1e-12,
+    -7.034483825301131
+   ],
+   [
+    1e-06,
+    -4.753424308822899
+   ],
+   [
+    0.001,
+    -3.090232306167813
+   ],
+   [
+    0.01,
+    -2.3263478740408408
+   ],
+   [
+    0.05,
+    -1.6448536269514729
+   ],
+   [
+    0.3,
+    -0.5244005127080409
+   ],
+   [
+    0.5,
+    0.0
+   ],
+   [
+    0.95,
+    1.6448536269514722
+   ],
+   [
+    0.999,
+    3.090232306167813
+   ],
+   [
+    0.999999999,
+    5.997807019601637
+   ]
+  ],
+  "regularised_beta": [
+   [
+    0.2,
+    1.0,
+    1.0,
+    0.2
+   ],
+   [
+    0.05,
+    2.5,
+    7.5,
+    0.025809149284175863
+   ],
+   [
+    0.7,
+    40.0,
+    58.0,
+    0.9999999988081612
+   ],
+   [
+    0.5,
+    300.0,
+    280.0,
+    0.2029488657499995
+   ],
+   [
+    0.999,
+    5.0,
+    0.5,
+    0.9222819921009667
+   ]
+  ]
+ },
+ "inference": {
+  "excess_daily_sharpe": {
+   "reference": "numpy, sd at ddof 1",
+   "tolerance": 1e-10,
+   "value": 0.0815279434668509
+  },
+  "excess_kurtosis_plain": {
+   "reference": "scipy.stats.kurtosis(fisher=False)",
+   "tolerance": 1e-10,
+   "value": 11.970267665557861
+  },
+  "excess_skew": {
+   "reference": "scipy.stats.skew",
+   "tolerance": 1e-10,
+   "value": -2.323295177127339
+  },
+  "min_trl": {
+   "reference": "Bailey and Lopez de Prado 2012 eq. 13, scipy.stats.norm",
+   "tolerance": 1e-10,
+   "value": 492.5639557346257
+  },
+  "newey_west_t": {
+   "reference": "statsmodels OLS HAC, use_correction=False",
+   "tolerance": 1e-10,
+   "value": 1.468332786437257
+  },
+  "newey_west_t_small_sample": {
+   "reference": "the same with use_correction=True, for the record",
+   "tolerance": 1e-10,
+   "value": 1.457496234006244
+  },
+  "psr_0": {
+   "reference": "Bailey and Lopez de Prado 2012 eq. 11, scipy.stats.norm",
+   "tolerance": 1e-10,
+   "value": 0.7281607952937851
+  },
+  "sharpe_se_lo": {
+   "reference": "Lo 2002, sqrt((1 + SR^2 / 2) / T)",
+   "tolerance": 1e-10,
+   "value": 0.12146915626313919
+  },
+  "sharpe_se_mo": {
+   "reference": "Bailey and Lopez de Prado 2012",
+   "tolerance": 1e-10,
+   "value": 0.13425542524419354
+  }
+ },
+ "monte_carlo": {
+  "paths": 2000,
+  "reference": "SplitMix64 in Python, numpy.quantile, the path walked by hand",
+  "resample": {
+   "loss_streak_p95": 8.0,
+   "max_drawdown_p50": 4230219.0,
+   "max_drawdown_p95": 8262980.249999999
+  },
+  "reshuffle": {
+   "loss_streak_p95": 8.0,
+   "max_drawdown_p50": 4147046.5,
+   "max_drawdown_p95": 5278776.3
+  },
+  "seed": 20261105
+ },
+ "ratios": {
+  "calmar": {
+   "reference": "A mean(P) / skfolio get_drawdowns' deepest",
+   "tolerance": 1e-10,
+   "value": 9.197635234269129
+  },
+  "gain_to_pain": {
+   "reference": "quantstats gain_to_pain_ratio, resolution ME",
+   "tolerance": 1e-10,
+   "value": 2.8199364299139233
+  },
+  "max_drawdown": {
+   "reference": "skfolio get_drawdowns, compounded=False",
+   "tolerance": 0.0,
+   "value": 999648.0
+  },
+  "omega_0": {
+   "reference": "empyrical.omega_ratio",
+   "tolerance": 1e-10,
+   "value": 1.7759636821063383
+  },
+  "recovery_factor": {
+   "reference": "net / skfolio's deepest",
+   "tolerance": 1e-10,
+   "value": 2.4929935337238707
+  },
+  "sessions_per_year": {
+   "reference": "n x 365.25 / calendar days",
+   "tolerance": 1e-10,
+   "value": 250.87878787878788
+  },
+  "sharpe": {
+   "reference": "empyrical.sharpe_ratio on the excess series",
+   "tolerance": 1e-10,
+   "value": 1.2913336221315985
+  },
+  "sharpe_lo": {
+   "reference": "Lo 2002 eq. 20 over statsmodels acf(adjusted=False)",
+   "tolerance": 1e-10,
+   "value": 1.2919072599788375
+  },
+  "sharpe_lo_lags": {
+   "reference": "floor(4 (T/100)^(2/9))",
+   "tolerance": 0.0,
+   "value": 3
+  },
+  "sharpe_of_pnl": {
+   "reference": "empyrical.sharpe_ratio on P / C, nothing deducted",
+   "tolerance": 1e-10,
+   "value": 2.8591971527323983
+  },
+  "sortino": {
+   "reference": "empyrical.sortino_ratio",
+   "tolerance": 1e-10,
+   "value": 1.6096013349121827
+  },
+  "time_under_water": {
+   "reference": "skfolio get_drawdowns, the share below 0",
+   "tolerance": 1e-12,
+   "value": 0.6617647058823529
+  },
+  "ulcer_index": {
+   "reference": "100 x skfolio ulcer_index(get_drawdowns(P / C, compounded=False))",
+   "tolerance": 1e-10,
+   "value": 0.40086051656165084
+  },
+  "ulcer_performance": {
+   "reference": "100 A mean(e) / UI",
+   "tolerance": 1e-10,
+   "value": 10.362598256935625
+  }
+ },
+ "tail": {
+  "beta_index": {
+   "reference": "scipy.stats.linregress",
+   "tolerance": 1e-10,
+   "value": 1093231.0938475963
+  },
+  "cf_var_95": {
+   "reference": "Zangari 1996, scipy moments",
+   "tolerance": 1e-10,
+   "value": 374024.95508875017
+  },
+  "corr_index_oc": {
+   "reference": "numpy.corrcoef",
+   "tolerance": 1e-10,
+   "value": 0.0374766576613303
+  },
+  "corr_vix_change": {
+   "reference": "scipy pearsonr",
+   "tolerance": 1e-10,
+   "value": -0.06352099784992032
+  },
+  "es_95": {
+   "reference": "empyrical.conditional_value_at_risk",
+   "tolerance": 1e-10,
+   "value": 526353.5
+  },
+  "es_95_definition": {
+   "reference": "-mean(P | P <= Q), numpy",
+   "tolerance": 1e-10,
+   "value": 526353.5
+  },
+  "es_99": {
+   "reference": "empyrical.conditional_value_at_risk",
+   "tolerance": 1e-10,
+   "value": 936786.0
+  },
+  "excess_kurtosis": {
+   "reference": "scipy.stats.kurtosis",
+   "tolerance": 1e-10,
+   "value": 8.961990376086296
+  },
+  "jarque_bera_p": {
+   "reference": "scipy.stats.jarque_bera",
+   "tolerance": 1e-10,
+   "value": 2.0648043833885943e-63
+  },
+  "skew": {
+   "reference": "scipy.stats.skew",
+   "tolerance": 1e-10,
+   "value": -2.3220816246908758
+  },
+  "tail_ratio": {
+   "reference": "empyrical.tail_ratio",
+   "tolerance": 1e-10,
+   "value": 1.5424197441330778
+  },
+  "var_95": {
+   "reference": "empyrical.value_at_risk",
+   "tolerance": 1e-10,
+   "value": 180910.45
+  },
+  "var_99": {
+   "reference": "empyrical.value_at_risk",
+   "tolerance": 1e-10,
+   "value": 811210.58
+  }
+ },
+ "trades": {
+  "edge_ratio": {
+   "reference": "Faith 2007, numpy",
+   "tolerance": 1e-10,
+   "value": 0.9242657160059566
+  },
+  "expectancy": {
+   "reference": "numpy",
+   "tolerance": 1e-10,
+   "value": -31476.876288659794
+  },
+  "payoff_ratio": {
+   "reference": "numpy",
+   "tolerance": 1e-10,
+   "value": 0.6269631971774382
+  },
+  "profit_factor": {
+   "reference": "numpy",
+   "tolerance": 1e-10,
+   "value": 0.6852853550544092
+  },
+  "runs_test_p": {
+   "reference": "statsmodels runstest_1samp, correction=False",
+   "tolerance": 1e-10,
+   "value": 0.9849341853632334
+  },
+  "sqn": {
+   "reference": "Tharp 2008, numpy",
+   "tolerance": 1e-10,
+   "value": -1.1348167408098402
+  },
+  "streak_loss_trades": {
+   "reference": "itertools.groupby",
+   "tolerance": 0.0,
+   "value": 6
+  },
+  "streak_win_trades": {
+   "reference": "itertools.groupby",
+   "tolerance": 0.0,
+   "value": 5
+  },
+  "win_rate_ci_hi": {
+   "reference": "scipy binomtest proportion_ci exact",
+   "tolerance": 1e-09,
+   "value": 0.5882482462766228
+  },
+  "win_rate_ci_lo": {
+   "reference": "scipy binomtest proportion_ci exact",
+   "tolerance": 1e-09,
+   "value": 0.38179339353674163
+  }
+ },
+ "versions": {
+  "empyrical-reloaded": "0.7.2",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.4",
+  "pandas": "3.1.0",
+  "quantstats": "0.0.86",
+  "scipy": "1.18.1",
+  "skfolio": "1.12.5",
+  "statsmodels": "0.15.0"
+ }
+}
