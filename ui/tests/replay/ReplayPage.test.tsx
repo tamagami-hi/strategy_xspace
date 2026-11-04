@@ -1,10 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { GRID, SECOND, T0, fill, state, stubFrames } from './fixtures'
-import { DAY, PATH, pressWatch, replayRoutes, streamOf, watch } from './page'
+import { CATALOGUE, DAY, PATH, pressWatch, replayRoutes, streamOf, watch } from './page'
 
 const chart = vi.hoisted(() => {
   const series = { setData: vi.fn(), update: vi.fn() }
@@ -49,6 +49,43 @@ describe('ReplayPage', () => {
     expect(option).toBeDisabled()
     expect(option).toHaveTextContent('axis untrusted, left out')
     expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+  })
+
+  describe('while the list of days is not served', () => {
+    const NOT_SERVED = json({ error: { code: 'not_found', message: 'not found' } }, 404)
+    const DAYS_ROUTE = 'GET /api/v1/market/days?source=index:NIFTY'
+
+    it('takes a typed day, and says why it asks', async () => {
+      const { sent } = renderAt('/replay?underlying=NIFTY', replayRoutes({ [DAYS_ROUTE]: NOT_SERVED }))
+      await waitFor(() => expect(screen.getByLabelText('Day')).toHaveAttribute('type', 'date'))
+      const day = screen.getByLabelText('Day')
+      expect(screen.getByText('The list of days is not served yet: type the day.')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+      fireEvent.change(day, { target: { value: DAY } })
+      await pressWatch()
+      await screen.findByRole('timer', { name: 'Replay clock' })
+      expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'NIFTY' })
+    })
+
+    it('opens the day it was sent to', async () => {
+      renderAt(PATH, replayRoutes({ [DAYS_ROUTE]: NOT_SERVED }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Watch the day' })).toBeEnabled())
+      expect(screen.getByLabelText('Day')).toHaveValue(DAY)
+    })
+
+    it('will not open a day the catalogue calls untrusted', async () => {
+      const untrusted = '2026-08-20'
+      const entries = CATALOGUE.underlyings.map((each) => ({ ...each, untrusted_days: [untrusted] }))
+      renderAt('/replay?underlying=NIFTY', replayRoutes({
+        [DAYS_ROUTE]: NOT_SERVED,
+        'GET /api/v1/market/underlyings': json({ ...CATALOGUE, underlyings: entries }),
+      }))
+      await waitFor(() => expect(screen.getByLabelText('Day')).toHaveAttribute('type', 'date'))
+      fireEvent.change(screen.getByLabelText('Day'), { target: { value: untrusted } })
+      expect(await screen.findByText(`${untrusted}: its strike axis is untrusted, so it is left out`)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+    })
   })
 
   it('shows the state of the session before anything plays', async () => {

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { ApiError } from '../api/client'
 import { useMarketDays } from '../api/queries/replay'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
@@ -50,7 +51,9 @@ export function OpenForm({
   const days = useMarketDays(entry ? sourceOf(entry) : null)
   const choice = useStrategyChoice(search.run)
   const listed = newestFirst(days.data?.days ?? [])
-  const usable = listed.some((day) => day.date === date && day.axis_trusted)
+  const unlisted = days.error instanceof ApiError && days.error.status === 404
+  const untrusted = unlisted && (entry?.untrusted_days.includes(date) ?? false)
+  const usable = unlisted ? date !== '' && !untrusted : listed.some((day) => day.date === date && day.axis_trusted)
   const { strategy, name, ready } = choice.attachment
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -75,18 +78,24 @@ export function OpenForm({
         </label>
         <label>
           Day
-          <select value={date} onChange={(event) => setDate(event.target.value)}>
-            <option value="">choose one</option>
-            {listed.map((day) => (
-              <option key={day.date} value={day.date} disabled={!day.axis_trusted}>
-                {dayText(day)}
-              </option>
-            ))}
-          </select>
+          {unlisted ? (
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          ) : (
+            <select value={date} onChange={(event) => setDate(event.target.value)}>
+              <option value="">choose one</option>
+              {listed.map((day) => (
+                <option key={day.date} value={day.date} disabled={!day.axis_trusted}>
+                  {dayText(day)}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
       </div>
+      {unlisted && <p className={styles.note}>The list of days is not served yet: type the day.</p>}
+      {untrusted && <p className={styles.problem}>{`${date}: its strike axis is untrusted, so it is left out`}</p>}
       <StrategyPicker choice={choice} fromRun={search.run !== undefined} />
-      <Problems error={catalogue.error ?? days.error} />
+      <Problems error={catalogue.error ?? (unlisted ? null : days.error)} />
       <div>
         <button type="submit" disabled={!usable || !ready || busy}>
           Watch the day
