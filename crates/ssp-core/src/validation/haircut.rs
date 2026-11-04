@@ -4,6 +4,7 @@ use serde::Serialize;
 
 pub const T_HURDLE: f64 = 3.0;
 const HALF: f64 = 0.5;
+const NO_EVIDENCE: f64 = 1.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Haircut {
@@ -30,6 +31,11 @@ pub fn two_sided_p(t: f64, sessions: usize) -> Option<f64> {
     regularised_beta(freedom / (freedom + t * t), freedom * HALF, HALF)
 }
 
+pub fn capped_p(t: f64, sessions: usize) -> Option<f64> {
+    let two_sided = two_sided_p(t, sessions)?;
+    Some(if t > 0.0 { two_sided } else { NO_EVIDENCE })
+}
+
 fn t_of(p_value: f64, sessions: usize) -> Option<f64> {
     let freedom = freedom(sessions)?;
     if p_value == 1.0 {
@@ -54,7 +60,7 @@ pub fn haircut(sharpe: f64, sessions: usize, p_value: f64) -> Option<Haircut> {
 pub fn haircuts(sharpes: &[f64], sessions: usize, at: usize) -> Option<Haircuts> {
     let sharpe = *sharpes.get(at)?;
     let root = (sessions as f64).sqrt();
-    let single = |one: &f64| two_sided_p(one * root, sessions);
+    let single = |one: &f64| capped_p(one * root, sessions);
     let p_values: Option<Vec<f64>> = sharpes.iter().map(single).collect();
     let p_values = p_values?;
     let held = |adjusted: Vec<f64>| haircut(sharpe, sessions, adjusted[at]);

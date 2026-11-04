@@ -8,6 +8,10 @@ const RELATIVE: f64 = 1e-9;
 const QUOTED_TO_TWO_PLACES: f64 = 5e-3;
 const MONTHS_A_YEAR: f64 = 12.0;
 const LONG_RECORD: usize = 100_000;
+const REVIEWED_SESSIONS: usize = 70;
+const BEST: f64 = 0.25;
+const MILD: f64 = 0.05;
+const LOSER: f64 = -0.30;
 
 fn expected() -> Value {
     parsed(FIXTURE)
@@ -27,7 +31,7 @@ fn assert_held(found: &Haircut, wanted: &Value, name: &str) {
 #[test]
 fn each_adjustment_of_a_family_equals_scipy_and_statsmodels() {
     let figures = expected();
-    for case in ["flat", "lifted"] {
+    for case in ["flat", "lifted", "losers"] {
         let family = &figures[case];
         let sharpes = numbers(&family["sharpes"]);
         let sessions = family["sessions"].as_u64().expect("sessions") as usize;
@@ -42,6 +46,44 @@ fn each_adjustment_of_a_family_equals_scipy_and_statsmodels() {
             assert_held(&found.bhy, &chosen["bhy"], "bhy");
         }
     }
+}
+
+#[test]
+fn a_loser_reads_a_p_value_of_one_and_a_winner_its_two_sided_p_value() {
+    let two_sided = two_sided_p(2.0, 70).expect("known");
+    assert_eq!(capped_p(2.0, 70), Some(two_sided));
+    assert_eq!(capped_p(-2.0, 70), Some(1.0));
+    assert_eq!(capped_p(0.0, 70), Some(1.0));
+    assert_eq!(capped_p(f64::NAN, 70), None);
+}
+
+#[test]
+fn losers_ease_nothing_and_leave_what_trials_at_zero_leave() {
+    let best_and_mild = [[BEST].as_slice(), &[MILD; 9]].concat();
+    let losers = [best_and_mild.as_slice(), &[LOSER; 10]].concat();
+    let level = [best_and_mild.as_slice(), &[0.0; 10]].concat();
+    let found = haircuts(&losers, REVIEWED_SESSIONS, 0).expect("known");
+    let wanted = haircuts(&level, REVIEWED_SESSIONS, 0).expect("known");
+    assert_eq!(found, wanted);
+    let fewer = haircuts(&best_and_mild, REVIEWED_SESSIONS, 0).expect("known");
+    assert!(found.holm.p_value >= fewer.holm.p_value);
+    assert!(found.bhy.p_value >= fewer.bhy.p_value);
+    assert!(found.bhy.sharpe <= fewer.bhy.sharpe);
+}
+
+#[test]
+fn a_best_with_only_losers_beside_it_is_adjusted_by_the_whole_family_by_hand() {
+    let root = (REVIEWED_SESSIONS as f64).sqrt();
+    let single = two_sided_p(BEST * root, REVIEWED_SESSIONS).expect("known");
+    let found = haircuts(&[BEST, LOSER, LOSER], REVIEWED_SESSIONS, 0).expect("known");
+    assert_near(
+        found.bonferroni.p_value,
+        3.0 * single,
+        TOLERANCE,
+        "bonferroni",
+    );
+    assert_near(found.holm.p_value, 3.0 * single, TOLERANCE, "holm");
+    assert_near(found.bhy.p_value, 5.5 * single, TOLERANCE, "bhy");
 }
 
 #[test]

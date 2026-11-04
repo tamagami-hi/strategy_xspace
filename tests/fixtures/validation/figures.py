@@ -10,7 +10,8 @@ formula has it; the lag is the reference's floor(4 (T/100)^(2/9)). The p-value i
 one-sided against zero on N(0, 1), and multipletests adjusts all twelve together.
 Each trial is lifted by `lift` paise a day times its place, so the p-values spread.
 `flat` adds two trials that never traded: t is 0, so p is 0.5, and N is 14 (VAL-5);
-its `haircut` is the best trial's, the two-sided steps of haircut.py over all 14.
+its `haircut` is the best trial's, haircut.py's steps over all 14, a flat trial's
+p-value being 1.
 """
 
 from __future__ import annotations
@@ -53,9 +54,9 @@ def adjusted(p_values: list[float]) -> dict[str, list[float]]:
 def haircuts(series: np.ndarray) -> dict:
     sessions = series.shape[1]
     sharpes = series.mean(axis=1) / series.std(axis=1, ddof=1)
-    sharpes = np.concatenate([sharpes, np.zeros(FLAT_TRIALS)])
-    t = sharpes * math.sqrt(sessions)
-    p_values = 2 * stats.t.sf(np.abs(t), sessions - 1)
+    tested = stats.ttest_1samp(series, 0.0, axis=1, alternative="greater")
+    doubled = np.minimum(1.0, 2.0 * tested.pvalue)
+    p_values = np.concatenate([doubled, np.ones(FLAT_TRIALS)])
     best = int(np.argmax(sharpes))
 
     def held(method: str) -> dict[str, float]:

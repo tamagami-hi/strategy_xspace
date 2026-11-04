@@ -113,6 +113,30 @@ fn a_flat_trial_in_the_family_keeps_the_haircut_known_and_adjusts_it() {
 }
 
 #[test]
+fn a_loser_eases_neither_the_haircut_nor_the_adjusted_p_values() {
+    let winners = lifted();
+    let mirrored: Vec<Vec<f64>> = winners[6..]
+        .iter()
+        .map(|row| row.iter().map(|net| -net).collect())
+        .collect();
+    let mut with_losers = winners.clone();
+    with_losers.extend(mirrored);
+    let (bare, full) = (scope_of(&winners, 12), scope_of(&with_losers, 12));
+    let (bare, full) = (figures(&bare).figures, figures(&full).figures);
+    let best = full.best.expect("known").trial_index as usize;
+    let (fewer, more) = (
+        bare.haircut.value.expect("known"),
+        full.haircut.value.expect("known"),
+    );
+    assert!(more.holm.p_value >= fewer.holm.p_value);
+    assert!(more.bhy.p_value >= fewer.bhy.p_value);
+    let fewer = bare.adjusted_p_values.value.expect("known");
+    let more = full.adjusted_p_values.value.expect("known");
+    assert!(more[best].holm >= fewer[best].holm);
+    assert!(more[best].benjamini_yekutieli >= fewer[best].benjamini_yekutieli);
+}
+
+#[test]
 fn a_flat_trial_and_flat_halves_in_the_sweep_read_zero_in_pbo() {
     let figures_expected = parsed(CSCV);
     let mut rows = series();
