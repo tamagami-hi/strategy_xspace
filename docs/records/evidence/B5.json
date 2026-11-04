@@ -1169,6 +1169,35 @@
         "ignored": 0
       },
       "note": "expression_issues broken by hand to report nothing: the validation tests must fail on their assertions"
+    },
+    {
+      "id": "2baa4d2d-d7e6-4558-8929-b8e0ca3dac77",
+      "task": "8 expressions in the run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:15:57.178Z",
+      "seconds": 13.081,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-15-57-178Z-green-8_expressions_in_the_run.log",
+        "sha256": "e20beb9db374351f81370402d9a29ed8a3bd394e9f17085333954e540124ce00",
+        "bytes": 139006
+      },
+      "summary": {
+        "passed": 1496,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "conditions, exit conditions, evaluators across days, warm-up, the Market of a run"
     }
   ]
 }
