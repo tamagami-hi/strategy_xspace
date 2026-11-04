@@ -2,9 +2,9 @@ import numpy as np
 import pyarrow as pa
 from scipy import stats
 
-from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.figures.distribution import null_distribution
-from ssp_worker.inputs import InputRefused, View
+from ssp_worker.inputs import View
 from ssp_worker.report import item
 from ssp_worker.series import net_series
 
@@ -30,15 +30,8 @@ def sign_flip(values, reps: int, rng: np.random.Generator):
     return float(result.pvalue), result.null_distribution
 
 
-def repetitions(parameters: dict) -> int:
-    reps = parameters.get("reps", REPS)
-    if type(reps) is not int or reps < 1:
-        raise InputRefused(f"job.json: {NAME}'s reps must be a whole number from 1")
-    return reps
-
-
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
-    reps = repetitions(parameters)
+    reps = repetitions(parameters, NAME, REPS)
     values = net_series(view)
     p, null = sign_flip(values, reps, seeded.rng)
     n = len(values)

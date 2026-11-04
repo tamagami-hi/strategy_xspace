@@ -24,8 +24,8 @@ def known(value):
     return value
 
 
-def item(value, n, unit, method, params=None, ci=None, seed=None) -> dict:
-    return {
+def item(value, n, unit, method, params=None, ci=None, seed=None, needs=None) -> dict:
+    found = {
         "value": known(value),
         "n": n,
         "ci": ci,
@@ -34,6 +34,7 @@ def item(value, n, unit, method, params=None, ci=None, seed=None) -> dict:
         "seed": seed,
         "unit": unit,
     }
+    return found if needs is None else found | {"needs": needs}
 
 
 def failed(error: BaseException) -> dict:

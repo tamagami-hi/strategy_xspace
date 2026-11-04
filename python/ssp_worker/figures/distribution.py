@@ -3,30 +3,56 @@ import plotly.graph_objects as go
 
 BINS = 40
 OBSERVED = "#d62728"
+INTERVAL = "#1f77b4"
 
 
-def null_distribution(null: np.ndarray, observed: float, title: str, axis: str):
-    counts, edges = np.histogram(null, bins=BINS)
+def vertical(where: float, color: str, dash: str = "solid") -> dict:
+    marker = {"type": "line", "x0": where, "x1": where, "yref": "paper"}
+    return marker | {
+        "y0": 0,
+        "y1": 1,
+        "line": {"color": color, "width": 2, "dash": dash},
+    }
+
+
+def histogram(values, title, axis, counted, shapes, annotations):
+    counts, edges = np.histogram(values, bins=BINS)
     centres = (edges[:-1] + edges[1:]) / 2
-    marker = {"type": "line", "x0": observed, "x1": observed, "yref": "paper"}
-    marker |= {"y0": 0, "y1": 1, "line": {"color": OBSERVED, "width": 2}}
-    label = {"x": observed, "y": 1, "yref": "paper", "yanchor": "bottom"}
-    label |= {"text": "observed", "showarrow": False}
     return go.Figure(
         go.Bar(
             x=centres.tolist(),
             y=counts.tolist(),
             width=float(edges[1] - edges[0]),
-            name="permutations",
+            name=counted,
         ),
         layout={
             "template": "none",
             "title": {"text": title},
             "xaxis": {"title": {"text": axis}},
-            "yaxis": {"title": {"text": "permutations"}},
+            "yaxis": {"title": {"text": counted}},
             "bargap": 0,
             "showlegend": False,
-            "shapes": [marker],
-            "annotations": [label],
+            "shapes": shapes,
+            "annotations": annotations,
         },
     )
+
+
+def observed_label(observed: float) -> dict:
+    label = {"x": observed, "y": 1, "yref": "paper", "yanchor": "bottom"}
+    return label | {"text": "observed", "showarrow": False}
+
+
+def null_distribution(null: np.ndarray, observed: float, title: str, axis: str):
+    shapes = [vertical(observed, OBSERVED)]
+    annotations = [observed_label(observed)]
+    return histogram(null, title, axis, "permutations", shapes, annotations)
+
+
+def interval_distribution(
+    values: np.ndarray, observed: float, ci: list[float], title: str, axis: str
+):
+    shapes = [vertical(observed, OBSERVED)]
+    shapes += [vertical(bound, INTERVAL, "dash") for bound in ci]
+    annotations = [observed_label(observed)]
+    return histogram(values, title, axis, "resamples", shapes, annotations)
