@@ -206,6 +206,18 @@
           "also": []
         },
         {
+          "id": "T7b3 matrix day DTE and the equity filter",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "T7b4 equity legs",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B4 close",
           "track": "engine",
           "status": "planned",
@@ -626,7 +638,104 @@
       "name": "full dashboard",
       "track": "product",
       "weight": 14,
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 shell, routes, shared parts",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 admin cost tables",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 admin console pages",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 admin market and storage",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 home, runs, shared, jobs",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 run setup",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 results tabs",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 adjustments and sharing",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 analyses and compare",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 builder sections",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 strategy page and hold-out",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "12 chain panel and pick",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "13 sweeps",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "14 replay viewer",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "15 journeys on main's routes",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "16 journeys on arriving routes",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        }
+      ]
     },
     {
       "id": "C1",
