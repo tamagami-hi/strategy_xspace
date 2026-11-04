@@ -6,6 +6,7 @@ import numpy as np
 from ssp_worker.inputs import SweepView, Trial
 from ssp_worker.series import days_from
 
+SHARPE_KEYS = {"sharpe", "sharpe_lo"}
 MINIMISED = {
     "max_drawdown",
     "max_drawdown_trading_days",
@@ -53,6 +54,7 @@ def counts_of(sweep: SweepView, matrix: Matrix) -> dict:
         "left_out": list(matrix.left_out),
         "not_in_summary": sweep.trials_total - len(sweep.trials),
         "days_not_shared": matrix.days_not_shared,
+        "flat_trials": sum(never_traded(trial) for trial in sweep.trials),
     }
 
 
@@ -81,9 +83,16 @@ def best_unknown(sweep: SweepView) -> str | None:
     return absent_reason(sweep)
 
 
+def never_traded(trial: Trial) -> bool:
+    days = days_from(trial.daily)
+    return days.known and not days.traded.any() and not days.net.any()
+
+
 def score_of(trial: Trial, objective: str) -> float | None:
     found = trial.metrics.get(objective)
     value = found.get("value") if isinstance(found, dict) else None
+    if value is None and objective in SHARPE_KEYS and never_traded(trial):
+        return 0.0
     return float(value) if type(value) in (int, float) else None
 
 

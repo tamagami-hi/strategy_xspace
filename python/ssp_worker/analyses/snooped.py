@@ -62,7 +62,7 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         return unknown("the trials do not vary", size, counts)
     found = snooping(matrix.pnl, reps, seeded.rng)
     base = counts | {"block": found.block, "reps": reps}
-    flat = [matrix.trials[place].index for place in found.spa_left_out]
+    flat = [matrix.trials[place].index for place in found.spa_flat]
     named = [matrix.trials[place].index for place in found.superior]
     kept = [matrix.trials[place].index for place in found.confidence_set]
     seed = seeded.seed
@@ -80,7 +80,6 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
                 | {
                     "lower": found.spa_lower,
                     "upper": found.spa_upper,
-                    "trials_in_statistic": count - len(flat),
                     "no_variation": flat,
                 },
                 seed=seed,

@@ -11,6 +11,7 @@ from ssp_worker.analyses.snooped import compute as snooped
 from ssp_worker.analyses.sweep_charts import MOST_PAIRS, safe
 from ssp_worker.analyses.sweep_charts import compute as charts
 from ssp_worker.report import figure_spec
+from ssp_worker.trials import ranked, score_of
 
 SEED = "77"
 
@@ -142,12 +143,62 @@ def test_a_trial_missing_from_the_summary_leaves_them_unknown_too():
     )
 
 
-def test_a_trial_spa_could_not_studentise_is_named_and_the_count_says_so():
+def never(index, objective="net_pnl"):
+    flat = trial_of(index, [0] * 150, {"sl_pct": 99})
+    return replace(flat, metrics=scored(objective, None))
+
+
+def test_a_trial_that_never_traded_counts_and_is_shown_beside_the_figures():
     rows = [noise(0), noise(1), trial_of(2, [0] * 150, {"sl_pct": 99})]
-    found = snooped(sweep_of(rows), seeded(), {"reps": 50}).items["snooping.spa"]
+    items = snooped(sweep_of(rows), seeded(), {"reps": 50}).items
+    found = items["snooping.spa"]
+    assert found["value"] is not None
     assert found["params"]["no_variation"] == [2]
-    assert found["params"]["trials_in_statistic"] == 2
     assert found["params"]["trials"] == 3
+    assert found["params"]["left_out"] == []
+    for key in ("reality_check", "stepm", "mcs"):
+        assert items[f"snooping.{key}"]["params"]["flat_trials"] == 1
+
+
+def test_a_never_traded_trial_ranks_at_a_sharpe_of_zero_and_blocks_nothing():
+    rows = [
+        replace(noise(0, 900.0), metrics=scored("sharpe", 1.5)),
+        replace(noise(1, 300.0), metrics=scored("sharpe", 0.5)),
+        replace(noise(2), metrics=scored("sharpe", -0.5)),
+        never(3, "sharpe"),
+    ]
+    sweep = sweep_of(rows, objective="sharpe")
+    found = best_item(sweep)
+    assert found["params"]["compared"] == [0, 1]
+    assert found["params"]["flat_trials"] == 1
+    assert [t.index for t in ranked(sweep.trials, "sharpe")] == [0, 1, 3, 2]
+    assert charts(sweep, seeded(), {}).items["sweep_charts.best"]["value"] == 1.5
+
+
+def test_a_null_on_another_objective_stays_unknown_even_for_a_flat_trial():
+    rows = [noise(0, 900.0), noise(1, 300.0), never(2, "sortino")]
+    rows[0] = replace(rows[0], metrics=scored("sortino", 2.0))
+    rows[1] = replace(rows[1], metrics=scored("sortino", 1.0))
+    found = best_item(sweep_of(rows, objective="sortino"))
+    assert found["value"] is None
+    assert "trials [2] have no sortino" in found["params"]["reason"]
+
+
+def test_a_trial_with_an_unknown_day_is_not_flat_however_it_reads():
+    rows = [noise(0), noise(1), with_unknown_day(trial_of(2, [0] * 150))]
+    output = snooped(sweep_of(rows), seeded(), {"reps": 50})
+    found = output.items["snooping.spa"]
+    assert found["value"] is None
+    assert found["params"]["left_out"] == [2]
+    assert found["params"]["flat_trials"] == 0
+
+
+def test_a_trial_that_traded_to_a_net_of_zero_never_traded_is_not_its_reading():
+    traded = trial_of(0, [0, 0])
+    days = traded.daily
+    column = days.schema.get_field_index("status")
+    marked = days.set_column(column, "status", pa.array(["traded", "traded"]))
+    assert score_of(replace(traded, daily=marked, metrics={}), "sharpe") is None
 
 
 def test_days_only_some_trials_have_are_counted_in_every_item():

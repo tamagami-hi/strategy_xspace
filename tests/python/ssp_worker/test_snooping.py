@@ -75,12 +75,27 @@ def test_a_trial_just_under_zero_separates_lower_from_consistent():
     assert found[0] + 0.02 < found[1]
 
 
-def test_a_constant_trial_is_left_out_of_the_studentised_maximum():
+def test_a_flat_trial_stays_in_the_statistic_read_as_zero():
     pnl = rng(15).normal(size=(200, 2))
     pnl[:, 1] = 0.0
     found = hansen_spa(pnl, 1, 200, rng(16))
-    assert found.upper > 0
-    assert found.left_out == [1]
+    assert found.flat == [1]
+    alone = hansen_spa(pnl[:, :1], 1, 200, rng(16))
+    assert found[:3] == alone[:3]
+
+
+def test_a_constant_trial_reads_as_zero_not_as_an_endless_ratio():
+    pnl = rng(25).normal(size=(200, 2))
+    pnl[:, 1] = 5.0
+    found = hansen_spa(pnl, 1, 200, rng(26))
+    assert found.flat == [1]
+    assert found[:3] == hansen_spa(pnl[:, :1], 1, 200, rng(26))[:3]
+
+
+def test_when_every_trial_is_flat_there_is_no_evidence_and_no_failure():
+    found = hansen_spa(np.zeros((50, 3)), 1, 50, rng(17))
+    assert found[:3] == (1.0, 1.0, 1.0)
+    assert found.flat == [0, 1, 2]
 
 
 def test_noise_finds_nothing_superior_and_keeps_every_trial_in_the_set():

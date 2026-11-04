@@ -17,7 +17,7 @@ class Spa(NamedTuple):
     lower: float
     consistent: float
     upper: float
-    left_out: list[int]
+    flat: list[int]
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class Snooping:
     spa_lower: float
     spa_consistent: float
     spa_upper: float
-    spa_left_out: list[int]
+    spa_flat: list[int]
     superior: list[int]
     confidence_set: list[int]
     block: int
@@ -43,18 +43,18 @@ def hansen_spa(pnl: np.ndarray, block: int, reps: int, rng: np.random.Generator)
     root = np.sqrt(size)
     sampler = StationaryBootstrap(block, pnl, seed=rng)
     drawn = np.array([data[0].mean(axis=0) for data, _ in sampler.bootstrap(reps)])
+    means = pnl.mean(axis=0)
     scale = root * drawn.std(axis=0)
-    usable = scale > 0
-    left_out = np.flatnonzero(~usable).tolist()
-    means, drawn, scale = pnl.mean(axis=0)[usable], drawn[:, usable], scale[usable]
-    seen = max(float((root * means / scale).max()), 0.0)
+    flat = scale == 0
+    divisor = np.where(flat, 1.0, scale)
+    seen = max(float(np.where(flat, 0.0, root * means / divisor).max()), 0.0)
     kept = means >= -scale / root * np.sqrt(2 * np.log(np.log(size)))
     centres = (np.maximum(means, 0.0), means * kept, means)
     found = []
     for centre in centres:
-        simulated = (root * (drawn - centre) / scale).max(axis=1)
+        simulated = (root * (drawn - centre) / divisor).max(axis=1)
         found.append(float((np.maximum(simulated, 0.0) >= seen).mean()))
-    return Spa(found[0], found[1], found[2], left_out)
+    return Spa(found[0], found[1], found[2], np.flatnonzero(flat).tolist())
 
 
 def snooping(pnl: np.ndarray, reps: int, rng: np.random.Generator) -> Snooping:
@@ -74,7 +74,7 @@ def snooping(pnl: np.ndarray, reps: int, rng: np.random.Generator) -> Snooping:
         spa_lower=spa.lower,
         spa_consistent=spa.consistent,
         spa_upper=spa.upper,
-        spa_left_out=spa.left_out,
+        spa_flat=spa.flat,
         superior=sorted(int(model) for model in stepwise.superior_models),
         confidence_set=sorted(int(model) for model in confidence.included),
         block=block,
