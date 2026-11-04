@@ -722,7 +722,8 @@
         {
           "id": "1 metric formulas",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e2dc747",
           "also": []
         },
         {
@@ -734,13 +735,15 @@
         {
           "id": "3 sweep grids and draws",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e2dc747",
           "also": []
         },
         {
           "id": "4 walk-forward and CPCV splits",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e2dc747",
           "also": []
         },
         {
@@ -843,7 +846,8 @@
         {
           "id": "9 archived stream",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "50f03f9",
           "also": []
         },
         {
