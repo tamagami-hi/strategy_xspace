@@ -1,6 +1,7 @@
 from ssp_worker.analyses import (
     bootstrap,
     breaks,
+    charts,
     clustering,
     conditional,
     conditioning,
@@ -30,6 +31,7 @@ BUILT = (
     breaks.ANALYSIS,
     options.ANALYSIS,
     sizing.ANALYSIS,
+    charts.ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)
