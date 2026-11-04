@@ -280,7 +280,7 @@
   - `JB = (N/6)·(S² + K_e²/4)`, asymptotically χ²(2).
   - Poor in small samples. Library: `scipy.stats.jarque_bera`, `statsmodels.stats.stattools.jarque_bera` (returns JB, p, S, K). R.
 - **Shapiro–Wilk** (1965): `scipy.stats.shapiro(x)`. Its docs warn that for N > 5000 the p-value may be inaccurate.
-- **Anderson–Darling** (1954): weights the tails. Use `scipy.stats.anderson(x, dist='norm', method='interpolated')`. Since 1.17, omitting `method` warns, and from 1.19 the result exposes only `statistic` and `pvalue`. The statsmodels alternative is `statsmodels.stats.diagnostic.normal_ad`. W.
+- **Anderson–Darling** (1954): weights the tails. Use `scipy.stats.anderson(x, dist='norm', method='interpolate')` (corrected 2026-11-04, against SciPy 1.18). Since 1.17, omitting `method` warns, and from 1.19 the result exposes only `statistic` and `pvalue`. The statsmodels alternative is `statsmodels.stats.diagnostic.normal_ad`. W.
 - **QQ plot.** Empirical quantiles against normal (or Student-t) quantiles; an S-shape means fat tails, a bent lower arm a heavy left tail.
   - Library: `scipy.stats.probplot`, `statsmodels.graphics.gofplots.qqplot(x, line='45', fit=True)`. W.
 - **Pitfalls.** With large N every normality test rejects; with flat days they test the zeros. Read the QQ plot and the tail metrics, and run on active days.
