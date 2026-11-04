@@ -2,8 +2,10 @@ use super::address::Origin;
 use super::field::Field;
 use super::series::{Asked, Level, Range, Read, Row, Selector, Value, gaps_of};
 use super::{Feed, FeedError};
+use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::chain::columns::{Column, Side};
+use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::frame::ChainFrame;
 use crate::archive::chain::scan::ChainFormat;
 use crate::archive::cursor::Cursor;
@@ -110,6 +112,75 @@ fn read_chain(
         }
     }
     Ok(read)
+}
+
+pub(super) fn chain_frame_day(
+    feed: &Feed,
+    underlying: Underlying,
+    date: Date,
+    ts_ms: u64,
+    columns: &[Column],
+) -> Result<DayColumns, FeedError> {
+    let origin = Origin::Chain(underlying);
+    let files = chain_day_files(&feed.archive, underlying, date)
+        .map_err(refused)?
+        .ok_or_else(|| no_data(origin, date))?;
+    let axes = scan_day_axes(&files);
+    let scan = axes.scan();
+    if let Some(error) = &scan.error {
+        return Err(day_refused(error));
+    }
+    let wanted = scan
+        .kept
+        .partition_point(|frame| frame.timestamp_ms <= ts_ms)
+        .checked_sub(1)
+        .ok_or_else(|| FeedError::NoData(format!("{} has no frame by then", origin.name())))?;
+    let kept = scan.kept[wanted];
+    let header = scan.header().ok_or_else(|| no_data(origin, date))?;
+    let axis = axes
+        .kept_axes()
+        .nth(wanted)
+        .ok_or_else(|| no_data(origin, date))?;
+    let identity = ChainIdentity {
+        underlying,
+        date,
+        expiry_date: header.expiry_date,
+        axis_untrusted: scan.axis_untrusted(),
+        duplicates: scan.duplicates,
+        refused_frames: scan.refused_frames(),
+    };
+    let frames = std::iter::once((kept.timestamp_ms, 0));
+    let mut assembly = DayAssembly::new(identity, columns, frames, &[axis]);
+    assembly.allocate();
+    let format = ChainFormat { underlying, date };
+    let mut cursor = Cursor::new(
+        &files.segments[kept.segment],
+        &scan.segments[kept.segment],
+        format,
+    );
+    let located = cursor
+        .frame(kept.entry)
+        .map_err(|error| day_refused(&error))?;
+    let frame = ChainFrame::validated(located.payload, located.header, located.entry.width);
+    assembly.set_spot(0, frame.spot());
+    assembly.set_vix(0, frame.vix());
+    for column in columns {
+        for side in [Side::Call, Side::Put] {
+            for position in 0..frame.width() {
+                match *column {
+                    Column::Price(field) => {
+                        let price = frame.price(side, field, position);
+                        assembly.set_price(0, side, field, position, price);
+                    }
+                    Column::Quantity(field) => {
+                        let quantity = frame.quantity(side, field, position);
+                        assembly.set_quantity(0, side, field, position, quantity);
+                    }
+                }
+            }
+        }
+    }
+    Ok(assembly.finish())
 }
 
 fn chain_cells(

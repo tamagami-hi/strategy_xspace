@@ -149,6 +149,47 @@ impl StoredSource {
         })
     }
 
+    pub fn chain_at(&self, capture: usize, columns: &[Column]) -> Result<DayColumns, ReadError> {
+        let underlying =
+            underlying_of(&self.source).ok_or_else(|| ReadError::Source(self.source.clone()))?;
+        let at = self.grid.captures.get(capture).ok_or(ReadError::Empty)?;
+        let axis = self
+            .grid
+            .axes
+            .get(at.axis as usize)
+            .ok_or(GridError::Grid)?;
+        let strikes = axis.strikes().ok_or(GridError::Grid)?;
+        let identity = ChainIdentity {
+            underlying,
+            date: self.grid.date(),
+            expiry_date: axis.expiry().ok_or(GridError::Grid)?,
+            axis_untrusted: self.grid.axis_untrusted(),
+            duplicates: self.grid.duplicates(),
+            refused_frames: self.grid.refused_frames(),
+        };
+        let frames = std::iter::once((at.timestamp_ms, 0));
+        let mut assembly = DayAssembly::new(identity, columns, frames, &[strikes]);
+        assembly.allocate();
+        let held = securities_of(&self.grid, axis.ids())?;
+        let place = |column: &ColumnFile<File>| {
+            column
+                .place(at.second)
+                .ok_or_else(|| ReadError::Column(self.source.clone()))
+        };
+        let ltp = self.column(Column::Price(PriceField::Ltp).name())?;
+        let (index, row) = place(&ltp)?;
+        let block = ltp.block(index, self.limit)?;
+        assembly.set_spot(0, block.price(held[0], row)?);
+        assembly.set_vix(0, block.price(held[1], row)?);
+        for column in columns {
+            let file = self.column(column.name())?;
+            let (index, row) = place(&file)?;
+            let block = file.block(index, self.limit)?;
+            fill_chain_frame(&mut assembly, &held, (0, row), &block, *column)?;
+        }
+        Ok(assembly.finish())
+    }
+
     pub fn plan_matrix(
         &self,
         symbols: &[String],
@@ -269,33 +310,42 @@ impl StoredChainPlan<'_> {
         })?;
         for column in columns {
             stored.each_frame(column.name(), kind_of(column), |block, frame, row| {
-                let held = &securities[axis_of(frame)];
-                for position in 0..(held.len() - CHAIN_LEADING_IDS) / 2 {
-                    for (slot, side) in SIDES.into_iter().enumerate() {
-                        let security = held[CHAIN_LEADING_IDS + 2 * position + slot];
-                        match column {
-                            Column::Price(field) => assembly.set_price(
-                                frame,
-                                side,
-                                field,
-                                position,
-                                block.price(security, row)?,
-                            ),
-                            Column::Quantity(field) => assembly.set_quantity(
-                                frame,
-                                side,
-                                field,
-                                position,
-                                known(block.quantity(security, row)?, column)?,
-                            ),
-                        }
-                    }
-                }
-                Ok(())
+                fill_chain_frame(
+                    &mut assembly,
+                    &securities[axis_of(frame)],
+                    (frame, row),
+                    block,
+                    column,
+                )
             })?;
         }
         Ok(assembly.finish())
     }
+}
+
+fn fill_chain_frame(
+    assembly: &mut DayAssembly,
+    held: &[u32],
+    (frame, row): (usize, u32),
+    block: &Block,
+    column: Column,
+) -> Result<(), ReadError> {
+    for position in 0..(held.len() - CHAIN_LEADING_IDS) / 2 {
+        for (slot, side) in SIDES.into_iter().enumerate() {
+            let security = held[CHAIN_LEADING_IDS + 2 * position + slot];
+            match column {
+                Column::Price(field) => {
+                    let price = block.price(security, row)?;
+                    assembly.set_price(frame, side, field, position, price);
+                }
+                Column::Quantity(field) => {
+                    let quantity = known(block.quantity(security, row)?, column)?;
+                    assembly.set_quantity(frame, side, field, position, quantity);
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 fn known(quantity: Option<u64>, column: Column) -> Result<u64, ReadError> {

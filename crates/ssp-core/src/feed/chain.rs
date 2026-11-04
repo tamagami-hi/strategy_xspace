@@ -1,0 +1,180 @@
+use super::address::Origin;
+use super::read_archive::chain_frame_day;
+use super::{Feed, FeedError};
+use crate::archive::chain::columns::{Column, Side, WIRE_ORDER};
+use crate::archive::chain::day::DayColumns;
+use crate::archive::chain::header::ist_date;
+use crate::archive::layout::Underlying;
+use crate::greeks::{Greeks, frame_pricing};
+use crate::registry::table::Registry;
+use crate::tables::{RiskFreeRateRow, SessionRow};
+use crate::view::{Snapshot, View};
+use std::sync::Arc;
+use time::Date;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Strikes {
+    All,
+    Atm(usize),
+}
+
+impl Strikes {
+    pub fn parse(text: &str) -> Result<Self, FeedError> {
+        if text == "all" {
+            return Ok(Self::All);
+        }
+        text.strip_prefix("atm±")
+            .or_else(|| text.strip_prefix("atm+-"))
+            .and_then(|count| count.parse().ok())
+            .map(Self::Atm)
+            .ok_or_else(|| FeedError::BadRequest(format!("{text} is not all or atm±N")))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainQuery {
+    pub underlying: Underlying,
+    pub ts_ms: u64,
+    pub strikes: Strikes,
+    pub greeks: bool,
+    pub allow_untrusted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cell {
+    pub prices: Vec<(Column, Option<i64>)>,
+    pub quantities: Vec<(Column, u64)>,
+    pub greeks: Option<Greeks>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChainRow {
+    pub strike_paise: i64,
+    pub call: Cell,
+    pub put: Cell,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChainAnswer {
+    pub ts_ms: u64,
+    pub spot_paise: Option<i64>,
+    pub vix_x100: Option<i64>,
+    pub expiry: Date,
+    pub forward_paise: Option<i64>,
+    pub strikes: Vec<ChainRow>,
+    pub stored: bool,
+    pub axis_untrusted: bool,
+}
+
+fn cell(chain: &Snapshot<'_>, side: Side, position: usize, greeks: Option<Greeks>) -> Cell {
+    let (mut prices, mut quantities) = (Vec::new(), Vec::new());
+    for column in WIRE_ORDER {
+        match column {
+            Column::Price(field) => prices.push((column, chain.price(side, field, position))),
+            Column::Quantity(field) => {
+                quantities.push((column, chain.quantity(side, field, position)));
+            }
+        }
+    }
+    Cell {
+        prices,
+        quantities,
+        greeks,
+    }
+}
+
+fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Result<std::ops::Range<usize>, FeedError> {
+    let width = chain.strikes().len();
+    match strikes {
+        Strikes::All => Ok(0..width),
+        Strikes::Atm(count) => {
+            let atm = chain
+                .atm()
+                .ok_or_else(|| FeedError::NoData("no spot to find the money by".to_string()))?;
+            Ok(atm.saturating_sub(count)..(atm + count + 1).min(width))
+        }
+    }
+}
+
+fn answer(
+    day: DayColumns,
+    registry: &Registry,
+    query: &ChainQuery,
+    rates: &[RiskFreeRateRow],
+    sessions: &[SessionRow],
+    stored: bool,
+) -> Result<ChainAnswer, FeedError> {
+    let axis_untrusted = day.axis_untrusted();
+    let second = day.second(0);
+    let mut view = View::new(Arc::new(day), registry);
+    view.advance(second);
+    let chain = view
+        .latest()
+        .ok_or_else(|| FeedError::Internal("the frame has no view".to_string()))?;
+    let pricing = query
+        .greeks
+        .then(|| frame_pricing(&chain, rates, sessions).ok())
+        .flatten();
+    let greeks = |side: Side, position: usize| {
+        pricing
+            .as_ref()
+            .and_then(|pricing| pricing.greeks(&chain, side, position).ok())
+    };
+    let strikes = window(&chain, query.strikes)?
+        .map(|position| ChainRow {
+            strike_paise: chain.strikes()[position],
+            call: cell(&chain, Side::Call, position, greeks(Side::Call, position)),
+            put: cell(&chain, Side::Put, position, greeks(Side::Put, position)),
+        })
+        .collect();
+    Ok(ChainAnswer {
+        ts_ms: chain.timestamp_ms(),
+        spot_paise: chain.spot(),
+        vix_x100: chain.vix(),
+        expiry: chain.expiry_date(),
+        forward_paise: pricing.map(|pricing| pricing.forward_paise.round() as i64),
+        strikes,
+        stored,
+        axis_untrusted,
+    })
+}
+
+impl Feed {
+    pub fn chain(
+        &self,
+        query: &ChainQuery,
+        rates: &[RiskFreeRateRow],
+        sessions: &[SessionRow],
+    ) -> Result<ChainAnswer, FeedError> {
+        let date = ist_date(query.ts_ms)
+            .ok_or_else(|| FeedError::BadTime(format!("{} is out of range", query.ts_ms)))?;
+        let (day, stored) = self.frame_day(query, date)?;
+        if day.axis_untrusted() && !query.allow_untrusted {
+            return Err(FeedError::AxisUntrusted(format!(
+                "{date} needs allow_untrusted=1"
+            )));
+        }
+        answer(day, &self.registry, query, rates, sessions, stored)
+    }
+
+    fn frame_day(&self, query: &ChainQuery, date: Date) -> Result<(DayColumns, bool), FeedError> {
+        if let Some(stored) = self.stored_source(Origin::Chain(query.underlying), date) {
+            let capture = stored
+                .grid()
+                .captured()
+                .partition_point(|(_, timestamp_ms)| *timestamp_ms <= query.ts_ms)
+                .checked_sub(1)
+                .ok_or_else(|| FeedError::NoData("no frame by then".to_string()))?;
+            let day = stored
+                .chain_at(capture, &WIRE_ORDER)
+                .map_err(|error| FeedError::Internal(error.to_string()))?;
+            return Ok((day, true));
+        }
+        let day = chain_frame_day(self, query.underlying, date, query.ts_ms, &WIRE_ORDER)?;
+        Ok((day, false))
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/feed/chain.rs"]
+mod tests;
