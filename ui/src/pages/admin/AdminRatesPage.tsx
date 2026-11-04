@@ -3,7 +3,6 @@ import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { Problems, field, optional } from './Problems'
-import { RateReminder } from './RateReminder'
 interface NewRate {
   effective_from: string
   rate_pct: string
@@ -36,7 +35,6 @@ export function AdminRatesPage() {
   const rows = rates.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Risk-free rate">
-      <RateReminder />
       <h2>The RBI repo rate</h2>
       <form className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
         <label>

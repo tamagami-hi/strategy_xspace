@@ -3,7 +3,6 @@ import { useAccounts, useSend, usersKey } from '../../api/queries/admin'
 import type { Account } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { Problems, field } from './Problems'
-import { RateReminder } from './RateReminder'
 interface NewAccount {
   username: string
   email: string
@@ -23,7 +22,6 @@ export function AdminUsersPage() {
   }
   return (
     <section className={styles.page} aria-label="Users">
-      <RateReminder />
       <h2>Users</h2>
       <form className={styles.form} onSubmit={submit} aria-label="Create a user">
         <label>

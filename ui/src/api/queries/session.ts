@@ -43,8 +43,9 @@ export function useLogout() {
   const me = useMe()
   return useMutation({
     mutationFn: () => sendJson<void>('POST', '/api/v1/auth/logout', me.data?.csrf_token ?? ''),
-    onSuccess: () => {
-      client.clear()
+    onSuccess: async () => {
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+      await client.resetQueries({ queryKey: meKey })
     },
   })
 }

@@ -2,19 +2,33 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useMe } from '../../api/queries/admin'
 import { useLogout } from '../../api/queries/session'
 import styles from '../../styles/shell.module.css'
+import { RateReminder } from '../admin/RateReminder'
+import { JobIndicator } from './JobIndicator'
 import { MarketBanner } from './MarketBanner'
+import { ThemeSwitch } from './ThemeSwitch'
 
-function SignedIn({ username, admin }: { username: string; admin: boolean }) {
+function SideNavigation({ admin }: { admin: boolean }) {
+  return (
+    <nav className={styles.nav} aria-label="Pages">
+      <Link to="/strategies" activeOptions={{ exact: true }}>
+        Strategies
+      </Link>
+      <Link to="/strategies/new">New strategy</Link>
+      <Link to="/runs">Runs</Link>
+      <Link to="/shared">Shared with me</Link>
+      <Link to="/replay">Replay</Link>
+      <Link to="/jobs">Jobs</Link>
+      {admin && <Link to="/admin/users">Admin</Link>}
+    </nav>
+  )
+}
+
+function SignedIn({ username }: { username: string }) {
   const logout = useLogout()
   const navigate = useNavigate()
   return (
     <>
-      <nav className={styles.nav} aria-label="Pages">
-        <Link to="/strategies">Strategies</Link>
-        <Link to="/strategies/new">New strategy</Link>
-        <Link to="/jobs">Jobs</Link>
-        {admin && <Link to="/admin/users">Admin</Link>}
-      </nav>
+      <JobIndicator />
       <span className={styles.user}>{username}</span>
       <button type="button" onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}>
         Sign out
@@ -32,12 +46,17 @@ export function AppShell() {
         <h1 className={styles.title}>
           <Link to="/">StrategySpace</Link>
         </h1>
-        {user && <SignedIn username={user.username} admin={user.role === 'admin'} />}
+        <ThemeSwitch />
+        {user && <SignedIn username={user.username} />}
       </header>
       {user && <MarketBanner />}
-      <main className={styles.content}>
-        <Outlet />
-      </main>
+      {user && <RateReminder />}
+      <div className={styles.body}>
+        {user && <SideNavigation admin={user.role === 'admin'} />}
+        <main className={styles.content}>
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

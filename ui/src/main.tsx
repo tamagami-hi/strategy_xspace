@@ -3,6 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApiError } from './api/client'
+import { applyStoredTheme } from './pages/shell/ThemeSwitch'
 import { createAppRouter } from './router'
 import './styles/tokens.css'
 
@@ -10,6 +11,8 @@ const root = document.getElementById('root')
 if (!root) {
   throw new Error('index.html has no #root element')
 }
+
+applyStoredTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -3,7 +3,6 @@ import { plansKey, usePlans, useSend } from '../../api/queries/admin'
 import type { PlanRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { Problems, field, optional, whole } from './Problems'
-import { RateReminder } from './RateReminder'
 const KINDS = ['index_option', 'index_future', 'stock_future', 'equity_intraday', 'equity_delivery']
 interface NewPlan {
   name: string
@@ -38,7 +37,6 @@ export function AdminCostsPage() {
   }
   return (
     <section className={styles.page} aria-label="Brokerage plans">
-      <RateReminder />
       <h2>Brokerage plans</h2>
       <form className={styles.form} onSubmit={submit} aria-label="Enter a brokerage plan">
         <label>

@@ -43,7 +43,7 @@ export async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-export type Change = 'POST' | 'PATCH' | 'DELETE'
+export type Change = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export async function sendJson<T>(method: Change, path: string, csrf: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,

@@ -15,10 +15,15 @@
   --color-problem: #a61b1b;
   --color-held: #fff3c4;
   --color-gain: #1d6b36;
+  --color-accent: #2f5fa8;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --color-bg: #131312;
     --color-surface: #1c1c1a;
     --color-text: #ecebe6;
@@ -27,7 +32,21 @@
     --color-problem: #f07c7c;
     --color-held: #4a3d10;
     --color-gain: #6fcf8e;
+    --color-accent: #8ab4f0;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #131312;
+  --color-surface: #1c1c1a;
+  --color-text: #ecebe6;
+  --color-muted: #a3a29c;
+  --color-border: #34332f;
+  --color-problem: #f07c7c;
+  --color-held: #4a3d10;
+  --color-gain: #6fcf8e;
+  --color-accent: #8ab4f0;
 }
 
 *,

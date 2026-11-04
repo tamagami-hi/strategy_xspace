@@ -3,7 +3,6 @@ import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { Problems, field } from './Problems'
-import { RateReminder } from './RateReminder'
 interface NewHoliday {
   date: string
   exchange: string
@@ -27,7 +26,6 @@ export function AdminHolidaysPage() {
   const rows = holidays.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Exchange holidays">
-      <RateReminder />
       <h2>Exchange holidays</h2>
       {holidays.isSuccess && rows.length === 0 && (
         <p>No holiday is entered, so the session holds work on every weekday.</p>
