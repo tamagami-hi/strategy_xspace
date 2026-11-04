@@ -876,7 +876,8 @@
         {
           "id": "app 7 sweep job and its trials",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "296171b",
           "also": []
         },
         {
