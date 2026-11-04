@@ -340,6 +340,70 @@
         "ignored": 0
       },
       "note": "Rule 12: chain written with its tests, proven by breaking it by hand: the window, the untrusted refusal, the rate, a frame after ts, the store's VIX"
+    },
+    {
+      "id": "e60c49b5-aca1-41e0-a15a-9347885aaa0b",
+      "task": "3 chain at a second",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:55:39.254Z",
+      "seconds": 11.447,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-55-39-254Z-green-3_chain_at_a_second.log",
+        "sha256": "afad3b1b360936e846248908b7685bd3559c3d78fdf918709090202cf4ca969c",
+        "bytes": 14031
+      },
+      "summary": {
+        "passed": 139,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "622de4a9-3ef7-4b5a-9c7f-cf7336961cb5",
+      "task": "3 chain at a second",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:56:41.149Z",
+      "seconds": 2.067,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-56-41-149Z-green-3_chain_at_a_second.log",
+        "sha256": "80531257cde26e15946ade2d2428a1fe57adfb27e1efe3db24d0ff5de355204e",
+        "bytes": 13920
+      },
+      "summary": {
+        "passed": 139,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
