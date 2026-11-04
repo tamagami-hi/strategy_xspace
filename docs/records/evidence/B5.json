@@ -1104,6 +1104,40 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "04d3b5eb-1c22-4863-a364-7021cc50fea8",
+      "task": "8 expressions in the run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "condition",
+        "--",
+        "--skip",
+        "spec::expressions"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:08:57.101Z",
+      "seconds": 61.71,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-08-57-101Z-red-8_expressions_in_the_run.log",
+        "sha256": "1133dc8968209d24bde5bff5334c3bd4b216489354ce96f78895a58a32ddc74d",
+        "bytes": 12829
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 14,
+        "ignored": 0
+      },
+      "note": "evaluate stubbed to read nothing: the run tests must fail on their assertions"
     }
   ]
 }
