@@ -2325,6 +2325,36 @@
         "ignored": 0
       },
       "note": "File exists (os error 17) from the staged index a dead process left; the record was written after the run because the lock was held"
+    },
+    {
+      "id": "ad10657c-957e-47ef-8f17-25c37dc4b934",
+      "task": "review 1 eviction's temporary index",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:18:31.055Z",
+      "seconds": 50.287,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-18-31-055Z-green-review_1_eviction_s_temporary_index.log",
+        "sha256": "d8d01ba4c2ecacf44d5b44ee9066777c23888f06a5d60d1150dfca5ac8d11417",
+        "bytes": 15770
+      },
+      "summary": {
+        "passed": 113,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
