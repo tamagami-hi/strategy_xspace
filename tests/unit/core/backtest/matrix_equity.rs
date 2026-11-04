@@ -2,12 +2,13 @@ use super::support::*;
 use crate::backtest::input::{Accepted, RunError};
 use crate::backtest::record::RunRecord;
 use crate::backtest::support::{files_in, read_only};
+use crate::costs::units::{NANO, ceil_div};
 use crate::metrics::report::DTE_NOT_APPLIED;
 use crate::results::events::{EVENTS_FILE, Event};
-use crate::results::fills::{FillReason, Side};
+use crate::results::fills::{Fill, FillReason, Side};
 use crate::results::json::read_json;
 use crate::results::table::read_table;
-use crate::results::view::ViewDay;
+use crate::results::view::{ViewDay, ViewTrade};
 use crate::spec::document::Document;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -89,6 +90,51 @@ fn a_held_equity_is_delivery_and_exits_at_the_next_session() {
     assert_eq!(trades[0].gross_pnl, Some((20_010 - 20_032) * 15));
     let charged: Vec<_> = days.iter().map(|day| day.charges).collect();
     assert_eq!(charged, [Some(601), Some(601)]);
+}
+
+#[test]
+fn a_btst_equity_stopped_out_the_same_day_pays_intraday_and_its_views_agree() {
+    let bench = Bench::with_equity("regular");
+    let stopped = equity(|doc| {
+        doc["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:15:04" });
+        doc["timing"]["exit_time"] = Value::Null;
+        doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "points", "value_paise": 5 });
+        doc["slippage"]["pct_of_premium"] = Value::Null;
+    });
+    let (folder, result) = bench.run(&stopped, NEXT);
+    result.unwrap();
+    let (fills, trades, days) = rows(&folder);
+    let seen: Vec<_> = fills
+        .iter()
+        .map(|fill| (fill.date, fill.side, fill.reason))
+        .collect();
+    assert_eq!(
+        seen[..2],
+        [
+            (FIRST, Side::Sell, FillReason::Entry),
+            (FIRST, Side::Buy, FillReason::StopLoss),
+        ]
+    );
+    let at_a_tenth_of_a_percent = |fill: &Fill| {
+        let turnover = i128::from(fill.fill_price) * i128::from(fill.quantity);
+        turnover * 1_000_000
+    };
+    for fill in &fills[..2] {
+        assert_eq!(
+            fill.charges.exchange_txn,
+            Some(at_a_tenth_of_a_percent(fill))
+        );
+    }
+    let both: i128 = fills[..2].iter().map(at_a_tenth_of_a_percent).sum();
+    assert_eq!(trades[0].charges, Some(both));
+    let paise = ceil_div(both, NANO) as i64;
+    assert_eq!(days[0].charges, Some(paise));
+    let view: Vec<ViewDay> =
+        read_table(&folder.path().join("analysis/base/view/daily.parquet")).unwrap();
+    assert_eq!(view[0].day.charges, Some(paise));
+    let kept: Vec<ViewTrade> =
+        read_table(&folder.path().join("analysis/base/view/trades.parquet")).unwrap();
+    assert_eq!(kept[0].trade.charges, Some(both));
 }
 
 #[test]

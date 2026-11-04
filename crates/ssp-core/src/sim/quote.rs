@@ -77,6 +77,14 @@ impl Instrument {
         }
     }
 
+    pub fn intraday(self) -> Self {
+        let contract = match self.contract {
+            Contract::EquityDelivery { symbol } => Contract::EquityIntraday { symbol },
+            contract => contract,
+        };
+        Self { contract, ..self }
+    }
+
     pub fn kind(&self) -> InstrumentKind {
         match self.contract {
             Contract::IndexOption { .. } => InstrumentKind::IndexOption,

@@ -93,11 +93,17 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .filter(|fill| kept_dates.contains(&fill.date))
         .collect();
+    let by_id: BTreeMap<u32, &Fill> = stored
+        .fills
+        .iter()
+        .map(|fill| (fill.fill_id, fill))
+        .collect();
     let kinds: BTreeMap<u32, InstrumentKind> = stored
         .trades
         .iter()
         .flat_map(|trade| {
-            let kind = trade_kind(trade, run.kind);
+            let exit = trade.exit_fill_id.and_then(|id| by_id.get(&id).copied());
+            let kind = trade_kind(trade, exit, run.kind);
             [Some(trade.entry_fill_id), trade.exit_fill_id]
                 .into_iter()
                 .flatten()

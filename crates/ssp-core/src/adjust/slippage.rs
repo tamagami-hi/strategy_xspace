@@ -40,14 +40,21 @@ pub struct Booked {
     pub charged: Option<Charged>,
 }
 
-pub fn trade_kind(trade: &crate::results::trades::Trade, run: InstrumentKind) -> InstrumentKind {
+pub fn trade_kind(
+    trade: &crate::results::trades::Trade,
+    exit: Option<&Fill>,
+    run: InstrumentKind,
+) -> InstrumentKind {
     let equity = matches!(
         run,
         InstrumentKind::EquityIntraday | InstrumentKind::EquityDelivery
     );
+    let closed_on_entry_day =
+        exit.is_some_and(|exit| exit.date == trade.entry_date && !exit.unfilled_at_close);
     match (trade.option_type, trade.expiry) {
         (Some(_), _) => InstrumentKind::IndexOption,
         (None, Some(_)) if equity => InstrumentKind::StockFuture,
+        (None, None) if equity && closed_on_entry_day => InstrumentKind::EquityIntraday,
         _ => run,
     }
 }

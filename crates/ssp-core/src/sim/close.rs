@@ -5,6 +5,7 @@ use super::intent::Intent;
 use super::order::{Pending, decision_touch};
 use super::record::{Filled, trade_row};
 use super::settle::SpotProxy;
+use crate::tables::InstrumentKind;
 use serde_json::json;
 
 impl Sim<'_> {
@@ -69,6 +70,7 @@ impl Sim<'_> {
             }
             self.unfilled(waiting);
         }
+        self.book_held_entries();
         self.totals.charges = self.charges.total_paise();
         self.totals.net_pnl = self
             .totals
@@ -116,6 +118,7 @@ impl Sim<'_> {
                 else {
                     return;
                 };
+                self.book_entry(index, InstrumentKind::EquityDelivery);
                 let position = self.open.remove(index);
                 let trade = trade_row(
                     &self.underlying,

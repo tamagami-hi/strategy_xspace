@@ -211,7 +211,7 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
         script.at_now(OPEN + 2);
         sim.fill_pending(&script, OPEN + 2);
         let day = sim.close_day();
-        assert_eq!(day.totals.charges, Some([40, 80, 120, 160][i]));
-        assert_eq!(day.trades[0].charges, Some([40, 80, 120, 160][i] * NANO));
+        assert_eq!(day.totals.charges, Some([40, 80, 120, 120][i]));
+        assert_eq!(day.trades[0].charges, Some([40, 80, 120, 120][i] * NANO));
     }
 }

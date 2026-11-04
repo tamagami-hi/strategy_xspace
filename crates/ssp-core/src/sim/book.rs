@@ -253,14 +253,16 @@ impl<'a> Sim<'a> {
         }
     }
 
-    pub(super) fn filled(&mut self, waiting: Pending, filled: Filled) {
+    pub(super) fn filled(&mut self, mut waiting: Pending, filled: Filled) {
+        if self.closes_on_entry_day(&waiting, filled) {
+            waiting.order.instrument = waiting.order.instrument.intraday();
+        }
+        let kind = waiting.order.instrument.kind();
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
-        self.book_charge(
-            waiting.order.instrument.kind(),
-            charged.as_ref(),
-            "unfilled_at_close",
-        );
+        if !waiting.opens || kind != InstrumentKind::EquityDelivery {
+            self.book_charge(kind, charged.as_ref(), "unfilled_at_close");
+        }
         self.totals.spread_slippage = self
             .totals
             .spread_slippage
@@ -286,6 +288,7 @@ impl<'a> Sim<'a> {
             .iter()
             .position(|position| position.leg == waiting.order.leg)
         {
+            self.book_entry(index, kind);
             let position = self.open.remove(index);
             let trade = trade_row(
                 &self.underlying,
@@ -355,3 +358,7 @@ impl<'a> Sim<'a> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/book.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/held.rs"]
+mod held_tests;
