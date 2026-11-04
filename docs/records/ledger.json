@@ -644,7 +644,8 @@
         {
           "id": "volatility conditioning",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "15e3410",
           "also": []
         },
         {
@@ -699,19 +700,22 @@
           "id": "sweep analysis",
           "track": "analytics",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "sweep outputs on main: engine's sweep trials and product's view/summary.parquet with the ledger's daily paths; comparison.py and snooping.py are the statistics it calls"
         },
         {
           "id": "walk-forward analysis",
           "track": "analytics",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "walk_forward outputs on main: engine's splits and product's job, the stitched series and each window's chosen trial"
         },
         {
           "id": "headline agreement with Rust",
           "track": "analytics",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "engine's '2 metrics.json in full' on main: the fixture needs a metrics.json to compare; definitions already read and match (biased moments, T-1 in PSR, linear quantile)"
         },
         {
           "id": "budgets and worker plan",

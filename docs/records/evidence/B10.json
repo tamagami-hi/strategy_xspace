@@ -1469,6 +1469,127 @@
         "sha256": "0b53209db424367e80c52cd8cde8b75e37af110438a0efde777104a1463956de",
         "bytes": 72
       }
+    },
+    {
+      "id": "37df769a-1ca9-4b99-a582-7a4ab651c0db",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "health",
+        "instruments_page",
+        "candles_are"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:16:54.302Z",
+      "seconds": 2.121,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-16-54-302Z-red-10_feed_manual.log",
+        "sha256": "9fae561a8dd33a02bb16cfd421fef021bb54bc1d0facc7a74669f2deb9377d8c",
+        "bytes": 2191
+      },
+      "note": "Rule 12: health's counts, tradingsymbol and the candles' origin, each proven by breaking it by hand"
+    },
+    {
+      "id": "9a95c9d2-5685-4a62-bd64-1c0241d3868c",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "health",
+        "instruments_page",
+        "candles_are"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:17:30.581Z",
+      "seconds": 123.818,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-17-30-581Z-red-10_feed_manual.log",
+        "sha256": "88cd0618bef2e35cc55261ab2741f607de665dcda94a13742ef69ffc44e9ae35",
+        "bytes": 11288
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Rule 12: health's counts, tradingsymbol and the candles' origin, each proven by breaking it by hand"
+    },
+    {
+      "id": "6ef9c7b3-7f8c-470d-9620-b3e692fd7b53",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "health",
+        "instruments_page",
+        "candles_are"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:18:00.000Z",
+      "seconds": 3,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B10/red10.log",
+        "sha256": "a62253a2799832f1cbcb8be32a5edba76ebfbb279a15342438e639fa924135e1",
+        "bytes": 2121
+      },
+      "note": "Rule 12: health's count, tradingsymbol and the candles' origin, each proven by breaking it by hand. Run outside tally because the landing lock was busy"
+    },
+    {
+      "id": "76adac62-4718-45e4-a99e-4c0876433c33",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "health",
+        "instruments_page",
+        "candles_are"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:18:00.000Z",
+      "seconds": 3,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B10/red10.log",
+        "sha256": "a62253a2799832f1cbcb8be32a5edba76ebfbb279a15342438e639fa924135e1",
+        "bytes": 2121
+      },
+      "note": "Rule 12: health's count, tradingsymbol and the candles' origin, each proven by breaking it by hand. Run outside tally because the landing lock was busy"
     }
   ]
 }

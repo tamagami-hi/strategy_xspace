@@ -872,6 +872,17 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T07:08:13.431Z"
+    },
+    {
+      "id": "SPEC-7",
+      "group": "engine",
+      "section": "2. The strategy builder",
+      "text": "**How a hybrid stop behaves is the strategy's choice, not the engine's:** `hybrid_stop_loss` names a mode. `protect_profit` holds `base_sl` until the combined premium has fallen by `activation_decay_percent`, then `hard_sl`. `cut_loss` is algo_engine's: `hard_sl` holds from the start, and once the premium has risen by that percentage a stop of `base_sl` less (rise − activation) × a scaling factor applies. Both levels are of the combined premium, and the scaling factor is the strategy's. **Trailing is optional in either mode:** on, the stop follows the premium at a distance the strategy gives; off, it does not trail. Nothing here has a built-in value: a setting a mode needs and the strategy leaves out is refused (was row 39).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: the document and the run in B5, the builder's inputs in B8",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T07:20:06.648Z"
     }
   ],
   "replaced": [

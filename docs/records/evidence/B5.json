@@ -646,6 +646,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "707adb34-135f-4e55-a7dc-b0e2fd319e56",
+      "task": "10 validation and parameters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "ruin"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:19:31.333Z",
+      "seconds": 0.628,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-19-31-333Z-red-10_validation_and_parameters.log",
+        "sha256": "1100151d49372674ef579f6deda579b623600524c0d75070d8c8a9fc6d455b1d",
+        "bytes": 2284
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "ANA-8, hand break: the field is read as None and its range is not checked, so three tests fail on their assertions"
     }
   ]
 }

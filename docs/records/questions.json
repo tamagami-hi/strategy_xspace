@@ -1,16 +1,7 @@
 {
   "schema": 1,
   "nextRow": 40,
-  "open": [
-    {
-      "row": 39,
-      "group": "engine",
-      "question": "hybrid_stop_loss: strategy-spec §6 reads \"the base stop applies until the combined premium has decayed by activation_decay_percent, then the hard stop, trailing down with profit if asked\". algo_engine's evaluator/overall.rs differs: hard_sl is in force from the start; after activation a dynamic stop base_sl - (decay - activation) x 10 applies; its decay is the premium's rise, not its fall; trail_down_with_profit and mode are never read. Which reading holds, are base_sl and hard_sl levels of the combined premium or MTM losses, and how far does the hard stop trail down with profit?",
-      "meanwhile": "The plan's reading is built: base_sl until the open legs' net premium (price x quantity, sold less bought, absolute) has fallen by activation_decay_percent from their entry fills, then hard_sl, latched; each is an integer-paise level of that premium, exit when the premium is at or above it. trail_down_with_profit: true is refused with E_TYPE, so no trailing distance is invented.",
-      "asked": "2026-11-04T06:58:57.522Z",
-      "by": "claude/engine"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -351,6 +342,16 @@
       "asked": "2026-11-04T04:07:12.115Z",
       "answeredAt": "2026-11-04T07:08:14.775Z",
       "decision": "ANA-8"
+    },
+    {
+      "row": 39,
+      "group": "engine",
+      "question": "hybrid_stop_loss: strategy-spec §6 reads \"the base stop applies until the combined premium has decayed by activation_decay_percent, then the hard stop, trailing down with profit if asked\". algo_engine's evaluator/overall.rs differs: hard_sl is in force from the start; after activation a dynamic stop base_sl - (decay - activation) x 10 applies; its decay is the premium's rise, not its fall; trail_down_with_profit and mode are never read. Which reading holds, are base_sl and hard_sl levels of the combined premium or MTM losses, and how far does the hard stop trail down with profit?",
+      "meanwhile": "The plan's reading is built: base_sl until the open legs' net premium (price x quantity, sold less bought, absolute) has fallen by activation_decay_percent from their entry fills, then hard_sl, latched; each is an integer-paise level of that premium, exit when the premium is at or above it. trail_down_with_profit: true is refused with E_TYPE, so no trailing distance is invented.",
+      "asked": "2026-11-04T06:58:57.522Z",
+      "by": "claude/engine",
+      "answeredAt": "2026-11-04T07:20:06.990Z",
+      "decision": "SPEC-7"
     }
   ]
 }
