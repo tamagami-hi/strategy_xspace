@@ -1326,6 +1326,33 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "72b9c651-a079-46dc-a9d3-6dadfec5f036",
+      "task": "app 9 walk-forward",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app walk_forward:: 2>&1 | tail -24"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:26:31.572Z",
+      "seconds": 2.551,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-26-31-572Z-red-app_9_walk-forward.log",
+        "sha256": "fb4f8368873261218bc261cdf0a221b26cf80f0bb218ba1166e701e4f89c66e3",
+        "bytes": 1098
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "the route taken out: each test fails on its status assertion"
     }
   ]
 }
