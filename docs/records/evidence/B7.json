@@ -578,6 +578,81 @@
         "ignored": 0
       },
       "note": "the routes taken out of the table: every test fails on its status assertion"
+    },
+    {
+      "id": "a978437f-4803-46a7-815a-fc68283276b5",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:35:10.307Z",
+      "seconds": 154.46,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-35-10-307Z-green-2_metrics.json_in_full.log",
+        "sha256": "7a2054cfb30f649643cf50617b6357ec70a59d64aecea3f5b0e8d8f3331c6f9a",
+        "bytes": 63643
+      },
+      "summary": {
+        "passed": 533,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the patch applied on main at 3597e74; first run of ssp-app's tests with it"
+    },
+    {
+      "id": "3f0bbbd1-19cd-4df8-826e-84238665f972",
+      "task": "app 5 analyses routes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app -- analyses:: route_table isolation 2>&1 | tail -8"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T08:37:59.057Z",
+      "seconds": 5.932,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T08-37-59-057Z-green-app_5_analyses_routes.log",
+        "sha256": "f329dce727d32aa46feb954f372c2cc53bc09d23602b95e8f0ff1436ee3356be",
+        "bytes": 544
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "669d8f43-29b3-4e97-bf09-7a59055e2232",
+      "task": "app 5 analyses routes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 170 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T08:38:34.996Z",
+      "seconds": 59.519,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T08-38-34-996Z-clippy-app_5_analyses_routes.log",
+        "sha256": "4118868050ff78cdcc807096eb570beb692b7503b5fe768952238d38aa619cad",
+        "bytes": 315
+      }
     }
   ]
 }
