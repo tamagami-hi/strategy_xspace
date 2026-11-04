@@ -1578,6 +1578,34 @@
         "failed": 1
       },
       "note": "sweep_issues computed but not reported: failed on its assertion; the tool's own record lost to a held lock"
+    },
+    {
+      "id": "0665445c-0617-453f-a574-9dbde9a093b8",
+      "task": "10 validation and parameters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:36:53.531Z",
+      "seconds": 8.816,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-36-53-531Z-green-10_validation_and_parameters.log",
+        "sha256": "c385b6aa012e64b79eb6dc3509b56bd46c581787c9e13a0593eb0bd097692ea9",
+        "bytes": 140275
+      },
+      "summary": {
+        "passed": 1511,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
