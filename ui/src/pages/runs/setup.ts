@@ -1,0 +1,124 @@
+import type { Range } from '../../api/queries/strategies'
+import type { Catalogue, InstrumentEntry } from '../../api/types'
+import type { DataMode, RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
+import { paise } from '../../builder/draft'
+
+const CATALOGUE_ORDER: Traded[] = ['options', 'futures', 'equity']
+const TRADED_BY = { option: 'options', future: 'futures', equity: 'equity' } as const
+
+export interface RunForm {
+  name: string
+  range: Range | null
+  dataMode: DataMode
+  barTimeframe: string
+  fillModel: RunFillModel
+  capital: string
+  plan: string
+  includeUntrusted: boolean
+}
+
+export const EMPTY_FORM: RunForm = {
+  name: '',
+  range: null,
+  dataMode: 'per_second',
+  barTimeframe: '',
+  fillModel: 'next_touch',
+  capital: '',
+  plan: '',
+  includeUntrusted: false,
+}
+
+export interface Backing {
+  instruments: InstrumentEntry[]
+  reasons: string[]
+  backtestable: boolean
+  untrustedDays?: string[]
+}
+
+export function tradedBy(spec: SetupSpec): Traded[] {
+  const kinds = new Set(spec.legs.map((leg) => TRADED_BY[leg.instrument.type]))
+  return CATALOGUE_ORDER.filter((each) => kinds.has(each))
+}
+
+export function underlyingOf(spec: SetupSpec) {
+  return spec.underlying.type === 'stock'
+    ? { kind: 'stock' as const, name: spec.underlying.symbol }
+    : { kind: 'index' as const, name: spec.underlying.name }
+}
+
+export function daySources(spec: SetupSpec) {
+  const { kind, name } = underlyingOf(spec)
+  if (kind === 'stock') {
+    return ['stocks']
+  }
+  return tradedBy(spec).map((each) => (each === 'options' ? `index:${name}` : 'index_fno'))
+}
+
+export function backing(catalogue: Catalogue | undefined, spec: SetupSpec | undefined): Backing {
+  if (catalogue === undefined || spec === undefined) {
+    return { instruments: [], reasons: [], backtestable: false }
+  }
+  const { kind, name } = underlyingOf(spec)
+  const entry = catalogue.underlyings.find((each) => each.kind === kind && each.name === name)
+  if (entry === undefined) {
+    return { instruments: [], reasons: [`the archive holds no ${kind} named ${name}`], backtestable: false }
+  }
+  const traded = tradedBy(spec)
+  const listed = traded.map((each) => entry.instruments.find((instrument) => instrument.instrument === each))
+  const instruments = listed.filter((each) => each !== undefined)
+  const missing = traded.filter((_, index) => listed[index] === undefined).map((each) => `the archive lists no ${each} of ${name}`)
+  const reasons = [...entry.reasons, ...instruments.flatMap((each) => each.reasons ?? [])].map((reason) => reason.message)
+  return {
+    instruments,
+    reasons: [...new Set([...reasons, ...missing])],
+    backtestable: missing.length === 0 && instruments.every((each) => each.backtestable === true),
+    untrustedDays: entry.untrusted_days,
+  }
+}
+
+export function wholeRange(found: Backing): Range | null {
+  const firsts = found.instruments.map((each) => each.first_date)
+  const lasts = found.instruments.map((each) => each.last_date)
+  const known = (dates: (string | null)[]) => dates.filter((date) => date !== null)
+  if (firsts.length === 0 || known(firsts).length < firsts.length || known(lasts).length < lasts.length) {
+    return null
+  }
+  return { from: known(firsts).toSorted().at(-1) ?? '', to: known(lasts).toSorted()[0] }
+}
+
+export function rangeProblem(range: Range | null) {
+  if (range === null || range.from === '' || range.to === '') {
+    return 'Choose the first and the last day'
+  }
+  return range.from > range.to ? 'The first day is after the last' : null
+}
+
+export function capitalOf(text: string) {
+  const value = paise(text)
+  if (value === null) {
+    return { paise: null, problem: null }
+  }
+  return typeof value === 'number' && value > 0
+    ? { paise: value, problem: null }
+    : { paise: null, problem: 'Capital is a positive number of rupees' }
+}
+
+export function fieldsOf(form: RunForm, range: Range, capital: number | null): RunFieldsBody {
+  return {
+    date_from: range.from,
+    date_to: range.to,
+    data_mode: form.dataMode,
+    bar_timeframe: form.dataMode === 'per_second' ? null : form.barTimeframe,
+    fill_model: form.fillModel,
+    capital_paise: capital,
+    brokerage_plan_id: form.plan === '' ? null : Number(form.plan),
+    include_untrusted_days: form.includeUntrusted,
+  }
+}
+
+export function needsDteAnswer(spec: SetupSpec | undefined) {
+  if (spec === undefined || spec.filters.dte === null || spec.legs.length === 0) {
+    return false
+  }
+  return spec.legs.every((leg) => leg.instrument.type === 'equity')
+}

@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
-import type { Items, NewRun, Page, PlanRow, RunCreated, StrategyDetail, StrategyVersion } from '../types'
-import type { JobRow, JobTarget, RunSummary, SharedRun } from '../types/runs'
+import type { Catalogue, Items, Page, PlanRow, RunCreated, StrategyDetail, Validated } from '../types'
+import type { JobRow, JobTarget, MarketDay, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
 import { useMe } from './admin'
+import type { Range } from './strategies'
 
 export const jobsKey = ['jobs']
 export const runListKey = ['run-list']
 export const ACTIVE = ['queued', 'claimed', 'running']
+export const ACCEPT_NO_DTE = 'dte_filter_not_applied'
 const JOB_POLL_MS = 2_000
 const LIST_POLL_MS = 10_000
 
@@ -26,7 +28,7 @@ export function useStrategy(id: string) {
 export function useVersion(id: string, version: number | undefined) {
   return useQuery({
     queryKey: ['strategies', id, 'versions', version],
-    queryFn: () => getJson<StrategyVersion>(`/api/v1/strategies/${id}/versions/${version}`),
+    queryFn: () => getJson<SetupVersion>(`/api/v1/strategies/${id}/versions/${version}`),
     enabled: id !== '' && version !== undefined,
   })
 }
@@ -39,11 +41,37 @@ export function usePlanChoices(admin: boolean) {
   })
 }
 
+export function useCatalogue(range: Range | null, includeUntrusted: boolean) {
+  const untrusted = includeUntrusted ? '&include_untrusted_days=true' : ''
+  return useQuery({
+    queryKey: ['market', 'underlyings', range?.from, range?.to, includeUntrusted],
+    queryFn: () => getJson<Catalogue>(`/api/v1/market/underlyings?from=${range?.from}&to=${range?.to}${untrusted}`),
+    enabled: range !== null,
+  })
+}
+
+export function useMarketDays(source: string) {
+  return useQuery({
+    queryKey: ['market', 'days', source],
+    queryFn: () => getJson<{ days: MarketDay[] }>(`/api/v1/market/days?source=${source}`),
+  })
+}
+
+export function useWarnings(key: unknown[], spec: SetupSpec | undefined, enabled: boolean) {
+  const me = useMe()
+  const csrf = me.data?.csrf_token
+  return useQuery({
+    queryKey: ['strategies', 'warnings', ...key],
+    queryFn: () => sendJson<Validated>('POST', '/api/v1/strategies/validate', csrf ?? '', { spec }),
+    enabled: enabled && csrf !== undefined,
+  })
+}
+
 export function useCreateRun() {
   const me = useMe()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (run: NewRun) => sendJson<RunCreated>('POST', '/api/v1/runs', me.data?.csrf_token ?? '', run),
+    mutationFn: (run: RunBody) => sendJson<RunCreated>('POST', '/api/v1/runs', me.data?.csrf_token ?? '', run),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: jobsKey }),

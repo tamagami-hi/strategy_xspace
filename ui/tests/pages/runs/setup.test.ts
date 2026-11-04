@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import type { SetupSpec } from '../../../src/api/types/runs'
+import {
+  EMPTY_FORM,
+  backing,
+  capitalOf,
+  daySources,
+  fieldsOf,
+  needsDteAnswer,
+  rangeProblem,
+  tradedBy,
+  wholeRange,
+} from '../../../src/pages/runs/setup'
+import { CATALOGUE } from '../../builder/catalogue'
+import { EQUITY_LEG, FUTURE_LEG, OPTION_LEG, withInstrument } from './setupFixtures'
+
+function spec(patch: object): SetupSpec {
+  return {
+    underlying: { type: 'index', name: 'NIFTY' },
+    strategy_type: { type: 'intraday' },
+    legs: [OPTION_LEG],
+    parameters: {},
+    filters: { dte: null, weekdays: null, vix: null },
+    slippage: { pct_of_premium: null },
+    ...patch,
+  } as SetupSpec
+}
+
+const NO_FUTURES = { code: 'no_days', instrument: 'futures', message: 'the archive holds no futures day of NIFTY' }
+
+describe('what a strategy trades', () => {
+  it('names each instrument its legs trade once, in the catalogue order', () => {
+    expect(tradedBy(spec({ legs: [FUTURE_LEG, OPTION_LEG, FUTURE_LEG] }))).toEqual(['options', 'futures'])
+    expect(tradedBy(spec({ legs: [EQUITY_LEG] }))).toEqual(['equity'])
+  })
+
+  it('reads the archive folder of each instrument', () => {
+    expect(daySources(spec({}))).toEqual(['index:NIFTY'])
+    expect(daySources(spec({ legs: [OPTION_LEG, FUTURE_LEG] }))).toEqual(['index:NIFTY', 'index_fno'])
+    expect(daySources(spec({ underlying: { type: 'stock', symbol: 'M&M' }, legs: [FUTURE_LEG, EQUITY_LEG] }))).toEqual(['stocks'])
+  })
+})
+
+describe('what the catalogue backs', () => {
+  it('backs a strategy when every instrument it trades is backtestable', () => {
+    const found = backing(CATALOGUE, spec({}))
+    expect(found.backtestable).toBe(true)
+    expect(found.reasons).toEqual([])
+    expect(found.instruments.map((each) => each.instrument)).toEqual(['options'])
+  })
+
+  it('takes the reasons of a leg instrument, though the others could run', () => {
+    const catalogue = withInstrument('NIFTY', { instrument: 'futures', backtestable: false, reasons: [NO_FUTURES] })
+    const found = backing(catalogue, spec({ legs: [OPTION_LEG, FUTURE_LEG] }))
+    expect(found.backtestable).toBe(false)
+    expect(found.reasons).toEqual([NO_FUTURES.message])
+  })
+
+  it('refuses an instrument the archive does not list for the underlying', () => {
+    const found = backing(CATALOGUE, spec({ underlying: { type: 'stock', symbol: 'RELIANCE' }, legs: [EQUITY_LEG] }))
+    expect(found.backtestable).toBe(false)
+    expect(found.reasons).toEqual(['the archive lists no equity of RELIANCE'])
+  })
+
+  it('matches the kind as well as the name, as the server does', () => {
+    const found = backing(CATALOGUE, spec({ underlying: { type: 'stock', symbol: 'NIFTY' } }))
+    expect(found.reasons).toEqual(['the archive holds no stock named NIFTY'])
+  })
+
+  it('states a reason once, whether the underlying or its instrument gives it', () => {
+    const found = backing(CATALOGUE, spec({ underlying: { type: 'index', name: 'NIFTYNXT50' } }))
+    expect(found.reasons).toEqual(['NIFTYNXT50 is in the archive, but no exchange is classified for it'])
+  })
+
+  it('knows nothing before the catalogue answers', () => {
+    expect(backing(undefined, spec({}))).toEqual({ instruments: [], reasons: [], backtestable: false })
+  })
+})
+
+describe('the range offered', () => {
+  it('is the days every traded instrument has', () => {
+    const catalogue = withInstrument('NIFTY', { instrument: 'futures', first_date: '2026-10-21', last_date: '2026-11-02' })
+    expect(wholeRange(backing(catalogue, spec({ legs: [OPTION_LEG, FUTURE_LEG] })))).toEqual({
+      from: '2026-10-21',
+      to: '2026-10-28',
+    })
+  })
+
+  it('is none while an instrument has no day', () => {
+    const catalogue = withInstrument('NIFTY', { instrument: 'futures', first_date: null, last_date: null })
+    expect(wholeRange(backing(catalogue, spec({ legs: [OPTION_LEG, FUTURE_LEG] })))).toBeNull()
+    expect(wholeRange(backing(undefined, spec({})))).toBeNull()
+  })
+
+  it('says what is wrong with a range the catalogue should not be asked about', () => {
+    expect(rangeProblem(null)).toBe('Choose the first and the last day')
+    expect(rangeProblem({ from: '2026-10-19', to: '' })).toBe('Choose the first and the last day')
+    expect(rangeProblem({ from: '2026-10-20', to: '2026-10-19' })).toBe('The first day is after the last')
+    expect(rangeProblem({ from: '2026-10-19', to: '2026-10-19' })).toBeNull()
+  })
+})
+
+describe('the capital', () => {
+  it('is empty for P&L-only metrics, or a positive number of rupees', () => {
+    expect(capitalOf('')).toEqual({ paise: null, problem: null })
+    expect(capitalOf('500000.50')).toEqual({ paise: 50000050, problem: null })
+    expect(capitalOf('five').problem).toBe('Capital is a positive number of rupees')
+    expect(capitalOf('0').problem).toBe('Capital is a positive number of rupees')
+    expect(capitalOf('-5').problem).toBe('Capital is a positive number of rupees')
+  })
+})
+
+describe('the run fields sent', () => {
+  it('carry no bar timeframe in per-second mode, and the one chosen in another', () => {
+    const range = { from: '2026-10-19', to: '2026-10-28' }
+    expect(fieldsOf(EMPTY_FORM, range, null)).toEqual({
+      date_from: '2026-10-19',
+      date_to: '2026-10-28',
+      data_mode: 'per_second',
+      bar_timeframe: null,
+      fill_model: 'next_touch',
+      capital_paise: null,
+      brokerage_plan_id: null,
+      include_untrusted_days: false,
+    })
+    const form = { ...EMPTY_FORM, dataMode: 'ohlc' as const, barTimeframe: '5m', plan: '4', includeUntrusted: true }
+    expect(fieldsOf(form, range, 100)).toMatchObject({
+      data_mode: 'ohlc',
+      bar_timeframe: '5m',
+      capital_paise: 100,
+      brokerage_plan_id: 4,
+      include_untrusted_days: true,
+    })
+  })
+})
+
+describe('the DTE question (SPEC-6)', () => {
+  const dte = { filters: { dte: [0, 1], weekdays: null, vix: null } }
+
+  it('is asked of a DTE filter whose every leg is equity', () => {
+    expect(needsDteAnswer(spec({ ...dte, legs: [EQUITY_LEG, EQUITY_LEG] }))).toBe(true)
+  })
+
+  it('is not asked with no filter, a leg with an expiry, or no leg', () => {
+    expect(needsDteAnswer(spec({ legs: [EQUITY_LEG] }))).toBe(false)
+    expect(needsDteAnswer(spec({ ...dte, legs: [EQUITY_LEG, FUTURE_LEG] }))).toBe(false)
+    expect(needsDteAnswer(spec({ ...dte, legs: [] }))).toBe(false)
+  })
+})

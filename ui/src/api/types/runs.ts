@@ -1,4 +1,4 @@
-import type { Job, Metrics } from '../types'
+import type { FillModel, Job, Metrics, VixRule } from '../types'
 
 export interface JobTarget {
   run_id?: string
@@ -36,4 +36,57 @@ export interface SharedRun {
   strategy_name: string
   shared_ts: number
   metrics: Metrics | null
+}
+export type Traded = 'options' | 'futures' | 'equity'
+export type DataMode = 'per_second' | 'ohlc' | 'hybrid'
+export type RunFillModel = FillModel | 'next_bar_open'
+export type ParamValue = number | string
+export interface ParamRef {
+  param: string
+}
+export type ParamSweep = { values: ParamValue[] } | { from: ParamValue; to: ParamValue; step: ParamValue }
+export interface DeclaredParameter {
+  value: ParamValue
+  sweep: ParamSweep | null
+}
+export interface SetupFilters {
+  dte: number[] | null
+  weekdays: string[] | null
+  vix: (VixRule & { origin?: string | null }) | null
+  excluded_dates?: string[] | null
+}
+export interface SetupSpec {
+  underlying: { type: 'index'; name: string } | { type: 'stock'; symbol: string }
+  strategy_type: { type: 'intraday' | 'btst' | 'positional' }
+  legs: { instrument: { type: 'option' | 'future' | 'equity' } }[]
+  parameters: Record<string, DeclaredParameter>
+  filters: SetupFilters
+  slippage: { pct_of_premium: number | ParamRef | null }
+}
+export interface SetupVersion {
+  version: number
+  spec: SetupSpec
+}
+export interface RunFieldsBody {
+  date_from: string
+  date_to: string
+  data_mode: DataMode
+  bar_timeframe: string | null
+  fill_model: RunFillModel
+  capital_paise: number | null
+  brokerage_plan_id: number | null
+  include_untrusted_days: boolean
+}
+export interface RunBody extends RunFieldsBody {
+  strategy_id: string
+  strategy_version: number
+  name: string
+}
+export interface MarketDay {
+  date: string
+  in_store: boolean
+  seconds: number
+  expiry: string | null
+  schema_version: number
+  axis_trusted: boolean
 }

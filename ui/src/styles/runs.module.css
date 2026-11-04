@@ -25,6 +25,17 @@
   gap: var(--space-2);
   align-items: center;
 }
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.fields label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
 .note {
   margin: 0;
   color: var(--color-muted);
@@ -38,4 +49,79 @@
   margin: 0;
   color: var(--color-problem);
   font-weight: 600;
+}
+.setup {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 64rem;
+  min-width: 0;
+}
+.setup h2 {
+  margin: 0;
+}
+.plain {
+  margin: 0;
+}
+.warning {
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--color-held);
+  border-radius: var(--radius);
+}
+.reasons {
+  margin: 0;
+  color: var(--color-problem);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.fills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.setup .choices label,
+.setup .check {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-right: 0;
+}
+.calendar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+}
+.month {
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.month caption {
+  padding-bottom: var(--space-1);
+  color: var(--color-muted);
+  text-align: left;
+}
+.month th {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.month th,
+.month td {
+  width: 1.75rem;
+  height: 1.5rem;
+  text-align: center;
+}
+.outside {
+  color: var(--color-muted);
+  opacity: 0.5;
+}
+.held {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+.untrusted {
+  background: var(--color-held);
+  text-decoration: line-through;
 }

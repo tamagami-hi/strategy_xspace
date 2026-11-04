@@ -16,6 +16,7 @@ const STRATEGY = {
     spec: {
       underlying: { type: 'index', name: 'NIFTY' },
       strategy_type: { type: 'intraday' },
+      legs: [{ instrument: { type: 'option', side: 'CE' } }],
       filters: { dte: [0, 1, 2], weekdays: ['mon', 'tue'], vix: { op: 'below', value_x100: 1800, at: 'entry' } },
       slippage: { pct_of_premium: 0.5 },
     },
@@ -80,7 +81,7 @@ describe('run setup', () => {
       [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
     })
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     await userEvent.click(screen.getByRole('radio', { name: label }))
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
@@ -97,7 +98,7 @@ describe('run setup', () => {
       [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
       'GET /api/v1/market/underlyings?from=2025-01-01&to=2025-01-31': json(empty),
     })
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-01-01' } })
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2025-01-31' } })
     const reasons = await screen.findByRole('list', { name: 'Why the range cannot be backtested' })
@@ -112,11 +113,14 @@ describe('run setup', () => {
     const { sent } = renderAt(SETUP, {
       ...STRATEGY,
       [`GET /api/v1/market/underlyings${RANGE}`]: json(untrusted),
+      [`GET /api/v1/market/underlyings${RANGE}&include_untrusted_days=true`]: json(untrusted),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
     })
     expect(await screen.findByText('Left out, their strike axis may be wrong (row 28): 2026-10-20')).toBeInTheDocument()
+    expect(screen.getByLabelText('Include them')).not.toBeChecked()
     await userEvent.click(screen.getByLabelText('Include them'))
     await userEvent.type(screen.getByLabelText('Run name'), 'with the untrusted day')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0].body).toMatchObject({ name: 'with the untrusted day', include_untrusted_days: true })
@@ -149,6 +153,7 @@ describe('run setup', () => {
     })
     const plan = await screen.findByRole('option', { name: 'flat 20, index_option, from 2026-01-01' })
     await userEvent.selectOptions(screen.getByLabelText('Brokerage plan'), plan)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('the catalogue cannot back NIFTY over the range asked')
