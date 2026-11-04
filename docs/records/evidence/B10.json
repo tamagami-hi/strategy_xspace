@@ -1967,6 +1967,36 @@
         "ignored": 0
       },
       "note": "the stored day answers no rows for a key it cannot name, as meta.source store"
+    },
+    {
+      "id": "55e6921b-a711-4bcf-a537-eb9a5359e29b",
+      "task": "review 3 a key the store lacks reads the archive",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:43:09.349Z",
+      "seconds": 23.182,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T08-43-09-349Z-green-review_3_a_key_the_store_lacks_reads_the_archive.log",
+        "sha256": "a7b9873128e1bd6072b8e0abf6da04030f543b5461b928ab02542dc823e5c617",
+        "bytes": 4002
+      },
+      "summary": {
+        "passed": 39,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
