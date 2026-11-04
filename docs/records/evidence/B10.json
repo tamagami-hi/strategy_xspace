@@ -309,6 +309,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "13b47fd2-4a6f-4abe-956e-7f5d611c1c13",
+      "task": "3 chain at a second",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::chain"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:55:16.950Z",
+      "seconds": 5.649,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-55-16-950Z-red-3_chain_at_a_second.log",
+        "sha256": "208d871d2b66eb71f7ed9379fc5f9cc8256333b0018c2775a26103aaa7d37d28",
+        "bytes": 330454
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: chain written with its tests, proven by breaking it by hand: the window, the untrusted refusal, the rate, a frame after ts, the store's VIX"
     }
   ]
 }
