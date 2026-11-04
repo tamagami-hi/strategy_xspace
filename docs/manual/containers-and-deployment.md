@@ -173,6 +173,20 @@ tar -c example-a.json admin-rows.json settings.json | docker run -i --rm --pull 
 docker image rm ssp-app:<tag>
 ```
 
+## The daily lot refresh (SIM-8)
+
+`ssp-app` keeps `lot_sizes` current from the broker's public instrument master. **The container needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no refresh is queued and `lot_sizes` changes only on the admin pages. The file needs no credential and no broker account (SAF-1). C3's network has to allow this, as it allows Cloudflare's keys.
+
+A job runs after each close, held like every job while either exchange's session is open. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh` asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
+
+**The first real refresh is the check of the file's shape.** It has been run only against a fixture written from the columns the operator gave. If a real row differs, the job says which line and changes nothing.
+
+`POST /api/v1/admin/lot-sizes/import` stays: the master lists live contracts only, and the import is the way in when it is down.
+
+## The replay store's budget (CACHE-3)
+
+`SSP_CACHE_DIR` is set by compose. `SSP_CACHE_BUDGET_GIB` seeds `cache_budget_gib` at first start, and `PUT /api/v1/admin/storage/budget` changes it after, evicting at once when lowered. With no budget nothing is transcoded and every day replays from the archive. A `registry_check` that adds days queues a `transcode` for them; older days are the admin's request, `POST /api/v1/admin/store/transcode`. `GET /api/v1/admin/storage` shows what is stored and each disk's free space.
+
 ## Hardening (when the app exists)
 
 - **Security → Bots:** Bot Fight Mode on. Access already keeps everything else out.
