@@ -1,12 +1,13 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::isolation::caller_of;
 use crate::runs::{RUNS, post_run, run_body};
-use crate::strategy::{create, example_a};
+use crate::strategy::{create, edited, example_a};
 use aws_lc_rs::digest::{SHA256, digest};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::db::tables;
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::charged::run_kind;
 use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::charges::Tables;
@@ -332,4 +333,23 @@ async fn an_adjustment_of_a_next_touch_run_is_not_labelled_optimistic() {
     assert_eq!(reply.status, 201, "{}", reply.text);
     assert!(!labels(&reply.body["metrics"]).contains(&OPTIMISTIC_FILLS));
     done.app.stop().await;
+}
+
+#[test]
+fn an_adjustment_charges_the_kind_the_run_s_legs_trade() {
+    let future = edited(|spec| {
+        spec["legs"].as_array_mut().unwrap().truncate(1);
+        spec["legs"][0]["instrument"] = json!({"type": "future", "slot": "current"});
+        spec["legs"][0]["strike"] = Value::Null;
+    });
+    assert_eq!(run_kind(&example_a()), Ok(InstrumentKind::IndexOption));
+    assert_eq!(run_kind(&future), Ok(InstrumentKind::IndexFuture));
+    let stock = edited(|spec| {
+        spec["legs"].as_array_mut().unwrap().truncate(1);
+        spec["legs"][0]["instrument"] = json!({"type": "future", "slot": "current"});
+        spec["legs"][0]["strike"] = Value::Null;
+        spec["underlying"] = json!({"type": "stock", "symbol": "RELIANCE"});
+    });
+    assert_eq!(run_kind(&stock), Ok(InstrumentKind::StockFuture));
+    assert!(run_kind(&json!({"not": "a document"})).is_err());
 }

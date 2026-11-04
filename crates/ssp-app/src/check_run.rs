@@ -10,6 +10,7 @@ use ssp_core::backtest::days::column_of;
 use ssp_core::backtest::input::{
     AdminRows as RunTables, DAY_BUDGET_BYTES, FillModel, Progress, RunFields,
 };
+use ssp_core::backtest::matrix;
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::backtest::{RunInput, RunSummary, run};
 use ssp_core::calendar::days::index_days;
@@ -29,7 +30,6 @@ use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::{DataMode, columns};
 use ssp_core::spec::validate::validate;
-use ssp_core::tables::InstrumentKind;
 use std::fs;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -279,9 +279,10 @@ fn adjusted(
     settings: &Settings,
 ) -> Result<Metrics, Refused> {
     let (_, exchange) = traded_underlying(&given.document).map_err(|error| Refused::of(&error))?;
+    let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;
     let run = Run {
         exchange,
-        kind: InstrumentKind::IndexOption,
+        kind,
         tables: Tables {
             charges: &given.rows.charges,
             plan: None,

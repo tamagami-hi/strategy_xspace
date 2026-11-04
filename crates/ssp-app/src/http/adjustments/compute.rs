@@ -26,6 +26,7 @@ pub(super) struct Context {
     plan: Option<(String, Vec<BrokeragePlanRow>)>,
     unverified: bool,
     optimistic: bool,
+    kind: InstrumentKind,
 }
 
 pub(super) struct Written {
@@ -72,12 +73,14 @@ pub(super) async fn context_of(
     };
     let unverified = base.labels.iter().any(|label| label == UNVERIFIED_RATES);
     let optimistic = base.labels.iter().any(|label| label == OPTIMISTIC_FILLS);
+    let kind = charged::run_kind(&record.document).map_err(ApiError::internal)?;
     Ok(Context {
         record,
         charges,
         plan,
         unverified,
         optimistic,
+        kind,
     })
 }
 
@@ -100,7 +103,7 @@ pub(super) fn computed(
         .map(|(name, rows)| Plan { name, rows });
     let run = Run {
         exchange,
-        kind: InstrumentKind::IndexOption,
+        kind: context.kind,
         tables: Tables {
             charges: &context.charges,
             plan,
