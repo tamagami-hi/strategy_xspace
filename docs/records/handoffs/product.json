@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "product",
+  "current": {
+    "task": "B9 at its close",
+    "from": "claude/product",
+    "track": "product",
+    "at": "2026-11-04T04:02:18.904Z",
+    "lines": [
+      "B9's tasks are landed but 12b (waits on engine naming the DTE warning) and the close. The close still owes: the manual note that the deployed container needs HTTPS out to images.dhan.co (docs/manual/containers-and-deployment.md), SSP_LOT_MASTER_URL and SSP_CACHE_DIR/SSP_CACHE_BUDGET_GIB in the manual, the build log, and plan status lines.",
+      "POST /admin/lot-sizes/import stays: the refresh only sees live contracts, and the import is the fallback when the master is down.",
+      "12b when engine names the warning: POST /runs takes the caller's acceptance, runs without the DTE filter, and the run records it (SPEC-6). The prompt is B8's.",
+      "jobs/transcode.rs ENCODING (1024 s, LZ4, security-major) is a candidate: data's B2 task 11 chooses on beonedge and changes that one constant.",
+      "The lot master's real file has never been read here: no download was made. The fixture follows the coordinator's columns and algo_index_engine's reader. Unverified: that EQUITY rows carry the stock in UNDERLYING_SYMBOL. If they do not, the file is refused (one stock listed twice), and nothing changes. The first real refresh is the check.",
+      "file date in source = the close the job followed (the file has no date inside). An unverified row the file agrees with stays unverified.",
+      "rebuild_check has no stop flag, so a registry-check with rebuild asked late is not stopped by the open; it only reads the archive. Data's module.",
+      "Any new migration must also bump NEWEST_MIGRATION in python/ssp_worker/jobs.py (now 4), which analytics owns: the worker refuses a newer database. sweeps.results_bytes has a reader and no writer: B7's sweep job must write it at every end, or a finished sweep makes the owner's storage unknown under a quota.",
+      "An analysis running at a cancel: jobs::ask_to_stop sets cancel_requested, and the worker never reads it (found, not changed; python is analytics').",
+      "Replay session, not started. Sketch: replay module, one std::thread per session owning the Registry clone and day (View and Replay borrow 'r, so a thread avoids self-reference), commands by channel, state published on a watch at most 3 a second from the injected clock, 30 min idle close, max_replays_per_user. A strategy steps through backtest::day::DayRun::{open, step_to, state, take_new}; a seek re-runs from the start. Chain route: ssp-core::feed::Feed::chain. Plan the three parts with task_plan first: session and stream, chain, attached strategy."
+    ]
+  },
+  "history": []
+}

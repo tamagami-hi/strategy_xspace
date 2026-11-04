@@ -189,7 +189,7 @@
           "track": "product",
           "status": "planned",
           "also": [],
-          "waits": "B8"
+          "waits": "nothing on B8's pages (coordinator, 2026-11-04): product's next task once B9's review is arranged"
         },
         {
           "id": "T7b2a homogeneous-future runner checkpoint (partial)",
@@ -746,7 +746,8 @@
         {
           "id": "4 derived candles",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "45e493e",
           "also": []
         },
         {
