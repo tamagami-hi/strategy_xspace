@@ -22,3 +22,14 @@ export interface Chain {
   risk_free_rate_ppb: number | null
   strikes: ChainStrike[]
 }
+export interface MarketDay {
+  date: string
+  in_store: boolean
+  seconds: number | null
+  expiry: string | null
+  schema_version: number
+  axis_trusted: boolean
+}
+export interface MarketDays {
+  days: MarketDay[]
+}

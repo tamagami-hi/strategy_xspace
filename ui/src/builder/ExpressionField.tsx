@@ -10,7 +10,12 @@ function useCheckAsTyped(text: string, spec: unknown) {
   const check = useValidate()
   const checked = useRef(text)
   useEffect(() => {
-    if (text === checked.current || text.trim() === '') {
+    if (text === checked.current) {
+      return undefined
+    }
+    if (text.trim() === '') {
+      checked.current = text
+      check.reset()
       return undefined
     }
     const timer = setTimeout(() => {

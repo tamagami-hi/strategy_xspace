@@ -190,6 +190,8 @@ describe('the Entry condition section', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'An expression' }))
     await userEvent.type(section('Entry condition').getByLabelText('Expression'), 'spot > 25000')
     await waitFor(() => expect(section('Entry condition').getByText('No problem in the expression.')).toBeInTheDocument(), { timeout: 2000 })
+    await userEvent.clear(section('Entry condition').getByLabelText('Expression'))
+    await waitFor(() => expect(section('Entry condition').queryByText('No problem in the expression.')).not.toBeInTheDocument())
   })
 
   it('adds and removes an exit condition', async () => {
