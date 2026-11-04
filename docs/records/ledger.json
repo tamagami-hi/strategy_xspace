@@ -577,6 +577,12 @@
           "also": []
         },
         {
+          "id": "5b hybrid stop modes",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B5 close",
           "track": "engine",
           "status": "planned",
@@ -754,7 +760,8 @@
         {
           "id": "5 trial waves",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "af6760c",
           "also": []
         },
         {
@@ -865,6 +872,12 @@
         },
         {
           "id": "11 feed evidence on beonedge",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10b headless feed check",
           "track": "data",
           "status": "planned",
           "also": []
@@ -1098,6 +1111,10 @@
     {
       "commit": "6f137e5",
       "note": "two more tracks"
+    },
+    {
+      "commit": "d3d0a88",
+      "note": "ANA-8: ruin_level is an optional top-level key of the strategy document, so strategy_versions.spec->'ruin_level': a number above 0 and at most 1, or {\"param\":...}; absent or null means equity reaching zero. Part of B5 task 10, landed early for analytics and dashboard."
     }
   ]
 }

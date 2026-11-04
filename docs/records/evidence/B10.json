@@ -1649,6 +1649,94 @@
         "ignored": 0
       },
       "note": "At the landed 428d578: earlier tries were refused by the lock, and the landing ran the whole suite"
+    },
+    {
+      "id": "4d0a0e65-d235-4b8a-8d42-3b4a1ef4e4de",
+      "task": "10b headless feed check",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:32:58.637Z",
+      "seconds": 2.949,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-32-58-637Z-red-10b_headless_feed_check.log",
+        "sha256": "90a968e8a9c65e4ec5d19ab1a38f32cdbd73165b8e6ed226ba43deb1079ba57a",
+        "bytes": 1565
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "Rule 12: check written with its tests, proven by breaking it by hand: the source, the error code, requests dropped, a flag given twice"
+    },
+    {
+      "id": "28bd99f1-afcd-4e60-815e-688a8d5274b3",
+      "task": "10b headless feed check",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:33:35.073Z",
+      "seconds": 0.541,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-33-35-073Z-red-10b_headless_feed_check.log",
+        "sha256": "abce46c2092f4399ab78281d5c6869a7070aeec0dc0bb06fba9db12c70aceda4",
+        "bytes": 1454
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "Rule 12: check written with its tests, proven by breaking it by hand: the source, the error code, requests dropped, a flag given twice"
+    },
+    {
+      "id": "7c6cbff9-e816-4ac8-801e-731d571d23ba",
+      "task": "10b headless feed check",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:34:00.000Z",
+      "seconds": 5,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B10/red10b.log",
+        "sha256": "c41885863cdf83e9db0c7e93ff61f0a9ac5034b70ba57c9452572af616838b5c",
+        "bytes": 1454
+      },
+      "note": "Rule 12: check written with its tests, proven by breaking it by hand: the source, the error code, requests dropped, a flag given twice. Run outside tally because the lock was busy"
     }
   ]
 }
