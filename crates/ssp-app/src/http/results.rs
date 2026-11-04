@@ -62,7 +62,7 @@ pub(crate) fn checked(problems: Vec<Detail>) -> Result<(), ApiError> {
     }
 }
 
-fn json_only(format: Option<&str>, problems: &mut Vec<Detail>) {
+pub(crate) fn json_only(format: Option<&str>, problems: &mut Vec<Detail>) {
     if format.is_some_and(|format| format != JSON) {
         problems.push(detail("format", "json; arrow is not served yet"));
     }

@@ -74,6 +74,11 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/runs/{id}/events"),
     ("GET", "/api/v1/runs/{id}/breakdown"),
     ("POST", "/api/v1/runs/compare"),
+    ("POST", "/api/v1/analyses"),
+    ("GET", "/api/v1/analyses/{id}"),
+    ("GET", "/api/v1/analyses/{id}/report"),
+    ("GET", "/api/v1/analyses/{id}/figures/{name}"),
+    ("GET", "/api/v1/analyses/{id}/tables/{name}"),
     ("GET", "/api/v1/runs/{id}/adjustments"),
     ("POST", "/api/v1/runs/{id}/adjustments"),
     ("GET", "/api/v1/runs/{id}/shares"),
@@ -98,7 +103,8 @@ pub const ROUTES: &[(&str, &str)] = &[
 ];
 
 pub fn filled(template: &str) -> String {
-    let id = if template.starts_with("/api/v1/runs") || template.starts_with("/api/v1/replays") {
+    let by_run = ["/api/v1/runs", "/api/v1/replays", "/api/v1/analyses"];
+    let id = if by_run.iter().any(|prefix| template.starts_with(prefix)) {
         RUN
     } else if template.starts_with("/api/v1/strategies") {
         STRATEGY
@@ -115,6 +121,7 @@ pub fn filled(template: &str) -> String {
         .replace("{security_id}", "1")
         .replace("{version}", "1")
         .replace("{key}", "max_queued_jobs_per_user")
+        .replace("{name}", "permutation")
 }
 
 pub fn routes() -> Vec<(&'static str, String)> {

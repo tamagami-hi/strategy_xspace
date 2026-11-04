@@ -4,6 +4,7 @@ pub mod events;
 pub mod fills;
 pub mod folder;
 pub mod json;
+pub mod plain;
 pub mod settings;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/results/support.rs"]

@@ -30,6 +30,7 @@ mod admin_settings;
 mod admin_storage;
 mod admin_tables;
 mod admin_users;
+mod analyses;
 mod binary;
 mod builder;
 mod check;
