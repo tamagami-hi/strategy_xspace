@@ -634,8 +634,11 @@
         {
           "id": "volatility clustering",
           "track": "analytics",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "af5c450",
+          "also": [
+            "8ae51a1"
+          ]
         },
         {
           "id": "volatility conditioning",
