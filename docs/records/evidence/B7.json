@@ -1114,6 +1114,32 @@
         "ignored": 0
       },
       "note": "no handler for the sweep kind: each sweep stays queued until the test's timeout"
+    },
+    {
+      "id": "8dde3875-8dbf-473c-9d84-e0448bb561f6",
+      "task": "app 7 sweep job and its trials",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 170 cargo test -p ssp-app --test app -- sweep_job:: sweeps:: builder:: admin_jobs jobs:: route_table 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T09:31:34.899Z",
+      "seconds": 15.887,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T09-31-34-899Z-green-app_7_sweep_job_and_its_trials.log",
+        "sha256": "e3c99558282fc0d7e9e39301c43189f1f25a661bd4fd2146e1c313ee1127204e",
+        "bytes": 336
+      },
+      "summary": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
