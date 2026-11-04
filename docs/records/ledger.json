@@ -467,7 +467,7 @@
           "track": "data",
           "status": "planned",
           "also": [],
-          "waits": "product transcode job and storage routes (B9 task 11)"
+          "waits": "11 B2 targets on beonedge; product's transcode job landed at 762ec13, its ENCODING a candidate task 11 replaces"
         }
       ]
     },
