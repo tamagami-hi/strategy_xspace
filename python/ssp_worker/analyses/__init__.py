@@ -10,6 +10,7 @@ from ssp_worker.analyses import (
     options,
     permutation,
     regimes,
+    sizing,
     stability,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
@@ -28,6 +29,7 @@ BUILT = (
     regimes.HMM_ANALYSIS,
     breaks.ANALYSIS,
     options.ANALYSIS,
+    sizing.ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)
