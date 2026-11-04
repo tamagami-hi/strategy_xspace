@@ -268,6 +268,35 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "4187b9d8-852c-4993-9f76-d160080a7235",
+      "task": "4 walk-forward and CPCV splits",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "sweep::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:29:12.960Z",
+      "seconds": 0.576,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-29-12-960Z-red-4_walk-forward_and_CPCV_splits.log",
+        "sha256": "67e4970b3688afb6bbf422a51224e47afbbe768850013a8b65d87fd7bd037e3b",
+        "bytes": 17791
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 28,
+        "ignored": 0
+      },
+      "note": "stubs compile; every walk-forward, purge and group test fails on its assertion; the 32 passing are task 3's"
     }
   ]
 }
