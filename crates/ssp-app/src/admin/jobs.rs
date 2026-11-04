@@ -37,8 +37,6 @@ fn every_view(row: &EveryJob, hold: &Hold) -> Value {
     };
     job["owner"] = owner;
     job["name"] = json!(row.name);
-    job["created_ts"] = json!(unix_ms(row.job.created_at));
-    job["started_ts"] = json!(row.started_at.map(unix_ms));
     job
 }
 

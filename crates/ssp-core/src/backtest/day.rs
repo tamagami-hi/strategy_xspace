@@ -2,6 +2,8 @@ use super::input::{AdminRows, RowsUsed, RunError};
 use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
+use crate::adjust::slippage::{Percentage, pct_cost_paise};
+use crate::adjust::view::base_settings;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
 use crate::costs::brokerage::Plan;
@@ -303,7 +305,17 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             unrealised,
             charges: self.sim.charges_paise(),
             slippage: self.sim.spread_slippage(),
+            pct_slippage: self.pct_slippage(),
         }
+    }
+
+    fn pct_slippage(&self) -> Option<i64> {
+        let settings = base_settings(self.strategy.rules_document());
+        let percentage = Percentage {
+            ppb: settings.slippage_pct_ppb?,
+            scope: settings.slippage_scope,
+        };
+        pct_cost_paise(self.sim.fills(), percentage)
     }
 
     pub fn take_new(&mut self) -> NewSince {

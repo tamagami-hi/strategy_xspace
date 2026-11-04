@@ -1,5 +1,5 @@
 use crate::costs::charges::{Charged, Tables, Trade, charge};
-use crate::costs::units::{E18, NANO};
+use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
@@ -20,6 +20,18 @@ pub fn in_scope(scope: SlippageScope, fill: &Fill) -> bool {
         SlippageScope::EntryOnly => fill.opens,
         SlippageScope::ExitOnly => !fill.opens,
     }
+}
+
+pub fn pct_cost_nano(fill: &Fill, percentage: Percentage) -> i128 {
+    if !in_scope(percentage.scope, fill) {
+        return 0;
+    }
+    i128::from(fill.fill_price) * i128::from(percentage.ppb) * i128::from(fill.quantity)
+}
+
+pub fn pct_cost_paise(fills: &[Fill], percentage: Percentage) -> Option<i64> {
+    let nano = fills.iter().map(|fill| pct_cost_nano(fill, percentage));
+    i64::try_from(ceil_div(nano.sum(), NANO)).ok()
 }
 
 pub fn moved_price_nano(fill: &Fill, ppb: i64) -> i128 {
@@ -78,12 +90,7 @@ pub fn book(
         Some(percentage) => moved_price_nano(fill, percentage.ppb),
         None => i128::from(fill.fill_price) * NANO,
     };
-    let pct_nano = percentage.map(|percentage| match moved {
-        Some(_) => {
-            i128::from(fill.fill_price) * i128::from(percentage.ppb) * i128::from(fill.quantity)
-        }
-        None => 0,
-    });
+    let pct_nano = percentage.map(|percentage| pct_cost_nano(fill, percentage));
     let charged = (!fill.unfilled_at_close).then(|| {
         charge(
             tables,

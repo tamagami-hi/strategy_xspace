@@ -13,7 +13,6 @@ pub struct EveryJob {
     pub owner_id: Option<Uuid>,
     pub owner_username: Option<String>,
     pub name: Option<String>,
-    pub started_at: Option<OffsetDateTime>,
 }
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
@@ -31,7 +30,8 @@ pub struct Filter<'a> {
 }
 
 const EVERY: &str = "select j.id, j.kind, j.target, j.status, j.last_reason, j.progress, j.error, \
-    j.created_at, j.owner_id, u.username as owner_username, r.name, j.started_at from jobs j \
+    j.created_at, j.started_at, j.finished_at, j.owner_id, u.username as owner_username, r.name \
+    from jobs j \
     left join users u on u.id = j.owner_id \
     left join runs r on j.kind = 'builder_run' and r.id::text = j.target->>'run_id'";
 
@@ -105,7 +105,7 @@ pub async fn cancel_queued(
     sqlx::query_as(
         "update jobs set status = 'cancelled', cancel_requested = true, finished_at = $2 \
          where id = $1 returning id, kind, target, status, last_reason, progress, error, \
-         created_at",
+         created_at, started_at, finished_at",
     )
     .bind(id)
     .bind(now)

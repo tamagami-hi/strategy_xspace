@@ -219,6 +219,7 @@ fn no_pnl() -> Value {
         "unrealised_paise": null,
         "charges_paise": null,
         "slippage_paise": null,
+        "slippage_pct_paise": null,
     })
 }
 

@@ -179,7 +179,7 @@ A replay is one day, watched, with an optional strategy attached (ENG-5). The se
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `state` | ≤ 3 per second while playing, and once after every control | `{"ts","speed","playing","spot_paise","vix_x100","chart_points":[{"ts","price_paise"}…since the last state],"positions":[{"leg","security_id","qty","avg_paise","ltp_paise","pnl_paise"}],"pnl":{"realised_paise","unrealised_paise","charges_paise","slippage_paise"},"chain_version":n}` |
+| `state` | ≤ 3 per second while playing, and once after every control | `{"ts","speed","playing","spot_paise","vix_x100","chart_points":[{"ts","price_paise"}…since the last state],"positions":[{"leg","security_id","qty","avg_paise","ltp_paise","pnl_paise"}],"pnl":{"realised_paise","unrealised_paise","charges_paise","slippage_paise","slippage_pct_paise"},"chain_version":n}`; `slippage_paise` is the slippage measured, and `slippage_pct_paise` the version's percentage over the day's fills so far, its own line and in no other (SIM-3), null when the version sets none |
 | `fill` | each fill, batched into the next `state` send | `{"ts","leg","security_id","side","qty","price_paise","reason"}` |
 | `event` | strategy decisions worth showing (an entry armed, a filter skip, a re-entry) | `{"ts","kind","detail"}` |
 | `gap` | the clock crosses seconds with no frame | `{"from_ts","to_ts"}` |
@@ -311,7 +311,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 ## 10. Job progress
 
-`GET /api/v1/jobs` (the user's own; admin sees all on the admin route) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open"|"awaiting_registration","starts_after_ts":null|…,"error"}`. A job held by the market-hours hold is `queued` with `starts_after_ts`; one stopped at the open comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6). `reason` is the job's `last_reason`; a run waiting for day registration is `queued` with `awaiting_registration`. This is the only live signal a background run sends (ENG-5).
+`GET /api/v1/jobs` (the user's own; admin sees all on the admin route) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open"|"awaiting_registration","starts_after_ts":null|…,"error","created_ts","started_ts":null|…,"finished_ts":null|…}`. A job held by the market-hours hold is `queued` with `starts_after_ts`; one stopped at the open comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6). `reason` is the job's `last_reason`; a run waiting for day registration is `queued` with `awaiting_registration`. This is the only live signal a background run sends (ENG-5).
 
 ## 11. Rate limits and sizes
 

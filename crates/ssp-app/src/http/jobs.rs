@@ -43,6 +43,9 @@ pub fn view(row: &JobRow, hold: &Hold) -> Value {
         "reason": row.last_reason,
         "starts_after_ts": hold.held_until.filter(|_| held).map(unix_ms),
         "error": row.error,
+        "created_ts": unix_ms(row.created_at),
+        "started_ts": row.started_at.map(unix_ms),
+        "finished_ts": row.finished_at.map(unix_ms),
     })
 }
 

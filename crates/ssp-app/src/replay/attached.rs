@@ -256,6 +256,7 @@ impl<'a> Stepper<'a> {
             "unrealised_paise": state.unrealised,
             "charges_paise": state.charges,
             "slippage_paise": state.slippage,
+            "slippage_pct_paise": state.pct_slippage,
         })
     }
 
@@ -268,6 +269,7 @@ impl<'a> Stepper<'a> {
             "unrealised_paise": 0,
             "charges_paise": value("charges"),
             "slippage_paise": value("slippage_measured"),
+            "slippage_pct_paise": value("slippage_pct"),
         })
     }
 

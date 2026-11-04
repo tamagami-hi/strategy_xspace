@@ -15,6 +15,7 @@ mod chain;
 mod expressions;
 mod limits;
 mod market_hours;
+mod slippage;
 mod stream;
 mod untrusted;
 

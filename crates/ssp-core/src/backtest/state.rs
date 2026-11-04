@@ -10,6 +10,7 @@ pub struct DayState {
     pub unrealised: Option<i64>,
     pub charges: Option<i64>,
     pub slippage: Option<i64>,
+    pub pct_slippage: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

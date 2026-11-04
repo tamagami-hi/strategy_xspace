@@ -21,11 +21,13 @@ pub struct JobRow {
     pub progress: Option<Json<Value>>,
     pub error: Option<String>,
     pub created_at: OffsetDateTime,
+    pub started_at: Option<OffsetDateTime>,
+    pub finished_at: Option<OffsetDateTime>,
 }
 
 macro_rules! job_columns {
     () => {
-        "id, kind, target, status, last_reason, progress, error, created_at"
+        "id, kind, target, status, last_reason, progress, error, created_at, started_at, finished_at"
     };
 }
 
