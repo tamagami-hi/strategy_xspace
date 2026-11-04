@@ -141,13 +141,14 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .filter(|trade| kept_dates.contains(&trade.entry_date))
         .map(|trade| view_trade(trade, &booked))
         .collect();
-    let unverified = run.unverified_rates
-        || booked.values().any(|booked| {
-            booked
-                .charged
-                .as_ref()
-                .is_some_and(|charged| charged.unverified)
-        });
+    let unverified = !fills.is_empty()
+        && (run.unverified_rates
+            || booked.values().any(|booked| {
+                booked
+                    .charged
+                    .as_ref()
+                    .is_some_and(|charged| charged.unverified)
+            }));
     let record = view_record(&days, settings, run);
     let costs = fill_costs(&fills, &booked);
     let charged: Vec<_> = booked
@@ -172,7 +173,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
             capital_paise: record.capital_paise,
             risk_free_rates: &record.risk_free_rates,
             sessions_per_year: record.sessions_per_year,
-            trades_index: trades_the_index(stored.trades),
+            trades_index: trades_the_index(&trades),
             charges_by_component: component_totals(&charged),
             intraday_max_drawdown: intraday_max_drawdown(stored.path, &days, &costs),
         },

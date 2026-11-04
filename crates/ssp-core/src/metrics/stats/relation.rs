@@ -16,7 +16,7 @@ pub fn correlation(left: &[f64], right: &[f64]) -> Option<f64> {
 
 pub fn beta(pnl: &[f64], benchmark: &[f64]) -> Option<f64> {
     let found = comoments(pnl, benchmark)?;
-    (found.right_spread > 0.0).then(|| found.shared / found.right_spread)
+    (found.left_spread > 0.0 && found.right_spread > 0.0).then(|| found.shared / found.right_spread)
 }
 
 fn comoments(left: &[f64], right: &[f64]) -> Option<Comoments> {

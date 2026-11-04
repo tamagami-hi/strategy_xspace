@@ -300,6 +300,22 @@ fn weekdays_and_excluded_dates_after_the_run_equal_them_inside_it() {
 }
 
 #[test]
+fn a_filter_that_removes_every_day_reads_the_same_index_figures_and_labels_both_ways() {
+    let bench = Bench::examples();
+    let every_day: Vec<String> = (0..=(LAST - FIRST).whole_days())
+        .map(|day| (FIRST + time::Duration::days(day)).to_string())
+        .collect();
+    let document = filtered(json!({
+        "dte": null, "vix": null, "regimes": null, "weekdays": null,
+        "excluded_dates": every_day
+    }));
+    let (after, inside) = both_ways(&bench, &document);
+    assert_eq!(after.metrics.beta_index.value, None);
+    assert_eq!(inside.metrics.beta_index.value, None);
+    assert_eq!(after.metrics.labels, inside.metrics.labels);
+}
+
+#[test]
 fn a_range_entry_whose_first_trigger_fails_the_vix_stands_aside_though_a_later_one_would_pass() {
     use DayStatus::{Filtered, NoTrade, Traded};
     let bench = Bench::examples();

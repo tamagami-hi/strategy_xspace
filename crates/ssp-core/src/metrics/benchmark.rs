@@ -1,8 +1,7 @@
 use super::stats::relation::{beta, correlation};
 use super::value::{Metric, Unit};
 use crate::results::daily::DailyRow;
-use crate::results::trades::Trade;
-use crate::results::view::ViewDay;
+use crate::results::view::{ViewDay, ViewTrade};
 
 pub const INDEX_UNDERLYING: &str = "NIFTY";
 
@@ -13,11 +12,11 @@ pub struct BenchmarkFigures {
     pub beta_index: Metric,
 }
 
-pub fn trades_the_index(trades: &[Trade]) -> bool {
-    !trades.is_empty()
-        && trades
+pub fn trades_the_index(kept: &[ViewTrade]) -> bool {
+    !kept.is_empty()
+        && kept
             .iter()
-            .all(|trade| trade.underlying == INDEX_UNDERLYING)
+            .all(|viewed| viewed.trade.underlying == INDEX_UNDERLYING)
 }
 
 pub fn benchmark_figures(days: &[ViewDay], trades_index: bool) -> BenchmarkFigures {

@@ -51,6 +51,17 @@ fn another_underlying_has_no_index_figures() {
 }
 
 #[test]
+fn a_strategy_flat_on_every_day_has_no_beta_and_no_correlation() {
+    let mut days = days();
+    for view in &mut days {
+        view.day.net_pnl = Some(0);
+    }
+    let found = benchmark_figures(&days, true);
+    assert_eq!(found.corr_index_oc.value, None);
+    assert_eq!(found.beta_index.value, None);
+}
+
+#[test]
 fn a_day_without_its_spot_is_left_out_of_the_pairs() {
     let mut days = days();
     days.push(marked(3, 900, None, Some((1_500, 1_540))));
@@ -73,10 +84,14 @@ fn a_filtered_day_counts_as_flat() {
 }
 
 #[test]
-fn a_run_on_the_index_is_told_by_its_trades() {
+fn a_view_on_the_index_is_told_by_the_trades_it_kept() {
+    let kept = |trade| ViewTrade {
+        trade,
+        pct_slippage: None,
+    };
     let mut banks = trade(1);
     banks.underlying = "BANKNIFTY".to_string();
-    assert!(trades_the_index(&[trade(1), trade(2)]));
-    assert!(!trades_the_index(&[trade(1), banks]));
+    assert!(trades_the_index(&[kept(trade(1)), kept(trade(2))]));
+    assert!(!trades_the_index(&[kept(trade(1)), kept(banks)]));
     assert!(!trades_the_index(&[]));
 }
