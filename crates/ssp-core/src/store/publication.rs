@@ -8,10 +8,14 @@ use super::manifest_fs::{
 use super::publication_files::{read_index, sync_tree, verify_files, verify_sources};
 use aws_lc_rs::digest::{Context, SHA256, digest};
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use time::Date;
+
+const STAGED_INDEX_PREFIX: &str = "manifest-";
+const STAGED_INDEX_SUFFIX: &str = ".tmp";
 
 #[derive(Debug, Clone)]
 pub enum Expected {
@@ -270,6 +274,11 @@ impl ArtifactFile {
         })
     }
 }
+pub(super) fn is_staged_index(name: &OsStr) -> bool {
+    name.to_str().is_some_and(|name| {
+        name.starts_with(STAGED_INDEX_PREFIX) && name.ends_with(STAGED_INDEX_SUFFIX)
+    })
+}
 pub(super) fn stage_index(
     version: &Path,
     index: &Manifest,
@@ -277,7 +286,8 @@ pub(super) fn stage_index(
     limit: usize,
 ) -> Result<PathBuf, ManifestError> {
     let bytes = index.encode(limit)?;
-    let temporary = joined(version, Path::new(&format!("manifest-{tag}.tmp")))?;
+    let name = format!("{STAGED_INDEX_PREFIX}{tag}{STAGED_INDEX_SUFFIX}");
+    let temporary = joined(version, Path::new(&name))?;
     let mut file = OpenOptions::new()
         .create_new(true)
         .write(true)

@@ -231,6 +231,29 @@ fn eviction_of_named_days_leaves_the_others_and_a_missing_store_is_empty() {
     );
 }
 
+fn staged_by_a_dead_process(cache: &Path, tag: &str) -> PathBuf {
+    let index = ok(read_index(cache, LIMIT));
+    stage_index(&cache.join("v1"), &index, tag, LIMIT).unwrap()
+}
+
+#[test]
+fn an_index_a_dead_process_staged_blocks_no_later_eviction_and_is_removed() {
+    let cache = tempfile::tempdir().unwrap();
+    two_days(cache.path());
+    let eviction = staged_by_a_dead_process(cache.path(), "evict");
+    let publication = staged_by_a_dead_process(cache.path(), "2026-10-29-gone");
+    let stranger = cache.path().join("v1/notes.tmp");
+    fs::write(&stranger, b"keep").unwrap();
+    let enforced = ok(catalog(cache.path()).evict(&[OLD]));
+    assert_eq!(enforced.evicted, [OLD]);
+    assert!(!eviction.exists() && !publication.exists());
+    let eviction = staged_by_a_dead_process(cache.path(), "evict");
+    let enforced = ok(catalog(cache.path()).enforce(0));
+    assert_eq!(enforced.evicted, [NEW]);
+    assert!(!eviction.exists());
+    assert_eq!(fs::read(stranger).unwrap(), b"keep");
+}
+
 #[test]
 fn an_abandoned_build_is_discarded_and_a_live_or_unfamiliar_one_is_not() {
     let cache = tempfile::tempdir().unwrap();

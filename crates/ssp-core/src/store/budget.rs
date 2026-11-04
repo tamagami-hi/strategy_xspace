@@ -1,7 +1,7 @@
 use super::manifest::{DayManifest, Manifest, ManifestError, canonical_date, invalid};
 use super::manifest_fs::{is_generation, joined, lock, sync};
 use super::provenance::modified_ns;
-use super::publication::{Catalog, generation, stage_index};
+use super::publication::{Catalog, generation, is_staged_index, stage_index};
 use super::publication_files::{metadata_bytes, read_day, read_index};
 use std::collections::BTreeSet;
 use std::fs::{self, File, TryLockError};
@@ -92,6 +92,17 @@ fn exclusive(root: &Path) -> Result<Option<File>, ManifestError> {
     }
 }
 
+fn index_lock(version: &Path) -> Result<File, ManifestError> {
+    let guard = lock(&joined(version, Path::new("manifest.lock"))?)?;
+    for entry in fs::read_dir(version)? {
+        let entry = entry?;
+        if entry.file_type()?.is_file() && is_staged_index(&entry.file_name()) {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(guard)
+}
+
 fn remove_tree(tree: &Tree) -> Result<(), ManifestError> {
     fs::remove_dir_all(&tree.path)?;
     if let Some(parent) = tree.path.parent() {
@@ -132,7 +143,7 @@ impl Catalog {
         if !version.exists() {
             return Ok(Enforced::default());
         }
-        let _guard = lock(&joined(&version, Path::new("manifest.lock"))?)?;
+        let _guard = index_lock(&version)?;
         let mut index = read_index(&self.cache, self.limit)?;
         let superseded = self.superseded(&version, &index)?;
         let mut enforced = Enforced::default();
@@ -163,7 +174,7 @@ impl Catalog {
         if !version.exists() {
             return Ok(Enforced::default());
         }
-        let _guard = lock(&joined(&version, Path::new("manifest.lock"))?)?;
+        let _guard = index_lock(&version)?;
         let mut index = read_index(&self.cache, self.limit)?;
         let mut enforced = Enforced::default();
         for day in self.days()? {
