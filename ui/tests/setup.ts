@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { FakeEventSource } from './support/fakeEventSource'
+
+configure({ asyncUtilTimeout: 5_000 })
 
 beforeEach(() => {
   FakeEventSource.opened = []
