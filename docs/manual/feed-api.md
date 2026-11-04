@@ -16,6 +16,10 @@
 
 With a required variable unset it logs `feed configuration incomplete` and serves `/health` as `unconfigured`; data routes answer `401` until the gate has its settings. The registry, the day listing and the four admin tables are reloaded every minute; a database that is down keeps the last rows read in force.
 
+## Checking it with no network
+
+`ssp-feed check --archive <dir> --registry <dir> --admin <file> --requests <file> [--cache <dir>]` answers each request path of the file, one a line, through the service's own router, with no database and no listener. The admin rows are `ssp-app check run`'s file. It prints each path's status, milliseconds, bytes, `meta.source` and error code as JSON. On `beonedge` it runs only while tickvault is idle, as [the other checks](containers-and-deployment.md) do.
+
 ## Authentication
 
 - **Only applications, only with a service token** (ACC-4, FEED-2). The consumer sends, on every request:

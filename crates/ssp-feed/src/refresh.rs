@@ -1,7 +1,7 @@
 use crate::config::FeedConfig;
+use crate::db::tables;
 use crate::feed_of;
 use crate::http::{FeedState, Tables};
-use crate::tables;
 use serde_json::Value;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;

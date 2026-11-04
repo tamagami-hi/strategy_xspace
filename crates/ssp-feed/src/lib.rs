@@ -1,4 +1,6 @@
+pub mod check;
 pub mod config;
+pub mod db;
 pub mod envelope;
 pub mod format;
 pub mod gate;
@@ -10,8 +12,6 @@ pub mod routes_candles;
 pub mod routes_chain;
 pub mod routes_listings;
 pub mod stream;
-#[path = "../../ssp-app/src/db/tables.rs"]
-pub mod tables;
 
 use config::FeedConfig;
 use gate::Gate;
