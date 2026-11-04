@@ -1,14 +1,18 @@
+import hashlib
+import itertools
 import json
 import math
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pytest
 from builders import day_row, trade_row, view_of
 from conftest import RESULTS
 
 from ssp_worker.headline import frame_of, observed
 from ssp_worker.inputs import read_view
+from ssp_worker.series import trades_of
 
 WRITTEN = RESULTS.parent / "metrics" / "base_view.json"
 SHARED = Path(__file__).resolve().parents[2] / "fixtures" / "examples" / "metrics"
@@ -46,6 +50,9 @@ REFERENCES = (
     ("trades", "expectancy", "expectancy_trade"),
 )
 TOLERANCE = 1e-9
+ROOT = Path(__file__).resolve().parents[3]
+MANIFEST = RESULTS.parent / "metrics" / "manifest.json"
+REGENERATE = "python3 tests/python/fixtures/metrics/generate/regenerate.py"
 
 
 def shared(name):
@@ -105,3 +112,88 @@ def test_the_worker_meets_the_values_rust_is_tested_on_over_68_sessions(
 ):
     expected = shared("expected.json")[group][name]["value"]
     assert same(observed(frame_of(shared_view()))[key], expected)
+
+
+def test_the_written_metrics_are_regenerated_when_what_made_them_changes():
+    listed = json.loads(MANIFEST.read_text())["sources"]
+    code = sorted(
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "crates/ssp-core/src/metrics").rglob("*.rs")
+    )
+    assert set(code) <= set(listed), f"new metrics code: run {REGENERATE}"
+    stale = [
+        name
+        for name, digest in listed.items()
+        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest
+    ]
+    assert stale == [], f"base_view.json is stale: run {REGENERATE}"
+
+
+def test_edge_ratio_is_mean_mfe_over_mean_mae_with_one_unit_a_trade(folder):
+    trades = trades_of(read_view(folder))
+    expected = trades.mfe.mean() / np.abs(trades.mae).mean()
+    assert same(expected, json.loads(WRITTEN.read_text())["edge_ratio"]["value"])
+
+
+def test_sqn_is_root_n_times_the_mean_net_over_its_sd_uncapped(folder):
+    nets = trades_of(read_view(folder)).net
+    expected = math.sqrt(len(nets)) * nets.mean() / nets.std(ddof=1)
+    assert same(expected, json.loads(WRITTEN.read_text())["sqn"]["value"])
+
+
+def lo_sharpe(excess, sessions):
+    size = len(excess)
+    lags = math.floor(4 * (size / 100) ** (2 / 9))
+    centred = excess - excess.mean()
+    spread = centred @ centred
+    rho = [centred[lag:] @ centred[:-lag] / spread for lag in range(1, lags + 1)]
+    weighted = sum((sessions - lag) * value for lag, value in enumerate(rho, 1))
+    radicand = sessions + 2 * weighted
+    if radicand <= 0:
+        return float("nan")
+    return excess.mean() / excess.std(ddof=1) * sessions / math.sqrt(radicand)
+
+
+def test_sharpe_lo_uses_the_newey_west_lags_over_68_sessions():
+    view = shared_view()
+    expected = shared("expected.json")["ratios"]["sharpe_lo"]["value"]
+    series = shared("series.json")
+    nets = np.array([day["net"] for day in series["days"]], dtype=float)
+    rates = np.array([day["rate"] for day in series["days"]])
+    sessions = view.record["sessions_per_year"]
+    excess = nets / series["capital_paise"] - rates / sessions
+    assert same(lo_sharpe(excess, sessions), expected)
+
+
+def test_sharpe_lo_on_the_written_view_is_what_rust_wrote(folder):
+    view = read_view(folder)
+    frame = frame_of(view)
+    rust = json.loads(WRITTEN.read_text())["sharpe_lo"]["value"]
+    assert same(lo_sharpe(frame.excess, view.record["sessions_per_year"]), rust)
+
+
+def every_order(nets):
+    deepest, streaks = [], []
+    for order in itertools.permutations(nets):
+        equity = peak = worst = 0.0
+        run = longest = 0
+        for net in order:
+            equity += net
+            peak = max(peak, equity)
+            worst = max(worst, peak - equity)
+            run = run + 1 if net < 0 else 0
+            longest = max(longest, run)
+        deepest.append(worst)
+        streaks.append(longest)
+    return np.array(deepest), np.array(streaks)
+
+
+def test_the_mc_keys_reshuffle_the_real_trades_against_every_order_of_them(folder):
+    rust = json.loads(WRITTEN.read_text())
+    deepest, streaks = every_order(trades_of(read_view(folder)).net.tolist())
+    median = rust["mc_max_drawdown_p50"]["value"]
+    assert np.quantile(deepest, 0.47) <= median <= np.quantile(deepest, 0.53)
+    tail = rust["mc_max_drawdown_p95"]["value"]
+    assert np.quantile(deepest, 0.93) <= tail <= np.quantile(deepest, 0.97)
+    assert rust["mc_loss_streak_p95"]["value"] == np.quantile(streaks, 0.95)
+    assert rust["mc_max_drawdown_p50"]["seed"] == "20261104"

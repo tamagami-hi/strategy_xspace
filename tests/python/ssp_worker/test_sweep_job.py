@@ -132,7 +132,9 @@ def test_a_finished_sweep_is_analysed_from_the_series_the_ledger_lists(
     assert record["sweep"]["objective"] == "net_pnl"
     assert record["sweep"]["trials_total"] == 3
     assert len(record["sweep"]["trials"]) == 3
-    assert record["sweep"]["trials"][0]["daily"].startswith(str(tmp_path))
+    trial = record["sweep"]["trials"][0]
+    assert trial["daily"].startswith(str(tmp_path))
+    assert trial["view"] == trial["daily"].replace("daily.parquet", "view.json")
     assert analysis_row(database, analysis)["status"] == "done"
 
 
@@ -154,7 +156,7 @@ def test_its_report_names_the_sweep_and_holds_every_analysis(database, tmp_path)
     assert "sweep_stability_sl_pct" in report["figures"]
     manifest = json.loads((folder / "manifest.json").read_text())
     assert "view/summary.parquet" in manifest["inputs"]
-    assert len(manifest["inputs"]) == 5
+    assert len(manifest["inputs"]) == 8
 
 
 def test_a_finished_walk_forward_gets_its_own_analysis(database, tmp_path):

@@ -10,6 +10,7 @@ CHANNEL = "ssp_jobs"
 CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
+VIEW_RECORD = "view.json"
 NEWEST_MIGRATION = 4
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
@@ -79,7 +80,12 @@ def sweep_of(connection, sweep: uuid.UUID, data: Path) -> dict | None:
         "objective": found[1],
         "trials_total": found[2],
         "trials": [
-            {"run_id": str(run), "daily": str(data / daily)} for run, daily in trials
+            {
+                "run_id": str(run),
+                "daily": str(data / daily),
+                "view": str((data / daily).with_name(VIEW_RECORD)),
+            }
+            for run, daily in trials
         ],
     }
 

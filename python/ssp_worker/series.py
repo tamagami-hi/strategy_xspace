@@ -76,7 +76,7 @@ def net_series(view: View) -> list[int | None]:
             daily.column("net_pnl").to_pylist(),
         )
     )
-    return [net if kept else 0 for _, status, kept, net in days if status not in GAPS]
+    return [net for _, status, kept, net in days if kept and status not in GAPS]
 
 
 def days_of(view: View) -> Days:

@@ -141,6 +141,9 @@ def daily_view(nets, trades=None, market=None, start=START, **record):
     return view_of(rows, trades, market, **record)
 
 
+TRIAL_CAPITAL = 100_000_000
+
+
 def trial_daily(nets, start=START):
     dates = session_dates(len(nets), start)
     return table_of([day_row(when, net) for when, net in zip(dates, nets)], VIEW_DAILY)
@@ -159,6 +162,7 @@ def trial_of(index, nets, parameters=None, score=None, objective="net_pnl", **pl
         parameters=parameters or {},
         metrics=scored(objective, sum(nets) if score is None else score),
         daily=trial_daily(nets, place.get("start", START)),
+        record=place.get("record", record_of(capital=TRIAL_CAPITAL)),
     )
 
 
@@ -178,7 +182,9 @@ def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
         path = root / trial.run_id / "daily.parquet"
         path.parent.mkdir(parents=True)
         pq.write_table(marked(trial.daily), path)
-        listed.append({"run_id": trial.run_id, "daily": str(path)})
+        view = path.with_name("view.json")
+        view.write_text(json.dumps(trial.record | {"ssp_schema": 1}))
+        listed.append({"run_id": trial.run_id, "daily": str(path), "view": str(view)})
         rows.append(
             {
                 "run_id": trial.run_id,

@@ -4,7 +4,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.comparison import compare
 from ssp_worker.inputs import SweepView, Trial
 from ssp_worker.report import item
-from ssp_worker.series import days_from
+from ssp_worker.series import days_from, excess_returns
 from ssp_worker.trials import best_unknown, counts_of, matrix_of, ranked
 
 NAME = "sharpe_difference"
@@ -13,7 +13,8 @@ REPS = 4999
 UNIT = "daily Sharpe ratio, the best trial's less the second's"
 METHOD = (
     "Ledoit and Wolf's studentised circular block bootstrap of the difference of "
-    "two Sharpe ratios, the best two trials by the objective"
+    "two Sharpe ratios of the daily excess returns, the best two trials by the "
+    "objective"
 )
 LOW_POWER = (
     "at this length no significant difference is the expected outcome, and this "
@@ -26,14 +27,24 @@ def unknown(reason: str, size: int, counts: dict) -> Output:
     return Output(items={BEST_TWO: found})
 
 
-def shared_nets(first: Trial, second: Trial) -> tuple[np.ndarray, np.ndarray]:
-    one, other = days_from(first.daily), days_from(second.daily)
-    nets = dict(zip(one.dates, one.net)), dict(zip(other.dates, other.net))
-    days = sorted(set(nets[0]) & set(nets[1]))
+def excess_by_day(trial: Trial) -> tuple[dict, bool] | None:
+    days = days_from(trial.daily)
+    found = excess_returns(days, trial.record)
     return (
-        np.array([nets[0][day] for day in days]),
-        np.array([nets[1][day] for day in days]),
+        None if found is None else (dict(zip(days.dates, found.values)), found.deducted)
     )
+
+
+def shared_excess(first: Trial, second: Trial):
+    one, other = excess_by_day(first), excess_by_day(second)
+    if one is None or other is None:
+        return None
+    days = sorted(set(one[0]) & set(other[0]))
+    series = (
+        np.array([one[0][day] for day in days]),
+        np.array([other[0][day] for day in days]),
+    )
+    return series, one[1] and other[1]
 
 
 def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
@@ -53,7 +64,11 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         return unknown(
             f"trials {gone}, of the best two, have an unknown day", size, counts
         )
-    series = shared_nets(first, second)
+    shared = shared_excess(first, second)
+    if shared is None:
+        found = item(None, size, UNIT, METHOD, counts, needs="capital")
+        return Output(items={BEST_TWO: found})
+    series, deducted = shared
     size = len(series[0])
     if np.array_equal(*series):
         return unknown("the best two trials made the same days", size, counts)
@@ -69,6 +84,8 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         "reps": reps,
         "reading": LOW_POWER,
     }
+    if not deducted:
+        params["label"] = "Sharpe of P&L: no risk-free rate deducted"
     best = item(found.difference, size, UNIT, METHOD, params, found.ci, seeded.seed)
     return Output(items={BEST_TWO: best})
 

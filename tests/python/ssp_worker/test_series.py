@@ -15,10 +15,11 @@ from ssp_worker.series import (
 )
 
 FIXTURE = [412_350, -198_700, 0, 251_900, -87_500, 0, 523_000, 166_450]
+KEPT = [412_350, -198_700, 0, 251_900, -87_500, 523_000, 166_450]
 
 
-def test_the_series_is_every_day_but_the_gaps_with_a_removed_day_flat(folder):
-    assert net_series(read_view(folder)) == FIXTURE
+def test_the_net_series_is_every_kept_day_a_removed_day_and_a_gap_left_out(folder):
+    assert net_series(read_view(folder)) == KEPT
 
 
 def test_the_series_is_in_date_order_and_a_kept_unknown_net_stays_unknown(folder):
@@ -32,7 +33,7 @@ def test_the_series_is_in_date_order_and_a_kept_unknown_net_stays_unknown(folder
         pa.array(nets, pa.int64()),
     )
     reordered = type(view)(view.record, unknown, view.trades, view.hashes)
-    assert net_series(reordered) == [None] + FIXTURE[1:]
+    assert net_series(reordered) == [None] + KEPT[1:]
 
 
 def test_a_view_s_days_are_the_series_with_what_each_day_traded(folder):

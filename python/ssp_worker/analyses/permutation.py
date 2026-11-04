@@ -14,7 +14,10 @@ BATCH = 500
 QUANTILES = (0.005, 0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975, 0.995)
 P_VALUE = "permutation.p_value"
 MEAN = "permutation.mean_daily_net_pnl"
-METHOD = "sign-flip permutation test of the mean daily net P&L, one-sided (above 0)"
+METHOD = (
+    "sign-flip permutation test of the mean daily net P&L over the kept days, "
+    "one-sided (above 0)"
+)
 
 
 def sign_flip(values, reps: int, rng: np.random.Generator):

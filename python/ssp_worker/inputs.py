@@ -127,6 +127,7 @@ class Trial:
     parameters: dict
     metrics: dict
     daily: pa.Table
+    record: dict
 
 
 @dataclass(frozen=True)
@@ -237,9 +238,10 @@ def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
     run_id = row["run_id"]
     if run_id not in paths:
         raise InputRefused(f"job.json lists no series for the trial {run_id}")
-    path = Path(paths[run_id])
-    data = read_bytes(path)
+    path, view = Path(paths[run_id]["daily"]), Path(paths[run_id]["view"])
+    data, written = read_bytes(path), read_bytes(view)
     hashes[f"trials/{run_id}/daily.parquet"] = hashlib.sha256(data).hexdigest()
+    hashes[f"trials/{run_id}/view.json"] = hashlib.sha256(written).hexdigest()
     return Trial(
         run_id=run_id,
         index=row["trial_index"],
@@ -248,6 +250,7 @@ def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
         parameters=parsed(row["parameters"], run_id, "parameters"),
         metrics=parsed(row["metrics"], run_id, "metrics"),
         daily=parse_table(path, data, VIEW_DAILY),
+        record=parse_json(view, written),
     )
 
 
@@ -260,7 +263,7 @@ def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
     data = read_bytes(path)
     hashes = {"view/summary.parquet": hashlib.sha256(data).hexdigest()}
     rows = parse_table(path, data, SUMMARY).to_pylist()
-    paths = {trial["run_id"]: trial["daily"] for trial in sweep["trials"]}
+    paths = {trial["run_id"]: trial for trial in sweep["trials"]}
     trials = tuple(trial_of(row, paths, hashes) for row in rows)
     total = sweep["trials_total"]
     return SweepView(sweep["kind"], sweep["objective"], trials, hashes, total)

@@ -44,11 +44,11 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
     p = report["items"]["permutation.p_value"]
     mean = report["items"]["permutation.mean_daily_net_pnl"]
     assert set(p) == set(mean) == ITEM_FIELDS
-    assert (p["n"], p["seed"], p["unit"], p["ci"]) == (8, None, "p-value", None)
+    assert (p["n"], p["seed"], p["unit"], p["ci"]) == (7, None, "p-value", None)
     assert p["params"] == {"reps": 9999, "alternative": "greater", "exact": True}
     assert p["value"] == 28 / 256
-    assert mean["value"] == 1_067_500 / 8
-    assert (mean["n"], mean["seed"]) == (8, None)
+    assert mean["value"] == 1_067_500 / 7
+    assert (mean["n"], mean["seed"]) == (7, None)
     assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
     assert report["failed"] == [] and report["missing"] == {"figures": [], "tables": []}
     table = pq.ParquetFile(folder / "tables" / "permutation.parquet")

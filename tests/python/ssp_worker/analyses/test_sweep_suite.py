@@ -3,7 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pyarrow as pa
 import pytest
-from builders import scored, sweep_of, trial_of
+from builders import record_of, scored, sweep_of, trial_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.best_two import compute as best_two
@@ -295,6 +295,41 @@ def test_the_best_two_are_taken_by_the_objective_not_by_position():
     assert 0 < found["params"]["p_value"] <= 1
     assert found["seed"] == SEED
     assert found["params"]["reading"].startswith("at this length")
+
+
+def test_the_sharpe_compared_is_of_excess_returns_as_every_other_sharpe_is():
+    rate = [{"id": 1, "effective_from": "2025-01-01", "rate_ppb": 2_000_000_000}]
+    record = record_of(capital=1_000_000, rates=rate, sessions=250.0)
+    rows = [
+        replace(noise(0, 900.0), record=record),
+        replace(noise(1, 300.0), record=record),
+    ]
+    found = best_item(sweep_of(rows))
+    nets = [
+        np.array(trial.daily.column("net_pnl").to_pylist(), dtype=float)
+        for trial in rows
+    ]
+    excess = [net / 1_000_000 - 2.0 / 250 for net in nets]
+    expected = excess[0].mean() / excess[0].std() - excess[1].mean() / excess[1].std()
+    assert found["value"] == pytest.approx(expected, rel=1e-9)
+    raw = nets[0].mean() / nets[0].std() - nets[1].mean() / nets[1].std()
+    assert found["value"] != pytest.approx(raw, rel=1e-3)
+    assert "label" not in found["params"]
+
+
+def test_with_no_capital_the_comparison_names_what_it_needs():
+    rows = [
+        replace(noise(0, 900.0), record=record_of()),
+        replace(noise(1, 300.0), record=record_of()),
+    ]
+    found = best_item(sweep_of(rows))
+    assert (found["value"], found["needs"]) == (None, "capital")
+    assert found["params"]["trials"] == 2
+
+
+def test_with_no_rate_in_force_the_comparison_says_nothing_was_deducted():
+    found = best_item(sweep_of([noise(0, 900.0), noise(1, 300.0)]))
+    assert found["params"]["label"].startswith("Sharpe of P&L")
 
 
 def test_a_minimised_objective_takes_the_lowest_two():

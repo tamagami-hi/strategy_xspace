@@ -39,6 +39,7 @@ def written_trial():
         json.loads(row["parameters"]),
         json.loads(row["metrics"]),
         trial_of(0, [1]).daily,
+        {},
     )
 
 
@@ -80,8 +81,16 @@ def test_every_series_read_is_hashed_for_the_manifest(tmp_path):
     assert set(found.hashes) == {
         "view/summary.parquet",
         "trials/run-0/daily.parquet",
+        "trials/run-0/view.json",
         "trials/run-1/daily.parquet",
+        "trials/run-1/view.json",
     }
+
+
+def test_a_trial_keeps_its_capital_and_rates_from_its_view(tmp_path):
+    folder = tmp_path / "base"
+    sweep = write_sweep(folder, trials(), tmp_path / "runs")
+    assert read_sweep(folder, sweep).trials[0].record["capital_paise"] == 100_000_000
 
 
 def test_a_null_parameter_text_is_no_parameters(tmp_path):
