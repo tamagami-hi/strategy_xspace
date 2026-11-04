@@ -1685,6 +1685,68 @@
         "ignored": 0
       },
       "note": "tests for code already landed, so the warm-up is broken by hand: with none the first cross falls elsewhere and the fills must fail on their assertion"
+    },
+    {
+      "id": "3126d629-3ed4-4996-9829-faf0f1168c81",
+      "task": "8c example B end to end",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "matrix_tests::example_b"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:30:42.730Z",
+      "seconds": 13.905,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-30-42-730Z-red-8c_example_B_end_to_end.log",
+        "sha256": "3f6b52a108bb564720c2143a4d35deacc6ff527e15a0335086b326a0b0d7a24e",
+        "bytes": 2509
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the level halved and W_SLIPPAGE_UNSET dropped by hand: the stop test and the warning test must fail on their assertions"
+    },
+    {
+      "id": "6b43745c-cb64-4a79-801c-b9e54aeaa302",
+      "task": "8c example B end to end",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "matrix_tests::example_b::a_stop_three_atr"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:32:18.730Z",
+      "seconds": 19.728,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-32-18-730Z-red-8c_example_B_end_to_end.log",
+        "sha256": "7a7ecd012ad23b1f4244aa9baf428c584e077b84874077f25303310303192af3",
+        "bytes": 1134
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the level halved by hand: a stop three ATR wide then reads one and a half and must fire on the drop"
     }
   ]
 }

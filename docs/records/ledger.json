@@ -763,8 +763,7 @@
           "id": "sweep analysis",
           "track": "analytics",
           "status": "planned",
-          "also": [],
-          "waits": "sweep outputs on main: engine's sweep trials and product's view/summary.parquet with the ledger's daily paths; comparison.py and snooping.py are the statistics it calls"
+          "also": []
         },
         {
           "id": "walk-forward analysis",
@@ -902,7 +901,8 @@
         {
           "id": "app 9 walk-forward",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ee1fd6e",
           "also": []
         },
         {
