@@ -483,6 +483,40 @@
         "ignored": 0
       },
       "note": "Stubs: read_master returns an empty master, planned changes nothing, the handler does nothing."
+    },
+    {
+      "id": "a5157282-fff2-45ce-92e4-bfa10fb17b14",
+      "task": "12 daily lot refresh",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "lot_refresh::",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:21:50.867Z",
+      "seconds": 2.976,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-21-50-867Z-red-12_daily_lot_refresh.log",
+        "sha256": "1c9d3d68f7a60264189c1291f8da66c411719e8519c6115e75cbb979e0d42d01",
+        "bytes": 5072
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "Stub handler: jobs are queued by the runner, the job does nothing."
     }
   ]
 }
