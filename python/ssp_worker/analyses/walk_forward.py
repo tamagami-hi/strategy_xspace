@@ -197,12 +197,20 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         return unknown("no window with a chosen and a tested trial", incomplete)
     if not all(w.tested_days.known and w.chosen_days.known for w in windows):
         return unknown("a day of unknown P&L", incomplete)
+    rows = [row_of(window, sweep.objective) for window in windows]
+    if incomplete:
+        reason = f"windows {incomplete} are incomplete, so the totals are unknown"
+        return Output(
+            items=unknown(reason, incomplete).items,
+            tables={NAME: table_of(rows)},
+            figures={
+                PARAMETERS: parameters_figure(windows),
+                SCATTER: scatter_figure(rows, sweep.objective),
+            },
+        )
     dates, nets = stitched(windows)
-    if len(nets) == 0:
-        return unknown("no out-of-sample session day", incomplete)
     ratio, inside, outside = efficiency(windows)
     params = {"windows": len(windows), "incomplete_windows": incomplete}
-    rows = [row_of(window, sweep.objective) for window in windows]
     return Output(
         items={
             NET: item(float(nets.sum()), len(nets), "paise", NET_METHOD, params),

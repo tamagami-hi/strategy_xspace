@@ -113,12 +113,24 @@ def test_the_table_has_a_row_for_each_window_with_the_frozen_parameters():
     assert rows[0]["parameters"] == '{"sl": 20}'
 
 
-def test_a_window_without_its_tested_trial_is_left_out_and_named():
+def test_with_a_window_missing_no_total_reads_as_complete():
     kept = [t for t in walked().trials if t.index != 5]
     output = compute(sweep_of(kept, kind="walk_forward"), NONE, {})
-    found = output.items["walk_forward.net_pnl"]
-    assert found["value"] == -10
-    assert found["params"]["incomplete_windows"] == [1]
+    for key in ("net_pnl", "max_drawdown", "efficiency"):
+        found = output.items[f"walk_forward.{key}"]
+        assert found["value"] is None
+        assert found["params"]["incomplete_windows"] == [1]
+        assert found["params"]["reason"] == (
+            "windows [1] are incomplete, so the totals are unknown"
+        )
+
+
+def test_the_windows_that_are_complete_are_still_shown_without_a_stitched_curve():
+    kept = [t for t in walked().trials if t.index != 5]
+    output = compute(sweep_of(kept, kind="walk_forward"), NONE, {})
+    rows = output.tables["walk_forward"].to_pylist()
+    assert [row["window"] for row in rows] == [0]
+    assert set(output.figures) == {"walk_forward_parameters", "walk_forward_scatter"}
 
 
 def test_a_window_with_two_tested_trials_is_left_out_rather_than_guessed():
