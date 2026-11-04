@@ -1747,6 +1747,34 @@
         "ignored": 0
       },
       "note": "the level halved by hand: a stop three ATR wide then reads one and a half and must fire on the drop"
+    },
+    {
+      "id": "d740f6c8-c5e3-4b3e-b13e-8624bfbdf5da",
+      "task": "8c example B end to end",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:32:51.058Z",
+      "seconds": 15.413,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-32-51-058Z-green-8c_example_B_end_to_end.log",
+        "sha256": "e2e6a2cdc87d8d17a25a0afeedf8078be40f80ed7d1d340923bf14dc5efa70e2",
+        "bytes": 140890
+      },
+      "summary": {
+        "passed": 1517,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
