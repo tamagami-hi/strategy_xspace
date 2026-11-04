@@ -220,6 +220,24 @@
           "waits": "SIM-8 on main: product's refresh job, the lot_sizes migration for a row with no expiry, and the tables lookup"
         },
         {
+          "id": "replay 1 session and stream",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "replay 2 chain at a second",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "replay 3 attached strategy",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B4 close",
           "track": "engine",
           "status": "planned",
