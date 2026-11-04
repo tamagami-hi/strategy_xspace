@@ -1642,6 +1642,37 @@
         "ignored": 0
       },
       "note": "No routes yet: POST /replays answers 404, which each test asserts against."
+    },
+    {
+      "id": "de82ab07-647d-4ff8-a251-5e6deed01fa1",
+      "task": "replay 1 session and stream",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T04:14:43.686Z",
+      "seconds": 70.291,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T04-14-43-686Z-green-replay_1_session_and_stream.log",
+        "sha256": "b17f98b1b4ae9ce16ca7e3b66a16e4272d23e6e6a6ab64ff77759cceedff5de0",
+        "bytes": 44232
+      },
+      "summary": {
+        "passed": 497,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "A state's last chart point may be before its ts: the clock's second can sit in a gap. The test first asserted equality in error."
     }
   ]
 }
