@@ -801,6 +801,33 @@
         "ignored": 0
       },
       "note": "Proven by hand breaks of the CSRF check, owns_strategy and owns_run: .temp/product/b9/t10/breaks.log."
+    },
+    {
+      "id": "6a477054-8da7-483a-bcde-799e745762db",
+      "task": "10 isolation table/CSRF",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:46:12.510Z",
+      "seconds": 49.213,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-46-12-510Z-clippy-10_isolation_table_CSRF.log",
+        "sha256": "3e3b4bd263b2327a909f048e1a2ef2f631a0ac85512b80a34636a3e4f90ffa94",
+        "bytes": 8070
+      }
     }
   ]
 }
