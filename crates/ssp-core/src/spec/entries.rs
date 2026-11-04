@@ -1,11 +1,10 @@
 use super::document::{Action, OnUnresolvedLeg};
-use super::levels::{came_back, moved, watched};
+use super::levels::{came_back, moved};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
 use crate::adjust::filters::filtered_by;
 use crate::results::fills::{FillReason, Side};
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
-use crate::sim::quote::Quotes;
 use crate::view::{Holds, View};
 use serde_json::json;
 
@@ -17,7 +16,12 @@ fn side_of(action: Action) -> Side {
 }
 
 impl Strategy<'_> {
-    pub(super) fn entries<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    pub(super) fn entries<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
         if !self.entry_day()
             || (!self.started
                 && (!sim.positions().is_empty()
@@ -99,7 +103,10 @@ impl Strategy<'_> {
                 );
             }
             match document.legs[index].momentum {
-                Some(_) => self.legs[index].noted = watched_price,
+                Some(_) => {
+                    self.legs[index].noted = watched_price;
+                    self.legs[index].bar_seen = now.second;
+                }
                 None => {
                     self.open(view, sim, now, index, FillReason::Entry);
                 }
@@ -107,21 +114,20 @@ impl Strategy<'_> {
         }
     }
 
-    fn momentum<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    fn momentum<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
             let day = &self.legs[index];
             let (Some(momentum), Some(contract), Some(noted)) =
-                (&leg.momentum, day.contract.as_ref(), day.noted)
+                (&leg.momentum, day.contract.clone(), day.noted)
             else {
                 continue;
             };
             if day.entered {
                 continue;
             }
-            let price = Quotes::at(view, contract, now.second)
-                .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
-            if price.is_some_and(|price| moved(momentum, noted, price)) {
+            let prices = self.prices(view, index, &contract, leg, now.second, 0);
+            if prices.iter().any(|price| moved(momentum, noted, *price)) {
                 self.open(view, sim, now, index, FillReason::Entry);
             }
         }
@@ -129,7 +135,7 @@ impl Strategy<'_> {
 
     pub(super) fn reentries<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &mut View<'_, D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {
@@ -150,14 +156,16 @@ impl Strategy<'_> {
                 continue;
             }
             let (Some(contract), Some(first)) = (
-                self.legs[index].contract.as_ref(),
+                self.legs[index].contract.clone(),
                 self.legs[index].first_fill,
             ) else {
                 continue;
             };
-            let price = Quotes::at(view, contract, now.second)
-                .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
-            if price.is_some_and(|price| came_back(leg.action, price, first)) {
+            let prices = self.prices(view, index, &contract, leg, now.second, 0);
+            if prices
+                .iter()
+                .any(|price| came_back(leg.action, *price, first))
+            {
                 self.legs[index].reentries += 1;
                 if self.open(view, sim, now, index, FillReason::ReEntry) {
                     self.legs[index].armed = false;

@@ -282,6 +282,9 @@ pub enum LegLevel {
 pub enum CheckOn {
     Ltp,
     Touch,
+    CandleClose {
+        timeframe: super::series::BarTimeframe,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

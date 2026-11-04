@@ -1,6 +1,7 @@
 use super::carry::Holding;
 use super::document::{Document, EntryTime, StrategyType};
 use super::values::Clock;
+use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
@@ -12,7 +13,7 @@ use crate::sim::quote::Instrument as Contract;
 use crate::tables::LotSizeRow;
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
-use time::Date;
+use time::{Date, Time};
 
 pub const ENTRY_AT_MAX_DELAY: u64 = 60;
 
@@ -24,6 +25,7 @@ pub struct DayRules<'a> {
     pub lot: Option<Lot>,
     pub lot_sizes: &'a [LotSizeRow],
     pub session_end: u64,
+    pub session_close: Time,
     pub in_run: Option<&'a Settings>,
 }
 
@@ -57,6 +59,7 @@ pub(super) struct LegDay {
     pub(super) entered: bool,
     pub(super) reentries: u32,
     pub(super) armed: bool,
+    pub(super) bar_seen: u64,
 }
 
 #[derive(Debug)]
@@ -75,6 +78,7 @@ pub struct Strategy<'a> {
     pub(super) labels: BTreeMap<String, String>,
     pub(super) events: Vec<Event>,
     pub(super) holding: Option<Holding>,
+    pub(super) bars: BarWatch,
 }
 
 impl<'a> Strategy<'a> {
@@ -115,13 +119,15 @@ impl<'a> Strategy<'a> {
             labels: BTreeMap::new(),
             events: Vec::new(),
             holding: None,
+            bars: BarWatch::default(),
         }
     }
 
-    pub fn step<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    pub fn step<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         if !super::contracts::fresh(view, self.rules.document, now.second) {
             return;
         }
+        self.bars.stepped = now.second;
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
         let acting = self.aside.is_none() && !self.time_exited;

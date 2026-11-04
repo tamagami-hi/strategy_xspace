@@ -1,0 +1,181 @@
+use super::document::{CheckOn, Leg};
+use super::levels::watched;
+use super::series::{BarTimeframe, Series, series};
+use super::strategy::{Moment, Strategy};
+use crate::archive::chain::columns::Side as ChainSide;
+use crate::archive::layout::MatrixKind;
+use crate::archive::matrix::columns::Leg as MatrixLeg;
+use crate::results::trades::OptionType;
+use crate::sim::book::Sim;
+use crate::sim::quote::{Contract, Instrument, Quotes};
+use crate::sim::record::Position;
+use crate::view::series::PriceSeries;
+use crate::view::{Holds, View};
+use std::collections::BTreeMap;
+
+type BarKey = (u32, BarTimeframe);
+
+#[derive(Debug, Default)]
+pub(super) struct BarWatch {
+    tracks: BTreeMap<BarKey, usize>,
+    closing: BTreeMap<BarKey, Vec<(u64, i64)>>,
+    overall_seen: u64,
+    pub(super) stepped: u64,
+}
+
+impl BarWatch {
+    pub(super) fn new_day(&mut self) {
+        self.tracks.clear();
+    }
+}
+
+pub(super) fn fill_second(position: &Position) -> u64 {
+    u64::try_from(position.entry.ts / 1000).unwrap_or(0)
+}
+
+fn series_of(instrument: &Instrument) -> PriceSeries {
+    match &instrument.contract {
+        Contract::IndexOption {
+            option_type,
+            strike_paise,
+            ..
+        } => PriceSeries::Option {
+            side: match option_type {
+                OptionType::Ce => ChainSide::Call,
+                OptionType::Pe => ChainSide::Put,
+            },
+            strike_paise: *strike_paise,
+        },
+        Contract::IndexFuture { symbol, expiry } => PriceSeries::MatrixFuture {
+            kind: MatrixKind::IndexFno,
+            symbol: symbol.clone(),
+            expiry: *expiry,
+        },
+        Contract::StockFuture { symbol, expiry } => PriceSeries::MatrixFuture {
+            kind: MatrixKind::Stocks,
+            symbol: symbol.clone(),
+            expiry: *expiry,
+        },
+        Contract::EquityIntraday { symbol } | Contract::EquityDelivery { symbol } => {
+            PriceSeries::Matrix {
+                kind: MatrixKind::Stocks,
+                symbol: symbol.clone(),
+                leg: MatrixLeg::Spot,
+            }
+        }
+    }
+}
+
+impl Strategy<'_> {
+    fn track<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        instrument: &Instrument,
+        timeframe: BarTimeframe,
+    ) -> usize {
+        let close = self.rules.session_close;
+        *self
+            .bars
+            .tracks
+            .entry((instrument.security_id, timeframe))
+            .or_insert_with(|| {
+                view.track_bars(series_of(instrument), timeframe.derived(), close, 0)
+            })
+    }
+
+    fn closes_after<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        instrument: &Instrument,
+        timeframe: BarTimeframe,
+        after: u64,
+    ) -> Vec<(u64, i64)> {
+        let track = self.track(view, instrument, timeframe);
+        let today = view.bars(track).unwrap_or_default();
+        let first = today.partition_point(|bar| bar.end <= after);
+        let closing = self.bars.closing.get(&(instrument.security_id, timeframe));
+        closing
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|(end, _)| *end > after)
+            .chain(today[first..].iter().map(|bar| (bar.end, bar.close)))
+            .collect()
+    }
+
+    pub(super) fn prices<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        index: usize,
+        instrument: &Instrument,
+        leg: &Leg,
+        second: u64,
+        after: u64,
+    ) -> Vec<i64> {
+        let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
+            return Quotes::at(view, instrument, second)
+                .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action))
+                .into_iter()
+                .collect();
+        };
+        let after = after.max(self.legs[index].bar_seen);
+        let closes = self.closes_after(view, instrument, timeframe, after);
+        if let Some((end, _)) = closes.last() {
+            self.legs[index].bar_seen = *end;
+        }
+        closes.into_iter().map(|(_, close)| close).collect()
+    }
+
+    pub(super) fn closed_mtm<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &Sim<'_>,
+        now: Moment,
+        timeframe: BarTimeframe,
+    ) -> Option<i64> {
+        let mut total = self.cycle_realised(now.realised)?;
+        let mut ended = None;
+        for position in sim.positions() {
+            let filled = fill_second(position);
+            let closes = self.closes_after(view, &position.instrument, timeframe, filled);
+            let (end, close) = closes.last().copied()?;
+            if ended.is_some_and(|ended| ended != end) {
+                return None;
+            }
+            ended = Some(end);
+            total = total.checked_add(position.pnl_at(close)?)?;
+        }
+        if let Some(end) = ended {
+            if end <= self.bars.overall_seen {
+                return None;
+            }
+            self.bars.overall_seen = end;
+        }
+        Some(total)
+    }
+
+    pub fn keep_closing_bars<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &Sim<'_>) {
+        let timeframes: Vec<BarTimeframe> = series(self.rules.document)
+            .into_iter()
+            .filter_map(|series| match series {
+                Series::Bars(timeframe) => Some(timeframe),
+                Series::Seconds | Series::Candles(_) => None,
+            })
+            .collect();
+        let stepped = self.bars.stepped;
+        let mut closing = BTreeMap::new();
+        for position in sim.positions() {
+            for timeframe in &timeframes {
+                let track = self.track(view, &position.instrument, *timeframe);
+                let today = view.bars(track).unwrap_or_default();
+                let first = today.partition_point(|bar| bar.end <= stepped);
+                let bars = today[first..].iter().map(|bar| (bar.end, bar.close));
+                closing.insert(
+                    (position.instrument.security_id, *timeframe),
+                    bars.collect(),
+                );
+            }
+        }
+        self.bars.closing = closing;
+    }
+}

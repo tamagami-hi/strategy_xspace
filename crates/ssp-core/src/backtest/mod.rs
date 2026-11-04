@@ -18,6 +18,9 @@ pub use input::{RunError, RunInput, RunSummary};
 pub use run::run;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
+mod candle_close;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/entry.rs"]
 mod entry;
 #[cfg(test)]

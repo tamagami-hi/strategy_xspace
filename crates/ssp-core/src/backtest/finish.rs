@@ -58,6 +58,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             } else {
                 let outcome = strategy.end_session(&mut view, &mut sim, last);
                 view.advance(window.close);
+                strategy.keep_closing_bars(&mut view, &sim);
                 let mark = sim.mark(&view, window.close);
                 if let (Some(realised), Some(unrealised)) = (mark.realised, mark.unrealised)
                     && let Some(equity) = realised.checked_add(unrealised)

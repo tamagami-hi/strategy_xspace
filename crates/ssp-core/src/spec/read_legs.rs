@@ -38,7 +38,6 @@ pub const STRIKES_LATER: [(&str, &str); 8] = [
     ("chain_pick", "B5"),
 ];
 pub const LEVELS_LATER: [(&str, &str); 2] = [("premium", "B5"), ("expr_at_entry", "B5")];
-pub const CHECKS_LATER: [(&str, &str); 1] = [("candle_close", "B4")];
 pub const REENTRIES_LATER: [(&str, &str); 5] = [
     ("re_asap", "B5"),
     ("re_asap_reverse", "B5"),
@@ -241,8 +240,21 @@ pub fn check_on(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Chec
     let check = match reader.tag(json, path)? {
         "ltp" => CheckOn::Ltp,
         "touch" => CheckOn::Touch,
+        "candle_close" => {
+            let fields = reader.object(json, path, &["type", "timeframe"], &[])?;
+            let name = reader.field(&fields, "timeframe", Reader::string)?;
+            let timeframe = super::series::BarTimeframe::from_name(&name);
+            if timeframe.is_none() {
+                reader.error(
+                    Code::Type,
+                    &fields.at("timeframe"),
+                    format!("unknown candle_close timeframe {name}"),
+                );
+            }
+            return timeframe.map(|timeframe| CheckOn::CandleClose { timeframe });
+        }
         other => {
-            reader.unknown_tag(path, other, &["ltp", "touch"], &CHECKS_LATER);
+            reader.unknown_tag(path, other, &["ltp", "touch", "candle_close"], &[]);
             return None;
         }
     };

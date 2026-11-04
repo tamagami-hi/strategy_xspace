@@ -10,7 +10,7 @@ use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::underlying::OPTIONS;
 use crate::tables::{InstrumentKind, Segment, SessionRow, session_in_force};
 use std::collections::{BTreeMap, BTreeSet};
-use time::Date;
+use time::{Date, Time};
 
 #[derive(Debug)]
 pub struct RunDays {
@@ -70,6 +70,7 @@ pub struct DayWindow {
     pub session: i64,
     pub open: u64,
     pub close: u64,
+    pub close_time: Time,
     pub start: u64,
     pub end: u64,
 }
@@ -137,6 +138,7 @@ pub fn window(
         session: row.id,
         open,
         close,
+        close_time,
         start,
         end: end.max(start),
     })

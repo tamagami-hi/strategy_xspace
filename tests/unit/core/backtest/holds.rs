@@ -1,5 +1,7 @@
 #[path = "holds/settlement_answers.rs"]
 mod answers;
+#[path = "holds/candle.rs"]
+mod candle;
 #[path = "holds/gaps.rs"]
 mod gaps;
 #[path = "holds/risk.rs"]

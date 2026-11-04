@@ -42,6 +42,7 @@ impl<'a> Strategy<'a> {
         }
         self.entry = fresh.entry;
         self.no_reentry_after = fresh.no_reentry_after;
+        self.bars.new_day();
         self.rules = rules;
         self.aside = None;
         self.entered_any = false;

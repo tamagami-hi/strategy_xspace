@@ -1,6 +1,10 @@
 use super::document::{CheckOn, Document};
 use super::issue::{Code, Issue, Pointer};
+use crate::view::bars::Timeframe;
+use schemars::JsonSchema;
+use serde::Serialize;
 use std::collections::BTreeSet;
+use std::num::NonZeroU16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DataMode {
@@ -25,15 +29,23 @@ impl DataMode {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, JsonSchema)]
 pub enum BarTimeframe {
+    #[serde(rename = "1m")]
     M1,
+    #[serde(rename = "3m")]
     M3,
+    #[serde(rename = "5m")]
     M5,
+    #[serde(rename = "10m")]
     M10,
+    #[serde(rename = "15m")]
     M15,
+    #[serde(rename = "30m")]
     M30,
+    #[serde(rename = "60m")]
     M60,
+    #[serde(rename = "1d")]
     D1,
 }
 
@@ -66,6 +78,20 @@ impl BarTimeframe {
         Self::ALL
             .into_iter()
             .find(|timeframe| timeframe.name() == name)
+    }
+
+    pub const fn derived(self) -> Timeframe {
+        let minutes = match self {
+            Self::M1 => NonZeroU16::MIN,
+            Self::M3 => NonZeroU16::new(3).unwrap(),
+            Self::M5 => NonZeroU16::new(5).unwrap(),
+            Self::M10 => NonZeroU16::new(10).unwrap(),
+            Self::M15 => NonZeroU16::new(15).unwrap(),
+            Self::M30 => NonZeroU16::new(30).unwrap(),
+            Self::M60 => NonZeroU16::new(60).unwrap(),
+            Self::D1 => return Timeframe::Session,
+        };
+        Timeframe::Minutes(minutes)
     }
 }
 
@@ -104,6 +130,7 @@ pub fn series(document: &Document) -> BTreeSet<Series> {
     checks
         .map(|check| match check {
             CheckOn::Ltp | CheckOn::Touch => Series::Seconds,
+            CheckOn::CandleClose { timeframe } => Series::Bars(timeframe),
         })
         .chain([Series::Seconds])
         .collect()
@@ -111,7 +138,14 @@ pub fn series(document: &Document) -> BTreeSet<Series> {
 
 pub fn columns(document: &Document) -> BTreeSet<ChainColumn> {
     let legs = document.legs.len();
-    FILL_COLUMNS.into_iter().filter(|_| legs > 0).collect()
+    let mut columns: BTreeSet<_> = FILL_COLUMNS.into_iter().filter(|_| legs > 0).collect();
+    if series(document)
+        .iter()
+        .any(|series| matches!(series, Series::Bars(_)))
+    {
+        columns.insert(ChainColumn::Volume);
+    }
+    columns
 }
 
 pub fn check_run(

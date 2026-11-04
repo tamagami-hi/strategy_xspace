@@ -12,7 +12,7 @@ pub enum Bound {
 
 pub fn watched(quote: &Quote, check_on: CheckOn, action: Action) -> Option<i64> {
     match (check_on, action) {
-        (CheckOn::Ltp, _) => quote.ltp,
+        (CheckOn::Ltp | CheckOn::CandleClose { .. }, _) => quote.ltp,
         (CheckOn::Touch, Action::Sell) => quote.ask,
         (CheckOn::Touch, Action::Buy) => quote.bid,
     }

@@ -128,6 +128,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             lot,
             lot_sizes: setup.tables.lot_sizes,
             session_end: window.end,
+            session_close: window.close_time,
             in_run: setup.in_run,
         };
         let context = Context {
@@ -197,7 +198,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     .filter(|(second, _)| *second <= t)
                     .and_then(|(_, vix)| vix),
             };
-            self.strategy.step(&self.view, &mut self.sim, now);
+            self.strategy.step(&mut self.view, &mut self.sim, now);
         }
         if self
             .day

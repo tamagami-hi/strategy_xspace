@@ -1,6 +1,7 @@
 use super::document::{CheckOn, Leg, OverallLevel, ReentryOn, SquareOff};
 use super::levels::{Bound, breached, watched};
 use super::strategy::{Moment, Strategy};
+use super::watch::fill_second;
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::quote::Quotes;
@@ -23,7 +24,7 @@ fn hit(leg: &Leg, entry: i64, price: i64) -> Option<(FillReason, ReentryOn)> {
 }
 
 impl Strategy<'_> {
-    pub(super) fn leg_risk<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, t: u64) {
+    pub(super) fn leg_risk<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, t: u64) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
             let id = index as u16;
@@ -33,10 +34,10 @@ impl Strategy<'_> {
             let Some(position) = sim.position(id) else {
                 continue;
             };
-            let (entry, contract) = (position.entry.fill_price, &position.instrument);
-            let price = Quotes::at(view, contract, t)
-                .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action));
-            let Some((reason, on)) = price.and_then(|price| hit(leg, entry, price)) else {
+            let (entry, filled) = (position.entry.fill_price, fill_second(position));
+            let prices = self.prices(view, index, &position.instrument, leg, t, filled);
+            let found = prices.into_iter().find_map(|price| hit(leg, entry, price));
+            let Some((reason, on)) = found else {
                 continue;
             };
             if let Err(refusal) = sim.exit(view, t, id, reason) {
@@ -76,7 +77,7 @@ impl Strategy<'_> {
 
     pub(super) fn overall_risk<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &mut View<'_, D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {
@@ -105,12 +106,15 @@ impl Strategy<'_> {
     }
 
     fn mtm<D: Holds>(
-        &self,
-        view: &View<'_, D>,
+        &mut self,
+        view: &mut View<'_, D>,
         sim: &Sim<'_>,
         now: Moment,
         check_on: CheckOn,
     ) -> Option<i64> {
+        if let CheckOn::CandleClose { timeframe } = check_on {
+            return self.closed_mtm(view, sim, now, timeframe);
+        }
         let mut total = self.cycle_realised(now.realised)?;
         for (index, leg) in self.rules.document.legs.iter().enumerate() {
             let Some(position) = sim.position(index as u16) else {
