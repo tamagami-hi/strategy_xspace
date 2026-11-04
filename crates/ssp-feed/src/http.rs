@@ -1,7 +1,10 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
 use crate::gate::Gate;
 use crate::limits::Limits;
+use crate::routes;
+use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -14,9 +17,21 @@ use ssp_core::feed::address::Origin;
 use ssp_core::feed::days::DayRow;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
+use ssp_core::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Instant;
 use time::{Date, OffsetDateTime};
+
+const FINISHED_DAY: &str = "private, max-age=86400";
+const LISTING: &str = "private, max-age=60";
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Tables {
+    pub rates: Vec<RiskFreeRateRow>,
+    pub sessions: Vec<SessionRow>,
+    pub lot_sizes: Vec<LotSizeRow>,
+    pub charges: Vec<ChargeRow>,
+}
 
 #[derive(Clone)]
 pub struct FeedState {
@@ -24,10 +39,18 @@ pub struct FeedState {
     pub gate: Arc<Gate>,
     pub limits: Arc<Limits>,
     pub feed: Arc<RwLock<Option<Arc<Feed>>>>,
+    pub tables: Arc<RwLock<Arc<Tables>>>,
 }
 
 impl FeedState {
-    fn feed(&self) -> Result<Arc<Feed>, FeedError> {
+    pub(crate) fn tables(&self) -> Arc<Tables> {
+        self.tables
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub(crate) fn feed(&self) -> Result<Arc<Feed>, FeedError> {
         self.feed
             .read()
             .unwrap_or_else(PoisonError::into_inner)
@@ -37,8 +60,19 @@ impl FeedState {
 }
 
 pub fn router(state: FeedState) -> Router {
-    let api = Router::new()
+    let finished = Router::new()
+        .route("/seconds", get(routes::seconds))
+        .route("/candles", get(routes::candles))
+        .route("/chain", get(routes::chain))
+        .route("/snapshot", get(routes::snapshot))
+        .layer(middleware::from_fn(tagged));
+    let listings = Router::new()
         .route("/days", get(days))
+        .route("/instruments", get(routes::instruments))
+        .route("/instruments/{address}", get(routes::instrument))
+        .layer(middleware::from_fn(listed));
+    let api = finished
+        .merge(listings)
         .layer(middleware::from_fn_with_state(state.clone(), guarded));
     Router::new()
         .route("/health", get(health))
@@ -70,6 +104,50 @@ async fn guarded(State(state): State<FeedState>, mut request: Request, next: Nex
     };
     request.extensions_mut().insert(id);
     next.run(request).await
+}
+
+fn tag_of(request: &Request) -> String {
+    let uri = request.uri().to_string();
+    let hash: String = digest(&SHA256, uri.as_bytes())
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("\"{hash}\"")
+}
+
+async fn tagged(request: Request, next: Next) -> Response {
+    let tag = tag_of(&request);
+    let matched = request
+        .headers()
+        .get(header::IF_NONE_MATCH)
+        .is_some_and(|given| given.as_bytes() == tag.as_bytes());
+    let mut response = if matched {
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        next.run(request).await
+    };
+    if matched || response.status().is_success() {
+        let headers = response.headers_mut();
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(FINISHED_DAY),
+        );
+        if let Ok(value) = HeaderValue::from_str(&tag) {
+            headers.insert(header::ETAG, value);
+        }
+    }
+    response
+}
+
+async fn listed(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    if response.status().is_success() {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(LISTING));
+    }
+    response
 }
 
 pub(crate) async fn blocking<T: Send + 'static>(
@@ -148,4 +226,4 @@ async fn days(
 
 #[cfg(test)]
 #[path = "../../../tests/unit/feed/http.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -1,8 +1,10 @@
 pub mod config;
 pub mod envelope;
+pub mod format;
 pub mod gate;
 pub mod http;
 pub mod limits;
+pub mod routes;
 
 use config::FeedConfig;
 use gate::Gate;
@@ -64,6 +66,7 @@ pub async fn run(
         gate: Arc::new(Gate::from_mode(&config.access)?),
         limits: Arc::new(Limits::new(TARGETS)),
         feed: Arc::new(RwLock::new(feed_of(&config)?)),
+        tables: Arc::default(),
     };
     axum::serve(listener, http::router(state))
         .with_graceful_shutdown(shutdown)

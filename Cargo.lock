@@ -78,6 +78,7 @@ dependencies = [
  "arrow-buffer",
  "arrow-cast",
  "arrow-data",
+ "arrow-ipc",
  "arrow-ord",
  "arrow-row",
  "arrow-schema",
@@ -2736,6 +2737,8 @@ name = "ssp-feed"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "arrow",
+ "aws-lc-rs",
  "axum",
  "reqwest",
  "serde",

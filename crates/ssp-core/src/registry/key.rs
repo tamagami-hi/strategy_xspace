@@ -68,7 +68,7 @@ impl SecurityKind {
         )
     }
 
-    fn prefix(self) -> &'static str {
+    pub fn prefix(self) -> &'static str {
         match self {
             Self::IndexSpot | Self::IndiaVix => "IDX",
             Self::IndexOption => "OPT",
