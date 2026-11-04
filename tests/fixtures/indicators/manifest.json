@@ -1,0 +1,87 @@
+{
+  "bars": 160,
+  "command": "uv run --no-project --python 3.13 --with TA-Lib==0.6.8 --with numpy==2.5.1 python tests/fixtures/indicators/generate.py",
+  "files": {
+    "adx_14.csv": {
+      "sha256": "d68d0c94ce66992f6fcc140c433acf9d2201d7c65ac7a6cfeacd723a9eff9983",
+      "source": "section 8's seed on a recurrence asserted equal to TA-Lib's under its own seed"
+    },
+    "adx_5.csv": {
+      "sha256": "483a46f7915a38761f672e81279abc1f937e54c80cfaaf67815a53abab2460e3",
+      "source": "section 8's seed on a recurrence asserted equal to TA-Lib's under its own seed"
+    },
+    "atr_14.csv": {
+      "sha256": "65a465bf5be4e8366789bcd0ca7995538153febdd9f59b843d967af7730deaee",
+      "source": "TA-Lib ATR over one prepended bar, shifted back"
+    },
+    "atr_5.csv": {
+      "sha256": "f73810b70290f817b4430a95e9c528d068db1a39ea7b68c077458c04e402ab85",
+      "source": "TA-Lib ATR over one prepended bar, shifted back"
+    },
+    "bars.csv": {
+      "sha256": "1a6a25f18677bff344b4b493663656bb2e2a5dffcdf90b011702d18185a6d52e",
+      "source": "random.Random(20261104)"
+    },
+    "bollinger_20_2.0.csv": {
+      "sha256": "2dc7495bf454b592906d1eb6ac4d7f2e13b3b70b4ae52f8610d8a58c425c3104",
+      "source": "TA-Lib BBANDS, matype 0"
+    },
+    "bollinger_5_1.5.csv": {
+      "sha256": "7c7c3b8fee0c55a858d1ba5f63331142e77012f56765b557b38003e1ec4fd1c6",
+      "source": "TA-Lib BBANDS, matype 0"
+    },
+    "ema_20.csv": {
+      "sha256": "af93ed25087d4d1d1946de5e6ad284fff2078152a84f57410553d49c95285561",
+      "source": "TA-Lib EMA"
+    },
+    "ema_5.csv": {
+      "sha256": "74727e1125b712154c2cc848421f1f51b7a71ca3ab772f7b94d3bb8498071db8",
+      "source": "TA-Lib EMA"
+    },
+    "macd_12_26_9.csv": {
+      "sha256": "96382f8a4fcd141877c0ced6adae0006382950a06c19c7bca5652efbb7eab816",
+      "source": "TA-Lib EMA of each length, composed as section 8 defines"
+    },
+    "macd_3_6_2.csv": {
+      "sha256": "837cbd9294638c73bc5464c2257d2aeab39df5e0539a06b4abb8cdc9d1189ec6",
+      "source": "TA-Lib EMA of each length, composed as section 8 defines"
+    },
+    "rsi_14.csv": {
+      "sha256": "2e13985ab7b1c76c38d3f133bd3ddbf9cfb12145df16b72c174f1b891da4bc6e",
+      "source": "TA-Lib RSI"
+    },
+    "rsi_5.csv": {
+      "sha256": "91db45aba814d512e9e783b5cb9ea3ccbb31196db500cdd99c5769164e4d85b2",
+      "source": "TA-Lib RSI"
+    },
+    "sma_20.csv": {
+      "sha256": "860e1cf52bba445a9dc9362d0e3d6efa7f6cc58328fdff76c44d5494d7a780b6",
+      "source": "TA-Lib SMA"
+    },
+    "sma_5.csv": {
+      "sha256": "fc91a1bb0c6abe7e797471eee71838b60da3ed85a89fc6000f293c01a2b554c7",
+      "source": "TA-Lib SMA"
+    },
+    "stoch_14_3_3.csv": {
+      "sha256": "aeb537c716da9dde447e3d1400fc4780f93fae66ad58e7a9d2b6493949f44bc7",
+      "source": "TA-Lib STOCH, matype 0"
+    },
+    "stoch_5_3_2.csv": {
+      "sha256": "85099d2691443323a2271e0d3847d94f3e15dd45878a55811318a8e59fce7b4d",
+      "source": "TA-Lib STOCH, matype 0"
+    },
+    "wma_20.csv": {
+      "sha256": "9c0bd031db4472486f77a9a1d59fe3f2d9750bcd631d98098a017f3cdd4d9b75",
+      "source": "TA-Lib WMA"
+    },
+    "wma_5.csv": {
+      "sha256": "dc3ebc2f04441dcc143bef2b4c8ec3b3ca5c08971224d7561ae7da31e1803f37",
+      "source": "TA-Lib WMA"
+    }
+  },
+  "numpy": "2.5.1",
+  "python": "3.13.15",
+  "seed": 20261104,
+  "talib_c": "0.6.4",
+  "talib_wrapper": "0.6.8"
+}

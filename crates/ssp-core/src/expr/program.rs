@@ -1,0 +1,87 @@
+use super::check::check;
+use super::env::Env;
+use super::error::ExprError;
+use super::evaluator::Evaluator;
+use super::market::Source;
+use super::op::Slot;
+use super::parser::parse;
+use super::value::ValueType;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Timeframe {
+    Minutes(u16),
+    Day,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum FeedKind {
+    Derived,
+    Candle,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SeriesUse {
+    Seconds,
+    DerivedBars(Timeframe),
+    BrokerCandles(Timeframe),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ExtraColumn {
+    Oi,
+    Volume,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BarFeed {
+    pub source: Source,
+    pub timeframe: Timeframe,
+    pub kind: FeedKind,
+    pub samples: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Program {
+    pub(super) slots: Vec<Slot>,
+    pub(super) root: usize,
+    pub(super) result: ValueType,
+    pub(super) uses: Vec<SeriesUse>,
+    pub(super) columns: Vec<ExtraColumn>,
+    pub(super) feeds: Vec<BarFeed>,
+    pub(super) previous_days: Vec<Source>,
+}
+
+impl Program {
+    pub fn result_type(&self) -> ValueType {
+        self.result
+    }
+
+    pub fn series_uses(&self) -> &[SeriesUse] {
+        &self.uses
+    }
+
+    pub fn extra_columns(&self) -> &[ExtraColumn] {
+        &self.columns
+    }
+
+    pub fn bar_feeds(&self) -> &[BarFeed] {
+        &self.feeds
+    }
+
+    pub fn previous_days(&self) -> &[Source] {
+        &self.previous_days
+    }
+
+    pub fn evaluator(&self) -> Evaluator {
+        Evaluator::new(&self.slots, self.feeds.len(), self.root)
+    }
+}
+
+pub fn compile(text: &str, env: &Env) -> Result<Program, Vec<ExprError>> {
+    let expr = parse(text).map_err(|error| vec![error])?;
+    check(&expr, env)
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/program.rs"]
+mod tests;

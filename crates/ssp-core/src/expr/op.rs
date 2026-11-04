@@ -1,0 +1,254 @@
+use super::ast::{Arith, Comparison, Direction, Logic};
+use super::indicators::{
+    BarIndicator, Indicator, OpeningRange, PcrScope, PivotKind, PivotLevel, RealisedVol, iv_rank,
+    oi_change, pivot, put_call_ratio,
+};
+use super::market::{
+    Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source,
+};
+use super::value::{self, Value};
+use std::collections::VecDeque;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Clock {
+    Constant,
+    Scalar,
+    Second,
+    Feed(usize),
+}
+
+impl Clock {
+    pub(super) fn is_series(self) -> bool {
+        matches!(self, Self::Second | Self::Feed(_))
+    }
+
+    pub(super) fn join(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Constant, clock) | (clock, Self::Constant) => clock,
+            (Self::Scalar, clock) | (clock, Self::Scalar) => clock,
+            (Self::Feed(a), Self::Feed(b)) if a == b => Self::Feed(a),
+            _ => Self::Second,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum BarPart {
+    Open,
+    High,
+    Low,
+    Close,
+    Volume,
+}
+
+impl BarPart {
+    fn of(self, bar: &Bar) -> Value {
+        match self {
+            Self::Open => Value::Price(bar.open),
+            Self::High => Value::Price(bar.high),
+            Self::Low => Value::Price(bar.low),
+            Self::Close => Value::Price(bar.close),
+            Self::Volume => Value::from_number(bar.volume.map(|volume| volume as f64)),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct Cross {
+    pub(super) direction: Direction,
+    pub(super) left: usize,
+    pub(super) right: usize,
+    pub(super) previous: Option<(Value, Value)>,
+}
+
+impl Cross {
+    fn crossed(&self, now: (&Value, &Value), before: &(Value, Value)) -> Value {
+        let (Some(a_now), Some(b_now)) = (now.0.number(), now.1.number()) else {
+            return Value::Unknown;
+        };
+        let (Some(a_before), Some(b_before)) = (before.0.number(), before.1.number()) else {
+            return Value::Unknown;
+        };
+        Value::Bool(match self.direction {
+            Direction::Above => a_before <= b_before && a_now > b_now,
+            Direction::Below => a_before >= b_before && a_now < b_now,
+        })
+    }
+
+    fn run(&mut self, frame: &Frame) -> Value {
+        let now = (&frame.values[self.left], &frame.values[self.right]);
+        if !frame.fresh[self.left] && !frame.fresh[self.right] {
+            let before = self
+                .previous
+                .get_or_insert_with(|| (now.0.clone(), now.1.clone()));
+            let known = [&before.0, &before.1, now.0, now.1]
+                .iter()
+                .all(|v| v.is_known());
+            return if known {
+                Value::Bool(false)
+            } else {
+                Value::Unknown
+            };
+        }
+        let result = match &self.previous {
+            Some(before) => self.crossed(now, before),
+            None => Value::Unknown,
+        };
+        self.previous = Some((now.0.clone(), now.1.clone()));
+        result
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct Lag {
+    pub(super) input: usize,
+    pub(super) samples: usize,
+    pub(super) history: VecDeque<Value>,
+}
+
+impl Lag {
+    fn run(&mut self, frame: &Frame) -> Value {
+        self.history.push_back(frame.values[self.input].clone());
+        if self.history.len() > self.samples + 1 {
+            self.history.pop_front();
+        }
+        if self.history.len() == self.samples + 1 {
+            self.history[0].clone()
+        } else {
+            Value::Unknown
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(super) enum Op {
+    Constant(Value),
+    Time,
+    Dte,
+    Weekday,
+    Price(Source, PriceField),
+    Mid(Source),
+    Quantity(Source, QuantityField),
+    Greek(OptionRef, Greek),
+    Vix(Option<String>),
+    Leg(String, LegField),
+    CombinedPremium,
+    Mtm,
+    BarField(BarPart),
+    Negate(usize),
+    Arith(Arith, usize, usize),
+    Compare(Comparison, usize, usize),
+    Logic(Logic, usize, usize),
+    Not(usize),
+    Crosses(Cross),
+    Lag(Lag),
+    Indicator(usize, Indicator),
+    BarIndicator(BarIndicator),
+    OpeningRange(usize, OpeningRange),
+    RealisedVol(usize, u32, RealisedVol),
+    Pivot(Source, PivotKind, PivotLevel),
+    OiChange(Source, Since),
+    PutCallRatio(QuantityField, PcrScope),
+    IvRank(usize),
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct Slot {
+    pub(super) op: Op,
+    pub(super) clock: Clock,
+}
+
+pub(super) struct Frame<'a> {
+    pub(super) values: &'a [Value],
+    pub(super) fresh: &'a [bool],
+    pub(super) market: Option<&'a dyn Market>,
+    pub(super) bar: Option<&'a Bar>,
+    pub(super) second: u64,
+}
+
+fn read(op: &Op, market: &dyn Market) -> Value {
+    match op {
+        Op::Time => Value::Time(market.time()),
+        Op::Dte => Value::from_number(market.dte().map(|days| days as f64)),
+        Op::Weekday => Value::Text(market.weekday().into()),
+        Op::Price(source, field) => Value::from_price(market.price(source, *field)),
+        Op::Mid(source) => {
+            let bid = market.price(source, PriceField::Bid);
+            let ask = market.price(source, PriceField::Ask);
+            let mid = bid
+                .zip(ask)
+                .map(|(bid, ask)| (bid as f64 + ask as f64) / 2.0);
+            Value::from_number(mid)
+        }
+        Op::Quantity(source, field) => Value::from_number(
+            market
+                .quantity(source, *field)
+                .map(|quantity| quantity as f64),
+        ),
+        Op::Greek(option, greek) => Value::from_number(market.greek(option, *greek)),
+        Op::Vix(origin) => Value::from_number(market.vix(origin.as_deref())),
+        Op::Leg(id, field) => Value::from_price(market.leg(id, *field)),
+        Op::CombinedPremium => Value::from_price(market.combined_premium()),
+        Op::Mtm => Value::from_price(market.mtm()),
+        Op::Pivot(source, kind, level) => {
+            let range = market.previous_day(source);
+            Value::from_number(range.map(|range| pivot(&range, *kind, *level)))
+        }
+        Op::OiChange(source, since) => Value::from_number(oi_change(market, source, *since)),
+        Op::PutCallRatio(field, scope) => {
+            Value::from_number(put_call_ratio(market, *field, *scope))
+        }
+        Op::IvRank(days) => Value::from_number(iv_rank(market, *days)),
+        _ => Value::Unknown,
+    }
+}
+
+fn annualised(deviation: Option<f64>, every: u32, market: Option<&dyn Market>) -> Value {
+    let seconds = market.and_then(|market| market.session_seconds_per_year());
+    let scale = seconds.map(|seconds| (seconds / f64::from(every)).sqrt());
+    Value::from_number(
+        deviation
+            .zip(scale)
+            .map(|(deviation, scale)| deviation * scale),
+    )
+}
+
+impl Op {
+    pub(super) fn is_session_bound(&self) -> bool {
+        matches!(self, Self::BarIndicator(BarIndicator::Vwap(_)))
+    }
+
+    pub(super) fn run(&mut self, frame: &Frame) -> Value {
+        let values = frame.values;
+        match self {
+            Self::Constant(value) => value.clone(),
+            Self::BarField(part) => frame.bar.map_or(Value::Unknown, |bar| part.of(bar)),
+            Self::Negate(input) => value::negate(&values[*input]),
+            Self::Arith(op, left, right) => value::arithmetic(*op, &values[*left], &values[*right]),
+            Self::Compare(op, left, right) => value::compare(*op, &values[*left], &values[*right]),
+            Self::Logic(Logic::And, left, right) => value::and(&values[*left], &values[*right]),
+            Self::Logic(Logic::Or, left, right) => value::or(&values[*left], &values[*right]),
+            Self::Not(input) => value::not(&values[*input]),
+            Self::Crosses(cross) => cross.run(frame),
+            Self::Lag(lag) => lag.run(frame),
+            Self::Indicator(input, state) => {
+                Value::from_number(state.push(values[*input].number()))
+            }
+            Self::BarIndicator(state) => {
+                Value::from_number(frame.bar.and_then(|bar| state.push(bar)))
+            }
+            Self::OpeningRange(input, state) => {
+                let time = frame.market.map(|market| market.time());
+                let sample = values[*input].number();
+                Value::from_number(time.and_then(|time| state.push(sample, time)))
+            }
+            Self::RealisedVol(input, every, state) => {
+                let deviation = state.push(values[*input].number(), frame.second);
+                annualised(deviation, *every, frame.market)
+            }
+            reading => frame
+                .market
+                .map_or(Value::Unknown, |market| read(reading, market)),
+        }
+    }
+}

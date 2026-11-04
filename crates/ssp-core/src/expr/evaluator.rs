@@ -1,0 +1,135 @@
+use super::market::{Bar, Market};
+use super::op::{Clock, Frame, Slot};
+use super::value::Value;
+
+#[derive(Debug, Clone)]
+struct FeedPlan {
+    slots: Vec<usize>,
+    taken: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Evaluator {
+    initial: Vec<Slot>,
+    slots: Vec<Slot>,
+    values: Vec<Value>,
+    fresh: Vec<bool>,
+    root: usize,
+    scalars: Vec<usize>,
+    seconds: Vec<usize>,
+    daily: Vec<usize>,
+    feeds: Vec<FeedPlan>,
+}
+
+impl Evaluator {
+    pub(super) fn new(slots: &[Slot], feed_count: usize, root: usize) -> Self {
+        let on = |clock: Clock| -> Vec<usize> {
+            (0..slots.len())
+                .filter(|index| slots[*index].clock == clock)
+                .collect()
+        };
+        let feeds = (0..feed_count)
+            .map(|feed| FeedPlan {
+                slots: on(Clock::Feed(feed)),
+                taken: 0,
+            })
+            .collect();
+        let daily = (0..slots.len())
+            .filter(|index| {
+                slots[*index].clock == Clock::Second || slots[*index].op.is_session_bound()
+            })
+            .collect();
+        let mut evaluator = Self {
+            initial: slots.to_vec(),
+            slots: slots.to_vec(),
+            values: vec![Value::Unknown; slots.len()],
+            fresh: vec![false; slots.len()],
+            root,
+            scalars: on(Clock::Scalar),
+            seconds: on(Clock::Second),
+            daily,
+            feeds,
+        };
+        for index in on(Clock::Constant) {
+            evaluator.run(index, None, None, 0);
+        }
+        evaluator
+    }
+
+    fn run(&mut self, index: usize, market: Option<&dyn Market>, bar: Option<&Bar>, second: u64) {
+        let frame = Frame {
+            values: &self.values,
+            fresh: &self.fresh,
+            market,
+            bar,
+            second,
+        };
+        let value = self.slots[index].op.run(&frame);
+        self.values[index] = value;
+    }
+
+    fn sample(
+        &mut self,
+        index: usize,
+        market: Option<&dyn Market>,
+        bar: Option<&Bar>,
+        second: u64,
+    ) {
+        self.run(index, market, bar, second);
+        self.fresh[index] = true;
+    }
+
+    fn tick(&mut self, feed: usize, market: Option<&dyn Market>, bar: &Bar) {
+        for position in 0..self.feeds[feed].slots.len() {
+            let index = self.feeds[feed].slots[position];
+            if market.is_some() || !self.slots[index].op.is_session_bound() {
+                self.sample(index, market, Some(bar), bar.end);
+            }
+        }
+    }
+
+    pub fn start_day(&mut self) {
+        for position in 0..self.daily.len() {
+            let index = self.daily[position];
+            self.slots[index] = self.initial[index].clone();
+            self.values[index] = Value::Unknown;
+        }
+        for feed in &mut self.feeds {
+            feed.taken = 0;
+        }
+    }
+
+    pub fn warm_up(&mut self, feed: usize, bars: &[Bar]) {
+        for index in &self.scalars {
+            self.values[*index] = Value::Unknown;
+        }
+        for bar in bars {
+            self.tick(feed, None, bar);
+        }
+    }
+
+    pub fn step(&mut self, market: &dyn Market, second: u64) -> Value {
+        self.fresh.fill(false);
+        for position in 0..self.scalars.len() {
+            self.run(self.scalars[position], Some(market), None, second);
+        }
+        for feed in 0..self.feeds.len() {
+            while let Some(bar) = market.closed_bar(feed, self.feeds[feed].taken) {
+                self.feeds[feed].taken += 1;
+                self.tick(feed, Some(market), &bar);
+            }
+        }
+        for position in 0..self.seconds.len() {
+            self.sample(self.seconds[position], Some(market), None, second);
+        }
+        self.values[self.root].clone()
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/evaluator.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/evaluator_clocks.rs"]
+mod clock_tests;
