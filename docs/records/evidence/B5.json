@@ -960,6 +960,39 @@
         "ignored": 0
       },
       "note": "reader and validation tests written before any of their code: JSON-level, so they compile and fail on their assertions"
+    },
+    {
+      "id": "8959362e-1ec6-4fed-aea4-13ed585a4e0c",
+      "task": "7 momentum and breakout entries",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::breakout",
+        "backtest::overall_momentum"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:24:59.206Z",
+      "seconds": 0.772,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T08-24-59-206Z-red-7_momentum_and_breakout_entries.log",
+        "sha256": "6a5c3787596efbe0b4a3518e46fcbf61094d177d8c15d022fbe4b8a6d8eed228",
+        "bytes": 12658
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 15,
+        "ignored": 0
+      },
+      "note": "reader built, interpreter not: the hand-worked fills of overall momentum and the breakouts fail on their assertions"
     }
   ]
 }
