@@ -1,15 +1,29 @@
-use super::day::DaySetup;
-use super::input::{RunError, RunInput};
-use super::session::{exchange, window};
+use super::day::{DayRun, DaySetup};
+use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
+use super::matrix::{expression_sources, reads_chain, source_kind, sources};
+use super::session::{exchange, traded_underlying, window};
 use super::vix::{CANONICAL_SOURCE, VixSource};
-use crate::clock::sources::Sources;
+use crate::archive::chain::columns::{Column, PriceField, QuantityField};
+use crate::archive::layout::{Underlying, list_chain_days, list_matrix_days};
+use crate::calendar::days::IndexDay;
+use crate::clock::sources::{ChainSource, MatrixSource, Sources};
+use crate::clock::{DaySource, Opens};
+use crate::expr::Source;
 use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::expressions::Expressions;
 use crate::tables::InstrumentKind;
+use crate::view::Holds;
+use crate::view::series::PriceSeries;
 use std::collections::BTreeSet;
-use std::sync::Mutex;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
 use time::{Date, Time};
+
+const WARM_COLUMNS: [Column; 2] = [
+    Column::Price(PriceField::Ltp),
+    Column::Quantity(QuantityField::Volume),
+];
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Warm<'a> {
@@ -17,7 +31,112 @@ pub(super) struct Warm<'a> {
     pub(super) dates: &'a [Date],
 }
 
-pub(super) fn session_close(setup: &DaySetup<'_>, date: Date) -> Option<Time> {
+#[derive(Debug)]
+pub struct ChainWarm {
+    pub source: DaySource,
+    pub dates: Vec<Date>,
+}
+
+pub fn chain_warm(
+    archive: &Path,
+    underlying: Underlying,
+    document: &Document,
+    before: Date,
+) -> Result<ChainWarm, RunError> {
+    Ok(ChainWarm {
+        source: DaySource {
+            archive: archive.to_path_buf(),
+            underlying,
+            columns: warm_chain_columns(std::slice::from_ref(document)),
+            day_budget_bytes: DAY_BUDGET_BYTES,
+        },
+        dates: chain_dates(archive, underlying, before, false)?,
+    })
+}
+
+fn chain_dates(
+    archive: &Path,
+    underlying: Underlying,
+    before: Date,
+    untrusted: bool,
+) -> Result<Vec<Date>, RunError> {
+    let listing =
+        list_chain_days(archive, None).map_err(|error| RunError::Archive(error.to_string()))?;
+    let usable = listing
+        .days
+        .into_iter()
+        .filter(|day| day.underlying == underlying && day.date < before)
+        .filter_map(|files| {
+            let date = files.date;
+            let day = IndexDay::read(files);
+            let trusted = !day.axis_untrusted() || untrusted;
+            (day.error().is_none() && trusted).then_some(date)
+        });
+    Ok(usable.collect())
+}
+
+pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
+    let fields = input.fields;
+    if reads_chain(document) {
+        let underlying = traded_underlying(document)?.0;
+        let untrusted = fields.include_untrusted_days;
+        return chain_dates(input.archive, underlying, fields.date_from, untrusted);
+    }
+    let Some(kind) = source_kind(document) else {
+        return Ok(Vec::new());
+    };
+    let listing =
+        list_matrix_days(input.archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
+    let before = listing.days.iter().map(|day| day.date);
+    Ok(before.filter(|date| *date < fields.date_from).collect())
+}
+
+fn warm_chain_columns(documents: &[Document]) -> Vec<Column> {
+    let spot_only = documents
+        .iter()
+        .flat_map(expression_sources)
+        .all(|source| source == Source::Spot);
+    match spot_only {
+        true => Vec::new(),
+        false => WARM_COLUMNS.to_vec(),
+    }
+}
+
+pub(super) fn warm_sources(
+    input: &RunInput<'_>,
+    documents: &[Document],
+) -> Result<Sources, RunError> {
+    let held = sources(input, documents)?;
+    let columns = WARM_COLUMNS.to_vec();
+    let chain = held.chain.map(|chain| ChainSource {
+        columns: warm_chain_columns(documents),
+        ..chain
+    });
+    let matrices = held.matrices.into_iter().map(|matrix| MatrixSource {
+        columns: columns.clone(),
+        ..matrix
+    });
+    Ok(Sources {
+        chain,
+        matrices: matrices.collect(),
+        ..held
+    })
+}
+
+pub fn warm_day<'a, S: Opens>(
+    run: &mut DayRun<'a, Arc<S::Day>>,
+    setup: &DaySetup<'a>,
+    source: &S,
+    dates: &[Date],
+) where
+    Arc<S::Day>: Holds + Clone,
+{
+    let closes = |date: Date, _: &PriceSeries| session_close(setup, date);
+    let (view, strategy) = run.warm_view();
+    strategy.warm_expressions(source, dates.to_vec(), view, closes);
+}
+
+fn session_close(setup: &DaySetup<'_>, date: Date) -> Option<Time> {
     let document = setup.document;
     let exchange = exchange(document).ok()?;
     let kind = if super::matrix::trades_options(document) {

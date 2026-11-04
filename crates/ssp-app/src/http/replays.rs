@@ -9,7 +9,7 @@ use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
 use crate::jobs::transcode::parse_date;
 use crate::replay::attach::{
-    AttachBody, Opening, attached_of, columns_of, prior_of, trusted, vix_of,
+    AttachBody, Opening, attached_of, columns_of, named_vix_of, prior_of, trusted, vix_of, warm_of,
 };
 use crate::replay::attached::Attached;
 use crate::replay::grid::MILLIS;
@@ -129,7 +129,9 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
         return Ok((day, None));
     };
     attached.prior_range = prior_of(opening, &attached)?;
-    attached.vix = vix_of(opening);
+    attached.vix = vix_of(opening, &attached.document);
+    attached.named_vix = named_vix_of(opening, &attached.document);
+    attached.warm = warm_of(opening, &attached)?;
     Ok((day, Some(attached)))
 }
 

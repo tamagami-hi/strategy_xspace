@@ -3,6 +3,7 @@ use ssp_core::adjust::view::{Run, Stored};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
+use ssp_core::backtest::expressions::{ChainWarm, warm_day};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::base_adjusted;
@@ -17,9 +18,10 @@ use ssp_core::results::view::{RateUsed, StrategyVersion};
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
 use ssp_core::spec::document::Document;
+use ssp_core::spec::expressions::{ExpressionDay, Expressions};
 use ssp_core::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, PoisonError};
 
 pub struct Attached {
     pub document: Document,
@@ -34,6 +36,10 @@ pub struct Attached {
     pub charges: Vec<ChargeRow>,
     pub risk_free_rates: Vec<RiskFreeRateRow>,
     pub market_rows: Vec<MarketRow>,
+    pub expressions: Option<Mutex<Expressions>>,
+    pub named_vix: Vec<(String, VixDay)>,
+    pub sessions_per_year: Option<f64>,
+    pub warm: Option<ChainWarm>,
 }
 
 pub struct Stepper<'a> {
@@ -113,11 +119,60 @@ pub fn range_of(
     registry: &Registry,
     day: &Arc<DayColumns>,
 ) -> Result<DayRange, String> {
-    let run = Stepper::opened(attached, registry, day)?;
+    let setup = setup_of(attached, registry, None);
+    let run = run_of(&setup, attached, day)?;
     let outcome = run.finish(&AtomicBool::new(false));
     outcome
         .map(|outcome| outcome.day_range)
         .map_err(|error| text(&error))
+}
+
+fn setup_of<'a>(
+    attached: &'a Attached,
+    registry: &'a Registry,
+    expressions: Option<ExpressionDay<'a>>,
+) -> DaySetup<'a> {
+    DaySetup {
+        document: &attached.document,
+        registry,
+        tables: AdminRows {
+            sessions: &attached.sessions,
+            lot_sizes: &attached.lot_sizes,
+            charges: &attached.charges,
+        },
+        brokerage: None,
+        model: attached.model,
+        in_run: None,
+        risk_free_rates: &attached.risk_free_rates,
+        prior_range: attached.prior_range,
+        expressions,
+        market_rows: &attached.market_rows,
+        entries_end: None,
+    }
+}
+
+fn run_of<'a>(
+    setup: &DaySetup<'a>,
+    attached: &Attached,
+    day: &Arc<DayColumns>,
+) -> Result<DayRun<'a>, String> {
+    let vix = attached.vix.clone().unwrap_or_else(|| Arc::clone(day));
+    DayRun::open(setup, Arc::clone(day), VixDay::of(Some(vix)), Start::DAY)
+        .map_err(|error| text(&error))
+}
+
+fn fresh_expressions(attached: &Attached) -> Result<Option<ExpressionDay<'_>>, String> {
+    let Some(state) = &attached.expressions else {
+        return Ok(None);
+    };
+    let fresh = Expressions::of(&attached.document)?;
+    let mut fresh = fresh.ok_or("the strategy's expressions are gone")?;
+    fresh.set_named_vix(attached.named_vix.clone());
+    *state.lock().unwrap_or_else(PoisonError::into_inner) = fresh;
+    Ok(Some(ExpressionDay {
+        state,
+        sessions_per_year: attached.sessions_per_year,
+    }))
 }
 
 impl<'a> Stepper<'a> {
@@ -126,26 +181,12 @@ impl<'a> Stepper<'a> {
         registry: &'a Registry,
         day: &Arc<DayColumns>,
     ) -> Result<DayRun<'a>, String> {
-        let setup = DaySetup {
-            document: &attached.document,
-            registry,
-            tables: AdminRows {
-                sessions: &attached.sessions,
-                lot_sizes: &attached.lot_sizes,
-                charges: &attached.charges,
-            },
-            brokerage: None,
-            model: attached.model,
-            in_run: None,
-            risk_free_rates: &attached.risk_free_rates,
-            prior_range: attached.prior_range,
-            expressions: None,
-            market_rows: &attached.market_rows,
-            entries_end: None,
-        };
-        let vix = attached.vix.clone().unwrap_or_else(|| Arc::clone(day));
-        DayRun::open(&setup, Arc::clone(day), VixDay::of(Some(vix)), Start::DAY)
-            .map_err(|error| text(&error))
+        let setup = setup_of(attached, registry, fresh_expressions(attached)?);
+        let mut run = run_of(&setup, attached, day)?;
+        if let Some(warm) = &attached.warm {
+            warm_day(&mut run, &setup, &warm.source, &warm.dates);
+        }
+        Ok(run)
     }
 
     pub fn open(

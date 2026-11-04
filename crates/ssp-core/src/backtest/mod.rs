@@ -1,7 +1,7 @@
 mod carry;
 pub mod day;
 pub mod days;
-mod expressions;
+pub mod expressions;
 mod finish;
 pub mod input;
 pub mod matrix;

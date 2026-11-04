@@ -1,6 +1,8 @@
 use super::carry::Holding;
 use super::day::{DayRun, DaySetup, Start};
-use super::expressions::{Warm, expression_states, named_sources, session_close};
+use super::expressions::{
+    Warm, expression_states, named_sources, warm_dates, warm_day, warm_sources,
+};
 use super::input::{Extras, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
@@ -24,7 +26,6 @@ use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::{ExpressionDay, Expressions};
 use crate::spec::series::ChainColumn;
 use crate::tables::RiskFreeRateRow;
-use crate::view::series::PriceSeries;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -149,13 +150,13 @@ pub fn simulate_wave(
     let settings: Vec<Settings> = wave.documents.iter().map(base_settings).collect();
     let archived_dates = Arc::new(archived_dates);
     let states = expression_states(wave.documents)?;
-    let warm_source = super::matrix::warm_sources(input, wave.documents)?;
+    let warm_source = warm_sources(input, wave.documents)?;
     let warms = states.iter().flatten().any(|state| {
         let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
         held.needs_warm_up()
     });
     let warm_dates = if warms {
-        super::matrix::warm_dates(input, document)?
+        warm_dates(input, document)?
     } else {
         Vec::new()
     };
@@ -357,9 +358,7 @@ impl Runner<'_> {
             self.held.take(),
         )?;
         if let Some(warm) = self.warm.take() {
-            let closes = |date: Date, _: &PriceSeries| session_close(&setup, date);
-            let (view, strategy) = run.warm_view();
-            strategy.warm_expressions(warm.source, warm.dates.to_vec(), view, closes);
+            warm_day(&mut run, &setup, warm.source, warm.dates);
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
         self.held = held;

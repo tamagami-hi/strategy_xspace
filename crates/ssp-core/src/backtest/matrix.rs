@@ -1,9 +1,8 @@
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
 use super::session::{DayWindow, RunDays, traded_underlying};
-use crate::archive::chain::columns::{Column, PriceField, QuantityField};
+use crate::archive::chain::columns::PriceField;
 use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
-use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
 use crate::clock::sources::SourceDays;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
@@ -59,7 +58,7 @@ pub fn trades_options(document: &Document) -> bool {
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }))
 }
 
-fn reads_chain(document: &Document) -> bool {
+pub(super) fn reads_chain(document: &Document) -> bool {
     let reads_spot = matches!(
         &document.entry,
         Entry::RangeBreakout(rule) if rule.source == BreakoutSource::Spot
@@ -70,7 +69,7 @@ fn reads_chain(document: &Document) -> bool {
         || (index && expression_sources(document).iter().any(on_a_chain))
 }
 
-fn expression_sources(document: &Document) -> Vec<Source> {
+pub(super) fn expression_sources(document: &Document) -> Vec<Source> {
     programs(document)
         .iter()
         .flat_map(|program| program.sources().to_vec())
@@ -79,33 +78,6 @@ fn expression_sources(document: &Document) -> Vec<Source> {
 
 fn on_a_chain(source: &Source) -> bool {
     matches!(source, Source::Spot | Source::Option(_))
-}
-
-pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
-    let fields = input.fields;
-    if reads_chain(document) {
-        let underlying = traded_underlying(document)?.0;
-        let listing = list_chain_days(input.archive, None)
-            .map_err(|error| RunError::Archive(error.to_string()))?;
-        let usable = listing
-            .days
-            .into_iter()
-            .filter(|day| day.underlying == underlying && day.date < fields.date_from)
-            .filter_map(|files| {
-                let date = files.date;
-                let day = IndexDay::read(files);
-                let trusted = !day.axis_untrusted() || fields.include_untrusted_days;
-                (day.error().is_none() && trusted).then_some(date)
-            });
-        return Ok(usable.collect());
-    }
-    let Some(kind) = source_kind(document) else {
-        return Ok(Vec::new());
-    };
-    let listing =
-        list_matrix_days(input.archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
-    let before = listing.days.iter().map(|day| day.date);
-    Ok(before.filter(|date| *date < fields.date_from).collect())
 }
 
 pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
@@ -265,38 +237,6 @@ pub(super) fn run_source(
             sources: held,
             store: store.clone(),
         }),
-    })
-}
-
-pub(super) fn warm_sources(
-    input: &RunInput<'_>,
-    documents: &[Document],
-) -> Result<Sources, RunError> {
-    let held = sources(input, documents)?;
-    let spot_only = documents
-        .iter()
-        .flat_map(expression_sources)
-        .all(|source| source == Source::Spot);
-    let columns = vec![
-        Column::Price(PriceField::Ltp),
-        Column::Quantity(QuantityField::Volume),
-    ];
-    let chain = held.chain.map(|chain| ChainSource {
-        columns: if spot_only {
-            Vec::new()
-        } else {
-            columns.clone()
-        },
-        ..chain
-    });
-    let matrices = held.matrices.into_iter().map(|matrix| MatrixSource {
-        columns: columns.clone(),
-        ..matrix
-    });
-    Ok(Sources {
-        chain,
-        matrices: matrices.collect(),
-        ..held
     })
 }
 

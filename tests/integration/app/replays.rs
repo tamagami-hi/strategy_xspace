@@ -12,6 +12,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 mod attached;
 mod chain;
+mod expressions;
 mod limits;
 mod market_hours;
 mod stream;

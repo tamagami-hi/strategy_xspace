@@ -232,10 +232,12 @@ impl Checker<'_> {
         match name {
             "future" => {
                 let source = self.future(arguments, offset)?;
+                self.sources.insert(source);
                 Some(Typed::Contract { source, lag: 0 })
             }
             "option" => {
                 let source = self.option(arguments, offset)?;
+                self.sources.insert(source);
                 Some(Typed::Contract { source, lag: 0 })
             }
             "bar" | "candles" => self.bars(name, arguments, offset),

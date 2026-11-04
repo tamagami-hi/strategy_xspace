@@ -1,0 +1,94 @@
+use super::attached::{attached_on, post, seek, wait_for};
+use super::listen;
+use crate::limits::support::{Work, ready};
+use crate::strategy::{create, edited};
+use crate::walk_forward_held::plain_run;
+use reqwest::Method;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const WARMED_DAY: &str = "2026-10-21";
+const FIRST_DAY: &str = "2026-10-19";
+
+async fn on_two_bars(work: &Work) -> Uuid {
+    let spec = edited(|spec| {
+        spec["timing"]["entry"] = json!({"between": ["09:20:00", "14:20:00"]});
+        spec["timing"]["no_reentry_after"] = Value::Null;
+        spec["entry"] = json!({
+            "type": "condition",
+            "expr": "(sma(bar(spot, \"1m\").close, 2) > 0) and time >= 09:20:00",
+            "max_entries": 1,
+        });
+    });
+    let made = create(&work.app, &work.owner, "on two bars", spec).await;
+    assert_eq!(made.status, 201, "{}", made.text);
+    made.body["id"].as_str().unwrap().parse().unwrap()
+}
+
+async fn opened_on(work: &Work, strategy: Uuid, day: &str) -> (String, Value) {
+    let reply = post(&work.app, &work.owner, attached_on(strategy, day)).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    let id = reply.body["replay_id"].as_str().unwrap().to_string();
+    (id, reply.body["grid"].clone())
+}
+
+async fn run_net(work: &Work, run: Uuid) -> i64 {
+    let path = format!("/api/v1/runs/{run}/daily?adjustment=base");
+    let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
+    reply.body["days"][0]["net_pnl_paise"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("{}", reply.text))
+}
+
+#[tokio::test]
+async fn a_day_with_earlier_days_warms_as_its_run_does_and_ends_at_its_net() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let strategy = on_two_bars(work).await;
+    let run = plain_run(&ready, strategy, WARMED_DAY, WARMED_DAY).await;
+    let (id, grid) = opened_on(work, strategy, WARMED_DAY).await;
+    let heard = listen(&work.app, &work.owner, &id).await;
+    seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
+    let end = wait_for(&heard, "end").await;
+    assert!(
+        end["summary"]["trades"]["value"].as_i64().unwrap() > 0,
+        "{end}"
+    );
+    let net = end["summary"]["net_pnl"]["value"].as_i64().unwrap();
+    assert_eq!(net, run_net(work, run).await);
+    heard.hang_up();
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_archive_s_first_day_has_nothing_before_it_and_stays_unknown() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let strategy = on_two_bars(work).await;
+    let (id, grid) = opened_on(work, strategy, FIRST_DAY).await;
+    let heard = listen(&work.app, &work.owner, &id).await;
+    seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
+    let end = wait_for(&heard, "end").await;
+    assert_eq!(end["summary"]["trades"]["value"], 0, "{end}");
+    assert!(heard.named("fill").is_empty());
+    heard.hang_up();
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_seek_back_warms_again_and_reaches_the_same_state() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let strategy = on_two_bars(work).await;
+    let (id, grid) = opened_on(work, strategy, WARMED_DAY).await;
+    let first = grid["first_ts"].as_u64().unwrap();
+    let middle = first + (grid["last_ts"].as_u64().unwrap() - first) / 2;
+    let holding = seek(work, &id, middle).await;
+    assert_ne!(holding["positions"], json!([]), "{holding}");
+    let start = seek(work, &id, first).await;
+    assert_eq!(start["positions"], json!([]), "{start}");
+    let again = seek(work, &id, middle).await;
+    assert_eq!(again["positions"], holding["positions"]);
+    assert_eq!(again["pnl"], holding["pnl"]);
+    ready.work.app.stop().await;
+}

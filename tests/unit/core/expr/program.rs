@@ -241,3 +241,13 @@ fn an_ohlc_run_refuses_what_a_candle_does_not_carry() {
     saved.data_mode = None;
     assert!(compile(r#"option("atm","CE").bid > 1"#, &saved).is_ok());
 }
+
+#[test]
+fn a_contract_read_by_name_is_a_source_as_one_read_through_a_series_is() {
+    let future = Source::Future(FutureSlot::Current);
+    assert_eq!(compiled(r#"future("current").ltp > 0"#).sources(), [future]);
+    let series = compiled(r#"sma(bar(future("current"), "1m").close, 2) > 0"#);
+    assert_eq!(series.sources(), [future]);
+    let option = compiled(r#"option("atm", "CE").oi > 0"#);
+    assert!(matches!(option.sources(), [Source::Option(_)]));
+}

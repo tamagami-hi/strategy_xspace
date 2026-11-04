@@ -11,8 +11,12 @@ use uuid::Uuid;
 const DAY: &str = "2026-10-26";
 
 fn attached(strategy: Uuid) -> Value {
+    attached_on(strategy, DAY)
+}
+
+pub(super) fn attached_on(strategy: Uuid, day: &str) -> Value {
     json!({
-        "date": DAY, "underlying": "NIFTY",
+        "date": day, "underlying": "NIFTY",
         "strategy": {
             "strategy_id": strategy, "strategy_version": 1,
             "fill_model": "next_touch", "capital_paise": 50_000_000,
@@ -20,7 +24,7 @@ fn attached(strategy: Uuid) -> Value {
     })
 }
 
-async fn post(app: &TestApp, auth: &Auth, body: Value) -> Reply {
+pub(super) async fn post(app: &TestApp, auth: &Auth, body: Value) -> Reply {
     app.call(Method::POST, REPLAYS, auth, Some(body)).await
 }
 
@@ -31,7 +35,7 @@ async fn opened(work: &Work) -> (String, Value) {
     (id, reply.body["grid"].clone())
 }
 
-async fn seek(work: &Work, id: &str, ts: u64) -> Value {
+pub(super) async fn seek(work: &Work, id: &str, ts: u64) -> Value {
     let body = json!({"action": "seek", "ts": ts});
     let reply = control(&work.app, &work.owner, id, body).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
@@ -102,7 +106,8 @@ async fn a_bad_attachment_is_refused() {
     let refused = post(&work.app, &bob, attached(strategy)).await;
     assert_eq!(refused.status, 404, "{}", refused.text);
     let spec = edited(|spec| {
-        spec["exit_conditions"] = json!([{"expr": "spot > 0", "exit": "all"}]);
+        let reads_a_future = "future(\"current\").ltp > 0";
+        spec["exit_conditions"] = json!([{"expr": reads_a_future, "exit": "all"}]);
     });
     let made = create(&work.app, &work.owner, "watched", spec).await;
     assert_eq!(made.status, 201, "{}", made.text);
@@ -148,7 +153,7 @@ async fn the_day_played_through_ends_at_the_days_net_of_the_same_strategys_run()
     ready.work.app.stop().await;
 }
 
-async fn wait_for(heard: &Heard, name: &str) -> Value {
+pub(super) async fn wait_for(heard: &Heard, name: &str) -> Value {
     tokio::time::timeout(Wait::from_secs(20), async {
         loop {
             if let Some(found) = heard.named(name).first() {

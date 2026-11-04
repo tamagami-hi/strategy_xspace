@@ -15,14 +15,18 @@ use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::days::column_of;
+use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
+use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::IndexDay;
+use ssp_core::metrics::stats::annual::sessions_per_year;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{DayRange, prior_range};
 use ssp_core::spec::document::{BreakoutKind, Document, Entry};
 use ssp_core::spec::expr_texts::programs;
+use ssp_core::spec::expressions::Expressions;
 use ssp_core::spec::read_params::defaults;
 use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::columns;
@@ -30,7 +34,7 @@ use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamOr;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use time::Date;
 use uuid::Uuid;
 
@@ -64,11 +68,6 @@ fn checked(document: &Document, underlying: Underlying) -> Result<(), ApiError> 
     if source_kind(document).is_some() {
         return Err(ApiError::unconfigured(
             "a replay reads an index's chain day, and this strategy trades a matrix source",
-        ));
-    }
-    if !programs(document).is_empty() {
-        return Err(ApiError::unconfigured(
-            "a replay does not yet warm up a strategy's expressions",
         ));
     }
     Ok(())
@@ -109,6 +108,7 @@ pub(crate) async fn attached_of(
     }
     let document = resolved(&version.spec.0)?;
     checked(&document, underlying)?;
+    let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
     let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
     Ok(Attached {
         document,
@@ -129,6 +129,10 @@ pub(crate) async fn attached_of(
             .app_data
             .as_deref()
             .map_or_else(Vec::new, |data| market_rows(data, underlying)),
+        expressions: expressions.map(Mutex::new),
+        named_vix: Vec::new(),
+        sessions_per_year: sessions_per_year(1, date, date),
+        warm: None,
     })
 }
 
@@ -219,13 +223,59 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
     Ok(prior_range(&attached.document, &past))
 }
 
-pub(crate) fn vix_of(opening: &Opening<'_>) -> Option<Arc<DayColumns>> {
-    let nifty = Underlying::from_name("NIFTY")?;
-    if opening.underlying == nifty {
-        return None;
-    }
+fn vix_day(opening: &Opening<'_>, source: Underlying) -> Option<Arc<DayColumns>> {
     let cache = opening.cache.clone();
     let ltp = vec![Column::Price(PriceField::Ltp)];
-    let day = open_day(opening.sources, cache, nifty, opening.date, ltp);
+    let day = open_day(opening.sources, cache, source, opening.date, ltp);
     day.ok().flatten().map(Arc::new)
 }
+
+fn own_vix(document: &Document) -> &str {
+    let origin = document.filters.vix.as_ref();
+    let origin = origin.and_then(|vix| vix.origin.as_deref());
+    origin.unwrap_or(CANONICAL_SOURCE)
+}
+
+pub(crate) fn vix_of(opening: &Opening<'_>, document: &Document) -> Option<Arc<DayColumns>> {
+    let source = Underlying::from_name(own_vix(document))?;
+    if opening.underlying == source {
+        return None;
+    }
+    vix_day(opening, source)
+}
+
+pub(crate) fn named_vix_of(opening: &Opening<'_>, document: &Document) -> Vec<(String, VixDay)> {
+    let every = programs(document);
+    let origins = every.iter().flat_map(|program| program.vix_origins());
+    let named = origins.map(|origin| origin.as_deref().unwrap_or(CANONICAL_SOURCE));
+    let names: BTreeSet<&str> = named.filter(|name| *name != own_vix(document)).collect();
+    names
+        .into_iter()
+        .map(|name| {
+            let source = Underlying::from_name(name);
+            let day = source.and_then(|source| vix_day(opening, source));
+            (name.to_string(), VixDay::of(day))
+        })
+        .collect()
+}
+
+pub(crate) fn warm_of(
+    opening: &Opening<'_>,
+    attached: &Attached,
+) -> Result<Option<ChainWarm>, ApiError> {
+    let needs = attached.expressions.as_ref().is_some_and(|state| {
+        let held = state.lock().unwrap_or_else(PoisonError::into_inner);
+        held.needs_warm_up()
+    });
+    if !needs {
+        return Ok(None);
+    }
+    let archive = &opening.sources.archive;
+    let (underlying, before) = (opening.underlying, opening.date);
+    let warm = chain_warm(archive, underlying, &attached.document, before);
+    warm.map(Some).map_err(ApiError::internal)
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/attach.rs"]
+mod tests;
