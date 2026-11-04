@@ -1167,6 +1167,37 @@
         "head": "61548354196cc996c085afa54c8003bc65136ef0"
       },
       "note": "indexed from .temp/worktrees/data/.temp/data/b4-t6-resume-landing.json; started from the record file's mtime"
+    },
+    {
+      "id": "974986a0-119f-4d6d-81ec-78985de0fafd",
+      "task": "T8 candle_close",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "candle"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T02:48:58.927Z",
+      "seconds": 48.957,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T02-48-58-927Z-red-T8_candle_close.log",
+        "sha256": "50311ddf0625a9758e60bbaa351611300d46e456c93de77b3f22682f795c0e83",
+        "bytes": 9643
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "run-level candle_close tests against the parsing-only interpreter: every stop, re-cost, momentum and overall candle check is inert"
     }
   ]
 }
