@@ -1978,6 +1978,36 @@
         "ignored": 0
       },
       "note": "Rule 12: the forged generation test alone, with only its hash check broken"
+    },
+    {
+      "id": "3b836247-2204-4088-ab6e-b8c7672277f9",
+      "task": "10 headless codec/layout measurements",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--",
+        "store"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:32:22.629Z",
+      "seconds": 8.086,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-32-22-629Z-red-10_headless_codec_layout_measurements.log",
+        "sha256": "5523752d70c57ed22cf1136f5534fbf03d3a9d6c68a4a96107ae028e6a0de8b9",
+        "bytes": 1942
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Rule 12: runner written with its tests, proven by breaking it by hand: seeks off the column, reads dropped, a source's report lost, a limit past the ceiling"
     }
   ]
 }
