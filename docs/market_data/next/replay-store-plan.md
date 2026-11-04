@@ -147,6 +147,8 @@ Proposals, labelled `-unverified` until measured on `beonedge` with the command 
 | cross from one stored day to the next during a replay | no pause a person can see (under 100 ms) |
 | transcode one STOCKS day on one capped core | under 30 s, and never during the F&O session in force on a trading day (PRJ-6) |
 
+`ssp-app check store` measures them, one encoding per run, into a cache of its own: every source of each archived day of `--underlying` from `--from` to `--to` transcoded and published, each with its seconds, bytes and `VmHWM`; then, over the first day's chain, the seek (one block and every security at one second, 64 seconds spread over the day), one security over the day, a `StoredDaySource` open and walk of `ltp`, `bid` and `ask` over ten strikes a side, the same open from the archive, and the crossing to the second day. It writes a report as JSON. The caches it fills stay the caller's to remove. No page cache is dropped, so reads are warm unless the operator runs them after a restart.
+
 ## 5. Choices left to the build, measured before they are fixed
 
 - **Block length *B*:** 1,024 s or 3,600 s. Smaller blocks seek faster; larger ones compress better.

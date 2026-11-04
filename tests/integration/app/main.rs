@@ -32,6 +32,7 @@ mod binary;
 mod builder;
 mod check;
 mod check_run;
+mod check_store;
 mod console;
 mod copies;
 mod feed_role;

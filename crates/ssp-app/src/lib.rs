@@ -6,6 +6,7 @@ pub mod catalogue;
 pub mod check;
 pub mod check_run;
 pub mod check_run_report;
+pub mod check_store;
 pub mod cli;
 pub mod clock;
 pub mod config;

@@ -1,4 +1,7 @@
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
+use ssp_core::store::codec::Codec;
+use ssp_core::store::column::Encoding;
+use ssp_core::store::layout::{Orientation, SYSTEM_JOB_BYTES};
 use std::path::PathBuf;
 use time::Date;
 
@@ -9,6 +12,10 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] \
+                         | check store --archive <dir> --registry <dir> --cache <dir> \
+                         --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
+                         --capacity <1024|3600> --codec <lz4|zstd1> \
+                         --orientation <security|second> --limit-mib <n> \
                          | admin reset-password | admin set-email <email>]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +24,7 @@ pub enum Command {
     CheckDecode(DecodeArgs),
     CheckRegister(RegisterArgs),
     CheckRun(RunArgs),
+    CheckStore(StoreArgs),
     AdminResetPassword,
     AdminSetEmail(String),
 }
@@ -49,11 +57,23 @@ pub struct RunArgs {
     pub adjustment: Option<PathBuf>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoreArgs {
+    pub archive: PathBuf,
+    pub registry: PathBuf,
+    pub cache: PathBuf,
+    pub underlying: Underlying,
+    pub from: Date,
+    pub to: Date,
+    pub encoding: Encoding,
+    pub limit_mib: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
-    #[error("check needs what to check: decode, register or run")]
+    #[error("check needs what to check: decode, register, run or store")]
     MissingCheck,
     #[error("unknown check: {0}")]
     UnknownCheck(String),
@@ -69,6 +89,10 @@ pub enum UsageError {
     MissingRegistry,
     #[error("check run needs {0}")]
     MissingRunFlag(&'static str),
+    #[error("check store needs {0}")]
+    MissingStoreFlag(&'static str),
+    #[error("{flag} does not take {value}")]
+    BadStoreValue { flag: &'static str, value: String },
     #[error("check register --data needs --admin: a market row needs the sessions and the rates")]
     DataWithoutAdmin,
     #[error(
@@ -108,6 +132,7 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         Some("decode") => parse_decode(args).map(Command::CheckDecode),
         Some("register") => parse_register(args).map(Command::CheckRegister),
         Some("run") => parse_run(args).map(Command::CheckRun),
+        Some("store") => parse_store(args).map(Command::CheckStore),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
     }
 }
@@ -239,6 +264,80 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageErr
     })
 }
 
+fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, UsageError> {
+    let mut values: [Option<String>; STORE_FLAGS.len()] = Default::default();
+    while let Some(flag) = args.next() {
+        let Some(at) = STORE_FLAGS.iter().position(|name| *name == flag) else {
+            return Err(UsageError::UnknownFlag(flag));
+        };
+        let value = value_of(&mut args, STORE_FLAGS[at])?;
+        once(&mut values[at], value, STORE_FLAGS[at])?;
+    }
+    let mut given = values
+        .into_iter()
+        .zip(STORE_FLAGS)
+        .map(|(value, flag)| value.ok_or(UsageError::MissingStoreFlag(flag)));
+    let mut next = || given.next().expect("one value per flag");
+    let (archive, registry, cache) = (next()?, next()?, next()?);
+    let underlying = underlying_named(next()?)?;
+    let (from, to) = (date("--from", next()?)?, date("--to", next()?)?);
+    if from > to {
+        return Err(UsageError::FromAfterTo { from, to });
+    }
+    let bad = |flag: &'static str, value: String| UsageError::BadStoreValue { flag, value };
+    let capacity = next()?;
+    let capacity = match capacity.as_str() {
+        "1024" => 1024,
+        "3600" => 3600,
+        _ => return Err(bad("--capacity", capacity)),
+    };
+    let codec = next()?;
+    let codec = match codec.as_str() {
+        "lz4" => Codec::Lz4,
+        "zstd1" => Codec::ZstdLevel1,
+        _ => return Err(bad("--codec", codec)),
+    };
+    let orientation = next()?;
+    let orientation = match orientation.as_str() {
+        "security" => Orientation::SecurityMajor,
+        "second" => Orientation::SecondMajor,
+        _ => return Err(bad("--orientation", orientation)),
+    };
+    let limit = next()?;
+    let limit_mib = limit
+        .parse()
+        .ok()
+        .filter(|mib| (1..=SYSTEM_JOB_BYTES >> 20).contains(mib))
+        .ok_or_else(|| bad("--limit-mib", limit))?;
+    Ok(StoreArgs {
+        archive: PathBuf::from(archive),
+        registry: PathBuf::from(registry),
+        cache: PathBuf::from(cache),
+        underlying,
+        from,
+        to,
+        encoding: Encoding {
+            capacity,
+            orientation,
+            codec,
+        },
+        limit_mib,
+    })
+}
+
+const STORE_FLAGS: [&str; 10] = [
+    "--archive",
+    "--registry",
+    "--cache",
+    "--underlying",
+    "--from",
+    "--to",
+    "--capacity",
+    "--codec",
+    "--orientation",
+    "--limit-mib",
+];
+
 const RUN_PATHS: [&str; 6] = [
     "--archive",
     "--registry",
@@ -279,3 +378,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/app/cli_run.rs"]
 mod run_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/cli_store.rs"]
+mod store_tests;

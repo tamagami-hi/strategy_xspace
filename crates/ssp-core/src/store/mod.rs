@@ -18,7 +18,7 @@ pub mod read;
 mod source_grid;
 pub mod transcode;
 pub mod transcode_day;
-mod transcode_matrix;
+pub mod transcode_matrix;
 mod wire;
 
 pub use error::Error;
