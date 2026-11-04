@@ -1183,6 +1183,35 @@
         "ignored": 0
       },
       "note": "Rule 12: written with its tests, proven by breaking it by hand: allow_untrusted dropped, a range backwards, the registry and the lot sizes left out, so the app's catalogue differs"
+    },
+    {
+      "id": "20862037-9008-46e1-9c86-190304c24a05",
+      "task": "8 underlyings over ssp_feed",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T06:56:33.091Z",
+      "seconds": 6.363,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T06-56-33-091Z-green-8_underlyings_over_ssp_feed.log",
+        "sha256": "3d9583567a8bb99b32e80ef58abee4a5907dd96d0a26cd8def193bb6135dcb35",
+        "bytes": 3807
+      },
+      "summary": {
+        "passed": 36,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
