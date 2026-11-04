@@ -1246,6 +1246,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "f003943d-5385-4977-9f20-6b96a46ad79d",
+      "task": "8b expr_at_entry levels",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::conditions"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:22:05.735Z",
+      "seconds": 19.928,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-22-05-735Z-red-8b_expr_at_entry_levels.log",
+        "sha256": "f54161b222420738481c394f6eb2f573eb770be536a90cd5ced1d03f0a5de1b0",
+        "bytes": 3207
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "a level's value is thrown away, so the stop and the target stay unknown: the two level tests must fail on their assertions"
     }
   ]
 }
