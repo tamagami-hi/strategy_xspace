@@ -1018,6 +1018,32 @@
         "ignored": 0
       },
       "note": "the routes taken out: every test fails on its status assertion"
+    },
+    {
+      "id": "b513c20c-f316-4d0e-a168-61e632484af2",
+      "task": "app 6 sweeps: create, read, cancel, delete",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app -- sweeps:: route_table runs:: run_delete 2>&1 | tail -8"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T09:11:28.681Z",
+      "seconds": 18.178,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T09-11-28-681Z-green-app_6_sweeps__create__read__cancel__delete.log",
+        "sha256": "925312c034d39945bc5ef3cad7f831b03b95fd0101f8add707382f69e11588a0",
+        "bytes": 481
+      },
+      "summary": {
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
