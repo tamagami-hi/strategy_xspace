@@ -1,5 +1,5 @@
 use super::document::{CheckOn, Document, Entry};
-use super::expressions::programs;
+use super::expr_texts::programs;
 use super::issue::{Code, Issue, Pointer};
 use crate::expr::{ExtraColumn, SeriesUse, Timeframe};
 use crate::view::bars::Timeframe as DerivedTimeframe;

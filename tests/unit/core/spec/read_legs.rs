@@ -61,20 +61,6 @@ fn strike_rules_are_atm_or_up_to_twenty_listed_strikes_away() {
 }
 
 #[test]
-fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
-    let validation = edited(|doc| {
-        doc["legs"][1]["risk"]["stop_loss"] =
-            json!({ "type": "expr_at_entry", "expr": "1", "as": "points" });
-    });
-    let messages: Vec<&str> = validation
-        .issues
-        .iter()
-        .map(|i| i.message.as_str())
-        .collect();
-    assert_eq!(messages, ["expr_at_entry is built in B5"]);
-}
-
-#[test]
 fn a_leg_with_no_strike_rule_or_a_null_risk_is_refused() {
     let validation = edited(|doc| {
         doc["legs"][0]["strike"] = json!(null);

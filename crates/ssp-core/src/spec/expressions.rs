@@ -1,16 +1,14 @@
-use super::decimal::{span_seconds, time_of_day};
-use super::document::{Document, Entry, Underlying as Traded};
-use super::issue::{Code, Issue, Pointer};
-use super::values::ParamValue as Declared;
+use super::document::{Document, Underlying as Traded};
+use super::expr_texts::{Role, Text, env_of, texts};
+use super::levels::Bound;
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::backtest::vix::VixDay;
 use crate::clock::Opens;
 use crate::expr::{
-    Bar, BarFeed, DayRange, E_EXPR_PARSE, E_EXPR_TYPE, Env, Evaluator, FeedKind, FutureSlot,
-    OptionRef, Param, ParamValue, Program, Side, Source, Strike, Timeframe, Underlying, ValueType,
-    compile,
+    Bar, BarFeed, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side, Source,
+    Strike, Timeframe, compile,
 };
 use crate::registry::market::MarketRow;
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
@@ -36,98 +34,23 @@ pub(super) struct Condition {
     feeds: Vec<BarFeed>,
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct Level {
+    leg: usize,
+    bound: Bound,
+    pub(super) paise: Option<i64>,
+    pub(super) condition: Condition,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Expressions {
     pub(super) entry: Option<Condition>,
     pub(super) exits: Vec<Condition>,
+    pub(super) levels: Vec<Level>,
     pub(super) previous: BTreeMap<Source, DayRange>,
     pub(super) named_vix: Vec<(String, VixDay)>,
     previous_sources: Vec<Source>,
     session_tracks: Vec<(Source, usize)>,
-}
-
-fn declared(name: &str, value: &Declared) -> Param {
-    let value = match value {
-        Declared::Number(text) => ParamValue::Number(text.clone()),
-        Declared::Text(text) => match (time_of_day(text), span_seconds(text)) {
-            (Some(time), _) => {
-                let (hour, minute, second) = time.as_hms();
-                let seconds = u32::from(hour) * 3_600 + u32::from(minute) * 60 + u32::from(second);
-                ParamValue::Time(seconds)
-            }
-            (None, Some(span)) => ParamValue::Duration(span as u32),
-            (None, None) => ParamValue::Text(text.clone()),
-        },
-    };
-    Param {
-        name: name.to_string(),
-        value,
-    }
-}
-
-pub fn env_of(document: &Document) -> Env {
-    Env {
-        parameters: document
-            .parameters
-            .iter()
-            .map(|(name, parameter)| declared(name, &parameter.value))
-            .collect(),
-        data_mode: None,
-        underlying: match document.underlying {
-            Traded::Index { .. } => Underlying::Index,
-            Traded::Stock { .. } => Underlying::Stock,
-        },
-        leg_ids: document.every_leg().map(|leg| leg.id.clone()).collect(),
-    }
-}
-
-fn texts(document: &Document) -> Vec<(Pointer, &str)> {
-    let root = Pointer::root();
-    let entry = match &document.entry {
-        Entry::Condition { expr, .. } => Some((root.key("entry").key("expr"), expr.as_str())),
-        _ => None,
-    };
-    let exits = root.key("exit_conditions");
-    let conditions = document.exit_conditions.iter().enumerate();
-    entry
-        .into_iter()
-        .chain(conditions.map(|(index, exit)| (exits.index(index).key("expr"), exit.expr.as_str())))
-        .collect()
-}
-
-fn code_of(code: &str) -> Code {
-    match code {
-        E_EXPR_PARSE => Code::ExprParse,
-        E_EXPR_TYPE => Code::ExprType,
-        _ => Code::IndicatorInput,
-    }
-}
-
-pub fn expression_issues(document: &Document) -> Vec<Issue> {
-    let env = env_of(document);
-    let mut issues = Vec::new();
-    for (path, text) in texts(document) {
-        match compile(text, &env) {
-            Err(errors) => issues.extend(errors.into_iter().map(|error| {
-                let message = format!("at {}: {}", error.offset, error.message);
-                Issue::new(code_of(error.code), &path, message)
-            })),
-            Ok(program) if program.result_type() != ValueType::Bool => {
-                let message = "a condition is true or false";
-                issues.push(Issue::new(Code::ExprType, &path, message));
-            }
-            Ok(_) => {}
-        }
-    }
-    issues
-}
-
-pub fn programs(document: &Document) -> Vec<Program> {
-    let env = env_of(document);
-    texts(document)
-        .into_iter()
-        .filter_map(|(_, text)| compile(text, &env).ok())
-        .collect()
 }
 
 fn leg_of(slot: FutureSlot) -> Leg {
@@ -252,32 +175,40 @@ impl Expressions {
     pub fn of(document: &Document) -> Result<Option<Self>, String> {
         let env = env_of(document);
         let mut compiled = Vec::new();
-        for (path, text) in texts(document) {
+        for Text { path, text, role } in texts(document) {
             let program = compile(text, &env).map_err(|errors| {
                 let first = errors.first().map_or("", |error| error.message.as_str());
                 format!("{}: {first}", path.text())
             })?;
-            compiled.push(program);
+            compiled.push((role, program));
         }
         if compiled.is_empty() {
             return Ok(None);
         }
         let mut previous_sources: Vec<Source> = compiled
             .iter()
-            .flat_map(|program| program.previous_days().iter().copied())
+            .flat_map(|(_, program)| program.previous_days().iter().copied())
             .collect();
         previous_sources.sort_unstable();
         previous_sources.dedup();
-        let mut conditions = compiled.iter().map(Condition::of);
-        let entry = matches!(document.entry, Entry::Condition { .. })
-            .then(|| conditions.next())
-            .flatten();
-        Ok(Some(Self {
-            entry,
-            exits: conditions.collect(),
+        let mut held = Self {
             previous_sources,
             ..Self::default()
-        }))
+        };
+        for (role, program) in &compiled {
+            let condition = Condition::of(program);
+            match *role {
+                Role::Entry => held.entry = Some(condition),
+                Role::Exit => held.exits.push(condition),
+                Role::Level(leg, bound) => held.levels.push(Level {
+                    leg,
+                    bound,
+                    paise: None,
+                    condition,
+                }),
+            }
+        }
+        Ok(Some(held))
     }
 
     pub fn needs_warm_up(&self) -> bool {
@@ -294,11 +225,21 @@ impl Expressions {
     }
 
     fn every(&self) -> impl Iterator<Item = &Condition> {
-        self.entry.iter().chain(&self.exits)
+        let levels = self.levels.iter().map(|level| &level.condition);
+        self.entry.iter().chain(&self.exits).chain(levels)
     }
 
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Condition> {
-        self.entry.iter_mut().chain(&mut self.exits)
+        let levels = self.levels.iter_mut().map(|level| &mut level.condition);
+        self.entry.iter_mut().chain(&mut self.exits).chain(levels)
+    }
+
+    pub(super) fn distance(&self, leg: usize, bound: Bound) -> Option<i64> {
+        let found = self
+            .levels
+            .iter()
+            .find(|level| level.leg == leg && level.bound == bound);
+        found.and_then(|level| level.paise)
     }
 
     pub(super) fn open_day<D: Holds>(
@@ -385,7 +326,3 @@ impl Expressions {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "../../../../tests/unit/core/spec/expressions.rs"]
-mod tests;

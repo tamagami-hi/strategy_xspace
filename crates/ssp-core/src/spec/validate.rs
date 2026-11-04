@@ -3,7 +3,7 @@ use super::document::{
     Document, EntryTime, HybridMode, Instrument, Leg, LegLevel, LegRisk, LockAndTrail, MAX_LEGS,
     Momentum, OverallLevel, OverallRisk, StrikeRule, TrailStep, Underlying,
 };
-use super::expressions::expression_issues;
+use super::expr_texts::expression_issues;
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
 use super::json::parse;

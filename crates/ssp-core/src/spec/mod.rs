@@ -5,6 +5,7 @@ mod contracts;
 pub mod decimal;
 pub mod document;
 mod entries;
+pub mod expr_texts;
 pub mod expressions;
 mod guard;
 mod holding;

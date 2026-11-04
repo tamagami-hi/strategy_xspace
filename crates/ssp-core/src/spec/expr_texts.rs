@@ -1,0 +1,164 @@
+use super::decimal::{span_seconds, time_of_day};
+use super::document::{Document, Entry, LegLevel, Underlying as Traded};
+use super::issue::{Code, Issue, Pointer};
+use super::levels::Bound;
+use super::values::ParamValue as Declared;
+use crate::expr::{
+    E_EXPR_PARSE, E_EXPR_TYPE, Env, Param, ParamValue, Program, Underlying, ValueType, compile,
+};
+
+fn declared(name: &str, value: &Declared) -> Param {
+    let value = match value {
+        Declared::Number(text) => ParamValue::Number(text.clone()),
+        Declared::Text(text) => match (time_of_day(text), span_seconds(text)) {
+            (Some(time), _) => {
+                let (hour, minute, second) = time.as_hms();
+                let seconds = u32::from(hour) * 3_600 + u32::from(minute) * 60 + u32::from(second);
+                ParamValue::Time(seconds)
+            }
+            (None, Some(span)) => ParamValue::Duration(span as u32),
+            (None, None) => ParamValue::Text(text.clone()),
+        },
+    };
+    Param {
+        name: name.to_string(),
+        value,
+    }
+}
+
+pub fn env_of(document: &Document) -> Env {
+    Env {
+        parameters: document
+            .parameters
+            .iter()
+            .map(|(name, parameter)| declared(name, &parameter.value))
+            .collect(),
+        data_mode: None,
+        underlying: match document.underlying {
+            Traded::Index { .. } => Underlying::Index,
+            Traded::Stock { .. } => Underlying::Stock,
+        },
+        leg_ids: document.every_leg().map(|leg| leg.id.clone()).collect(),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Role {
+    Entry,
+    Exit,
+    Level(usize, Bound),
+}
+
+pub(super) struct Text<'d> {
+    pub(super) path: Pointer,
+    pub(super) text: &'d str,
+    pub(super) role: Role,
+}
+
+fn level_text<'d>(
+    level: Option<&'d LegLevel>,
+    at: Pointer,
+    index: usize,
+    bound: Bound,
+) -> Option<Text<'d>> {
+    match level {
+        Some(LegLevel::ExprAtEntry { expr, .. }) => Some(Text {
+            path: at.key("expr"),
+            text: expr,
+            role: Role::Level(index, bound),
+        }),
+        _ => None,
+    }
+}
+
+fn level_texts(document: &Document) -> Vec<Text<'_>> {
+    let (legs, lazy) = (document.legs.len(), Pointer::root().key("lazy_legs"));
+    document
+        .every_leg()
+        .enumerate()
+        .flat_map(|(index, leg)| {
+            let at = match index.checked_sub(legs) {
+                None => Pointer::root().key("legs").index(index),
+                Some(later) => lazy.index(later),
+            }
+            .key("risk");
+            let stop = leg.risk.stop_loss.as_ref();
+            let target = leg.risk.target.as_ref();
+            [
+                level_text(stop, at.key("stop_loss"), index, Bound::Stop),
+                level_text(target, at.key("target"), index, Bound::Target),
+            ]
+        })
+        .flatten()
+        .collect()
+}
+
+pub(super) fn texts(document: &Document) -> Vec<Text<'_>> {
+    let root = Pointer::root();
+    let entry = match &document.entry {
+        Entry::Condition { expr, .. } => Some(Text {
+            path: root.key("entry").key("expr"),
+            text: expr,
+            role: Role::Entry,
+        }),
+        _ => None,
+    };
+    let exits = root.key("exit_conditions");
+    let conditions = document.exit_conditions.iter().enumerate();
+    entry
+        .into_iter()
+        .chain(conditions.map(|(index, exit)| Text {
+            path: exits.index(index).key("expr"),
+            text: &exit.expr,
+            role: Role::Exit,
+        }))
+        .chain(level_texts(document))
+        .collect()
+}
+
+fn code_of(code: &str) -> Code {
+    match code {
+        E_EXPR_PARSE => Code::ExprParse,
+        E_EXPR_TYPE => Code::ExprType,
+        _ => Code::IndicatorInput,
+    }
+}
+
+pub fn expression_issues(document: &Document) -> Vec<Issue> {
+    let env = env_of(document);
+    let mut issues = Vec::new();
+    for Text { path, text, role } in texts(document) {
+        match compile(text, &env) {
+            Err(errors) => issues.extend(errors.into_iter().map(|error| {
+                let message = format!("at {}: {}", error.offset, error.message);
+                Issue::new(code_of(error.code), &path, message)
+            })),
+            Ok(program) => {
+                let is_level = matches!(role, Role::Level(..));
+                let result = program.result_type();
+                let numeric = matches!(result, ValueType::Price | ValueType::Number);
+                if is_level && !numeric {
+                    let message = "a level's expression is a number of paise";
+                    issues.push(Issue::new(Code::ExprType, &path, message));
+                }
+                if !is_level && result != ValueType::Bool {
+                    let message = "a condition is true or false";
+                    issues.push(Issue::new(Code::ExprType, &path, message));
+                }
+            }
+        }
+    }
+    issues
+}
+
+pub fn programs(document: &Document) -> Vec<Program> {
+    let env = env_of(document);
+    texts(document)
+        .into_iter()
+        .filter_map(|text| compile(text.text, &env).ok())
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/expressions.rs"]
+mod tests;

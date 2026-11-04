@@ -18,7 +18,7 @@ pub use overall::{
     DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,
 };
 pub use risk::{
-    BreakevenMode, CheckOn, LegLevel, LegRisk, LockAndTrail, TimedTrailing, TrailStep,
+    BreakevenMode, CheckOn, LegLevel, LegRisk, LevelUnit, LockAndTrail, TimedTrailing, TrailStep,
     TrailToBreakeven, Trailing,
 };
 pub use strikes::{ChainPick, Direction, MAX_STRIKES_AWAY, Selection, StrikeRule};

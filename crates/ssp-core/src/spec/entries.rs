@@ -270,7 +270,7 @@ impl Strategy<'_> {
         reason: FillReason,
         action: Action,
     ) -> bool {
-        if self.aside.is_some() {
+        if self.aside.is_some() || !self.fix_levels(index, now.second) {
             return false;
         }
         if reason == FillReason::Entry

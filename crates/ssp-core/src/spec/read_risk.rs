@@ -1,5 +1,5 @@
 use super::document::{
-    CheckOn, LegLevel, LegRisk, LockAndTrail, TimedTrailing, TrailStep, Trailing,
+    CheckOn, LegLevel, LegRisk, LevelUnit, LockAndTrail, TimedTrailing, TrailStep, Trailing,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
@@ -7,7 +7,6 @@ use super::read::{Reader, UseKind};
 use super::read_legs::positive_paise;
 use super::values::{ParamOr, Percent};
 
-pub const LEVELS_LATER: [(&str, &str); 1] = [("expr_at_entry", "B5")];
 pub const RISK_KEYS: [&str; 6] = [
     "stop_loss",
     "target",
@@ -64,8 +63,20 @@ fn leg_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<LegLeve
             let level_paise = reader.field(&fields, "level_paise", positive_paise)?;
             Some(LegLevel::Premium { level_paise })
         }
+        "expr_at_entry" => {
+            let fields = reader.object(json, path, &["type", "expr", "as"], &[])?;
+            let expr = reader.field(&fields, "expr", Reader::string);
+            let unit = reader.field(&fields, "as", |reader, value, path| {
+                reader.choice(value, path, &[("points", LevelUnit::Points)])
+            });
+            Some(LegLevel::ExprAtEntry {
+                expr: expr?,
+                unit: unit?,
+            })
+        }
         other => {
-            reader.unknown_tag(path, other, &["pct", "points", "premium"], &LEVELS_LATER);
+            let built = ["pct", "points", "premium", "expr_at_entry"];
+            reader.unknown_tag(path, other, &built, &[]);
             None
         }
     }

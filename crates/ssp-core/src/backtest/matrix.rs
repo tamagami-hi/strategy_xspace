@@ -12,7 +12,7 @@ use crate::sim::settle::ProxySource;
 use crate::spec::document::{
     BreakoutSource, Document, Entry, FutureSlot, Instrument, StrategyType, Underlying,
 };
-use crate::spec::expressions::programs;
+use crate::spec::expr_texts::programs;
 use crate::spec::underlying::EQUITY;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};

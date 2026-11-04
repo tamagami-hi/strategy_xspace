@@ -1,5 +1,6 @@
 use super::*;
 use crate::backtest::support::edited;
+use crate::spec::document::Entry;
 use crate::spec::series::{DataMode, check_run};
 use crate::spec::support::{codes, edited as validated};
 use crate::spec::validate::semantics;
@@ -187,4 +188,27 @@ fn a_trial_s_value_reaches_inside_its_expressions() {
     let env = env_of(&resolved);
     let start = env.parameters.iter().find(|param| param.name == "start");
     assert_eq!(start.unwrap().value, ParamValue::Time(42_136));
+}
+
+#[test]
+fn a_level_s_expression_is_a_number_and_names_its_path() {
+    let level = |expr: &str| {
+        edited(|doc| {
+            doc["legs"][1]["risk"]["stop_loss"] =
+                json!({ "type": "expr_at_entry", "expr": expr, "as": "points" });
+        })
+    };
+    assert_eq!(found(&level("spot * 0.01")), []);
+    let path = "/legs/1/risk/stop_loss/expr";
+    assert_eq!(found(&level("spot > 1")), [pair("E_EXPR_TYPE", path)]);
+    assert_eq!(found(&level("spot *")), [pair("E_EXPR_PARSE", path)]);
+}
+
+#[test]
+fn the_reader_takes_only_points_for_a_level_s_unit() {
+    let read = validated(|doc| {
+        doc["legs"][0]["risk"]["target"] =
+            json!({ "type": "expr_at_entry", "expr": "spot * 0.01", "as": "percent" });
+    });
+    assert!(codes(&read).contains(&pair("E_TYPE", "/legs/0/risk/target/as")));
 }

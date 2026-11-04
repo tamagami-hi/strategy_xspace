@@ -17,9 +17,26 @@ pub struct LegRisk {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LegLevel {
-    Pct { value: ParamOr<Percent> },
-    Points { value_paise: ParamOr<i64> },
-    Premium { level_paise: ParamOr<i64> },
+    Pct {
+        value: ParamOr<Percent>,
+    },
+    Points {
+        value_paise: ParamOr<i64>,
+    },
+    Premium {
+        level_paise: ParamOr<i64>,
+    },
+    ExprAtEntry {
+        expr: String,
+        #[serde(rename = "as")]
+        unit: LevelUnit,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LevelUnit {
+    Points,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

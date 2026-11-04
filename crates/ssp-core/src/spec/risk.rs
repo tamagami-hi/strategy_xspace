@@ -17,6 +17,8 @@ impl Strategy<'_> {
             if !sim.is_open(id) {
                 continue;
             }
+            let resolved = self.legs[index].resolved.clone();
+            let leg = resolved.as_deref().unwrap_or(leg);
             let Some(position) = sim.position(id) else {
                 continue;
             };
@@ -101,6 +103,8 @@ impl Strategy<'_> {
             if index == stopped {
                 continue;
             }
+            let resolved = self.legs[index].resolved.clone();
+            let leg = resolved.as_deref().unwrap_or(leg);
             let (entry, action) = (position.entry.fill_price, action_of(position.side));
             let guard = &mut self.legs[index].guard;
             guard.follow(position.entry.fill_id, leg, action, entry);

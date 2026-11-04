@@ -150,3 +150,37 @@ fn an_at_time_entry_is_closed_by_an_exit_condition_too() {
     );
     assert_eq!(decided(&rows, FillReason::TimeExit), []);
 }
+
+fn levelled(key: &str, level: Value) -> Document {
+    bare(|doc| doc["legs"][0]["risk"][key] = level)
+}
+
+#[test]
+fn a_stop_from_an_expression_is_fixed_at_the_entry_decision() {
+    let expression = json!({ "type": "expr_at_entry", "expr": "spot * 0.0001", "as": "points" });
+    let rows = run(&levelled("stop_loss", expression));
+    let points = json!({ "type": "points", "value_paise": 250 });
+    assert_eq!(rows, run(&levelled("stop_loss", points)));
+    assert_eq!(decided(&rows, FillReason::StopLoss).len(), 1);
+}
+
+#[test]
+fn a_target_from_an_expression_reads_the_same_way() {
+    let expression = json!({ "type": "expr_at_entry", "expr": "spot * 0.0001", "as": "points" });
+    let rows = run(&levelled("target", expression));
+    let points = json!({ "type": "points", "value_paise": 250 });
+    assert_eq!(rows, run(&levelled("target", points)));
+    assert_eq!(decided(&rows, FillReason::Target).len(), 1);
+}
+
+#[test]
+fn a_leg_whose_level_is_unknown_at_the_entry_is_not_entered() {
+    let unknown = "sma(bar(spot, \"1m\").close, 500)";
+    let level = json!({ "type": "expr_at_entry", "expr": unknown, "as": "points" });
+    let rows = run(&levelled("stop_loss", level));
+    let legs: Vec<u16> = decided(&rows, FillReason::Entry)
+        .iter()
+        .map(|row| row.2)
+        .collect();
+    assert_eq!(legs, [1]);
+}

@@ -1,7 +1,9 @@
-use super::document::{Entry, OnUnresolvedLeg};
+use super::document::{Entry, LegLevel, OnUnresolvedLeg};
 use super::expressions::{Condition, Expressions};
+use super::levels::Bound;
 use super::run_market::RunMarket;
 use super::strategy::{EntrySeconds, Moment, Strategy};
+use super::values::ParamOr;
 use crate::clock::{Opens, unix_second};
 use crate::expr::{DayRange, Source, Value};
 use crate::results::fills::FillReason;
@@ -85,6 +87,7 @@ impl Strategy<'_> {
         let Expressions {
             entry,
             exits,
+            levels,
             previous,
             named_vix,
             ..
@@ -105,6 +108,10 @@ impl Strategy<'_> {
             if reading.step(exit).is_true() && day.exit.is_none() {
                 day.exit = Some(index);
             }
+        }
+        for level in levels {
+            let value = reading.step(&mut level.condition).number();
+            level.paise = value.map(|paise| paise.round() as i64);
         }
         day
     }
@@ -180,6 +187,46 @@ impl Strategy<'_> {
             self.adopt(index, found, t);
             self.open(view, sim, now, index, FillReason::Entry, leg.action);
         }
+    }
+
+    pub(super) fn fix_levels(&mut self, index: usize, t: u64) -> bool {
+        let Some(leg) = self.rules.document.leg_at(index) else {
+            return false;
+        };
+        let distance = |expressions: &Expressions, bound| {
+            expressions
+                .distance(index, bound)
+                .filter(|paise| *paise > 0)
+        };
+        let fixed = |level: &Option<LegLevel>, bound, found: &Expressions| match level {
+            Some(LegLevel::ExprAtEntry { .. }) => distance(found, bound).map(|paise| {
+                Some(LegLevel::Points {
+                    value_paise: ParamOr::Literal(paise),
+                })
+            }),
+            other => Some(other.clone()),
+        };
+        let risk = &leg.risk;
+        let by_expression =
+            |level: &Option<LegLevel>| matches!(level, Some(LegLevel::ExprAtEntry { .. }));
+        if !by_expression(&risk.stop_loss) && !by_expression(&risk.target) {
+            return true;
+        }
+        let Some(expressions) = self.expressions() else {
+            return false;
+        };
+        let stop = fixed(&risk.stop_loss, Bound::Stop, &expressions);
+        let target = fixed(&risk.target, Bound::Target, &expressions);
+        drop(expressions);
+        let (Some(stop_loss), Some(target)) = (stop, target) else {
+            self.event(t, "level_unknown", Some(index), json!({}));
+            return false;
+        };
+        let mut resolved = leg.clone();
+        resolved.risk.stop_loss = stop_loss;
+        resolved.risk.target = target;
+        self.legs[index].resolved = Some(Arc::new(resolved));
+        true
     }
 
     pub(super) fn close_expressions<D: Holds>(

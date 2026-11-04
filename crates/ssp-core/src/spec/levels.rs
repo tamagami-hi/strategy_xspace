@@ -66,6 +66,7 @@ pub fn scaled_level(level: &LegLevel, bound: Bound, action: Action, entry: i64) 
         LegLevel::Premium { level_paise } => {
             level_paise.literal().map(|level| i128::from(level) * ONE)
         }
+        LegLevel::ExprAtEntry { .. } => None,
     }
 }
 

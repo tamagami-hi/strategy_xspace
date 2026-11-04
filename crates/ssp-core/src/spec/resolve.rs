@@ -125,6 +125,10 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
             Some(LegLevel::Premium { level_paise }) => Some(LegLevel::Premium {
                 level_paise: fixed(level_paise, values, paise)?,
             }),
+            Some(LegLevel::ExprAtEntry { expr, unit }) => Some(LegLevel::ExprAtEntry {
+                expr: expr.clone(),
+                unit: *unit,
+            }),
         })
     };
     let step = |step: &TrailStep| -> Option<TrailStep> {

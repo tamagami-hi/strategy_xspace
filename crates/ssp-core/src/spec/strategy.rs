@@ -1,7 +1,7 @@
 use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
 use super::conditions::ConditionDay;
-use super::document::{Document, EntryTime, ReentryKind, StrategyType};
+use super::document::{Document, EntryTime, Leg, ReentryKind, StrategyType};
 use super::expressions::ExpressionDay;
 use super::guard::Guard;
 use super::overall::OverallGuard;
@@ -20,6 +20,7 @@ use crate::sim::quote::Instrument as Contract;
 use crate::tables::{LotSizeRow, RiskFreeRateRow, SessionRow};
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use time::{Date, Time};
 
 pub const ENTRY_AT_MAX_DELAY: u64 = 60;
@@ -79,6 +80,7 @@ pub(super) struct LegDay {
     pub(super) bar_seen: u64,
     pub(super) guard: Guard,
     pub(super) range_stop: Option<RangeLevel>,
+    pub(super) resolved: Option<Arc<Leg>>,
 }
 
 #[derive(Debug)]
