@@ -397,6 +397,32 @@
         "ignored": 0
       },
       "note": "Lookup before the equity rule: an equity day before its first row finds nothing."
+    },
+    {
+      "id": "3d7023d0-1995-463a-bf07-73181e8eaf55",
+      "task": "12 daily lot refresh",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -e; cargo test -p ssp-core --locked --lib tables::tests; cargo test -p ssp-app --locked --test app -- seeds:: schema:: migrations:: --test-threads=4; cd python && uv run pytest ../tests/python/ssp_worker/test_jobs.py -q --no-header | tail -2"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:14:44.776Z",
+      "seconds": 17.281,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-14-44-776Z-green-12_daily_lot_refresh.log",
+        "sha256": "e9112f00653011367aeef21a14d9ecc7abdbf97e1758f7c990ca75b13ba4f7bd",
+        "bytes": 2584
+      },
+      "summary": {
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
