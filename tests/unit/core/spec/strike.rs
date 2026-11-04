@@ -30,6 +30,12 @@ fn view<'r>(ids: &'r Registry, underlying: &str, date: Date, at: time::Time) -> 
     view
 }
 
+const SELECTING: Selecting<'static> = Selecting {
+    price: SelectionPrice::Ltp,
+    rates: &[],
+    sessions: &[],
+};
+
 fn by_type(selection: Selection) -> StrikeRule {
     StrikeRule::StrikeType { selection }
 }
@@ -45,7 +51,7 @@ fn atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strike
     let ids = registry();
     let nifty = view(&ids, "NIFTY", date!(2026 - 10 - 29), time!(09:15:00));
     let snapshot = nifty.latest().unwrap();
-    let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side);
+    let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side, &SELECTING);
     use OptionSide::{Ce, Pe};
     use Selection::{Atm, Itm, Otm};
     assert_eq!(snapshot.strikes()[21], 2_455_000);
@@ -69,7 +75,7 @@ fn atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strike
     assert_eq!(at(&exact(2_500_010), Ce), Err(Unresolved::NotListed));
     let bank = view(&ids, "BANKNIFTY", date!(2026 - 09 - 01), time!(09:15:00));
     let snapshot = bank.latest().unwrap();
-    let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side);
+    let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side, &SELECTING);
     assert_eq!(at(&by_type(Atm), Ce), Ok(0));
     assert_eq!(at(&by_type(Itm(1)), Ce), Err(Unresolved::NoStrike));
     assert_eq!(at(&by_type(Otm(1)), Pe), Err(Unresolved::NoStrike));
@@ -86,11 +92,16 @@ fn a_frame_with_no_spot_resolves_no_strike_rule_but_an_exact_strike() {
     let snapshot = zero_spot.latest().unwrap();
     assert_eq!(snapshot.spot(), None);
     assert_eq!(
-        strike_position(&snapshot, &by_type(Selection::Atm), OptionSide::Ce),
+        strike_position(
+            &snapshot,
+            &by_type(Selection::Atm),
+            OptionSide::Ce,
+            &SELECTING
+        ),
         Err(Unresolved::NoSpot)
     );
     assert_eq!(
-        strike_position(&snapshot, &exact(2_460_000), OptionSide::Ce),
+        strike_position(&snapshot, &exact(2_460_000), OptionSide::Ce, &SELECTING),
         Ok(2)
     );
 }

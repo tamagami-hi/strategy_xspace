@@ -49,6 +49,7 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
         brokerage: None,
         model: Model::NextTouch,
         in_run: None,
+        risk_free_rates: &[],
     };
     let stop = AtomicBool::new(false);
     let open = || {
@@ -145,6 +146,7 @@ fn the_run_path_charges_a_long_itm_put_on_the_operator_s_intrinsic_basis() {
         brokerage: None,
         model: Model::NextTouch,
         in_run: None,
+        risk_free_rates: &[],
     };
     let outcome = DayRun::open(&setup, Arc::clone(&day), VixDay::of(Some(day)), Start::DAY)
         .unwrap()
@@ -201,6 +203,7 @@ fn a_sensex_expiry_uses_bse_s_close_when_nse_s_close_differs() {
         brokerage: None,
         model: Model::NextTouch,
         in_run: None,
+        risk_free_rates: &[],
     };
     let mut replay = DayRun::open(&setup, Arc::clone(&day), VixDay::of(None), Start::DAY).unwrap();
     let stop = AtomicBool::new(false);

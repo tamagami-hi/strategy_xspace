@@ -1,6 +1,17 @@
-use super::document::{OptionSide, Selection, SelectionPrice, StrikeRule};
+use super::decimal::PPB_OF_ONE;
+use super::document::{ChainPick, Direction, OptionSide, Selection, SelectionPrice, StrikeRule};
+use super::values::{ParamOr, Ratio};
 use crate::archive::chain::columns::{PriceField, Side};
+use crate::greeks::{Unknown, frame_pricing};
+use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::Snapshot;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Selecting<'a> {
+    pub price: SelectionPrice,
+    pub rates: &'a [RiskFreeRateRow],
+    pub sessions: &'a [SessionRow],
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unresolved {
@@ -12,6 +23,8 @@ pub enum Unresolved {
     NoLotSize,
     TooManyLots,
     InstrumentNotBuilt,
+    NoRiskFreeRate,
+    NoDelta,
 }
 
 impl Unresolved {
@@ -25,6 +38,8 @@ impl Unresolved {
             Self::NoLotSize => "lot_size_unknown",
             Self::TooManyLots => "too_many_lots",
             Self::InstrumentNotBuilt => "instrument_not_built",
+            Self::NoRiskFreeRate => "no_risk_free_rate",
+            Self::NoDelta => "delta_unknown",
         }
     }
 }
@@ -40,27 +55,225 @@ pub fn strike_position(
     snapshot: &Snapshot<'_>,
     rule: &StrikeRule,
     side: OptionSide,
+    selecting: &Selecting<'_>,
 ) -> Result<usize, Unresolved> {
+    let paise = |value: &ParamOr<i64>| value.literal().ok_or(Unresolved::NoStrike);
     match rule {
-        StrikeRule::StrikeType { selection } => {
-            let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
-            let width = snapshot.strikes().len();
-            let below = |steps: u8| atm.checked_sub(usize::from(steps));
-            let above = |steps: u8| Some(atm + usize::from(steps)).filter(|at| *at < width);
-            let position = match (*selection, side) {
-                (Selection::Atm, _) => Some(atm),
-                (Selection::Itm(steps), OptionSide::Ce)
-                | (Selection::Otm(steps), OptionSide::Pe) => below(steps),
-                (Selection::Itm(steps), OptionSide::Pe)
-                | (Selection::Otm(steps), OptionSide::Ce) => above(steps),
-            };
-            position.ok_or(Unresolved::NoStrike)
+        StrikeRule::StrikeType { selection } => by_selection(snapshot, *selection, side),
+        StrikeRule::PremiumRange {
+            lower_paise,
+            upper_paise,
+        } => {
+            let bounds = paise(lower_paise)?..=paise(upper_paise)?;
+            let atm = atm_strike(snapshot)?;
+            let inside = |(_, price): &(usize, i64)| bounds.contains(price);
+            nearest_atm(snapshot, side, selecting, atm, inside)
         }
-        StrikeRule::ExactStrike { strike_paise } => strike_paise
-            .literal()
-            .and_then(|strike| snapshot.position_of(strike))
-            .ok_or(Unresolved::NotListed),
+        StrikeRule::ClosestPremium { target_paise } => {
+            closest_premium(snapshot, side, selecting, paise(target_paise)?)
+        }
+        StrikeRule::PremiumGte { threshold_paise } => {
+            let threshold = paise(threshold_paise)?;
+            let priced = priced(snapshot, side, selecting.price)?;
+            let mut at_or_above = priced.iter().filter(|(_, price)| *price >= threshold);
+            let farthest = match side {
+                OptionSide::Ce => at_or_above.next_back(),
+                OptionSide::Pe => at_or_above.next(),
+            };
+            farthest
+                .map(|(position, _)| *position)
+                .ok_or(Unresolved::NoStrike)
+        }
+        StrikeRule::PremiumLte { threshold_paise } => {
+            let threshold = paise(threshold_paise)?;
+            let atm = atm_strike(snapshot)?;
+            let at_or_below = |(_, price): &(usize, i64)| *price <= threshold;
+            nearest_atm(snapshot, side, selecting, atm, at_or_below)
+        }
+        StrikeRule::StraddleWidth {
+            multiplier,
+            direction,
+        } => {
+            let multiplier = multiplier.literal().ok_or(Unresolved::NoStrike)?;
+            straddle_width(snapshot, selecting.price, multiplier, *direction)
+        }
+        StrikeRule::ClosestDelta { target } => {
+            let target = target.literal().ok_or(Unresolved::NoStrike)?.value();
+            let deltas = deltas(snapshot, side, selecting)?;
+            let nearest = deltas
+                .iter()
+                .min_by(|a, b| (a.1 - target).abs().total_cmp(&(b.1 - target).abs()));
+            nearest
+                .map(|(position, _)| *position)
+                .ok_or(Unresolved::NoDelta)
+        }
+        StrikeRule::DeltaRange { lower, upper } => {
+            let lower = lower.literal().ok_or(Unresolved::NoStrike)?.value();
+            let upper = upper.literal().ok_or(Unresolved::NoStrike)?.value();
+            let middle = (lower + upper) / 2.0;
+            let deltas = deltas(snapshot, side, selecting)?;
+            let nearest = deltas
+                .iter()
+                .filter(|(_, delta)| (lower..=upper).contains(delta))
+                .min_by(|a, b| (a.1 - middle).abs().total_cmp(&(b.1 - middle).abs()));
+            nearest
+                .map(|(position, _)| *position)
+                .ok_or(Unresolved::NoStrike)
+        }
+        StrikeRule::ExactStrike { strike_paise } => listed(snapshot, strike_paise),
+        StrikeRule::ChainPick { pick, .. } => match pick {
+            ChainPick::Offset { steps } => {
+                let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+                let steps = paise(steps)?;
+                let moved = i64::try_from(atm)
+                    .ok()
+                    .and_then(|atm| atm.checked_add(steps));
+                moved
+                    .and_then(|position| usize::try_from(position).ok())
+                    .filter(|position| *position < snapshot.strikes().len())
+                    .ok_or(Unresolved::NoStrike)
+            }
+            ChainPick::Exact { strike_paise } => listed(snapshot, strike_paise),
+        },
     }
+}
+
+fn by_selection(
+    snapshot: &Snapshot<'_>,
+    selection: Selection,
+    side: OptionSide,
+) -> Result<usize, Unresolved> {
+    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    let width = snapshot.strikes().len();
+    let below = |steps: u8| atm.checked_sub(usize::from(steps));
+    let above = |steps: u8| Some(atm + usize::from(steps)).filter(|at| *at < width);
+    let position = match (selection, side) {
+        (Selection::Atm, _) => Some(atm),
+        (Selection::Itm(steps), OptionSide::Ce) | (Selection::Otm(steps), OptionSide::Pe) => {
+            below(steps)
+        }
+        (Selection::Itm(steps), OptionSide::Pe) | (Selection::Otm(steps), OptionSide::Ce) => {
+            above(steps)
+        }
+    };
+    position.ok_or(Unresolved::NoStrike)
+}
+
+fn listed(snapshot: &Snapshot<'_>, strike_paise: &ParamOr<i64>) -> Result<usize, Unresolved> {
+    strike_paise
+        .literal()
+        .and_then(|strike| snapshot.position_of(strike))
+        .ok_or(Unresolved::NotListed)
+}
+
+fn atm_strike(snapshot: &Snapshot<'_>) -> Result<i64, Unresolved> {
+    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    Ok(snapshot.strikes()[atm])
+}
+
+fn priced(
+    snapshot: &Snapshot<'_>,
+    side: OptionSide,
+    price: SelectionPrice,
+) -> Result<Vec<(usize, i64)>, Unresolved> {
+    let chain = chain_side(side);
+    let known: Vec<(usize, i64)> = (0..snapshot.strikes().len())
+        .filter_map(|position| {
+            selection_price(snapshot, chain, position, price).map(|price| (position, price))
+        })
+        .collect();
+    if known.is_empty() {
+        return Err(Unresolved::NoPrice);
+    }
+    Ok(known)
+}
+
+fn nearest_atm(
+    snapshot: &Snapshot<'_>,
+    side: OptionSide,
+    selecting: &Selecting<'_>,
+    atm: i64,
+    keep: impl Fn(&(usize, i64)) -> bool,
+) -> Result<usize, Unresolved> {
+    let distance = |position: usize| snapshot.strikes()[position].abs_diff(atm);
+    priced(snapshot, side, selecting.price)?
+        .into_iter()
+        .filter(keep)
+        .map(|(position, _)| position)
+        .min_by_key(|position| distance(*position))
+        .ok_or(Unresolved::NoStrike)
+}
+
+fn closest_premium(
+    snapshot: &Snapshot<'_>,
+    side: OptionSide,
+    selecting: &Selecting<'_>,
+    target: i64,
+) -> Result<usize, Unresolved> {
+    let atm = atm_strike(snapshot)?;
+    priced(snapshot, side, selecting.price)?
+        .into_iter()
+        .min_by_key(|(position, price)| {
+            (
+                price.abs_diff(target),
+                snapshot.strikes()[*position].abs_diff(atm),
+            )
+        })
+        .map(|(position, _)| position)
+        .ok_or(Unresolved::NoStrike)
+}
+
+fn straddle_width(
+    snapshot: &Snapshot<'_>,
+    price: SelectionPrice,
+    multiplier: Ratio,
+    direction: Direction,
+) -> Result<usize, Unresolved> {
+    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    let leg = |side| selection_price(snapshot, side, atm, price).ok_or(Unresolved::NoPrice);
+    let straddle = i128::from(leg(Side::Call)?) + i128::from(leg(Side::Put)?);
+    let one = i128::from(PPB_OF_ONE);
+    let width = straddle * i128::from(multiplier.0);
+    let centre = i128::from(snapshot.strikes()[atm]) * one;
+    let target = match direction {
+        Direction::Up => centre + width,
+        Direction::Down => centre - width,
+    };
+    let scaled = |strike: &i64| i128::from(*strike) * one;
+    let strikes = snapshot.strikes();
+    let inside = strikes
+        .first()
+        .zip(strikes.last())
+        .is_some_and(|(first, last)| (scaled(first)..=scaled(last)).contains(&target));
+    if !inside {
+        return Err(Unresolved::NoStrike);
+    }
+    (0..strikes.len())
+        .min_by_key(|position| scaled(&strikes[*position]).abs_diff(target))
+        .ok_or(Unresolved::NoStrike)
+}
+
+fn deltas(
+    snapshot: &Snapshot<'_>,
+    side: OptionSide,
+    selecting: &Selecting<'_>,
+) -> Result<Vec<(usize, f64)>, Unresolved> {
+    let pricing =
+        frame_pricing(snapshot, selecting.rates, selecting.sessions).map_err(|why| match why {
+            Unknown::NoRiskFreeRate => Unresolved::NoRiskFreeRate,
+            _ => Unresolved::NoDelta,
+        })?;
+    let chain = chain_side(side);
+    let known: Vec<(usize, f64)> = (0..snapshot.strikes().len())
+        .filter_map(|position| {
+            let greeks = pricing.greeks(snapshot, chain, position).ok()?;
+            Some((position, greeks.delta.abs()))
+        })
+        .collect();
+    if known.is_empty() {
+        return Err(Unresolved::NoDelta);
+    }
+    Ok(known)
 }
 
 pub fn selection_price(
@@ -82,3 +295,7 @@ pub fn selection_price(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/strike.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/strike_rules.rs"]
+mod rule_tests;

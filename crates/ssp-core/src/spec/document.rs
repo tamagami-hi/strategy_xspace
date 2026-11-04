@@ -1,10 +1,13 @@
 use super::values::{Clock, ParamOr, ParamValue, Percent};
 use crate::results::settings::{DayOfWeek, VixFilter, optional_dates};
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::{Serialize, Serializer};
-use std::borrow::Cow;
+use schemars::JsonSchema;
+use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
+
+mod strikes;
+
+pub use strikes::{ChainPick, Direction, MAX_STRIKES_AWAY, Selection, StrikeRule};
 
 pub const SCHEMA_VERSION: u32 = 1;
 pub const MAX_LEGS: usize = 10;
@@ -194,71 +197,6 @@ pub enum OptionSide {
 pub enum Action {
     Buy,
     Sell,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum StrikeRule {
-    StrikeType { selection: Selection },
-    ExactStrike { strike_paise: ParamOr<i64> },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Selection {
-    Atm,
-    Itm(u8),
-    Otm(u8),
-}
-
-pub const MAX_STRIKES_AWAY: u8 = 20;
-
-impl Selection {
-    pub fn text(self) -> String {
-        match self {
-            Self::Atm => "ATM".to_string(),
-            Self::Itm(steps) => format!("ITM{steps}"),
-            Self::Otm(steps) => format!("OTM{steps}"),
-        }
-    }
-
-    pub fn from_text(text: &str) -> Option<Self> {
-        if text == "ATM" {
-            return Some(Self::Atm);
-        }
-        let (make, steps): (fn(u8) -> Self, &str) = match text.split_at_checked(3)? {
-            ("ITM", steps) => (Self::Itm, steps),
-            ("OTM", steps) => (Self::Otm, steps),
-            _ => return None,
-        };
-        let canonical = steps.bytes().all(|byte| byte.is_ascii_digit()) && !steps.starts_with('0');
-        let steps: u8 = steps.parse().ok().filter(|_| canonical)?;
-        (1..=MAX_STRIKES_AWAY).contains(&steps).then(|| make(steps))
-    }
-
-    pub fn all() -> Vec<String> {
-        let away =
-            |make: fn(u8) -> Self| (1..=MAX_STRIKES_AWAY).map(move |steps| make(steps).text());
-        std::iter::once("ATM".to_string())
-            .chain(away(Self::Itm))
-            .chain(away(Self::Otm))
-            .collect()
-    }
-}
-
-impl Serialize for Selection {
-    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
-        to.serialize_str(&self.text())
-    }
-}
-
-impl JsonSchema for Selection {
-    fn schema_name() -> Cow<'static, str> {
-        "Selection".into()
-    }
-
-    fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        json_schema!({ "type": "string", "enum": Self::all() })
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

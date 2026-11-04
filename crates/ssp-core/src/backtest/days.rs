@@ -16,6 +16,7 @@ use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::series::ChainColumn;
+use crate::tables::RiskFreeRateRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -53,6 +54,7 @@ struct Runner<'a> {
     input: &'a RunInput<'a>,
     document: &'a Document,
     in_run: Option<&'a Settings>,
+    risk_free_rates: &'a [RiskFreeRateRow],
     out: Simulated,
     realised_before: Option<i64>,
     held: Option<Holding<'a>>,
@@ -63,6 +65,7 @@ pub fn simulate(
     input: &RunInput<'_>,
     document: &Document,
     in_run: Option<&Settings>,
+    risk_free_rates: &[RiskFreeRateRow],
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Simulated, RunError> {
@@ -104,6 +107,7 @@ pub fn simulate(
         input,
         document,
         in_run,
+        risk_free_rates,
         out: Simulated::default(),
         realised_before: Some(0),
         held: None,
@@ -218,6 +222,7 @@ impl Runner<'_> {
             brokerage: input.brokerage,
             model: input.fields.fill_model.per_second()?,
             in_run: self.in_run,
+            risk_free_rates: self.risk_free_rates,
         };
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,
@@ -239,6 +244,7 @@ impl Runner<'_> {
         rows.charges.extend(outcome.rows.charges);
         rows.brokerage.extend(outcome.rows.brokerage);
         rows.lot_sizes.extend(outcome.rows.lot_sizes);
+        rows.risk_free_rates.extend(outcome.rows.risk_free_rates);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
         self.realised_before = self

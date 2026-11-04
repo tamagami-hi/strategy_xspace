@@ -13,6 +13,7 @@ pub mod read_document;
 pub mod read_filters;
 pub mod read_legs;
 pub mod read_params;
+mod read_strike;
 pub mod resolve;
 mod risk;
 pub mod schema;

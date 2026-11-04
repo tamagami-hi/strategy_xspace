@@ -1,10 +1,10 @@
 use super::document::{
-    Document, EntryTime, Leg, LegLevel, Momentum, OverallLevel, OverallRisk, Reentry, StrategyType,
-    StrikeRule,
+    ChainPick, Document, EntryTime, Leg, LegLevel, Momentum, OverallLevel, OverallRisk, Reentry,
+    StrategyType, StrikeRule,
 };
-use super::params::{clock_of, integer_of, percent_of};
+use super::params::{clock_of, integer_of, percent_of, ratio_of};
 use super::read_filters::MAX_DTE;
-use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent};
+use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent, Ratio};
 
 fn fixed<T: Copy>(
     value: &ParamOr<T>,
@@ -20,6 +20,10 @@ fn clock(value: &ParamValue) -> Option<Clock> {
 
 fn percent(value: &ParamValue) -> Option<Percent> {
     percent_of(value)
+}
+
+fn ratio(value: &ParamValue) -> Option<Ratio> {
+    ratio_of(value)
 }
 
 fn paise(value: &ParamValue) -> Option<i64> {
@@ -107,10 +111,8 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
     let mut resolved = leg.clone();
     resolved.lots = fixed(&leg.lots, values, count)?;
     resolved.strike = match &leg.strike {
-        Some(StrikeRule::ExactStrike { strike_paise }) => Some(StrikeRule::ExactStrike {
-            strike_paise: fixed(strike_paise, values, paise)?,
-        }),
-        rule => rule.clone(),
+        Some(rule) => Some(resolve_strike(rule, values)?),
+        None => None,
     };
     resolved.risk.stop_loss = level(&leg.risk.stop_loss)?;
     resolved.risk.target = level(&leg.risk.target)?;
@@ -137,6 +139,60 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
         }),
     };
     Some(resolved)
+}
+
+fn resolve_strike(rule: &StrikeRule, values: &ParamValues) -> Option<StrikeRule> {
+    let money = |value: &ParamOr<i64>| fixed(value, values, paise);
+    let number = |value: &ParamOr<Ratio>| fixed(value, values, ratio);
+    Some(match rule {
+        StrikeRule::StrikeType { selection } => StrikeRule::StrikeType {
+            selection: *selection,
+        },
+        StrikeRule::PremiumRange {
+            lower_paise,
+            upper_paise,
+        } => StrikeRule::PremiumRange {
+            lower_paise: money(lower_paise)?,
+            upper_paise: money(upper_paise)?,
+        },
+        StrikeRule::ClosestPremium { target_paise } => StrikeRule::ClosestPremium {
+            target_paise: money(target_paise)?,
+        },
+        StrikeRule::PremiumGte { threshold_paise } => StrikeRule::PremiumGte {
+            threshold_paise: money(threshold_paise)?,
+        },
+        StrikeRule::PremiumLte { threshold_paise } => StrikeRule::PremiumLte {
+            threshold_paise: money(threshold_paise)?,
+        },
+        StrikeRule::StraddleWidth {
+            multiplier,
+            direction,
+        } => StrikeRule::StraddleWidth {
+            multiplier: number(multiplier)?,
+            direction: *direction,
+        },
+        StrikeRule::ClosestDelta { target } => StrikeRule::ClosestDelta {
+            target: number(target)?,
+        },
+        StrikeRule::DeltaRange { lower, upper } => StrikeRule::DeltaRange {
+            lower: number(lower)?,
+            upper: number(upper)?,
+        },
+        StrikeRule::ExactStrike { strike_paise } => StrikeRule::ExactStrike {
+            strike_paise: money(strike_paise)?,
+        },
+        StrikeRule::ChainPick { pick, picked_on } => StrikeRule::ChainPick {
+            pick: match pick {
+                ChainPick::Offset { steps } => ChainPick::Offset {
+                    steps: money(steps)?,
+                },
+                ChainPick::Exact { strike_paise } => ChainPick::Exact {
+                    strike_paise: money(strike_paise)?,
+                },
+            },
+            picked_on: picked_on.clone(),
+        },
+    })
 }
 
 #[cfg(test)]

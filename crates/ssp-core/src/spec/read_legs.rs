@@ -1,10 +1,11 @@
 use super::document::{
     Action, CheckOn, FutureSlot, Instrument, Leg, LegLevel, LegRisk, LegSettings, Momentum,
-    OptionSide, Reentry, ReentryKind, ReentryOn, Selection, SquareOff, StrikeRule,
+    OptionSide, Reentry, ReentryKind, ReentryOn, SquareOff,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
+use super::read_strike::strike;
 use super::values::{ParamOr, Percent};
 
 pub const LEG_KEYS: [&str; 8] = [
@@ -27,16 +28,6 @@ pub const RISK_UNBUILT: [Unbuilt; 3] = [
     unbuilt("lock_and_trail", Empty::Null, "B5"),
 ];
 pub const SETTINGS_UNBUILT: [Unbuilt; 1] = [unbuilt("trail_to_breakeven", Empty::Null, "B5")];
-pub const STRIKES_LATER: [(&str, &str); 8] = [
-    ("premium_range", "B5"),
-    ("closest_premium", "B5"),
-    ("premium_gte", "B5"),
-    ("premium_lte", "B5"),
-    ("straddle_width", "B5"),
-    ("closest_delta", "B5"),
-    ("delta_range", "B5"),
-    ("chain_pick", "B5"),
-];
 pub const LEVELS_LATER: [(&str, &str); 2] = [("premium", "B5"), ("expr_at_entry", "B5")];
 pub const REENTRIES_LATER: [(&str, &str); 5] = [
     ("re_asap", "B5"),
@@ -153,40 +144,7 @@ fn instrument(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Instru
     }
 }
 
-fn strike(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<StrikeRule> {
-    match reader.tag(json, path)? {
-        "strike_type" => {
-            let fields = reader.object(json, path, &["type", "selection"], &[])?;
-            let text = reader.field(&fields, "selection", Reader::string)?;
-            let selection = Selection::from_text(&text);
-            if selection.is_none() {
-                let message = format!("{text} is not ATM, ITM1 to ITM20 or OTM1 to OTM20");
-                reader.error(Code::Type, &fields.at("selection"), message);
-            }
-            Some(StrikeRule::StrikeType {
-                selection: selection?,
-            })
-        }
-        "exact_strike" => {
-            let fields = reader.object(json, path, &["type", "strike_paise"], &[])?;
-            let paise = reader.field(&fields, "strike_paise", positive_paise)?;
-            Some(StrikeRule::ExactStrike {
-                strike_paise: paise,
-            })
-        }
-        other => {
-            reader.unknown_tag(
-                path,
-                other,
-                &["strike_type", "exact_strike"],
-                &STRIKES_LATER,
-            );
-            None
-        }
-    }
-}
-
-fn positive_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<i64>> {
+pub fn positive_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<i64>> {
     reader.param_or(json, path, POSITIVE_PAISE, |reader, value, path| {
         reader.integer(value, path, 1, i64::MAX)
     })

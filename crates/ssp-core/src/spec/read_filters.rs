@@ -1,3 +1,4 @@
+use super::decimal::date_of;
 use super::document::Filters;
 use super::issue::{Code, Pointer};
 use super::json::Json;
@@ -6,7 +7,6 @@ use crate::archive::layout::Underlying;
 use crate::exchange::INDIA_VIX;
 use crate::results::settings::{DayOfWeek, VixAt, VixFilter, VixOp};
 use time::Date;
-use time::macros::format_description;
 
 pub const FILTER_KEYS: [&str; 4] = ["dte", "weekdays", "vix", "excluded_dates"];
 pub const FILTERS_UNBUILT: [Unbuilt; 1] = [unbuilt("regimes", Empty::Null, "B5")];
@@ -109,9 +109,8 @@ fn weekday(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<DayOfWeek
 }
 
 fn date(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Date> {
-    let format = format_description!("[year]-[month]-[day]");
     let found = match json {
-        Json::String(text) => Date::parse(text, &format).ok(),
+        Json::String(text) => date_of(text),
         _ => None,
     };
     if found.is_none() {

@@ -1,5 +1,5 @@
 use super::days::{Simulated, simulate};
-use super::input::{Accepted, Progress, RunError, RunFields, RunInput, RunSummary};
+use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
 use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
@@ -27,22 +27,23 @@ pub fn run(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
-    run_accepting(input, Accepted::default(), progress, stop)
+    run_with(input, &Extras::default(), progress, stop)
 }
 
-pub fn run_accepting(
+pub fn run_with(
     input: &RunInput<'_>,
-    accepted: Accepted,
+    extras: &Extras<'_>,
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
-    let document = refuse(input, accepted)?;
+    let document = refuse(input, extras.accepted)?;
     let not_applied = dte_has_no_expiry(&document);
     let mut applied = document.clone();
     if not_applied {
         applied.filters.dte = None;
     }
-    let mut simulated = simulate(input, &applied, None, progress, stop)?;
+    let rates = extras.risk_free_rates;
+    let mut simulated = simulate(input, &applied, None, rates, progress, stop)?;
     let mut base = base_view(input, &applied, &simulated)?;
     if input.fields.fill_model.optimistic() {
         base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());

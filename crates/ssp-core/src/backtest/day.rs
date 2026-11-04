@@ -20,7 +20,7 @@ use crate::sim::order::Context;
 use crate::sim::settle::spot_proxy;
 use crate::spec::document::Document;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
-use crate::tables::InstrumentKind;
+use crate::tables::{InstrumentKind, RiskFreeRateRow};
 use crate::view::{Holds, View};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -34,6 +34,7 @@ pub struct DaySetup<'a> {
     pub brokerage: Option<Plan<'a>>,
     pub model: Model,
     pub in_run: Option<&'a Settings>,
+    pub risk_free_rates: &'a [RiskFreeRateRow],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,6 +137,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             nearest,
             lot,
             lot_sizes: setup.tables.lot_sizes,
+            risk_free_rates: setup.risk_free_rates,
+            sessions: setup.tables.sessions,
             session_end: window.end,
             session_close: window.close_time,
             registry: setup.registry,

@@ -1,4 +1,4 @@
-use super::decimal::{PPB_PER_PERCENT, time_text};
+use super::decimal::{PPB_OF_ONE, PPB_PER_PERCENT, RATIO_PLACES, time_text};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Serialize, Serializer};
 use std::borrow::Cow;
@@ -7,6 +7,9 @@ use time::Time;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Percent(pub i64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Ratio(pub i64);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Clock(pub Time);
@@ -38,6 +41,44 @@ impl Percent {
         }
         let digits = format!("{fraction:07}");
         format!("{sign}{whole}.{}", digits.trim_end_matches('0'))
+    }
+}
+
+impl Ratio {
+    pub fn text(self) -> String {
+        let sign = if self.0 < 0 { "-" } else { "" };
+        let magnitude = self.0.unsigned_abs();
+        let (whole, fraction) = (magnitude / PPB_OF_ONE as u64, magnitude % PPB_OF_ONE as u64);
+        if fraction == 0 {
+            return format!("{sign}{whole}");
+        }
+        let digits = format!("{fraction:0RATIO_PLACES$}");
+        format!("{sign}{whole}.{}", digits.trim_end_matches('0'))
+    }
+
+    pub fn value(self) -> f64 {
+        self.0 as f64 / PPB_OF_ONE as f64
+    }
+}
+
+impl Serialize for Ratio {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let number: serde_json::Number = self.text().parse().map_err(serde::ser::Error::custom)?;
+        number.serialize(to)
+    }
+}
+
+impl JsonSchema for Ratio {
+    fn schema_name() -> Cow<'static, str> {
+        "Ratio".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "type": "number",
+            "minimum": 0,
+            "description": "a plain number (0.25), at most 9 decimal places"
+        })
     }
 }
 

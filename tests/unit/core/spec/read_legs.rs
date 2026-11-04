@@ -67,7 +67,6 @@ fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
         leg["risk"]["trailing"] = json!({ "x": {}, "y": {} });
         leg["on_target"] = json!({ "open_lazy": ["hedge"] });
         let other = &mut doc["legs"][1];
-        other["strike"] = json!({ "type": "premium_range", "lower_paise": 1, "upper_paise": 2 });
         other["reentry"]["type"] = json!("re_asap");
         other["risk"]["stop_loss"] =
             json!({ "type": "expr_at_entry", "expr": "1", "as": "points" });
@@ -83,7 +82,6 @@ fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
         [
             "on_target is built in B5; leave it empty",
             "trailing is built in B5; leave it empty",
-            "premium_range is built in B5",
             "expr_at_entry is built in B5",
             "re_asap is built in B5",
             "trail_to_breakeven is built in B5; leave it empty",

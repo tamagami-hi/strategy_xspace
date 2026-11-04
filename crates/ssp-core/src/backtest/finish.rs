@@ -128,6 +128,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         for fill in &result.fills {
             rows.lot_sizes.extend(lot_rows.get(&fill.leg));
         }
+        rows.risk_free_rates.extend(outcome.risk_free_rate);
         let unverified_rates = totals.unverified_rates;
         let unknown_charges = totals
             .unknown_charges

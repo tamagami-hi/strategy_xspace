@@ -3,13 +3,13 @@ use super::document::{
 };
 use super::levels::watched;
 use super::strategy::Strategy;
-use super::strike::{Unresolved, chain_side, selection_price, strike_position};
+use super::strike::{Selecting, Unresolved, chain_side, selection_price, strike_position};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::costs::lots::{Lot, lot_size};
 use crate::results::trades::OptionType;
 use crate::sim::quote::{Contract, Instrument as Resolved, Quotes};
-use crate::tables::InstrumentKind;
+use crate::tables::{InstrumentKind, rate_in_force};
 use crate::view::{Holds, View};
 
 pub(super) fn fresh<D: Holds>(view: &View<'_, D>, document: &Document, second: u64) -> bool {
@@ -29,7 +29,7 @@ pub(super) fn fresh<D: Holds>(view: &View<'_, D>, document: &Document, second: u
 
 impl Strategy<'_> {
     pub(super) fn resolve<D: Holds>(
-        &self,
+        &mut self,
         view: &View<'_, D>,
         leg: &Leg,
         second: u64,
@@ -37,11 +37,17 @@ impl Strategy<'_> {
         let (contract, lot) = match leg.instrument {
             Instrument::Option { side } => {
                 let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
-                let position = strike_position(
-                    &snapshot,
-                    leg.strike.as_ref().ok_or(Unresolved::NoStrike)?,
-                    side,
-                )?;
+                let rule = leg.strike.as_ref().ok_or(Unresolved::NoStrike)?;
+                let selecting = Selecting {
+                    price: self.rules.document.selection_price,
+                    rates: self.rules.risk_free_rates,
+                    sessions: self.rules.sessions,
+                };
+                let position = strike_position(&snapshot, rule, side, &selecting)?;
+                if rule.reads_delta() {
+                    self.risk_free_rate =
+                        rate_in_force(selecting.rates, self.rules.date).map(|row| row.id);
+                }
                 let chain = chain_side(side);
                 selection_price(
                     &snapshot,

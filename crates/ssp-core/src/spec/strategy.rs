@@ -11,7 +11,7 @@ use crate::results::fills::FillReason;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::sim::book::Sim;
 use crate::sim::quote::Instrument as Contract;
-use crate::tables::LotSizeRow;
+use crate::tables::{LotSizeRow, RiskFreeRateRow, SessionRow};
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 use time::{Date, Time};
@@ -26,6 +26,8 @@ pub struct DayRules<'a> {
     pub nearest: Option<Date>,
     pub lot: Option<Lot>,
     pub lot_sizes: &'a [LotSizeRow],
+    pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub sessions: &'a [SessionRow],
     pub session_end: u64,
     pub session_close: Time,
     pub registry: &'a Registry,
@@ -45,6 +47,7 @@ pub struct Outcome {
     pub events: Vec<Event>,
     pub filtered_by: Option<&'static str>,
     pub vix_entry: Option<i64>,
+    pub risk_free_rate: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +85,7 @@ pub struct Strategy<'a> {
     pub(super) events: Vec<Event>,
     pub(super) holding: Option<Holding>,
     pub(super) bars: BarWatch,
+    pub(super) risk_free_rate: Option<i64>,
 }
 
 impl<'a> Strategy<'a> {
@@ -123,6 +127,7 @@ impl<'a> Strategy<'a> {
             events: Vec::new(),
             holding: None,
             bars: BarWatch::default(),
+            risk_free_rate: None,
         }
     }
 
@@ -179,6 +184,7 @@ impl<'a> Strategy<'a> {
             events: std::mem::take(&mut self.events),
             filtered_by,
             vix_entry: self.vix_entry,
+            risk_free_rate: self.risk_free_rate.take(),
         }
     }
 

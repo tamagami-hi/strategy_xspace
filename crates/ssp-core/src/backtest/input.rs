@@ -10,7 +10,7 @@ use crate::sim::fill::Model;
 use crate::spec::document::Document;
 use crate::spec::issue::Issue;
 use crate::spec::series::{BarTimeframe, DataMode};
-use crate::tables::{ChargeRow, LotSizeRow, SessionRow};
+use crate::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -79,6 +79,12 @@ pub struct Accepted {
     pub dte_filter_not_applied: bool,
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Extras<'a> {
+    pub accepted: Accepted,
+    pub risk_free_rates: &'a [RiskFreeRateRow],
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct AdminRows<'a> {
     pub sessions: &'a [SessionRow],
@@ -132,6 +138,8 @@ pub struct RowsUsed {
     pub charges: BTreeSet<i64>,
     pub brokerage: BTreeSet<i64>,
     pub lot_sizes: BTreeSet<i64>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub risk_free_rates: BTreeSet<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

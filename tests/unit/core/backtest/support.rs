@@ -1,9 +1,9 @@
 use crate::archive::support::fixtures;
 use crate::backtest::days::{Simulated, simulate};
 use crate::backtest::input::{
-    AdminRows, FillModel, Progress, RunError, RunFields, RunInput, RunSummary,
+    AdminRows, Extras, FillModel, Progress, RunError, RunFields, RunInput, RunSummary,
 };
-use crate::backtest::run::run;
+use crate::backtest::run::run_with;
 use crate::calendar::days::index_days;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
@@ -198,10 +198,19 @@ impl Bench {
         document: &Document,
         fields: RunFields,
     ) -> (TempDir, Result<RunSummary, RunError>) {
+        self.run_with(document, fields, &Extras::default())
+    }
+
+    pub fn run_with(
+        &self,
+        document: &Document,
+        fields: RunFields,
+        extras: &Extras<'_>,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
         let catalogue = self.catalogue(&fields);
         let folder = tempfile::tempdir().unwrap();
         let input = self.input(document, fields, &catalogue, folder.path());
-        let result = run(&input, &mut |_| {}, &AtomicBool::new(false));
+        let result = run_with(&input, extras, &mut |_| {}, &AtomicBool::new(false));
         (folder, result)
     }
 
@@ -219,6 +228,7 @@ impl Bench {
             &input,
             document,
             in_run,
+            &[],
             &mut quiet,
             &AtomicBool::new(false),
         )

@@ -1,7 +1,10 @@
-use time::Time;
+use time::macros::format_description;
+use time::{Date, Time};
 
 pub const PERCENT_PLACES: usize = 7;
 pub const PPB_PER_PERCENT: i64 = 10_000_000;
+pub const RATIO_PLACES: usize = 9;
+pub const PPB_OF_ONE: i64 = 1_000_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecimalError {
@@ -12,6 +15,10 @@ pub enum DecimalError {
 
 pub fn percent_ppb(text: &str) -> Result<i64, DecimalError> {
     scaled(text, PERCENT_PLACES)
+}
+
+pub fn ratio_ppb(text: &str) -> Result<i64, DecimalError> {
+    scaled(text, RATIO_PLACES)
 }
 
 pub fn whole(text: &str) -> Result<i64, DecimalError> {
@@ -35,6 +42,10 @@ fn scaled(text: &str, places: usize) -> Result<i64, DecimalError> {
     let padded = format!("{integer}{fraction:0<places$}");
     let magnitude: i64 = padded.parse().map_err(|_| DecimalError::TooLarge)?;
     Ok(if negative { -magnitude } else { magnitude })
+}
+
+pub fn date_of(text: &str) -> Option<Date> {
+    Date::parse(text, &format_description!("[year]-[month]-[day]")).ok()
 }
 
 pub fn time_of_day(text: &str) -> Option<Time> {

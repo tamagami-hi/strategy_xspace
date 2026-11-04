@@ -1,12 +1,13 @@
-use super::decimal::{DecimalError, percent_ppb, time_of_day, whole};
+use super::decimal::{DecimalError, percent_ppb, ratio_ppb, time_of_day, whole};
 use super::issue::{Code, Issue, Pointer};
 use super::json::Json;
-use super::values::{Clock, ParamOr, Percent};
+use super::values::{Clock, ParamOr, Percent, Ratio};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UseKind {
     Percent,
+    Ratio,
     Integer { min: i64, max: i64 },
     Clock,
 }
@@ -15,6 +16,7 @@ impl UseKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::Percent => "a percentage",
+            Self::Ratio => "a plain number",
             Self::Integer { .. } => "a whole number",
             Self::Clock => "a time of day",
         }
@@ -250,16 +252,23 @@ impl Reader {
         value
     }
 
-    pub fn percent(&mut self, json: &Json, path: &Pointer) -> Option<Percent> {
+    fn decimal(
+        &mut self,
+        json: &Json,
+        path: &Pointer,
+        expected: &str,
+        too_many: &str,
+        read: fn(&str) -> Result<i64, DecimalError>,
+    ) -> Option<i64> {
         let Json::Number(text) = json else {
-            self.mistyped(path, "a percentage", json);
+            self.mistyped(path, expected, json);
             return None;
         };
-        match percent_ppb(text) {
-            Ok(ppb) => Some(Percent(ppb)),
+        match read(text) {
+            Ok(ppb) => Some(ppb),
             Err(error) => {
                 let why = match error {
-                    DecimalError::TooManyPlaces => "has more than 7 decimal places",
+                    DecimalError::TooManyPlaces => too_many,
                     DecimalError::NotDecimal => "is not a plain decimal",
                     DecimalError::TooLarge => "is too large",
                 };
@@ -267,6 +276,22 @@ impl Reader {
                 None
             }
         }
+    }
+
+    pub fn percent(&mut self, json: &Json, path: &Pointer) -> Option<Percent> {
+        let too_many = "has more than 7 decimal places";
+        self.decimal(json, path, "a percentage", too_many, percent_ppb)
+            .map(Percent)
+    }
+
+    pub fn ratio(&mut self, json: &Json, path: &Pointer) -> Option<Ratio> {
+        let too_many = "has more than 9 decimal places";
+        let read = self.decimal(json, path, "a plain number", too_many, ratio_ppb);
+        if read.is_some_and(|ppb| ppb < 0) {
+            self.error(Code::Type, path, "the number is not negative");
+            return None;
+        }
+        read.map(Ratio)
     }
 
     pub fn clock(&mut self, json: &Json, path: &Pointer) -> Option<Clock> {

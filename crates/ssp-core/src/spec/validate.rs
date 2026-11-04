@@ -1,5 +1,6 @@
+use super::decimal::PPB_OF_ONE;
 use super::document::{
-    Document, EntryTime, Instrument, Leg, LegLevel, MAX_LEGS, Momentum, Underlying,
+    Document, EntryTime, Instrument, Leg, LegLevel, MAX_LEGS, Momentum, StrikeRule, Underlying,
 };
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
@@ -9,7 +10,7 @@ use super::read::Reader;
 use super::read_document::document;
 use super::read_params::defaults;
 use super::resolve::resolve;
-use super::values::{ParamOr, Percent};
+use super::values::{ParamOr, Percent, Ratio};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -166,6 +167,9 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 Instrument::Option { .. } => {}
             }
         }
+        if let Some(rule) = &leg.strike {
+            strike_rule(rule, &at.key("strike"), error);
+        }
         if leg.momentum.is_some() && waits {
             let message = "a momentum entry waits, so timing.entry needs between, not at";
             error(Code::EntryWindow, at.key("momentum"), message);
@@ -194,6 +198,39 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 "a momentum percentage is not negative",
             );
         }
+    }
+}
+
+fn strike_rule(rule: &StrikeRule, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
+    let above_one =
+        |value: &ParamOr<Ratio>| literal(value).is_some_and(|ratio| ratio.0 > PPB_OF_ONE);
+    match rule {
+        StrikeRule::PremiumRange {
+            lower_paise,
+            upper_paise,
+        } if literal(lower_paise) > literal(upper_paise) => {
+            error(
+                Code::Type,
+                at.key("lower_paise"),
+                "the range's lower price is above its upper",
+            );
+        }
+        StrikeRule::ClosestDelta { target } if above_one(target) => {
+            error(Code::Type, at.key("target"), "a delta is at most 1");
+        }
+        StrikeRule::DeltaRange { lower, upper } => {
+            if above_one(upper) {
+                error(Code::Type, at.key("upper"), "a delta is at most 1");
+            }
+            if literal(lower) > literal(upper) {
+                error(
+                    Code::Type,
+                    at.key("lower"),
+                    "the range's lower delta is above its upper",
+                );
+            }
+        }
+        _ => {}
     }
 }
 

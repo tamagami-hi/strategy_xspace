@@ -14,8 +14,8 @@ pub(crate) mod support;
 pub mod vix;
 pub mod write;
 
-pub use input::{Accepted, RunError, RunInput, RunSummary};
-pub use run::{run, run_accepting};
+pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
+pub use run::{run, run_with};
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
@@ -41,3 +41,6 @@ mod models;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/resolution.rs"]
 mod resolution;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/strikes.rs"]
+mod strikes;

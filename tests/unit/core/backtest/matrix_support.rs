@@ -1,6 +1,8 @@
 use crate::archive::support::fixtures;
-use crate::backtest::input::{Accepted, AdminRows, RunError, RunFields, RunInput, RunSummary};
-use crate::backtest::run::run_accepting;
+use crate::backtest::input::{
+    Accepted, AdminRows, Extras, RunError, RunFields, RunInput, RunSummary,
+};
+use crate::backtest::run::run_with;
 use crate::backtest::support::{fields, read_only, strategy};
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
@@ -182,7 +184,11 @@ impl Bench {
             catalogue: &catalogue,
             folder: folder.path(),
         };
-        let result = run_accepting(&input, accepted, &mut |_| {}, &AtomicBool::new(false));
+        let extras = Extras {
+            accepted,
+            risk_free_rates: &[],
+        };
+        let result = run_with(&input, &extras, &mut |_| {}, &AtomicBool::new(false));
         (folder, result)
     }
 }

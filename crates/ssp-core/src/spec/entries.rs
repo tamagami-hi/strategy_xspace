@@ -1,6 +1,7 @@
 use super::document::{Action, OnUnresolvedLeg};
 use super::levels::{came_back, moved};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
+use super::strike::Unresolved;
 use crate::adjust::filters::filtered_by;
 use crate::registry::attributes::LOT_SIZE;
 use crate::results::fills::{FillReason, Side};
@@ -8,6 +9,8 @@ use crate::sim::book::Sim;
 use crate::sim::order::Order;
 use crate::view::{Holds, View};
 use serde_json::json;
+
+const NO_RISK_FREE_RATE: &str = "no_risk_free_rate";
 
 fn side_of(action: Action) -> Side {
     match action {
@@ -82,8 +85,7 @@ impl Strategy<'_> {
                 Ok(found) => resolved.push((index, found)),
                 Err(why) => {
                     unresolved = true;
-                    let detail = json!({ "reason": why.name() });
-                    self.event(now.second, "unresolved_leg", Some(index), detail);
+                    self.report_unresolved(now.second, index, why);
                 }
             }
         }
@@ -118,6 +120,19 @@ impl Strategy<'_> {
                     self.open(view, sim, now, index, FillReason::Entry);
                 }
             }
+        }
+    }
+
+    fn report_unresolved(&mut self, second: u64, index: usize, why: Unresolved) {
+        let detail = json!({ "reason": why.name() });
+        self.event(second, "unresolved_leg", Some(index), detail);
+        let reported = self
+            .events
+            .iter()
+            .any(|event| event.kind == NO_RISK_FREE_RATE);
+        if why == Unresolved::NoRiskFreeRate && !reported {
+            let detail = json!({ "date": self.rules.date.to_string() });
+            self.event(second, NO_RISK_FREE_RATE, None, detail);
         }
     }
 
