@@ -1730,6 +1730,38 @@
         "ignored": 0
       },
       "note": "Rule 12: the fallback test alone, with only the fallback broken"
+    },
+    {
+      "id": "85d75ab4-f3e5-40b2-8cee-637adf2130dd",
+      "task": "8 archive fallback/day-source adapter",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::",
+        "clock::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:17:20.867Z",
+      "seconds": 5.37,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-17-20-867Z-green-8_archive_fallback_day-source_adapter.log",
+        "sha256": "228197da1fa81a0ed1627a022e4f9214c3252402783251cafdfb6049abdc6e52",
+        "bytes": 12442
+      },
+      "summary": {
+        "passed": 122,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
