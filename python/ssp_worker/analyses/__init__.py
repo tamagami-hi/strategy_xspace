@@ -1,5 +1,6 @@
 from ssp_worker.analyses import (
     bootstrap,
+    breaks,
     clustering,
     conditional,
     conditioning,
@@ -24,6 +25,7 @@ BUILT = (
     conditional.ANALYSIS,
     regimes.MARKOV_ANALYSIS,
     regimes.HMM_ANALYSIS,
+    breaks.ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)
