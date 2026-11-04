@@ -2698,6 +2698,7 @@ dependencies = [
  "jsonwebtoken",
  "lz4_flex",
  "parquet",
+ "rustix",
  "schemars",
  "serde",
  "serde_json",
