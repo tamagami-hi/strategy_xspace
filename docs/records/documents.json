@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "CLAUDE.md",
+      "group": "root",
+      "kind": "root",
+      "title": "CLAUDE.md"
+    },
+    {
+      "path": "README.md",
+      "group": "root",
+      "kind": "root",
+      "title": "StrategySpace"
+    },
+    {
+      "path": "RULES.md",
+      "group": "root",
+      "kind": "root",
+      "title": "Rules"
+    },
+    {
+      "path": "docs/README.md",
+      "group": "docs",
+      "kind": "front",
+      "title": "docs"
+    },
+    {
+      "path": "docs/code-checks.md",
+      "group": "docs",
+      "kind": "record",
+      "title": "Code checks"
+    },
+    {
+      "path": "docs/engine/README.md",
+      "group": "engine",
+      "kind": "front",
+      "title": "The backtest engine",
+      "purpose": "the strategy builder, the simulator, the analytics and the Python worker that prepares them after every run, and the research on validation, risk and regimes"
+    },
+    {
+      "path": "docs/engine/build-log.md",
+      "group": "engine",
+      "kind": "record",
+      "title": "The backtest engine: build log",
+      "purpose": "What was built in the engine, newest last: A2, the calendar's DTE and the engine's plan corrections; A2b, the scope and a memory budget per run in the engine's plans; A4, the simulator and the views, minimal; A5, the builder, minimal."
+    },
+    {
+      "path": "docs/engine/decisions.md",
+      "group": "engine",
+      "kind": "record",
+      "title": "The backtest engine: decisions",
+      "purpose": "The engine's decisions: the engine (ENG), the strategy builder (SPEC), the simulator (SIM), Python analytics (PY), analytics (ANA), validation and optimisation (VAL).",
+      "preamble": "**What the operator has decided about how strategies are written, simulated and analysed.** The rules of keeping this file are [the platform's](../plans/decisions.md): only the operator decides; an agent records it the same day; a changed row takes the old row's place and the old one moves to \"Replaced\"; \"build\" marks a choice the build made that stands until the operator overrules it. Open questions are in [questions.md](questions.md).\n\nPrefixes: **ENG** the engine, **SPEC** the strategy builder, **SIM** the simulator (fills, slippage, charges), **PY** Python analytics, **ANA** analytics, **VAL** validation and optimisation."
+    },
+    {
+      "path": "docs/engine/next/analytics-plan.md",
+      "group": "engine",
+      "kind": "next",
+      "title": "Analytics: a plan",
+      "purpose": "What is computed per run in Rust and after it in Python, the exact Sharpe, Sortino and annualisation, the per-day market table, every `metrics.json` key, adjusting a result without a rerun, sweeps and walk-forward, the trial registry and the hold-out, the rule regimes' definitions, the charts."
+    },
+    {
+      "path": "docs/engine/next/analytics-worker.md",
+      "group": "engine",
+      "kind": "next",
+      "title": "The analytics worker: a plan",
+      "purpose": "How the Python analyses run after every run, sweep, walk-forward and adjustment: what queues them, the view Rust writes for them, the supervisor and its limits, the market-hours rule, the outputs and failures, the tests."
+    },
+    {
+      "path": "docs/engine/next/simulator.md",
+      "group": "engine",
+      "kind": "next",
+      "title": "The simulator: a plan",
+      "purpose": "The simulator contract, with DATA's built interfaces linked to [its close evidence](../market_data/reports/2026-11-03/b4-data.md); the other B4 parts are not closed by that record."
+    },
+    {
+      "path": "docs/engine/next/strategy-spec-examples.md",
+      "group": "engine",
+      "kind": "next",
+      "title": "The strategy builder's document: worked examples",
+      "purpose": "Two complete documents (a NIFTY short straddle with stop-losses and re-entry at cost, the build's first proof; a NIFTY futures EMA crossover with an ATR stop) and how each evaluates second by second."
+    },
+    {
+      "path": "docs/engine/next/strategy-spec.md",
+      "group": "engine",
+      "kind": "next",
+      "title": "The strategy builder's document: a plan",
+      "purpose": "The visual builder's strategy document: its top level (no server fields, no data mode: both belong elsewhere), the evaluation order, parameters and grid or random sweeps, timing (an entry at a time or within a range) and filters (applied after the run for an intraday strategy), legs and every strike rule, leg and overall risk, re-entry and momentum, range breakouts, the expression language's tokens, grammar and types, every indicator's formula and warm-up, validation, two worked examples."
+    },
+    {
+      "path": "docs/engine/questions.md",
+      "group": "engine",
+      "kind": "record",
+      "title": "The backtest engine: open questions",
+      "purpose": "None is open: rows 33 to 35 were answered on 2026-11-03 (SIM-6, SIM-7, SPEC-5); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3).",
+      "preamble": "**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 37, 2026-11-03, here; the next is 38). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.\n\nAnswered on 2026-10-29: row 20 (ANA-7); later the same day rows 23 (SIM-2: the LTP), 24 (ENG-9: calendar days) and 26 (SIM-3: entries and exits, narrowable). Answered on 2026-11-03: rows 33 (SIM-6: exercise STT on the intrinsic value), 34 (SIM-7: a settlement proxy between paise rounded to the nearest paisa) and 35 (SPEC-5: a failed day filter blocks only new entries and re-entries)."
+    },
+    {
+      "path": "docs/engine/reference/return-risk-and-regime-analytics.md",
+      "group": "engine",
+      "kind": "reference",
+      "title": "Returns, risk, volatility and regimes: a reference",
+      "purpose": "Return construction, performance and risk metrics, trade analytics, position sizing, distribution tests, volatility clustering, regime detection, options analytics and P&L attribution, benchmark-relative measures, the chart for each. Researched 2026-10-29."
+    },
+    {
+      "path": "docs/engine/reference/validation-and-overfitting.md",
+      "group": "engine",
+      "kind": "reference",
+      "title": "Validation and overfitting: a reference",
+      "purpose": "Hypothesis tests on a strategy's returns, Sharpe-ratio inference (PSR, MinTRL, DSR), multiple testing, White's Reality Check and Hansen's SPA, the probability of backtest overfitting, walk-forward and purged cross-validation, block bootstraps, what the platform must record. Researched 2026-10-29."
+    },
+    {
+      "path": "docs/manual/containers-and-deployment.md",
+      "group": "manual",
+      "kind": "manual",
+      "title": "Containers and deployment",
+      "purpose": "The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the two Cloudflare Access applications and the service tokens, and the first deploy."
+    },
+    {
+      "path": "docs/manual/underlyings.md",
+      "group": "manual",
+      "kind": "manual",
+      "title": "What can be backtested: the underlyings",
+      "purpose": "What can be backtested (PRJ-9): the catalogue of underlyings that both APIs answer, its reasons and what the operator does about each, and how a new index tickvault saves shows up. Planned 2026-10-30; served from A6 (the dashboard's API) and B10 (the market data API)."
+    },
+    {
+      "path": "docs/market_data/README.md",
+      "group": "market_data",
+      "kind": "front",
+      "title": "The market data library",
+      "purpose": "archive format/reader, registry/calendar/catalogue, matrix day/view, derived bars/warm-up and clock controls; [DATA close report](market_data/reports/2026-11-03/b4-data.md) and [immutable evidence index](market_data/reports/2026-11-03/b4-data/README.md); planned store, broker candles and archive-only API, never ongoing capture"
+    },
+    {
+      "path": "docs/market_data/build-log.md",
+      "group": "market_data",
+      "kind": "record",
+      "title": "The market data library: build log",
+      "purpose": "What was built in the library, newest last: A1/A1a, A2/A2b, A3, B1 and B3; then [B4 DATA](build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03), its multi-source day/view, derived bars, warm-up and replay clock controls, the approved review/fixes and measured close evidence."
+    },
+    {
+      "path": "docs/market_data/decisions.md",
+      "group": "market_data",
+      "kind": "record",
+      "title": "The market data library: decisions",
+      "purpose": "The library's decisions: the source (SRC), the replay store (CACHE), replay across days (REP), security ids (SID), bars and candles (BAR), the market data API (FEED); BAR-1 and STRM-1 replaced on 2026-10-29; BAR-4 (the candle files) and FEED-3 (today's session) added the same day; SID-3 (the keys' spelling, as built) added on 2026-10-30; FEED-3 and FEED-4 replaced on 2026-10-31 (row 32: no live read).",
+      "preamble": "**What the operator has decided about reading, storing, identifying and serving market data.** The rules of keeping this file are [the platform's](../plans/decisions.md): only the operator decides; an agent records it the same day; a changed row takes the old row's place and the old one moves to \"Replaced\"; \"build\" marks a choice the build made that stands until the operator overrules it. Open questions are in [questions.md](questions.md)."
+    },
+    {
+      "path": "docs/market_data/next/candles-plan.md",
+      "group": "market_data",
+      "kind": "next",
+      "title": "Broker candles: a plan",
+      "purpose": "What a backtest needs from tickvault's broker candles, the file contract (one file per instrument and trading day), and the `candles` reader to be built against the real files."
+    },
+    {
+      "path": "docs/market_data/next/feed-api-plan.md",
+      "group": "market_data",
+      "kind": "next",
+      "title": "The market data API (`ssp-feed`): a plan and the manual to be",
+      "purpose": "The API for other applications over finished archived days only: service-token authentication, per-kind routes, canonical sources, limits, caching and examples; no growing-file tailer or broker request; its manual still to build."
+    },
+    {
+      "path": "docs/market_data/next/replay-store-plan.md",
+      "group": "market_data",
+      "kind": "next",
+      "title": "The replay store: a plan",
+      "purpose": "The columnar store, shared chain/matrix day forms and budget, archive fallback, after-close builds, timestamps and SRC-7 flags, registration and market rows, eviction and targets still to measure."
+    },
+    {
+      "path": "docs/market_data/next/security-id-plan.md",
+      "group": "market_data",
+      "kind": "next",
+      "title": "Security ids of our own: a plan",
+      "purpose": "The canonical key of every index, option, future and stock; dense `u32` ids in a fully defined order of first appearance, never reused, kept in an append-only, versioned registry file; one canonical source per id; a day record per source file (tickvault's rate kept, never used; schema-1 days flagged); today's new keys registered after the close; subscribing by id or by query; candles mapped to the same keys."
+    },
+    {
+      "path": "docs/market_data/questions.md",
+      "group": "market_data",
+      "kind": "record",
+      "title": "The market data library: open questions",
+      "purpose": "None is open: row 28 was answered on 2026-11-03 (SRC-7: the schema-1 index days stay out of runs). Row 32 was answered on 2026-10-31 (FEED-3, FEED-4), row 29 on 2026-10-30 (SID-3), and rows 18, 19, 25 and 27 on 2026-10-29.",
+      "preamble": "**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default. **Row numbers are one sequence across every group's file and are never reused** (the last used is 35, 2026-11-03, in [the engine's](../engine/questions.md); the next is 36). When the operator answers, the decision goes into [decisions.md](decisions.md) citing the row's number, and the row leaves this list.\n\nAnswered on 2026-10-29: rows 9 (CACHE-2), 10 (CACHE-3), 11 (REP-2), 12 (BAR-2, BAR-3), 13 (SID-2), 14 (SRC-5), 15 (the engine's SIM-4), 16 (BAR-2), 17 (SRC-6); later the same day rows 18 (BAR-4), 19 (FEED-3), 25 (the engine's ENG-8: the risk-free rate is the repo rate, entered by the admin) and 27 (FEED-4). Answered on 2026-10-30: row 29 (SID-3: the keys stay spelled as built). Answered on 2026-10-31: row 32 (FEED-3 and FEED-4 replaced: no live read; StrategySpace reads only the archive, and the market data API serves archived days only). Answered on 2026-11-03: row 28 (SRC-7: the schema-1 index days stay out of runs; no axis is rebuilt).\n\nNo question is open."
+    },
+    {
+      "path": "docs/market_data/reference/tickvault-archive.md",
+      "group": "market_data",
+      "kind": "reference",
+      "title": "What tickvault writes",
+      "purpose": "Where tickvault's files are and what is in them, byte by byte: framing, the index chain (schemas 1 and 2), the matrix files and their depth, prices of `0`, axis segments, the ordering rule, how test fixtures are made, sizes, and the mis-labelling tickvault's schema 2 fixed. A summary; tickvault's spec is the authority."
+    },
+    {
+      "path": "docs/market_data/reports/2026-10-28/archive-survey.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "The tickvault archive and the VPS, surveyed 2026-10-28"
+    },
+    {
+      "path": "docs/market_data/reports/2026-10-30/a1-decode.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "A1's decode check on beonedge, 2026-10-30"
+    },
+    {
+      "path": "docs/market_data/reports/2026-10-30/a2-register.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "A2's registration check on beonedge, 2026-10-30"
+    },
+    {
+      "path": "docs/market_data/reports/2026-10-31/b1-decode.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "B1's decode check on beonedge, 2026-10-31"
+    },
+    {
+      "path": "docs/market_data/reports/2026-10-31/b3-register.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "B3's registration check on beonedge, 2026-10-31"
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "B4 DATA: view, clock, matrices, derived bars and warm-up"
+    },
+    {
+      "path": "docs/market_data/reports/2026-11-03/b4-data/README.md",
+      "group": "market_data",
+      "kind": "report",
+      "title": "B4 DATA evidence index"
+    },
+    {
+      "path": "docs/plans/build-log.md",
+      "group": "plans",
+      "kind": "record",
+      "title": "The platform: build log",
+      "purpose": "**What is built,** newest last: P0, the foundations; P0a, the VPS provisioned; P0b, the remote; P0c, the plans; P0d and P0e, the operator's answers; P0f, the readiness review, the edge and a placeholder; A0, the workspace and CI; A0a, its review's corrections; A2, the platform's part of A2 (the market data library's log holds the milestone); A2a, the operator's answers of 2026-10-30; A2b, the scope applied to the plans and the parallel build's plan; A6, the service, minimal, and A7, the dashboard, minimal, with Stage A's gate evidence (the `product` track)."
+    },
+    {
+      "path": "docs/plans/decisions.md",
+      "group": "plans",
+      "kind": "record",
+      "title": "Decisions in force",
+      "purpose": "**What is decided for the platform,** and **the map of every group's decisions file.** PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents. Read whole at the start of every session, then the group's file.",
+      "preamble": "**The locked record of what the operator has decided for the platform, and of the build choices the operator has let stand.** Read it whole at the start of every session, after RULES.md and CLAUDE.md, then the decisions file of the group the task is in.\n\n**How it is kept:**\n- **Only the operator makes or changes a decision.** A change is written here the day it is made: the new row takes the old row's place, and the old one moves to \"Replaced\" with the date and the reason. Nothing is dropped silently.\n- **A choice the build made** is marked \"build\". It stands until the operator overrules it.\n- **Status:** **in force** names what carries it; **decided, not built** names the plan and the phase; **open** names the question row.\n- **Where the code and this file disagree,** the code says what runs and this file says what was decided. Correct whichever is wrong in the same change, and say so (RULES.md rules 20 and 21).\n- **Ids carry their topic's prefix** and are never reused. Question rows are one sequence across every group's `questions.md`.\n\n**Where each group's decisions are:**\n\n| group | file | prefixes |\n| --- | --- | --- |\n| **the platform** | this file | PRJ the platform, SAF safety, STK the stack, ACC accounts and access, DEP deployment and the edge, REL releases and CI, DOC the documents |\n| **the market data library** | [docs/market_data/decisions.md](../market_data/decisions.md) | SRC the source, CACHE the replay store, REP replay across days, SID security ids, BAR bars, FEED the market data API |\n| **the backtest engine** | [docs/engine/decisions.md](../engine/decisions.md) | ENG the engine, SPEC the strategy builder, SIM the simulator, PY Python analytics, ANA analytics, VAL validation and optimisation |\n| **each strategy** | `docs/strategies/<strategy>/decisions.md` | its own, chosen when its folder is made ([strategies/README.md](../strategies/README.md)) |"
+    },
+    {
+      "path": "docs/plans/next/accounts-and-access.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "Accounts and access: a plan",
+      "purpose": "Cloudflare Access then the app's own login, roles and per-user isolation, the admin and its pages, passwords and sessions, the feed's service tokens."
+    },
+    {
+      "path": "docs/plans/next/architecture.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "The architecture",
+      "purpose": "**The backbone:** containers, crates, modules, flows, storage/security/resources and release settings; B4 DATA's built interfaces and the archive-only correction, with ENGINE/PRODUCT parts still unfinished."
+    },
+    {
+      "path": "docs/plans/next/build-order.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "The build order",
+      "purpose": "**For the coding agent:** stages and each milestone's deliverables/tests/evidence; DATA's B4 part built, overall B4/Stage B unfinished; B2/B10 next for DATA."
+    },
+    {
+      "path": "docs/plans/next/build-prompts.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "Build prompts",
+      "purpose": "**For the operator:** the short prompts that start the coding agent on a stage or a milestone, and the standing orders the agent reads first."
+    },
+    {
+      "path": "docs/plans/next/dashboard.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "The dashboard: a plan",
+      "purpose": "The dashboard's pages: the builder and its chain panel, run setup, results and their adjustment without a rerun, sharing, the replay viewer, admin (with the risk-free rate and its weekly reminder); libraries and the rule that nothing renders per frame."
+    },
+    {
+      "path": "docs/plans/next/data-model.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "The data model: a plan",
+      "purpose": "The Postgres tables, the files under `/app/data` and their Parquet schemas, configuration and limits."
+    },
+    {
+      "path": "docs/plans/next/http-api.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "The dashboard's HTTP API: a plan",
+      "purpose": "The dashboard's API: every route, the error envelope, paging, replays and job progress over server-sent events, rate limits."
+    },
+    {
+      "path": "docs/plans/next/parallel-build.md",
+      "group": "plans",
+      "kind": "next",
+      "title": "Building in parallel: three tracks",
+      "purpose": "**For the operator and three coding sessions at once:** A3 to A7 and Stage B split into the tracks `data`, `engine` and `product`, each with its tasks in order, the files and migration numbers it owns and what it needs from the others; the interfaces fixed before coding; who edits each shared file and when; worktrees on `track/<name>` branches landed by fast-forward; one prompt per track and one for the stage gate. Approved 2026-10-30 (row 31)."
+    },
+    {
+      "path": "docs/plans/questions.md",
+      "group": "plans",
+      "kind": "record",
+      "title": "The platform: open questions",
+      "purpose": "**What is open for the platform:** nothing; rows 30 (PRJ-8) and 31 (REL-3: parallel tracks) were answered on 2026-10-30, and rows 1, 8, 21 and 22 on 2026-10-29. Row 32, the market data library's, was answered on 2026-10-31 (FEED-3, FEED-4); rows 28 and 33 to 35 were answered on 2026-11-03 (the market data library's SRC-7, the engine's SIM-6, SIM-7 and SPEC-5). A new question starts at row 36.",
+      "preamble": "**Questions are collected, not asked** (RULES.md rule 18). Work continues past an unknown by taking the conservative reading, recording it here, and adding a row. Nothing in this list may silently become a default, and nothing here can place an order (RULES.md rule 1). **Row numbers are one sequence across every group's file and are never reused** (the last used is 35, 2026-11-03, in [the engine's](../engine/questions.md); the next is 36). When the operator answers, the decision goes into the group's decisions file citing the row's number, and the row leaves this list.\n\nAnswered on 2026-10-29: rows 2 (STK-4), 3 (STK-5), 4 (DEP-6), 6 (the market data library's FEED-1), 7 (the engine's SIM-1 to SIM-3); later the same day rows 8 (PRJ-7), 21 (ACC-5), 22 (the engine's ENG-2 and PY-1: no user runs code, so no sandbox for outsiders is needed) and 1 (REL-4: private for now). Answered on 2026-10-30: rows 30 (PRJ-8: work is held while either exchange's F&O session is open) and 31 (REL-3 and rule 16: the build may run in parallel tracks, approved as written).\n\nNo question is open."
+    },
+    {
+      "path": "docs/plans/reference/indian-market-costs-and-contracts.md",
+      "group": "plans",
+      "kind": "reference",
+      "title": "Indian market costs and contract facts: a reference",
+      "purpose": "STT, exchange charges, SEBI fee, stamp duty, GST, brokerage, lot sizes, expiry days, tick sizes and session hours, with their history since 2024-10 and their official sources; a worked charge example. Seeds the admin tables, unverified until the operator confirms (SIM-4)."
+    },
+    {
+      "path": "docs/plans/strategy-space-plan.md",
+      "group": "plans",
+      "kind": "other",
+      "title": "The StrategySpace plan",
+      "purpose": "**The map:** what is being built, which plan covers which part, the order and the gates."
+    },
+    {
+      "path": "docs/reports/2026-10-31/a7-run.md",
+      "group": "reports",
+      "kind": "report",
+      "title": "A7's `check run` on beonedge: Stage A's gate evidence, 2026-10-31"
+    },
+    {
+      "path": "docs/reports/2026-10-31/stage-a-gate.md",
+      "group": "reports",
+      "kind": "report",
+      "title": "Stage A's gate, 2026-10-31"
+    },
+    {
+      "path": "docs/strategies/README.md",
+      "group": "strategies",
+      "kind": "front",
+      "title": "The strategies",
+      "purpose": "one folder per strategy, each with its own `decisions.md`, `questions.md`, `build-log.md`, `next/`, `completed/`, `reference/` and `reports/`"
+    },
+    {
+      "path": "release_manager/README.md",
+      "group": "release_manager",
+      "kind": "front",
+      "title": "release_manager",
+      "purpose": "The release pipeline and `status.sh`."
+    },
+    {
+      "path": "release_manager/stacks/strategy_space/APP_GUIDE.md",
+      "group": "release_manager",
+      "kind": "manual",
+      "title": "strategy_space on the VPS",
+      "purpose": "Operating the stack on the VPS by hand: what runs, its mounts, rebuilding the replay store."
+    },
+    {
+      "path": "tests/fixtures/store/README.md",
+      "group": "tests",
+      "kind": "front",
+      "title": "Experimental block fixtures"
+    }
+  ]
+}
