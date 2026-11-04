@@ -612,7 +612,8 @@
         {
           "id": "stability",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d409e64",
           "also": []
         },
         {

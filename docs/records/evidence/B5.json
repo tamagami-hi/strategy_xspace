@@ -428,6 +428,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "730b72f3-2476-432b-b03e-6e8863c8de1c",
+      "task": "4 leg risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "leg_risk"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:20:18.392Z",
+      "seconds": 0.36,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-20-18-392Z-red-4_leg_risk.log",
+        "sha256": "d958fa1dad18b5ce5a2d0690b9edd135dc7fa206e8239ce60c636bc4815177e7",
+        "bytes": 9923
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 11,
+        "ignored": 0
+      },
+      "note": "reader built, interpreter a stub: each hand-worked exit fails on its assertion"
     }
   ]
 }
