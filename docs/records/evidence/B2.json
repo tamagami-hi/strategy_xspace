@@ -2434,6 +2434,38 @@
         "ignored": 0
       },
       "note": "Catalog::due stubbed to the job's old rule: a stored day is never due"
+    },
+    {
+      "id": "ae97a7eb-5946-4e13-a6cc-1590178401d8",
+      "task": "review 2 rebuild a changed source",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "store_jobs::a_stored_day_whose_source_changed"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:23:47.945Z",
+      "seconds": 63.63,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-23-47-945Z-red-review_2_rebuild_a_changed_source.log",
+        "sha256": "7658ca14110bdb74c65fe22c7e33cdf8908e81290ab1bcc4f66678880d1d7d7d",
+        "bytes": 1804
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the job as it stands answers already for a day whose source changed"
     }
   ]
 }
