@@ -1048,6 +1048,30 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "ac7010d7-d969-4997-aeb2-b52b138834f3",
+      "task": "7 routes and formats",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:24:00.000Z",
+      "seconds": 6,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B10/red7.log",
+        "sha256": "1a47de4e3998c0b00a795ab7bd322a493e20a1f8477d5d90976d24ac7e85d893",
+        "bytes": 6346
+      },
+      "note": "Rule 12: routes written with their tests, proven by breaking them by hand: the securities limit, the paging edge, candles' 422, the derived label, value_ts, absent as 0 in JSON and CSV, a refusal tagged. Started time approximate: the landing lock was busy"
     }
   ]
 }
