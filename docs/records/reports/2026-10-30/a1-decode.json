@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "date": "2026-10-30",
+  "name": "a1-decode",
+  "group": "market_data",
+  "narrative": "docs/market_data/reports/2026-10-30/a1-decode.md",
+  "cites": {
+    "evidence": [],
+    "decisions": [],
+    "questions": []
+  },
+  "bundled": []
+}
