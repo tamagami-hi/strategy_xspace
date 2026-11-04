@@ -6,7 +6,9 @@ use ssp_core::backtest::record::{ANALYSIS_DIR, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
-use ssp_core::metrics::report::{METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES};
+use ssp_core::metrics::report::{
+    DTE_NOT_APPLIED, METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES,
+};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::folder::PartialFolder;
@@ -20,12 +22,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
+const CARRIED: [&str; 2] = [OPTIMISTIC_FILLS, DTE_NOT_APPLIED];
+
 pub(super) struct Context {
     record: RunRecord,
     charges: Vec<ChargeRow>,
     plan: Option<(String, Vec<BrokeragePlanRow>)>,
     unverified: bool,
-    optimistic: bool,
+    carried: Vec<String>,
     kind: InstrumentKind,
 }
 
@@ -72,14 +76,15 @@ pub(super) async fn context_of(
         }
     };
     let unverified = base.labels.iter().any(|label| label == UNVERIFIED_RATES);
-    let optimistic = base.labels.iter().any(|label| label == OPTIMISTIC_FILLS);
+    let carries = |label: &&String| CARRIED.contains(&label.as_str());
+    let carried: Vec<String> = base.labels.iter().filter(carries).cloned().collect();
     let kind = charged::run_kind(&record.document).map_err(ApiError::internal)?;
     Ok(Context {
         record,
         charges,
         plan,
         unverified,
-        optimistic,
+        carried,
         kind,
     })
 }
@@ -118,10 +123,17 @@ pub(super) fn computed(
         trades: &trades,
         days: &days,
     };
-    let mut adjusted = adjust(&stored, settings, &run);
-    if context.optimistic {
-        adjusted.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
+    let no_expiry = context.carried.iter().any(|label| label == DTE_NOT_APPLIED);
+    let without_dte = Settings {
+        dte: None,
+        ..settings.clone()
+    };
+    let applied = if no_expiry { &without_dte } else { settings };
+    let mut adjusted = adjust(&stored, applied, &run);
+    adjusted
+        .metrics
+        .labels
+        .extend(context.carried.iter().cloned());
     let partial =
         PartialFolder::create(&folder.join(ANALYSIS_DIR), &id.to_string()).map_err(|e| text(&e))?;
     let mut written = Written {

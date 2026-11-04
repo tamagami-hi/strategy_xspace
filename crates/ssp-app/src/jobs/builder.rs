@@ -244,6 +244,7 @@ impl Builder {
         let (progress, mut reported) = watch::channel(None::<Progress>);
         let archive = self.archive.clone();
         let accepted = accepted_of(&job.target.0);
+        let risk_free_rates = tables::risk_free_rates(pool).await.map_err(text)?;
         let strategy = StrategyVersion {
             strategy_id: run.strategy_id.to_string(),
             version: run.strategy_version as u32,
@@ -270,7 +271,7 @@ impl Builder {
             };
             let extras = Extras {
                 accepted,
-                ..Extras::default()
+                risk_free_rates: &risk_free_rates,
             };
             match backtest::run_with(&input, &extras, &mut report, &stop) {
                 Ok(summary) => partial

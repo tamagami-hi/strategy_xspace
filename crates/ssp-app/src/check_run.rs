@@ -12,7 +12,7 @@ use ssp_core::backtest::input::{
 };
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::session::traded_underlying;
-use ssp_core::backtest::{RunInput, RunSummary, run};
+use ssp_core::backtest::{Accepted, Extras, RunInput, RunSummary, run_with};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::costs::charges::Tables;
@@ -240,7 +240,11 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let mut progress = |step: &Progress| {
         tracing::info!("check run: {} of {} days", step.days_done, step.days_total);
     };
-    match run(&input, &mut progress, &AtomicBool::new(false)) {
+    let extras = Extras {
+        accepted: Accepted::default(),
+        risk_free_rates: &rows.rates,
+    };
+    match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {
         Ok(summary) => {
             let folder = partial.finish().map_err(written)?;
             Ok((summary, folder))
