@@ -1,5 +1,6 @@
 use super::Error;
 use super::block::{Block, Kind};
+use super::budget::Pin;
 use super::column::{ColumnFile, Shape};
 use super::grid::{GridError, SourceGrid};
 use super::manifest::ManifestError;
@@ -60,6 +61,7 @@ pub struct StoredSource {
     grid: SourceGrid,
     source: String,
     limit: usize,
+    _pin: Pin,
 }
 
 impl StoredSource {
@@ -69,6 +71,7 @@ impl StoredSource {
         date: Date,
         limit: usize,
     ) -> Result<Self, ReadError> {
+        let pin = Pin::take(&place.root)?;
         let read = |name: &str| metadata_bytes(&place.file(name)?, limit);
         let (grid, times, securities) = (
             read("grid.bin")?,
@@ -82,11 +85,13 @@ impl StoredSource {
             [&grid, &times, &securities],
             limit,
         )?;
+        pin.touch();
         Ok(Self {
             place,
             grid,
             source: source.to_string(),
             limit,
+            _pin: pin,
         })
     }
 

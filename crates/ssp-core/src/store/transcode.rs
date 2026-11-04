@@ -322,4 +322,4 @@ fn project_chain(
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/store/transcode.rs"]
-mod tests;
+pub(crate) mod tests;

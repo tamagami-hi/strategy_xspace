@@ -1,5 +1,6 @@
 use super::manifest::{
-    Artifact, DayManifest, ManifestError, Published, SourceManifest, canonical_date, invalid,
+    Artifact, DayManifest, Manifest, ManifestError, Published, SourceManifest, canonical_date,
+    invalid,
 };
 use super::manifest_fs::{
     artifact_name, directories, joined, lock, regular, root, source_directory, sync,
@@ -36,6 +37,7 @@ pub struct Build {
     date: Date,
     id: String,
     limit: usize,
+    guard: File,
 }
 pub(super) struct ArtifactFile {
     file: File,
@@ -45,11 +47,12 @@ pub(super) struct ArtifactFile {
 }
 #[derive(Debug)]
 pub struct Catalog {
-    cache: PathBuf,
-    limit: usize,
+    pub(super) cache: PathBuf,
+    pub(super) limit: usize,
 }
 #[derive(Debug)]
 pub struct LocatedSource {
+    pub root: PathBuf,
     pub directory: PathBuf,
     pub generation: String,
     pub manifest: SourceManifest,
@@ -86,6 +89,8 @@ impl Build {
                 error.into()
             }
         })?;
+        let guard = lock(&directory.join("build.lock"))?;
+        guard.sync_all()?;
         let build = Self {
             cache,
             archive,
@@ -93,6 +98,7 @@ impl Build {
             date,
             id: id.to_string(),
             limit,
+            guard,
         };
         let mut owner = OpenOptions::new()
             .create_new(true)
@@ -100,8 +106,6 @@ impl Build {
             .open(build.directory.join("build.owner"))?;
         owner.write_all(build.owner().as_bytes())?;
         owner.sync_all()?;
-        let guard = lock(&build.directory.join("build.lock"))?;
-        guard.sync_all()?;
         sync(&build.directory)?;
         sync(&building)?;
         Ok(build)
@@ -138,7 +142,6 @@ impl Build {
         artifact_name(name)?;
         let relative = source_directory(source)?;
         self.verify_owner()?;
-        let _guard = lock(&self.directory.join("build.lock"))?;
         let folder = directories(&self.directory, &relative)?;
         let path = joined(&folder, Path::new(name))?;
         let mut file = OpenOptions::new().create_new(true).write(true).open(path)?;
@@ -164,7 +167,7 @@ impl Build {
             return Err(invalid("build/day date disagreement"));
         }
         self.verify_owner()?;
-        let _build_guard = lock(&self.directory.join("build.lock"))?;
+        self.guard.sync_all()?;
         let version = directories(&self.cache, Path::new("v1"))?;
         let _manifest_guard = lock(&joined(&version, Path::new("manifest.lock"))?)?;
         let mut index = read_index(&self.cache, self.limit)?;
@@ -219,18 +222,12 @@ impl Build {
         )?;
         step(Phase::AfterGeneration)?;
         index.days.insert(self.date.to_string(), published.clone());
-        let index_bytes = index.encode(self.limit)?;
-        let temporary = joined(
+        let temporary = stage_index(
             &version,
-            Path::new(&format!("manifest-{}-{}.tmp", self.date, self.id)),
+            &index,
+            &format!("{}-{}", self.date, self.id),
+            self.limit,
         )?;
-        let mut file = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&temporary)?;
-        file.write_all(&index_bytes)?;
-        file.sync_all()?;
-        sync(&version)?;
         step(Phase::BeforeIndex)?;
         verify_files(&destination, day)?;
         verify_sources(day, &self.archive)?;
@@ -361,6 +358,7 @@ impl Catalog {
         }
         Ok(Some(LocatedSource {
             directory: joined(&directory, &relative)?,
+            root: directory,
             generation,
             manifest: manifest.clone(),
         }))
@@ -377,7 +375,24 @@ impl LocatedSource {
         Ok(path)
     }
 }
-fn generation(bytes: &[u8]) -> String {
+pub(super) fn stage_index(
+    version: &Path,
+    index: &Manifest,
+    tag: &str,
+    limit: usize,
+) -> Result<PathBuf, ManifestError> {
+    let bytes = index.encode(limit)?;
+    let temporary = joined(version, Path::new(&format!("manifest-{tag}.tmp")))?;
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&temporary)?;
+    file.write_all(&bytes)?;
+    file.sync_all()?;
+    sync(version)?;
+    Ok(temporary)
+}
+pub(super) fn generation(bytes: &[u8]) -> String {
     digest(&SHA256, bytes)
         .as_ref()
         .iter()
