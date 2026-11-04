@@ -222,7 +222,8 @@
         {
           "id": "replay 1 session and stream",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "49d7249",
           "also": []
         },
         {
@@ -380,6 +381,18 @@
           "status": "planned",
           "also": [],
           "waits": "engine naming the DTE warning for an equity-only strategy, with its equity legs"
+        },
+        {
+          "id": "13 delete a run",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "12c lot refresh retried and asked for",
+          "track": "product",
+          "status": "planned",
+          "also": []
         },
         {
           "id": "B9 close",
