@@ -29,6 +29,34 @@
         "ignored": 0
       },
       "note": "expr language tests against stubs: tokens, parser, type check and evaluator fail on their assertions, not on compilation"
+    },
+    {
+      "id": "1af53c02-2707-4874-be63-40108857d74d",
+      "task": "1 expression language",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:27:07.350Z",
+      "seconds": 0.36,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-27-07-350Z-green-1_expression_language.log",
+        "sha256": "2b0033aed819316cb8e48ab45e4bfc607ef7034998a1f1197d5ef1b678f5d96a",
+        "bytes": 7595
+      },
+      "summary": {
+        "passed": 88,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "tokens, parser, type check, program reports, three-valued evaluator, clocks, crossings and warm-up"
     }
   ]
 }
