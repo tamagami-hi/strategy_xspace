@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DETAIL, metrics } from '../../results/fixtures'
@@ -83,7 +83,7 @@ describe('comparing two Sharpe ratios', () => {
 
   it('asks for the runs in the order shown, says their order and that each is under its base view', async () => {
     const { sent, section } = await asked(finished({ value: 0.25, n: 61, ci: null, method: METHOD, params: {}, seed: '7', unit: UNIT }))
-    expect(section).toHaveTextContent("straddle's daily Sharpe ratio less strangle's, over the days they share, each under its base view")
+    expect(section).toHaveTextContent('The daily Sharpe ratio of straddle (version 1) less that of strangle (version 1), over the days they share, each under its base view')
     await differenceRow(section)
     expect(changes(sent).filter((each) => each.path === '/api/v1/analyses')).toEqual([
       {
@@ -123,6 +123,56 @@ describe('comparing two Sharpe ratios', () => {
       [ANALYSIS]: analysis('queued', { starts_after_ts: CLOSE }),
     })
     expect(await within(section).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+  })
+
+  it('names each version, so two runs of one name can be told apart', async () => {
+    const strategy = { ...DETAIL.strategy, version: 2 }
+    renderAt(PATH, routes({ 'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'straddle', strategy }) }))
+    expect(await screen.findByRole('region', SECTION)).toHaveTextContent('The daily Sharpe ratio of straddle (version 1) less that of straddle (version 2)')
+  })
+
+  it('shows a read that failed, not "queued", and follows the analysis once it reads again', async () => {
+    let reads = 0
+    const { section } = await asked({
+      [ANALYSES]: json({ analysis_id: 'c1', job_id: 'j1', starts_after_ts: null }, 202),
+      [ANALYSIS]: (body) => (reads++ === 0 ? json({ error: { code: 'internal', message: 'the read failed' } }, 500) : analysis('running'))(body),
+    })
+    expect(await within(section).findByRole('alert')).toHaveTextContent('The analysis could not be read: the read failed')
+    expect(section).not.toHaveTextContent('analysis queued')
+    expect(await within(section).findByText('analysis running', {}, { timeout: 4_000 })).toBeInTheDocument()
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('analyses a failed comparison again, and follows the new analysis', async () => {
+    let posts = 0
+    const { section, sent } = await asked({
+      [ANALYSES]: (body) => json({ analysis_id: posts++ === 0 ? 'c1' : 'c2', job_id: 'j1', starts_after_ts: null }, 202)(body),
+      [ANALYSIS]: analysis('failed', { summary: { error: 'the child passed its memory limit' } }),
+      'GET /api/v1/analyses/c2': analysis('running', { id: 'c2' }),
+    })
+    expect(await within(section).findByRole('alert')).toHaveTextContent('the child passed its memory limit')
+    await userEvent.click(within(section).getByRole('button', { name: 'Analyse again' }))
+    expect(await within(section).findByText('analysis running')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/c2')
+    expect(changes(sent).filter((each) => each.path === '/api/v1/analyses')).toHaveLength(2)
+  })
+
+  it("drops one pair's analysis when the pair changes in place", async () => {
+    const { router, client, section } = await asked({
+      ...finished({ value: 0.25, n: 61, ci: null, method: METHOD, params: {}, seed: '7', unit: UNIT }),
+      'GET /api/v1/runs/r3': json({ ...DETAIL, id: 'r3', name: 'third' }),
+      'GET /api/v1/runs/r3/adjustments': json({ current_adjustment_id: null, items: [] }),
+      'GET /api/v1/runs/r3/shares': json({ items: [] }),
+    })
+    await differenceRow(section)
+    client.setQueryData(['runs', 'r3'], { ...DETAIL, id: 'r3', name: 'third' })
+    await act(async () => {
+      await router.navigate({ to: '/compare', search: { runs: 'r1,r3' } })
+    })
+    await waitFor(() => expect(screen.getByRole('region', SECTION)).toHaveTextContent('less that of third'))
+    const after = screen.getByRole('region', SECTION)
+    expect(within(after).queryByRole('link', { name: 'Open this analysis' })).not.toBeInTheDocument()
+    expect(within(after).getByRole('button', ACTION)).toBeEnabled()
   })
 
   it('says why the comparison failed', async () => {

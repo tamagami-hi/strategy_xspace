@@ -54,7 +54,7 @@ describe('analysing a sweep again', () => {
     expect(within(within(form).getByLabelText('Kind')).getAllByRole('option').map((each) => each.textContent)).toEqual(['full', 'validation'])
     await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'validation')
     await userEvent.click(within(form).getByRole('button', { name: 'Analyse again' }))
-    expect(await within(form).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+    expect(await within(form).findByText('analysis requested, starts after 15:40')).toBeInTheDocument()
     expect(changes(sent)).toEqual([
       {
         method: 'POST',

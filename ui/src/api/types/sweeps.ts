@@ -68,10 +68,3 @@ export interface Surface {
   z: (number | null)[][]
   fixed: Record<string, ParamValue>
 }
-export interface Analysis {
-  status: string
-  starts_after_ts: number | null
-  summary: { failed?: string[]; error?: string | null } | null
-  figures: string[]
-  tables: string[]
-}

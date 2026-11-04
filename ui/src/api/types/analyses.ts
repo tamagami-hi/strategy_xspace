@@ -27,7 +27,7 @@ export interface AnalysisDetail {
   parameters: Record<string, unknown>
   seed: string | null
   starts_after_ts: number | null
-  summary: { error?: string | null } | null
+  summary: { failed?: string[]; error?: string | null } | null
   figures: string[]
   tables: string[]
 }

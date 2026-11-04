@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +33,12 @@ function routes(patch: Record<string, unknown> = {}) {
     [TRIALS]: json(page([trial(0, 5000), trial(1, null), trial(2, 90000)])),
     [SURFACE]: json(SURFACE_REPLY),
   }
+}
+
+function pollOf(client: QueryClient, id: string) {
+  const query = client.getQueryCache().find({ queryKey: ['analyses', id] })
+  const poll = query?.observers[0]?.options.refetchInterval
+  return typeof poll === 'function' && query ? poll(query as never) : poll
 }
 
 function indexes() {
@@ -245,9 +252,44 @@ describe("the sweep's analysis", () => {
     expect(await screen.findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
   })
 
-  it('says analysis queued while the sweep has none yet', async () => {
+  it('promises no analysis to a finished sweep that has none', async () => {
     renderAt(PATH, routes())
-    expect(await screen.findByText('analysis queued')).toBeInTheDocument()
+    const section = await screen.findByRole('region', { name: 'The analysis' })
+    expect(within(section).getByText('This sweep has no analysis.')).toBeInTheDocument()
+  })
+
+  it('says the analysis comes after a sweep still working', async () => {
+    renderAt(PATH, routes({ status: 'running', trials_done: 2, best_trial: null }))
+    const section = await screen.findByRole('region', { name: 'The analysis' })
+    expect(within(section).getByText('The analysis comes when the sweep is done.')).toBeInTheDocument()
+    expect(section).not.toHaveTextContent('analysis queued')
+  })
+
+  it.each(['failed', 'cancelled'])('says a %s sweep did not finish, and promises no analysis', async (status) => {
+    renderAt(PATH, routes({ status, best_trial: null }))
+    const section = await screen.findByRole('region', { name: 'The analysis' })
+    expect(within(section).getByText('This sweep did not finish, so it has no analysis.')).toBeInTheDocument()
+    expect(section).not.toHaveTextContent('analysis queued')
+  })
+
+  it('says a cancelled analysis was cancelled, whatever an earlier try left, and stops reading it', async () => {
+    const { client } = renderAt(PATH, {
+      ...routes({ analysis_id: 'a1' }),
+      [ANALYSIS]: json({ status: 'cancelled', starts_after_ts: null, summary: { error: 'an earlier failure' }, figures: [], tables: [] }),
+    })
+    const section = await screen.findByRole('region', { name: 'The analysis' })
+    expect(await within(section).findByRole('alert')).toHaveTextContent('The analysis was cancelled')
+    expect(section).not.toHaveTextContent('analysis queued')
+    expect(pollOf(client, 'a1')).toBe(false)
+  })
+
+  it.each(['claimed', 'running'])('says a %s analysis is running, and keeps reading it', async (status) => {
+    const { client } = renderAt(PATH, {
+      ...routes({ analysis_id: 'a1' }),
+      [ANALYSIS]: json({ status, starts_after_ts: null, summary: null, figures: [], tables: [] }),
+    })
+    expect(await screen.findByText('analysis running')).toBeInTheDocument()
+    expect(pollOf(client, 'a1')).toBeGreaterThan(0)
   })
 
   it('draws each figure the worker returned, and names what failed in a partial report', async () => {

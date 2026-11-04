@@ -61,16 +61,27 @@ describe('the analysis tab', () => {
     const { region } = await openAnalysis({
       'GET /api/v1/market/status': json({ ...CLOSED, queued_work_starts_ts: CLOSE }),
       [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'queued' }]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'queued', figures: [], tables: [] }),
     })
     expect(await within(region).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
   })
 
-  it('says a cancelled analysis failed to finish, and draws nothing', async () => {
+  it('says a read that failed, not the status the run listed', async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'queued' }]),
+      [`GET ${ANALYSIS}`]: json({ error: { code: 'internal', message: 'the read failed' } }, 500),
+    })
+    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis could not be read: the read failed')
+    expect(region).not.toHaveTextContent('analysis queued')
+  })
+
+  it('says a cancelled analysis was cancelled, offers it again, and draws nothing', async () => {
     const { region } = await openAnalysis({
       [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'cancelled' }]),
       [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'cancelled', figures: [], tables: [] }),
     })
-    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis failed')
+    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis was cancelled')
+    expect(within(region).getByRole('button', { name: 'Analyse again' })).toBeEnabled()
     expect(within(region).queryByRole('table', { name: 'The analysis in numbers' })).not.toBeInTheDocument()
   })
 
@@ -223,6 +234,7 @@ describe('the analysis tab', () => {
       runRoutes({
         ...viewRoutes('a1', 500, 2),
         [`POST ${RUN}/adjustments`]: json(applied, 201),
+        'GET /api/v1/analyses/an9': json({ ...DONE, id: 'an9', status: 'queued', adjustment_id: 'a1', figures: [], tables: [] }),
       }),
     )
     await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
@@ -245,7 +257,7 @@ describe('the analysis tab', () => {
     await userEvent.type(within(form).getByLabelText('Seed'), '42')
     await userEvent.type(within(form).getByLabelText('Parameters, as JSON'), '{{"paths":1000}')
     await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+    expect(await within(form).findByText('analysis requested, starts after 15:40')).toBeInTheDocument()
     expect(changes(sent)).toEqual([
       {
         method: 'POST',
@@ -273,7 +285,7 @@ describe('the analysis tab', () => {
       kind: 'full',
       parameters: {},
     })
-    expect(await within(form).findByText('analysis queued')).toBeInTheDocument()
+    expect(await within(form).findByText('analysis requested')).toBeInTheDocument()
   })
 
   it('refuses a seed or parameters it cannot send, before sending', async () => {

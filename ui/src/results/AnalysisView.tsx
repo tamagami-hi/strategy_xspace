@@ -3,19 +3,15 @@ import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '
 import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
-import { istTime } from '../format/time'
 import { UNKNOWN } from '../format/unknown'
 import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
+import { endedText, requestedText, unfinishedText } from './analysisStatus'
 
 const PAISE_UNIT = 'paise'
 const SIGNIFICANT_DIGITS = 4
 const WHOLE_CAPITAL = 1
-
-export function queuedText(startsTs: number | null) {
-  return startsTs === null ? 'analysis queued' : `analysis queued, starts after ${istTime(startsTs)}`
-}
 
 function significant(value: number) {
   return String(Number(value.toPrecision(SIGNIFICANT_DIGITS)))
@@ -143,21 +139,31 @@ function requestOf(detail: AnalysisDetail): NewAnalysis {
   }
 }
 
-function Failed({ detail, canAgain }: { detail: AnalysisDetail | undefined; canAgain: boolean }) {
+function Failed({
+  text,
+  detail,
+  canAgain,
+  onAgain,
+}: {
+  text: string
+  detail: AnalysisDetail | undefined
+  canAgain: boolean
+  onAgain?: () => void
+}) {
   const again = useRequestAnalysis()
   return (
     <>
       <p role="alert" className={styles.problem}>
-        {detail?.summary?.error ?? 'The analysis failed'}
+        {text}
       </p>
       {detail && canAgain && (
         <div>
-          <button type="button" disabled={again.isPending} onClick={() => again.mutate(requestOf(detail))}>
+          <button type="button" disabled={again.isPending} onClick={() => (onAgain ? onAgain() : again.mutate(requestOf(detail)))}>
             Analyse again
           </button>
         </div>
       )}
-      {again.data && <p className={styles.note}>{queuedText(again.data.starts_after_ts)}</p>}
+      {again.data && <p className={styles.note}>{requestedText(again.data.starts_after_ts)}</p>}
       <Problems error={again.error} />
     </>
   )
@@ -168,23 +174,24 @@ export function AnalysisView({
   listed,
   starts,
   canAgain,
+  onAgain,
 }: {
   id: string
   listed: string | null
   starts: number | null
   canAgain: boolean
+  onAgain?: () => void
 }) {
   const analysis = useAnalysis(id)
   const detail = analysis.data
-  const status = detail?.status ?? listed
-  if (status === 'queued') {
-    return <p className={styles.note}>{queuedText(detail?.starts_after_ts ?? starts)}</p>
+  const status = detail?.status ?? (analysis.error ? null : listed)
+  const unfinished = unfinishedText(status, detail?.starts_after_ts ?? starts)
+  if (unfinished !== null) {
+    return <p className={styles.note}>{unfinished}</p>
   }
-  if (status === 'claimed' || status === 'running') {
-    return <p className={styles.note}>analysis running</p>
-  }
-  if (status === 'failed' || status === 'cancelled') {
-    return <Failed detail={detail} canAgain={canAgain} />
+  const ended = endedText(status, detail?.summary)
+  if (ended !== null) {
+    return <Failed text={ended} detail={detail} canAgain={canAgain} onAgain={onAgain} />
   }
   if (detail !== undefined) {
     return <Finished detail={detail} />

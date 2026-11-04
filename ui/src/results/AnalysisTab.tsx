@@ -4,7 +4,8 @@ import { useMarketStatus } from '../api/queries/session'
 import type { Applied, RunAnalysis, RunDetail } from '../api/types'
 import { Choose } from '../builder/fields'
 import styles from '../styles/results.module.css'
-import { AnalysisView, queuedText } from './AnalysisView'
+import { queuedText } from './analysisStatus'
+import { AnalysisView } from './AnalysisView'
 import { RequestAnalysis } from './RequestAnalysis'
 
 function analysesOf(detail: RunDetail, adjustment: string | null, applied: Applied | null): RunAnalysis[] {

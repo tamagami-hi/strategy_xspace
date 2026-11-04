@@ -6,6 +6,9 @@ test.describe.configure({ mode: 'serial' })
 const DAY = '2026-10-28'
 let runPath = ''
 
+const SOME_FILLS = /[1-9][\d,]* fills? · excl\. brokerage/
+const NOT_ZERO_RUPEES = /^₹[\d,.]*[1-9]/
+
 const FIGURES = [
   'Deflated Sharpe ratio',
   'Minimum backtest length',
@@ -94,14 +97,15 @@ test('a day opens from the result with the strategy attached, and it trades', as
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
   const positions = page.getByRole('region', { name: 'Positions and P&L' })
-  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹', { timeout: 60_000 })
+  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText(SOME_FILLS, { timeout: 60_000 })
+  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹')
   await expect(positions.getByRole('group', { name: 'Spread slippage' })).toContainText('₹')
-  await expect(positions.getByRole('group', { name: 'Percentage slippage' })).toContainText('₹')
+  await expect(positions.getByRole('group', { name: 'Percentage slippage' }).locator('strong')).toHaveText(NOT_ZERO_RUPEES)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('a strategy with an expression attaches to a replay and trades', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await page.getByRole('link', { name: 'New strategy' }).click()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
@@ -120,7 +124,7 @@ test('a strategy with an expression attaches to a replay and trades', async ({ p
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
   const positions = page.getByRole('region', { name: 'Positions and P&L' })
-  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹', { timeout: 60_000 })
+  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText(SOME_FILLS, { timeout: 120_000 })
   await expect(positions.getByRole('group', { name: 'Percentage slippage' })).toContainText('unset')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -183,13 +187,15 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
   await expect(page.getByRole('region', { name: /[Ww]indows/ })).toBeVisible()
-  const first = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: /^Window \d+$/ }).first()
-  await expect(first).toBeVisible()
-  await readsAsFigures(page, (await first.getByRole('heading').textContent()) ?? '')
+  const windows = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: /^Window \d+$/ })
+  await expect(windows).toHaveCount(2)
+  for (const name of await windows.getByRole('heading').allTextContents()) {
+    await readsAsFigures(page, name)
+  }
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('a sweep is analysed again, and the page follows the new analysis', async ({ page }) => {
+test('a sweep is analysed again', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await page.goto('/jobs')
@@ -197,9 +203,9 @@ test('a sweep is analysed again, and the page follows the new analysis', async (
   const again = page.getByRole('group', { name: 'Analyse again' })
   await again.getByLabel('Kind').selectOption('validation')
   await again.getByRole('button', { name: 'Analyse again' }).click()
-  await expect(again.getByText(/^analysis queued/)).toBeVisible()
+  await expect(again.getByText(/^analysis requested/)).toBeVisible()
   const analysis = page.getByRole('region', { name: 'The analysis' })
-  await expect(analysis.getByText(/^analysis queued/)).toHaveCount(0, { timeout: 90_000 })
+  await expect(analysis.getByText(/^analysis (queued|running)/)).toHaveCount(0, { timeout: 90_000 })
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 

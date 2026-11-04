@@ -104,7 +104,7 @@ export function SweepResultPage() {
       <Trials sweep={detail} />
       <IsItReal sweep={detail} />
       <SurfaceSection sweep={detail} />
-      <SweepAnalysis id={detail.analysis_id} walkForward={detail.kind === 'walk_forward'} />
+      <SweepAnalysis id={detail.analysis_id} sweepStatus={detail.status} walkForward={detail.kind === 'walk_forward'} />
       <AnalyseAgain sweep={detail} />
     </section>
   )

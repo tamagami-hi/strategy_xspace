@@ -150,7 +150,7 @@ function Compared({ ids }: { ids: string[] }) {
           <CorrelationTable comparison={compare.data} />
         </>
       )}
-      {ids.length === PAIR && <CompareSharpe first={ids[0]} second={ids[1]} />}
+      {ids.length === PAIR && <CompareSharpe key={ids.join(' ')} first={ids[0]} second={ids[1]} />}
     </>
   )
 }

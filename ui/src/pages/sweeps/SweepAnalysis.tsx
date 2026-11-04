@@ -1,11 +1,10 @@
-import { useReport } from '../../api/queries/analyses'
-import { useAnalysis, useFigure } from '../../api/queries/sweeps'
+import { useAnalysis, useReport } from '../../api/queries/analyses'
+import { ACTIVE } from '../../api/queries/runs'
+import { useFigure } from '../../api/queries/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
-import { istTime } from '../../format/time'
+import { endedText, unfinishedText } from '../../results/analysisStatus'
 import styles from '../../styles/runs.module.css'
 import { purgeReading } from './purgeText'
-
-const QUEUED = 'analysis queued'
 
 function AnalysisFigure({ id, name }: { id: string; name: string }) {
   const figure = useFigure(id, name)
@@ -44,15 +43,17 @@ function Report({ id, walkForward }: { id: string; walkForward: boolean }) {
     return <p className={styles.note}>Reading the analysis…</p>
   }
   const { status, starts_after_ts: starts, summary, figures } = analysis.data
-  if (status === 'failed') {
+  const ended = endedText(status, summary)
+  if (ended !== null) {
     return (
       <p role="alert" className={styles.problem}>
-        {summary?.error ?? 'The analysis failed'}
+        {ended}
       </p>
     )
   }
-  if (status !== 'done') {
-    return <p className={styles.note}>{starts === null ? QUEUED : `${QUEUED}, starts after ${istTime(starts)}`}</p>
+  const unfinished = unfinishedText(status, starts)
+  if (unfinished !== null) {
+    return <p className={styles.note}>{unfinished}</p>
   }
   const failed = summary?.failed ?? []
   return (
@@ -66,11 +67,18 @@ function Report({ id, walkForward }: { id: string; walkForward: boolean }) {
   )
 }
 
-export function SweepAnalysis({ id, walkForward }: { id: string | null; walkForward: boolean }) {
+function absentText(sweepStatus: string) {
+  if (ACTIVE.includes(sweepStatus)) {
+    return 'The analysis comes when the sweep is done.'
+  }
+  return sweepStatus === 'done' ? 'This sweep has no analysis.' : 'This sweep did not finish, so it has no analysis.'
+}
+
+export function SweepAnalysis({ id, sweepStatus, walkForward }: { id: string | null; sweepStatus: string; walkForward: boolean }) {
   return (
     <section className={styles.group} aria-label="The analysis">
       <h3>The analysis</h3>
-      {id === null ? <p className={styles.note}>{QUEUED}</p> : <Report id={id} walkForward={walkForward} />}
+      {id === null ? <p className={styles.note}>{absentText(sweepStatus)}</p> : <Report id={id} walkForward={walkForward} />}
     </section>
   )
 }

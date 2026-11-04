@@ -5,7 +5,7 @@ import type { NewAnalysis } from '../api/types/analyses'
 import { Choose, Text } from '../builder/fields'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
-import { queuedText } from './AnalysisView'
+import { requestedText } from './analysisStatus'
 
 const SUITE_KINDS = [
   ['full', 'full'],
@@ -79,7 +79,7 @@ function RequestForm({ subject, kinds, legend, action, note }: Request) {
       )}
       {request.data && (
         <p className={styles.note}>
-          <span>{queuedText(request.data.starts_after_ts)}</span>{' '}
+          <span>{requestedText(request.data.starts_after_ts)}</span>{' '}
           <Link to="/analyses/$id" params={{ id: request.data.analysis_id }}>
             Open it
           </Link>

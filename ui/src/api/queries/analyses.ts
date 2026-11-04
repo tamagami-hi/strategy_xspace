@@ -1,17 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
-import { getJson, sendJson } from '../client'
+import { ApiError, getJson, sendJson } from '../client'
 import type { AnalysisCreated, AnalysisDetail, AnalysisReport, Comparison, NewAnalysis } from '../types/analyses'
 import { useToken } from './admin'
 
 const ANALYSIS_POLL_MS = 2_000
 const UNFINISHED = ['queued', 'claimed', 'running']
+const FIRST_SERVER_ERROR = 500
+const TOO_MANY_REQUESTS = 429
+
+function mayPass(error: Error | null) {
+  if (error instanceof ApiError) {
+    return error.status >= FIRST_SERVER_ERROR || error.status === TOO_MANY_REQUESTS
+  }
+  return error !== null
+}
+
+export function analysisPollMs({ data, error }: { data: AnalysisDetail | undefined; error: Error | null }) {
+  const reading = data === undefined ? mayPass(error) : UNFINISHED.includes(data.status)
+  return reading ? ANALYSIS_POLL_MS : false
+}
 
 export function useAnalysis(id: string) {
   return useQuery({
     queryKey: ['analyses', id],
     queryFn: () => getJson<AnalysisDetail>(`/api/v1/analyses/${id}`),
-    refetchInterval: (query) => (UNFINISHED.includes(query.state.data?.status ?? '') ? ANALYSIS_POLL_MS : false),
+    refetchInterval: (query) => analysisPollMs(query.state),
   })
 }
 

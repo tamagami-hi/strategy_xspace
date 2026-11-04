@@ -9,6 +9,10 @@ import { Problems } from '../admin/Problems'
 const DONE = 'done'
 const QUEUED = 'queued'
 
+function named(run: RunDetail) {
+  return `${run.name} (version ${run.strategy.version})`
+}
+
 function Comparison({ first, second }: { first: RunDetail; second: RunDetail }) {
   const request = useRequestAnalysis()
   const asked = request.data
@@ -19,8 +23,8 @@ function Comparison({ first, second }: { first: RunDetail; second: RunDetail }) 
     <section aria-label="The Sharpe ratios compared" className={styles.trades}>
       <h3>The Sharpe ratios compared</h3>
       <p className={styles.note}>
-        {first.name}'s daily Sharpe ratio less {second.name}'s, over the days they share, each under its base view whatever
-        is chosen above.
+        The daily Sharpe ratio of {named(first)} less that of {named(second)}, over the days they share, each under its
+        base view whatever is chosen above.
       </p>
       {!asked && (
         <div>
@@ -32,7 +36,7 @@ function Comparison({ first, second }: { first: RunDetail; second: RunDetail }) 
       <Problems error={request.error} />
       {asked && (
         <>
-          <AnalysisView id={asked.analysis_id} listed={QUEUED} starts={asked.starts_after_ts} canAgain={false} />
+          <AnalysisView id={asked.analysis_id} listed={QUEUED} starts={asked.starts_after_ts} canAgain onAgain={ask} />
           <div>
             <Link to="/analyses/$id" params={{ id: asked.analysis_id }}>
               Open this analysis
