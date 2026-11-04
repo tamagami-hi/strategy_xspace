@@ -458,9 +458,9 @@
         {
           "id": "product transcode job and storage routes (B9 task 11)",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "B2's store on main"
+          "status": "landed",
+          "commit": "762ec13",
+          "also": []
         },
         {
           "id": "B2 data close",
