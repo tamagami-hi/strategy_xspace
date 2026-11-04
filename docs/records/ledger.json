@@ -866,7 +866,8 @@
         {
           "id": "app 6 sweeps: create, read, cancel, delete",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "3978f7c",
           "also": []
         },
         {
