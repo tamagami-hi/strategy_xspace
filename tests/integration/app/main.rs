@@ -32,6 +32,7 @@ mod admin_tables;
 mod admin_users;
 mod analyses;
 mod binary;
+mod brokerage_plans;
 mod builder;
 mod check;
 mod check_run;

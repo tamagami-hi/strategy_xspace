@@ -132,6 +132,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/events", get(results::events))
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
         .route("/api/v1/runs/compare", post(compare::compare))
+        .route("/api/v1/brokerage-plans", get(plans::choices))
         .route("/api/v1/analyses", post(analyses::create))
         .route("/api/v1/analyses/{id}", get(analyses::read))
         .route("/api/v1/analyses/{id}/report", get(analyses::report))

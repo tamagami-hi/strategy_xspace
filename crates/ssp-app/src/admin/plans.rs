@@ -105,10 +105,18 @@ fn taken(plan: &NewPlan<'_>) -> ApiError {
     ))
 }
 
-pub async fn list(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
+async fn items(state: &AppState) -> Result<Json<Value>, ApiError> {
     let rows = admin_rows::plans(state.pool()?).await?;
     let items: Vec<Value> = rows.iter().map(view).collect();
     Ok(Json(json!({ "items": items })))
+}
+
+pub async fn list(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
+    items(&state).await
+}
+
+pub async fn choices(State(state): State<AppState>, _: SignedIn) -> Result<Json<Value>, ApiError> {
+    items(&state).await
 }
 
 pub async fn add(
