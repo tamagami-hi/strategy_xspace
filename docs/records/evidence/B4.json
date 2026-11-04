@@ -1673,6 +1673,33 @@
         "ignored": 0
       },
       "note": "A state's last chart point may be before its ts: the clock's second can sit in a gap. The test first asserted equality in error."
+    },
+    {
+      "id": "f7a12a32-d1c5-40d1-b441-67a8ac65ded5",
+      "task": "replay 1 session and stream",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T04:15:54.311Z",
+      "seconds": 16.14,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T04-15-54-311Z-clippy-replay_1_session_and_stream.log",
+        "sha256": "b63dddcaef015d8650977acf965cd37e1c25a4a803ccac52d62b2e9eb486a3c1",
+        "bytes": 1365
+      }
     }
   ]
 }

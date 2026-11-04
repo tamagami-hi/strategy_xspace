@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "milestone": "B7",
+  "records": [
+    {
+      "id": "daf49fa8-5644-45aa-bbd6-5cc924a90a18",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:16:23.946Z",
+      "seconds": 0.11,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-16-23-946Z-red-1_metric_formulas.log",
+        "sha256": "59915960fe18e01184894367b440c93ce284203c34f2423ad04601a01e3b10b7",
+        "bytes": 42619
+      },
+      "summary": {
+        "passed": 20,
+        "failed": 89,
+        "ignored": 0
+      },
+      "note": "stubs compile; assertions fail in the scratch crate; generic None-guards are proven by a second stub run"
+    },
+    {
+      "id": "a4a8d819-fedd-4395-9b55-dd39e857f233",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:18:57.991Z",
+      "seconds": 0.093,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-18-57-991Z-red-1_metric_formulas.log",
+        "sha256": "bb2a4311b22f07bc78254feda00d17165a6ce33bbd024153488c0df791de015e",
+        "bytes": 53857
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 106,
+        "ignored": 0
+      },
+      "note": "second stub run: stubs return values, so the 20 unknown-value guards fail on their assertions too"
+    }
+  ]
+}

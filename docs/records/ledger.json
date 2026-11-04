@@ -605,7 +605,8 @@
         {
           "id": "distribution and serial dependence",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "06d4792",
           "also": []
         },
         {
@@ -788,7 +789,8 @@
         {
           "id": "6 http: auth, envelope, limits",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e13e550",
           "also": []
         },
         {
