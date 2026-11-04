@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "milestone": "B5",
+  "records": [
+    {
+      "id": "5bd4fff8-1efc-460c-b031-234211453773",
+      "task": "1 expression language",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:22:40.979Z",
+      "seconds": 0.048,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-22-40-979Z-red-1_expression_language.log",
+        "sha256": "af0a93fa06c9c596910d8cd86d764c57769134bacfb131d6585c34a051bf80e3",
+        "bytes": 55370
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 88,
+        "ignored": 0
+      },
+      "note": "expr language tests against stubs: tokens, parser, type check and evaluator fail on their assertions, not on compilation"
+    }
+  ]
+}
