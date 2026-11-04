@@ -514,6 +514,37 @@
         "ignored": 0
       },
       "note": "Rule 12: candles written with their tests, proven by breaking them by hand: a forming bar answered, a bar closed at from kept, the span, an invented close, a spot's field"
+    },
+    {
+      "id": "0e82710d-6ad8-4518-8c28-429130a92ff0",
+      "task": "4 derived candles",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:01:07.858Z",
+      "seconds": 8.11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-01-07-858Z-green-4_derived_candles.log",
+        "sha256": "6da8f34783c119bb641c41e791621e36e1e131856c179966c57a601b8a6c67b7",
+        "bytes": 3337
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
