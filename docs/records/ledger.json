@@ -392,7 +392,8 @@
         {
           "id": "12c lot refresh retried and asked for",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "231055a",
           "also": []
         },
         {
@@ -766,7 +767,8 @@
         {
           "id": "ruin level in the job",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "6aa7210",
           "also": []
         },
         {
@@ -857,7 +859,8 @@
         {
           "id": "10 feed manual",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "428d578",
           "also": []
         },
         {
@@ -887,86 +890,108 @@
           "status": "landed",
           "commit": "8051380",
           "also": [
-            "8eb62c1"
+            "81d8943",
+            "8eb62c1",
+            "c5e6359",
+            "e9fb133"
           ]
         },
         {
           "id": "2 admin cost tables",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "750d072",
           "also": []
         },
         {
           "id": "3 admin console pages",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e3224bc",
           "also": []
         },
         {
           "id": "4 admin market and storage",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "174b91f",
           "also": []
         },
         {
           "id": "5 home, runs, shared, jobs",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f1542c0",
           "also": []
         },
         {
           "id": "6 run setup",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0ca5b72",
           "also": []
         },
         {
           "id": "7 results tabs",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5472fb3",
           "also": []
         },
         {
           "id": "8 adjustments and sharing",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "6274014",
           "also": []
         },
         {
           "id": "9 analyses and compare",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ef2c2e6",
           "also": []
         },
         {
           "id": "10 builder sections",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ca9dcd0",
           "also": []
         },
         {
           "id": "11 strategy page and hold-out",
           "track": "dashboard",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "730112f",
+          "also": [
+            "d2f133f"
+          ]
         },
         {
           "id": "12 chain panel and pick",
           "track": "dashboard",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "ec1167c",
+          "also": [
+            "71210ea"
+          ]
         },
         {
           "id": "13 sweeps",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "85de77c",
           "also": []
         },
         {
           "id": "14 replay viewer",
           "track": "dashboard",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "85b9fba",
+          "also": [
+            "fe1d9e3"
+          ]
         },
         {
           "id": "15 journeys on main's routes",
@@ -983,7 +1008,8 @@
         {
           "id": "10b ruin level (ANA-8)",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a6516ba",
           "also": []
         }
       ]

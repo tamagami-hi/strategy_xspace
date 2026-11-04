@@ -1590,6 +1590,65 @@
         "bytes": 2121
       },
       "note": "Rule 12: health's count, tradingsymbol and the candles' origin, each proven by breaking it by hand. Run outside tally because the landing lock was busy"
+    },
+    {
+      "id": "77465a28-7d1f-4a45-9a57-7f436225988e",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:23:42.295Z",
+      "seconds": 3.305,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-23-42-295Z-green-10_feed_manual.log",
+        "sha256": "a66f749376a81f7013601e1a511a0e6a4177692b13ede114c7a048f2c0227b23",
+        "bytes": 4606
+      },
+      "summary": {
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "c6391b86-74b4-48d8-8b34-decedf5dd7be",
+      "task": "10 feed manual",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:28:48.976Z",
+      "seconds": 109.023,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-28-48-976Z-green-10_feed_manual.log",
+        "sha256": "797e8621825a41bb4fe6ced8a19cc3568dd2e8b7277d38856f94daf5c95589d6",
+        "bytes": 13773
+      },
+      "summary": {
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "At the landed 428d578: earlier tries were refused by the lock, and the landing ran the whole suite"
     }
   ]
 }
