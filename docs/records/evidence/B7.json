@@ -728,6 +728,37 @@
         "bytes": 4642
       },
       "note": "the field exists but adjust leaves the metric null, so the new test fails on its assertion"
+    },
+    {
+      "id": "85b53125-5cc7-435b-81a4-edb6f4de2a1a",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "adjust::view::path_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:42:32.925Z",
+      "seconds": 29.148,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-42-32-925Z-red-2_metrics.json_in_full.log",
+        "sha256": "7733f219851f5fcc53dd61728fe4da6f358e3d717748295c1088bc5f314e56d8",
+        "bytes": 1333
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the run before this one failed only to compile (one Stored literal); this is the assertion's red"
     }
   ]
 }
