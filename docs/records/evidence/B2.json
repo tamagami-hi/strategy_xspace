@@ -1209,6 +1209,41 @@
         "bytes": 141
       },
       "note": "Rule 12, code written with its tests: each new test proven by breaking the code by hand (side order, vix cell, block frame order, encode reserve, stop, second bytes, shape checks, offsets, codec byte, footer order, cursor entry check and reopen)"
+    },
+    {
+      "id": "99d054c5-81e4-4425-b1ca-d98b719e69e1",
+      "task": "5 streaming chain transcoder",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::transcode",
+        "store::column",
+        "store::grid_file",
+        "archive::cursor"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T02:59:12.211Z",
+      "seconds": 8.463,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T02-59-12-211Z-red-5_streaming_chain_transcoder.log",
+        "sha256": "618aa1e36ac46f37f89a41fa350a97b2fa835c236bd145868d38b459b3e9ebc9",
+        "bytes": 107297
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 15,
+        "ignored": 0
+      },
+      "note": "Rule 12, code written with its tests: each new test proven by breaking the code by hand (side order, vix cell, block frame order, encode reserve, stop, second bytes, shape checks, offsets, codec byte, footer order, cursor entry check and reopen)"
     }
   ]
 }
