@@ -675,6 +675,59 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "ca9d3d14-f430-4adc-9220-da387077b3c9",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:35:10.307Z",
+      "seconds": 120,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-35-10-307Z-green-2_metrics.json_in_full.log",
+        "sha256": "7a2054cfb30f649643cf50617b6357ec70a59d64aecea3f5b0e8d8f3331c6f9a",
+        "bytes": 63643
+      },
+      "summary": {
+        "passed": 372,
+        "failed": 1
+      },
+      "note": "first run of ssp-app with the patch: builder::an_edit_of_the_plan... fails on its assertion, an adjustment's intraday_max_drawdown null against the base view's value; the evidence_run call itself lost the record to a held lock, its log kept"
+    },
+    {
+      "id": "8267dc19-feb6-422a-8ccb-4b53f944795a",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "adjust::view::path_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:41:20.520Z",
+      "seconds": 61.288,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-41-20-520Z-red-2_metrics.json_in_full.log",
+        "sha256": "4c1d50c1b8f193d968e9c074dc14228d7fc7a9cbbeda74a036285749d8a330bb",
+        "bytes": 4642
+      },
+      "note": "the field exists but adjust leaves the metric null, so the new test fails on its assertion"
     }
   ]
 }
