@@ -112,6 +112,38 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "d88e6f02-46a4-408a-9603-1637b66c9123",
+      "task": "1 feed core: ids, sources, days",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::",
+        "registry::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:43:08.510Z",
+      "seconds": 0.349,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-43-08-510Z-green-1_feed_core__ids__sources__days.log",
+        "sha256": "a4fa4e2ed025626ca89f6b8fddf42179683af7401b73c3f0defab663644abe34",
+        "bytes": 11907
+      },
+      "summary": {
+        "passed": 126,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
