@@ -1668,6 +1668,37 @@
         "sha256": "e51b7a530c3131cc6d019b390dd42b9d9a9eec82d0e41304440cb9d515eece36",
         "bytes": 183
       }
+    },
+    {
+      "id": "ee4db94f-5b33-4a35-823e-05688496532a",
+      "task": "8 archive fallback/day-source adapter",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::day_source"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:16:52.183Z",
+      "seconds": 4.819,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-16-52-183Z-red-8_archive_fallback_day-source_adapter.log",
+        "sha256": "402e261d4f14c52c68d01bba20390f4437592e41c213f0d896e7f1229bcd6835",
+        "bytes": 2981
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Rule 12: adapter written with its tests, proven by breaking it by hand: no fallback on a refused block, the opt-in ignored, the budget unchecked, the store never chosen"
     }
   ]
 }
