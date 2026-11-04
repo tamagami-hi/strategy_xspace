@@ -399,7 +399,8 @@
         {
           "id": "B9 close",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f394511",
           "also": []
         }
       ]
@@ -1104,7 +1105,8 @@
         {
           "id": "10c hybrid stop (SPEC-7)",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "9881969",
           "also": []
         }
       ]
