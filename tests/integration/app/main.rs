@@ -74,6 +74,7 @@ mod sessions;
 mod store_jobs;
 mod strategies;
 mod sweep_job;
+mod sweep_trials;
 mod sweeps;
 mod teardown;
 mod underlyings;
