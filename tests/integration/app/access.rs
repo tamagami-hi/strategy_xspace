@@ -1,87 +1,9 @@
 use crate::app::{ADMIN_EMAIL, Auth, TestApp};
 use crate::keys::{FEED_AUDIENCE, jwk, other_pair, sign, team_pair};
+use crate::route_table::routes;
 use reqwest::Method;
 use serde_json::json;
 use time::Duration;
-
-const RUN: &str = "01a18e00-0000-7000-8000-000000000000";
-const GRANTEE: &str = "01a18e00-0000-7000-8000-000000000001";
-const STRATEGY: &str = "01a18e00-0000-7000-8000-000000000002";
-
-fn admin_routes() -> Vec<(&'static str, String)> {
-    let (rates, holidays) = ("/api/v1/admin/risk-free-rates", "/api/v1/admin/holidays");
-    let plans = "/api/v1/admin/brokerage-plans";
-    vec![
-        ("GET", rates.into()),
-        ("POST", rates.into()),
-        ("PATCH", format!("{rates}/1")),
-        ("GET", holidays.into()),
-        ("POST", holidays.into()),
-        ("DELETE", format!("{holidays}/1")),
-        ("GET", plans.into()),
-        ("POST", plans.into()),
-        ("PATCH", format!("{plans}/1")),
-        ("POST", format!("{plans}/1/verify")),
-    ]
-}
-
-fn strategy_routes() -> Vec<(&'static str, String)> {
-    let strategy = format!("/api/v1/strategies/{STRATEGY}");
-    vec![
-        ("GET", "/api/v1/strategies".into()),
-        ("POST", "/api/v1/strategies".into()),
-        ("POST", "/api/v1/strategies/validate".into()),
-        ("GET", "/api/v1/strategies/schema".into()),
-        ("GET", strategy.clone()),
-        ("PATCH", strategy.clone()),
-        ("DELETE", strategy.clone()),
-        ("POST", format!("{strategy}/versions")),
-        ("GET", format!("{strategy}/versions/1")),
-    ]
-}
-
-fn run_routes() -> Vec<(&'static str, String)> {
-    let run = format!("/api/v1/runs/{RUN}");
-    vec![
-        ("GET", "/api/v1/runs".into()),
-        ("POST", "/api/v1/runs".into()),
-        ("GET", run.clone()),
-        ("POST", format!("{run}/cancel")),
-        ("GET", format!("{run}/metrics")),
-        ("GET", format!("{run}/daily")),
-        ("GET", format!("{run}/trades")),
-        ("GET", format!("{run}/fills")),
-        ("GET", format!("{run}/equity")),
-        ("GET", format!("{run}/events")),
-        ("GET", format!("{run}/adjustments")),
-        ("POST", format!("{run}/adjustments")),
-    ]
-}
-
-fn routes() -> Vec<(&'static str, String)> {
-    let shares = format!("/api/v1/runs/{RUN}/shares");
-    let mut routes = vec![
-        ("GET", "/api/v1/auth/identity".into()),
-        ("POST", "/api/v1/auth/login".into()),
-        ("POST", "/api/v1/auth/logout".into()),
-        ("GET", "/api/v1/auth/me".into()),
-        ("POST", "/api/v1/auth/change-password".into()),
-        ("GET", "/api/v1/admin/users".into()),
-        ("POST", "/api/v1/admin/users".into()),
-        ("GET", shares.clone()),
-        ("POST", shares.clone()),
-        ("DELETE", format!("{shares}/{GRANTEE}")),
-        ("GET", "/api/v1/shared".into()),
-        ("GET", "/api/v1/market/status".into()),
-        ("GET", "/api/v1/market/underlyings".into()),
-        ("GET", "/api/v1/jobs".into()),
-        ("GET", "/api/v1/jobs/stream".into()),
-    ];
-    routes.extend(admin_routes());
-    routes.extend(strategy_routes());
-    routes.extend(run_routes());
-    routes
-}
 
 fn behind_a_session(path: &str) -> bool {
     !path.ends_with("/login") && !path.ends_with("/identity")

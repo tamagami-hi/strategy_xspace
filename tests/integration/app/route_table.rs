@@ -1,0 +1,123 @@
+pub const RUN: &str = "01a18e00-0000-7000-8000-000000000000";
+pub const USER: &str = "01a18e00-0000-7000-8000-000000000001";
+pub const STRATEGY: &str = "01a18e00-0000-7000-8000-000000000002";
+
+pub const ROUTES: &[(&str, &str)] = &[
+    ("GET", "/api/v1/auth/identity"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/logout"),
+    ("GET", "/api/v1/auth/me"),
+    ("POST", "/api/v1/auth/change-password"),
+    ("GET", "/api/v1/admin/users"),
+    ("POST", "/api/v1/admin/users"),
+    ("PATCH", "/api/v1/admin/users/{id}"),
+    ("POST", "/api/v1/admin/users/{id}/reset-password"),
+    ("GET", "/api/v1/admin/usage"),
+    ("GET", "/api/v1/admin/jobs"),
+    ("POST", "/api/v1/admin/jobs/{id}/cancel"),
+    ("GET", "/api/v1/admin/audit"),
+    ("GET", "/api/v1/admin/market-events"),
+    ("POST", "/api/v1/admin/market-events"),
+    ("DELETE", "/api/v1/admin/market-events/{id}"),
+    ("GET", "/api/v1/admin/market"),
+    ("POST", "/api/v1/admin/market/registry-check"),
+    ("GET", "/api/v1/admin/settings"),
+    ("PUT", "/api/v1/admin/settings/{key}"),
+    ("GET", "/api/v1/admin/risk-free-rates"),
+    ("POST", "/api/v1/admin/risk-free-rates"),
+    ("PATCH", "/api/v1/admin/risk-free-rates/{id}"),
+    ("GET", "/api/v1/admin/holidays"),
+    ("POST", "/api/v1/admin/holidays"),
+    ("DELETE", "/api/v1/admin/holidays/{id}"),
+    ("GET", "/api/v1/admin/brokerage-plans"),
+    ("POST", "/api/v1/admin/brokerage-plans"),
+    ("PATCH", "/api/v1/admin/brokerage-plans/{id}"),
+    ("POST", "/api/v1/admin/brokerage-plans/{id}/verify"),
+    ("GET", "/api/v1/admin/lot-sizes"),
+    ("POST", "/api/v1/admin/lot-sizes"),
+    ("POST", "/api/v1/admin/lot-sizes/import"),
+    ("PATCH", "/api/v1/admin/lot-sizes/{id}"),
+    ("POST", "/api/v1/admin/lot-sizes/{id}/verify"),
+    ("GET", "/api/v1/admin/charges"),
+    ("POST", "/api/v1/admin/charges"),
+    ("PATCH", "/api/v1/admin/charges/{id}"),
+    ("POST", "/api/v1/admin/charges/{id}/verify"),
+    ("GET", "/api/v1/admin/sessions"),
+    ("POST", "/api/v1/admin/sessions"),
+    ("PATCH", "/api/v1/admin/sessions/{id}"),
+    ("POST", "/api/v1/admin/sessions/{id}/verify"),
+    ("GET", "/api/v1/strategies"),
+    ("POST", "/api/v1/strategies"),
+    ("POST", "/api/v1/strategies/validate"),
+    ("GET", "/api/v1/strategies/schema"),
+    ("GET", "/api/v1/strategies/{id}"),
+    ("PATCH", "/api/v1/strategies/{id}"),
+    ("DELETE", "/api/v1/strategies/{id}"),
+    ("POST", "/api/v1/strategies/{id}/copy"),
+    ("POST", "/api/v1/strategies/{id}/versions"),
+    ("GET", "/api/v1/strategies/{id}/versions/{version}"),
+    ("GET", "/api/v1/runs"),
+    ("POST", "/api/v1/runs"),
+    ("GET", "/api/v1/runs/{id}"),
+    ("POST", "/api/v1/runs/{id}/cancel"),
+    ("GET", "/api/v1/runs/{id}/metrics"),
+    ("GET", "/api/v1/runs/{id}/daily"),
+    ("GET", "/api/v1/runs/{id}/trades"),
+    ("GET", "/api/v1/runs/{id}/fills"),
+    ("GET", "/api/v1/runs/{id}/equity"),
+    ("GET", "/api/v1/runs/{id}/events"),
+    ("GET", "/api/v1/runs/{id}/adjustments"),
+    ("POST", "/api/v1/runs/{id}/adjustments"),
+    ("GET", "/api/v1/runs/{id}/shares"),
+    ("POST", "/api/v1/runs/{id}/shares"),
+    ("DELETE", "/api/v1/runs/{id}/shares/{user_id}"),
+    ("GET", "/api/v1/shared"),
+    ("GET", "/api/v1/market/status"),
+    ("GET", "/api/v1/market/underlyings"),
+    ("GET", "/api/v1/jobs"),
+    ("GET", "/api/v1/jobs/stream"),
+];
+
+pub fn filled(template: &str) -> String {
+    let id = if template.starts_with("/api/v1/runs") {
+        RUN
+    } else if template.starts_with("/api/v1/strategies") {
+        STRATEGY
+    } else if template.starts_with("/api/v1/admin/users")
+        || template.starts_with("/api/v1/admin/jobs")
+    {
+        USER
+    } else {
+        "1"
+    };
+    template
+        .replace("{id}", id)
+        .replace("{user_id}", USER)
+        .replace("{version}", "1")
+        .replace("{key}", "max_queued_jobs_per_user")
+}
+
+pub fn routes() -> Vec<(&'static str, String)> {
+    let filled_row = |(verb, template): &(&'static str, &str)| (*verb, filled(template));
+    ROUTES.iter().map(filled_row).collect()
+}
+
+fn served_paths() -> Vec<String> {
+    let source = include_str!("../../../crates/ssp-app/src/http.rs");
+    let mut paths: Vec<String> = source
+        .split('"')
+        .filter(|text| text.starts_with("/api/v1/"))
+        .map(str::to_string)
+        .collect();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+#[test]
+fn the_table_holds_every_path_the_router_serves() {
+    let mut listed: Vec<String> = ROUTES.iter().map(|(_, path)| path.to_string()).collect();
+    listed.sort();
+    listed.dedup();
+    assert_eq!(listed, served_paths());
+}
