@@ -211,7 +211,7 @@ fn base_view(
     Ok(adjust(&stored, &settings, &run))
 }
 
-fn record(
+pub(super) fn record(
     input: &RunInput<'_>,
     document: &Document,
     simulated: &Simulated,

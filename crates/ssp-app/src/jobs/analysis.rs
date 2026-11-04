@@ -98,6 +98,20 @@ pub async fn queue_full(
     Ok(queued)
 }
 
+pub async fn queue_sweep(
+    connection: &mut PgConnection,
+    sweep: Uuid,
+    owner: Uuid,
+    output_path: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    let seed = seed(sweep, None, FULL).to_string();
+    let intent =
+        analyses::register_sweep(connection, sweep, owner, output_path, &seed, now).await?;
+    defer_intent(connection, &intent, now).await?;
+    Ok(())
+}
+
 async fn queue_intent(
     connection: &mut PgConnection,
     intent: &Intent,

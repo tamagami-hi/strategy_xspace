@@ -1,5 +1,8 @@
+use crate::db::sweeps;
 use crate::http::error::ApiError;
+use crate::jobs::sweep::CHARGED_FILE;
 use crate::jobs::{charged, queue};
+use serde_json::Value;
 use sqlx::PgPool;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, RUN_FILE, RunRecord};
@@ -58,6 +61,22 @@ impl Drop for Written {
     }
 }
 
+async fn rows_of(pool: &PgPool, run: Uuid, folder: &Path) -> Result<Value, ApiError> {
+    if let Some(sweep) = sweeps::of_run(pool, run).await? {
+        let user = folder.parent().and_then(Path::parent);
+        let user = user.ok_or_else(|| ApiError::internal("a trial has no user folder"))?;
+        let kept = user
+            .join("sweeps")
+            .join(sweep.to_string())
+            .join(CHARGED_FILE);
+        return read_json(&kept).map_err(ApiError::internal);
+    }
+    let job = queue::for_run(pool, run)
+        .await?
+        .ok_or_else(|| ApiError::internal("the run has no builder job"))?;
+    Ok(job.progress.map(|progress| progress.0).unwrap_or_default())
+}
+
 pub(super) async fn context_of(
     pool: &PgPool,
     run: Uuid,
@@ -65,10 +84,7 @@ pub(super) async fn context_of(
 ) -> Result<Context, ApiError> {
     let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let base: Metrics = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
-    let job = queue::for_run(pool, run)
-        .await?
-        .ok_or_else(|| ApiError::internal("the run has no builder job"))?;
-    let summary = job.progress.map(|progress| progress.0).unwrap_or_default();
+    let summary = rows_of(pool, run, folder).await?;
     let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
     let plan = match &record.brokerage_plan {
         None => None,

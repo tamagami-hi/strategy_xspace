@@ -34,6 +34,7 @@ const JSON: &str = "json";
 pub(crate) struct Opened {
     pub(crate) folder: PathBuf,
     pub(crate) view: Option<Uuid>,
+    trial: bool,
 }
 
 impl Opened {
@@ -70,6 +71,13 @@ pub(crate) fn json_only(format: Option<&str>, problems: &mut Vec<Detail>) {
 
 pub(crate) fn table<T: Table>(path: &Path) -> Result<Vec<T>, ApiError> {
     read_table(path).map_err(ApiError::internal)
+}
+
+fn untrialled<T: Table>(opened: &Opened, file: &str) -> Result<Vec<T>, ApiError> {
+    match opened.trial {
+        true => Err(ApiError::not_found()),
+        false => table(&opened.folder.join(file)),
+    }
 }
 
 pub(crate) async fn opened(
@@ -110,6 +118,7 @@ pub(crate) async fn opened(
     Ok(Opened {
         folder: run_folder(data, run.owner_id, id),
         view,
+        trial: run.sweep_id.is_some(),
     })
 }
 
@@ -294,7 +303,7 @@ pub async fn equity(
             ("day", day_curve(&days))
         }
         _ => {
-            let stored: Vec<EquityPoint> = table(&opened.folder.join(EQUITY_FILE))?;
+            let stored: Vec<EquityPoint> = untrialled(&opened, EQUITY_FILE)?;
             let points = stored
                 .iter()
                 .filter(|point| date.is_none_or(|date| point.date == date))
@@ -324,7 +333,7 @@ pub async fn events(
         .and_then(|text| date_of("date", text, &mut problems));
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
-    let stored: Vec<Event> = table(&opened.folder.join(EVENTS_FILE))?;
+    let stored: Vec<Event> = untrialled(&opened, EVENTS_FILE)?;
     let kind = query.kind.as_deref();
     let kept: Vec<Event> = stored
         .into_iter()

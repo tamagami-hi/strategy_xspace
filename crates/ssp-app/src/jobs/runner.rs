@@ -1,7 +1,9 @@
 use crate::clock::Clock;
-use crate::db::runs;
+use crate::db::{runs, sweeps};
 use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
+use crate::jobs::sweep::sweep_of;
+use crate::jobs::sweep_end::{self, SweepEnd};
 use crate::jobs::{analysis, hold, lot_refresh};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -140,6 +142,15 @@ impl Runner {
                     .await?;
                 continue;
             }
+            if let Some(sweep) = sweep_of(&job) {
+                let end = match job.error.as_deref() {
+                    Some(error) if job.status == "failed" => SweepEnd::Failed(error),
+                    _ => SweepEnd::Queued,
+                };
+                let data = self.data.as_deref();
+                sweep_end::mirror(&mut transaction, data, sweep, end, now).await?;
+                continue;
+            }
             let Some(run) = builder::run_of(&job) else {
                 continue;
             };
@@ -206,6 +217,7 @@ impl Runner {
             Err(error) => tracing::warn!("jobs: {id} could not be marked running: {error}"),
         }
         let run = builder::run_of(&row);
+        let sweep = sweep_of(&row);
         let mut work = AbortOnDrop(tokio::spawn(handler(row)));
         let mut renewed = self.clock.now();
         let ended = loop {
@@ -235,7 +247,7 @@ impl Runner {
                 break Ended::Stopped(stop);
             }
         };
-        if let Err(error) = self.settle(id, run, ended).await {
+        if let Err(error) = self.settle(id, run, sweep, ended).await {
             tracing::warn!("jobs: {id} could not be settled: {error}");
         }
     }
@@ -255,6 +267,9 @@ impl Runner {
         if marked && let Some(run) = builder::run_of(row) {
             runs::mark_running(&mut transaction, run, self.clock.now()).await?;
         }
+        if marked && let Some(sweep) = sweep_of(row) {
+            sweeps::mark_running(&mut transaction, sweep).await?;
+        }
         transaction.commit().await?;
         Ok(marked)
     }
@@ -272,7 +287,13 @@ impl Runner {
             .then_some(Stop::Cancel)
     }
 
-    async fn settle(&self, id: Uuid, run: Option<Uuid>, ended: Ended) -> sqlx::Result<()> {
+    async fn settle(
+        &self,
+        id: Uuid,
+        run: Option<Uuid>,
+        sweep: Option<Uuid>,
+        ended: Ended,
+    ) -> sqlx::Result<()> {
         let now = self.clock.now();
         let worker = self.worker.as_str();
         let mut transaction = self.pool.begin().await?;
@@ -309,6 +330,18 @@ impl Runner {
                 Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open) => RunEnd::Queued,
             };
             builder::mirror(&mut transaction, run, end, now).await?;
+        }
+        if let Some(sweep) = sweep.filter(|_| settled) {
+            let end = match &ended {
+                Ended::Finished(Outcome::Done(_)) => SweepEnd::Done,
+                Ended::Finished(Outcome::Failed(error)) => SweepEnd::Failed(error),
+                Ended::Stopped(Stop::Cancel) => SweepEnd::Cancelled,
+                Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open) => {
+                    SweepEnd::Queued
+                }
+            };
+            let data = self.data.as_deref();
+            sweep_end::mirror(&mut transaction, data, sweep, end, now).await?;
         }
         transaction.commit().await?;
         if !settled {

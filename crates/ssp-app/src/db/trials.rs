@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 pub const FROM_RUN: &str = "run";
 pub const FROM_ADJUSTMENT: &str = "adjustment";
+pub const FROM_TRIAL: &str = "sweep_trial";
 
 pub async fn record(
     connection: &mut PgConnection,
@@ -16,8 +17,9 @@ pub async fn record(
     let id = Uuid::now_v7();
     sqlx::query(
         "insert into trial_ledger (id, owner_id, strategy_id, from_date, to_date, data_mode, \
-         source, run_id, adjustment_id, daily_path, created_at) select $1, owner_id, \
-         strategy_id, date_from, date_to, data_mode, $2, id, $3, $4, $5 from runs where id = $6",
+         source, run_id, sweep_id, trial_index, adjustment_id, daily_path, created_at) \
+         select $1, owner_id, strategy_id, date_from, date_to, data_mode, $2, id, sweep_id, \
+         trial_index, $3, $4, $5 from runs where id = $6",
     )
     .bind(id)
     .bind(source)

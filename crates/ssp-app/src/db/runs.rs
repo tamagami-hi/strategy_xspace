@@ -42,6 +42,7 @@ pub struct RunRow {
     pub cost_rows_unverified: Option<bool>,
     pub status: String,
     pub current_adjustment_id: Option<Uuid>,
+    pub sweep_id: Option<Uuid>,
     pub metrics: Option<Json<Value>>,
     pub days_total: Option<i32>,
     pub days_done: Option<i32>,
@@ -65,7 +66,7 @@ macro_rules! run_select {
          r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
          r.fill_model, r.capital_paise, r.brokerage_plan_id, r.include_untrusted_days, \
          r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
-         r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
+         r.sweep_id, r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
          r.finished_at from runs r join users u on u.id = r.owner_id \
          join strategies s on s.id = r.strategy_id"
     };

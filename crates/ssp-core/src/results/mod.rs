@@ -6,6 +6,7 @@ pub mod folder;
 pub mod json;
 pub mod plain;
 pub mod settings;
+pub mod summary;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/results/support.rs"]
 pub(crate) mod support;

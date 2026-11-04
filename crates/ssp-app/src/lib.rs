@@ -28,6 +28,7 @@ use jobs::lot_refresh::{self, LotRefresh};
 use jobs::queue::{self, Kind};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
+use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
 use serde_json::json;
 use sqlx::PgPool;
@@ -215,19 +216,20 @@ async fn start_jobs(
         clock: runtime.clock.clone(),
         transcodes: cache_dir.is_some(),
     };
-    let builder = Builder {
+    let builder = Arc::new(Builder {
         pool: pool.clone(),
         archive: archive.clone(),
         app_data: app_data.to_path_buf(),
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
-    };
+    });
     let mut handlers = HashMap::from([
         (
             Kind::RegistryCheck,
             registry::handler(Arc::new(registration)),
         ),
-        (Kind::BuilderRun, builder::handler(Arc::new(builder))),
+        (Kind::BuilderRun, builder::handler(builder.clone())),
+        (Kind::Sweep, sweep::handler(Arc::new(Sweeper { builder }))),
     ]);
     if let Some(cache) = cache_dir {
         let transcoder = Transcoder {

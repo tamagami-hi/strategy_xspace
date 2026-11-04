@@ -23,7 +23,7 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use ssp_core::spec::validate::validate;
-use ssp_core::tables::{BrokeragePlanRow, ChargeRow, LotSizeRow};
+use ssp_core::tables::{BrokeragePlanRow, ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -53,11 +53,11 @@ pub fn run_folder(data: &Path, owner: Uuid, run: Uuid) -> PathBuf {
     runs_folder(data, owner).join(run.to_string())
 }
 
-fn runs_folder(data: &Path, owner: Uuid) -> PathBuf {
+pub(crate) fn runs_folder(data: &Path, owner: Uuid) -> PathBuf {
     data.join("users").join(owner.to_string()).join("runs")
 }
 
-fn relative(owner: Uuid, run: Uuid) -> String {
+pub(crate) fn relative(owner: Uuid, run: Uuid) -> String {
     format!("users/{owner}/runs/{run}")
 }
 
@@ -76,11 +76,11 @@ pub fn run_of(row: &JobRow) -> Option<Uuid> {
     row.target.0.get("run_id")?.as_str()?.parse().ok()
 }
 
-fn text(error: impl std::fmt::Display) -> String {
+pub(crate) fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-fn fields_of(run: &RunRow) -> Result<RunFields, String> {
+pub(crate) fn fields_of(run: &RunRow) -> Result<RunFields, String> {
     let named = |what: &str, value: &str| format!("the run's {what} {value} is not known");
     let timeframe = match run.bar_timeframe.as_deref() {
         None => None,
@@ -102,6 +102,14 @@ struct Charged {
     charges: Vec<ChargeRow>,
     brokerage: Vec<BrokeragePlanRow>,
     lot_sizes: Vec<LotSizeRow>,
+}
+
+pub(crate) struct Tables {
+    pub(crate) sessions: Vec<SessionRow>,
+    pub(crate) lot_sizes: Vec<LotSizeRow>,
+    pub(crate) charges: Vec<ChargeRow>,
+    pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
+    pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
 }
 
 fn summary_of(
@@ -140,7 +148,27 @@ pub fn handler(builder: Arc<Builder>) -> Handler {
 }
 
 impl Builder {
-    async fn awaiting(
+    pub(crate) async fn tables(&self, run: &RunRow) -> Result<Tables, String> {
+        let pool = &self.pool;
+        let plan = match run.brokerage_plan_id {
+            None => None,
+            Some(plan) => Some(
+                tables::brokerage_plan(pool, plan)
+                    .await
+                    .map_err(text)?
+                    .ok_or("the run's brokerage plan is gone")?,
+            ),
+        };
+        Ok(Tables {
+            sessions: tables::sessions(pool).await.map_err(text)?,
+            lot_sizes: tables::lot_sizes(pool).await.map_err(text)?,
+            charges: tables::charges(pool).await.map_err(text)?,
+            plan,
+            risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
+        })
+    }
+
+    pub(crate) async fn awaiting(
         &self,
         job: &JobRow,
         document: &Document,
@@ -213,18 +241,13 @@ impl Builder {
             .catalogues
             .registry()
             .ok_or("the registry is not read")?;
-        let sessions = tables::sessions(pool).await.map_err(text)?;
-        let lot_sizes = tables::lot_sizes(pool).await.map_err(text)?;
-        let charges = tables::charges(pool).await.map_err(text)?;
-        let plan = match run.brokerage_plan_id {
-            None => None,
-            Some(plan) => Some(
-                tables::brokerage_plan(pool, plan)
-                    .await
-                    .map_err(text)?
-                    .ok_or("the run's brokerage plan is gone")?,
-            ),
-        };
+        let Tables {
+            sessions,
+            lot_sizes,
+            charges,
+            plan,
+            risk_free_rates,
+        } = self.tables(&run).await?;
         let parent = runs_folder(&self.app_data, run.owner_id);
         let leftover = parent.join(format!(".{id}.partial"));
         if leftover.exists() {
@@ -244,7 +267,6 @@ impl Builder {
         let (progress, mut reported) = watch::channel(None::<Progress>);
         let archive = self.archive.clone();
         let accepted = accepted_of(&job.target.0);
-        let risk_free_rates = tables::risk_free_rates(pool).await.map_err(text)?;
         let strategy = StrategyVersion {
             strategy_id: run.strategy_id.to_string(),
             version: run.strategy_version as u32,

@@ -12,6 +12,8 @@ use crate::http::jobs::view;
 use crate::jobs::analysis;
 use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::hold::{self, Hold};
+use crate::jobs::sweep::sweep_of;
+use crate::jobs::sweep_end::{self, SweepEnd};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -76,6 +78,11 @@ pub async fn cancel(
             let cancelled = jobs::cancel_queued(&mut transaction, id, now).await?;
             if let Some(run) = builder::run_of(&cancelled) {
                 builder::mirror(&mut transaction, run, RunEnd::Cancelled, now).await?;
+            }
+            if let Some(sweep) = sweep_of(&cancelled) {
+                let data = state.app_data.as_deref();
+                let end = SweepEnd::Cancelled;
+                sweep_end::mirror(&mut transaction, data, sweep, end, now).await?;
             }
             if let Some(analysis) = analysis::analysis_of(&cancelled) {
                 analysis::mirror(

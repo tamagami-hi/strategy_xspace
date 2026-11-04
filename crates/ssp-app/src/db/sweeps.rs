@@ -230,6 +230,45 @@ pub async fn best_trial(
     .await
 }
 
+pub async fn owner_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar("select owner_id from sweeps where id = $1")
+        .bind(id)
+        .fetch_optional(connection)
+        .await
+}
+
+pub async fn of_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar("select sweep_id from runs where id = $1")
+        .bind(run)
+        .fetch_optional(pool)
+        .await
+        .map(Option::flatten)
+}
+
+pub async fn mark_running(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query("update sweeps set status = 'running' where id = $1")
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn mark_queued(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query("update sweeps set status = 'queued' where id = $1")
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn count_trial(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query("update sweeps set trials_done = trials_done + 1 where id = $1")
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn cancel(
     connection: &mut PgConnection,
     owner: Uuid,

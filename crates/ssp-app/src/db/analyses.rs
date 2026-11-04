@@ -50,6 +50,30 @@ pub async fn register_full(
     .await
 }
 
+pub async fn register_sweep(
+    connection: &mut PgConnection,
+    sweep: Uuid,
+    owner: Uuid,
+    output_path: &str,
+    seed: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Intent> {
+    sqlx::query_as(
+        "insert into analyses (id, owner_id, subject_kind, subject_ids, adjustment_id, kind, \
+         automatic, parameters, seed, status, output_path, created_at) values ($1, $2, 'sweep', \
+         array[$3], null, 'full', true, '{}', $4::numeric, 'queued', $5, $6) \
+         returning id, owner_id, status",
+    )
+    .bind(Uuid::now_v7())
+    .bind(owner)
+    .bind(sweep)
+    .bind(seed)
+    .bind(output_path)
+    .bind(now)
+    .fetch_one(connection)
+    .await
+}
+
 pub async fn output_path(
     connection: &mut PgConnection,
     analysis: Uuid,

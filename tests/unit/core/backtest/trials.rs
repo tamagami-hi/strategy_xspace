@@ -61,7 +61,7 @@ fn a_wave_runs_each_trial_exactly_as_a_run_of_its_own_on_any_number_of_threads()
 }
 
 #[test]
-fn a_trial_writes_its_fills_trades_days_and_metrics_and_no_equity_curve() {
+fn a_trial_writes_a_runs_files_and_its_base_view_but_no_equity_curve_or_events() {
     let bench = Bench::examples();
     let document = example();
     let fields = fields(DAY, DAY);
@@ -92,9 +92,11 @@ fn a_trial_writes_its_fills_trades_days_and_metrics_and_no_equity_curve() {
     assert_eq!(
         files,
         [
+            "analysis",
             "daily.parquet",
             "fills.parquet",
             "metrics.json",
+            "run.json",
             "trades.parquet"
         ]
     );
