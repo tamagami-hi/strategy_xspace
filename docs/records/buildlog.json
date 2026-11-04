@@ -250,6 +250,17 @@
         "13261c1",
         "f394511"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "B7a",
+      "title": "What reading a contract by name changed",
+      "date": "2026-11-05",
+      "markdown": "**Corrected: a contract read by name now reads its source, so older results of those documents are stale.** Before `6f94d14`, `expr::check` recorded a contract as a source only when it was read through a series. So `future(\"current\").ltp` or `option(\"atm\", \"CE\").oi` opened nothing and read unknown on every day: an entry or exit resting on one never fired, silently. From `6f94d14` it opens its source, so a re-run of the same strategy version can give different fills, trades and P&L. Nothing stored marks a result from before that commit. A strategy with no such read is unchanged, and so is one reading a contract through its bars.\n\n**`6f94d14` itself went too far, for one commit:** it made such a source required, so a chain run left out every day with no matrix as `no_data`, and a future's run every day with no chain. Any result from between `6f94d14` and `a511b33` of a document with a read by name is stale as well. `a511b33` keeps the day: `Program::named_sources` holds these reads apart, and `RunSource` opens a source only read by name where the day has it, so on a day without it the run goes on and the read is unknown (rule 5). It is also dropped on an untrusted day the run did not ask for. Warm-up reads what it read before, since a name needs no bars.\n\n**Verified:** `tests/unit/core/backtest/named_reads.rs` and `an_option_read_by_name_on_a_day_with_no_chain_is_unknown_and_the_future_still_trades`, at run level over the fixtures; 1,691 core tests pass at `a511b33`.",
+      "commits": [
+        "6f94d14",
+        "a511b33"
+      ]
     }
   ]
 }

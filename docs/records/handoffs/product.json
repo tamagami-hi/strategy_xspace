@@ -5,9 +5,12 @@
     "task": "B7 app close",
     "from": "claude/product",
     "track": "product",
-    "at": "2026-11-04T19:53:27.728Z",
+    "at": "2026-11-04T20:25:00.184Z",
     "lines": [
       "Landed this session: app 14 9bc4660, app 15 01fe907, app 16 09e430a, app 17 6f94d14, app 18 ec4acfb. Left to product: only B7 app close. The close list of the last hand-off still stands, less the data-model/analytics-worker folder conflict, which 09e430a settled.",
+      "Review of app 14-18 (.temp/reviews/b7-app14-18.md) answered: app review 8 ce6eba1, 9 a511b33, 10 7d48487. Purge breadth and the 'N trades purged' label were left alone on the coordinator's word: they wait on rows 48 and 49.",
+      "Replay is held to a one-day run by replays/as_a_run.rs (every fill, whole metrics). http-api 7 names what stays different: realised_vol's one-day annualisation, a breakout's earlier days, no include_untrusted_days.",
+      "Reads by name: Program::named_sources; RunSource (run_source.rs) drops a source only read by name on a day without it; old results of such documents are stale, in engine's build log B7a. A read through bars still needs its source, so a chain day with no matrix stays no_data for those.",
       "FOR THE CLOSE'S 'Decided' (rule 10), each already in a plan: the embargo is longest_possible over every trial (0, 1, entry_dte less exit_dte), split.embargo_sessions; a compare analysis is exactly two runs' base views, compared_sharpe.difference, folder analyses/<id>/ with no view/; a request's kind names analyses in RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS, COMPARE_KINDS; a replay is a one-day run (sessions_per_year(1, date, date)).",
       "ROWS: 48 (a tested trial's open trade stays unknown, so a BTST walk-forward's stitched figures are null), 49 (a spanning trade's companions go with it). Plans cite both. Row 48's answer is one line: pass an embargo on the tested wave in jobs/walk_forward.rs.",
       "SAME SHAPE, NOT ASKED: a plain run or sweep of a BTST ending with a position open has an unknown last day, so net_pnl and a sweep's objective are null. That is existing rule 5 behaviour; only a walk-forward's in-sample is purged.",
@@ -17,8 +20,7 @@
       "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
       "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
       "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash, dated 2026-11-05 00:34:53, is mine, all of it on main, not dropped. The one above it, 00:38:43, is another track's.",
-      "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one.",
-      "NEXT TIME a replay holds another source: a replay reads one chain day, so futures and stocks stay 422 unconfigured."
+      "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one."
     ]
   },
   "history": [
@@ -77,6 +79,26 @@
         "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
         "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
         "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash (the top of the list) is mine, all of it on main, not dropped.",
+        "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one.",
+        "NEXT TIME a replay holds another source: a replay reads one chain day, so futures and stocks stay 422 unconfigured."
+      ]
+    },
+    {
+      "task": "B7 app close",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-04T19:53:27.728Z",
+      "lines": [
+        "Landed this session: app 14 9bc4660, app 15 01fe907, app 16 09e430a, app 17 6f94d14, app 18 ec4acfb. Left to product: only B7 app close. The close list of the last hand-off still stands, less the data-model/analytics-worker folder conflict, which 09e430a settled.",
+        "FOR THE CLOSE'S 'Decided' (rule 10), each already in a plan: the embargo is longest_possible over every trial (0, 1, entry_dte less exit_dte), split.embargo_sessions; a compare analysis is exactly two runs' base views, compared_sharpe.difference, folder analyses/<id>/ with no view/; a request's kind names analyses in RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS, COMPARE_KINDS; a replay is a one-day run (sessions_per_year(1, date, date)).",
+        "ROWS: 48 (a tested trial's open trade stays unknown, so a BTST walk-forward's stitched figures are null), 49 (a spanning trade's companions go with it). Plans cite both. Row 48's answer is one line: pass an embargo on the tested wave in jobs/walk_forward.rs.",
+        "SAME SHAPE, NOT ASKED: a plain run or sweep of a BTST ending with a position open has an unknown last day, so net_pnl and a sweep's objective are null. That is existing rule 5 behaviour; only a walk-forward's in-sample is purged.",
+        "NOT BUILT, by the brief's condition: order=desc on /runs, /jobs, /shared. http-api asks for order on trades only. The dashboard's hooks still walk every page and reverse.",
+        "FOUND AND FIXED: kinds other than full were accepted at 202 and failed in the worker (app 15); expr::check missed a contract read by name, so future(...).ltp never loaded the matrix in a run (app 17). test_a_kind_or_a_scope_not_built's kind changed from regimes to guess because regimes now exists.",
+        "PYTHON ON MAIN: landings run cargo alone. 01fe907 to 09e430a carried a failing Python test, because cpcv_paths landed beside app 15; the close's sweep must run pytest. Whole worker suite 682 passed at app 16's tree.",
+        "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
+        "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
+        "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash, dated 2026-11-05 00:34:53, is mine, all of it on main, not dropped. The one above it, 00:38:43, is another track's.",
         "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one.",
         "NEXT TIME a replay holds another source: a replay reads one chain day, so futures and stocks stay 422 unconfigured."
       ]

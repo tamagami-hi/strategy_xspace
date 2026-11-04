@@ -1255,6 +1255,27 @@
           "also": []
         },
         {
+          "id": "app review 8 a replay is exactly a run",
+          "track": "product",
+          "status": "landed",
+          "commit": "ce6eba1",
+          "also": []
+        },
+        {
+          "id": "app review 9 what the sources fix changes",
+          "track": "product",
+          "status": "landed",
+          "commit": "a511b33",
+          "also": []
+        },
+        {
+          "id": "app review 10 small fixes",
+          "track": "product",
+          "status": "landed",
+          "commit": "7d48487",
+          "also": []
+        },
+        {
           "id": "B7 core close",
           "track": "engine",
           "status": "planned",
@@ -1625,6 +1646,34 @@
           "track": "dashboard",
           "status": "landed",
           "commit": "7d90724",
+          "also": []
+        },
+        {
+          "id": "19 walk-forward purge on the page",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "b35dd28",
+          "also": []
+        },
+        {
+          "id": "20 analyse a sweep and compare two runs",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "565c97b",
+          "also": []
+        },
+        {
+          "id": "21 replay and jobs lines",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "935378d",
+          "also": []
+        },
+        {
+          "id": "22 journeys for the last pages",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "a34be34",
           "also": []
         },
         {

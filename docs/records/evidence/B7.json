@@ -6846,6 +6846,596 @@
         "sha256": "945a5a427a11e6bd41d9ebf2d298bbd6961e38a916d6c851567384a12538b7d7",
         "bytes": 8070
       }
+    },
+    {
+      "id": "3f372770-c800-4011-9e79-5f05070942fb",
+      "task": "app review 8 a replay is exactly a run",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::as_a_run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T19:59:42.352Z",
+      "seconds": 91.581,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T19-59-42-352Z-red-app_review_8_a_replay_is_exactly_a_run.log",
+        "sha256": "d764342734168b2c544ca41487d3e9b08e8dc098194debdd531979680bebcc73",
+        "bytes": 12044
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "a replay against a run of the same day, fills and every figure"
+    },
+    {
+      "id": "aba6288a-1d87-490b-bc98-bf2526623ab9",
+      "task": "app review 8 a replay is exactly a run",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:02:14.920Z",
+      "seconds": 37.726,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-02-14-920Z-green-app_review_8_a_replay_is_exactly_a_run.log",
+        "sha256": "c57b0a562da169f0c337acb8338b324abb4ac4f9077aa5737cf5e27d7824e50e",
+        "bytes": 4234
+      },
+      "summary": {
+        "passed": 43,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "a replay gives a one-day run s fills and figures"
+    },
+    {
+      "id": "b8e257e9-06e1-4c22-9900-287615c7f773",
+      "task": "app review 8 a replay is exactly a run",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::as_a_run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:03:06.833Z",
+      "seconds": 15.507,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-03-06-833Z-red-app_review_8_a_replay_is_exactly_a_run.log",
+        "sha256": "9dc35f1e823b9b9f6efc165205af545cdc4ebca697d1b164e71a531859c33737",
+        "bytes": 18116
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "hand-broken for the tests written beside their fix (rule 12): no archive dates, no fill-model label, no sessions per year"
+    },
+    {
+      "id": "daac585e-648a-4abe-a748-299bbe12bd00",
+      "task": "app review 8 a replay is exactly a run",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:03:22.405Z",
+      "seconds": 1.184,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-03-22-405Z-fmt-app_review_8_a_replay_is_exactly_a_run.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "37dcdaeb-e89c-420a-b47b-b997026d62a2",
+      "task": "app review 8 a replay is exactly a run",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:03:23.623Z",
+      "seconds": 47.825,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-03-23-623Z-clippy-app_review_8_a_replay_is_exactly_a_run.log",
+        "sha256": "accf15007b660cf1d8d9276544274b746676a55ef5d85be7c323021fe9667474",
+        "bytes": 8070
+      }
+    },
+    {
+      "id": "8730ed4c-eef6-432c-a2ae-2717888f93e1",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "named_reads"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:07:47.658Z",
+      "seconds": 43.591,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-07-47-658Z-red-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "0f0e47a0413ce7e2b2837bab1e6d6dd45e44e29604982b78d32278839a8b76f2",
+        "bytes": 4701
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error; a read by name now takes a day out of a chain run"
+    },
+    {
+      "id": "45175aee-63e0-4df8-9843-af2027496426",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "named_reads",
+        "an_option_read_by_name"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:08:44.846Z",
+      "seconds": 26.752,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-08-44-846Z-red-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "20225a4a53dae9b4fca71c10f9af4c3032f9097a4334cc86ff2a338567e4fd0b",
+        "bytes": 2806
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "a read by name now takes a day out of a chain run"
+    },
+    {
+      "id": "6f4da2ef-26ab-4de2-bc81-6949d68618f0",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:10:08.248Z",
+      "seconds": 23.12,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-10-08-248Z-green-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "06b6ff318292581b99e61b7784b05ac56621205f8ebb9a4d7d9fe038f2be908a",
+        "bytes": 157782
+      },
+      "summary": {
+        "passed": 1690,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "every core test: a read by name opens its source where it exists and reads unknown where not"
+    },
+    {
+      "id": "504c1ac6-b68f-4406-9e1d-f7894233ebc5",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "named_reads"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:10:54.288Z",
+      "seconds": 9.413,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-10-54-288Z-red-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "6d91aea1a50e16b2748af9dfb39673a79c992aa75bc6a774945f93da05cb5f4d",
+        "bytes": 2957
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "hand-broken for tests that passed or came after the code (rule 12): a named future opens no matrix, every matrix optional, an untrusted axis read"
+    },
+    {
+      "id": "408239e4-1f29-49fc-a639-19aeebbda5d0",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:11:04.799Z",
+      "seconds": 11.979,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-11-04-799Z-green-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "b6a8149a8845413e98b90a76754fb4b0fee5d84148d4445f65e1addeb352f932",
+        "bytes": 157888
+      },
+      "summary": {
+        "passed": 1691,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "every core test, restored after the hand-break"
+    },
+    {
+      "id": "7280f7ec-174d-48e3-934d-2fc79baea8ac",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:11:32.204Z",
+      "seconds": 1.153,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-11-32-204Z-fmt-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "23b99974-5c20-40a4-b0ee-2eff4993b9bf",
+      "task": "app review 9 what the sources fix changes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:11:33.395Z",
+      "seconds": 55.861,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-11-33-395Z-clippy-app_review_9_what_the_sources_fix_changes.log",
+        "sha256": "49d96b03cc2ebbef139bfa3b8dfac6bddc7857e5cf127514850b2d68c0180848",
+        "bytes": 8507
+      }
+    },
+    {
+      "id": "bf948c70-aa9f-45c5-9146-7ce544aafae7",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run pytest ../tests/python/ssp_worker/analyses/test_pair.py -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:15:42.548Z",
+      "seconds": 2.508,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-15-42-548Z-red-app_review_10_small_fixes.log",
+        "sha256": "c63afb0f75c8bbc9f5fd8c4bdad9f6f09946090024f79c279b7a0c32e7fdb2b0",
+        "bytes": 1546
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the days the intersection dropped are not reported"
+    },
+    {
+      "id": "42475e98-c722-450e-a9ec-f4f84ed4728c",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "jobs::walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:15:45.098Z",
+      "seconds": 23.662,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-15-45-098Z-red-app_review_10_small_fixes.log",
+        "sha256": "5848df1348aab44d778da9f22b5f1cf0186695e19d086913a0e9899c7fa68f3b",
+        "bytes": 1109
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a kept embargo of 0 reads as no embargo"
+    },
+    {
+      "id": "49c3e36e-2997-4c81-b0e4-7a28f1db655b",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "walk_forward_held",
+        "analyses_sweep::only_the_owner"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:16:14.507Z",
+      "seconds": 40.649,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-16-14-507Z-red-app_review_10_small_fixes.log",
+        "sha256": "900fcaccff44c64c7437ddc30277f96d39055b27a91fc98813e02515975cb738",
+        "bytes": 1618
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "an admin who only asks leaves an audit row; the anchored, edge and positional walks are new"
+    },
+    {
+      "id": "b1803059-eabe-428e-b755-38c4eedaafbc",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run ruff check && uv run ruff format --check . ../tests/python && uv run pytest ../tests/python/ssp_worker/analyses/test_pair.py ../tests/python/ssp_worker/test_compare_job.py -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:17:23.180Z",
+      "seconds": 6.095,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-17-23-180Z-green-app_review_10_small_fixes.log",
+        "sha256": "ddd68cb0775e3cd67ad54f77ff9d70eb09ecdf7618010dd36d47fd3b0feb70ec",
+        "bytes": 145
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the comparison counts the days it left out"
+    },
+    {
+      "id": "6bed2676-1948-4c2b-b6f8-c0bd3876c3eb",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward_held"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:17:29.377Z",
+      "seconds": 39.024,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-17-29-377Z-red-app_review_10_small_fixes.log",
+        "sha256": "c355d9e6a47d59c80acac862dbdafb6676d19ba7e55c0bde846a9b6e06b56b8d",
+        "bytes": 3688
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "hand-broken for tests of code that already existed (rule 12): no purge in the job, no embargo in the windows"
+    },
+    {
+      "id": "a3677677-3993-4102-bd75-c854582d9d41",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cargo test -p ssp-core --lib named_reads && cargo test -p ssp-app --lib jobs::walk_forward && cargo test -p ssp-app --test app -- walk_forward analyses sweep"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:18:20.926Z",
+      "seconds": 56.881,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-18-20-926Z-green-app_review_10_small_fixes.log",
+        "sha256": "8aef7903b9602e03da60d0bc6ee344a531be73878bdcc319559597b6aa2e1506",
+        "bytes": 7550
+      },
+      "summary": {
+        "passed": 74,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "small fixes"
+    },
+    {
+      "id": "268aa429-fcaf-4ce8-9754-52b44c35f4d2",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:19:17.854Z",
+      "seconds": 1.34,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-19-17-854Z-fmt-app_review_10_small_fixes.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "b4db5c29-9baa-4ee0-a2ca-f2e305311277",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:19:19.232Z",
+      "seconds": 13.388,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-19-19-232Z-clippy-app_review_10_small_fixes.log",
+        "sha256": "b2a9594b0dff4caa4279104f64db0ee0f4f3212331c6f13461b20b319234cff3",
+        "bytes": 299
+      }
+    },
+    {
+      "id": "eb55b636-7bf6-44b4-9ec7-461560f28227",
+      "task": "app review 10 small fixes",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run pytest ../tests/python -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T20:22:10.823Z",
+      "seconds": 169.249,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T20-22-10-823Z-green-app_review_10_small_fixes.log",
+        "sha256": "a81d1ef527c6779e59d3495bc2d9344c5bc4d702631911f1aad6456d0b88d856",
+        "bytes": 2498
+      },
+      "summary": {
+        "passed": 684,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole worker suite at 7d48487, since landings run cargo alone"
     }
   ]
 }
