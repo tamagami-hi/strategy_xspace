@@ -282,9 +282,9 @@
         {
           "id": "8b job admission and quotas",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "analysis/sweep byte accounting remains; automatic follow-up admission landed in 8b2"
+          "status": "landed",
+          "commit": "8971957",
+          "also": []
         },
         {
           "id": "9 admin market page",
