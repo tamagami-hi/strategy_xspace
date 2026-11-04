@@ -3,6 +3,11 @@
   "name": "StrategySpace",
   "mainBranch": "main",
   "docsDir": "docs",
+  "extraDocs": [
+    "release_manager/README.md",
+    "release_manager/stacks/strategy_space/APP_GUIDE.md",
+    "tests/fixtures/store/README.md"
+  ],
   "tracks": [
     {
       "name": "data",
