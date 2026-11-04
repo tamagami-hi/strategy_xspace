@@ -1,0 +1,131 @@
+use super::days::{Wave, simulate_wave};
+use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
+use super::run::{applied, labelled_view, refuse};
+use super::write::write_trial;
+use crate::results::daily::DayStatus;
+use crate::spec::document::Document;
+use crate::spec::issue::{Code, Issue, Pointer};
+use crate::spec::read_params::defaults;
+use crate::spec::resolve::resolve;
+use crate::spec::values::ParamValues;
+use std::path::Path;
+use std::sync::atomic::AtomicBool;
+
+pub const WAVE_BUDGET_BYTES: usize = 64 * 1024 * 1024;
+pub const STATE_ROW_BYTES: usize = 1024;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Trial<'a> {
+    pub values: &'a ParamValues,
+    pub folder: &'a Path,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrialProgress {
+    pub trials_done: usize,
+    pub trials_total: usize,
+    pub days_done: u32,
+    pub days_total: u32,
+}
+
+fn state_bytes(document: &Document, days: usize) -> usize {
+    let entries = document.legs.iter().map(|leg| {
+        let again = leg.reentry.as_ref().map_or(0, |reentry| {
+            reentry.max_count.literal().unwrap_or(0) as usize
+        });
+        1 + again
+    });
+    let fills_a_day = 2 * entries.sum::<usize>();
+    days.max(1)
+        .saturating_mul((fills_a_day + 1).saturating_mul(STATE_ROW_BYTES))
+}
+
+pub fn wave_size(document: &Document, days: usize, trials: usize) -> usize {
+    (WAVE_BUDGET_BYTES / state_bytes(document, days)).clamp(1, trials.max(1))
+}
+
+pub fn trial_document(given: &Document, values: &ParamValues) -> Result<Document, RunError> {
+    let mut held = defaults(&given.parameters);
+    held.extend(
+        values
+            .iter()
+            .map(|(name, value)| (name.clone(), value.clone())),
+    );
+    resolve(given, &held).ok_or_else(|| {
+        let path = Pointer::root().key("parameters");
+        let message = "a trial's value does not fit its parameter's use";
+        RunError::Invalid(vec![Issue::new(Code::ParamType, &path, message)])
+    })
+}
+
+pub fn run_trials(
+    input: &RunInput<'_>,
+    extras: &Extras<'_>,
+    trials: &[Trial<'_>],
+    threads: usize,
+    progress: &mut dyn FnMut(&TrialProgress),
+    done: &mut dyn FnMut(usize, &RunSummary),
+    stop: &AtomicBool,
+) -> Result<(), RunError> {
+    let mut documents = Vec::with_capacity(trials.len());
+    for trial in trials {
+        let document = trial_document(input.document, trial.values)?;
+        let checked = RunInput {
+            document: &document,
+            ..*input
+        };
+        documents.push(refuse(&checked, extras.accepted)?);
+    }
+    let Some(first) = documents.first() else {
+        return Ok(());
+    };
+    let span = input.fields.date_to - input.fields.date_from;
+    let days = usize::try_from(span.whole_days()).unwrap_or(0) + 1;
+    let size = wave_size(first, days, documents.len());
+    let total = documents.len();
+    let mut finished = 0;
+    for (wave_documents, wave_trials) in documents.chunks(size).zip(trials.chunks(size)) {
+        let held: Vec<Document> = wave_documents.iter().map(applied).collect();
+        let wave = Wave {
+            documents: &held,
+            in_run: None,
+            risk_free_rates: extras.risk_free_rates,
+            threads,
+            keep_equity: false,
+        };
+        let mut report = |day: &Progress| {
+            progress(&TrialProgress {
+                trials_done: finished,
+                trials_total: total,
+                days_done: day.days_done,
+                days_total: day.days_total,
+            });
+        };
+        let results = simulate_wave(input, &wave, &mut report, stop)?;
+        for (index, mut simulated) in results.into_iter().enumerate() {
+            let document = &wave_documents[index];
+            let base = labelled_view(input, document, &held[index], &mut simulated)?;
+            write_trial(wave_trials[index].folder, &simulated, &base)?;
+            let days_total = simulated.days.len() as u32;
+            let traded = simulated
+                .days
+                .iter()
+                .filter(|day| day.status == DayStatus::Traded);
+            let summary = RunSummary {
+                days_total,
+                days_traded: traded.count() as u32,
+                left_out: simulated.left_out,
+                metrics: base.metrics,
+                rows: simulated.rows,
+                unknown_charges: simulated.unknown_charges,
+            };
+            done(finished + index, &summary);
+        }
+        finished += wave_documents.len();
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/trials.rs"]
+mod tests;

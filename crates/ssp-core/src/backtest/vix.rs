@@ -51,7 +51,7 @@ impl VixSource {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum VixDay {
     Missing,
     Chain(Arc<DayColumns>),

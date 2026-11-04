@@ -11,6 +11,7 @@ mod state;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]
 pub(crate) mod support;
+pub mod trials;
 pub mod vix;
 pub mod write;
 
@@ -44,9 +45,6 @@ mod legs;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/models.rs"]
 mod models;
-#[cfg(test)]
-#[path = "../../../../tests/unit/core/backtest/overall.rs"]
-mod overall;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/resolution.rs"]
 mod resolution;

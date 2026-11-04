@@ -14,6 +14,19 @@ use crate::results::view::{VIEW_DIR, VIEW_FILE};
 use std::fs;
 use std::path::Path;
 
+pub fn write_trial(
+    folder: &Path,
+    simulated: &Simulated,
+    base: &Adjusted,
+) -> Result<(), ResultsError> {
+    fs::create_dir_all(folder)?;
+    write_table(&folder.join(FILLS_FILE), &simulated.fills)?;
+    write_table(&folder.join(TRADES_FILE), &simulated.trades)?;
+    write_table(&folder.join(DAILY_FILE), &simulated.days)?;
+    write_json(&folder.join(METRICS_FILE), &base.metrics)?;
+    Ok(())
+}
+
 pub fn write_run(
     folder: &Path,
     simulated: &Simulated,

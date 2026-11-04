@@ -1,3 +1,4 @@
+pub mod declared;
 pub mod draw;
 pub mod error;
 #[cfg(test)]

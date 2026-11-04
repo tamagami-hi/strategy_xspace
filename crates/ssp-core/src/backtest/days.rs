@@ -55,10 +55,20 @@ struct Runner<'a> {
     document: &'a Document,
     in_run: Option<&'a Settings>,
     risk_free_rates: &'a [RiskFreeRateRow],
+    keep_equity: bool,
     out: Simulated,
     realised_before: Option<i64>,
     held: Option<Holding<'a>>,
     archived_dates: Arc<BTreeSet<Date>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Wave<'a> {
+    pub documents: &'a [Document],
+    pub in_run: Option<&'a Settings>,
+    pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub threads: usize,
+    pub keep_equity: bool,
 }
 
 pub fn simulate(
@@ -69,6 +79,50 @@ pub fn simulate(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Simulated, RunError> {
+    let wave = Wave {
+        documents: std::slice::from_ref(document),
+        in_run,
+        risk_free_rates,
+        threads: 1,
+        keep_equity: true,
+    };
+    let mut simulated = simulate_wave(input, &wave, progress, stop)?;
+    Ok(simulated.swap_remove(0))
+}
+
+fn each<'a>(
+    runners: &mut [Runner<'a>],
+    threads: usize,
+    work: impl Fn(&mut Runner<'a>) -> Result<(), RunError> + Sync,
+) -> Result<(), RunError> {
+    if threads <= 1 || runners.len() <= 1 {
+        return runners.iter_mut().try_for_each(work);
+    }
+    let size = runners.len().div_ceil(threads);
+    std::thread::scope(|scope| {
+        let work = &work;
+        let handles: Vec<_> = runners
+            .chunks_mut(size)
+            .map(|chunk| scope.spawn(move || chunk.iter_mut().try_for_each(work)))
+            .collect();
+        handles.into_iter().try_for_each(|handle| {
+            handle
+                .join()
+                .unwrap_or_else(|_| Err(RunError::Unsupported("a trial's thread panicked".into())))
+        })
+    })
+}
+
+pub fn simulate_wave(
+    input: &RunInput<'_>,
+    wave: &Wave<'_>,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<Vec<Simulated>, RunError> {
+    let document = wave
+        .documents
+        .first()
+        .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let RunDays {
         archived_dates,
         dates,
@@ -83,7 +137,7 @@ pub fn simulate(
         .copied()
         .filter(|date| !left_out.contains_key(date))
         .collect();
-    let source = super::matrix::sources(input, document)?;
+    let source = super::matrix::sources(input, wave.documents)?;
     let mut clock = Clock::new(source, run_dates.iter().copied());
     let origin = document
         .filters
@@ -97,22 +151,28 @@ pub fn simulate(
         &run_dates,
         super::matrix::trades_options(document),
     );
-    let settings = base_settings(document);
-    let in_run = if document.strategy_type == StrategyType::Intraday {
-        in_run
-    } else {
-        Some(&settings)
-    };
-    let mut runner = Runner {
-        input,
-        document,
-        in_run,
-        risk_free_rates,
-        out: Simulated::default(),
-        realised_before: Some(0),
-        held: None,
-        archived_dates: Arc::new(archived_dates),
-    };
+    let settings: Vec<Settings> = wave.documents.iter().map(base_settings).collect();
+    let archived_dates = Arc::new(archived_dates);
+    let mut runners: Vec<Runner<'_>> = wave
+        .documents
+        .iter()
+        .zip(&settings)
+        .map(|(document, settings)| Runner {
+            input,
+            document,
+            in_run: if document.strategy_type == StrategyType::Intraday {
+                wave.in_run
+            } else {
+                Some(settings)
+            },
+            risk_free_rates: wave.risk_free_rates,
+            keep_equity: wave.keep_equity,
+            out: Simulated::default(),
+            realised_before: Some(0),
+            held: None,
+            archived_dates: Arc::clone(&archived_dates),
+        })
+        .collect();
     let total = dates.len() as u32;
     let mut reported: Option<Instant> = None;
     for (done, date) in dates.iter().enumerate() {
@@ -121,14 +181,21 @@ pub fn simulate(
         }
         let final_day = done + 1 == dates.len();
         match left_out.remove(date) {
-            Some(out) => runner.left_out(out, days.remove(date), final_day),
+            Some(out) => {
+                let day = days.remove(date);
+                for runner in &mut runners {
+                    runner.left_out(out.clone(), day.clone(), final_day);
+                }
+            }
             None => {
                 let (_, opened) = clock
                     .next_day()
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
                 let vix_day = vix.next_sources(opened.as_ref().ok());
                 match opened {
-                    Ok(day) => runner.day(day, vix_day, stop, final_day)?,
+                    Ok(day) => each(&mut runners, wave.threads, |runner| {
+                        runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
+                    })?,
                     Err(ClockError::OverBudget { bytes, budget }) => {
                         return Err(RunError::OverBudget {
                             date: *date,
@@ -136,22 +203,26 @@ pub fn simulate(
                             budget,
                         });
                     }
-                    Err(error) => runner.left_out(
-                        LeftOut::new(*date, DayStatus::NoData, error.to_string()),
-                        None,
-                        final_day,
-                    ),
+                    Err(error) => {
+                        let out = LeftOut::new(*date, DayStatus::NoData, error.to_string());
+                        for runner in &mut runners {
+                            runner.left_out(out.clone(), None, final_day);
+                        }
+                    }
                 }
             }
         }
         if reported.is_none_or(|last| last.elapsed() >= PROGRESS_EVERY) {
             reported = Some(Instant::now());
-            let pnl_paise = runner
-                .out
-                .days
-                .iter()
-                .filter(|day| !day.status.is_gap())
-                .try_fold(0i64, |sum, day| sum.checked_add(day.net_pnl?));
+            let pnl_paise = match runners.as_slice() {
+                [runner] => runner
+                    .out
+                    .days
+                    .iter()
+                    .filter(|day| !day.status.is_gap())
+                    .try_fold(0i64, |sum, day| sum.checked_add(day.net_pnl?)),
+                _ => None,
+            };
             progress(&Progress {
                 days_done: done as u32 + 1,
                 days_total: total,
@@ -159,7 +230,7 @@ pub fn simulate(
             });
         }
     }
-    Ok(runner.out)
+    Ok(runners.into_iter().map(|runner| runner.out).collect())
 }
 
 impl Runner<'_> {
@@ -255,7 +326,9 @@ impl Runner<'_> {
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.trades.extend(outcome.trades);
-        self.out.equity.extend(outcome.equity);
+        if self.keep_equity {
+            self.out.equity.extend(outcome.equity);
+        }
         Ok(())
     }
 }

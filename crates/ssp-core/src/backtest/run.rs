@@ -37,23 +37,10 @@ pub fn run_with(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refuse(input, extras.accepted)?;
-    let not_applied = dte_has_no_expiry(&document);
-    let mut applied = document.clone();
-    if not_applied {
-        applied.filters.dte = None;
-    }
+    let applied = applied(&document);
     let rates = extras.risk_free_rates;
     let mut simulated = simulate(input, &applied, None, rates, progress, stop)?;
-    let mut base = base_view(input, &applied, &simulated)?;
-    if input.fields.fill_model.optimistic() {
-        base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
-    if not_applied {
-        base.metrics.labels.push(DTE_NOT_APPLIED.to_string());
-        simulated
-            .events
-            .insert(0, dte_event(input.fields.date_from));
-    }
+    let base = labelled_view(input, &document, &applied, &mut simulated)?;
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;
     Ok(RunSummary {
@@ -64,6 +51,33 @@ pub fn run_with(
         rows: simulated.rows,
         unknown_charges: simulated.unknown_charges,
     })
+}
+
+pub(super) fn applied(document: &Document) -> Document {
+    let mut applied = document.clone();
+    if dte_has_no_expiry(document) {
+        applied.filters.dte = None;
+    }
+    applied
+}
+
+pub(super) fn labelled_view(
+    input: &RunInput<'_>,
+    document: &Document,
+    applied: &Document,
+    simulated: &mut Simulated,
+) -> Result<Adjusted, RunError> {
+    let mut base = base_view(input, applied, simulated)?;
+    if input.fields.fill_model.optimistic() {
+        base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
+    if dte_has_no_expiry(document) {
+        base.metrics.labels.push(DTE_NOT_APPLIED.to_string());
+        simulated
+            .events
+            .insert(0, dte_event(input.fields.date_from));
+    }
+    Ok(base)
 }
 
 fn range_text(from: Option<&str>, to: Option<&str>, untrusted: bool) -> String {
@@ -103,7 +117,7 @@ fn dte_event(date: Date) -> Event {
     }
 }
 
-fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
+pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
     let fields = &input.fields;
     check_catalogue(fields, input.catalogue)?;
     let given = input.document;

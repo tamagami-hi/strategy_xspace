@@ -147,11 +147,15 @@ fn matrix_kind(document: &Document) -> Option<MatrixKind> {
     })
 }
 
-pub(super) fn sources(input: &RunInput<'_>, document: &Document) -> Result<Sources, RunError> {
-    let columns: Vec<_> = crate::spec::series::columns(document)
-        .into_iter()
-        .map(super::days::column_of)
+pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<Sources, RunError> {
+    let document = documents
+        .first()
+        .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
+    let held: BTreeSet<_> = documents
+        .iter()
+        .flat_map(crate::spec::series::columns)
         .collect();
+    let columns: Vec<_> = held.into_iter().map(super::days::column_of).collect();
     let matrices = source_kind(document).map(|kind| MatrixSource {
         kind,
         symbols: vec![name(document).into()],
