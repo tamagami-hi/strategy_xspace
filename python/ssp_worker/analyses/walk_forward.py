@@ -55,8 +55,8 @@ def refuse_leakage(window: Window, trained: list[Trial]) -> None:
             "the chosen trial's"
         )
     first = window.tested_days.dates[0]
-    latest = max((d for t in trained for d in days_from(t.daily).dates), default=first)
-    if trained and latest >= first:
+    latest = max(d for t in trained for d in days_from(t.daily).dates)
+    if latest >= first:
         raise InputRefused(
             f"walk-forward window {number}: an in-sample day, {latest}, is not "
             f"before the first tested day, {first}"
@@ -72,6 +72,10 @@ def refuse_overlap(windows: list[Window]) -> None:
             )
 
 
+def has_days(days: Days | None) -> bool:
+    return days is not None and bool(days.dates)
+
+
 def windows_of(sweep: SweepView) -> tuple[list[Window], list[int]]:
     numbers = sorted({t.window for t in sweep.trials if t.window is not None})
     found, incomplete = [], []
@@ -81,12 +85,11 @@ def windows_of(sweep: SweepView) -> tuple[list[Window], list[int]]:
         trained = [trial for trial in held if trial.is_oos is not True]
         order = ranked(trained, sweep.objective)
         tested_days = days_from(tested[0].daily) if len(tested) == 1 else None
-        if tested_days is None or not tested_days.dates or not order:
+        chosen_days = days_from(order[0].daily) if order else None
+        if not (has_days(tested_days) and has_days(chosen_days)):
             incomplete.append(number)
             continue
-        window = Window(
-            number, order[0], tested[0], days_from(order[0].daily), tested_days
-        )
+        window = Window(number, order[0], tested[0], chosen_days, tested_days)
         refuse_leakage(window, trained)
         found.append(window)
     found.sort(key=lambda window: window.tested_days.dates[0])
