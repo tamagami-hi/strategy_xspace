@@ -86,13 +86,15 @@ function randomProblems(form: SweepForm, plan: Plan) {
   return [...(fits ? [] : [`Samples is a whole number from 1 to ${plan.grid}`]), ...seedProblem(form.seed)]
 }
 
+const MOST_GROUPS = 20
+
 function cpcvProblem(text: string, days: number | null) {
   if (text.trim() === '') {
     return []
   }
   const groups = whole(text)
-  const fits = groups !== null && groups % 2 === 0 && (days === null || groups <= days)
-  return fits ? [] : ['The CPCV groups are an even number no larger than the days']
+  const fits = groups !== null && groups % 2 === 0 && groups <= Math.min(days ?? MOST_GROUPS, MOST_GROUPS)
+  return fits ? [] : [`The groups for PBO and CPCV are an even number no larger than the days or ${MOST_GROUPS}`]
 }
 
 function windowProblems(form: SweepForm, days: number | null) {

@@ -80,11 +80,14 @@ describe('what keeps a sweep from starting', () => {
     expect(sweepProblems(WINDOWS, PLAN, null)).toEqual([])
   })
 
-  it('takes optional CPCV groups, an even number the days can hold', () => {
-    const problem = 'The CPCV groups are an even number no larger than the days'
+  it('takes optional groups for PBO and CPCV, an even number the days and the limit of 20 can hold', () => {
+    const problem = 'The groups for PBO and CPCV are an even number no larger than the days or 20'
     expect(sweepProblems({ ...WINDOWS, cpcvGroups: '10' }, PLAN, 100)).toEqual([])
     expect(sweepProblems({ ...WINDOWS, cpcvGroups: '9' }, PLAN, 100)).toEqual([problem])
     expect(sweepProblems({ ...WINDOWS, cpcvGroups: '102' }, PLAN, 100)).toEqual([problem])
+    expect(sweepProblems({ ...WINDOWS, cpcvGroups: '20' }, PLAN, 100)).toEqual([])
+    expect(sweepProblems({ ...WINDOWS, cpcvGroups: '22' }, PLAN, 100)).toEqual([problem])
+    expect(sweepProblems({ ...WINDOWS, cpcvGroups: '22' }, PLAN, null)).toEqual([problem])
   })
 })
 

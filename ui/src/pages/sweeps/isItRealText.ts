@@ -1,6 +1,7 @@
 import type { Metric } from '../../api/types'
 import type {
   BacktestLength,
+  CpcvPaths,
   Degradation,
   DeflatedSharpe,
   Haircut,
@@ -17,7 +18,7 @@ import { valueText } from '../../results/Tiles'
 const REASONS: Record<string, string> = {
   trial_left_out: 'a trial was left out',
   objective_unknown: 'the objective is unknown for a trial',
-  constant_series: 'a trial or half earned the same non-zero amount every session',
+  constant_series: 'a trial, half or path earned the same non-zero amount every session',
   too_few_sessions: 'too few sessions',
   too_few_trials: 'too few trials',
   too_many_splits: 'too many splits for the sessions',
@@ -26,11 +27,19 @@ const REASONS: Record<string, string> = {
   no_in_sample_spread: 'the in-sample results do not differ',
   off_the_grid: 'the best trial is off the parameter grid',
   no_neighbours: 'the best trial has no neighbours',
+  groups_not_even: 'the number of groups is not even, so they cannot be halved',
+  groups_above_sessions: 'fewer sessions than the groups they are split into',
+  ragged_series: 'the trials do not share their sessions',
+  no_p_value: 'the trials have no usable p-values',
+  carries_positions: 'the daily series cannot purge a position held across a group edge, so a strategy that carries positions has no paths',
+  not_kept: 'this sweep finished before this figure was kept',
 }
 
 export const FAMILY = 'the family'
 export const OWN_TRIALS = 'this sweep'
 const NO_BETTER_THAN_RANDOM = '0.5 means no better than random'
+const CPCV = 'CPCV out-of-sample paths'
+const CPCV_LINE = 'instead of one out-of-sample result, CPCV gives a spread of them'
 
 export type Unit = Metric['unit'] | null
 
@@ -134,6 +143,26 @@ function degradation(value: Degradation, unit: Unit): Shown {
   }
 }
 
+function cpcv({ paths, groups, median, spread, below_zero: belowZero }: CpcvPaths, perYear: number | null): Shown {
+  return {
+    value: `median Sharpe ${sharpeText(median, perYear)}`,
+    against: '',
+    detail: [
+      `spread ${known(spread, (daily) => sharpeText(daily, perYear))}`,
+      `${fixed(belowZero)} of paths below zero`,
+      `${paths} ${paths === 1 ? 'path' : 'paths'} from ${groups} groups`,
+    ].join(', '),
+  }
+}
+
+function cpcvRow(figure: ValidationScope['cpcv_paths'], perYear: number | null): FigureRow {
+  const row =
+    figure === undefined
+      ? { name: CPCV, value: reasonText('not_kept'), against: '', detail: '', trials: '' }
+      : rowOf(CPCV, figure, OWN_TRIALS, (value) => cpcv(value, perYear))
+  return { ...row, detail: [row.detail, CPCV_LINE].filter(Boolean).join('; ') }
+}
+
 function plateau(value: Plateau, unit: Unit): Shown {
   return {
     value: objectiveValue(value.value, unit),
@@ -162,6 +191,7 @@ export function figureRows(scope: ValidationScope, unit: Unit): FigureRow[] {
       against: '',
       detail: '',
     })),
+    cpcvRow(scope.cpcv_paths, perYear),
     rowOf('Plateau around the best trial', scope.plateau, OWN_TRIALS, (value) => plateau(value, unit)),
   ]
 }

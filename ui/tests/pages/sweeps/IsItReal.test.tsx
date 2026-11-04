@@ -9,7 +9,7 @@ import { SWEEP } from './fixtures'
 const REASONS = [
   ['trial_left_out', 'a trial was left out'],
   ['objective_unknown', 'the objective is unknown for a trial'],
-  ['constant_series', 'a trial or half earned the same non-zero amount every session'],
+  ['constant_series', 'a trial, half or path earned the same non-zero amount every session'],
   ['too_few_sessions', 'too few sessions'],
   ['too_few_trials', 'too few trials'],
   ['too_many_splits', 'too many splits for the sessions'],
@@ -18,7 +18,15 @@ const REASONS = [
   ['no_in_sample_spread', 'the in-sample results do not differ'],
   ['off_the_grid', 'the best trial is off the parameter grid'],
   ['no_neighbours', 'the best trial has no neighbours'],
+  ['groups_not_even', 'the number of groups is not even, so they cannot be halved'],
+  ['groups_above_sessions', 'fewer sessions than the groups they are split into'],
+  ['ragged_series', 'the trials do not share their sessions'],
+  ['no_p_value', 'the trials have no usable p-values'],
+  ['carries_positions', 'the daily series cannot purge a position held across a group edge, so a strategy that carries positions has no paths'],
 ] as const
+
+const CPCV = 'CPCV out-of-sample paths'
+const CPCV_LINE = 'instead of one out-of-sample result, CPCV gives a spread of them'
 
 function family<T>(value: T) {
   return { trials_total: 42, trials_left_out: 0, value, unknown: null }
@@ -29,6 +37,7 @@ function own<T>(value: T) {
 }
 
 const H = { p_value: 0.012, sharpe: 0.1, haircut: 0.25 }
+const PATHS = { paths: 5, groups: 6, median: 0.1, spread: 0.05, below_zero: 0.2 }
 
 function scope(patch: Partial<ValidationScope> = {}): ValidationScope {
   return {
@@ -63,6 +72,7 @@ function scope(patch: Partial<ValidationScope> = {}): ValidationScope {
     pbo: own({ pbo: 0.5, threshold: 0.05, groups: 10, combinations: 252 }),
     degradation: own({ slope: -0.4, intercept: 5000, in_sample_mean: 90000, out_of_sample_mean: 20000 }),
     out_of_sample_loss: own(0.31),
+    cpcv_paths: own(PATHS),
     plateau: own({ value: 90000, neighbours: 3, possible: 4, median: 70000, median_ratio: null, positive_share: 0.75, worst: -1000 }),
     ...patch,
   }
@@ -155,7 +165,7 @@ describe('the figures', () => {
     for (const name of ['Deflated Sharpe ratio', 'Minimum backtest length', 'Sharpe haircut']) {
       expect(row(page, name)[4]).toBe('42 trials of the family')
     }
-    for (const name of ['t-statistic hurdle', 'Probability of backtest overfitting', 'Performance degradation', 'Probability of out-of-sample loss', 'Plateau around the best trial']) {
+    for (const name of ['t-statistic hurdle', 'Probability of backtest overfitting', 'Performance degradation', 'Probability of out-of-sample loss', CPCV, 'Plateau around the best trial']) {
       expect(row(page, name)[4]).toBe('6 trials of this sweep')
     }
   })
@@ -211,6 +221,12 @@ describe('a figure the server could not work out', () => {
     ])
   })
 
+  it('tells a sweep of too few sessions for its groups what it reads on PBO', () => {
+    const unknown = { trials_total: 6, trials_left_out: 0, value: null, unknown: 'groups_above_sessions' }
+    const page = show(validated([scope({ pbo: unknown })]))
+    expect(row(page, 'Probability of backtest overfitting')[1]).toBe('unknown: fewer sessions than the groups they are split into')
+  })
+
   it('keeps a reason it has no words for, rather than hiding it', () => {
     expect(reasonText('a_new_reason')).toBe('unknown: a_new_reason')
     expect(reasonText(null)).toBe('unknown')
@@ -219,6 +235,55 @@ describe('a figure the server could not work out', () => {
   it('says why the adjusted p-values are missing', () => {
     const unknown = { trials_total: 42, trials_left_out: 0, value: null, unknown: 'trial_left_out' }
     expect(show(validated([scope({ adjusted_p_values: unknown })])).getByText(/Adjusted p-values: unknown: a trial was left out/)).toBeInTheDocument()
+  })
+})
+
+describe("CPCV's paths", () => {
+  it('shows the median and the spread a year, the share below zero and what they came from', () => {
+    const page = show(validated([scope()]))
+    expect(row(page, CPCV).slice(1, 3)).toEqual(['median Sharpe 1.000 a year', ''])
+    expect(row(page, CPCV)[3]).toBe(`spread 0.500 a year, 0.200 of paths below zero, 5 paths from 6 groups; ${CPCV_LINE}`)
+  })
+
+  it('labels the median and the spread daily when the sessions a year are unknown', () => {
+    const page = show(validated([scope({ sessions_per_year: null })]))
+    expect(row(page, CPCV)[1]).toBe('median Sharpe 0.100 daily')
+    expect(row(page, CPCV)[3]).toContain('spread 0.050 daily')
+  })
+
+  it('says unknown for the spread of one path, and counts one path as one', () => {
+    const page = show(validated([scope({ cpcv_paths: own({ ...PATHS, paths: 1, spread: null, below_zero: 0 }) })]))
+    expect(row(page, CPCV)[1]).toBe('median Sharpe 1.000 a year')
+    expect(row(page, CPCV)[3]).toContain('spread unknown, 0.000 of paths below zero, 1 path from 6 groups')
+  })
+
+  it("shows its own trial count, not the scope's", () => {
+    const page = show(validated([scope({ cpcv_paths: { ...own(PATHS), trials_total: 4, trials_left_out: 1 } })]))
+    expect(row(page, CPCV)[4]).toBe('4 trials of this sweep, 1 left out')
+  })
+
+  it('reads as unknown with its reason, invents no number and still says what it is', () => {
+    const unknown = { trials_total: 6, trials_left_out: 0, value: null, unknown: 'carries_positions' }
+    const page = show(validated([scope({ cpcv_paths: unknown })]))
+    expect(row(page, CPCV).slice(1)).toEqual([
+      'unknown: the daily series cannot purge a position held across a group edge, so a strategy that carries positions has no paths',
+      '',
+      CPCV_LINE,
+      '6 trials of this sweep',
+    ])
+  })
+
+  it('shows one set of paths per window of a walk-forward', () => {
+    const later = scope({ window: 1, cpcv_paths: own({ ...PATHS, median: 0.2 }) })
+    const page = show(validated([scope({ window: 0 }), later]), { kind: 'walk_forward' })
+    expect(row(within(page.getByRole('group', { name: 'Window 0' })), CPCV)[1]).toBe('median Sharpe 1.000 a year')
+    expect(row(within(page.getByRole('group', { name: 'Window 1' })), CPCV)[1]).toBe('median Sharpe 2.000 a year')
+  })
+
+  it('says a sweep kept before this figure has none, and shows the rest', () => {
+    const page = show(validated([scope({ cpcv_paths: undefined })]))
+    expect(row(page, CPCV).slice(1)).toEqual(['unknown: this sweep finished before this figure was kept', '', CPCV_LINE, ''])
+    expect(row(page, 'Deflated Sharpe ratio')[1]).toBe('0.962')
   })
 })
 

@@ -106,7 +106,7 @@ export function WalkForwardSection({ form, onChange }: FormProps) {
               </label>
             ))}
           </div>
-          <Text label="CPCV groups, optional" value={form.cpcvGroups} onChange={(cpcvGroups) => onChange({ cpcvGroups })} />
+          <Text label="Groups for PBO and CPCV, optional" value={form.cpcvGroups} onChange={(cpcvGroups) => onChange({ cpcvGroups })} />
         </>
       )}
     </Section>

@@ -169,7 +169,7 @@ describe('the sweep form', () => {
     expect(sweepRequests(sent)[0].body).toMatchObject({ kind: 'random', samples: 5, seed: '12345', objective: 'sharpe' })
   })
 
-  it('posts a walk-forward to its own route with its windows and CPCV groups', async () => {
+  it('posts a walk-forward to its own route with its windows and its groups for PBO and CPCV', async () => {
     const { sent } = renderAt(SETUP, routes())
     await ready()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Walk-forward' }))
@@ -178,7 +178,7 @@ describe('the sweep form', () => {
     await userEvent.type(screen.getByLabelText('Out-of-sample days'), '2')
     await userEvent.type(screen.getByLabelText('Step days'), '1')
     await userEvent.click(screen.getByRole('radio', { name: 'anchored' }))
-    await userEvent.type(screen.getByLabelText('CPCV groups, optional'), '2')
+    await userEvent.type(screen.getByLabelText('Groups for PBO and CPCV, optional'), '2')
     expect(screen.getByRole('status', { name: 'Trial count' })).toHaveTextContent(
       '18 trials in each of 2 windows, each best run once out of sample: 38 trials',
     )

@@ -52,6 +52,13 @@ export interface Overfitting {
   groups: number
   combinations: number
 }
+export interface CpcvPaths {
+  paths: number
+  groups: number
+  median: number
+  spread: number | null
+  below_zero: number
+}
 export interface Degradation {
   slope: number
   intercept: number
@@ -86,6 +93,7 @@ export interface ValidationScope {
   pbo: ValidationFigure<Overfitting>
   degradation: ValidationFigure<Degradation>
   out_of_sample_loss: ValidationFigure<number>
+  cpcv_paths?: ValidationFigure<CpcvPaths>
   plateau: ValidationFigure<Plateau>
 }
 export interface Validation {
