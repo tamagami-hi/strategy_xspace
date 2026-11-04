@@ -201,6 +201,48 @@ impl Key {
         fields.join(SEPARATOR)
     }
 
+    pub fn parse(spelled: &str) -> Option<Self> {
+        let fields: Vec<&str> = spelled.split(SEPARATOR).collect();
+        let [prefix, exchange, symbol, rest @ ..] = fields.as_slice() else {
+            return None;
+        };
+        let (expiry, strike_paise, side) = match rest {
+            [] => ("", 0, 0),
+            [expiry] => (*expiry, 0, 0),
+            [expiry, strike, side] => (
+                *expiry,
+                strike.parse().ok()?,
+                [Side::Call, Side::Put]
+                    .into_iter()
+                    .find(|known| side_name(*known) == *side)
+                    .map(|known| side_code(Some(known)))?,
+            ),
+            _ => return None,
+        };
+        let classified = Underlying::from_name(symbol)
+            .and_then(Index::classified)
+            .is_some();
+        let kind = match *prefix {
+            "IDX" if *symbol == INDIA_VIX => SecurityKind::IndiaVix,
+            "IDX" => SecurityKind::IndexSpot,
+            "OPT" => SecurityKind::IndexOption,
+            "FUT" if classified => SecurityKind::IndexFuture,
+            "FUT" => SecurityKind::StockFuture,
+            "EQ" => SecurityKind::Stock,
+            _ => return None,
+        };
+        let key = Self::from_parts(&KeyParts {
+            kind: kind.code(),
+            exchange,
+            symbol,
+            expiry,
+            strike_paise,
+            side,
+        })
+        .ok()?;
+        (key.spelling() == spelled).then_some(key)
+    }
+
     pub fn from_parts(parts: &KeyParts<'_>) -> Result<Self, BadRecord> {
         let kind = SecurityKind::from_code(parts.kind).ok_or(BadRecord::KeyParts(
             "the kind of security is none of 1 to 6",
