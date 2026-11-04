@@ -655,6 +655,37 @@
         "ignored": 0
       },
       "note": "Rule 12, the real run: the previous red record passed because its breaks did not apply. Now broken by hand: rupees, a kind, the cursor repeating a row, the date filter, the token"
+    },
+    {
+      "id": "755fa983-0207-4939-b100-9c191a18dbef",
+      "task": "5 instruments",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:05:07.397Z",
+      "seconds": 4.318,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-05-07-397Z-green-5_instruments.log",
+        "sha256": "113fe8d37b055056a751c40fb98ce0f7a30a1788ddbeacbeae2c3aa5719c9f62",
+        "bytes": 3695
+      },
+      "summary": {
+        "passed": 36,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
