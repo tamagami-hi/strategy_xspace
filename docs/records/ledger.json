@@ -628,6 +628,10 @@
     {
       "commit": "2905a24",
       "note": "records go in as one commit"
+    },
+    {
+      "commit": "acb3e48",
+      "note": "engine's T7b2 hand-off: an adjustment charges the run's own instrument kind"
     }
   ]
 }

@@ -2039,6 +2039,38 @@
         "ignored": 0
       },
       "note": "Rule 12: the same breaks with every test binary run"
+    },
+    {
+      "id": "e9f95338-d4df-4bd0-8769-6520095e3451",
+      "task": "10 headless codec/layout measurements",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--no-fail-fast",
+        "--",
+        "store",
+        "cli::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:32:58.862Z",
+      "seconds": 10.95,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-32-58-862Z-green-10_headless_codec_layout_measurements.log",
+        "sha256": "4ea44362b058825008f5f20b33b190533232dba544caa6bfc57ae9754abdf479",
+        "bytes": 3062
+      },
+      "summary": {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
