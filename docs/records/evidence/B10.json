@@ -734,6 +734,80 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "79482143-fca3-4357-9b3a-f93ef2c16acc",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:10:27.976Z",
+      "seconds": 7.373,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-10-27-976Z-red-6_http__auth__envelope__limits.log",
+        "sha256": "5554aaa67e01ef4fdf8739949798ab845cad517c5fb6565b24191554ca95c783",
+        "bytes": 7162
+      },
+      "summary": {
+        "passed": 39,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: written with its tests, proven by breaking it by hand: the gate, the rate, candles' 422, access off on a public bind, the bucket, a blank common_name"
+    },
+    {
+      "id": "820e1c32-0875-4653-9154-f35ab79c98d6",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:11:11.486Z",
+      "seconds": 1.101,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-11-11-486Z-red-6_http__auth__envelope__limits.log",
+        "sha256": "6bcbe89d0494e1311c14895145234561c8207e62bf7f965b15d1071a7c145eff",
+        "bytes": 6940
+      },
+      "summary": {
+        "passed": 39,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: written with its tests, proven by breaking it by hand: the gate, the rate, candles' 422, access off on a public bind, the bucket, a blank common_name"
     }
   ]
 }

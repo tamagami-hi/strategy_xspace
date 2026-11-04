@@ -729,7 +729,8 @@
         {
           "id": "cancel a running analysis",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "90dbc81",
           "also": []
         },
         {

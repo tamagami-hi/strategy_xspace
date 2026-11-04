@@ -1607,6 +1607,41 @@
         "sha256": "a5f4c585ee974ca44916ac30a98bbc189e067a7e0a6bc6d2e8d6bc525be724af",
         "bytes": 72
       }
+    },
+    {
+      "id": "b7a74540-8ef9-42df-8e89-49e73b56e8b5",
+      "task": "replay 1 session and stream",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "replays::",
+        "route_table::",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T04:06:27.671Z",
+      "seconds": 113.399,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T04-06-27-671Z-red-replay_1_session_and_stream.log",
+        "sha256": "8f54092e6daa8c3af295df5857163a7b61de95adc4ac3935ebee87275ea12605",
+        "bytes": 12211
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 15,
+        "ignored": 0
+      },
+      "note": "No routes yet: POST /replays answers 404, which each test asserts against."
     }
   ]
 }

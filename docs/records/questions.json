@@ -1,7 +1,15 @@
 {
   "schema": 1,
-  "nextRow": 38,
-  "open": [],
+  "nextRow": 39,
+  "open": [
+    {
+      "row": 38,
+      "group": "engine",
+      "question": "Which ruin level should the risk of ruin use in the automatic analysis of a run? The risk reference calls the level a decision (e.g. a 50% drawdown), and it changes what the number means.",
+      "meanwhile": "Equity reaching zero, the whole capital entered lost, which is the one level needing no choice; each item names its ruin_level in params, a request may set ruin_level between 0 and 1, and a run with no capital reports null with needs: capital.",
+      "asked": "2026-11-04T04:07:12.115Z"
+    }
+  ],
   "answered": [
     {
       "row": 1,

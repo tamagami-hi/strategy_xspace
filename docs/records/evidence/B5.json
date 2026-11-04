@@ -319,6 +319,93 @@
         "ignored": 0
       },
       "note": "inside ssp-core, after pub mod expr; red, green, clippy and fmt in the scratch crate are already recorded"
+    },
+    {
+      "id": "5a7c678e-d459-478b-be90-5b1b639ab415",
+      "task": "3 strike rules",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "strike"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:08:40.842Z",
+      "seconds": 0.215,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-08-40-842Z-red-3_strike_rules.log",
+        "sha256": "b017a784fd5495915f538d1da32fa9708fa22b048a8f23da6b9bee73ae7dd8d9",
+        "bytes": 13660
+      },
+      "summary": {
+        "passed": 29,
+        "failed": 16,
+        "ignored": 0
+      },
+      "note": "every new rule against a stub that answers no_strike: the assertions fail, the reader's own tests pass"
+    },
+    {
+      "id": "905e6e54-e863-4340-805e-ae1e418dd0e7",
+      "task": "3 strike rules",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:10:41.973Z",
+      "seconds": 15.564,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-10-41-973Z-green-3_strike_rules.log",
+        "sha256": "83fd64fc522df414d14e5e62bcefe0ba6049a24769b58cca2ee2b11c311ab19b",
+        "bytes": 101567
+      },
+      "summary": {
+        "passed": 1078,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "31a20d13-395d-4798-ba4d-b7975ace7340",
+      "task": "3 strike rules",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:11:27.590Z",
+      "seconds": 0.34,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-11-27-590Z-clippy-3_strike_rules.log",
+        "sha256": "9d892c5778d0c975f64a671e66ea5a753502353da3addd1dfdf3825225e406a2",
+        "bytes": 72
+      }
     }
   ]
 }
