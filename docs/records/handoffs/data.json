@@ -4,32 +4,55 @@
   "current": {
     "from": "claude/data",
     "track": "data",
-    "at": "2026-11-04T07:44:33.419Z",
+    "at": "2026-11-04T09:07:41.791Z",
     "lines": [
-      "State at f5a4ca5: B2 tasks 4-10 and B10 tasks 1-10, 10b landed. B2 task 11 and B10 task 11 wait for tickvault idle. B2 data close waits on task 11. B10 data close waits on its task 11. Both closes get an independent review first.",
+      "State at 295d667: every finding of the B2 and B10 reviews is fixed and landed; nothing of them stays open. B2 task 11, B10 task 11 and both closes still wait for tickvault idle, as the hand-off of 07:44 says; that note's task 11 recipes and its list of milestone docs still stand, with these additions.",
       "",
-      "B2 task 11 (beonedge, tickvault idle, one ssp-check-b2 container, uid 10001, --network none, archive read-only, hold the beonedge lock):",
-      "- ssp-app check store --archive A --registry R --cache C --underlying NIFTY --from D1 --to D2 --capacity 1024|3600 --codec lz4|zstd1 --orientation security|second --limit-mib N. One encoding per run, a fresh cache each: a day already stored is refused. Use two adjacent days so crossing_ms is reported. The container needs a writable cache mount; remove it after.",
-      "- Choose block, codec and orientation from these, fix them in replay-store-plan section 5, then replace ENCODING in crates/ssp-app/src/jobs/transcode.rs (product's file; 1024/LZ4/security-major is only a candidate). Also fix the store's section 4 targets with commands and numbers in a report under docs/market_data/reports/.",
-      "- registry_check's target comes from ssp-app check register, not this runner.",
-      "- Synthetic day on falcon, not evidence (.temp/data/B2/synth: generate.py, run.sh, values far more repetitive than real): 1024 LZ4 security: NIFTY 3.8 s, STOCKS 24.7 s, VmHWM 76.9 MiB at limit 64, 398 MB. 1024 zstd1 security: 21.8 s, 125 MB. 1024 LZ4 second: 18.3 s, 415 MB. 3600 LZ4 security: STOCKS 53.8 s, because fewer fields fit a pass; seek 9.4 ms against 1.3. archive_open was 1.6-2.2 s on that synthetic day against the 1 s target: look at the real number first.",
+      "For the docs at the closes (rule 21; none written yet, the reviews changed these):",
+      "- replay-store-plan: Catalog::due, the job's question (Absent, Current(generation), or nothing), by locate's stat check over every source; catalog.rs is a new file; enforce and evict clear manifest-*.tmp under the manifest lock. architecture's transcode paragraph says 'for each date not stored': now also a stored date a reader would refuse. A source added to the archive for a stored day is not noticed: the check is over the recorded sources.",
+      "- feed-api-plan section 3 or 6 and the manual: a page also ends at 32 MiB of held values (LimitSettings.page_bytes), so Arrow rarely reaches its 1,000,000; the cursor of seconds is <ts_ms>-<instrument>; CSV and Arrow carry x-next-cursor, which the plan's 'CSV and Arrow carry the rows alone' left no way to do. Candles' cursor is still a row offset over bars built in memory.",
+      "- feed-api-plan section 7: the ETag hashes the URI and the format Accept chose; tagged answers carry Vary: Accept.",
+      "- feed-api-plan section 4: a candles source neither candles nor derived answers 400.",
       "",
-      "B10 task 11: build the ssp-feed image, ssp-feed check --archive --registry --admin --requests [--cache], with the manual's example requests rewritten to real archived dates. admin rows are check run's file (segment fo, times HH:MM:SS). The file must include underlyings, and a request for a day that is not archived.",
+      "Measured, for the close's report (synthetic full-size day, debug binary, falcon, VmHWM of the real server, one request each; .temp/data/review-fixes/measure/serve.py, before.txt, after.txt): 50 options x 3 fields JSON 392.9 to 64.7 MiB, Arrow 396.0 to 167.7, CSV 62.2; 50 stocks depth JSON 160.2, Arrow 189.2; snapshot 200 stocks 729.8 to 24.9. Not real data: re-measure on beonedge in B10 task 11 if the close wants the number. ssp-feed check parses each JSON body whole, so its own process peak overstates a JSON request; measure a server.",
       "",
-      "For the milestone docs (rule 21), none written yet: build log sections for B2 and B10; replay-store-plan and feed-api-plan moved to completed/ only when fully built; docs/manual/containers-and-deployment.md gains check store and ssp-feed check; build-order B2 row still says mmap reader, and the architecture table's crates row was edited; docs/README and docs/market_data/README rows for docs/manual/feed-api.md; feed-api-plan header still says B10 unbuilt. Run tally import plans and documents at the close.",
+      "Open, for the reviewer or the operator: eight maximal pages at once would still pass 256 MiB. One request fits; the plan's 8 in flight against the plan's 100,000 rows is not settled. A fix would be a smaller page or fewer bulk requests in flight.",
       "",
-      "For the reviewer, what I know is thin or open:",
-      "- Catalog::lookup has no reader in src, only tests. It is the whole-day check kept for an audit; a reader or removal is a call for the close.",
-      "- feed-api-plan section 7's in-memory LRU of decoded blocks is not built: each request opens the store. Rule 13, until a measure asks for it.",
-      "- The real-JWT path of ssp-feed's gate has no test of its own: verify_service is tested in core and the gate mirrors ssp-app's. Feed tests use the development gate and Gate::Closed.",
-      "- Arrow is tested on Table, not through a route. CSV is tested through the route.",
-      "- A two-segment chain day with a frame behind its cursor is tested on a respaced fixture day built in the test, not on a tickvault-written one.",
-      "- Whole sweep and coverage not run for B2 or B10. Last logged landing total: 1,642 tests at bb38cbf; CLI landings passed cargo test --locked but keep no log here. ssp-feed 53 tests at f5a4ca5.",
-      "- Board oddities: B2 task 5 and B10 task 5 each carry a red record that is not a real red (a usage error, and a break that did not apply); the real red follows each. B10 tasks 10 and 10b lack some fmt or clippy records because of the lock; both passed locally before landing.",
-      "- Coordinator's note, not acted on: rebuild_check has no stop flag.",
+      "Tooling: evidence_run runs its command and then fails to record with 'Lock file is already being held' while another track lands; the log is written, so evidence_record it once the lock frees. tally land's --message is resolved against the shell's folder: give an absolute path. .temp/data/review-fixes/land.sh <tag> <paths> wraps it. Tests run with the whole worktree while landing, so leave the tree alone until it ends.",
       "",
-      "Helpers kept: .temp/data/land.sh (bounded retry around tally land), .temp/data/record.sh (the same around any tally record). The worktree's target/ was cleaned once at the operator's request at 428d578 and has been rebuilt since."
+      "Scratch: .temp/data/tmp/wip is an 8.2 GiB copy of the tree with its own target, used to draft while a landing held the worktree; under tmp/, so it may be emptied."
     ]
   },
-  "history": []
+  "history": [
+    {
+      "from": "claude/data",
+      "track": "data",
+      "at": "2026-11-04T07:44:33.419Z",
+      "lines": [
+        "State at f5a4ca5: B2 tasks 4-10 and B10 tasks 1-10, 10b landed. B2 task 11 and B10 task 11 wait for tickvault idle. B2 data close waits on task 11. B10 data close waits on its task 11. Both closes get an independent review first.",
+        "",
+        "B2 task 11 (beonedge, tickvault idle, one ssp-check-b2 container, uid 10001, --network none, archive read-only, hold the beonedge lock):",
+        "- ssp-app check store --archive A --registry R --cache C --underlying NIFTY --from D1 --to D2 --capacity 1024|3600 --codec lz4|zstd1 --orientation security|second --limit-mib N. One encoding per run, a fresh cache each: a day already stored is refused. Use two adjacent days so crossing_ms is reported. The container needs a writable cache mount; remove it after.",
+        "- Choose block, codec and orientation from these, fix them in replay-store-plan section 5, then replace ENCODING in crates/ssp-app/src/jobs/transcode.rs (product's file; 1024/LZ4/security-major is only a candidate). Also fix the store's section 4 targets with commands and numbers in a report under docs/market_data/reports/.",
+        "- registry_check's target comes from ssp-app check register, not this runner.",
+        "- Synthetic day on falcon, not evidence (.temp/data/B2/synth: generate.py, run.sh, values far more repetitive than real): 1024 LZ4 security: NIFTY 3.8 s, STOCKS 24.7 s, VmHWM 76.9 MiB at limit 64, 398 MB. 1024 zstd1 security: 21.8 s, 125 MB. 1024 LZ4 second: 18.3 s, 415 MB. 3600 LZ4 security: STOCKS 53.8 s, because fewer fields fit a pass; seek 9.4 ms against 1.3. archive_open was 1.6-2.2 s on that synthetic day against the 1 s target: look at the real number first.",
+        "",
+        "B10 task 11: build the ssp-feed image, ssp-feed check --archive --registry --admin --requests [--cache], with the manual's example requests rewritten to real archived dates. admin rows are check run's file (segment fo, times HH:MM:SS). The file must include underlyings, and a request for a day that is not archived.",
+        "",
+        "For the milestone docs (rule 21), none written yet: build log sections for B2 and B10; replay-store-plan and feed-api-plan moved to completed/ only when fully built; docs/manual/containers-and-deployment.md gains check store and ssp-feed check; build-order B2 row still says mmap reader, and the architecture table's crates row was edited; docs/README and docs/market_data/README rows for docs/manual/feed-api.md; feed-api-plan header still says B10 unbuilt. Run tally import plans and documents at the close.",
+        "",
+        "For the reviewer, what I know is thin or open:",
+        "- Catalog::lookup has no reader in src, only tests. It is the whole-day check kept for an audit; a reader or removal is a call for the close.",
+        "- feed-api-plan section 7's in-memory LRU of decoded blocks is not built: each request opens the store. Rule 13, until a measure asks for it.",
+        "- The real-JWT path of ssp-feed's gate has no test of its own: verify_service is tested in core and the gate mirrors ssp-app's. Feed tests use the development gate and Gate::Closed.",
+        "- Arrow is tested on Table, not through a route. CSV is tested through the route.",
+        "- A two-segment chain day with a frame behind its cursor is tested on a respaced fixture day built in the test, not on a tickvault-written one.",
+        "- Whole sweep and coverage not run for B2 or B10. Last logged landing total: 1,642 tests at bb38cbf; CLI landings passed cargo test --locked but keep no log here. ssp-feed 53 tests at f5a4ca5.",
+        "- Board oddities: B2 task 5 and B10 task 5 each carry a red record that is not a real red (a usage error, and a break that did not apply); the real red follows each. B10 tasks 10 and 10b lack some fmt or clippy records because of the lock; both passed locally before landing.",
+        "- Coordinator's note, not acted on: rebuild_check has no stop flag.",
+        "",
+        "Helpers kept: .temp/data/land.sh (bounded retry around tally land), .temp/data/record.sh (the same around any tally record). The worktree's target/ was cleaned once at the operator's request at 428d578 and has been rebuilt since."
+      ]
+    }
+  ]
 }
