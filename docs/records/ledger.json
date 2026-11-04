@@ -392,7 +392,8 @@
         {
           "id": "7 mmap day readers",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "89c24c6",
           "also": []
         },
         {
