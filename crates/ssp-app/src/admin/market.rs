@@ -12,6 +12,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::{INDICES, MatrixKind, list_chain_days, list_matrix_days};
 use ssp_core::registry::register::source_of;
 use ssp_core::registry::table::Registry;
@@ -146,6 +147,38 @@ pub async fn registry_check(
     );
     event.target_kind = Some("job");
     event.target_id = Some(job.id.to_string());
+    audit::record(&mut transaction, &event, now).await?;
+    transaction.commit().await?;
+    Ok((StatusCode::ACCEPTED, Json(json!({ "job_id": job.id }))))
+}
+
+pub async fn lot_refresh(
+    State(state): State<AppState>,
+    Admin(admin): Admin,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    if !state.lot_refresh_configured {
+        return Err(ApiError::unconfigured("SSP_LOT_MASTER_URL is unset"));
+    }
+    let pool = state.pool()?;
+    if queue::has_pending(pool, Kind::LotRefresh).await? {
+        return Err(ApiError::conflict(
+            "a lot refresh is already waiting or running",
+        ));
+    }
+    let now = state.clock.now();
+    let date = now.to_offset(IST).date();
+    let mut transaction = pool.begin().await?;
+    let target = json!({ "after_close": date.to_string() });
+    let job = queue::enqueue(&mut transaction, None, Kind::LotRefresh, &target, now).await?;
+    let mut event = actor_event(
+        &admin.user,
+        "lot_refresh_requested",
+        &admin.access_email,
+        &admin.client,
+    );
+    event.target_kind = Some("job");
+    event.target_id = Some(job.id.to_string());
+    event.detail = Some(target);
     audit::record(&mut transaction, &event, now).await?;
     transaction.commit().await?;
     Ok((StatusCode::ACCEPTED, Json(json!({ "job_id": job.id }))))

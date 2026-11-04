@@ -94,6 +94,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/market/registry-check",
             post(admin::market::registry_check),
         )
+        .route(
+            "/api/v1/admin/market/lot-refresh",
+            post(admin::market::lot_refresh),
+        )
         .route("/api/v1/admin/storage", get(admin::storage::overview))
         .route(
             "/api/v1/admin/storage/budget",

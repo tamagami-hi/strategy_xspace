@@ -13,10 +13,12 @@ use time::macros::{date, datetime};
 use time::{Date, Duration, OffsetDateTime};
 use tokio::net::TcpListener;
 
-const FILE: &str = include_str!("../../fixtures/lot_master/api-scrip-master-detailed.csv");
-const FRIDAY_EVENING: OffsetDateTime = datetime!(2026-10-30 18:00:00 +05:30);
-const FRIDAY_MORNING: OffsetDateTime = datetime!(2026-10-30 11:00:00 +05:30);
-const SEEDED_LOTS: i64 = 22;
+mod retry;
+
+pub const FILE: &str = include_str!("../../fixtures/lot_master/api-scrip-master-detailed.csv");
+pub const FRIDAY_EVENING: OffsetDateTime = datetime!(2026-10-30 18:00:00 +05:30);
+pub const FRIDAY_MORNING: OffsetDateTime = datetime!(2026-10-30 11:00:00 +05:30);
+pub const SEEDED_LOTS: i64 = 22;
 
 pub async fn served(status: StatusCode, body: &'static str) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -26,7 +28,7 @@ pub async fn served(status: StatusCode, body: &'static str) -> String {
     format!("http://{address}/master.csv")
 }
 
-async fn app_at(at: OffsetDateTime, url: &str) -> TestApp {
+pub async fn app_at(at: OffsetDateTime, url: &str) -> TestApp {
     let archive = fixtures();
     let root = archive.to_str().unwrap();
     let changes = [
@@ -36,7 +38,7 @@ async fn app_at(at: OffsetDateTime, url: &str) -> TestApp {
     TestApp::start_at(at, &changes).await
 }
 
-async fn jobs_of(app: &TestApp) -> Vec<(Value, String, Option<String>)> {
+pub async fn jobs_of(app: &TestApp) -> Vec<(Value, String, Option<String>)> {
     sqlx::query_as(
         "select target, status, error from jobs where kind = 'lot_refresh' order by created_at",
     )
@@ -45,7 +47,7 @@ async fn jobs_of(app: &TestApp) -> Vec<(Value, String, Option<String>)> {
     .unwrap()
 }
 
-async fn once_ended(app: &TestApp, jobs: usize) -> (Value, String, Option<String>) {
+pub async fn once_ended(app: &TestApp, jobs: usize) -> (Value, String, Option<String>) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
     loop {
         let found = jobs_of(app).await;
@@ -61,7 +63,7 @@ async fn once_ended(app: &TestApp, jobs: usize) -> (Value, String, Option<String
     }
 }
 
-async fn lots(app: &TestApp) -> i64 {
+pub async fn lots(app: &TestApp) -> i64 {
     sqlx::query_scalar("select count(*) from lot_sizes")
         .fetch_one(&app.pool)
         .await
@@ -81,7 +83,7 @@ async fn refreshed_rows(app: &TestApp) -> Vec<Refreshed> {
     .unwrap()
 }
 
-async fn audited(app: &TestApp, action: &str) -> Vec<Value> {
+pub async fn audited(app: &TestApp, action: &str) -> Vec<Value> {
     sqlx::query_scalar("select detail from audit_events where action = $1 order by id")
         .bind(action)
         .fetch_all(&app.pool)
@@ -89,12 +91,12 @@ async fn audited(app: &TestApp, action: &str) -> Vec<Value> {
         .unwrap()
 }
 
-fn no_file_left(app: &TestApp) {
+pub fn no_file_left(app: &TestApp) {
     let left = app.data_path().join("tmp/lot-master.csv");
     assert!(!left.exists(), "{} stayed", left.display());
 }
 
-async fn reminders(app: &TestApp) -> Value {
+pub async fn reminders(app: &TestApp) -> Value {
     let admin = app.admin().await;
     let me: Reply = app.call(Method::GET, "/api/v1/auth/me", &admin, None).await;
     me.body["reminders"].clone()

@@ -7,7 +7,7 @@ use crate::jobs::lot_plan::planned;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{FromRow, PgPool};
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -22,6 +22,8 @@ pub const DOWNLOAD: &str = "lot-master.csv";
 const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
 const CONNECT_WITHIN: Duration = Duration::from_secs(30);
 const DOWNLOAD_WITHIN: Duration = Duration::from_secs(600);
+const TRY_AGAIN_AFTER: time::Duration = time::Duration::minutes(30);
+const MOST_TRIES: i64 = 5;
 
 pub struct LotRefresh {
     pub pool: PgPool,
@@ -55,7 +57,7 @@ fn file_date(job: &JobRow) -> Result<Date, String> {
     Date::parse(named, format_description!("[year]-[month]-[day]")).map_err(text)
 }
 
-async fn download(url: &str, path: &Path) -> Result<(), String> {
+pub async fn download(url: &str, path: &Path, most_bytes: u64) -> Result<(), String> {
     let client = reqwest::Client::builder()
         .connect_timeout(CONNECT_WITHIN)
         .timeout(DOWNLOAD_WITHIN)
@@ -67,8 +69,8 @@ async fn download(url: &str, path: &Path) -> Result<(), String> {
     let mut written = 0;
     while let Some(chunk) = response.chunk().await.map_err(text)? {
         written += chunk.len() as u64;
-        if written > MAX_FILE_BYTES {
-            return Err(format!("the file passed {MAX_FILE_BYTES} bytes"));
+        if written > most_bytes {
+            return Err(format!("the file passed {most_bytes} bytes"));
         }
         file.write_all(&chunk).await.map_err(text)?;
     }
@@ -110,7 +112,7 @@ impl LotRefresh {
 
     async fn refreshed(&self, job: &JobRow, path: &Path) -> Result<Value, String> {
         let date = file_date(job)?;
-        download(&self.url, path).await?;
+        download(&self.url, path, MAX_FILE_BYTES).await?;
         let opened = path.to_path_buf();
         let master = tokio::task::spawn_blocking(move || {
             let file = File::open(opened).map_err(text)?;
@@ -140,16 +142,33 @@ impl LotRefresh {
     }
 }
 
+#[derive(FromRow)]
+struct Tried {
+    tries: i64,
+    settled: bool,
+    last: Option<OffsetDateTime>,
+}
+
+impl Tried {
+    fn due(&self, now: OffsetDateTime) -> bool {
+        let waited = |last: OffsetDateTime| now - last >= TRY_AGAIN_AFTER;
+        self.tries == 0
+            || (!self.settled && self.tries < MOST_TRIES && self.last.is_some_and(waited))
+    }
+}
+
 pub async fn queue_after_close(pool: &PgPool, date: Date, now: OffsetDateTime) -> sqlx::Result<()> {
     let mut transaction = pool.begin().await?;
     let target = json!({ "after_close": date.to_string() });
-    let queued: bool =
-        sqlx::query_scalar("select exists (select 1 from jobs where kind = $1 and target = $2)")
-            .bind(Kind::LotRefresh.name())
-            .bind(&target)
-            .fetch_one(&mut *transaction)
-            .await?;
-    if !queued {
+    let tried: Tried = sqlx::query_as(
+        "select count(*) as tries, coalesce(bool_or(status <> 'failed'), false) as settled, \
+         max(finished_at) as last from jobs where kind = $1 and target = $2",
+    )
+    .bind(Kind::LotRefresh.name())
+    .bind(&target)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if tried.due(now) {
         queue::enqueue(&mut transaction, None, Kind::LotRefresh, &target, now).await?;
         tracing::info!("jobs: lot_refresh queued after the close of {date}");
     }

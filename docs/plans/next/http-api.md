@@ -304,6 +304,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | `GET /api/v1/admin/settings`, `PUT …/settings/{key}` | the `settings` rows ([data-model](data-model.md) §4) |
 | `GET /api/v1/admin/audit` | the audit log, paged |
 | `GET /api/v1/admin/market` | `{"registry":{"ids","last_check","last_rebuild"},"archive":{"sources":[{"source","days","registered","first_date","last_date"}]},"store" (as `GET …/storage`),"candles":{"available"},"risk_free_rate":{"effective_from","rate_ppb","entered_ts","age_days"},"lot_refresh":{"configured","last":{"status","finished_ts","error","summary"}}}`; `registry` and `archive` are null with no archive, `risk_free_rate` with no row |
+| `POST /api/v1/admin/market/lot-refresh` | queues a `lot_refresh` now, held in the session like every job; `202 {"job_id"}`, `409` with one waiting, `422 unconfigured` with no `SSP_LOT_MASTER_URL` |
 | `POST /api/v1/admin/market/registry-check` | queues a `registry_check` that also runs the rebuild check, held in the session like every job; `202 {"job_id"}` |
 
 ## 10. Job progress
