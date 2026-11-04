@@ -787,8 +787,80 @@
           "waits": "engine's ruin level field in the strategy document (ANA-8, B5): the supervisor reads it from strategy_versions.spec into job.json's ruin_level; the child already takes it"
         },
         {
+          "id": "app 1 market days and instruments",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 2 market chain, bars, series",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 3 run breakdown",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 4 runs compare",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 5 analyses routes",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 6 sweeps: create, read, cancel, delete",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 7 sweep job and its trials",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 8 sweep trials and surface",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 9 walk-forward",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 10 hold-out lock and spend",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "app 11 format=arrow on results",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B7 core close",
           "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "B7 app close",
+          "track": "product",
           "status": "planned",
           "also": []
         }
@@ -1012,7 +1084,8 @@
         {
           "id": "15 journeys on main's routes",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4b28183",
           "also": []
         },
         {
@@ -1026,6 +1099,12 @@
           "track": "dashboard",
           "status": "landed",
           "commit": "a6516ba",
+          "also": []
+        },
+        {
+          "id": "10c hybrid stop (SPEC-7)",
+          "track": "dashboard",
+          "status": "planned",
           "also": []
         }
       ]
