@@ -83,6 +83,14 @@ MARKET = (
     ("atm_iv_open", pa.float64()),
     ("atm_iv_close", pa.float64()),
 )
+SUMMARY = (
+    ("run_id", pa.string()),
+    ("trial_index", pa.int32()),
+    ("is_oos", pa.bool_()),
+    ("window_index", pa.int32()),
+    ("parameters", pa.string()),
+    ("metrics", pa.string()),
+)
 VIEW_RECORD = (
     "settings",
     "capital_paise",
@@ -108,6 +116,25 @@ class View:
     hashes: dict
     market: pa.Table | None = None
     underlying: str | None = None
+
+
+@dataclass(frozen=True)
+class Trial:
+    run_id: str
+    index: int
+    is_oos: bool | None
+    window: int | None
+    parameters: dict
+    metrics: dict
+    daily: pa.Table
+
+
+@dataclass(frozen=True)
+class SweepView:
+    kind: str
+    objective: str
+    trials: tuple[Trial, ...]
+    hashes: dict
 
 
 def read_bytes(path: Path) -> bytes:
@@ -195,3 +222,41 @@ def read_view(folder: Path, market: dict | None = None) -> View:
     name, path, data = read_market(market)
     hashes[f"market/daily/{name}.parquet"] = hashlib.sha256(data).hexdigest()
     return View(record, daily, trades, hashes, parse_table(path, data, MARKET), name)
+
+
+def parsed(text: str, run_id: str, name: str) -> dict:
+    try:
+        found = json.loads(text)
+    except ValueError as error:
+        raise InputRefused(f"summary.parquet: {run_id}'s {name}: {error}") from None
+    return found or {}
+
+
+def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
+    run_id = row["run_id"]
+    if run_id not in paths:
+        raise InputRefused(f"job.json lists no series for the trial {run_id}")
+    path = Path(paths[run_id])
+    data = read_bytes(path)
+    hashes[f"trials/{run_id}/daily.parquet"] = hashlib.sha256(data).hexdigest()
+    return Trial(
+        run_id=run_id,
+        index=row["trial_index"],
+        is_oos=row["is_oos"],
+        window=row["window_index"],
+        parameters=parsed(row["parameters"], run_id, "parameters"),
+        metrics=parsed(row["metrics"], run_id, "metrics"),
+        daily=parse_table(path, data, VIEW_DAILY),
+    )
+
+
+def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
+    if not isinstance(sweep, dict) or not isinstance(sweep.get("trials"), list):
+        raise InputRefused(f"job.json's sweep names no trials: {sweep}")
+    path = folder / "view" / "summary.parquet"
+    data = read_bytes(path)
+    hashes = {"view/summary.parquet": hashlib.sha256(data).hexdigest()}
+    rows = parse_table(path, data, SUMMARY).to_pylist()
+    paths = {trial["run_id"]: trial["daily"] for trial in sweep["trials"]}
+    trials = tuple(trial_of(row, paths, hashes) for row in rows)
+    return SweepView(sweep["kind"], sweep["objective"], trials, hashes)

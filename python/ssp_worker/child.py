@@ -15,9 +15,11 @@ from ssp_worker.inputs import (
     INPUT_REFUSED,
     MEMORY_EXCEEDED,
     InputRefused,
+    SweepView,
     View,
     read_bytes,
     read_json,
+    read_sweep,
     read_view,
 )
 from ssp_worker.report import failed, write_figure, write_json, write_table
@@ -28,7 +30,7 @@ log = logging.getLogger("ssp_worker.child")
 
 def check(job: dict, registry: dict) -> int:
     kind = job.get("scope", {}).get("subject_kind")
-    if kind != "run":
+    if kind not in ("run", "sweep"):
         raise InputRefused(f"{JOB}: the analysis of a {kind} is not built")
     unknown = [name for name in job.get("analyses", []) if name not in registry]
     if unknown:
@@ -54,8 +56,20 @@ def versions() -> dict:
     return dict(sorted(found.items()))
 
 
-def scope_of(job: dict, view: View) -> dict:
+def subject_of(folder: Path, job: dict) -> View | SweepView:
+    if job["scope"]["subject_kind"] == "sweep":
+        return read_sweep(folder, job.get("sweep"))
+    return read_view(folder, job.get("market"))
+
+
+def scope_of(job: dict, view: View | SweepView) -> dict:
     scope = job["scope"]
+    if isinstance(view, SweepView):
+        return scope | {
+            "kind": view.kind,
+            "objective": view.objective,
+            "trials": len(view.trials),
+        }
     record = view.record
     return {
         "subject_kind": scope["subject_kind"],
@@ -69,7 +83,7 @@ def scope_of(job: dict, view: View) -> dict:
 
 def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     seed = check(job, registry)
-    view = read_view(folder, job.get("market"))
+    view = subject_of(folder, job)
     hashes = {JOB: hashlib.sha256(read_bytes(folder / JOB)).hexdigest(), **view.hashes}
     for name in ("tables", "figures"):
         (folder / name).mkdir(exist_ok=True)

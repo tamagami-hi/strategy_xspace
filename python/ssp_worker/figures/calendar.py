@@ -4,12 +4,27 @@ import plotly.graph_objects as go
 
 from ssp_worker.figures.diagnostics import plain_layout
 
-MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+]
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 DIVERGING = "RdBu"
 
 
-def heatmap(x, y, z, title: str, x_title: str, y_title: str, text=None) -> go.Figure:
+def heatmap(
+    x, y, z, title: str, x_title: str, y_title: str, text=None, scale: str = "₹"
+) -> go.Figure:
     return go.Figure(
         go.Heatmap(
             x=list(x),
@@ -18,7 +33,7 @@ def heatmap(x, y, z, title: str, x_title: str, y_title: str, text=None) -> go.Fi
             text=text,
             colorscale=DIVERGING,
             zmid=0,
-            colorbar={"title": {"text": "₹"}},
+            colorbar={"title": {"text": scale}},
         ),
         layout=plain_layout(title, x_title, y_title),
     )

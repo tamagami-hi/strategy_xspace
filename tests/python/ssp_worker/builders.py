@@ -5,7 +5,15 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from ssp_worker.inputs import MARKET, VIEW_DAILY, VIEW_TRADES, View
+from ssp_worker.inputs import (
+    MARKET,
+    SUMMARY,
+    VIEW_DAILY,
+    VIEW_TRADES,
+    SweepView,
+    Trial,
+    View,
+)
 
 START = date(2026, 1, 5)
 SERIES = Path(__file__).resolve().parents[1] / "fixtures" / "series" / "series.json"
@@ -131,6 +139,57 @@ def daily_view(nets, trades=None, market=None, start=START, **record):
             if net != 0
         ]
     return view_of(rows, trades, market, **record)
+
+
+def trial_daily(nets, start=START):
+    dates = session_dates(len(nets), start)
+    return table_of([day_row(when, net) for when, net in zip(dates, nets)], VIEW_DAILY)
+
+
+def scored(objective, value):
+    return {objective: {"value": value, "n": 1, "unit": "paise"}}
+
+
+def trial_of(index, nets, parameters=None, score=None, objective="net_pnl", **place):
+    return Trial(
+        run_id=f"run-{index}",
+        index=index,
+        is_oos=place.get("is_oos"),
+        window=place.get("window"),
+        parameters=parameters or {},
+        metrics=scored(objective, sum(nets) if score is None else score),
+        daily=trial_daily(nets, place.get("start", START)),
+    )
+
+
+def sweep_of(trials, kind="grid", objective="net_pnl"):
+    return SweepView(kind, objective, tuple(trials), {})
+
+
+def marked(table):
+    return table.replace_schema_metadata({"ssp_schema": "1"})
+
+
+def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
+    (folder / "view").mkdir(parents=True)
+    rows, listed = [], []
+    for trial in trials:
+        path = root / trial.run_id / "daily.parquet"
+        path.parent.mkdir(parents=True)
+        pq.write_table(marked(trial.daily), path)
+        listed.append({"run_id": trial.run_id, "daily": str(path)})
+        rows.append(
+            {
+                "run_id": trial.run_id,
+                "trial_index": trial.index,
+                "is_oos": trial.is_oos,
+                "window_index": trial.window,
+                "parameters": json.dumps(trial.parameters),
+                "metrics": json.dumps(trial.metrics),
+            }
+        )
+    pq.write_table(marked(table_of(rows, SUMMARY)), folder / "view" / "summary.parquet")
+    return {"kind": kind, "objective": objective, "trials": listed}
 
 
 def write_view(folder, view):

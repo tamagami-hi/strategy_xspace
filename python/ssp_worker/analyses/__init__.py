@@ -1,4 +1,5 @@
 from ssp_worker.analyses import (
+    best_two,
     bootstrap,
     breaks,
     charts,
@@ -12,7 +13,9 @@ from ssp_worker.analyses import (
     permutation,
     regimes,
     sizing,
+    snooped,
     stability,
+    sweep_charts,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 
@@ -33,7 +36,18 @@ BUILT = (
     sizing.ANALYSIS,
     charts.ANALYSIS,
 )
-ANALYSES = {analysis.name: analysis for analysis in BUILT}
-FULL = tuple(ANALYSES)
+SWEEP_BUILT = (snooped.ANALYSIS, best_two.ANALYSIS, sweep_charts.ANALYSIS)
+ANALYSES = {analysis.name: analysis for analysis in BUILT + SWEEP_BUILT}
+FULL = tuple(analysis.name for analysis in BUILT)
+SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
+WALK_FORWARD_FULL = ()
 
-__all__ = ["ANALYSES", "FULL", "Analysis", "Output", "Seeded"]
+__all__ = [
+    "ANALYSES",
+    "FULL",
+    "SWEEP_FULL",
+    "WALK_FORWARD_FULL",
+    "Analysis",
+    "Output",
+    "Seeded",
+]

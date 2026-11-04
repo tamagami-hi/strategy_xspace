@@ -59,7 +59,7 @@ def snooping(pnl: np.ndarray, reps: int, rng: np.random.Generator) -> Snooping:
     lower, consistent, upper = hansen_spa(pnl, block, reps, rng)
     stepwise = StepM(benchmark, losses, size=SIZE, **settings)
     stepwise.compute()
-    confidence = MCS(losses, size=SIZE, **settings)
+    confidence = MCS(losses, size=SIZE, method="max", **settings)
     confidence.compute()
     return Snooping(
         reality_check=float(check.pvalues["upper"]),

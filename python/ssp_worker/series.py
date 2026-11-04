@@ -80,7 +80,11 @@ def net_series(view: View) -> list[int | None]:
 
 
 def days_of(view: View) -> Days:
-    rows = sorted(view.daily.to_pylist(), key=lambda row: row["date"])
+    return days_from(view.daily)
+
+
+def days_from(daily) -> Days:
+    rows = sorted(daily.to_pylist(), key=lambda row: row["date"])
     rows = [row for row in rows if row["status"] not in GAPS]
 
     def booked(name: str) -> np.ndarray:

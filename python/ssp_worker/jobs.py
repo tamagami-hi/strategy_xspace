@@ -1,6 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -21,6 +22,11 @@ STRATEGY = """
         on versions.strategy_id = runs.strategy_id
         and versions.version = runs.strategy_version
     where runs.id = %s
+"""
+SWEEP = "select kind, objective from sweeps where id = %s"
+TRIALS = """
+    select run_id, daily_path from trial_ledger
+    where sweep_id = %s and source = 'sweep_trial' order by trial_index
 """
 CLAIM = """
 select j.id, j.target ->> 'analysis_id' from jobs j
@@ -61,6 +67,20 @@ def strategy_of(connection, run: uuid.UUID) -> Strategy:
         return Strategy()
     underlying, level, declared, chosen = found
     return Strategy(underlying, resolved_ruin_level(level, declared, chosen))
+
+
+def sweep_of(connection, sweep: uuid.UUID, data: Path) -> dict | None:
+    found = connection.execute(SWEEP, (sweep,)).fetchone()
+    if found is None:
+        return None
+    trials = connection.execute(TRIALS, (sweep,)).fetchall()
+    return {
+        "kind": found[0],
+        "objective": found[1],
+        "trials": [
+            {"run_id": str(run), "daily": str(data / daily)} for run, daily in trials
+        ],
+    }
 
 
 def analysis_id(text: str | None) -> uuid.UUID | None:
