@@ -19,10 +19,10 @@ export interface DeflatedSharpe {
   benchmark: number
   trials: number
   effective_trials: number
-  average_correlation: number
+  average_correlation: number | null
   sharpe_variance: number
-  skew: number
-  kurtosis: number
+  skew: number | null
+  kurtosis: number | null
 }
 export interface BacktestLength {
   years: number
@@ -73,6 +73,7 @@ export interface ValidationScope {
   trials_left_out: number
   family_trials: number
   family_left_out: number
+  flat_trials: number
   sessions: number
   sessions_left_out: number
   sessions_per_year: number | null

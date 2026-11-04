@@ -9,8 +9,7 @@ import { SWEEP } from './fixtures'
 const REASONS = [
   ['trial_left_out', 'a trial was left out'],
   ['objective_unknown', 'the objective is unknown for a trial'],
-  ['flat_trial', 'a trial never moved'],
-  ['flat_half', 'half of the sessions never moved'],
+  ['constant_series', 'a trial or half earned the same non-zero amount every session'],
   ['too_few_sessions', 'too few sessions'],
   ['too_few_trials', 'too few trials'],
   ['too_many_splits', 'too many splits for the sessions'],
@@ -38,6 +37,7 @@ function scope(patch: Partial<ValidationScope> = {}): ValidationScope {
     trials_left_out: 0,
     family_trials: 42,
     family_left_out: 0,
+    flat_trials: 0,
     sessions: 120,
     sessions_left_out: 0,
     sessions_per_year: 100,
@@ -214,6 +214,50 @@ describe('a figure the server could not work out', () => {
   it('says why the adjusted p-values are missing', () => {
     const unknown = { trials_total: 42, trials_left_out: 0, value: null, unknown: 'trial_left_out' }
     expect(show(validated([scope({ adjusted_p_values: unknown })])).getByText(/Adjusted p-values: unknown: a trial was left out/)).toBeInTheDocument()
+  })
+})
+
+describe('flat trials (VAL-5)', () => {
+  it('says how many of the family never traded, only when some did not', () => {
+    expect(show(validated([scope({ flat_trials: 3 })])).getByText('3 flat trials counted as Sharpe 0')).toBeInTheDocument()
+  })
+
+  it('says nothing of them when there are none', () => {
+    expect(show(validated([scope()])).queryByText(/flat trial/)).not.toBeInTheDocument()
+  })
+
+  it('shows what a flat family cannot have as unknown', () => {
+    const value = {
+      probability: 0.5,
+      threshold: 0.95,
+      sharpe: 0,
+      benchmark: 0,
+      trials: 42,
+      effective_trials: 11.5,
+      average_correlation: null,
+      sharpe_variance: 0.00012,
+      skew: null,
+      kurtosis: null,
+    }
+    const detail = row(show(validated([scope({ deflated_sharpe: family(value) })])), 'Deflated Sharpe ratio')[3]
+    expect(detail).toContain('average correlation unknown')
+    expect(detail).toContain('skew unknown')
+    expect(detail).toContain('kurtosis unknown')
+  })
+
+  it('reads a flat best trial as Sharpe 0 and t 0, its haircut and length unknown', () => {
+    const notPositive = { trials_total: 42, trials_left_out: 0, value: null, unknown: 'sharpe_not_positive' }
+    const flat = scope({
+      deflated_sharpe: family({ ...(scope().deflated_sharpe.value as NonNullable<ValidationScope['deflated_sharpe']['value']>), sharpe: 0 }),
+      t_hurdle: own({ t: 0, hurdle: 3 }),
+      haircut: notPositive,
+      backtest_length: notPositive,
+    })
+    const page = show(validated([flat]))
+    expect(row(page, 'Deflated Sharpe ratio')[3]).toContain('Sharpe 0.000 a year')
+    expect(row(page, 't-statistic hurdle')[1]).toBe('t 0.00')
+    expect(row(page, 'Sharpe haircut')[1]).toBe('unknown: the Sharpe ratio is not positive')
+    expect(row(page, 'Minimum backtest length')[1]).toBe('unknown: the Sharpe ratio is not positive')
   })
 })
 

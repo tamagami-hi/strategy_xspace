@@ -4,7 +4,7 @@ import type { AdjustedPValue, Validation, ValidationScope } from '../../api/type
 import { type Column, VirtualTable } from '../../components/VirtualTable'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/runs.module.css'
-import { FAMILY, type Unit, basisText, bestText, figureRows, reasonText, scopeText, trialsText } from './isItRealText'
+import { FAMILY, type Unit, basisText, bestText, figureRows, flatText, reasonText, scopeText, trialsText } from './isItRealText'
 
 const HEADERS = ['Figure', 'Value', 'Against', 'Detail', 'Trials']
 const P_PLACES = 4
@@ -51,11 +51,13 @@ function AdjustedPValues({ scope }: { scope: ValidationScope }) {
 
 function Scope({ scope, unit }: { scope: ValidationScope; unit: Unit }) {
   const name = scopeName(scope)
+  const flat = flatText(scope.flat_trials)
   return (
     <div role="group" aria-label={name} className={styles.page}>
       <h4>{name}</h4>
       <p className={styles.note}>{scopeText(scope)}</p>
       <p className={styles.note}>{bestText(scope.best, unit)}</p>
+      {flat && <p className={styles.note}>{flat}</p>}
       <div className={resultStyles.wide}>
         <table aria-label={`Figures, ${name}`} className={resultStyles.metrics}>
           <thead>

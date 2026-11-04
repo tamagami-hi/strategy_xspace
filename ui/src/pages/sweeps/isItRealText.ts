@@ -17,8 +17,7 @@ import { valueText } from '../../results/Tiles'
 const REASONS: Record<string, string> = {
   trial_left_out: 'a trial was left out',
   objective_unknown: 'the objective is unknown for a trial',
-  flat_trial: 'a trial never moved',
-  flat_half: 'half of the sessions never moved',
+  constant_series: 'a trial or half earned the same non-zero amount every session',
   too_few_sessions: 'too few sessions',
   too_few_trials: 'too few trials',
   too_many_splits: 'too many splits for the sessions',
@@ -78,10 +77,10 @@ function deflated(value: DeflatedSharpe, perYear: number | null): Shown {
       `Sharpe ${sharpeText(value.sharpe, perYear)}`,
       `benchmark ${sharpeText(value.benchmark, perYear)}`,
       `${value.trials} trials, ${fixed(value.effective_trials, 1)} effective`,
-      `average correlation ${fixed(value.average_correlation)}`,
+      `average correlation ${known(value.average_correlation, fixed)}`,
       `Sharpe variance ${fixed(value.sharpe_variance, 5)}`,
-      `skew ${fixed(value.skew)}`,
-      `kurtosis ${fixed(value.kurtosis)}`,
+      `skew ${known(value.skew, fixed)}`,
+      `kurtosis ${known(value.kurtosis, fixed)}`,
     ].join(', '),
   }
 }
@@ -183,6 +182,10 @@ export function scopeText(scope: ValidationScope) {
 
 export function bestText(best: ValidationScope['best'], unit: Unit) {
   return best === null ? `Best trial: ${UNKNOWN}` : `Best trial: ${best.trial_index}, ${objectiveValue(best.objective_value, unit)}`
+}
+
+export function flatText(flatTrials: number) {
+  return flatTrials === 0 ? null : `${flatTrials} flat trials counted as Sharpe 0`
 }
 
 export function basisText(basis: string) {
