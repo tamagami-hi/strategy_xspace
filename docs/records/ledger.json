@@ -180,9 +180,9 @@
         {
           "id": "T9 store against archive",
           "track": "engine",
-          "status": "planned",
-          "also": [],
-          "waits": "B2"
+          "status": "landed",
+          "commit": "7296e40",
+          "also": []
         },
         {
           "id": "product replay session (ssp-app, with B8)",

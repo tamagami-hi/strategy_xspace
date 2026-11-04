@@ -1230,6 +1230,59 @@
         "sha256": "791f5733ed3003e810700ef874f59df272d184a416fb337977c236be9a8213c6",
         "bytes": 440
       }
+    },
+    {
+      "id": "0b436b8b-553c-4869-8646-18d1915028b3",
+      "task": "app 8 sweep trials and surface",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app sweep_trials:: 2>&1 | tail -24"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T09:47:50.030Z",
+      "seconds": 2.639,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T09-47-50-030Z-red-app_8_sweep_trials_and_surface.log",
+        "sha256": "9c12ec209444905dc395fc6d2ec290f2a762ce1a931d60c459305c48bcc9d010",
+        "bytes": 1195
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "the two routes are not in the table yet"
+    },
+    {
+      "id": "3a194b72-d454-4f14-bb35-73db4d1ff175",
+      "task": "app 8 sweep trials and surface",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 170 cargo test -p ssp-app --test app -- sweep_trials:: sweeps:: route_table 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T09:49:33.681Z",
+      "seconds": 3.462,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T09-49-33-681Z-green-app_8_sweep_trials_and_surface.log",
+        "sha256": "96326c57232c19df60e636e96eaad5fc22dcd03a8eab98ef4178b726d29f0dc3",
+        "bytes": 330
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
