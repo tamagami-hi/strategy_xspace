@@ -335,7 +335,8 @@
         {
           "id": "12a equity lot date",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "545091d",
           "also": []
         },
         {
