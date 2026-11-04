@@ -91,6 +91,22 @@ pub async fn newest_rate_entry(pool: &PgPool) -> sqlx::Result<Option<OffsetDateT
         .await
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct NewestRate {
+    pub effective_from: Date,
+    pub rate_ppb: i64,
+    pub entered_at: OffsetDateTime,
+}
+
+pub async fn newest_rate(pool: &PgPool) -> sqlx::Result<Option<NewestRate>> {
+    sqlx::query_as(
+        "select effective_from, rate_ppb, entered_at from risk_free_rates \
+         order by effective_from desc limit 1",
+    )
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn insert_rate(
     connection: &mut PgConnection,
     effective_from: Date,

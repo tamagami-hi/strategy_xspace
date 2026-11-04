@@ -18,7 +18,7 @@ const FRIDAY_EVENING: OffsetDateTime = datetime!(2026-10-30 18:00:00 +05:30);
 const FRIDAY_MORNING: OffsetDateTime = datetime!(2026-10-30 11:00:00 +05:30);
 const SEEDED_LOTS: i64 = 22;
 
-async fn served(status: StatusCode, body: &'static str) -> String {
+pub async fn served(status: StatusCode, body: &'static str) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let app = Router::new().route("/master.csv", get(move || async move { (status, body) }));

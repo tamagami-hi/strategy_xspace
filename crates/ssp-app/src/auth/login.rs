@@ -6,12 +6,13 @@ use crate::auth::token::{random_token, sha256};
 use crate::db::admin_rows;
 use crate::db::attempts;
 use crate::db::audit::{self, AuditEvent};
-use crate::db::lot_refresh;
+use crate::db::jobs;
 use crate::db::sessions::{self, NewSession};
 use crate::db::users::{self, UserRow};
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::Body;
+use crate::jobs::queue::Kind;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -188,7 +189,7 @@ pub async fn me(
 }
 
 async fn lot_refresh_reminder(pool: &PgPool) -> sqlx::Result<Option<Value>> {
-    let last = lot_refresh::last(pool).await?;
+    let last = jobs::last_ended(pool, Kind::LotRefresh).await?;
     Ok(last.filter(|last| last.status == "failed").map(|last| {
         json!({
             "kind": "lot_refresh_failed",

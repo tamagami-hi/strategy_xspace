@@ -42,6 +42,7 @@ pub struct AppState {
     pub catalogues: Arc<Catalogues>,
     pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
+    pub lot_refresh_configured: bool,
     pub limits: Arc<limits::Limits>,
 }
 
@@ -81,6 +82,11 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/admin/market-events/{id}",
             delete(admin::events::remove),
+        )
+        .route("/api/v1/admin/market", get(admin::market::overview))
+        .route(
+            "/api/v1/admin/market/registry-check",
+            post(admin::market::registry_check),
         )
         .route("/api/v1/admin/settings", get(admin::settings::list))
         .route(

@@ -1,5 +1,7 @@
 use crate::db::page::{Cursor, Page, PageRequest};
-use crate::jobs::queue::JobRow;
+use crate::jobs::queue::{JobRow, Kind};
+use serde_json::Value;
+use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -14,6 +16,14 @@ pub struct EveryJob {
     pub started_at: Option<OffsetDateTime>,
 }
 
+#[derive(Debug, Clone, PartialEq, FromRow)]
+pub struct Ended {
+    pub status: String,
+    pub error: Option<String>,
+    pub finished_at: OffsetDateTime,
+    pub summary: Option<Json<Value>>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Filter<'a> {
     pub status: Option<&'a str>,
@@ -24,6 +34,26 @@ const EVERY: &str = "select j.id, j.kind, j.target, j.status, j.last_reason, j.p
     j.created_at, j.owner_id, u.username as owner_username, r.name, j.started_at from jobs j \
     left join users u on u.id = j.owner_id \
     left join runs r on j.kind = 'builder_run' and r.id::text = j.target->>'run_id'";
+
+pub async fn last_ended(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<Ended>> {
+    sqlx::query_as(
+        "select status, error, finished_at, progress as summary from jobs \
+         where kind = $1 and finished_at is not null order by finished_at desc, id desc limit 1",
+    )
+    .bind(kind.name())
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn last_rebuild(pool: &PgPool) -> sqlx::Result<Option<Ended>> {
+    sqlx::query_as(
+        "select status, error, finished_at, progress as summary from jobs \
+         where kind = 'registry_check' and finished_at is not null and progress ? 'rebuild' \
+         order by finished_at desc, id desc limit 1",
+    )
+    .fetch_optional(pool)
+    .await
+}
 
 const FILTERED: &str =
     "($1::text is null or j.status = $1) and ($2::uuid is null or j.owner_id = $2)";

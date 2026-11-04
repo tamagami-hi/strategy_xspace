@@ -6,6 +6,7 @@ pub mod events;
 pub mod jobs;
 pub mod lot_import;
 pub mod lots;
+pub mod market;
 pub mod mktlots;
 pub mod percent;
 pub mod plans;

@@ -4,6 +4,7 @@ use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use ssp_core::registry::rebuild::rebuild_check;
 use ssp_core::registry::register::register_archive;
 use ssp_core::registry::writer::RegistryWriter;
 use std::fs;
@@ -13,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const FOLDER: &str = "registry";
 pub const STOPPED: &str = "registry_check stopped before it wrote every market row";
+pub const REBUILD_CHECK: &str = "rebuild_check";
 
 pub fn folder(app_data: &Path) -> PathBuf {
     app_data.join(FOLDER)
@@ -39,8 +41,13 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
             let sources = registration.sources.clone();
             let stop = Arc::new(AtomicBool::new(false));
             let _stop_on_drop = StopOnDrop(stop.clone());
+            let rebuild = job.target.0.get(REBUILD_CHECK).is_some();
             let registered = tokio::task::spawn_blocking(move || {
-                register(&sources.archive, &sources.registry, &inputs, &stop)
+                let summary = register(&sources.archive, &sources.registry, &inputs, &stop)?;
+                Ok(match rebuild {
+                    true => with_rebuild(summary, &sources.archive, &sources.registry),
+                    false => summary,
+                })
             })
             .await;
             let now = registration.clock.now();
@@ -58,6 +65,17 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
             }
         })
     })
+}
+
+fn with_rebuild(mut summary: Value, archive: &Path, registry: &Path) -> Value {
+    let rebuild = rebuild_check(archive, registry);
+    summary["rebuild"] = json!({
+        "reproduced": rebuild.reproduced(),
+        "source_days": rebuild.source_days,
+        "keys": rebuild.keys,
+        "difference": rebuild.difference.map(|difference| difference.detail),
+    });
+    summary
 }
 
 pub fn register(

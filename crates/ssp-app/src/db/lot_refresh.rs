@@ -1,22 +1,12 @@
 use crate::db::audit::{self, AuditEvent};
 use crate::db::tables::{self, TablesError};
 use crate::jobs::lot_plan::{Change, Plan};
-use crate::jobs::queue::Kind;
 use serde_json::{Value, json};
-use sqlx::types::Json;
-use sqlx::{FromRow, PgConnection, PgPool};
+use sqlx::PgConnection;
 use ssp_core::tables::LotSizeRow;
 use time::{Date, OffsetDateTime};
 
 pub const NOTE: &str = "refreshed from the broker's public instrument master (SIM-8)";
-
-#[derive(Debug, FromRow)]
-pub struct LastRefresh {
-    pub status: String,
-    pub error: Option<String>,
-    pub finished_at: OffsetDateTime,
-    pub summary: Option<Json<Value>>,
-}
 
 pub fn system_event(action: &str, detail: Value) -> AuditEvent<'_> {
     AuditEvent {
@@ -103,14 +93,4 @@ pub async fn apply(
     let event = system_event("lot_refresh", summary.clone());
     audit::record(connection, &event, now).await?;
     Ok(summary)
-}
-
-pub async fn last(pool: &PgPool) -> sqlx::Result<Option<LastRefresh>> {
-    sqlx::query_as(
-        "select status, error, finished_at, progress as summary from jobs \
-         where kind = $1 and finished_at is not null order by finished_at desc, id desc limit 1",
-    )
-    .bind(Kind::LotRefresh.name())
-    .fetch_optional(pool)
-    .await
 }

@@ -25,6 +25,7 @@ mod admin_events;
 mod admin_forms;
 mod admin_import;
 mod admin_jobs;
+mod admin_market;
 mod admin_settings;
 mod admin_tables;
 mod admin_users;

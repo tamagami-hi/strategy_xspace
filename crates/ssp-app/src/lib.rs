@@ -154,6 +154,7 @@ pub async fn run_with(
         catalogues,
         sources,
         app_data: config.app_data_dir.clone(),
+        lot_refresh_configured: config.lot_master_url.is_some(),
         limits: Arc::new(http::limits::Limits::default()),
     };
     let app = http::router(state, &config.ui_dir);
