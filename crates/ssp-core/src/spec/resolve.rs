@@ -1,10 +1,10 @@
 use super::document::{
-    ChainPick, Document, EntryTime, Leg, LegLevel, Momentum, OverallLevel, OverallRisk, Reentry,
-    StrategyType, StrikeRule,
+    ChainPick, Document, EntryTime, Leg, LegLevel, LockAndTrail, Momentum, OverallLevel,
+    OverallRisk, Reentry, StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
 };
-use super::params::{clock_of, integer_of, percent_of, ratio_of};
+use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read_filters::MAX_DTE;
-use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent, Ratio};
+use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent, Ratio, Span};
 
 fn fixed<T: Copy>(
     value: &ParamOr<T>,
@@ -20,6 +20,10 @@ fn clock(value: &ParamValue) -> Option<Clock> {
 
 fn percent(value: &ParamValue) -> Option<Percent> {
     percent_of(value)
+}
+
+fn span(value: &ParamValue) -> Option<Span> {
+    span_of(value)
 }
 
 fn ratio(value: &ParamValue) -> Option<Ratio> {
@@ -106,6 +110,19 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
             Some(LegLevel::Points { value_paise }) => Some(LegLevel::Points {
                 value_paise: fixed(value_paise, values, paise)?,
             }),
+            Some(LegLevel::Premium { level_paise }) => Some(LegLevel::Premium {
+                level_paise: fixed(level_paise, values, paise)?,
+            }),
+        })
+    };
+    let step = |step: &TrailStep| -> Option<TrailStep> {
+        Some(match step {
+            TrailStep::Pct { value } => TrailStep::Pct {
+                value: fixed(value, values, percent)?,
+            },
+            TrailStep::Points { value_paise } => TrailStep::Points {
+                value_paise: fixed(value_paise, values, paise)?,
+            },
         })
     };
     let mut resolved = leg.clone();
@@ -116,6 +133,23 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
     };
     resolved.risk.stop_loss = level(&leg.risk.stop_loss)?;
     resolved.risk.target = level(&leg.risk.target)?;
+    resolved.risk.trailing = match &leg.risk.trailing {
+        None => None,
+        Some(Trailing { x, y }) => Some(Trailing {
+            x: step(x)?,
+            y: step(y)?,
+        }),
+    };
+    resolved.risk.timed_trailing = match &leg.risk.timed_trailing {
+        None => None,
+        Some(timed) => Some(TimedTrailing {
+            start_after: fixed(&timed.start_after, values, span)?,
+        }),
+    };
+    resolved.risk.lock_and_trail = match &leg.risk.lock_and_trail {
+        None => None,
+        Some(lock) => Some(resolve_lock(lock, values)?),
+    };
     resolved.reentry = match &leg.reentry {
         None => None,
         Some(reentry) => Some(Reentry {
@@ -139,6 +173,15 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
         }),
     };
     Some(resolved)
+}
+
+fn resolve_lock(lock: &LockAndTrail, values: &ParamValues) -> Option<LockAndTrail> {
+    Some(LockAndTrail {
+        lock_at_paise: fixed(&lock.lock_at_paise, values, paise)?,
+        lock_profit_paise: fixed(&lock.lock_profit_paise, values, paise)?,
+        trail_every_paise: fixed(&lock.trail_every_paise, values, paise)?,
+        trail_by_paise: fixed(&lock.trail_by_paise, values, paise)?,
+    })
 }
 
 fn resolve_strike(rule: &StrikeRule, values: &ParamValues) -> Option<StrikeRule> {

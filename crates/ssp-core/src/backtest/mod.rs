@@ -18,6 +18,9 @@ pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/breakeven.rs"]
+mod breakeven;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
 mod candle_close;
 #[cfg(test)]
@@ -32,6 +35,9 @@ mod filters;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/holds.rs"]
 mod holds;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/leg_risk.rs"]
+mod leg_risk;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/legs.rs"]
 mod legs;

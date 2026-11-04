@@ -155,3 +155,100 @@ fn a_re_entry_at_cost_waits_for_the_first_fill_s_price_on_the_leg_s_side() {
     assert!(came_back(Action::Buy, 10_140, 10_140));
     assert!(!came_back(Action::Buy, 10_139, 10_140));
 }
+
+fn steps(x: i64, y: i64) -> Trailing {
+    Trailing {
+        x: TrailStep::Points {
+            value_paise: ParamOr::Literal(x),
+        },
+        y: TrailStep::Points {
+            value_paise: ParamOr::Literal(y),
+        },
+    }
+}
+
+fn lock(at: i64, profit: i64, every: i64, by: i64) -> LockAndTrail {
+    LockAndTrail {
+        lock_at_paise: ParamOr::Literal(at),
+        lock_profit_paise: ParamOr::Literal(profit),
+        trail_every_paise: ParamOr::Literal(every),
+        trail_by_paise: ParamOr::Literal(by),
+    }
+}
+
+fn paise(level: i64) -> i128 {
+    entry_level(level)
+}
+
+#[test]
+fn a_premium_level_is_the_same_price_whatever_the_entry() {
+    let level = LegLevel::Premium {
+        level_paise: ParamOr::Literal(12_000),
+    };
+    assert_eq!(
+        scaled_level(&level, Bound::Stop, Action::Sell, 10_000),
+        Some(paise(12_000))
+    );
+    assert!(breached(&level, Bound::Stop, Action::Sell, 1, 12_000));
+    assert!(!breached(&level, Bound::Stop, Action::Sell, 1, 11_999));
+    assert!(breached(&level, Bound::Stop, Action::Buy, 1, 12_000));
+    assert!(!breached(&level, Bound::Stop, Action::Buy, 1, 12_001));
+    assert!(breached(&level, Bound::Target, Action::Sell, 1, 12_000));
+    assert!(breached(&level, Bound::Target, Action::Buy, 1, 12_000));
+}
+
+#[test]
+fn a_trail_moves_the_initial_stop_by_whole_steps_of_the_best_move_in_the_leg_s_favour() {
+    let rule = steps(900, 500);
+    let at = |best| trailed(&rule, Action::Sell, 10_000, paise(13_000), best);
+    assert_eq!(at(899), Some(paise(13_000)));
+    assert_eq!(at(900), Some(paise(12_500)));
+    assert_eq!(at(1_799), Some(paise(12_500)));
+    assert_eq!(at(1_800), Some(paise(12_000)));
+    assert_eq!(
+        trailed(&rule, Action::Buy, 10_000, paise(8_000), 1_800),
+        Some(paise(9_000))
+    );
+}
+
+#[test]
+fn a_trail_in_percent_counts_steps_of_the_entry_exactly() {
+    let rule = Trailing {
+        x: TrailStep::Pct {
+            value: ParamOr::Literal(Percent(100_000_000)),
+        },
+        y: TrailStep::Pct {
+            value: ParamOr::Literal(Percent(50_000_000)),
+        },
+    };
+    let at = |best| trailed(&rule, Action::Sell, 10_145, paise(12_000), best);
+    assert_eq!(at(1_014), Some(paise(12_000)));
+    let one_step = paise(12_000) - 10_145 * 50_000_000;
+    assert_eq!(at(1_015), Some(one_step));
+}
+
+#[test]
+fn a_lock_keeps_nothing_until_its_profit_then_keeps_it_and_trails_in_steps() {
+    let rule = lock(2_000, 500, 1_000, 300);
+    let at = |best| locked(&rule, Action::Sell, 10_000, best);
+    assert_eq!(at(1_999), None);
+    assert_eq!(at(2_000), Some(paise(9_500)));
+    assert_eq!(at(2_999), Some(paise(9_500)));
+    assert_eq!(at(3_000), Some(paise(9_200)));
+    assert_eq!(
+        locked(&rule, Action::Buy, 10_000, 3_000),
+        Some(paise(10_800))
+    );
+}
+
+#[test]
+fn the_tighter_stop_is_the_lower_for_a_sold_leg_and_the_higher_for_a_bought_one() {
+    assert_eq!(tighter(Action::Sell, 7, 9), 7);
+    assert_eq!(tighter(Action::Buy, 7, 9), 9);
+}
+
+#[test]
+fn a_favourable_move_is_down_for_a_sold_leg_and_up_for_a_bought_one() {
+    assert_eq!(favourable(Action::Sell, 10_000, 9_000), 1_000);
+    assert_eq!(favourable(Action::Buy, 10_000, 9_000), -1_000);
+}

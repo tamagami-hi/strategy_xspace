@@ -1,5 +1,6 @@
 use super::carry::Holding;
 use super::document::{Document, EntryTime, StrategyType};
+use super::guard::Guard;
 use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
@@ -66,6 +67,7 @@ pub(super) struct LegDay {
     pub(super) reentries: u32,
     pub(super) armed: bool,
     pub(super) bar_seen: u64,
+    pub(super) guard: Guard,
 }
 
 #[derive(Debug)]

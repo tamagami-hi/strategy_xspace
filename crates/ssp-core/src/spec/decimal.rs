@@ -44,6 +44,23 @@ fn scaled(text: &str, places: usize) -> Result<i64, DecimalError> {
     Ok(if negative { -magnitude } else { magnitude })
 }
 
+pub fn span_seconds(text: &str) -> Option<u64> {
+    let unit = text.chars().last()?;
+    let digits = text.strip_suffix(unit)?;
+    let scale = match unit {
+        's' => 1,
+        'm' => 60,
+        'h' => 3_600,
+        _ => return None,
+    };
+    let whole: u64 = digits
+        .bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then(|| digits.parse().ok())
+        .flatten()?;
+    whole.checked_mul(scale)
+}
+
 pub fn date_of(text: &str) -> Option<Date> {
     Date::parse(text, &format_description!("[year]-[month]-[day]")).ok()
 }

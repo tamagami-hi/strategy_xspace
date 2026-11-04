@@ -1,7 +1,7 @@
-use super::decimal::{DecimalError, percent_ppb, ratio_ppb, time_of_day, whole};
+use super::decimal::{DecimalError, percent_ppb, ratio_ppb, span_seconds, time_of_day, whole};
 use super::issue::{Code, Issue, Pointer};
 use super::json::Json;
-use super::values::{Clock, ParamOr, Percent, Ratio};
+use super::values::{Clock, ParamOr, Percent, Ratio, Span};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,6 +10,7 @@ pub enum UseKind {
     Ratio,
     Integer { min: i64, max: i64 },
     Clock,
+    Span,
 }
 
 impl UseKind {
@@ -19,6 +20,7 @@ impl UseKind {
             Self::Ratio => "a plain number",
             Self::Integer { .. } => "a whole number",
             Self::Clock => "a time of day",
+            Self::Span => "a duration",
         }
     }
 
@@ -165,6 +167,18 @@ impl Reader {
         }
     }
 
+    pub fn optional<'a, T>(
+        &mut self,
+        fields: &Fields<'a>,
+        key: &str,
+        read: impl FnOnce(&mut Self, &'a Json, &Pointer) -> Option<T>,
+    ) -> Option<Option<T>> {
+        match fields.find(key) {
+            None | Some(Json::Null) => Some(None),
+            Some(value) => read(self, value, &fields.at(key)).map(Some),
+        }
+    }
+
     pub fn tag<'a>(&mut self, json: &'a Json, path: &Pointer) -> Option<&'a str> {
         let Json::Object(members) = json else {
             self.mistyped(path, "an object", json);
@@ -301,6 +315,16 @@ impl Reader {
             self.error(Code::Type, path, format!("{text} is not a time HH:MM:SS"));
         }
         time.map(Clock)
+    }
+
+    pub fn span(&mut self, json: &Json, path: &Pointer) -> Option<Span> {
+        let text = self.string(json, path)?;
+        let seconds = span_seconds(&text);
+        if seconds.is_none() {
+            let message = format!("{text} is not a duration such as 90s, 5m or 2h");
+            self.error(Code::Type, path, message);
+        }
+        seconds.map(Span)
     }
 
     pub fn param_or<T>(

@@ -1,6 +1,7 @@
 use super::decimal::PPB_OF_ONE;
 use super::document::{
-    Document, EntryTime, Instrument, Leg, LegLevel, MAX_LEGS, Momentum, StrikeRule, Underlying,
+    Document, EntryTime, Instrument, Leg, LegLevel, LegRisk, MAX_LEGS, Momentum, StrikeRule,
+    TrailStep, Underlying,
 };
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
@@ -187,6 +188,7 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 );
             }
         }
+        leg_risk(&leg.risk, &at.key("risk"), error);
         let momentum = match &leg.momentum {
             Some(Momentum::PctUp { value } | Momentum::PctDown { value }) => literal(value),
             _ => None,
@@ -198,6 +200,36 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 "a momentum percentage is not negative",
             );
         }
+    }
+}
+
+fn leg_risk(risk: &LegRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
+    if let Some(trailing) = &risk.trailing {
+        if risk.stop_loss.is_none() {
+            let message = "trailing moves the leg's stop, and the leg has none";
+            error(Code::Type, at.key("trailing"), message);
+        }
+        for (key, step) in [("x", &trailing.x), ("y", &trailing.y)] {
+            if matches!(step, TrailStep::Pct { value } if literal(value).is_some_and(|pct| pct.0 <= 0))
+            {
+                let message = "a trailing step is above 0";
+                error(Code::Type, at.key("trailing").key(key), message);
+            }
+        }
+    }
+    if risk.timed_trailing.is_some() && risk.trailing.is_none() && risk.lock_and_trail.is_none() {
+        let message = "timed_trailing delays trailing or lock_and_trail, and the leg has neither";
+        error(Code::Type, at.key("timed_trailing"), message);
+    }
+    if let Some(lock) = &risk.lock_and_trail
+        && literal(&lock.lock_profit_paise) > literal(&lock.lock_at_paise)
+    {
+        let message = "the profit locked is above the profit that locks it";
+        error(
+            Code::Type,
+            at.key("lock_and_trail").key("lock_profit_paise"),
+            message,
+        );
     }
 }
 

@@ -1,8 +1,8 @@
-use super::decimal::{percent_ppb, ratio_ppb, time_of_day, whole};
+use super::decimal::{percent_ppb, ratio_ppb, span_seconds, time_of_day, whole};
 use super::document::{Parameter, Sweep};
 use super::issue::{Code, Pointer};
 use super::read::{Reader, UseKind};
-use super::values::{Clock, ParamValue, Percent, Ratio};
+use super::values::{Clock, ParamValue, Percent, Ratio, Span};
 use std::collections::BTreeMap;
 
 pub fn percent_of(value: &ParamValue) -> Option<Percent> {
@@ -33,12 +33,20 @@ pub fn clock_of(value: &ParamValue) -> Option<Clock> {
     }
 }
 
+pub fn span_of(value: &ParamValue) -> Option<Span> {
+    match value {
+        ParamValue::Text(text) => span_seconds(text).map(Span),
+        ParamValue::Number(_) => None,
+    }
+}
+
 pub fn fits(kind: UseKind, value: &ParamValue) -> bool {
     match kind {
         UseKind::Percent => percent_of(value).is_some(),
         UseKind::Ratio => ratio_of(value).is_some(),
         UseKind::Integer { min, max } => integer_of(value, min, max).is_some(),
         UseKind::Clock => clock_of(value).is_some(),
+        UseKind::Span => span_of(value).is_some(),
     }
 }
 
@@ -104,7 +112,7 @@ fn check_sweep(reader: &mut Reader, at: &Pointer, sweep: &Sweep, kind: Option<Us
         Sweep::Range { from, to, step } => {
             let scaled = |value: &ParamValue| match kind {
                 Some(UseKind::Integer { .. }) => integer_of(value, i64::MIN, i64::MAX),
-                Some(UseKind::Clock) => None,
+                Some(UseKind::Clock | UseKind::Span) => None,
                 Some(UseKind::Ratio) => ratio_of(value).map(|ratio| ratio.0),
                 Some(UseKind::Percent) | None => percent_of(value).map(|percent| percent.0),
             };

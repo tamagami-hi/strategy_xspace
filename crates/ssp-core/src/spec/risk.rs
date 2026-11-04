@@ -1,27 +1,14 @@
-use super::document::{CheckOn, Leg, OverallLevel, ReentryOn, SquareOff};
-use super::levels::{Bound, breached, watched};
+use super::document::{BreakevenMode, CheckOn, Leg, OverallLevel, ReentryOn, SquareOff};
+use super::guard::Breach;
+use super::levels::watched;
 use super::strategy::{Moment, Strategy};
+use super::values::Span;
 use super::watch::fill_second;
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::quote::Quotes;
 use crate::view::{Holds, View};
 use serde_json::json;
-
-fn hit(leg: &Leg, entry: i64, price: i64) -> Option<(FillReason, ReentryOn)> {
-    let reached = |level: &Option<super::document::LegLevel>, bound| {
-        level
-            .as_ref()
-            .is_some_and(|level| breached(level, bound, leg.action, entry, price))
-    };
-    if reached(&leg.risk.stop_loss, Bound::Stop) {
-        Some((FillReason::StopLoss, ReentryOn::StopLoss))
-    } else if reached(&leg.risk.target, Bound::Target) {
-        Some((FillReason::Target, ReentryOn::Target))
-    } else {
-        None
-    }
-}
 
 impl Strategy<'_> {
     pub(super) fn leg_risk<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, t: u64) {
@@ -35,10 +22,25 @@ impl Strategy<'_> {
                 continue;
             };
             let (entry, filled) = (position.entry.fill_price, fill_second(position));
+            self.legs[index]
+                .guard
+                .follow(position.entry.fill_id, leg, entry);
+            let trailing = leg
+                .risk
+                .timed_trailing
+                .as_ref()
+                .and_then(|timed| timed.start_after.literal())
+                .is_none_or(|Span(wait)| t.saturating_sub(filled) >= wait);
             let prices = self.prices(view, index, &position.instrument, leg, t, filled);
-            let found = prices.into_iter().find_map(|price| hit(leg, entry, price));
-            let Some((reason, on)) = found else {
-                continue;
+            let guard = &mut self.legs[index].guard;
+            let found = prices
+                .into_iter()
+                .find_map(|price| guard.judge(leg, entry, price, trailing));
+            let (reason, on) = match found {
+                None => continue,
+                Some(Breach::Stop { moved: false }) => (FillReason::StopLoss, ReentryOn::StopLoss),
+                Some(Breach::Stop { moved: true }) => (FillReason::Trail, ReentryOn::StopLoss),
+                Some(Breach::Target) => (FillReason::Target, ReentryOn::Target),
             };
             if let Err(refusal) = sim.exit(view, t, id, reason) {
                 let detail = json!({ "refusal": refusal.name() });
@@ -53,7 +55,36 @@ impl Strategy<'_> {
                     self.event(t, "square_off", Some(index), detail);
                     return;
                 }
-                SquareOff::Partial => self.arm(index, leg, on, t),
+                SquareOff::Partial => {
+                    self.arm(index, leg, on, t);
+                    if on == ReentryOn::StopLoss {
+                        self.trail_to_breakeven(sim, index, t);
+                    }
+                }
+            }
+        }
+    }
+
+    fn trail_to_breakeven(&mut self, sim: &Sim<'_>, stopped: usize, t: u64) {
+        let document = self.rules.document;
+        let Some(setting) = document.leg_settings.trail_to_breakeven else {
+            return;
+        };
+        for (index, leg) in document.legs.iter().enumerate() {
+            let id = index as u16;
+            let Some(position) = sim.position(id).filter(|_| sim.is_open(id)) else {
+                continue;
+            };
+            if index == stopped {
+                continue;
+            }
+            let entry = position.entry.fill_price;
+            let guard = &mut self.legs[index].guard;
+            guard.follow(position.entry.fill_id, leg, entry);
+            if setting.mode == BreakevenMode::AllLegs || guard.has_stop() {
+                guard.move_to_entry(leg.action, entry);
+                let detail = json!({ "by": document.legs[stopped].id });
+                self.event(t, "trail_to_breakeven", Some(index), detail);
             }
         }
     }

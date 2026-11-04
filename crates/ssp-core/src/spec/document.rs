@@ -5,8 +5,13 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
 
+mod risk;
 mod strikes;
 
+pub use risk::{
+    BreakevenMode, CheckOn, LegLevel, LegRisk, LockAndTrail, TimedTrailing, TrailStep,
+    TrailToBreakeven, Trailing,
+};
 pub use strikes::{ChainPick, Direction, MAX_STRIKES_AWAY, Selection, StrikeRule};
 
 pub const SCHEMA_VERSION: u32 = 1;
@@ -201,32 +206,6 @@ pub enum Action {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::leg_risk_unbuilt)]
-pub struct LegRisk {
-    pub stop_loss: Option<LegLevel>,
-    pub target: Option<LegLevel>,
-    pub check_on: CheckOn,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum LegLevel {
-    Pct { value: ParamOr<Percent> },
-    Points { value_paise: ParamOr<i64> },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum CheckOn {
-    Ltp,
-    Touch,
-    CandleClose {
-        timeframe: super::series::BarTimeframe,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct Reentry {
     pub on: ReentryOn,
     #[serde(rename = "type")]
@@ -259,9 +238,9 @@ pub enum Momentum {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::leg_settings_unbuilt)]
 pub struct LegSettings {
     pub square_off: SquareOff,
+    pub trail_to_breakeven: Option<TrailToBreakeven>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

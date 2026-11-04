@@ -7,8 +7,9 @@ use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
 use super::read_filters::filters;
-use super::read_legs::{check_on, leg_settings, legs};
+use super::read_legs::{leg_settings, legs};
 use super::read_params::parameters;
+use super::read_risk::check_on;
 use crate::archive::layout::Underlying as UnderlyingName;
 
 pub const DOCUMENT_KEYS: [&str; 18] = [

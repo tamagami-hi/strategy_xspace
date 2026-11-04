@@ -64,13 +64,11 @@ fn strike_rules_are_atm_or_up_to_twenty_listed_strikes_away() {
 fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
     let validation = edited(|doc| {
         let leg = &mut doc["legs"][0];
-        leg["risk"]["trailing"] = json!({ "x": {}, "y": {} });
         leg["on_target"] = json!({ "open_lazy": ["hedge"] });
         let other = &mut doc["legs"][1];
         other["reentry"]["type"] = json!("re_asap");
         other["risk"]["stop_loss"] =
             json!({ "type": "expr_at_entry", "expr": "1", "as": "points" });
-        doc["leg_settings"]["trail_to_breakeven"] = json!({ "mode": "all_legs" });
     });
     let messages: Vec<&str> = validation
         .issues
@@ -81,10 +79,8 @@ fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
         messages,
         [
             "on_target is built in B5; leave it empty",
-            "trailing is built in B5; leave it empty",
             "expr_at_entry is built in B5",
             "re_asap is built in B5",
-            "trail_to_breakeven is built in B5; leave it empty",
         ]
     );
 }

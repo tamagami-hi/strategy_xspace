@@ -3,11 +3,17 @@ use super::read::{Empty, Unbuilt};
 use super::read_document::{DOCUMENT_UNBUILT, OVERALL_RISK_UNBUILT};
 use super::read_filters::FILTERS_UNBUILT;
 use super::read_filters::MAX_DTE;
-use super::read_legs::{LEG_UNBUILT, RISK_UNBUILT, SETTINGS_UNBUILT};
+use super::read_legs::LEG_UNBUILT;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-pub const OPTIONAL_KEYS: [&str; 1] = ["origin"];
+pub const OPTIONAL_KEYS: [&str; 5] = [
+    "origin",
+    "trailing",
+    "timed_trailing",
+    "lock_and_trail",
+    "trail_to_breakeven",
+];
 
 pub fn schema() -> Value {
     let mut schema = schemars::schema_for!(Document).to_value();
@@ -55,14 +61,6 @@ pub fn leg_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &LEG_UNBUILT);
 }
 
-pub fn leg_risk_unbuilt(schema: &mut Schema) {
-    add_unbuilt(schema, &RISK_UNBUILT);
-}
-
-pub fn leg_settings_unbuilt(schema: &mut Schema) {
-    add_unbuilt(schema, &SETTINGS_UNBUILT);
-}
-
 pub fn overall_risk_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &OVERALL_RISK_UNBUILT);
 }
@@ -89,8 +87,6 @@ fn unbuilt_keys() -> Vec<&'static str> {
         &DOCUMENT_UNBUILT[..],
         &FILTERS_UNBUILT,
         &LEG_UNBUILT,
-        &RISK_UNBUILT,
-        &SETTINGS_UNBUILT,
         &OVERALL_RISK_UNBUILT,
     ]
     .concat()

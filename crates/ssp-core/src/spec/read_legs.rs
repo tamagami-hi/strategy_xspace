@@ -1,12 +1,13 @@
 use super::document::{
-    Action, CheckOn, FutureSlot, Instrument, Leg, LegLevel, LegRisk, LegSettings, Momentum,
-    OptionSide, Reentry, ReentryKind, ReentryOn, SquareOff,
+    Action, BreakevenMode, FutureSlot, Instrument, Leg, LegSettings, Momentum, OptionSide, Reentry,
+    ReentryKind, ReentryOn, SquareOff, TrailToBreakeven,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
+use super::read_risk::{percent, risk};
 use super::read_strike::strike;
-use super::values::{ParamOr, Percent};
+use super::values::ParamOr;
 
 pub const LEG_KEYS: [&str; 8] = [
     "id",
@@ -22,13 +23,6 @@ pub const LEG_UNBUILT: [Unbuilt; 2] = [
     unbuilt("on_stop_loss", Empty::NoLazyLegs, "B5"),
     unbuilt("on_target", Empty::NoLazyLegs, "B5"),
 ];
-pub const RISK_UNBUILT: [Unbuilt; 3] = [
-    unbuilt("trailing", Empty::Null, "B5"),
-    unbuilt("timed_trailing", Empty::Null, "B5"),
-    unbuilt("lock_and_trail", Empty::Null, "B5"),
-];
-pub const SETTINGS_UNBUILT: [Unbuilt; 1] = [unbuilt("trail_to_breakeven", Empty::Null, "B5")];
-pub const LEVELS_LATER: [(&str, &str); 2] = [("premium", "B5"), ("expr_at_entry", "B5")];
 pub const REENTRIES_LATER: [(&str, &str); 5] = [
     ("re_asap", "B5"),
     ("re_asap_reverse", "B5"),
@@ -150,76 +144,6 @@ pub fn positive_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Optio
     })
 }
 
-fn percent(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<Percent>> {
-    reader.param_or(json, path, UseKind::Percent, Reader::percent)
-}
-
-fn risk(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<LegRisk> {
-    let fields = reader.object(
-        json,
-        path,
-        &["stop_loss", "target", "check_on"],
-        &RISK_UNBUILT,
-    )?;
-    let level = |reader: &mut Reader, key: &str| match reader.nullable(&fields, key)? {
-        None => Some(None),
-        Some(value) => leg_level(reader, value, &fields.at(key)).map(Some),
-    };
-    let stop_loss = level(reader, "stop_loss");
-    let target = level(reader, "target");
-    let check = reader.field(&fields, "check_on", check_on);
-    Some(LegRisk {
-        stop_loss: stop_loss?,
-        target: target?,
-        check_on: check?,
-    })
-}
-
-fn leg_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<LegLevel> {
-    match reader.tag(json, path)? {
-        "pct" => {
-            let fields = reader.object(json, path, &["type", "value"], &[])?;
-            let value = reader.field(&fields, "value", percent)?;
-            Some(LegLevel::Pct { value })
-        }
-        "points" => {
-            let fields = reader.object(json, path, &["type", "value_paise"], &[])?;
-            let value_paise = reader.field(&fields, "value_paise", positive_paise)?;
-            Some(LegLevel::Points { value_paise })
-        }
-        other => {
-            reader.unknown_tag(path, other, &["pct", "points"], &LEVELS_LATER);
-            None
-        }
-    }
-}
-
-pub fn check_on(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<CheckOn> {
-    let check = match reader.tag(json, path)? {
-        "ltp" => CheckOn::Ltp,
-        "touch" => CheckOn::Touch,
-        "candle_close" => {
-            let fields = reader.object(json, path, &["type", "timeframe"], &[])?;
-            let name = reader.field(&fields, "timeframe", Reader::string)?;
-            let timeframe = super::series::BarTimeframe::from_name(&name);
-            if timeframe.is_none() {
-                reader.error(
-                    Code::Type,
-                    &fields.at("timeframe"),
-                    format!("unknown candle_close timeframe {name}"),
-                );
-            }
-            return timeframe.map(|timeframe| CheckOn::CandleClose { timeframe });
-        }
-        other => {
-            reader.unknown_tag(path, other, &["ltp", "touch", "candle_close"], &[]);
-            return None;
-        }
-    };
-    reader.object(json, path, &["type"], &[])?;
-    Some(check)
-}
-
 fn reentry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Reentry> {
     let fields = reader.object(json, path, &["on", "type", "max_count"], &[])?;
     let on = reader.field(&fields, "on", |reader, value, path| {
@@ -284,7 +208,8 @@ fn momentum(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Momentum
 }
 
 pub fn leg_settings(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<LegSettings> {
-    let fields = reader.object(json, path, &["square_off"], &SETTINGS_UNBUILT)?;
+    let keys = ["square_off", "trail_to_breakeven"];
+    let fields = reader.object(json, path, &keys, &[])?;
     let square_off = reader.field(&fields, "square_off", |reader, value, path| {
         reader.choice(
             value,
@@ -294,8 +219,31 @@ pub fn leg_settings(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<
                 ("complete", SquareOff::Complete),
             ],
         )
+    });
+    let trail_to_breakeven = reader.optional(&fields, "trail_to_breakeven", trail_to_breakeven);
+    Some(LegSettings {
+        square_off: square_off?,
+        trail_to_breakeven: trail_to_breakeven?,
+    })
+}
+
+fn trail_to_breakeven(
+    reader: &mut Reader,
+    json: &Json,
+    path: &Pointer,
+) -> Option<TrailToBreakeven> {
+    let fields = reader.object(json, path, &["mode"], &[])?;
+    let mode = reader.field(&fields, "mode", |reader, value, path| {
+        reader.choice(
+            value,
+            path,
+            &[
+                ("all_legs", BreakevenMode::AllLegs),
+                ("sl_legs_only", BreakevenMode::SlLegsOnly),
+            ],
+        )
     })?;
-    Some(LegSettings { square_off })
+    Some(TrailToBreakeven { mode })
 }
 
 #[cfg(test)]

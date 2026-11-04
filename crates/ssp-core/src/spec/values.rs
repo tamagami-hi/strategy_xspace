@@ -12,6 +12,9 @@ pub struct Percent(pub i64);
 pub struct Ratio(pub i64);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Span(pub u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Clock(pub Time);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +101,36 @@ impl JsonSchema for Percent {
         json_schema!({
             "type": "number",
             "description": "a number of percent (25 is 25%), at most 7 decimal places"
+        })
+    }
+}
+
+impl Span {
+    pub fn text(self) -> String {
+        match self.0 {
+            seconds if seconds % 3_600 == 0 => format!("{}h", seconds / 3_600),
+            seconds if seconds % 60 == 0 => format!("{}m", seconds / 60),
+            seconds => format!("{seconds}s"),
+        }
+    }
+}
+
+impl Serialize for Span {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.serialize_str(&self.text())
+    }
+}
+
+impl JsonSchema for Span {
+    fn schema_name() -> Cow<'static, str> {
+        "Span".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "type": "string",
+            "pattern": "^[0-9]+[smh]$",
+            "description": "a duration: 90s, 5m, 2h"
         })
     }
 }

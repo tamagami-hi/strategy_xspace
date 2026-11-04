@@ -1,4 +1,4 @@
-use super::document::{Action, CheckOn, LegLevel, Momentum};
+use super::document::{Action, CheckOn, LegLevel, LockAndTrail, Momentum, TrailStep, Trailing};
 use super::values::Percent;
 use crate::sim::quote::Quote;
 
@@ -37,19 +37,106 @@ fn points_reached(up: bool, price: i64, from: i64, points: i64) -> bool {
     }
 }
 
-pub fn breached(level: &LegLevel, bound: Bound, action: Action, entry: i64, price: i64) -> bool {
-    let up = matches!(
+fn rises_to(bound: Bound, action: Action) -> bool {
+    matches!(
         (bound, action),
         (Bound::Stop, Action::Sell) | (Bound::Target, Action::Buy)
-    );
+    )
+}
+
+pub fn scaled_level(level: &LegLevel, bound: Bound, action: Action, entry: i64) -> Option<i128> {
+    let up = rises_to(bound, action);
+    let entry = i128::from(entry);
+    let signed = |amount: i128| if up { amount } else { -amount };
     match level {
         LegLevel::Pct { value } => value
             .literal()
-            .is_some_and(|Percent(ppb)| scaled_reached(up, price, entry, ppb)),
+            .map(|Percent(ppb)| entry * (ONE + signed(i128::from(ppb)))),
         LegLevel::Points { value_paise } => value_paise
             .literal()
-            .is_some_and(|points| points_reached(up, price, entry, points)),
+            .map(|points| (entry + signed(i128::from(points))) * ONE),
+        LegLevel::Premium { level_paise } => {
+            level_paise.literal().map(|level| i128::from(level) * ONE)
+        }
     }
+}
+
+pub fn reached(level: i128, bound: Bound, action: Action, price: i64) -> bool {
+    let price = i128::from(price) * ONE;
+    if rises_to(bound, action) {
+        price >= level
+    } else {
+        price <= level
+    }
+}
+
+pub fn breached(level: &LegLevel, bound: Bound, action: Action, entry: i64, price: i64) -> bool {
+    scaled_level(level, bound, action, entry)
+        .is_some_and(|level| reached(level, bound, action, price))
+}
+
+pub fn favourable(action: Action, entry: i64, price: i64) -> i64 {
+    match action {
+        Action::Sell => entry - price,
+        Action::Buy => price - entry,
+    }
+}
+
+fn step_size(step: &TrailStep, entry: i64) -> Option<i128> {
+    match step {
+        TrailStep::Pct { value } => value
+            .literal()
+            .map(|Percent(ppb)| i128::from(entry) * i128::from(ppb)),
+        TrailStep::Points { value_paise } => {
+            value_paise.literal().map(|points| i128::from(points) * ONE)
+        }
+    }
+}
+
+fn in_favour(action: Action, level: i128, by: i128) -> i128 {
+    match action {
+        Action::Sell => level - by,
+        Action::Buy => level + by,
+    }
+}
+
+pub fn tighter(action: Action, one: i128, other: i128) -> i128 {
+    match action {
+        Action::Sell => one.min(other),
+        Action::Buy => one.max(other),
+    }
+}
+
+pub fn entry_level(entry: i64) -> i128 {
+    i128::from(entry) * ONE
+}
+
+pub fn trailed(
+    trailing: &Trailing,
+    action: Action,
+    entry: i64,
+    initial: i128,
+    best: i64,
+) -> Option<i128> {
+    let x = step_size(&trailing.x, entry).filter(|x| *x > 0)?;
+    let y = step_size(&trailing.y, entry)?;
+    let steps = i128::from(best) * ONE / x;
+    Some(in_favour(action, initial, steps * y))
+}
+
+pub fn locked(lock: &LockAndTrail, action: Action, entry: i64, best: i64) -> Option<i128> {
+    let at = lock.lock_at_paise.literal()?;
+    let every = lock
+        .trail_every_paise
+        .literal()
+        .filter(|every| *every > 0)?;
+    if best < at {
+        return None;
+    }
+    let steps = i128::from((best - at) / every);
+    let by = i128::from(lock.trail_by_paise.literal()?);
+    let kept = i128::from(lock.lock_profit_paise.literal()?) + steps * by;
+    Some(in_favour(action, entry_level(entry), kept * ONE))
 }
 
 pub fn moved(momentum: &Momentum, noted: i64, price: i64) -> bool {
