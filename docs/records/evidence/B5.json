@@ -708,6 +708,35 @@
         "ignored": 0
       },
       "note": "SPEC-7: both modes read, the guard still runs one reading, so cut_loss and trailing fail on their hand-worked fills"
+    },
+    {
+      "id": "825bd2e5-83c8-482b-b967-9738152a3141",
+      "task": "5b hybrid stop modes",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:38:19.268Z",
+      "seconds": 2.007,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-38-19-268Z-green-5b_hybrid_stop_modes.log",
+        "sha256": "ca749bbaa0de3c0631c287e258e438a768c6005816c5e59f1c444750a01d2ec2",
+        "bytes": 123103
+      },
+      "summary": {
+        "passed": 1327,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
