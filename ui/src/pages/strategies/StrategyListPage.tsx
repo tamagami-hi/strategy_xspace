@@ -1,14 +1,20 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import styles from '../../styles/admin.module.css'
 
 export function StrategyListPage() {
-  const strategies = useStrategies()
+  const [archived, setArchived] = useState(false)
+  const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Strategies">
       <h2>Your strategies</h2>
       <Link to="/strategies/new">New strategy</Link>
+      <label>
+        <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
+        Show archived
+      </label>
       {strategies.isError && (
         <p role="alert" className={styles.problem}>
           {strategies.error.message}
@@ -26,7 +32,13 @@ export function StrategyListPage() {
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td>{row.name}</td>
+              <td>
+                <Link to="/strategies/$id" params={{ id: row.id }}>
+                  {row.name}
+                </Link>
+                {row.archived && <small> archived</small>}
+                {row.copied_from && <small> from {row.copied_from.owner_username ?? 'an account now gone'}</small>}
+              </td>
               <td>{row.latest_version}</td>
               <td>{row.runs}</td>
               <td>

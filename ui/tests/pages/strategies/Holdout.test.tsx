@@ -1,0 +1,141 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fireEvent } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { straddle, toDocument } from '../../../src/builder/draft'
+import { CATALOGUE } from '../../builder/catalogue'
+import { renderAt } from '../../support/routed'
+import { changes, json } from '../admin/serve'
+
+const STRATEGY = '/api/v1/strategies/s1'
+const DETAIL = {
+  id: 's1',
+  name: 'the straddle',
+  description: null,
+  latest_version: 2,
+  archived: false,
+  created_ts: 0,
+  updated_ts: 0,
+  versions: [
+    { version: 1, created_ts: 0 },
+    { version: 2, created_ts: 0 },
+  ],
+  copied_from: null,
+}
+const LOCKED = {
+  holdout_id: 'h1',
+  from_date: '2026-10-01',
+  to_date: '2026-10-28',
+  locked_ts: Date.UTC(2026, 9, 29),
+  spent_ts: null,
+  spent_run_id: null,
+}
+const ROUTES = {
+  'GET /api/v1/market/underlyings': json(CATALOGUE),
+  [`GET ${STRATEGY}`]: json(DETAIL),
+  [`GET ${STRATEGY}/versions/2`]: json({ version: 2, spec: toDocument(straddle()), schema_version: 1, created_ts: 0 }),
+}
+
+async function opened(routes = {}) {
+  const rendered = renderAt('/strategies/s1', { ...ROUTES, ...routes })
+  const panel = await screen.findByRole('group', { name: 'Hold-out' })
+  await within(panel).findByRole('button', { name: /hold-out/ })
+  return { ...rendered, panel: within(panel) }
+}
+
+describe('the hold-out', () => {
+  it('locks chosen dates only after the warning is confirmed', async () => {
+    const { sent, panel } = await opened({ [`POST ${STRATEGY}/holdout`]: json(LOCKED, 201) })
+    expect(panel.getByRole('button', { name: 'Lock a hold-out' })).toBeDisabled()
+    fireEvent.change(panel.getByLabelText('Hold-out from'), { target: { value: '2026-10-01' } })
+    fireEvent.change(panel.getByLabelText('Hold-out to'), { target: { value: '2026-10-28' } })
+    await userEvent.click(panel.getByRole('button', { name: 'Lock a hold-out' }))
+    expect(changes(sent)).toEqual([])
+    expect(
+      panel.getByText(
+        'No run, sweep or analysis of this strategy may touch 2026-10-01 to 2026-10-28 until the hold-out is spent, once. It cannot be unlocked.',
+      ),
+    ).toBeInTheDocument()
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, lock it' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0]).toEqual({
+      method: 'POST',
+      path: `${STRATEGY}/holdout`,
+      csrf: 'the-csrf',
+      body: { from_date: '2026-10-01', to_date: '2026-10-28' },
+    })
+  })
+
+  it('shows a locked hold-out and spends it on one run, with run fields only, once confirmed', async () => {
+    const { sent, panel, router } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    expect(panel.getByText('Locked: 2026-10-01 to 2026-10-28. No run, sweep or analysis of this strategy may touch them.')).toBeInTheDocument()
+    expect(panel.queryByLabelText('Hold-out from')).not.toBeInTheDocument()
+    expect(panel.queryByLabelText('From')).not.toBeInTheDocument()
+    await userEvent.type(panel.getByLabelText('Run name'), 'the last look')
+    await userEvent.selectOptions(panel.getByLabelText('Version'), '1')
+    await userEvent.click(panel.getByRole('radio', { name: "the same second's bid or ask, optimistic" }))
+    await userEvent.type(panel.getByLabelText('Capital, ₹'), '500000')
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    expect(changes(sent)).toEqual([])
+    expect(panel.getByText('Spend 2026-10-01 to 2026-10-28 on this one run? It cannot be undone.')).toBeInTheDocument()
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs/r9'))
+    expect(changes(sent)).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/holdouts/h1/spend',
+        csrf: 'the-csrf',
+        body: {
+          strategy_version: 1,
+          name: 'the last look',
+          data_mode: 'per_second',
+          bar_timeframe: null,
+          fill_model: 'same_touch',
+          capital_paise: 50000000,
+          brokerage_plan_id: null,
+          include_untrusted_days: false,
+        },
+      },
+    ])
+  })
+
+  it('will not spend on capital that is no amount', async () => {
+    const { panel } = await opened({ [`GET ${STRATEGY}/holdout`]: json(LOCKED) })
+    await userEvent.type(panel.getByLabelText('Capital, ₹'), 'lots')
+    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
+  })
+
+  it("says why the spend was refused, in the catalogue's words", async () => {
+    const { panel } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      'POST /api/v1/holdouts/h1/spend': json(
+        {
+          error: {
+            code: 'not_backtestable',
+            message: 'the range cannot be backed',
+            details: [{ code: 'no_lot_size', message: 'no index_option lot size of NIFTY applies' }],
+          },
+        },
+        422,
+      ),
+    })
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    expect(await panel.findByRole('alert')).toHaveTextContent('no index_option lot size of NIFTY applies')
+  })
+
+  it('shows a spent hold-out and the run it went on, and offers no second spend', async () => {
+    renderAt('/strategies/s1', {
+      ...ROUTES,
+      [`GET ${STRATEGY}/holdout`]: json({ ...LOCKED, spent_ts: Date.UTC(2026, 9, 30), spent_run_id: 'r9' }),
+    })
+    const panel = within(await screen.findByRole('group', { name: 'Hold-out' }))
+    expect(await panel.findByText('Spent: 2026-10-01 to 2026-10-28, once.')).toBeInTheDocument()
+    expect(panel.getByRole('link', { name: 'The run it went on' })).toHaveAttribute('href', '/runs/r9')
+    expect(panel.queryByRole('button', { name: 'Spend the hold-out' })).not.toBeInTheDocument()
+  })
+})

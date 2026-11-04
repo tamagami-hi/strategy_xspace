@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getJson, sendJson } from '../client'
-import type { Catalogue, Page, StrategySummary, Validated } from '../types'
-import { useMe } from './admin'
+import { ApiError, getJson, sendJson } from '../client'
+import type { Catalogue, Page, Validated } from '../types'
+import type { Holdout, HoldoutSpend, StoredVersion, StrategyFull, StrategyRow } from '../types/strategies'
+import { useMe, useSend } from './admin'
 
 export const strategiesKey = ['strategies']
 
@@ -24,10 +25,25 @@ export function useUnderlyings(range?: Range) {
   })
 }
 
-export function useStrategies() {
+export function useStrategies(archived = false) {
   return useQuery({
-    queryKey: strategiesKey,
-    queryFn: () => getJson<Page<StrategySummary>>('/api/v1/strategies?limit=500'),
+    queryKey: [...strategiesKey, 'list', archived],
+    queryFn: () => getJson<Page<StrategyRow>>(`/api/v1/strategies?${archived ? 'archived=true&' : ''}limit=500`),
+  })
+}
+
+export function useStrategyDetail(id: string) {
+  return useQuery({
+    queryKey: [...strategiesKey, id],
+    queryFn: () => getJson<StrategyFull>(`/api/v1/strategies/${id}`),
+  })
+}
+
+export function useStoredVersion(id: string, version: number | undefined) {
+  return useQuery({
+    queryKey: [...strategiesKey, id, 'versions', version],
+    queryFn: () => getJson<StoredVersion>(`/api/v1/strategies/${id}/versions/${version}`),
+    enabled: version !== undefined,
   })
 }
 
@@ -47,4 +63,56 @@ export function useCreateStrategy() {
       sendJson<{ id: string; version: number }>('POST', '/api/v1/strategies', me.data?.csrf_token ?? '', strategy),
     onSuccess: () => client.invalidateQueries({ queryKey: strategiesKey }),
   })
+}
+
+export function useAddVersion(id: string) {
+  return useSend<unknown, { version: number }>('POST', () => `/api/v1/strategies/${id}/versions`, (spec) => ({ spec }), [strategiesKey])
+}
+
+export function useChangeStrategy(id: string) {
+  return useSend<{ archived: boolean }, StrategyFull>('PATCH', () => `/api/v1/strategies/${id}`, (change) => change, [strategiesKey])
+}
+
+export function useDeleteStrategy(id: string) {
+  return useSend<void, void>('DELETE', () => `/api/v1/strategies/${id}`, () => undefined, [])
+}
+
+export function useGiveCopy(id: string) {
+  return useSend<{ grantee_username: string; version: number }, { strategy_id: string; version: number }>(
+    'POST',
+    () => `/api/v1/strategies/${id}/copy`,
+    (copy) => copy,
+    [],
+  )
+}
+
+function holdoutKey(id: string) {
+  return [...strategiesKey, id, 'holdout']
+}
+
+async function holdoutOf(id: string) {
+  try {
+    return await getJson<Holdout>(`/api/v1/strategies/${id}/holdout`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null
+    }
+    throw error
+  }
+}
+
+export function useHoldout(id: string) {
+  return useQuery({ queryKey: holdoutKey(id), queryFn: () => holdoutOf(id) })
+}
+
+export function useLockHoldout(id: string) {
+  return useSend<{ from_date: string; to_date: string }, Holdout>('POST', () => `/api/v1/strategies/${id}/holdout`, (dates) => dates, [
+    holdoutKey(id),
+  ])
+}
+
+export function useSpendHoldout(id: string, holdout: string) {
+  return useSend<HoldoutSpend, { run_id: string; job_id: string }>('POST', () => `/api/v1/holdouts/${holdout}/spend`, (run) => run, [
+    holdoutKey(id),
+  ])
 }

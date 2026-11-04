@@ -1,0 +1,229 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { straddle, toDocument } from '../../../src/builder/draft'
+import { CATALOGUE } from '../../builder/catalogue'
+import { renderAt } from '../../support/routed'
+import { changes, json } from '../admin/serve'
+
+const STRATEGY = '/api/v1/strategies/s1'
+const DOCUMENT = { ...toDocument(straddle()), name: 'the straddle' }
+
+const DETAIL = {
+  id: 's1',
+  name: 'the straddle',
+  description: 'sells both sides',
+  latest_version: 2,
+  archived: false,
+  created_ts: 0,
+  updated_ts: 0,
+  versions: [
+    { version: 1, created_ts: Date.UTC(2026, 9, 1) },
+    { version: 2, created_ts: Date.UTC(2026, 9, 2) },
+  ],
+  copied_from: null,
+}
+
+function stored(version: number, spec: unknown = DOCUMENT) {
+  return json({ version, spec, schema_version: 1, created_ts: 0 })
+}
+
+const ROUTES = {
+  'GET /api/v1/market/underlyings': json(CATALOGUE),
+  [`GET ${STRATEGY}`]: json(DETAIL),
+  [`GET ${STRATEGY}/versions/2`]: stored(2),
+}
+
+function preview() {
+  return JSON.parse(screen.getByLabelText('The document as JSON').textContent ?? '{}')
+}
+
+async function opened(routes = {}, path = '/strategies/s1') {
+  const rendered = renderAt(path, { ...ROUTES, ...routes })
+  await screen.findByRole('heading', { name: 'the straddle' })
+  await screen.findByLabelText('The document as JSON')
+  return rendered
+}
+
+describe('a strategy version', () => {
+  it('opens the latest version, read-only, and lists the versions', async () => {
+    await opened()
+    expect(screen.getByText('sells both sides')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Name')).toBeDisabled()
+    expect(screen.getByLabelText('Name')).toHaveValue('the straddle')
+    const versions = within(screen.getByRole('list', { name: 'Versions' }))
+    expect(versions.getByRole('link', { name: /Version 1/ })).toHaveAttribute('href', '/strategies/s1/v/1')
+    expect(versions.getByRole('link', { name: /Version 2/ })).toHaveAttribute('aria-current', 'page')
+    expect(preview()).toEqual(DOCUMENT)
+  })
+
+  it('opens the version the path names', async () => {
+    await opened({ [`GET ${STRATEGY}/versions/1`]: stored(1, { ...DOCUMENT, name: 'older' }) }, '/strategies/s1/v/1')
+    expect(await screen.findByLabelText('Name')).toHaveValue('older')
+    expect(screen.getByRole('heading', { name: 'Version 1' })).toBeInTheDocument()
+  })
+
+  it('links to run setup and sweep setup of the version shown', async () => {
+    await opened({ [`GET ${STRATEGY}/versions/1`]: stored(1) }, '/strategies/s1/v/1')
+    expect(screen.getByRole('link', { name: 'Set up a run' })).toHaveAttribute('href', '/runs/new?strategy=s1&version=1')
+    expect(screen.getByRole('link', { name: 'Set up a sweep' })).toHaveAttribute('href', '/sweeps/new?strategy=s1&version=1')
+  })
+
+  it('edits only a draft of the next version, and saves it as a new version', async () => {
+    const { sent, router } = await opened({
+      [`POST ${STRATEGY}/versions`]: json({ version: 3 }, 201),
+      [`GET ${STRATEGY}/versions/3`]: stored(3),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
+    const name = screen.getByLabelText('Name')
+    expect(name).toBeEnabled()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'wider')
+    expect(preview().name).toBe('wider')
+    await userEvent.click(screen.getByRole('button', { name: 'Save as new version' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/strategies/s1/v/3'))
+    expect(changes(sent)).toEqual([
+      { method: 'POST', path: `${STRATEGY}/versions`, csrf: 'the-csrf', body: { spec: { ...DOCUMENT, name: 'wider' } } },
+    ])
+  })
+
+  it('throws the draft away and shows the saved version again', async () => {
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' more')
+    await userEvent.click(screen.getByRole('button', { name: 'Discard the draft' }))
+    expect(screen.getByLabelText('Name')).toHaveValue('the straddle')
+    expect(screen.getByLabelText('Name')).toBeDisabled()
+  })
+
+  it('shows what the form cannot hold as JSON, read-only, naming it and offering no edit', async () => {
+    const spec = { ...DOCUMENT, overall_risk: { ...DOCUMENT.overall_risk, hybrid_stop_loss: { mode: 'x' } } }
+    await opened({ [`GET ${STRATEGY}/versions/2`]: stored(2, spec) })
+    expect(screen.getByText('This version holds what the form cannot show, so it opens as JSON: /overall_risk/hybrid_stop_loss')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
+    expect(preview()).toEqual(spec)
+    expect(screen.getByRole('link', { name: 'Set up a run' })).toBeInTheDocument()
+  })
+
+  it('validates the version, marking fields by path and listing warnings', async () => {
+    await opened({
+      'POST /api/v1/strategies/validate': json(
+        {
+          error: {
+            code: 'validation_failed',
+            message: 'the strategy document is refused',
+            details: [{ path: '/legs/0/lots', problem: 'E_TYPE', message: 'lots is a whole number' }],
+          },
+        },
+        400,
+      ),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('/legs/0/lots: lots is a whole number')
+    expect(within(screen.getByRole('group', { name: 'Leg 1' })).getByLabelText('Lots')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('lists the warnings of a valid version', async () => {
+    await opened({
+      'POST /api/v1/strategies/validate': json({
+        valid: true,
+        warnings: [{ code: 'W_SLIPPAGE_UNSET', path: '/slippage/pct_of_premium', message: 'the slippage is unset' }],
+      }),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('W_SLIPPAGE_UNSET: the slippage is unset')
+    expect(screen.getByRole('list', { name: 'Execution: warnings' })).toBeInTheDocument()
+  })
+
+  it('copies the JSON', async () => {
+    await opened()
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    await userEvent.click(screen.getByRole('button', { name: 'Copy the JSON' }))
+    expect(writeText).toHaveBeenCalledWith(JSON.stringify(DOCUMENT, null, 2))
+    expect(await screen.findByText('Copied.')).toBeInTheDocument()
+  })
+
+  it('says when it could not copy', async () => {
+    await opened()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async () => Promise.reject(new Error('denied')) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Copy the JSON' }))
+    expect(await screen.findByText('The browser refused: select the text instead.')).toBeInTheDocument()
+  })
+
+  it('says why a strategy cannot be read', async () => {
+    renderAt('/strategies/gone', { [`GET /api/v1/strategies/gone`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
+    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+  })
+})
+
+describe('giving a copy and keeping the strategy', () => {
+  it('gives a chosen version to a username', async () => {
+    const { sent } = await opened({ [`POST ${STRATEGY}/copy`]: json({ strategy_id: 's2', version: 1 }, 201) })
+    const give = within(screen.getByRole('group', { name: 'Give a copy' }))
+    await userEvent.type(give.getByLabelText('Username'), 'bob')
+    await userEvent.selectOptions(give.getByLabelText('Version'), '1')
+    await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
+    expect(await give.findByRole('status')).toHaveTextContent('bob has a copy of version 1.')
+    expect(changes(sent)).toEqual([
+      { method: 'POST', path: `${STRATEGY}/copy`, csrf: 'the-csrf', body: { grantee_username: 'bob', version: 1 } },
+    ])
+  })
+
+  it('says when no such user exists', async () => {
+    await opened({ [`POST ${STRATEGY}/copy`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
+    const give = within(screen.getByRole('group', { name: 'Give a copy' }))
+    await userEvent.type(give.getByLabelText('Username'), 'nobody')
+    await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
+    expect(await give.findByRole('alert')).toHaveTextContent('not found')
+  })
+
+  it('names who a copied strategy came from', async () => {
+    const copied = { ...DETAIL, copied_from: { strategy_id: 's9', version: 4, owner_username: 'ann' } }
+    await opened({ [`GET ${STRATEGY}`]: json(copied) })
+    expect(screen.getByText('A copy of version 4 from ann')).toBeInTheDocument()
+  })
+
+  it('archives the strategy and brings it back', async () => {
+    const { sent } = await opened({ [`PATCH ${STRATEGY}`]: json({ ...DETAIL, archived: true }) })
+    await userEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', body: { archived: true } })
+  })
+
+  it('offers to bring back an archived strategy', async () => {
+    const { sent } = await opened({
+      [`GET ${STRATEGY}`]: json({ ...DETAIL, archived: true }),
+      [`PATCH ${STRATEGY}`]: json(DETAIL),
+    })
+    expect(screen.getByText('Archived')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Bring back' }))
+    await waitFor(() => expect(changes(sent)[0]).toMatchObject({ body: { archived: false } }))
+  })
+
+  it('deletes only once confirmed, then goes to the list', async () => {
+    const { sent, router } = await opened({
+      [`DELETE ${STRATEGY}`]: () => new Response(null, { status: 204 }),
+      'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(changes(sent)).toEqual([])
+    expect(screen.getByText('Delete the straddle for good?')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByText('Delete the straddle for good?')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/strategies'))
+    expect(changes(sent)).toEqual([{ method: 'DELETE', path: STRATEGY, csrf: 'the-csrf', body: undefined }])
+  })
+
+  it('says when a run cites the strategy', async () => {
+    await opened({
+      [`DELETE ${STRATEGY}`]: json({ error: { code: 'conflict', message: 'a run cites this strategy: archive it instead' } }, 409),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('a run cites this strategy: archive it instead')
+  })
+})
