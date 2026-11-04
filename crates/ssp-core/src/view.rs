@@ -21,6 +21,10 @@ pub trait Holds {
     fn chain(&self) -> Option<&DayColumns>;
 
     fn matrices(&self) -> &[MatrixDay];
+
+    fn is_from_store(&self) -> bool {
+        false
+    }
 }
 
 impl Holds for Arc<DayColumns> {
@@ -48,6 +52,10 @@ impl Holds for Arc<SourceDays> {
 
     fn matrices(&self) -> &[MatrixDay] {
         SourceDays::matrices(self)
+    }
+
+    fn is_from_store(&self) -> bool {
+        SourceDays::is_from_store(self)
     }
 }
 

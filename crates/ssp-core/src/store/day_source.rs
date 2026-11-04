@@ -1,6 +1,6 @@
 use super::manifest::ManifestError;
 use super::publication::Catalog;
-use super::read::{ReadError, StoredMatrixPlan, StoredSource};
+use super::read::{StoredMatrixPlan, StoredSource};
 use super::read_chain::StoredChainPlan;
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
@@ -82,13 +82,17 @@ impl<'a> ChainPlan<'a> {
         underlying: Underlying,
         date: Date,
         columns: &[Column],
-    ) -> Result<DayColumns, DayError> {
+    ) -> Result<(DayColumns, bool), DayError> {
         match self {
-            Self::Archive(plan) => (*plan).build(),
-            Self::Stored(plan) => (*plan).build().or_else(|error: ReadError| {
-                refused(&source_of(underlying), date, &error);
-                plan_day(files_of_day(archive, underlying, date)?, columns)?.build()
-            }),
+            Self::Archive(plan) => (*plan).build().map(|day| (day, false)),
+            Self::Stored(plan) => match (*plan).build() {
+                Ok(day) => Ok((day, true)),
+                Err(error) => {
+                    refused(&source_of(underlying), date, &error);
+                    let day = plan_day(files_of_day(archive, underlying, date)?, columns)?.build();
+                    day.map(|day| (day, false))
+                }
+            },
         }
     }
 }
@@ -131,14 +135,18 @@ impl<'a> MatrixDayPlan<'a> {
         archive: &Path,
         source: &MatrixSource,
         date: Date,
-    ) -> Result<MatrixDay, DayError> {
+    ) -> Result<(MatrixDay, bool), DayError> {
         match self {
-            Self::Archive(plan) => (*plan).build(),
-            Self::Stored(plan) => (*plan).build().or_else(|error: ReadError| {
-                refused(source.kind.folder(), date, &error);
-                let files = matrix_files_of_day(archive, source.kind, date)?;
-                plan_matrix_day(files, &source.symbols, &source.columns)?.build()
-            }),
+            Self::Archive(plan) => (*plan).build().map(|day| (day, false)),
+            Self::Stored(plan) => match (*plan).build() {
+                Ok(day) => Ok((day, true)),
+                Err(error) => {
+                    refused(source.kind.folder(), date, &error);
+                    let files = matrix_files_of_day(archive, source.kind, date)?;
+                    let day = plan_matrix_day(files, &source.symbols, &source.columns)?.build();
+                    day.map(|day| (day, false))
+                }
+            },
         }
     }
 }
@@ -162,7 +170,7 @@ impl Opens for StoredDaySource {
         let stored = self.store.open(&source_of(*underlying), date, archive);
         let plan = ChainPlan::new(stored.as_ref(), archive, *underlying, date, columns)?;
         within_budget(plan.heap_bytes(), *day_budget_bytes)?;
-        Ok(plan.build(archive, *underlying, date, columns)?)
+        Ok(plan.build(archive, *underlying, date, columns)?.0)
     }
 }
 
@@ -204,17 +212,23 @@ impl Opens for StoredSources {
         let bytes = chain.as_ref().map_or(0, ChainPlan::heap_bytes)
             + plans.iter().map(MatrixDayPlan::heap_bytes).sum::<usize>();
         within_budget(bytes, self.sources.day_budget_bytes)?;
+        let mut from_store = true;
         let chain = match (chain, &self.sources.chain) {
             (Some(plan), Some(source)) => {
-                Some(plan.build(archive, source.underlying, date, &source.columns)?)
+                let (day, stored) =
+                    plan.build(archive, source.underlying, date, &source.columns)?;
+                from_store &= stored;
+                Some(day)
             }
             _ => None,
         };
         let mut matrices = Vec::with_capacity(plans.len());
         for (plan, source) in plans.into_iter().zip(&self.sources.matrices) {
-            matrices.push(plan.build(archive, source, date)?);
+            let (day, stored) = plan.build(archive, source, date)?;
+            from_store &= stored;
+            matrices.push(day);
         }
-        Ok(SourceDays::new(date, chain, matrices))
+        Ok(SourceDays::new(date, chain, matrices).with_store(from_store))
     }
 }
 

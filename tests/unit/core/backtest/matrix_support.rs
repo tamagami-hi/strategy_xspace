@@ -222,6 +222,7 @@ impl Bench {
             tables: self.tables(),
             catalogue: &catalogue,
             folder: folder.path(),
+            store: None,
         };
         let extras = Extras {
             accepted,

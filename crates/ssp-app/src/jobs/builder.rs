@@ -287,6 +287,7 @@ impl Builder {
                 },
                 catalogue: &catalogue,
                 folder: partial.path(),
+                store: None,
             };
             let mut report = |step: &Progress| {
                 progress.send_replace(Some(*step));

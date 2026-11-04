@@ -227,6 +227,7 @@ impl Sweeper {
                 },
                 catalogue: &catalogue,
                 folder: &parent,
+                store: None,
             };
             let mut partials = Vec::with_capacity(pending.len());
             for one in &pending {

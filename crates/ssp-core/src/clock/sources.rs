@@ -34,6 +34,7 @@ pub struct SourceDays {
     date: Date,
     chain: Option<DayColumns>,
     matrices: Vec<MatrixDay>,
+    from_store: bool,
 }
 
 impl SourceDays {
@@ -42,7 +43,16 @@ impl SourceDays {
             date,
             chain,
             matrices,
+            from_store: false,
         }
+    }
+
+    pub(crate) fn with_store(self, from_store: bool) -> Self {
+        Self { from_store, ..self }
+    }
+
+    pub fn is_from_store(&self) -> bool {
+        self.from_store
     }
 
     pub fn date(&self) -> Date {
@@ -102,6 +112,7 @@ impl Opens for Sources {
             date,
             chain,
             matrices: built,
+            from_store: false,
         })
     }
 }

@@ -5,7 +5,9 @@ use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
 use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
+use crate::clock::sources::SourceDays;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
+use crate::clock::{ClockError, Opens};
 use crate::costs::lots::lot_size;
 use crate::expr::Source;
 use crate::sim::settle::ProxySource;
@@ -14,6 +16,7 @@ use crate::spec::document::{
 };
 use crate::spec::expr_texts::programs;
 use crate::spec::underlying::EQUITY;
+use crate::store::day_source::StoredSources;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
@@ -231,6 +234,37 @@ pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<So
         chain,
         matrices,
         day_budget_bytes: DAY_BUDGET_BYTES,
+    })
+}
+
+#[derive(Debug)]
+pub(super) enum RunSource {
+    Archive(Sources),
+    Stored(StoredSources),
+}
+
+impl Opens for RunSource {
+    type Day = SourceDays;
+
+    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
+        match self {
+            Self::Archive(sources) => sources.open(date),
+            Self::Stored(sources) => sources.open(date),
+        }
+    }
+}
+
+pub(super) fn run_source(
+    input: &RunInput<'_>,
+    documents: &[Document],
+) -> Result<RunSource, RunError> {
+    let held = sources(input, documents)?;
+    Ok(match input.store {
+        None => RunSource::Archive(held),
+        Some(store) => RunSource::Stored(StoredSources {
+            sources: held,
+            store: store.clone(),
+        }),
     })
 }
 

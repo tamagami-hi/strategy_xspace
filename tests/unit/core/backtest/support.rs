@@ -21,6 +21,7 @@ use crate::spec::read::Reader;
 use crate::spec::read_document::document;
 use crate::spec::series::DataMode;
 use crate::spec::support::{EXAMPLE_A, example_a};
+use crate::store::day_source::StoreAccess;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use serde_json::Value;
 use std::fs;
@@ -41,6 +42,7 @@ pub struct Bench {
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
     pub plan: bool,
+    pub store: Option<StoreAccess>,
 }
 
 pub fn session(id: i64, exchange: Exchange, close: time::Time, from: Date) -> SessionRow {
@@ -106,6 +108,7 @@ impl Bench {
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),
             plan: false,
+            store: None,
         }
     }
 
@@ -146,6 +149,7 @@ impl Bench {
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),
             plan: true,
+            store: None,
         }
     }
 
@@ -190,6 +194,7 @@ impl Bench {
             },
             catalogue,
             folder,
+            store: self.store.as_ref(),
         }
     }
 

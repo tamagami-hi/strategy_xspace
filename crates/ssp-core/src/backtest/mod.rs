@@ -31,6 +31,10 @@ mod breakout;
 mod conditions;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/determinism.rs"]
+mod determinism;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
 mod candle_close;
 #[cfg(test)]

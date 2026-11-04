@@ -11,6 +11,7 @@ use crate::sim::fill::Model;
 use crate::spec::document::Document;
 use crate::spec::issue::Issue;
 use crate::spec::series::{BarTimeframe, DataMode};
+use crate::store::day_source::StoreAccess;
 use crate::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -105,6 +106,7 @@ pub struct RunInput<'a> {
     pub tables: AdminRows<'a>,
     pub catalogue: &'a Catalogue,
     pub folder: &'a Path,
+    pub store: Option<&'a StoreAccess>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

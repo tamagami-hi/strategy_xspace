@@ -149,7 +149,7 @@ pub fn simulate_wave(
         .copied()
         .filter(|date| !left_out.contains_key(date))
         .collect();
-    let source = super::matrix::sources(input, wave.documents)?;
+    let source = super::matrix::run_source(input, wave.documents)?;
     let mut clock = Clock::new(source, run_dates.iter().copied());
     let origin = document
         .filters

@@ -115,7 +115,11 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             spot_close,
             gaps: i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)
                 - captured as i32,
-            data_source: Some(DataSource::Archive),
+            data_source: Some(if day.is_from_store() {
+                DataSource::Store
+            } else {
+                DataSource::Archive
+            }),
         };
         let mut rows = RowsUsed::default();
         rows.sessions.insert(window.session);

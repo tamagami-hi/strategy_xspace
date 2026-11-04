@@ -237,6 +237,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         },
         catalogue: &catalogue,
         folder: partial.path(),
+        store: None,
     };
     let mut progress = |step: &Progress| {
         tracing::info!("check run: {} of {} days", step.days_done, step.days_total);
