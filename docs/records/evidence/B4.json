@@ -1391,6 +1391,37 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "ea83ee9d-545d-4d04-8e34-a40b7b7b13ef",
+      "task": "T7b2 future/equity legs run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "matrix_tests::hold::an_option"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:02:47.802Z",
+      "seconds": 4.208,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T03-02-47-802Z-red-T7b2_future_equity_legs_run.log",
+        "sha256": "a15e9b762ce7ad6990102176145e16268f064a4f8e91fc04718c42b9dbf23fbc",
+        "bytes": 1202
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand break: kind_of ignores option fills, so the mixed day's view charges the option as a future"
     }
   ]
 }
