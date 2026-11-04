@@ -2,6 +2,8 @@
 mod dte;
 #[path = "matrix_equity.rs"]
 mod equity;
+#[path = "example_b.rs"]
+mod example_b;
 #[path = "matrix_hold.rs"]
 mod hold;
 #[path = "matrix_support.rs"]
