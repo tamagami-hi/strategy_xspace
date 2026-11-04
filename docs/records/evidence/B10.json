@@ -1369,6 +1369,48 @@
         "bytes": 4229
       },
       "note": "Rule 12: stream written with its tests, proven by breaking it by hand: the resume repeating a frame, gaps unsent, no too_slow, no stream limits, no shutdown. Run outside tally because the landing lock was busy"
+    },
+    {
+      "id": "69832e8f-d3db-430d-9240-9fa4169305d6",
+      "task": "9 archived stream",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "feed::",
+        "store::",
+        "stream",
+        "routes",
+        "format",
+        "http",
+        "refresh",
+        "server",
+        "binary",
+        "tables"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:07:00.399Z",
+      "seconds": 36.943,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-07-00-399Z-green-9_archived_stream.log",
+        "sha256": "29ceb7d192f6588834058aed08c7d86b170038a9826a419bbe3bec89ae56432d",
+        "bytes": 20772
+      },
+      "summary": {
+        "passed": 205,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
