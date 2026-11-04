@@ -129,8 +129,6 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
   const unverified = all.filter((row) => !row.verified).length
   const columns: Column<Row>[] = [
     ...spec.columns,
-    { key: 'source', header: 'Source', cell: (row) => row.source },
-    { key: 'note', header: 'Note', cell: (row) => row.note },
     {
       key: 'verified',
       header: 'Verified',
@@ -138,8 +136,12 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
         row.verified ? (
           verifiedText(row)
         ) : (
-          <button type="button" onClick={() => ask(`Verify ${spec.name(row)}.`, () => verify.mutate(row))}>
-            Verify {spec.name(row)}
+          <button
+            type="button"
+            aria-label={`Verify ${spec.name(row)}`}
+            onClick={() => ask(`Verify ${spec.name(row)}.`, () => verify.mutate(row))}
+          >
+            Verify
           </button>
         ),
     },
@@ -147,11 +149,13 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
       key: 'change',
       header: '',
       cell: (row) => (
-        <button type="button" onClick={() => open(row)}>
-          Change {spec.name(row)}
+        <button type="button" aria-label={`Change ${spec.name(row)}`} onClick={() => open(row)}>
+          Change
         </button>
       ),
     },
+    { key: 'source', header: 'Source', cell: (row) => row.source },
+    { key: 'note', header: 'Note', cell: (row) => row.note },
   ]
   return (
     <div className={styles.page}>

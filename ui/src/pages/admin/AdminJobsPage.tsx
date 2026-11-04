@@ -61,8 +61,12 @@ export function AdminJobsPage() {
       header: '',
       cell: (job) =>
         isActive(job) && (
-          <button type="button" onClick={() => ask(`Cancel ${jobName(job)}.`, () => cancel.mutate(job))}>
-            Cancel {jobName(job)}
+          <button
+            type="button"
+            aria-label={`Cancel ${jobName(job)}`}
+            onClick={() => ask(`Cancel ${jobName(job)}.`, () => cancel.mutate(job))}
+          >
+            Cancel
           </button>
         ),
     },

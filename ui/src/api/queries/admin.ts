@@ -1,7 +1,7 @@
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type Change, getJson, sendFile, sendJson } from '../client'
 import type { HolidayRow, Items, Me, Page, RateRow } from '../types'
-import type { AdminAccount, AuditRow, LotsImported } from '../types/admin'
+import type { AdminAccount, AuditRow, LotsImported, MarketOverview, StorageOverview } from '../types/admin'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
@@ -15,6 +15,8 @@ export const adminJobsKey = ['admin', 'jobs']
 export const auditKey = ['admin', 'audit']
 export const eventsKey = ['admin', 'events']
 export const settingsKey = ['admin', 'settings']
+export const marketKey = ['admin', 'market']
+export const storageKey = ['admin', 'storage']
 const SIGN_INS_SHOWN = 20
 export type Pages<Row> = InfiniteData<Page<Row>, string | null>
 export function useMe() {
@@ -31,6 +33,12 @@ export function useHolidays() {
 }
 export function useItems<Row>(queryKey: string[], path: string) {
   return useQuery({ queryKey, queryFn: () => getJson<Items<Row>>(path) })
+}
+export function useMarket() {
+  return useQuery({ queryKey: marketKey, queryFn: () => getJson<MarketOverview>('/api/v1/admin/market') })
+}
+export function useStorage() {
+  return useQuery({ queryKey: storageKey, queryFn: () => getJson<StorageOverview>('/api/v1/admin/storage') })
 }
 export function rowsOf<Row>(pages: Pages<Row> | undefined) {
   return pages?.pages.flatMap((page) => page.items) ?? []

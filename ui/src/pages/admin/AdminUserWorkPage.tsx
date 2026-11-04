@@ -12,7 +12,7 @@ function strategyNote(row: WorkStrategy) {
   return [row.archived && 'archived', copy].filter(Boolean).join(', ')
 }
 
-function daysText(row: WorkRun) {
+function daysDone(row: WorkRun) {
   return row.days_total === null ? '' : `${row.days_done ?? 0} of ${row.days_total} days`
 }
 
@@ -45,7 +45,7 @@ const RUN_COLUMNS: Column<WorkRun>[] = [
   { key: 'strategy', header: 'Strategy', cell: (row) => `${row.strategy.name}, version ${row.strategy.version}` },
   { key: 'range', header: 'Range', cell: (row) => `${row.date_from} to ${row.date_to}` },
   { key: 'status', header: 'Status', cell: (row) => row.status },
-  { key: 'days', header: 'Days', cell: daysText },
+  { key: 'days', header: 'Days', cell: daysDone },
 ]
 
 function Work({ id }: { id: string }) {

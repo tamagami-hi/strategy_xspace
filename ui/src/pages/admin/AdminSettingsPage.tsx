@@ -56,7 +56,9 @@ function ChangeForm({ row, onChange }: { row: SettingRow; onChange: (value: numb
           onChange={(event) => setTyped(event.target.value)}
         />
       </label>
-      <button type="submit">Change {row.key}</button>
+      <button type="submit" aria-label={`Change ${row.key}`}>
+        Change
+      </button>
     </form>
   )
 }

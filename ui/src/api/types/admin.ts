@@ -163,3 +163,91 @@ export interface WorkRun {
   days_done: number | null
   days_total: number | null
 }
+export interface StoredDay {
+  date: string
+  bytes: number
+  last_replayed_ts: number
+}
+export interface StoreState {
+  configured: boolean
+  budget_gib: number | null
+  used_bytes: number
+  stored_days: number
+  days: StoredDay[]
+}
+export interface Disk {
+  path: string
+  free_bytes: number | null
+  total_bytes: number | null
+}
+export interface StorageOverview {
+  store: StoreState
+  disks: Disk[]
+}
+export interface Enforced {
+  used_bytes: number
+  evicted: string[]
+  pinned: string[]
+}
+export interface BudgetSet extends Enforced {
+  cache_budget_gib: number
+}
+export interface TranscodeRange {
+  from: string
+  to: string
+}
+export interface TranscodeQueued {
+  job_id: string
+  days: number
+}
+export interface JobEnded {
+  status: string
+  finished_ts: number
+  error: string | null
+}
+export interface RebuildCheck {
+  reproduced: boolean
+  source_days: number
+  keys: number
+  difference: string | null
+  finished_ts: number
+}
+export interface ArchiveSource {
+  source: string
+  days: number
+  registered: number
+  first_date: string | null
+  last_date: string | null
+}
+export interface LotRefreshSummary {
+  file_date: string
+  added: number
+  corrected: number
+  unchanged: number
+}
+export interface LotRefreshRun extends JobEnded {
+  summary: LotRefreshSummary | null
+}
+export interface LotRefresh {
+  configured: boolean
+  last: LotRefreshRun | null
+}
+export interface NewestRate {
+  effective_from: string
+  rate_ppb: number
+  entered_ts: number
+  age_days: number
+}
+export interface RegistryState {
+  ids: number
+  last_check: JobEnded | null
+  last_rebuild: RebuildCheck | null
+}
+export interface MarketOverview {
+  registry: RegistryState | null
+  archive: { sources: ArchiveSource[] } | null
+  store: StoreState
+  candles: { available: boolean }
+  risk_free_rate: NewestRate | null
+  lot_refresh: LotRefresh
+}

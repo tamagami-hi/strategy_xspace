@@ -36,9 +36,10 @@ export function AdminEventsPage() {
       cell: (row) => (
         <button
           type="button"
+          aria-label={`Remove ${row.description}`}
           onClick={() => ask(`Remove the ${row.kind} event on ${row.date}, ${row.description}.`, () => remove.mutate(row))}
         >
-          Remove {row.description}
+          Remove
         </button>
       ),
     },
