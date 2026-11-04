@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import type { Trial } from '../../api/types/sweeps'
+import type { Sweep, Trial } from '../../api/types/sweeps'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
+import { PURGE_HEADER, embargoText, purgedText } from './purgeText'
 import { parametersText } from './trialText'
 
 export interface WindowRow {
@@ -40,7 +41,8 @@ function TrialResult({ trial, objective, basis, name }: { trial?: Trial; objecti
   )
 }
 
-export function WindowsSection({ trials, objective }: { trials: Trial[]; objective: string }) {
+export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Sweep }) {
+  const { objective } = sweep
   const basis = objectiveOf(objective)?.basis ?? ''
   const columns: Column<WindowRow>[] = [
     { key: 'window', header: 'Window', cell: (row) => row.window },
@@ -54,6 +56,7 @@ export function WindowsSection({ trials, objective }: { trials: Trial[]; objecti
       header: 'In-sample best',
       cell: (row) => <TrialResult trial={row.inSample} objective={objective} basis={basis} name="Open in sample" />,
     },
+    { key: 'purged', header: PURGE_HEADER, cell: (row) => purgedText(row.inSample) },
     {
       key: 'out',
       header: 'Out of sample',
@@ -63,6 +66,7 @@ export function WindowsSection({ trials, objective }: { trials: Trial[]; objecti
   return (
     <section className={styles.group} aria-label="The walk-forward windows">
       <h3>The walk-forward windows</h3>
+      <p className={styles.note}>{embargoText(sweep.split)}</p>
       <VirtualTable
         label="Walk-forward windows"
         columns={columns}

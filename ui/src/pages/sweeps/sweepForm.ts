@@ -1,8 +1,11 @@
 import type { InstrumentEntry } from '../../api/types'
+import type { SetupSpec } from '../../api/types/runs'
 import type { SearchFields, SweepSearch } from '../../api/types/sweeps'
 import type { Plan } from './parameters'
 
 const LARGEST_SEED = 2n ** 64n - 1n
+const BTST_HOLD = 1
+const NOTHING_TO_PURGE = 'No position outlives a session, so nothing is purged'
 
 export interface SweepForm {
   search: SweepSearch
@@ -38,21 +41,37 @@ function counted(count: number, name: string) {
   return `${count} ${name}${count === 1 ? '' : 's'}`
 }
 
+export function embargoOf(type: SetupSpec['strategy_type']) {
+  if (type.type !== 'positional') {
+    return type.type === 'btst' ? BTST_HOLD : 0
+  }
+  const held = typeof type.entry_dte === 'number' && typeof type.exit_dte === 'number' ? type.entry_dte - type.exit_dte : -1
+  return held < 0 ? null : held
+}
+
+export function embargoNote(embargo: number | null) {
+  if (embargo === 0) {
+    return NOTHING_TO_PURGE
+  }
+  const length = embargo === null ? 'the longest hold of any trial' : counted(embargo, 'session')
+  return `In-sample trades still held at the split are dropped, and an embargo of ${length} follows`
+}
+
 export function usableDays(instruments: InstrumentEntry[], includeUntrusted: boolean) {
   const days = instruments.map((each) => (includeUntrusted ? each.days : (each.trusted_days ?? each.days)))
   return days.length === 0 ? null : Math.min(...days)
 }
 
-export function windowCount(form: SweepForm, days: number | null) {
+export function windowCount(form: SweepForm, days: number | null, embargo: number | null) {
   const [inSample, outOfSample, step] = [whole(form.inSample), whole(form.outOfSample), whole(form.stepDays)]
-  if (inSample === null || outOfSample === null || step === null || days === null) {
+  if (inSample === null || outOfSample === null || step === null || days === null || embargo === null) {
     return null
   }
-  const room = days - inSample - outOfSample
+  const room = days - inSample - embargo - outOfSample
   return room < 0 ? 0 : Math.floor(room / step) + 1
 }
 
-export function trialText(form: SweepForm, plan: Plan, days: number | null) {
+export function trialText(form: SweepForm, plan: Plan, days: number | null, embargo: number | null) {
   const samples = form.search === 'random' ? whole(form.samples) : null
   if (form.search === 'random' && samples === null) {
     return `${plan.grid} combinations to draw from`
@@ -61,7 +80,7 @@ export function trialText(form: SweepForm, plan: Plan, days: number | null) {
   if (!form.walkForward) {
     return samples === null ? counted(each, 'trial') : `${counted(samples, 'trial')}, drawn from ${plan.grid} combinations`
   }
-  const windows = windowCount(form, days)
+  const windows = windowCount(form, days, embargo)
   if (!windows) {
     return `${counted(each, 'trial')} in each window`
   }
@@ -97,7 +116,13 @@ function cpcvProblem(text: string, days: number | null) {
   return fits ? [] : [`The groups for PBO and CPCV are an even number no larger than the days or ${MOST_GROUPS}`]
 }
 
-function windowProblems(form: SweepForm, days: number | null) {
+function noWindowText(form: SweepForm, days: number | null, embargo: number | null) {
+  const span = (whole(form.inSample) ?? 0) + (whole(form.outOfSample) ?? 0) + (embargo ?? 0)
+  const held = embargo ? `, its embargo of ${embargo} among them` : ''
+  return `The ${days} days of the range hold no window of ${span} days${held}`
+}
+
+function windowProblems(form: SweepForm, days: number | null, embargo: number | null) {
   if (!form.walkForward) {
     return []
   }
@@ -106,21 +131,20 @@ function windowProblems(form: SweepForm, days: number | null) {
     [form.outOfSample, 'The out-of-sample days are a positive whole number'],
     [form.stepDays, 'The step days are a positive whole number'],
   ] as const
-  const span = (whole(form.inSample) ?? 0) + (whole(form.outOfSample) ?? 0)
   return [
     ...sizes.filter(([text]) => whole(text) === null).map(([, problem]) => problem),
     ...(form.windows === null ? ['Choose anchored or rolling'] : []),
-    ...(windowCount(form, days) === 0 ? [`The ${days} days of the range hold no window of ${span} days`] : []),
+    ...(windowCount(form, days, embargo) === 0 ? [noWindowText(form, days, embargo)] : []),
     ...cpcvProblem(form.cpcvGroups, days),
   ]
 }
 
-export function sweepProblems(form: SweepForm, plan: Plan, days: number | null) {
+export function sweepProblems(form: SweepForm, plan: Plan, days: number | null, embargo: number | null) {
   return [
     ...(plan.varies ? [] : ['No parameter takes more than one value, so there is nothing to sweep']),
     ...(form.objective === '' ? ['Choose an objective'] : []),
     ...randomProblems(form, plan),
-    ...windowProblems(form, days),
+    ...windowProblems(form, days, embargo),
   ]
 }
 

@@ -1,7 +1,9 @@
+import { useReport } from '../../api/queries/analyses'
 import { useAnalysis, useFigure } from '../../api/queries/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
 import { istTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
+import { purgeReading } from './purgeText'
 
 const QUEUED = 'analysis queued'
 
@@ -17,7 +19,19 @@ function AnalysisFigure({ id, name }: { id: string; name: string }) {
   return figure.data ? <PlotlyFigure label={name} figure={figure.data} /> : null
 }
 
-function Report({ id }: { id: string }) {
+function PurgeReading({ id }: { id: string }) {
+  const report = useReport(id)
+  if (report.isError) {
+    return (
+      <p role="alert" className={styles.problem}>
+        {report.error.message}
+      </p>
+    )
+  }
+  return report.data ? <p className={styles.note}>{purgeReading(report.data)}</p> : null
+}
+
+function Report({ id, walkForward }: { id: string; walkForward: boolean }) {
   const analysis = useAnalysis(id)
   if (analysis.isError) {
     return (
@@ -40,6 +54,7 @@ function Report({ id }: { id: string }) {
   return (
     <>
       {failed.length > 0 && <p className={styles.problem}>A partial report: {failed.join(', ')} failed</p>}
+      {walkForward && <PurgeReading id={id} />}
       {figures.map((name) => (
         <AnalysisFigure key={name} id={id} name={name} />
       ))}
@@ -47,11 +62,11 @@ function Report({ id }: { id: string }) {
   )
 }
 
-export function SweepAnalysis({ id }: { id: string | null }) {
+export function SweepAnalysis({ id, walkForward }: { id: string | null; walkForward: boolean }) {
   return (
     <section className={styles.group} aria-label="The analysis">
       <h3>The analysis</h3>
-      {id === null ? <p className={styles.note}>{QUEUED}</p> : <Report id={id} />}
+      {id === null ? <p className={styles.note}>{QUEUED}</p> : <Report id={id} walkForward={walkForward} />}
     </section>
   )
 }

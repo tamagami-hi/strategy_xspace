@@ -18,7 +18,7 @@ import {
 import { useSetup } from '../runs/useSetup'
 import { planOf } from './parameters'
 import { LifetimeWarning, ParametersSection, SearchSection, WalkForwardSection } from './SweepFields'
-import { EMPTY_SWEEP, type SweepForm, searchFields, sweepProblems, trialText, usableDays } from './sweepForm'
+import { EMPTY_SWEEP, type SweepForm, embargoOf, searchFields, sweepProblems, trialText, usableDays } from './sweepForm'
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const setup = useSetup(search)
@@ -42,7 +42,8 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const spec: SetupSpec = setup.spec
   const plan = planOf(spec)
   const days = usableDays(setup.found.instruments, setup.form.includeUntrusted)
-  const problems = sweepProblems(form, plan, days)
+  const embargo = embargoOf(spec.strategy_type)
+  const problems = sweepProblems(form, plan, days, embargo)
   const namePlaceholder = `${strategy.name} sweep, ${setup.range?.from ?? ''} to ${setup.range?.to ?? ''}`
   function start() {
     const fields = setup.fields()
@@ -73,8 +74,8 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       <RunFields form={setup.form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} />
       <BaseViewSection spec={spec} />
       <ParametersSection plan={plan} />
-      <SearchSection form={form} onChange={onChange} trials={trialText(form, plan, days)} />
-      <WalkForwardSection form={form} onChange={onChange} />
+      <SearchSection form={form} onChange={onChange} trials={trialText(form, plan, days, embargo)} />
+      <WalkForwardSection form={form} onChange={onChange} embargo={embargo} />
       <FailedRead what="The lifetime trial count" error={lifetime.error} />
       <LifetimeWarning trials={lifetime.data} />
       {setup.dte && <DteSection question={setup.dte} />}

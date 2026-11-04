@@ -1,0 +1,178 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { CATALOGUE } from '../../builder/catalogue'
+import { metrics } from '../../results/fixtures'
+import { changes, json } from '../admin/serve'
+import { page } from '../runs/fixtures'
+import { RANGE, strategyRoutes } from '../runs/setupFixtures'
+import { renderAt } from '../../support/routed'
+import { PARAMETERS, SWEEP, trial } from './fixtures'
+
+const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
+vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
+
+const SETUP = '/sweeps/new?strategy=s1&version=1'
+const LIFETIME = 'GET /api/v1/sweeps?strategy_id=s1&limit=1'
+const CREATED = { sweep_id: 'w1', trials_total: 7, job_id: 'j1', starts_after_ts: null }
+const PATH = '/sweeps/w1'
+const API = 'GET /api/v1/sweeps/w1'
+const TRIALS = `${API}/trials?limit=500`
+const SURFACE = `${API}/surface?x=sl_pct&y=entry_time&metric=net_pnl`
+const ANALYSIS = 'GET /api/v1/analyses/a1'
+const SPLIT = { in_sample_days: 2, out_of_sample_days: 1, anchored: false, step_days: 1, cpcv_groups: null }
+const PARAMS = { sl_pct: 20, entry_time: '09:20:00' }
+const PURGED = 'in-sample trades still held at the split are dropped, and an embargo follows'
+
+function setupRoutes(strategyType: object) {
+  return {
+    ...strategyRoutes({ parameters: PARAMETERS, strategy_type: strategyType }),
+    [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+    [LIFETIME]: json({ items: [{ lifetime_trials: 42 }], next_cursor: null, total: 1 }),
+    'POST /api/v1/sweeps/walk-forward': json(CREATED, 202),
+  }
+}
+
+async function walkForward(inSample: string) {
+  await screen.findByRole('table', { name: 'The parameters' })
+  await userEvent.selectOptions(screen.getByLabelText('Objective'), 'net_pnl')
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Walk-forward' }))
+  await userEvent.type(screen.getByLabelText('In-sample days'), inSample)
+  await userEvent.type(screen.getByLabelText('Out-of-sample days'), '1')
+  await userEvent.type(screen.getByLabelText('Step days'), '1')
+  await userEvent.click(screen.getByRole('radio', { name: 'rolling' }))
+}
+
+function purgedTrial(index: number, net: number, labels: string[], patch: object) {
+  return trial(index, net, { parameters: PARAMS, ...patch, metrics: { ...metrics(net, 3, labels), net_pnl: { value: net, n: 2, unit: 'paise' } } })
+}
+
+const HELD_TRIALS = [
+  purgedTrial(0, 900, ['excl. brokerage', '2 trades purged at the split'], { window: 0, is_oos: false, run_id: 'a' }),
+  purgedTrial(1, 100, ['excl. brokerage'], { window: 0, is_oos: false, run_id: 'b', parameters: { sl_pct: 25, entry_time: '09:20:00' } }),
+  trial(2, null, { window: 0, is_oos: true, parameters: PARAMS, run_id: 'c' }),
+]
+
+function resultRoutes(split: object | null = { ...SPLIT, embargo_sessions: 1 }, patch: object = {}) {
+  return {
+    [API]: json({ ...SWEEP, kind: 'walk_forward', split, ...patch }),
+    [TRIALS]: json(page(HELD_TRIALS)),
+    [SURFACE]: json({
+      x: { name: 'sl_pct', values: [20, 25] },
+      y: { name: 'entry_time', values: ['09:20:00', '09:30:00'] },
+      metric: 'net_pnl',
+      unit: 'paise',
+      z: [
+        [100, 200],
+        [300, 400],
+      ],
+      fixed: {},
+    }),
+  }
+}
+
+function report(params: object) {
+  const item = { value: null, n: 0, unit: 'paise', method: 'stitched', params }
+  return json({ status: 'complete', items: { 'walk_forward.net_pnl': item }, failed: [], missing: {}, figures: [], tables: [] })
+}
+
+function done(reply: ReturnType<typeof json>) {
+  return {
+    ...resultRoutes(undefined, { analysis_id: 'a1' }),
+    [ANALYSIS]: json({ status: 'done', starts_after_ts: null, summary: null, figures: [], tables: [] }),
+    [`${ANALYSIS}/report`]: reply,
+  }
+}
+
+describe('a walk-forward of a held strategy, set up', () => {
+  it('starts a BTST walk-forward, its embargo counted in the windows and said', async () => {
+    const { sent } = renderAt(SETUP, setupRoutes({ type: 'btst', exit_next_day_at: '09:20:00' }))
+    await walkForward('2')
+    expect(screen.getByRole('status', { name: 'Trial count' })).toHaveTextContent(
+      '18 trials in each of 4 windows, each best run once out of sample: 76 trials',
+    )
+    expect(screen.getByText('In-sample trades still held at the split are dropped, and an embargo of 1 session follows')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(changes(sent).filter((each) => each.path === '/api/v1/sweeps/walk-forward')).toHaveLength(1))
+  })
+
+  it("keeps a positional strategy's Start off while the range holds no window with its embargo", async () => {
+    renderAt(SETUP, setupRoutes({ type: 'positional', entry_dte: 5, exit_dte: 1, exit_at: '15:15:00' }))
+    await walkForward('3')
+    expect(await screen.findByRole('list', { name: 'Why the sweep cannot start' })).toHaveTextContent(
+      'The 7 days of the range hold no window of 8 days, its embargo of 4 among them',
+    )
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+  })
+
+  it('says an intraday walk-forward has nothing to purge', async () => {
+    renderAt(SETUP, setupRoutes({ type: 'intraday' }))
+    await walkForward('2')
+    expect(screen.getByText('No position outlives a session, so nothing is purged')).toBeInTheDocument()
+  })
+})
+
+describe('a walk-forward of a held strategy, read', () => {
+  it('names the embargo of the split', async () => {
+    renderAt(PATH, resultRoutes())
+    const section = await screen.findByRole('region', { name: 'The walk-forward windows' })
+    expect(within(section).getByText('Embargo: 1 session between each in-sample and its out-of-sample')).toBeInTheDocument()
+  })
+
+  it('says an embargo of no sessions, and says a split kept before embargoes is unknown', async () => {
+    const { view } = renderAt(PATH, resultRoutes({ ...SPLIT, embargo_sessions: 0 }))
+    expect(await screen.findByText('Embargo: 0 sessions')).toBeInTheDocument()
+    view.unmount()
+    renderAt(PATH, resultRoutes(SPLIT))
+    expect(await screen.findByText('Embargo: unknown, this walk-forward was kept before its split named one')).toBeInTheDocument()
+  })
+
+  it("shows each in-sample trial's purge label, none for a trial with no such label, and nothing for a tested trial", async () => {
+    renderAt(PATH, resultRoutes())
+    const table = await screen.findByRole('table', { name: 'Trials' })
+    const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
+    expect(headers).toContain('Purged at the split')
+    const cellOf = (run: string) => {
+      const row = within(table).getAllByRole('row').find((each) => within(each).queryByRole('link', { name: 'Open' })?.getAttribute('href') === `/runs/${run}`)
+      return within(row as HTMLElement).getAllByRole('cell')[headers.indexOf('Purged at the split')].textContent
+    }
+    expect(cellOf('a')).toBe('2 trades purged at the split')
+    expect(cellOf('b')).toBe('none')
+    expect(cellOf('c')).toBe('')
+  })
+
+  it("shows the chosen trial's purge label in its window", async () => {
+    renderAt(PATH, resultRoutes())
+    const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toContain('Purged at the split')
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('2 trades purged at the split')
+  })
+
+  it("reads the report's purge, even when the stitched figures are unknown", async () => {
+    renderAt(PATH, done(report({ reason: 'a day of unknown P&L', embargo_sessions: 1, purge: PURGED })))
+    const analysis = await screen.findByRole('region', { name: 'The analysis' })
+    expect(await within(analysis).findByText(`Purge: ${PURGED}`)).toBeInTheDocument()
+  })
+
+  it('says a report that does not name the purge leaves it unknown', async () => {
+    renderAt(PATH, done(report({ reason: 'a day of unknown P&L' })))
+    expect(await screen.findByText('Purge: unknown, the report does not name it')).toBeInTheDocument()
+  })
+
+  it('shows why the report could not be read', async () => {
+    renderAt(PATH, done(json({ error: { code: 'internal', message: 'the report could not be read' } }, 500)))
+    expect(await screen.findByRole('alert')).toHaveTextContent('the report could not be read')
+  })
+
+  it('reads no report for a plain sweep, which has no split', async () => {
+    const { sent } = renderAt(PATH, {
+      ...resultRoutes(null, { kind: 'grid', analysis_id: 'a1' }),
+      [ANALYSIS]: json({ status: 'done', starts_after_ts: null, summary: null, figures: [], tables: [] }),
+    })
+    await screen.findByRole('table', { name: 'Trials' })
+    expect(screen.queryByText(/^Embargo:/)).not.toBeInTheDocument()
+    expect(sent.some((each) => each.path.endsWith('/report'))).toBe(false)
+    expect(within(screen.getByRole('table', { name: 'Trials' })).queryByRole('columnheader', { name: 'Purged at the split' })).not.toBeInTheDocument()
+  })
+})

@@ -9,6 +9,9 @@ export interface WalkForwardSplit {
   anchored: boolean
   step_days: number
 }
+export interface KeptSplit extends WalkForwardSplit {
+  embargo_sessions?: number
+}
 export interface SearchFields {
   kind: SweepSearch
   objective: string
@@ -31,7 +34,7 @@ export interface SweepCreated {
 export interface Trial {
   trial_index: number
   parameters: Record<string, ParamValue>
-  metrics: Record<string, Metric | undefined> | null
+  metrics: (Record<string, Metric | undefined> & { labels: string[] }) | null
   run_id: string
   is_oos: boolean | null
   window: number | null
@@ -44,6 +47,7 @@ export interface Sweep {
   objective: string
   strategy: { id: string; name: string; version: number }
   parameters: Record<string, ParamValue[]>
+  split?: KeptSplit | null
   trials_total: number
   trials_done: number
   lifetime_trials: number | null

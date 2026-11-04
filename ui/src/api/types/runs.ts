@@ -57,7 +57,7 @@ export interface SetupFilters {
 }
 export interface SetupSpec {
   underlying: { type: 'index'; name: string } | { type: 'stock'; symbol: string }
-  strategy_type: { type: 'intraday' | 'btst' | 'positional' }
+  strategy_type: { type: 'intraday' | 'btst' | 'positional'; entry_dte?: number | ParamRef; exit_dte?: number | ParamRef }
   legs: { instrument: { type: 'option' | 'future' | 'equity' } }[]
   parameters: Record<string, DeclaredParameter>
   filters: SetupFilters

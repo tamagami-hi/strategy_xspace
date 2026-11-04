@@ -6,6 +6,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
+import { PURGE_HEADER, purgedText } from './purgeText'
 
 const ORDERS = [
   ['highest first', 'highest first'],
@@ -56,6 +57,7 @@ function columnsOf(sweep: Sweep, metrics: MetricColumn[]) {
   const walkForward: Column<Trial>[] = [
     { key: 'window', header: 'Window', cell: (trial) => trial.window },
     { key: 'sample', header: 'Sample', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
+    { key: 'purged', header: PURGE_HEADER, cell: purgedText },
   ]
   const columns: Column<Trial>[] = [
     { key: 'trial', header: 'Trial', cell: (trial) => trial.trial_index },

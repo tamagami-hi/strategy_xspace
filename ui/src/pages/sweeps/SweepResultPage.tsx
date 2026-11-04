@@ -61,7 +61,7 @@ function Trials({ sweep }: { sweep: Sweep }) {
   return (
     <>
       <TrialTable sweep={sweep} trials={trials.data} />
-      {sweep.kind === 'walk_forward' && <WindowsSection trials={trials.data} objective={sweep.objective} />}
+      {sweep.kind === 'walk_forward' && <WindowsSection trials={trials.data} sweep={sweep} />}
     </>
   )
 }
@@ -94,7 +94,7 @@ export function SweepResultPage() {
       <Trials sweep={detail} />
       <IsItReal sweep={detail} />
       <SurfaceSection sweep={detail} />
-      <SweepAnalysis id={detail.analysis_id} />
+      <SweepAnalysis id={detail.analysis_id} walkForward={detail.kind === 'walk_forward'} />
     </section>
   )
 }

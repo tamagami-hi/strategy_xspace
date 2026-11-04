@@ -1,0 +1,31 @@
+import type { AnalysisReport } from '../../api/types/analyses'
+import type { KeptSplit, Trial } from '../../api/types/sweeps'
+
+const PURGED_AT_THE_SPLIT = 'purged at the split'
+const WALK_FORWARD_ITEM = 'walk_forward.'
+
+export const PURGE_HEADER = 'Purged at the split'
+
+export function purgedText(trial: Trial | undefined) {
+  if (!trial?.metrics || trial.is_oos === true) {
+    return ''
+  }
+  return trial.metrics.labels.find((label) => label.endsWith(PURGED_AT_THE_SPLIT)) ?? 'none'
+}
+
+export function embargoText(split: KeptSplit | null | undefined) {
+  const sessions = split?.embargo_sessions
+  if (sessions === undefined) {
+    return 'Embargo: unknown, this walk-forward was kept before its split named one'
+  }
+  if (sessions === 0) {
+    return 'Embargo: 0 sessions'
+  }
+  return `Embargo: ${sessions} ${sessions === 1 ? 'session' : 'sessions'} between each in-sample and its out-of-sample`
+}
+
+export function purgeReading({ items }: AnalysisReport) {
+  const [named] = Object.entries(items).filter(([name]) => name.startsWith(WALK_FORWARD_ITEM))
+  const purge = named?.[1].params?.purge
+  return typeof purge === 'string' ? `Purge: ${purge}` : 'Purge: unknown, the report does not name it'
+}

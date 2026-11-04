@@ -2,7 +2,7 @@ import { Choose, Section, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
 import { OBJECTIVES, objectiveText } from './objectives'
 import type { Plan, PlannedParameter } from './parameters'
-import type { SweepForm } from './sweepForm'
+import { type SweepForm, embargoNote } from './sweepForm'
 
 const OBJECTIVE_CHOICES = [['', 'choose one'], ...OBJECTIVES.map((each) => [each.key, objectiveText(each)] as const)] as const
 
@@ -80,7 +80,7 @@ export function SearchSection({ form, onChange, trials }: FormProps & { trials: 
   )
 }
 
-export function WalkForwardSection({ form, onChange }: FormProps) {
+export function WalkForwardSection({ form, onChange, embargo }: FormProps & { embargo: number | null }) {
   return (
     <Section title="Walk-forward" prefix="/split" issues={[]}>
       <label className={styles.check}>
@@ -107,6 +107,7 @@ export function WalkForwardSection({ form, onChange }: FormProps) {
             ))}
           </div>
           <Text label="Groups for PBO and CPCV, optional" value={form.cpcvGroups} onChange={(cpcvGroups) => onChange({ cpcvGroups })} />
+          <p className={styles.note}>{embargoNote(embargo)}</p>
         </>
       )}
     </Section>
