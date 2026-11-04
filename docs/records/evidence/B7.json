@@ -57,6 +57,110 @@
         "ignored": 0
       },
       "note": "second stub run: stubs return values, so the 20 unknown-value guards fail on their assertions too"
+    },
+    {
+      "id": "7a453664-bf64-45e7-8570-301a37b344bd",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:21:26.596Z",
+      "seconds": 0.165,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-21-26-596Z-green-1_metric_formulas.log",
+        "sha256": "8fe6b13b4bf3fa606dee304b713891e587bc9569780ed9387be3a34ef4450d29",
+        "bytes": 9069
+      },
+      "summary": {
+        "passed": 110,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "scratch crate: stats and the seeded generator, unlinked from ssp-core"
+    },
+    {
+      "id": "95bb45b3-889b-4da9-8ce6-8e5789e8435d",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:21:56.944Z",
+      "seconds": 0.5,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-21-56-944Z-clippy-1_metric_formulas.log",
+        "sha256": "1a1d92e47710c93a63a8dc63565a03a7d6610e004003236441ad5198519e53d6",
+        "bytes": 667
+      }
+    },
+    {
+      "id": "0471a04f-cd92-49ed-abe4-4513b4d1eaa1",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:22:27.578Z",
+      "seconds": 0.105,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-22-27-578Z-fmt-1_metric_formulas.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "42f9283f-24b5-4d2d-b80b-de6e005f31b4",
+      "task": "1 metric formulas",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:23:10.947Z",
+      "seconds": 0.094,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-23-10-947Z-clippy-1_metric_formulas.log",
+        "sha256": "02db5a66fa0c60ca8618bd08aac556eac4f3ec863e8630a0d353dba6a0f6e126",
+        "bytes": 72
+      },
+      "note": "after removing one unused test import that the previous run refused"
     }
   ]
 }
