@@ -344,7 +344,8 @@
           "id": "12b run past the DTE warning (SPEC-6)",
           "track": "product",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "engine naming the DTE warning for an equity-only strategy, with its equity legs"
         },
         {
           "id": "B9 close",
