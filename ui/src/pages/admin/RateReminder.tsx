@@ -1,4 +1,5 @@
 import { useMe } from '../../api/queries/admin'
+import { counted } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
 const DAY_MS = 86_400_000
 export function reminderText(lastEnteredTs: number | null, now: number) {
@@ -6,7 +7,7 @@ export function reminderText(lastEnteredTs: number | null, now: number) {
     return 'Enter the repo rate: none is entered yet'
   }
   const days = Math.floor((now - lastEnteredTs) / DAY_MS)
-  return `Update the repo rate: last entered ${days} days ago`
+  return `Update the repo rate: last entered ${counted(days, 'days')} ago`
 }
 export function RateReminder({ now }: { now?: number }) {
   const me = useMe()

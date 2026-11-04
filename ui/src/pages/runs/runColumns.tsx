@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Metric, Metrics } from '../../api/types'
 import type { RunSummary } from '../../api/types/runs'
 import type { Column } from '../../components/VirtualTable'
+import { counted } from '../../format/counts'
 import { valueText } from '../../results/Tiles'
 import styles from '../../styles/runs.module.css'
 
@@ -23,7 +24,7 @@ export function MetricCell({ metric, basis, label }: { metric: Metric | undefine
     <>
       {valueText(metric)}
       <span className={styles.basis}>
-        {label && ` ${label},`} {metric.n} {basis}
+        {label && ` ${label},`} {counted(metric.n, basis)}
       </span>
     </>
   )

@@ -1,4 +1,5 @@
 import type { ReplayPnl, ReplayPosition } from '../api/types/replay'
+import { counted } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/replay.module.css'
@@ -40,7 +41,7 @@ export function Positions({
       <div className={styles.tiles}>
         <Tile label="Realised" value={money(pnl?.realised_paise)} />
         <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />
-        <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${fills} fills · excl. brokerage`} />
+        <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${counted(fills, 'fills')} · excl. brokerage`} />
         <Tile label="Spread slippage" value={money(pnl?.slippage_paise)} />
         <Tile label="Percentage slippage" value={percentageText(pnl)} basis="moves no decision" />
       </div>

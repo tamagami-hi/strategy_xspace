@@ -1,9 +1,9 @@
 import { marketKey, useSend } from '../../api/queries/admin'
 import type { JobEnded, RebuildCheck, RegistryState as Registry } from '../../api/types/admin'
+import { counted } from '../../format/counts'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { countText } from './format'
 import { Problems } from './Problems'
 
 function LastCheck({ check }: { check: JobEnded | null }) {
@@ -37,8 +37,8 @@ function LastRebuild({ rebuild }: { rebuild: RebuildCheck | null }) {
   }
   return (
     <p>
-      Last rebuild check {istDateTime(rebuild.finished_ts)}: reproduced {countText(rebuild.keys)} keys over{' '}
-      {countText(rebuild.source_days)} source-days
+      Last rebuild check {istDateTime(rebuild.finished_ts)}: reproduced {counted(rebuild.keys, 'keys')} over{' '}
+      {counted(rebuild.source_days, 'source-days')}
     </p>
   )
 }
@@ -63,7 +63,7 @@ export function RegistryState({ registry }: { registry: Registry | null }) {
         <p>No archive is configured</p>
       ) : (
         <>
-          <p>{countText(registry.ids)} ids</p>
+          <p>{counted(registry.ids, 'ids')}</p>
           <LastCheck check={registry.last_check} />
           <LastRebuild rebuild={registry.last_rebuild} />
         </>

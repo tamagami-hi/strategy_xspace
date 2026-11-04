@@ -67,6 +67,17 @@ describe('AdminUserWorkPage', () => {
     expect(within(line).getByText('22 of 22 days')).toBeInTheDocument()
   })
 
+  it('says one day, one strategy and one run in the singular', async () => {
+    renderAt('/admin/users/u2', {
+      [ACCOUNTS]: page([ann]),
+      [STRATEGIES]: page([strategy()]),
+      [RUNS]: page([{ ...run, days_done: 1, days_total: 1 }]),
+    })
+    expect(await screen.findByText('1 of 1 day')).toBeInTheDocument()
+    expect(screen.getByText('1 of 1 strategy')).toBeInTheDocument()
+    expect(screen.getByText('1 of 1 run')).toBeInTheDocument()
+  })
+
   it('marks an archived strategy and a copy', async () => {
     renderAt('/admin/users/u2', {
       [ACCOUNTS]: page([ann]),

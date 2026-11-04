@@ -35,6 +35,11 @@ describe('Positions', () => {
     expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('₹15.00')
   })
 
+  it('says one fill in the singular', () => {
+    render(<Positions positions={[]} pnl={PNL} fills={1} />)
+    expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('1 fill · excl. brokerage')
+  })
+
   it("shows the version's slippage percentage as its own line, moving no other", () => {
     render(<Positions positions={[]} pnl={PNL} fills={3} />)
     const line = screen.getByRole('group', { name: 'Percentage slippage' })

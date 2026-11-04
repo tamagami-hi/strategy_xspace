@@ -1,4 +1,5 @@
 import type { Enforced, StoreState } from '../../api/types/admin'
+import { counted } from '../../format/counts'
 
 const UNITS = ['KiB', 'MiB', 'GiB', 'TiB']
 const STEP = 1024
@@ -12,17 +13,9 @@ export function bytesText(bytes: number) {
   return `${(bytes / STEP ** power).toFixed(2)} ${UNITS[power - 1]}`
 }
 
-export function countText(count: number) {
-  return count.toLocaleString('en-IN')
-}
-
-export function daysText(count: number) {
-  return count === 1 ? '1 day' : `${countText(count)} days`
-}
-
 export function storeText(store: StoreState) {
   if (store.configured) {
-    return `${daysText(store.stored_days)} stored, ${bytesText(store.used_bytes)} of ${store.budget_gib} GiB`
+    return `${counted(store.stored_days, 'days')} stored, ${bytesText(store.used_bytes)} of ${store.budget_gib} GiB`
   }
   const reason = store.budget_gib === null ? 'No budget is set' : "The store's folder is not configured"
   return `${reason}: every day replays from the archive`

@@ -202,6 +202,13 @@ describe('the sweep form', () => {
     ).toBeInTheDocument()
   })
 
+  it('says one lifetime trial in the singular', async () => {
+    renderAt(SETUP, { ...routes(), [LIFETIME]: json({ items: [{ lifetime_trials: 1 }], next_cursor: null, total: 1 }) })
+    expect(
+      await screen.findByText('This strategy has 1 trial in its lifetime; the deflated Sharpe ratio will count every one, and these too'),
+    ).toBeInTheDocument()
+  })
+
   it('says the lifetime count is unknown rather than zero when no sweep gives it', async () => {
     const { [LIFETIME]: _, ...unserved } = routes()
     renderAt(SETUP, unserved)

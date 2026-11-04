@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { useMarket } from '../../api/queries/admin'
 import type { ArchiveSource, NewestRate, StoreState } from '../../api/types/admin'
+import { countText, counted } from '../../format/counts'
 import { percentOfPpb } from '../../format/numbers'
 import styles from '../../styles/admin.module.css'
-import { countText, storeText } from './format'
+import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
 import { Problems } from './Problems'
 import { RegistryState } from './RegistryState'
@@ -12,7 +13,7 @@ function ageText(days: number) {
   if (days === 0) {
     return 'today'
   }
-  return days === 1 ? '1 day ago' : `${days} days ago`
+  return `${counted(days, 'days')} ago`
 }
 
 function rateText(rate: NewestRate) {

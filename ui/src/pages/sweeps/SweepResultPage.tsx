@@ -3,6 +3,7 @@ import { ACTIVE } from '../../api/queries/runs'
 import { useStrategyAccess } from '../../api/queries/strategies'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { counted, partOf } from '../../format/counts'
 import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
@@ -24,7 +25,7 @@ function kindText(sweep: Sweep) {
 function summaryText(sweep: Sweep) {
   const objective = objectiveOf(sweep.objective)
   const ranked = objective ? objectiveText(objective) : sweep.objective
-  return `${kindText(sweep)} by ${ranked}: ${sweep.status}, ${sweep.trials_done} of ${sweep.trials_total} trials`
+  return `${kindText(sweep)} by ${ranked}: ${sweep.status}, ${partOf(sweep.trials_done, sweep.trials_total, 'trials')}`
 }
 
 function BestTrial({ trial, objective }: { trial: Trial; objective: string }) {
@@ -47,7 +48,7 @@ function BestTrial({ trial, objective }: { trial: Trial; objective: string }) {
 function lifetimeText(trials: number | null) {
   return trials === null
     ? "The strategy's lifetime trial count is not known yet; the deflated Sharpe ratio counts every trial"
-    : `The strategy has ${trials} trials in its lifetime; the deflated Sharpe ratio counts every one`
+    : `The strategy has ${counted(trials, 'trials')} in its lifetime; the deflated Sharpe ratio counts every one`
 }
 
 function Trials({ sweep }: { sweep: Sweep }) {

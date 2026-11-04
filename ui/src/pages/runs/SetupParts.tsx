@@ -4,19 +4,16 @@ import { useStrategies } from '../../api/queries/strategies'
 import type { Problem } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
 import { Choose, Section } from '../../builder/fields'
+import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { filtersText, slippageText } from './baseView'
 import { SourceCalendar } from './DayCalendar'
 import { type Backing, type RunForm, daySources, underlyingOf } from './setup'
 import type { DteQuestion } from './useSetup'
 
-function dayCount(days: number) {
-  return days === 1 ? '1 day' : `${days} days`
-}
-
 function instrumentText(name: string, instrument: Backing['instruments'][number]) {
   const trusted = instrument.trusted_days === undefined ? '' : `, ${instrument.trusted_days} with a trusted axis`
-  return `${name} ${instrument.instrument}: ${dayCount(instrument.days)} in the range${trusted}`
+  return `${name} ${instrument.instrument}: ${counted(instrument.days, 'days')} in the range${trusted}`
 }
 
 export function RangeSection({

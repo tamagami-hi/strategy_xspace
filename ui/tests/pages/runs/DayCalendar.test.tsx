@@ -45,6 +45,11 @@ describe('the day calendar', () => {
     ])
   })
 
+  it('says one archived day in the singular', () => {
+    render(<DayCalendar label="index:NIFTY" days={DAYS} from="2026-10-19" to="2026-10-19" />)
+    expect(screen.getByText('index:NIFTY: 1 day in the archive in this range')).toBeInTheDocument()
+  })
+
   it('says when the range holds no archived day', () => {
     render(<DayCalendar label="stocks" days={DAYS} from="2020-01-01" to="2020-12-31" />)
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

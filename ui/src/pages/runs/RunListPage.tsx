@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRunList } from '../../api/queries/runs'
 import type { RunSummary } from '../../api/types/runs'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from './runColumns'
 
@@ -40,7 +41,7 @@ function CompareLink({ chosen }: { chosen: string[] }) {
   }
   return (
     <Link to="/compare" search={{ runs: chosen.join(',') }}>
-      Compare {chosen.length} runs
+      Compare {counted(chosen.length, 'runs')}
     </Link>
   )
 }

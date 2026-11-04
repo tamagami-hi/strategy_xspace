@@ -139,6 +139,12 @@ describe('the jobs list', () => {
     expect(progressText(job('11', { status: 'running', progress: { trials_done: 12, trials_total: 40 } }))).toBe('12 of 40 trials')
   })
 
+  it('says one day and one trial in the singular', () => {
+    expect(progressText(job('15', { status: 'running', progress: { days_done: 0, days_total: 1 } }))).toBe('0 of 1 day')
+    expect(progressText(job('16', { status: 'done', progress: { days_total: 1, days_traded: 1 } }))).toBe('1 of 1 day traded')
+    expect(progressText(job('17', { status: 'running', progress: { trials_done: 0, trials_total: 1 } }))).toBe('0 of 1 trial')
+  })
+
   it('counts a running job up to now, and leaves unknown times blank', () => {
     const running = job('12', { status: 'running', started_ts: START })
     expect(durationText(running, START + 3_725_000)).toBe('1 h 02 min')

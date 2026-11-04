@@ -4,6 +4,7 @@ import { CalendarHeatmap } from '../charts/CalendarHeatmap'
 import { EquityChart } from '../charts/EquityChart'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { FailedRead } from '../components/FailedRead'
+import { partOf } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { DailyChart, LineChart, underwater } from './Charts'
 import { MetricTable } from './MetricTable'
@@ -13,7 +14,7 @@ import { TradePreview } from './TradePreview'
 function FillsNote({ shown, total }: { shown: number; total: number | null }) {
   return total !== null && total > shown ? (
     <p className={styles.note}>
-      The first {shown} of {total} fills are marked
+      The first {partOf(shown, total, 'fills')} are marked
     </p>
   ) : null
 }

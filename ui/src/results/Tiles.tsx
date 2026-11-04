@@ -1,4 +1,5 @@
 import type { ChargeRowUsed, DayRow, LotSizeRowUsed, Metric, Metrics } from '../api/types'
+import { counted, unitOf } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
@@ -105,7 +106,7 @@ export function intervalText(metric: Metric) {
 
 function detailOf(key: string, metric: Metric, metrics: Metrics) {
   if (key === 'days_traded') {
-    return `of ${metrics.days_total.value ?? UNKNOWN} days covered`
+    return `of ${counted(metrics.days_total.value, 'days')} covered`
   }
   if (key === 'net_pnl' && metrics.labels.includes(EXCL_BROKERAGE)) {
     return EXCL_BROKERAGE
@@ -130,7 +131,7 @@ function drawdownLines(metrics: Metrics, capitalPaise: number | null) {
         : `${((depth / capitalPaise) * 100).toFixed(PERCENT_PLACES)}% of capital`
   const { max_drawdown_trading_days: trading, max_drawdown_calendar_days: calendar } = metrics
   const over = trading.censored ? ', not yet over' : ''
-  return [share, `${trading.value ?? UNKNOWN} trading days, ${calendar.value ?? UNKNOWN} calendar days${over}`]
+  return [share, `${counted(trading.value, 'trading days')}, ${counted(calendar.value, 'calendar days')}${over}`]
 }
 
 function sharpeLines(metrics: Metrics, metric: Metric) {
@@ -143,7 +144,7 @@ function moreOf(key: string, metric: Metric, metrics: Metrics, basis: TileBasis)
   const interval = intervalText(metric)
   const lines = [interval === null ? null : `interval ${interval}`]
   if (key === 'win_rate') {
-    return [`${metrics.avg_win.n} wins`, ...lines]
+    return [counted(metrics.avg_win.n, 'wins'), ...lines]
   }
   if (key === 'max_drawdown') {
     return drawdownLines(metrics, basis.capitalPaise)
@@ -161,7 +162,7 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
   return {
     label,
     value: unset ? 'unset' : valueText(metric),
-    sample: `${metric.n} ${sample}${detail && ` · ${detail}`}`,
+    sample: `${counted(metric.n, sample)}${detail && ` · ${detail}`}`,
     more: moreOf(key, metric, metrics, basis),
   }
 }
@@ -178,7 +179,7 @@ function keptView(days: DayRow[] | null): TileView {
     label: 'Days kept',
     value: `${sessions.length - removed.length} of ${sessions.length}`,
     sample: named.length > 0 ? `removed by ${named.join(', ')}` : 'no day removed',
-    more: [gaps === 0 ? null : `${gaps} gap ${gaps === 1 ? 'day' : 'days'}`],
+    more: [gaps === 0 ? null : counted(gaps, 'gap days')],
   }
 }
 
@@ -189,12 +190,12 @@ function longestView(days: DayRow[] | null): TileView {
   }
   const longest = longestDrawdown(days)
   if (longest === null) {
-    return { label, value: 'none', sample: `${days.length} days` }
+    return { label, value: 'none', sample: counted(days.length, 'days') }
   }
   const ending = longest.recovered ? 'recovered' : 'not yet recovered'
   return {
     label,
-    value: `${longest.days} trading days`,
+    value: counted(longest.days, 'trading days'),
     sample: `from ${longest.start} to ${longest.end}, ${ending}`,
   }
 }
@@ -207,7 +208,7 @@ function trialsView(trials: FamilyTrials | null): TileView {
   return {
     label,
     value: trials.exact ? String(trials.count) : `at least ${trials.count}`,
-    sample: 'trials of this strategy, range and mode',
+    sample: `${unitOf(trials.count, 'trials')} of this strategy, range and mode`,
   }
 }
 

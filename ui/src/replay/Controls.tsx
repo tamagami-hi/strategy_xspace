@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ReplayGrid, ReplaySpeed } from '../api/types/replay'
+import { counted } from '../format/counts'
 import { istSeconds } from '../format/time'
 import styles from '../styles/replay.module.css'
 
@@ -22,7 +23,7 @@ function GapShades({ grid }: { grid: ReplayGrid }) {
 }
 
 function gridText({ seconds, gaps }: ReplayGrid) {
-  return `${seconds.toLocaleString('en-IN')} seconds captured, ${gaps.length} ${gaps.length === 1 ? 'gap' : 'gaps'}`
+  return `${counted(seconds, 'seconds')} captured, ${counted(gaps.length, 'gaps')}`
 }
 
 function SeekSlider({ grid, ts, onSeek }: { grid: ReplayGrid; ts: number; onSeek: (ts: number) => void }) {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { type EventFilters, useEventPages } from '../api/queries/results'
 import type { EventRow } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
+import { partOf } from '../format/counts'
 import { istSeconds } from '../format/time'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
@@ -83,7 +84,7 @@ export function EventsTab({ run }: { run: string }) {
       />
       <div className={styles.paging}>
         <span className={styles.note}>
-          Showing {rows.length} of {total} events
+          Showing {partOf(rows.length, total, 'events')}
         </span>
         {pages.hasNextPage && (
           <button type="button" disabled={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>

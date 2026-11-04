@@ -3,7 +3,7 @@ import { type SettingsBody, useAdjustments, useApply } from '../api/queries/resu
 import type { AdjustmentRow, Applied, Settings } from '../api/types'
 import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
-import { UNKNOWN } from '../format/unknown'
+import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { DayFields, SlippageFields } from './PanelFields'
 import { NO_SETTINGS, matchOf, settingsOf, settingsText, stateOf, withKept } from './panelState'
@@ -23,7 +23,7 @@ function outcome(applied: Applied) {
   if (!applied.trial_recorded) {
     return 'These settings were applied before: no trial is recorded, and the view switches to them'
   }
-  return `Recorded one more trial of the strategy's family${trials === undefined ? '' : `: ${trials} trials`}`
+  return `Recorded one more trial of the strategy's family${trials === undefined ? '' : `: ${counted(trials, 'trials')}`}`
 }
 
 function seedOf(view: string, base: Settings | null, rows: AdjustmentRow[], applied: Applied | undefined) {
@@ -48,7 +48,7 @@ function trialNote(matched: boolean, trials: FamilyTrials) {
   if (matched) {
     return 'These settings are already on this run: applying records nothing and switches to them'
   }
-  const after = `${trials.exact ? '' : 'at least '}${trials.count + 1} trials after it`
+  const after = `${trials.exact ? '' : 'at least '}${counted(trials.count + 1, 'trials')} after it`
   return `This records a new trial of the strategy's family: ${after}`
 }
 
@@ -134,7 +134,7 @@ function AdjustmentList({
             {settingsText(row.settings)}
           </button>
           <span className={styles.note}>
-            net {valueText(row.metrics.net_pnl)}, {row.metrics.trades.value ?? UNKNOWN} trades
+            net {valueText(row.metrics.net_pnl)}, {counted(row.metrics.trades.value, 'trades')}
           </span>
           <span className={styles.note}>
             win rate {valueText(row.metrics.win_rate)}, drawdown {valueText(row.metrics.max_drawdown)}

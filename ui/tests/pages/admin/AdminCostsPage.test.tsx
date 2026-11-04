@@ -145,6 +145,12 @@ describe('AdminCostsPage: lot sizes', () => {
     expect(screen.getByText('2 rows, 1 unverified')).toBeInTheDocument()
   })
 
+  it('says one row in the singular', async () => {
+    tables({ [`GET ${LOTS}`]: json({ items: [lot(1, 'NIFTY', true)] }) })
+    renderWithClient(<AdminCostsPage />)
+    expect(await screen.findByText('1 row, 0 unverified')).toBeInTheDocument()
+  })
+
   it('enters a row and says nothing changed when the confirmation is cancelled', async () => {
     const sent = tables({ [`POST ${LOTS}`]: json(lot(9, 'BANKNIFTY', false), 201) })
     renderWithClient(<AdminCostsPage />)

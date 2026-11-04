@@ -32,6 +32,14 @@ describe('LotImport', () => {
     expect(received).toEqual([{ method: 'POST', csrf: 'the-csrf', body: FILE }])
   })
 
+  it('says one symbol and one row in the singular', async () => {
+    upload(json({ symbols: 1, months: ['NOV-26'], inserted: 1, unchanged: 0, index_rows_left: 1 }))
+    await send()
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Imported 1 symbol over NOV-26: 1 row added, each unverified until verified, 0 unchanged, 1 index row left out',
+    )
+  })
+
   it('shows each conflict the server names and imports nothing', async () => {
     upload(
       json(

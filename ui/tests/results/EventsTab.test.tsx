@@ -55,7 +55,7 @@ describe('the events tab', () => {
     await waitFor(() =>
       expect(sent.map((each) => each.path)).toContain(`${RUN}/events?date=2026-10-20&kind=entry_missed&limit=500`),
     )
-    expect(await screen.findByText('Showing 1 of 1 events')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 1 of 1 event')).toBeInTheDocument()
   })
 
   it('pages with the cursor the server gave', async () => {

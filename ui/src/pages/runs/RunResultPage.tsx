@@ -4,6 +4,7 @@ import { type Access, useAccess, useAdjustments, useDaily, useMetrics, useRun } 
 import { useVersion } from '../../api/queries/runs'
 import type { Applied, RunDetail } from '../../api/types'
 import { Tabs } from '../../components/Tabs'
+import { partOf } from '../../format/counts'
 import { AdjustmentsPanel, type KeptFilters } from '../../results/AdjustmentsPanel'
 import { AnalysisTab } from '../../results/AnalysisTab'
 import { BreakdownsTab } from '../../results/BreakdownsTab'
@@ -189,7 +190,7 @@ function Result({ detail }: { detail: RunDetail }) {
       ) : (
         <p role="status">
           The run is {detail.status}
-          {detail.days_total ? `: ${detail.days_done ?? 0} of ${detail.days_total} days` : ''}
+          {detail.days_total ? `: ${partOf(detail.days_done ?? 0, detail.days_total, 'days')}` : ''}
           {detail.error ? `: ${detail.error}` : ''}
         </p>
       )}

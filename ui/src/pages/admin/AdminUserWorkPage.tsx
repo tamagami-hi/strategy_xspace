@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { rowsOf, useAccounts, usePages } from '../../api/queries/admin'
 import type { WorkRun, WorkStrategy } from '../../api/types/admin'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { partOf } from '../../format/counts'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { More } from './More'
@@ -13,7 +14,7 @@ function strategyNote(row: WorkStrategy) {
 }
 
 function daysDone(row: WorkRun) {
-  return row.days_total === null ? '' : `${row.days_done ?? 0} of ${row.days_total} days`
+  return row.days_total === null ? '' : partOf(row.days_done ?? 0, row.days_total, 'days')
 }
 
 const STRATEGY_COLUMNS: Column<WorkStrategy>[] = [

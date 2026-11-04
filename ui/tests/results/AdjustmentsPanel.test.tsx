@@ -181,6 +181,20 @@ describe('the adjustments panel', () => {
     expect(screen.getByText("This records a new trial of the strategy's family: 5 trials after it")).toBeInTheDocument()
   })
 
+  it('says one trial and one trade in the singular', async () => {
+    const one = { ...metrics(-1041001, 1), family_trials: 1 }
+    routes({
+      [`GET ${ADJUSTMENTS}`]: json({ current_adjustment_id: 'a1', items: [{ ...ROW, metrics: one }] }),
+      [`POST ${ADJUSTMENTS}`]: json({ ...APPLIED, metrics: one }, 201),
+    })
+    panel({ trials: { count: 0, exact: true } })
+    expect(await screen.findByText('net -₹10,410.01, 1 trade')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Slippage %'), '1')
+    expect(screen.getByText("This records a new trial of the strategy's family: 1 trial after it")).toBeInTheDocument()
+    await apply()
+    expect(await screen.findByText("Recorded one more trial of the strategy's family: 1 trial")).toBeInTheDocument()
+  })
+
   it('says the least it knows of the count when no answer has given it', async () => {
     routes()
     panel({ trials: { count: 2, exact: false } })

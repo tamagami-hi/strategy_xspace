@@ -1,4 +1,5 @@
 import type { InstrumentEntry, Reason, UnderlyingEntry } from '../api/types'
+import { counted } from '../format/counts'
 import type { LegInstrument } from './draft'
 
 const LEG_INSTRUMENTS: readonly (readonly [LegInstrument, InstrumentEntry['instrument'], string])[] = [
@@ -21,14 +22,14 @@ export function instrumentText(each: InstrumentEntry) {
     return `${each.instrument}, no days`
   }
   const trusted = each.trusted_days === undefined ? '' : `, ${each.trusted_days} trusted`
-  return `${each.instrument} ${each.first_date} to ${each.last_date}, ${each.days} days${trusted}`
+  return `${each.instrument} ${each.first_date} to ${each.last_date}, ${counted(each.days, 'days')}${trusted}`
 }
 
 export function untrustedText(days: string[]) {
   if (days.length === 0) {
     return ''
   }
-  return `${days.length} untrusted days, ${days[0]} to ${days[days.length - 1]}`
+  return `${counted(days.length, 'untrusted days')}, ${days[0]} to ${days[days.length - 1]}`
 }
 
 export function legInstruments(entry: UnderlyingEntry | undefined, current: LegInstrument) {

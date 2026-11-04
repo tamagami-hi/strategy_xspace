@@ -1,6 +1,7 @@
 import type { InstrumentEntry } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
 import type { SearchFields, SweepSearch } from '../../api/types/sweeps'
+import { counted } from '../../format/counts'
 import type { Plan } from './parameters'
 
 const LARGEST_SEED = 2n ** 64n - 1n
@@ -37,10 +38,6 @@ function whole(text: string) {
   return /^[1-9]\d*$/.test(text.trim()) ? Number(text) : null
 }
 
-function counted(count: number, name: string) {
-  return `${count} ${name}${count === 1 ? '' : 's'}`
-}
-
 export function embargoOf(type: SetupSpec['strategy_type']) {
   if (type.type !== 'positional') {
     return type.type === 'btst' ? BTST_HOLD : 0
@@ -53,7 +50,7 @@ export function embargoNote(embargo: number | null) {
   if (embargo === 0) {
     return NOTHING_TO_PURGE
   }
-  const length = embargo === null ? 'the longest hold of any trial' : counted(embargo, 'session')
+  const length = embargo === null ? 'the longest hold of any trial' : counted(embargo, 'sessions')
   return `In-sample trades still held at the split are dropped, and an embargo of ${length} follows`
 }
 
@@ -74,18 +71,18 @@ export function windowCount(form: SweepForm, days: number | null, embargo: numbe
 export function trialText(form: SweepForm, plan: Plan, days: number | null, embargo: number | null) {
   const samples = form.search === 'random' ? whole(form.samples) : null
   if (form.search === 'random' && samples === null) {
-    return `${plan.grid} combinations to draw from`
+    return `${counted(plan.grid, 'combinations')} to draw from`
   }
   const each = samples ?? plan.grid
   if (!form.walkForward) {
-    return samples === null ? counted(each, 'trial') : `${counted(samples, 'trial')}, drawn from ${plan.grid} combinations`
+    return samples === null ? counted(each, 'trials') : `${counted(samples, 'trials')}, drawn from ${counted(plan.grid, 'combinations')}`
   }
   const windows = windowCount(form, days, embargo)
   if (!windows) {
-    return `${counted(each, 'trial')} in each window`
+    return `${counted(each, 'trials')} in each window`
   }
-  const total = counted(windows * (each + 1), 'trial')
-  return `${counted(each, 'trial')} in each of ${counted(windows, 'window')}, each best run once out of sample: ${total}`
+  const total = counted(windows * (each + 1), 'trials')
+  return `${counted(each, 'trials')} in each of ${counted(windows, 'windows')}, each best run once out of sample: ${total}`
 }
 
 function seedProblem(text: string) {
@@ -119,7 +116,8 @@ function cpcvProblem(text: string, days: number | null) {
 function noWindowText(form: SweepForm, days: number | null, embargo: number | null) {
   const span = (whole(form.inSample) ?? 0) + (whole(form.outOfSample) ?? 0) + (embargo ?? 0)
   const held = embargo ? `, its embargo of ${embargo} among them` : ''
-  return `The ${days} days of the range hold no window of ${span} days${held}`
+  const hold = days === 1 ? 'holds' : 'hold'
+  return `The ${counted(days, 'days')} of the range ${hold} no window of ${counted(span, 'days')}${held}`
 }
 
 function windowProblems(form: SweepForm, days: number | null, embargo: number | null) {

@@ -23,6 +23,36 @@ describe('the headline tiles', () => {
     expect(tile('Percentage slippage').getByText('₹1,229.76')).toBeInTheDocument()
   })
 
+  it('say one of each unit in the singular', () => {
+    const shown = metrics(100, 1)
+    const one = {
+      ...shown,
+      net_pnl: { ...shown.net_pnl, n: 1 },
+      charges: { ...shown.charges, n: 1 },
+      win_rate: { ...shown.win_rate, n: 1 },
+      avg_win: { ...shown.avg_win, n: 1 },
+      avg_loss: { ...shown.avg_loss, n: 1 },
+      days_total: { ...shown.days_total, value: 1 },
+      max_drawdown_trading_days: { ...shown.max_drawdown_trading_days, value: 1, censored: false },
+      max_drawdown_calendar_days: { ...shown.max_drawdown_calendar_days, value: 1, censored: false },
+    }
+    render(<Tiles metrics={one} basis={{ capitalPaise: null, days: [{ ...DAY, net_pnl_paise: -100 }], trials: { count: 1, exact: true } }} />)
+    expect(tile('Net P&L').getByText('1 day · excl. brokerage')).toBeInTheDocument()
+    expect(tile('Charges').getByText('1 fill')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('1 trade')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('1 win')).toBeInTheDocument()
+    expect(tile('Average loss').getByText('1 loss')).toBeInTheDocument()
+    expect(tile('Days traded').getByText('7 days · of 1 day covered')).toBeInTheDocument()
+    expect(tile('Maximum drawdown').getByText('1 trading day, 1 calendar day')).toBeInTheDocument()
+    expect(tile('Longest drawdown').getByText('1 trading day')).toBeInTheDocument()
+    expect(tile('Family trials').getByText('trial of this strategy, range and mode')).toBeInTheDocument()
+  })
+
+  it('say one day beside a view with no drawdown', () => {
+    render(<Tiles metrics={metrics(100, 1)} basis={{ capitalPaise: null, days: [DAY], trials: null }} />)
+    expect(tile('Longest drawdown').getByText('1 day')).toBeInTheDocument()
+  })
+
   it('say "unset" for an unset slippage percentage, "unknown" for an unknown value, and no brokerage label with a plan', () => {
     const unset = metrics(-346903, 13, ['slippage % not set'])
     unset.net_pnl = { ...unset.net_pnl, value: null }
@@ -163,6 +193,19 @@ describe('the headline tiles', () => {
 })
 
 describe('the table of every metric', () => {
+  it('says one of its basis in the singular', () => {
+    const shown = {
+      ...metrics(0, 1),
+      var_95: { value: -500000, n: 1, unit: 'paise' },
+      win_days_share: { value: 1, n: 1, unit: 'ratio' },
+    }
+    render(<MetricTable metrics={shown} capitalPaise={null} />)
+    const table = screen.getByRole('table', { name: 'Every metric' })
+    const basisOf = (name: string) => within(within(table).getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell')[2]
+    expect(basisOf('Value at risk, 95%').textContent).toBe('1 day')
+    expect(basisOf('Share of winning days').textContent).toBe('1 day traded')
+  })
+
   it('lists analytics-plan §2 by group, with each value, its basis and its interval', () => {
     const shown = {
       ...metrics(0, 1),

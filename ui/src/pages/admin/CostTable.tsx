@@ -3,6 +3,7 @@ import { useItems, useSend } from '../../api/queries/admin'
 import type { CostRow } from '../../api/types/admin'
 import { Chips } from '../../builder/fields'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { counted } from '../../format/counts'
 import { istDate } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
@@ -184,7 +185,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
         </label>
         {rows.isSuccess && (
           <p className={styles.note}>
-            {all.length} rows, {unverified} unverified
+            {counted(all.length, 'rows')}, {unverified} unverified
           </p>
         )}
       </div>

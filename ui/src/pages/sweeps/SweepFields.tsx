@@ -1,4 +1,5 @@
 import { Choose, Section, Text } from '../../builder/fields'
+import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { OBJECTIVES, objectiveText } from './objectives'
 import type { Plan, PlannedParameter } from './parameters'
@@ -15,7 +16,7 @@ function valuesText({ fixed, value, shown, count }: PlannedParameter) {
   if (fixed) {
     return `fixed at ${value}`
   }
-  return count > shown.length ? `${shown.join(', ')}, and more: ${count} values` : shown.join(', ')
+  return count > shown.length ? `${shown.join(', ')}, and more: ${counted(count, 'values')}` : shown.join(', ')
 }
 
 export function ParametersSection({ plan }: { plan: Plan }) {
@@ -118,7 +119,7 @@ export function LifetimeWarning({ trials }: { trials: number | null | undefined 
   const text =
     trials === null || trials === undefined
       ? "This strategy's lifetime trial count is not known yet; the deflated Sharpe ratio will count every trial"
-      : `This strategy has ${trials} trials in its lifetime; the deflated Sharpe ratio will count every one, and these too`
+      : `This strategy has ${counted(trials, 'trials')} in its lifetime; the deflated Sharpe ratio will count every one, and these too`
   return (
     <p role="note" className={styles.warning}>
       {text}

@@ -74,6 +74,12 @@ describe('what keeps a sweep from starting', () => {
     expect(sweepProblems(WINDOWS, PLAN, 100, 0)).toEqual([])
   })
 
+  it('says one day and one combination in the singular', () => {
+    expect(sweepProblems(WINDOWS, PLAN, 1, 0)).toContain('The 1 day of the range holds no window of 80 days')
+    expect(trialText({ ...READY, search: 'random' }, { ...PLAN, grid: 1 }, 100, 0)).toBe('1 combination to draw from')
+    expect(trialText({ ...READY, search: 'random', samples: '5' }, { ...PLAN, grid: 1 }, 100, 0)).toBe('5 trials, drawn from 1 combination')
+  })
+
   it("says when the range's days hold no window", () => {
     expect(sweepProblems(WINDOWS, PLAN, 79, 0)).toEqual(['The 79 days of the range hold no window of 80 days'])
     expect(sweepProblems(WINDOWS, PLAN, 80, 0)).toEqual([])

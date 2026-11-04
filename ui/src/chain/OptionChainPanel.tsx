@@ -4,6 +4,7 @@ import type { Chain, MarketDay } from '../api/types/market'
 import { Refusal } from '../builder/DocumentParts'
 import { type Draft, type LegDraft, seconds } from '../builder/draft'
 import { Choose, Text } from '../builder/fields'
+import { counted } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { UNKNOWN } from '../format/unknown'
@@ -17,8 +18,8 @@ function dayText(day: MarketDay) {
   if (!day.axis_trusted) {
     return `${day.date}, untrusted strike axis (row 28)`
   }
-  const counted = day.seconds === null ? '' : `, ${day.seconds} seconds`
-  return `${day.date}${counted}, expiry ${day.expiry ?? UNKNOWN}`
+  const captured = day.seconds === null ? '' : `, ${counted(day.seconds, 'seconds')}`
+  return `${day.date}${captured}, expiry ${day.expiry ?? UNKNOWN}`
 }
 
 function offered(days: MarketDay[]) {

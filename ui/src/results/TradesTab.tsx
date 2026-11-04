@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NO_TRADE_FILTERS, type TradeFilters, useTradePages } from '../api/queries/results'
 import type { DayRow, TradeRow, TradesPage } from '../api/types'
 import { VirtualTable } from '../components/VirtualTable'
+import { counted, partOf } from '../format/counts'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { Tile, valueText } from './Tiles'
@@ -9,18 +10,14 @@ import { TradeFilterBar } from './TradeFilterBar'
 import { tradeColumns } from './tradeColumns'
 import { type KeptDays, dayFilters } from './tradeFilters'
 
-function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
-}
-
 function FilteredTiles({ metrics }: { metrics: TradesPage['metrics'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
   return (
     <div className={styles.tiles} aria-label="Metrics of the filtered trades">
-      <Tile label="Trades" value={valueText(trades)} sample={`${trades.n} trades`} />
-      <Tile label="Win rate" value={valueText(winRate)} sample={`${winRate.n} trades`} />
-      <Tile label="Average win" value={valueText(avgWin)} sample={`${avgWin.n} wins`} />
-      <Tile label="Average loss" value={valueText(avgLoss)} sample={`${avgLoss.n} losses`} />
+      <Tile label="Trades" value={valueText(trades)} sample={counted(trades.n, 'trades')} />
+      <Tile label="Win rate" value={valueText(winRate)} sample={counted(winRate.n, 'trades')} />
+      <Tile label="Average win" value={valueText(avgWin)} sample={counted(avgWin.n, 'wins')} />
+      <Tile label="Average loss" value={valueText(avgLoss)} sample={counted(avgLoss.n, 'losses')} />
     </div>
   )
 }
@@ -95,7 +92,7 @@ export function TradesTab({
       {first && (
         <>
           <p className={styles.sample}>
-            {filtered ? `The filter keeps ${plural(total, 'trade')}` : `All ${plural(total, 'trade')} of this view`}
+            {filtered ? `The filter keeps ${counted(total, 'trades')}` : `All ${counted(total, 'trades')} of this view`}
           </p>
           <FilteredTiles metrics={first.metrics} />
         </>
@@ -109,7 +106,7 @@ export function TradesTab({
       />
       <div className={styles.paging}>
         <span className={styles.note}>
-          Showing {rows.length} of {plural(total, 'trade')}
+          Showing {partOf(rows.length, total, 'trades')}
         </span>
         {pages.hasNextPage && (
           <button type="button" disabled={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>

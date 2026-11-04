@@ -1,6 +1,7 @@
 import { type SettingsBody, typedDte } from '../api/queries/results'
 import type { AdjustmentRow, DayRow, RunDetail, Settings } from '../api/types'
 import { DTES, WEEKDAYS, type Weekday, paise } from '../builder/draft'
+import { counted } from '../format/counts'
 import { percentOfPpb, vixText } from '../format/numbers'
 import type { KeptDays } from './tradeFilters'
 
@@ -203,7 +204,7 @@ function vixRuleText(settings: Settings) {
 }
 
 function datesText(dates: string[]) {
-  return `${dates.length} ${dates.length === 1 ? 'date' : 'dates'} excluded`
+  return `${counted(dates.length, 'dates')} excluded`
 }
 
 export function settingsText(settings: Settings) {

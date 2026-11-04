@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type { Metric, Metrics } from '../api/types'
+import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { METRIC_GROUPS, type MetricLine } from './metricList'
 import { absentText, formatValue, intervalText, metricOf, valueText } from './Tiles'
@@ -28,7 +29,7 @@ function Line({ line, metrics, capitalPaise }: { line: MetricLine; metrics: Metr
     <tr>
       <td>{label}</td>
       <td>{metric ? shownValue(metric) : absentText(key, capitalPaise)}</td>
-      <td>{metric ? `${metric.n} ${basis}` : ''}</td>
+      <td>{metric ? counted(metric.n, basis) : ''}</td>
       <td>{metric ? intervalText(metric) : ''}</td>
     </tr>
   )

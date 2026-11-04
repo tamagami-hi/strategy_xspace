@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { UnderlyingPicker } from '../../src/builder/UnderlyingPicker'
+import { untrustedText } from '../../src/builder/catalogue'
 import { json, renderWithClient, serve } from '../pages/admin/serve'
 import { CATALOGUE } from './catalogue'
 
@@ -14,6 +15,11 @@ function row(name: string) {
 }
 
 describe('the underlying picker', () => {
+  it('says one untrusted day in the singular', () => {
+    expect(untrustedText(['2026-07-01'])).toBe('1 untrusted day, 2026-07-01 to 2026-07-01')
+    expect(untrustedText(['2026-07-01', '2026-07-02'])).toBe('2 untrusted days, 2026-07-01 to 2026-07-02')
+  })
+
   it("lists exactly the catalogue's underlyings in its order and disables one it cannot back, with its reasons", async () => {
     serve({ 'GET /api/v1/market/underlyings': json(CATALOGUE) })
     const chosen = vi.fn()
@@ -37,7 +43,7 @@ describe('the underlying picker', () => {
     expect(nifty.getByText('options 2026-10-19 to 2026-10-28, 7 days, 7 trusted')).toBeInTheDocument()
     expect(nifty.getByText('spot 2026-10-19 to 2026-10-28, 7 days')).toBeInTheDocument()
     expect(within(row('NIFTYNXT50')).getByText('index, no exchange')).toBeInTheDocument()
-    expect(within(row('RELIANCE')).getByText('futures 2026-10-28 to 2026-10-28, 1 days')).toBeInTheDocument()
+    expect(within(row('RELIANCE')).getByText('futures 2026-10-28 to 2026-10-28, 1 day')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'INDIAVIX' }))
     expect(chosen).not.toHaveBeenCalled()
   })

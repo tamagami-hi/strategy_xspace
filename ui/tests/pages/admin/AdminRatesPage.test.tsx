@@ -64,6 +64,7 @@ describe('RateReminder', () => {
   })
   it('asks for a first rate when none is entered and says nothing when none is due', () => {
     expect(reminderText(null, 0)).toBe('Enter the repo rate: none is entered yet')
+    expect(reminderText(0, DAY)).toBe('Update the repo rate: last entered 1 day ago')
     serve({ 'GET /api/v1/auth/me': me() })
     renderWithClient(<RateReminder />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()

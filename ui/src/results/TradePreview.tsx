@@ -1,4 +1,5 @@
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
+import { partOf } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
 import { FailedRead } from '../components/FailedRead'
@@ -20,7 +21,7 @@ export function TradePreview({ run, view, onAll }: { run: string; view: string; 
       <FailedRead what="The trades" error={trades.error} />
       {page && (
         <p className={styles.sample}>
-          The first {page.items.length} of {page.total ?? page.items.length} trades
+          The first {partOf(page.items.length, page.total ?? page.items.length, 'trades')}
         </p>
       )}
       <div className={styles.wide}>

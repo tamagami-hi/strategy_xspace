@@ -1,5 +1,6 @@
 import { useMarketDays } from '../../api/queries/runs'
 import type { MarketDay } from '../../api/types/runs'
+import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -70,11 +71,10 @@ export function DayCalendar({ label, days, from, to }: { label: string; days: Ma
   const inRange = days.filter((day) => day.date >= from && day.date <= to)
   const months = [...new Set(inRange.map((day) => day.date.slice(0, 7)))].toSorted()
   const held = new Map(inRange.map((day) => [day.date, day]))
-  const counted = inRange.length === 1 ? '1 day' : `${inRange.length} days`
   return (
     <div className={styles.group}>
       <p className={styles.note}>
-        {label}: {inRange.length === 0 ? 'no day' : counted} in the archive in this range
+        {label}: {inRange.length === 0 ? 'no day' : counted(inRange.length, 'days')} in the archive in this range
       </p>
       <div className={styles.calendar}>
         {months.map((month) => (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLotImport } from '../../api/queries/admin'
 import type { Problem } from '../../api/types'
 import type { LotConflict, LotsImported } from '../../api/types/admin'
+import { counted } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { bytesText } from './format'
@@ -9,8 +10,8 @@ import { Problems } from './Problems'
 
 function importedText(done: LotsImported) {
   return (
-    `Imported ${done.symbols} symbols over ${done.months.join(', ')}: ${done.inserted} rows added, ` +
-    `each unverified until verified, ${done.unchanged} unchanged, ${done.index_rows_left} index rows left out`
+    `Imported ${counted(done.symbols, 'symbols')} over ${done.months.join(', ')}: ${counted(done.inserted, 'rows')} added, ` +
+    `each unverified until verified, ${done.unchanged} unchanged, ${counted(done.index_rows_left, 'index rows')} left out`
   )
 }
 

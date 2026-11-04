@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { cancelPath, useCancelJob, useJobs } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { partOf } from '../../format/counts'
 import { istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { Problems } from '../admin/Problems'
@@ -32,15 +33,15 @@ export function kindName(kind: string) {
 export function progressText(job: JobRow) {
   const progress = job.progress
   if (progress?.trials_total !== undefined) {
-    return `${progress.trials_done ?? 0} of ${progress.trials_total} trials`
+    return partOf(progress.trials_done ?? 0, progress.trials_total, 'trials')
   }
   if (!progress || progress.days_total === undefined) {
     return ''
   }
   if (job.status === 'done' && progress.days_traded !== undefined) {
-    return `${progress.days_traded} of ${progress.days_total} days traded`
+    return `${partOf(progress.days_traded, progress.days_total, 'days')} traded`
   }
-  return `${progress.days_done ?? 0} of ${progress.days_total} days`
+  return partOf(progress.days_done ?? 0, progress.days_total, 'days')
 }
 
 export function noteOf(job: JobRow) {

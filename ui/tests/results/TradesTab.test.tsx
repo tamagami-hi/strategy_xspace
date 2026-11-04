@@ -98,6 +98,11 @@ describe('the trades tab', () => {
     expect(await within(within(tiles).getByRole('group', { name: 'Win rate' })).findByText('100.0%')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('₹1,316.86')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('unknown')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 trade')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 trade')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('1 win')).toBeInTheDocument()
+    expect(within(region).getByText('The filter keeps 1 trade')).toBeInTheDocument()
+    expect(within(region).getByText('Showing 1 of 1 trade')).toBeInTheDocument()
   })
 
   it('shows every column of the trade, unknown where the value is absent', async () => {

@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from 'react'
 import { adminJobsKey, storageKey, useSend } from '../../api/queries/admin'
 import type { TranscodeQueued, TranscodeRange } from '../../api/types/admin'
+import { counted } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { daysText } from './format'
 import { Problems } from './Problems'
 
 export function StoreTranscode({ configured }: { configured: boolean }) {
@@ -51,7 +51,7 @@ export function StoreTranscode({ configured }: { configured: boolean }) {
       {!configured && <p className={styles.note}>A transcode needs a configured store.</p>}
       <Problems error={transcode.error} />
       {transcode.isSuccess && (
-        <p role="status">The transcode of {daysText(transcode.data.days)} is queued; it waits if the session is open</p>
+        <p role="status">The transcode of {counted(transcode.data.days, 'days')} is queued; it waits if the session is open</p>
       )}
       {question}
     </fieldset>

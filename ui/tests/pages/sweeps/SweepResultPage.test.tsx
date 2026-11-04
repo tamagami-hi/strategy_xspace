@@ -56,6 +56,12 @@ describe('the sweep result', () => {
     expect(screen.getByText("Each figure is a trial's base view; a trial opens as a run, where it can be adjusted")).toBeInTheDocument()
   })
 
+  it('says one trial in the singular', async () => {
+    renderAt(PATH, routes({ trials_total: 1, trials_done: 1, lifetime_trials: 1 }))
+    expect(await screen.findByText('Grid search by Net P&L, maximise: done, 1 of 1 trial')).toBeInTheDocument()
+    expect(screen.getByText('The strategy has 1 trial in its lifetime; the deflated Sharpe ratio counts every one')).toBeInTheDocument()
+  })
+
   it('shows progress while it runs, and when it is held', async () => {
     renderAt(PATH, routes({ status: 'running', trials_done: 2, best_trial: null }))
     expect(await screen.findByText('Grid search by Net P&L, maximise: running, 2 of 6 trials')).toBeInTheDocument()

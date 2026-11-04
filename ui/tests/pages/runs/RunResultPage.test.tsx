@@ -171,7 +171,7 @@ describe('the run result', () => {
         }),
       }),
     )
-    expect(await screen.findByText('The first 1 of 1200 fills are marked')).toBeInTheDocument()
+    expect(await screen.findByText('The first 1 of 1,200 fills are marked')).toBeInTheDocument()
   })
 
   it("puts an adjustment's fills on its days, and leaves a removed day's out", async () => {
@@ -268,6 +268,19 @@ describe('the run result', () => {
       [`GET ${RUN}`]: json({ ...DETAIL, status: 'running', days_done: 3 }),
     })
     expect(await screen.findByText('The run is running: 3 of 7 days')).toBeInTheDocument()
+  })
+
+  it('says one day of a run in the singular', async () => {
+    renderAt('/runs/r1', {
+      [ME]: signedIn(),
+      [`GET ${RUN}`]: json({ ...DETAIL, status: 'running', days_done: 0, days_total: 1 }),
+    })
+    expect(await screen.findByText('The run is running: 0 of 1 day')).toBeInTheDocument()
+  })
+
+  it('says one trade of the preview in the singular', async () => {
+    renderAt('/runs/r1', runRoutes())
+    expect(await screen.findByText('The first 1 of 1 trade')).toBeInTheDocument()
   })
 
   it("says a refusal when the run can't be read", async () => {

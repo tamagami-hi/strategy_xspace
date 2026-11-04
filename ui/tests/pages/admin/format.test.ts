@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bytesText, countText, daysText, enforcedText, storeText } from '../../../src/pages/admin/format'
+import { bytesText, enforcedText, storeText } from '../../../src/pages/admin/format'
 
 const STORE = { configured: true, budget_gib: 800, used_bytes: 1024 ** 3, stored_days: 1, days: [] }
 
@@ -15,14 +15,6 @@ describe('bytesText', () => {
 
   it('stays in TiB above it', () => {
     expect(bytesText(2048 * 1024 ** 4)).toBe('2048.00 TiB')
-  })
-})
-
-describe('counts', () => {
-  it('groups digits the Indian way and says one day as one', () => {
-    expect(countText(123456)).toBe('1,23,456')
-    expect(daysText(1)).toBe('1 day')
-    expect(daysText(1200)).toBe('1,200 days')
   })
 })
 

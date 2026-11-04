@@ -53,6 +53,15 @@ describe('AdminMarketPage', () => {
     expect(registry).toHaveTextContent('Last rebuild check 2026-10-31 18:00: reproduced 12,614 keys over 516 source-days')
   })
 
+  it('says one id, one key and one source-day in the singular', async () => {
+    const { last_rebuild: rebuild } = overview.registry
+    const one = { ...overview.registry, ids: 1, last_rebuild: { ...rebuild, keys: 1, source_days: 1 } }
+    renderAt('/admin/market', { [MARKET]: json({ ...overview, registry: one }) })
+    const registry = await section('Registry')
+    expect(within(registry).getByText('1 id')).toBeInTheDocument()
+    expect(within(registry).getByText(/reproduced 1 key over 1 source-day$/)).toBeInTheDocument()
+  })
+
   it('says plainly when a rebuild check did not reproduce the registry', async () => {
     const differs = { reproduced: false, source_days: 516, keys: 12610, difference: 'id 72 differs', finished_ts: AT }
     renderAt('/admin/market', {
