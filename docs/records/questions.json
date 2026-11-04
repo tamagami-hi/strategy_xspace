@@ -3,13 +3,6 @@
   "nextRow": 40,
   "open": [
     {
-      "row": 38,
-      "group": "engine",
-      "question": "Which ruin level should the risk of ruin use in the automatic analysis of a run? The risk reference calls the level a decision (e.g. a 50% drawdown), and it changes what the number means.",
-      "meanwhile": "Equity reaching zero, the whole capital entered lost, which is the one level needing no choice; each item names its ruin_level in params, a request may set ruin_level between 0 and 1, and a run with no capital reports null with needs: capital.",
-      "asked": "2026-11-04T04:07:12.115Z"
-    },
-    {
       "row": 39,
       "group": "engine",
       "question": "hybrid_stop_loss: strategy-spec §6 reads \"the base stop applies until the combined premium has decayed by activation_decay_percent, then the hard stop, trailing down with profit if asked\". algo_engine's evaluator/overall.rs differs: hard_sl is in force from the start; after activation a dynamic stop base_sl - (decay - activation) x 10 applies; its decay is the premium's rise, not its fall; trail_down_with_profit and mode are never read. Which reading holds, are base_sl and hard_sl levels of the combined premium or MTM losses, and how far does the hard stop trail down with profit?",
@@ -349,6 +342,15 @@
       "meanwhile": "**T7b2:** matrix daily DTE remains null, and matrix day-DTE filters are refused before writing, naming row 37. Each future trade still carries its real expiry and calendar-day DTE; equity gains no dummy expiry/DTE. Future holding and expiry execution remain guarded for T7c; option DTE and holding assertions are unchanged.",
       "answeredAt": "2026-11-04T03:07:17.936Z",
       "decision": "ENG-10, SPEC-6"
+    },
+    {
+      "row": 38,
+      "group": "engine",
+      "question": "Which ruin level should the risk of ruin use in the automatic analysis of a run? The risk reference calls the level a decision (e.g. a 50% drawdown), and it changes what the number means.",
+      "meanwhile": "Equity reaching zero, the whole capital entered lost, which is the one level needing no choice; each item names its ruin_level in params, a request may set ruin_level between 0 and 1, and a run with no capital reports null with needs: capital.",
+      "asked": "2026-11-04T04:07:12.115Z",
+      "answeredAt": "2026-11-04T07:08:14.775Z",
+      "decision": "ANA-8"
     }
   ]
 }

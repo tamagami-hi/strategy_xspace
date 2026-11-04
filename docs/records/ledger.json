@@ -215,9 +215,9 @@
         {
           "id": "T7b4 equity legs",
           "track": "engine",
-          "status": "planned",
-          "also": [],
-          "waits": "SIM-8 on main: product's refresh job, the lot_sizes migration for a row with no expiry, and the tables lookup"
+          "status": "landed",
+          "commit": "bc08fed",
+          "also": []
         },
         {
           "id": "replay 1 session and stream",
@@ -757,6 +757,19 @@
           "also": []
         },
         {
+          "id": "ruin level in the job",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "ruin level from the strategy",
+          "track": "analytics",
+          "status": "planned",
+          "also": [],
+          "waits": "engine's ruin level field in the strategy document (ANA-8, B5): the supervisor reads it from strategy_versions.spec into job.json's ruin_level; the child already takes it"
+        },
+        {
           "id": "B7 core close",
           "track": "engine",
           "status": "planned",
@@ -955,6 +968,12 @@
         },
         {
           "id": "16 journeys on arriving routes",
+          "track": "dashboard",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10b ruin level (ANA-8)",
           "track": "dashboard",
           "status": "planned",
           "also": []

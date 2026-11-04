@@ -374,6 +374,39 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "aac8cd2f-66c7-453b-830b-037d36bffb79",
+      "task": "5 trial waves",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        ".temp/engine/tmp/t7b4/Cargo.toml",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::trials"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:13:58.280Z",
+      "seconds": 16.762,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T07-13-58-280Z-red-5_trial_waves.log",
+        "sha256": "3443d880f1fe1a85e8f1c507f0c62510fda922708335b16ff334a339217907af",
+        "bytes": 89209
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand break in the scratch tree: every trial of a wave runs the first document, so the class test against a run of its own fails on its assertion"
     }
   ]
 }
