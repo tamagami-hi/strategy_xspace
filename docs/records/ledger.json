@@ -1273,6 +1273,10 @@
     {
       "commit": "f31d027",
       "note": "volatility clustering: the test no longer depends on the BLAS thread count"
+    },
+    {
+      "commit": "25aaf37",
+      "note": "engine's hand-off: run_with with the admin's rates, DTE_NOT_APPLIED carried onto adjustments"
     }
   ]
 }
