@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { ExpressionField } from '../../src/builder/ExpressionField'
@@ -26,7 +25,7 @@ describe('the expression check', () => {
     })
     renderWithClient(<Host />)
     fireEvent.change(screen.getByLabelText('Expression'), { target: { value: 'close > 1' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Change another field' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change another field' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0].body).toEqual({ spec: { other: 'second' } })
   })
