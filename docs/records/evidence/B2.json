@@ -2153,6 +2153,37 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "0c100478-072a-42f2-8b0c-d72a348daead",
+      "task": "review 3 publication under 400 lines",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:59:08.876Z",
+      "seconds": 74.587,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T07-59-08-876Z-green-review_3_publication_under_400_lines.log",
+        "sha256": "c7b25c4425951d25a25d3700818363ec1b91ac96d0a53f1f5709599514433d7f",
+        "bytes": 14828
+      },
+      "summary": {
+        "passed": 112,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the split moves Catalog and LocatedSource with no change of behaviour"
     }
   ]
 }
