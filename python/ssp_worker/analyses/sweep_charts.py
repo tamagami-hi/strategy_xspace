@@ -9,7 +9,7 @@ from ssp_worker.figures.bars import bars
 from ssp_worker.figures.calendar import heatmap
 from ssp_worker.inputs import SweepView, Trial
 from ssp_worker.report import item
-from ssp_worker.trials import MINIMISED, ranked, score_of
+from ssp_worker.trials import MINIMISED, best_unknown, ranked, score_of
 
 NAME = "sweep_charts"
 BEST = f"{NAME}.best"
@@ -107,6 +107,7 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         figures[f"sweep_heatmap_{safe(first)}_{safe(second)}"] = heatmap_of(
             first, second, trials, best, objective
         )
+    unsure = best_unknown(sweep)
     params = {
         "objective": objective,
         "direction": "minimise" if objective in MINIMISED else "maximise",
@@ -115,12 +116,11 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         "scored": len(order),
         "pairs": len(pairs),
     }
+    value = score_of(best, objective)
+    if unsure is not None:
+        value, params = None, params | {"reason": unsure}
     return Output(
-        items={
-            BEST: item(
-                score_of(best, objective), len(trials), objective, METHOD, params
-            )
-        },
+        items={BEST: item(value, len(trials), objective, METHOD, params)},
         tables={SURFACE: surface_of(trials, names, objective)},
         figures=figures,
     )

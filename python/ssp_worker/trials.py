@@ -41,6 +41,39 @@ def matrix_of(sweep: SweepView) -> Matrix:
     )
 
 
+def counts_of(sweep: SweepView, matrix: Matrix) -> dict:
+    return {
+        "trials": sweep.trials_total,
+        "left_out": list(matrix.left_out),
+        "not_in_summary": sweep.trials_total - len(sweep.trials),
+    }
+
+
+def absent_reason(sweep: SweepView) -> str | None:
+    absent = sweep.trials_total - len(sweep.trials)
+    if absent == 0:
+        return None
+    return f"{absent} of the {sweep.trials_total} trials are not in the summary"
+
+
+def incomplete_reason(sweep: SweepView, matrix: Matrix) -> str | None:
+    if matrix.left_out:
+        count = len(matrix.left_out)
+        return f"{count} of the {sweep.trials_total} trials have an unknown day"
+    return absent_reason(sweep)
+
+
+def best_unknown(sweep: SweepView) -> str | None:
+    unscored = [
+        trial.index
+        for trial in sweep.trials
+        if score_of(trial, sweep.objective) is None
+    ]
+    if unscored:
+        return f"trials {unscored} have no {sweep.objective}, so any could be the best"
+    return absent_reason(sweep)
+
+
 def score_of(trial: Trial, objective: str) -> float | None:
     found = trial.metrics.get(objective)
     value = found.get("value") if isinstance(found, dict) else None

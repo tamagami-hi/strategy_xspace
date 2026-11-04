@@ -130,6 +130,7 @@ def test_a_finished_sweep_is_analysed_from_the_series_the_ledger_lists(
     assert record["scope"] == {"subject_kind": "sweep", "subject_ids": [str(sweep)]}
     assert record["sweep"]["kind"] == "grid"
     assert record["sweep"]["objective"] == "net_pnl"
+    assert record["sweep"]["trials_total"] == 3
     assert len(record["sweep"]["trials"]) == 3
     assert record["sweep"]["trials"][0]["daily"].startswith(str(tmp_path))
     assert analysis_row(database, analysis)["status"] == "done"

@@ -135,6 +135,7 @@ class SweepView:
     objective: str
     trials: tuple[Trial, ...]
     hashes: dict
+    trials_total: int
 
 
 def read_bytes(path: Path) -> bytes:
@@ -253,10 +254,13 @@ def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
 def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
     if not isinstance(sweep, dict) or not isinstance(sweep.get("trials"), list):
         raise InputRefused(f"job.json's sweep names no trials: {sweep}")
+    if type(sweep.get("trials_total")) is not int:
+        raise InputRefused(f"job.json's sweep has no trials_total: {sweep}")
     path = folder / "view" / "summary.parquet"
     data = read_bytes(path)
     hashes = {"view/summary.parquet": hashlib.sha256(data).hexdigest()}
     rows = parse_table(path, data, SUMMARY).to_pylist()
     paths = {trial["run_id"]: trial["daily"] for trial in sweep["trials"]}
     trials = tuple(trial_of(row, paths, hashes) for row in rows)
-    return SweepView(sweep["kind"], sweep["objective"], trials, hashes)
+    total = sweep["trials_total"]
+    return SweepView(sweep["kind"], sweep["objective"], trials, hashes, total)

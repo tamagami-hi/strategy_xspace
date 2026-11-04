@@ -1,6 +1,9 @@
+from dataclasses import replace
+
 import numpy as np
+import pyarrow as pa
 import pytest
-from builders import sweep_of, trial_of
+from builders import scored, sweep_of, trial_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.best_two import compute as best_two
@@ -106,12 +109,119 @@ def test_too_little_to_test_is_null_with_its_reason(sweep, reason):
     assert output.tables == {}
 
 
+def with_unknown_day(trial, score=None):
+    days = trial.daily
+    column = days.schema.get_field_index("net_pnl")
+    nets = days.column("net_pnl").to_pylist()
+    nets[-1] = None
+    unknown = days.set_column(column, "net_pnl", pa.array(nets, pa.int64()))
+    return replace(trial, daily=unknown, metrics=scored("net_pnl", score))
+
+
+def test_a_trial_left_out_leaves_every_correction_unknown_with_the_full_count():
+    rows = [noise(0, 1000.0), noise(1), with_unknown_day(noise(2)), noise(3)]
+    output = snooped(sweep_of(rows), seeded(), {"reps": 50})
+    for key in ("reality_check", "spa", "stepm", "mcs"):
+        found = output.items[f"snooping.{key}"]
+        assert found["value"] is None
+        assert found["params"]["trials"] == 4
+        assert found["params"]["left_out"] == [2]
+        assert found["params"]["reason"] == (
+            "1 of the 4 trials have an unknown day, and every trial counts"
+        )
+    assert output.tables == {}
+
+
+def test_a_trial_missing_from_the_summary_leaves_them_unknown_too():
+    output = snooped(sweep_of(field(1000.0).trials, total=6), seeded(), {"reps": 50})
+    found = output.items["snooping.spa"]
+    assert found["value"] is None
+    assert found["params"]["not_in_summary"] == 1
+    assert found["params"]["reason"] == (
+        "1 of the 6 trials are not in the summary, and every trial counts"
+    )
+
+
+def test_with_every_trial_present_each_item_says_so():
+    found = snooped(field(), seeded(), {"reps": 50}).items["snooping.mcs"]
+    assert found["params"]["trials"] == 5
+    assert found["params"]["left_out"] == []
+    assert found["params"]["not_in_summary"] == 0
+
+
+def best_item(sweep):
+    output = best_two(sweep, seeded(), {"reps": 99})
+    return output.items["sharpe_difference.best_two"]
+
+
+def test_when_the_true_best_is_left_out_the_next_two_are_not_compared():
+    rows = [noise(0), noise(1, 300.0), with_unknown_day(noise(2, 900.0), 9e9)]
+    found = best_item(sweep_of(rows))
+    assert found["value"] is None
+    assert (
+        found["params"]["reason"] == "trials [2], of the best two, have an unknown day"
+    )
+    assert found["params"]["left_out"] == [2]
+    assert found["params"]["trials"] == 3
+
+
+def test_when_the_second_best_is_left_out_the_pair_is_not_the_best_two():
+    rows = [noise(0, 900.0), with_unknown_day(noise(1), 9e4), noise(2)]
+    rows[0] = replace(rows[0], metrics=scored("net_pnl", 9e9))
+    found = best_item(sweep_of(rows))
+    assert found["value"] is None
+    assert (
+        found["params"]["reason"] == "trials [1], of the best two, have an unknown day"
+    )
+
+
+def test_a_trial_left_out_below_the_best_two_does_not_stop_them_and_is_named():
+    rows = [noise(0, 900.0), noise(1, 300.0), with_unknown_day(noise(2), -9e9)]
+    found = best_item(sweep_of(rows))
+    assert found["params"]["compared"] == [0, 1]
+    assert found["value"] is not None
+    assert found["params"]["left_out"] == [2]
+
+
+def test_a_left_out_trial_with_no_score_could_be_the_best_so_nothing_is_compared():
+    rows = [noise(0, 900.0), noise(1, 300.0), with_unknown_day(noise(2))]
+    found = best_item(sweep_of(rows))
+    assert found["value"] is None
+    assert found["params"]["reason"] == (
+        "trials [2] have no net_pnl, so any could be the best"
+    )
+
+
+def test_a_trial_missing_from_the_summary_could_be_the_best_too():
+    found = best_item(sweep_of([noise(0), noise(1, 300.0)], total=3))
+    assert found["value"] is None
+    assert found["params"]["reason"] == "1 of the 3 trials are not in the summary"
+
+
+def test_the_charts_and_the_comparison_name_the_same_best():
+    rows = [noise(0), noise(1, 300.0), noise(2, 900.0)]
+    best = charts(sweep_of(rows), seeded(), {}).items["sweep_charts.best"]
+    compared = best_item(sweep_of(rows))
+    assert best["params"]["trial_index"] == compared["params"]["compared"][0] == 2
+
+
+def test_the_charts_will_not_call_a_trial_best_while_any_could_beat_it():
+    rows = [noise(0), with_unknown_day(noise(1))]
+    output = charts(sweep_of(rows), seeded(), {})
+    found = output.items["sweep_charts.best"]
+    assert found["value"] is None
+    assert found["params"]["reason"] == (
+        "trials [1] have no net_pnl, so any could be the best"
+    )
+    assert "sweep_surface" in output.tables
+
+
 def test_the_best_two_are_taken_by_the_objective_not_by_position():
     rows = [noise(0), noise(1, 300.0), noise(2, 900.0)]
     found = best_two(sweep_of(rows), seeded(), {"reps": 99}).items[
         "sharpe_difference.best_two"
     ]
-    assert found["params"]["trials"] == [2, 1]
+    assert found["params"]["compared"] == [2, 1]
     assert found["value"] > 0
     assert found["ci"][0] < found["value"] < found["ci"][1]
     assert 0 < found["params"]["p_value"] <= 1
@@ -130,14 +240,16 @@ def test_a_minimised_objective_takes_the_lowest_two():
         for k, s in enumerate((30.0, 10.0, 20.0))
     ]
     found = best_two(sweep_of(rows, objective="max_drawdown"), seeded(), {"reps": 99})
-    assert found.items["sharpe_difference.best_two"]["params"]["trials"] == [1, 2]
+    assert found.items["sharpe_difference.best_two"]["params"]["compared"] == [1, 2]
 
 
 def test_fewer_than_two_scored_trials_has_no_comparison():
     rows = [noise(0), trial_of(1, [1, 2], score={"a": 1})]
     found = best_two(sweep_of(rows), seeded(), {}).items["sharpe_difference.best_two"]
     assert found["value"] is None
-    assert found["params"]["reason"] == "fewer than 2 trials scored on net_pnl"
+    assert found["params"]["reason"] == (
+        "trials [1] have no net_pnl, so any could be the best"
+    )
 
 
 def test_the_best_two_making_the_same_days_are_said_to():

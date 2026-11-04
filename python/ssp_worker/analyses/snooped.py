@@ -5,7 +5,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.inputs import SweepView
 from ssp_worker.report import item
 from ssp_worker.snooping import SIZE, snooping
-from ssp_worker.trials import Matrix, matrix_of
+from ssp_worker.trials import Matrix, counts_of, incomplete_reason, matrix_of
 
 NAME = "snooping"
 CHECK = f"{NAME}.reality_check"
@@ -24,8 +24,8 @@ STEPM_METHOD = (
 MCS_METHOD = "the model confidence set by its max statistic"
 
 
-def unknown(reason: str, size: int) -> Output:
-    params = {"reason": reason}
+def unknown(reason: str, size: int, counts: dict) -> Output:
+    params = counts | {"reason": reason}
     return Output(
         items={
             CHECK: item(None, size, "p-value", CHECK_METHOD, params),
@@ -52,17 +52,16 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     reps = repetitions(parameters, NAME, REPS)
     matrix = matrix_of(sweep)
     size, count = matrix.pnl.shape
+    counts = counts_of(sweep, matrix)
+    reason = incomplete_reason(sweep, matrix)
+    if reason is not None:
+        return unknown(f"{reason}, and every trial counts", size, counts)
     if size < FEWEST_DAYS or count < 2:
-        return unknown(f"fewer than {FEWEST_DAYS} days or 2 trials", size)
+        return unknown(f"fewer than {FEWEST_DAYS} days or 2 trials", size, counts)
     if np.ptp(matrix.pnl.mean(axis=1)) == 0:
-        return unknown("the trials do not vary", size)
+        return unknown("the trials do not vary", size, counts)
     found = snooping(matrix.pnl, reps, seeded.rng)
-    base = {
-        "trials": count,
-        "left_out": list(matrix.left_out),
-        "block": found.block,
-        "reps": reps,
-    }
+    base = counts | {"block": found.block, "reps": reps}
     named = [matrix.trials[place].index for place in found.superior]
     kept = [matrix.trials[place].index for place in found.confidence_set]
     seed = seeded.seed

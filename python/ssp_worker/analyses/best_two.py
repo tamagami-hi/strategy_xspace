@@ -2,9 +2,10 @@ import numpy as np
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.comparison import compare
-from ssp_worker.inputs import SweepView
+from ssp_worker.inputs import SweepView, Trial
 from ssp_worker.report import item
-from ssp_worker.trials import matrix_of, ranked
+from ssp_worker.series import days_from
+from ssp_worker.trials import best_unknown, counts_of, matrix_of, ranked
 
 NAME = "sharpe_difference"
 BEST_TWO = f"{NAME}.best_two"
@@ -14,32 +15,54 @@ METHOD = (
     "Ledoit and Wolf's studentised circular block bootstrap of the difference of "
     "two Sharpe ratios, the best two trials by the objective"
 )
-LOW_POWER = "at this length no significant difference is the expected outcome"
+LOW_POWER = (
+    "at this length no significant difference is the expected outcome, and this "
+    "pair was chosen as the best, which the test does not correct for"
+)
 
 
-def unknown(reason: str, size: int) -> Output:
-    found = item(None, size, UNIT, METHOD, {"reason": reason})
+def unknown(reason: str, size: int, counts: dict) -> Output:
+    found = item(None, size, UNIT, METHOD, counts | {"reason": reason})
     return Output(items={BEST_TWO: found})
+
+
+def shared_nets(first: Trial, second: Trial) -> tuple[np.ndarray, np.ndarray]:
+    one, other = days_from(first.daily), days_from(second.daily)
+    nets = dict(zip(one.dates, one.net)), dict(zip(other.dates, other.net))
+    days = sorted(set(nets[0]) & set(nets[1]))
+    return (
+        np.array([nets[0][day] for day in days]),
+        np.array([nets[1][day] for day in days]),
+    )
 
 
 def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     reps = repetitions(parameters, NAME, REPS)
     matrix = matrix_of(sweep)
+    counts = counts_of(sweep, matrix)
     size = len(matrix.dates)
-    order = ranked(matrix.trials, sweep.objective)
+    reason = best_unknown(sweep)
+    if reason is not None:
+        return unknown(reason, size, counts)
+    order = ranked(sweep.trials, sweep.objective)
     if len(order) < 2:
-        return unknown(f"fewer than 2 trials scored on {sweep.objective}", size)
-    place = {trial.index: column for column, trial in enumerate(matrix.trials)}
+        return unknown("fewer than 2 trials", size, counts)
     first, second = order[0], order[1]
-    series = (matrix.pnl[:, place[first.index]], matrix.pnl[:, place[second.index]])
+    gone = [t.index for t in (first, second) if t.index in matrix.left_out]
+    if gone:
+        return unknown(
+            f"trials {gone}, of the best two, have an unknown day", size, counts
+        )
+    series = shared_nets(first, second)
+    size = len(series[0])
     if np.array_equal(*series):
-        return unknown("the best two trials made the same days", size)
+        return unknown("the best two trials made the same days", size, counts)
     found = compare(series[0], series[1], reps, seeded.rng)
     if found is None:
-        return unknown("too few days, or a trial that does not vary", size)
-    params = {
+        return unknown("too few days, or a trial that does not vary", size, counts)
+    params = counts | {
         "objective": sweep.objective,
-        "trials": [first.index, second.index],
+        "compared": [first.index, second.index],
         "p_value": found.p_value,
         "standard_error": found.standard_error,
         "block": found.block,

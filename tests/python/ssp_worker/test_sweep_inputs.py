@@ -111,6 +111,20 @@ def test_a_listed_series_that_is_gone_is_refused_naming_it(tmp_path):
         read_sweep(folder, sweep)
 
 
+def test_the_sweep_s_own_count_of_trials_is_kept_beside_those_in_the_summary(tmp_path):
+    folder = tmp_path / "base"
+    sweep = write_sweep(folder, trials(), tmp_path / "runs")
+    assert read_sweep(folder, sweep | {"trials_total": 5}).trials_total == 5
+
+
+def test_a_job_that_does_not_say_how_many_trials_there_were_is_refused(tmp_path):
+    folder = tmp_path / "base"
+    sweep = write_sweep(folder, trials(), tmp_path / "runs")
+    sweep.pop("trials_total")
+    with pytest.raises(InputRefused, match="no trials_total"):
+        read_sweep(folder, sweep)
+
+
 @pytest.mark.parametrize("sweep", [None, {}, {"trials": "x"}])
 def test_a_job_with_no_list_of_trials_is_refused(tmp_path, sweep):
     with pytest.raises(InputRefused, match="sweep names no trials"):

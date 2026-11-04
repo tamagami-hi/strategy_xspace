@@ -162,8 +162,9 @@ def trial_of(index, nets, parameters=None, score=None, objective="net_pnl", **pl
     )
 
 
-def sweep_of(trials, kind="grid", objective="net_pnl"):
-    return SweepView(kind, objective, tuple(trials), {})
+def sweep_of(trials, kind="grid", objective="net_pnl", total=None):
+    count = len(trials) if total is None else total
+    return SweepView(kind, objective, tuple(trials), {}, count)
 
 
 def marked(table):
@@ -189,7 +190,12 @@ def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
             }
         )
     pq.write_table(marked(table_of(rows, SUMMARY)), folder / "view" / "summary.parquet")
-    return {"kind": kind, "objective": objective, "trials": listed}
+    return {
+        "kind": kind,
+        "objective": objective,
+        "trials_total": len(listed),
+        "trials": listed,
+    }
 
 
 def write_view(folder, view):
