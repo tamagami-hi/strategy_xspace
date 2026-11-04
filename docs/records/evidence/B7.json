@@ -1422,6 +1422,59 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "59901913-4e99-4ce9-8e35-265beb400f71",
+      "task": "app 10 hold-out lock and spend",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app holdouts:: 2>&1 | tail -24"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:40:23.619Z",
+      "seconds": 2.431,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-40-23-619Z-red-app_10_hold-out_lock_and_spend.log",
+        "sha256": "9c4190a03da01bb9e463663e98b007086d7c4b755266af05f4dbfd3a0440ddd1",
+        "bytes": 1141
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "the routes taken out: each test fails on its status assertion"
+    },
+    {
+      "id": "42bdfe45-f6e4-4018-80c1-d7733e47172e",
+      "task": "app 10 hold-out lock and spend",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 170 cargo test -p ssp-app --test app -- holdouts:: runs:: run_delete route_table 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:41:08.335Z",
+      "seconds": 21.108,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-41-08-335Z-green-app_10_hold-out_lock_and_spend.log",
+        "sha256": "b6d5a8e52d7d5c843693519924751568237919865a7a7ae02a417f37f5321f5e",
+        "bytes": 356
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
