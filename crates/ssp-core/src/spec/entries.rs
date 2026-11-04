@@ -213,8 +213,7 @@ impl Strategy<'_> {
             && let Some(exit) = self.legs[index]
                 .contract
                 .as_ref()
-                .and_then(|contract| contract.expiry())
-                .and_then(|expiry| self.holding_exit(expiry))
+                .and_then(|contract| self.holding_exit(contract.expiry()))
             && now.second >= exit
         {
             self.close_all();
@@ -260,9 +259,7 @@ impl Strategy<'_> {
         };
         match sim.decide(view, now.second, order) {
             Ok(()) => {
-                if let Some(expiry) = contract.expiry() {
-                    self.begin_holding(expiry, sim);
-                }
+                self.begin_holding(contract.expiry(), sim);
                 self.legs[index].entered = true;
                 true
             }

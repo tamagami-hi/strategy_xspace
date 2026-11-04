@@ -22,7 +22,6 @@ pub enum Unresolved {
     NoSecurityId,
     NoLotSize,
     TooManyLots,
-    InstrumentNotBuilt,
     NoRiskFreeRate,
     NoDelta,
 }
@@ -37,7 +36,6 @@ impl Unresolved {
             Self::NoSecurityId => "no_security_id",
             Self::NoLotSize => "lot_size_unknown",
             Self::TooManyLots => "too_many_lots",
-            Self::InstrumentNotBuilt => "instrument_not_built",
             Self::NoRiskFreeRate => "no_risk_free_rate",
             Self::NoDelta => "delta_unknown",
         }

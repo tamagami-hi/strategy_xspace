@@ -126,6 +126,45 @@ impl Bench {
         }
     }
 
+    pub fn with_equity(case: &str) -> Self {
+        let mut bench = Self::new(case);
+        bench.sessions.push(SessionRow {
+            id: 701,
+            exchange: Exchange::Nse,
+            segment: Segment::Cm,
+            open: time!(09:15),
+            close: time!(09:15:08),
+            expiring_index_close: None,
+            effective_from: FIRST,
+            verified: true,
+        });
+        bench.lots.push(LotSizeRow {
+            id: 301,
+            underlying: "M&M".into(),
+            instrument_kind: InstrumentKind::Equity,
+            lot_size: 5,
+            first_expiry: NEXT,
+            verified: true,
+        });
+        let equity = |id, instrument_kind, rate_ppb| ChargeRow {
+            id,
+            exchange: Exchange::Nse,
+            instrument_kind,
+            component: ChargeComponent::ExchangeTxn,
+            side: ChargeSide::Both,
+            basis: ChargeBasis::Turnover,
+            rate_ppb,
+            applies_to: None,
+            effective_from: FIRST,
+            verified: true,
+        };
+        bench.charges.extend([
+            equity(431, InstrumentKind::EquityIntraday, 1_000_000),
+            equity(441, InstrumentKind::EquityDelivery, 2_000_000),
+        ]);
+        bench
+    }
+
     pub fn tables(&self) -> AdminRows<'_> {
         AdminRows {
             sessions: &self.sessions,

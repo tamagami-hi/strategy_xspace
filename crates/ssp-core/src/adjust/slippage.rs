@@ -4,7 +4,6 @@ use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
 use crate::tables::InstrumentKind;
-use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Percentage {
@@ -41,11 +40,15 @@ pub struct Booked {
     pub charged: Option<Charged>,
 }
 
-pub fn kind_of(option_fills: &BTreeSet<u32>, fill: &Fill, run: InstrumentKind) -> InstrumentKind {
-    if option_fills.contains(&fill.fill_id) {
-        InstrumentKind::IndexOption
-    } else {
-        run
+pub fn trade_kind(trade: &crate::results::trades::Trade, run: InstrumentKind) -> InstrumentKind {
+    let equity = matches!(
+        run,
+        InstrumentKind::EquityIntraday | InstrumentKind::EquityDelivery
+    );
+    match (trade.option_type, trade.expiry) {
+        (Some(_), _) => InstrumentKind::IndexOption,
+        (None, Some(_)) if equity => InstrumentKind::StockFuture,
+        _ => run,
     }
 }
 

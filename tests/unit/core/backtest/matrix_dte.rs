@@ -1,5 +1,5 @@
 use super::support::*;
-use crate::backtest::input::{Accepted, RunError};
+use crate::backtest::input::RunError;
 use crate::backtest::support::read_only;
 use crate::results::fills::{FillReason, Side};
 use crate::results::table::read_table;
@@ -81,17 +81,4 @@ fn a_dte_filter_on_an_equity_only_strategy_asks_the_caller_before_anything_is_wr
     assert_eq!(codes, ["W_DTE_NO_EXPIRY"]);
     assert_eq!(issues[0].path, "/filters/dte");
     assert!(std::fs::read_dir(folder.path()).unwrap().next().is_none());
-}
-
-#[test]
-fn an_accepted_dte_filter_no_longer_stops_the_run_at_that_check() {
-    let bench = Bench::new("regular");
-    let accepted = Accepted {
-        dte_filter_not_applied: true,
-    };
-    let (_, result) = bench.run_accepting(&equity_with_a_dte_filter(), FIRST, accepted);
-    assert!(
-        matches!(result, Err(RunError::Unsupported(ref text)) if text.contains("SIM-8")),
-        "{result:?}"
-    );
 }

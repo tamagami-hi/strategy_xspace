@@ -61,7 +61,7 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub(super) fn begin_holding(&mut self, expiry: Date, sim: &Sim<'_>) {
+    pub(super) fn begin_holding(&mut self, expiry: Option<Date>, sim: &Sim<'_>) {
         let exit = self.holding_exit(expiry);
         let Some(holding) = &mut self.holding else {
             return;
@@ -71,12 +71,12 @@ impl<'a> Strategy<'a> {
         }
         let date = self.rules.date;
         holding.entry_date = Some(date);
-        holding.expiry = Some(expiry);
+        holding.expiry = expiry;
         holding.realised_before = sim.realised();
         self.exit = exit.unwrap_or(u64::MAX);
     }
 
-    pub(super) fn holding_exit(&self, expiry: Date) -> Option<u64> {
+    pub(super) fn holding_exit(&self, expiry: Option<Date>) -> Option<u64> {
         let holding = self.holding.as_ref()?;
         let date = self.rules.date;
         let scheduled = match &self.rules.document.strategy_type {
@@ -89,7 +89,7 @@ impl<'a> Strategy<'a> {
             StrategyType::Positional {
                 exit_dte, exit_at, ..
             } => exit_dte.literal().and_then(|dte| {
-                let counted = self.rules.nearest.unwrap_or(expiry);
+                let counted = self.rules.nearest.or(expiry)?;
                 let target = counted.checked_sub(Duration::days(i64::from(dte)))?;
                 holding.dates.range(target..).next()?;
                 holding

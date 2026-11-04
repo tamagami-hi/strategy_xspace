@@ -1,5 +1,5 @@
 use super::document::{
-    Document, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, Underlying,
+    Document, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, StrategyType, Underlying,
 };
 use super::levels::watched;
 use super::strategy::Strategy;
@@ -113,7 +113,38 @@ impl Strategy<'_> {
                     lot,
                 )
             }
-            Instrument::Equity => return Err(Unresolved::InstrumentNotBuilt),
+            Instrument::Equity => {
+                let Underlying::Stock { symbol } = &self.rules.document.underlying else {
+                    return Err(Unresolved::NotListed);
+                };
+                let snapshot = view
+                    .matrix_at(MatrixKind::Stocks, second)
+                    .ok_or(Unresolved::NoPrice)?;
+                let row = snapshot.row_of(symbol).ok_or(Unresolved::NotListed)?;
+                let id = snapshot
+                    .security_id(row, MatrixLeg::Spot)
+                    .ok_or(Unresolved::NoSecurityId)?;
+                let symbol = symbol.clone();
+                let lot = lot_size(
+                    self.rules.lot_sizes,
+                    &symbol,
+                    InstrumentKind::Equity,
+                    self.rules.date,
+                )
+                .ok_or(Unresolved::NoLotSize)?;
+                let contract = if self.rules.document.strategy_type == StrategyType::Intraday {
+                    Contract::EquityIntraday { symbol }
+                } else {
+                    Contract::EquityDelivery { symbol }
+                };
+                (
+                    Resolved {
+                        security_id: id,
+                        contract,
+                    },
+                    lot,
+                )
+            }
         };
         let quote = Quotes::at(view, &contract, second).ok_or(Unresolved::NoPrice)?;
         let selected = match self.rules.document.selection_price {

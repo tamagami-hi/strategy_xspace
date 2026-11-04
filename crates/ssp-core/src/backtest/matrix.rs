@@ -3,9 +3,12 @@ use super::session::{DayWindow, RunDays, traded_underlying};
 use crate::archive::chain::columns::PriceField;
 use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
+use crate::catalogue::object::Reason;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
+use crate::costs::lots::lot_size;
 use crate::sim::settle::ProxySource;
-use crate::spec::document::{Document, FutureSlot, Instrument, Underlying};
+use crate::spec::document::{Document, FutureSlot, Instrument, StrategyType, Underlying};
+use crate::spec::underlying::EQUITY;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,11 +31,15 @@ pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
                 Underlying::Index { .. } => InstrumentKind::IndexFuture,
                 Underlying::Stock { .. } => InstrumentKind::StockFuture,
             },
-            Instrument::Equity => InstrumentKind::EquityIntraday,
+            Instrument::Equity if document.strategy_type == StrategyType::Intraday => {
+                InstrumentKind::EquityIntraday
+            }
+            Instrument::Equity => InstrumentKind::EquityDelivery,
         })
         .collect();
     kinds
         .iter()
+        .rev()
         .copied()
         .find(|kind| *kind != InstrumentKind::IndexOption)
         .or(kinds.first().copied())
@@ -46,15 +53,18 @@ pub fn trades_options(document: &Document) -> bool {
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }))
 }
 
-pub(super) fn supported(document: &Document) -> Result<(), RunError> {
-    if document
+pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
+    let trades_equity = document
         .legs
         .iter()
-        .any(|leg| leg.instrument == Instrument::Equity)
-    {
-        return Err(RunError::Unsupported(
-            "an equity leg's lot row waits on SIM-8".into(),
-        ));
+        .any(|leg| leg.instrument == Instrument::Equity);
+    let symbol = name(document);
+    let day = input.fields.date_from;
+    let rows = input.tables.lot_sizes;
+    if trades_equity && lot_size(rows, symbol, InstrumentKind::Equity, day).is_none() {
+        let message = format!("{symbol} has no equity lot row");
+        let reason = Reason::new("no_lot_size", Some(EQUITY), message).with("underlying", symbol);
+        return Err(RunError::NotBacktestable(vec![reason]));
     }
     Ok(())
 }

@@ -1,5 +1,5 @@
 use super::filters::{kept, removed_by};
-use super::slippage::{Booked, Percentage, book, kind_of};
+use super::slippage::{Booked, Percentage, book, trade_kind};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -86,17 +86,21 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .filter(|fill| kept_dates.contains(&fill.date))
         .collect();
-    let option_fills: BTreeSet<u32> = stored
+    let kinds: BTreeMap<u32, InstrumentKind> = stored
         .trades
         .iter()
-        .filter(|trade| trade.option_type.is_some())
-        .flat_map(|trade| [Some(trade.entry_fill_id), trade.exit_fill_id])
-        .flatten()
+        .flat_map(|trade| {
+            let kind = trade_kind(trade, run.kind);
+            [Some(trade.entry_fill_id), trade.exit_fill_id]
+                .into_iter()
+                .flatten()
+                .map(move |fill| (fill, kind))
+        })
         .collect();
     let booked: BTreeMap<u32, Booked> = fills
         .iter()
         .map(|fill| {
-            let kind = kind_of(&option_fills, fill, run.kind);
+            let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
             (
                 fill.fill_id,
                 book(fill, percentage, &run.tables, run.exchange, kind),

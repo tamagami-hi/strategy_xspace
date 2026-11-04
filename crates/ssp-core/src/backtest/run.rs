@@ -134,7 +134,7 @@ fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError
     if let Some(warning) = to_accept {
         return Err(RunError::Invalid(vec![warning]));
     }
-    super::matrix::supported(&document)?;
+    super::matrix::supported(input, &document)?;
     if fields.data_mode != DataMode::PerSecond {
         return Err(RunError::Unsupported(format!(
             "an {} run waits on tickvault's candle files (BAR-4)",

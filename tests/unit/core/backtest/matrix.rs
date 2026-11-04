@@ -1,5 +1,7 @@
 #[path = "matrix_dte.rs"]
 mod dte;
+#[path = "matrix_equity.rs"]
+mod equity;
 #[path = "matrix_hold.rs"]
 mod hold;
 #[path = "matrix_support.rs"]
@@ -214,22 +216,6 @@ fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() 
         ((at(2) * 1000) as i64, (at(4) * 1000) as i64, 10_020)
     );
     assert_eq!(day.finish(&go).unwrap().row.gross_pnl, Some(-780));
-}
-
-#[test]
-fn unsupported_matrix_branches_are_named_and_refused_before_writing() {
-    use crate::backtest::input::RunError;
-    use crate::backtest::support::{files_in, read_only};
-    let bench = Bench::new("regular");
-    let mut equity = serde_json::to_value(document(true, "current")).unwrap();
-    equity["legs"][0]["instrument"] = serde_json::json!({"type":"equity"});
-    let document = read_only(&equity);
-    let (folder, result) = bench.run(&document, FIRST);
-    assert!(
-        matches!(result, Err(RunError::Unsupported(ref text)) if text.contains("SIM-8")),
-        "{result:?}"
-    );
-    assert!(files_in(folder.path()).is_empty());
 }
 
 #[test]
