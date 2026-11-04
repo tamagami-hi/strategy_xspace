@@ -18,4 +18,5 @@ pub mod spec;
 pub mod store;
 pub mod sweep;
 pub mod tables;
+pub mod validation;
 pub mod view;
