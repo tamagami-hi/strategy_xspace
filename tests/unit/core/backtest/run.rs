@@ -125,6 +125,29 @@ fn a_run_writes_its_files_and_each_reads_back_with_ssp_schema_1() {
 }
 
 #[test]
+fn the_base_view_walks_the_run_s_stored_second_path() {
+    let bench = Bench::archive();
+    let document = opening_second("NIFTY");
+    let (folder, summary) = bench.run(
+        &document,
+        fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29)),
+    );
+    let metrics = summary.unwrap().metrics;
+    let equity: Vec<EquityPoint> = read_table(&folder.path().join(EQUITY_FILE)).unwrap();
+    assert_eq!(metrics.intraday_max_drawdown.n, equity.len() as u64);
+    let mut peak = 0;
+    let mut deepest = 0;
+    for point in &equity {
+        peak = peak.max(point.equity);
+        deepest = deepest.max(peak - point.equity);
+    }
+    assert_eq!(
+        metrics.intraday_max_drawdown.value,
+        Some(crate::metrics::value::Value::Whole(deepest))
+    );
+}
+
+#[test]
 fn the_same_inputs_give_byte_identical_files() {
     let bench = Bench::archive();
     let document = opening_second("NIFTY");

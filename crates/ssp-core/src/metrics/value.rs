@@ -17,6 +17,15 @@ pub enum Unit {
     Paise,
     Count,
     Ratio,
+    Number,
+    Days,
+    Seconds,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    Capital,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -35,6 +44,30 @@ pub struct Metric {
     pub episode: Option<Episode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub censored: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ci: Option<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needs: Option<Needs>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measured<T> {
+    pub value: Option<T>,
+    pub n: u64,
+    pub unit: Unit,
+}
+
+impl<T> Measured<T> {
+    pub fn new(value: Option<T>, n: usize, unit: Unit) -> Self {
+        Self {
+            value,
+            n: n as u64,
+            unit,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,7 +90,24 @@ impl Metric {
             date: None,
             episode: None,
             censored: None,
+            ci: None,
+            needs: None,
+            seed: None,
         }
+    }
+
+    pub fn real(value: Option<f64>, n: usize, unit: Unit) -> Self {
+        Self::new(value.map(Value::Real), n, unit)
+    }
+
+    pub fn number(value: Option<f64>, n: usize) -> Self {
+        Self::real(value, n, Unit::Number)
+    }
+
+    pub fn needs_capital(n: usize, unit: Unit) -> Self {
+        let mut metric = Self::new(None, n, unit);
+        metric.needs = Some(Needs::Capital);
+        metric
     }
 
     pub fn paise(value: Option<i64>, n: usize) -> Self {

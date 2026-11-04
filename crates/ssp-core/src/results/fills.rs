@@ -160,7 +160,7 @@ impl Fill {
     }
 }
 
-const COMPONENTS: [&str; 9] = [
+pub const COMPONENTS: [&str; 9] = [
     "stt",
     "stt_on_exercise",
     "exchange_txn",

@@ -7,6 +7,81 @@ use crate::results::support::trade;
 use time::macros::date;
 
 const NANO: i128 = 1_000_000_000;
+const TABLE_KEYS: [&str; 73] = [
+    "gross_pnl",
+    "net_pnl",
+    "slippage_measured",
+    "slippage_pct",
+    "charges",
+    "charges_by_component",
+    "net_pnl_per_lot",
+    "pnl_by_week",
+    "pnl_by_month",
+    "trades",
+    "days_total",
+    "days_traded",
+    "pi",
+    "win_rate",
+    "avg_win",
+    "avg_loss",
+    "payoff_ratio",
+    "profit_factor",
+    "expectancy_trade",
+    "expectancy_day",
+    "largest_win_trade",
+    "largest_loss_trade",
+    "sqn",
+    "best_day",
+    "worst_day",
+    "avg_day",
+    "win_days_share",
+    "intraday_worst",
+    "max_drawdown",
+    "max_drawdown_trading_days",
+    "max_drawdown_calendar_days",
+    "time_under_water",
+    "drawdowns_top5",
+    "intraday_max_drawdown",
+    "sharpe",
+    "sharpe_lo",
+    "sortino",
+    "calmar",
+    "omega_0",
+    "gain_to_pain",
+    "recovery_factor",
+    "ulcer_performance",
+    "ulcer_index",
+    "t_stat_nw",
+    "sharpe_se_lo",
+    "sharpe_se_mo",
+    "psr_0",
+    "min_trl",
+    "win_rate_ci",
+    "mc_max_drawdown_p50",
+    "mc_max_drawdown_p95",
+    "mc_loss_streak_p95",
+    "var_95",
+    "var_99",
+    "es_95",
+    "es_99",
+    "cf_var_95",
+    "tail_ratio",
+    "skew",
+    "excess_kurtosis",
+    "jarque_bera_p",
+    "streak_win_trades",
+    "streak_loss_trades",
+    "streak_win_days",
+    "streak_loss_days",
+    "runs_test_p",
+    "edge_ratio",
+    "avg_holding_seconds",
+    "cost_share_of_gross",
+    "cost_per_trade",
+    "corr_index_oc",
+    "corr_vix_change",
+    "beta_index",
+];
 
 fn days() -> Vec<ViewDay> {
     vec![
@@ -34,9 +109,21 @@ fn trades() -> Vec<ViewTrade> {
         .collect()
 }
 
+fn basis() -> ViewBasis<'static> {
+    ViewBasis {
+        capital_paise: None,
+        risk_free_rates: &[],
+        sessions_per_year: Some(250.0),
+        trades_index: false,
+        charges_by_component: ComponentTotals::new(),
+        intraday_max_drawdown: Metric::paise(None, 0),
+    }
+}
+
 fn facts(plan: bool, unverified: bool, pct: bool) -> ViewFacts {
     ViewFacts {
         fills: 8,
+        lots: 8,
         brokerage_plan: plan,
         unverified_rates: unverified,
         slippage_pct_set: pct,
@@ -45,7 +132,7 @@ fn facts(plan: bool, unverified: bool, pct: bool) -> ViewFacts {
 
 #[test]
 fn the_thin_slice_s_keys_are_worked_by_hand() {
-    let found = compute(&days(), &trades(), facts(true, false, true));
+    let found = compute(&days(), &trades(), facts(true, false, true), basis());
     let value = |metric: &Metric| metric.value;
     assert_eq!(found.gross_pnl, Metric::paise(Some(20_000), 5));
     assert_eq!(found.slippage_measured, Metric::paise(Some(4_000), 8));
@@ -85,9 +172,9 @@ fn the_thin_slice_s_keys_are_worked_by_hand() {
 
 #[test]
 fn a_run_with_no_brokerage_plan_says_excl_brokerage() {
-    let found = compute(&days(), &trades(), facts(false, false, true));
+    let found = compute(&days(), &trades(), facts(false, false, true), basis());
     assert!(found.labels.iter().any(|label| label == "excl. brokerage"));
-    let found = compute(&days(), &trades(), facts(true, false, true));
+    let found = compute(&days(), &trades(), facts(true, false, true), basis());
     assert!(
         !found
             .labels
@@ -98,7 +185,7 @@ fn a_run_with_no_brokerage_plan_says_excl_brokerage() {
 
 #[test]
 fn an_unset_percentage_is_shown_unset_never_as_zero() {
-    let found = compute(&days(), &trades(), facts(true, true, false));
+    let found = compute(&days(), &trades(), facts(true, true, false), basis());
     assert_eq!(found.slippage_pct, Metric::paise(None, 8));
     assert_eq!(found.labels, [UNVERIFIED_RATES, SLIPPAGE_UNSET]);
 }
@@ -107,7 +194,7 @@ fn an_unset_percentage_is_shown_unset_never_as_zero() {
 fn metrics_json_holds_every_thin_slice_key_and_reads_back() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join(METRICS_FILE);
-    let found = compute(&days(), &trades(), facts(false, true, false));
+    let found = compute(&days(), &trades(), facts(false, true, false), basis());
     write_json(&path, &found).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     let json: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -117,31 +204,75 @@ fn metrics_json_holds_every_thin_slice_key_and_reads_back() {
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(
-        keys,
-        [
-            "avg_loss",
-            "avg_win",
-            "best_day",
-            "charges",
-            "days_total",
-            "days_traded",
-            "gross_pnl",
-            "labels",
-            "max_drawdown",
-            "max_drawdown_calendar_days",
-            "max_drawdown_trading_days",
-            "net_pnl",
-            "pi",
-            "slippage_measured",
-            "slippage_pct",
-            "ssp_schema",
-            "trades",
-            "win_rate",
-            "worst_day",
-        ]
-    );
+    let mut wanted = TABLE_KEYS.to_vec();
+    wanted.extend(["labels", "ssp_schema"]);
+    wanted.sort_unstable();
+    assert_eq!(keys, wanted);
+    for key in TABLE_KEYS {
+        let metric = json[key].as_object().unwrap();
+        assert!(metric.contains_key("value"), "{key}");
+        assert!(metric.contains_key("n"), "{key}");
+        assert!(metric.contains_key("unit"), "{key}");
+    }
     assert_eq!(json["net_pnl"]["value"], 7_250);
     assert_eq!(json["max_drawdown_trading_days"]["censored"], true);
     assert_eq!(read_json::<Metrics>(&path).unwrap(), found);
+}
+
+#[test]
+fn a_ratio_on_a_run_with_no_capital_is_null_and_says_what_it_needs() {
+    let found = compute(&days(), &trades(), facts(true, false, true), basis());
+    let json = serde_json::to_value(&found).unwrap();
+    for key in [
+        "sharpe",
+        "sharpe_lo",
+        "sortino",
+        "ulcer_index",
+        "ulcer_performance",
+        "sharpe_se_lo",
+        "sharpe_se_mo",
+        "psr_0",
+        "min_trl",
+    ] {
+        assert_eq!(json[key]["value"], serde_json::Value::Null, "{key}");
+        assert_eq!(json[key]["needs"], "capital", "{key}");
+    }
+    assert_eq!(json["calmar"]["needs"], serde_json::Value::Null);
+    assert!(json["calmar"]["value"].is_number());
+    assert_eq!(found.labels, [LIMITS_BEFORE_SLIPPAGE]);
+}
+
+#[test]
+fn optional_parts_are_written_only_where_they_exist() {
+    let found = compute(&days(), &trades(), facts(true, false, true), basis());
+    let json = serde_json::to_value(&found).unwrap();
+    let metric = json["net_pnl"].as_object().unwrap();
+    let keys: Vec<&str> = metric.keys().map(String::as_str).collect();
+    assert_eq!(keys, ["n", "unit", "value"]);
+    assert_eq!(json["win_rate_ci"]["ci"].as_array().unwrap().len(), 2);
+    assert!(json["mc_loss_streak_p95"]["seed"].is_string());
+}
+
+#[test]
+fn capital_with_no_rate_in_force_is_labelled_sharpe_of_pnl() {
+    let with_capital = ViewBasis {
+        capital_paise: Some(10_000_000),
+        ..basis()
+    };
+    let found = compute(&days(), &trades(), facts(true, false, true), with_capital);
+    assert!(found.sharpe.value.is_some());
+    assert!(found.labels.iter().any(|label| label == SHARPE_OF_PNL));
+}
+
+#[test]
+fn the_daily_close_drawdown_is_left_alone_and_the_path_s_walk_is_taken_as_given() {
+    let unknown = compute(&days(), &trades(), facts(true, false, true), basis());
+    assert_eq!(unknown.intraday_max_drawdown, Metric::paise(None, 0));
+    let walked = ViewBasis {
+        intraday_max_drawdown: Metric::paise(Some(7), 3),
+        ..basis()
+    };
+    let found = compute(&days(), &trades(), facts(true, false, true), walked);
+    assert_eq!(found.intraday_max_drawdown, Metric::paise(Some(7), 3));
+    assert_eq!(found.max_drawdown, unknown.max_drawdown);
 }

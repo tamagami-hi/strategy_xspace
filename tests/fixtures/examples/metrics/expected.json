@@ -684,6 +684,13 @@
  "monte_carlo": {
   "paths": 2000,
   "reference": "SplitMix64 in Python, numpy.quantile, the path walked by hand",
+  "report": {
+   "loss_streak_p95": 8.0,
+   "max_drawdown_p50": 4162517.0,
+   "max_drawdown_p95": 5355411.649999998
+  },
+  "report_paths": 10000,
+  "report_seed": 20261104,
   "resample": {
    "loss_streak_p95": 8.0,
    "max_drawdown_p50": 4230219.0,
@@ -840,6 +847,11 @@
    "reference": "Faith 2007, numpy",
    "tolerance": 1e-10,
    "value": 0.9242657160059566
+  },
+  "edge_ratio_one_unit": {
+   "reference": "the same with one unit for every trade",
+   "tolerance": 1e-10,
+   "value": 0.8797919597424837
   },
   "expectancy": {
    "reference": "numpy",

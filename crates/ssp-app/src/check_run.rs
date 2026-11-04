@@ -21,6 +21,7 @@ use ssp_core::metrics::value::Value as MetricValue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
+use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::settings::Settings;
@@ -262,6 +263,7 @@ struct Files {
     fills: Vec<Fill>,
     trades: Vec<Trade>,
     days: Vec<DailyRow>,
+    equity: Vec<EquityPoint>,
 }
 
 impl Files {
@@ -272,6 +274,7 @@ impl Files {
             fills: read_table(&folder.join(FILLS_FILE)).map_err(refused)?,
             trades: read_table(&folder.join(TRADES_FILE)).map_err(refused)?,
             days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
+            equity: read_table(&folder.join(EQUITY_FILE)).map_err(refused)?,
         })
     }
 }
@@ -300,6 +303,7 @@ fn adjusted(
         fills: &stored.fills,
         trades: &stored.trades,
         days: &stored.days,
+        equity: &stored.equity,
     };
     Ok(adjust(&stored, settings, &run).metrics)
 }

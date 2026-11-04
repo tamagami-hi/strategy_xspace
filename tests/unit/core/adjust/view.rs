@@ -45,6 +45,7 @@ fn the_percentage_moves_no_decision_only_the_booked_prices_charges_and_net() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
+        equity: &[],
     };
     let before = day.fills.clone();
     let zero = adjust(&stored, &percent(0), &run(true));
@@ -98,6 +99,7 @@ fn every_kept_day_and_trade_satisfies_the_decomposition_identity() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
+        equity: &[],
     };
     for settings in [
         Settings::default(),
@@ -154,6 +156,7 @@ fn a_day_a_filter_removes_is_flat_and_counted_and_a_gap_leaves_the_series() {
         fills: &fills,
         trades: &trades,
         days: &days,
+        equity: &[],
     };
     let dte = Settings {
         dte: Some(vec![4]),
@@ -200,6 +203,7 @@ fn a_run_with_no_brokerage_plan_says_excl_brokerage() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
+        equity: &[],
     };
     let without = adjust(&stored, &Settings::default(), &run(false));
     assert!(
@@ -280,6 +284,7 @@ fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() 
             fills: &day.fills,
             trades: &day.trades,
             days: &days,
+            equity: &[],
         },
         &percent(50_000_000),
         &run(false),
@@ -287,4 +292,92 @@ fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() 
     assert_eq!(view.days[0].day.charges, None);
     assert_eq!(view.days[0].day.net_pnl, None);
     assert_eq!(view.trades[0].trade.charges, None);
+}
+
+#[test]
+fn a_view_recomputes_the_wide_metrics_from_what_it_keeps() {
+    let (one, two) = (date!(2026 - 10 - 29), date!(2026 - 10 - 30));
+    let first = simulated(one, SECOND_0, 12_710);
+    let second = numbered(two, SECOND_0 + DAY, 12_710, 10, 10);
+    let days = [
+        daily(one, &first, Some(5), Some(1_500), Some(1_525)),
+        daily(two, &second, Some(4), Some(1_500), Some(1_525)),
+    ];
+    let fills: Vec<Fill> = first.fills.iter().chain(&second.fills).cloned().collect();
+    let trades: Vec<Trade> = first.trades.iter().chain(&second.trades).cloned().collect();
+    let stored = Stored {
+        fills: &fills,
+        trades: &trades,
+        days: &days,
+        equity: &[],
+    };
+    let whole = adjust(&stored, &Settings::default(), &run(true));
+    let kept = Settings {
+        excluded_dates: Some(vec![two]),
+        ..Settings::default()
+    };
+    let view = adjust(&stored, &kept, &run(true));
+    let lots_opened = |day: &crate::sim::day::Day| -> u64 {
+        let opening = day.fills.iter().filter(|fill| fill.opens);
+        opening.map(|fill| fill.lots as u64).sum()
+    };
+    assert_eq!(
+        whole.metrics.net_pnl_per_lot.n,
+        lots_opened(&first) + lots_opened(&second)
+    );
+    assert_eq!(view.metrics.net_pnl_per_lot.n, lots_opened(&first));
+    assert_eq!(view.metrics.cost_per_trade.n, first.trades.len() as u64);
+    assert_eq!(view.metrics.avg_day.n, 2);
+    assert_ne!(whole.metrics.avg_day.value, view.metrics.avg_day.value);
+    assert_eq!(whole.metrics.intraday_max_drawdown.value, None);
+    assert!(view.metrics.sharpe.value.is_some());
+    assert!(
+        view.metrics
+            .labels
+            .iter()
+            .any(|label| label == "Sharpe of P&L")
+    );
+    let components = view.metrics.charges_by_component.value.expect("components");
+    let summed: i64 = components.values().map(|total| total.expect("known")).sum();
+    let charges = view.metrics.charges.value.expect("charges");
+    let Value::Whole(charges) = charges else {
+        panic!("charges are whole paise");
+    };
+    assert!(
+        (charges..charges + 9).contains(&summed),
+        "{summed} against {charges}"
+    );
+}
+
+#[test]
+fn the_rates_given_to_a_view_reach_its_sharpe() {
+    let day = simulated(date!(2026 - 10 - 29), SECOND_0, 12_710);
+    let days = [daily(
+        date!(2026 - 10 - 29),
+        &day,
+        Some(5),
+        Some(1_500),
+        Some(1_525),
+    )];
+    let stored = Stored {
+        fills: &day.fills,
+        trades: &day.trades,
+        days: &days,
+        equity: &[],
+    };
+    let mut rated = run(true);
+    rated.risk_free_rates = vec![RateUsed {
+        id: 1,
+        effective_from: date!(2026 - 01 - 01),
+        rate_ppb: 50_000_000,
+    }];
+    let view = adjust(&stored, &Settings::default(), &rated);
+    assert!(
+        !view
+            .metrics
+            .labels
+            .iter()
+            .any(|label| label == "Sharpe of P&L")
+    );
+    assert_eq!(view.record.risk_free_rates.len(), 1);
 }

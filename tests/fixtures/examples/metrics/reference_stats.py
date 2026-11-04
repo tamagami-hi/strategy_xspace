@@ -17,6 +17,8 @@ from seeded import SplitMix64
 
 MONTE_CARLO_SEED = 20261105
 MONTE_CARLO_PATHS = 2_000
+REPORT_SEED = 20261104
+REPORT_PATHS = 10_000
 SUMMATION = 1e-10
 EXACT = 1e-12
 
@@ -76,9 +78,9 @@ def path_outcome(path):
     return deepest, longest(path, -1)
 
 
-def reshuffled(nets, seeded):
+def reshuffled(nets, seeded, paths=MONTE_CARLO_PATHS):
     order = list(nets)
-    for _ in range(MONTE_CARLO_PATHS):
+    for _ in range(paths):
         for place in range(len(order) - 1, 0, -1):
             other = seeded.below(place + 1)
             order[place], order[other] = order[other], order[place]
@@ -281,6 +283,9 @@ def trade_values(data):
             interval.high, "scipy binomtest proportion_ci exact", 1e-9
         ),
         "edge_ratio": entry(edge, "Faith 2007, numpy"),
+        "edge_ratio_one_unit": entry(
+            np.mean(mfe) / np.mean(np.abs(mae)), "the same with one unit for every trade"
+        ),
         "runs_test_p": entry(p, "statsmodels runstest_1samp, correction=False"),
         "streak_win_trades": entry(longest(nets, 1), "itertools.groupby", 0.0),
         "streak_loss_trades": entry(longest(nets, -1), "itertools.groupby", 0.0),
@@ -335,4 +340,7 @@ def monte_carlo_values(data):
         "reference": "SplitMix64 in Python, numpy.quantile, the path walked by hand",
         "reshuffle": monte_carlo(reshuffled(nets, SplitMix64(MONTE_CARLO_SEED))),
         "resample": monte_carlo(resampled(nets, SplitMix64(MONTE_CARLO_SEED))),
+        "report_seed": REPORT_SEED,
+        "report_paths": REPORT_PATHS,
+        "report": monte_carlo(reshuffled(nets, SplitMix64(REPORT_SEED), REPORT_PATHS)),
     }

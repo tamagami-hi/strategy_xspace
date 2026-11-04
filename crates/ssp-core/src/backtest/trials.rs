@@ -107,7 +107,13 @@ pub fn run_trials(
         let results = simulate_wave(input, &wave, &mut report, stop)?;
         for (index, mut simulated) in results.into_iter().enumerate() {
             let document = &wave_documents[index];
-            let base = labelled_view(input, document, &held[index], &mut simulated)?;
+            let base = labelled_view(
+                input,
+                document,
+                &held[index],
+                extras.risk_free_rates,
+                &mut simulated,
+            )?;
             write_trial(wave_trials[index].folder, &simulated, &base)?;
             let days_total = simulated.days.len() as u32;
             let traded = simulated

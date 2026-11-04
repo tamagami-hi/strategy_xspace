@@ -11,6 +11,7 @@ use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::events::Event;
+use crate::results::view::RateUsed;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
@@ -18,6 +19,7 @@ use crate::spec::resolve::resolve;
 use crate::spec::series::{DataMode, check_run};
 use crate::spec::underlying::{check_underlying, listed, reasons};
 use crate::spec::validate::{dte_has_no_expiry, semantics};
+use crate::tables::RiskFreeRateRow;
 use serde_json::json;
 use std::sync::atomic::AtomicBool;
 use time::{Date, Time};
@@ -40,7 +42,7 @@ pub fn run_with(
     let applied = applied(&document);
     let rates = extras.risk_free_rates;
     let mut simulated = simulate(input, &applied, None, rates, progress, stop)?;
-    let base = labelled_view(input, &document, &applied, &mut simulated)?;
+    let base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;
     Ok(RunSummary {
@@ -65,9 +67,10 @@ pub(super) fn labelled_view(
     input: &RunInput<'_>,
     document: &Document,
     applied: &Document,
+    rates: &[RiskFreeRateRow],
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
-    let mut base = base_view(input, applied, simulated)?;
+    let mut base = base_view(input, applied, rates, simulated)?;
     if input.fields.fill_model.optimistic() {
         base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
     }
@@ -168,6 +171,7 @@ pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Documen
 fn base_view(
     input: &RunInput<'_>,
     document: &Document,
+    rates: &[RiskFreeRateRow],
     simulated: &Simulated,
 ) -> Result<Adjusted, RunError> {
     let exchange = exchange(document)?;
@@ -180,13 +184,21 @@ fn base_view(
         },
         unverified_rates: simulated.unverified_rates,
         capital_paise: input.fields.capital_paise,
-        risk_free_rates: Vec::new(),
+        risk_free_rates: rates
+            .iter()
+            .map(|row| RateUsed {
+                id: row.id,
+                effective_from: row.effective_from,
+                rate_ppb: row.rate_ppb,
+            })
+            .collect(),
         strategy: input.strategy.clone(),
     };
     let stored = Stored {
         fills: &simulated.fills,
         trades: &simulated.trades,
         days: &simulated.days,
+        equity: &simulated.equity,
     };
     let mut settings = base_settings(document);
     if document.strategy_type != StrategyType::Intraday {

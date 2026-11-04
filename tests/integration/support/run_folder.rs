@@ -194,6 +194,7 @@ fn adjusted(
             fills,
             trades,
             days,
+            equity: &[],
         },
         settings,
         &run,

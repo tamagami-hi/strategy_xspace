@@ -4,8 +4,13 @@ use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
 use crate::exchange::Exchange;
-use crate::metrics::report::{Metrics, ViewFacts, compute};
+use crate::metrics::benchmark::trades_the_index;
+use crate::metrics::cost_figures::component_totals;
+use crate::metrics::intraday::intraday_max_drawdown;
+use crate::metrics::report::{Metrics, ViewBasis, ViewFacts, compute};
+use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
+use crate::results::equity::EquityPoint;
 use crate::results::fills::Fill;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
@@ -21,6 +26,7 @@ pub struct Stored<'a> {
     pub fills: &'a [Fill],
     pub trades: &'a [Trade],
     pub days: &'a [DailyRow],
+    pub equity: &'a [EquityPoint],
 }
 
 #[derive(Debug, Clone)]
@@ -135,17 +141,34 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
                 .as_ref()
                 .is_some_and(|charged| charged.unverified)
         });
+    let record = view_record(&days, settings, run);
+    let charged: Vec<_> = booked
+        .values()
+        .map(|booked| booked.charged.as_ref().map(|charged| &charged.components))
+        .collect();
     let metrics = compute(
         &days,
         &trades,
         ViewFacts {
             fills: fills.len(),
+            lots: fills
+                .iter()
+                .filter(|fill| fill.opens)
+                .map(|fill| i64::from(fill.lots))
+                .sum(),
             brokerage_plan: run.tables.plan.is_some(),
             unverified_rates: unverified,
             slippage_pct_set: percentage.is_some(),
         },
+        ViewBasis {
+            capital_paise: record.capital_paise,
+            risk_free_rates: &record.risk_free_rates,
+            sessions_per_year: record.sessions_per_year,
+            trades_index: trades_the_index(stored.trades),
+            charges_by_component: component_totals(&charged),
+            intraday_max_drawdown: intraday_max_drawdown(stored.equity, &kept_dates),
+        },
     );
-    let record = view_record(&days, settings, run);
     Adjusted {
         days,
         trades,
@@ -254,13 +277,10 @@ fn view_record(days: &[ViewDay], settings: &Settings, run: &Run<'_>) -> ViewReco
         .filter(|view| !view.day.status.is_gap())
         .map(|view| view.day.date)
         .collect();
-    let sessions_per_year = match (series.first(), series.last()) {
-        (Some(first), Some(last)) => {
-            let calendar = (*last - *first).whole_days() + 1;
-            Some(series.len() as f64 * 365.25 / calendar as f64)
-        }
-        _ => None,
-    };
+    let sessions_per_year = series
+        .first()
+        .zip(series.last())
+        .and_then(|(first, last)| sessions_per_year(series.len(), *first, *last));
     let mut removed_days = BTreeMap::new();
     for view in days {
         if let Some(name) = &view.removed_by {
@@ -283,3 +303,7 @@ fn view_record(days: &[ViewDay], settings: &Settings, run: &Run<'_>) -> ViewReco
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/view.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/adjust/view_path.rs"]
+mod path_tests;
