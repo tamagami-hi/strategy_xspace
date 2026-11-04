@@ -62,7 +62,39 @@ fn a_wave_runs_each_trial_exactly_as_a_run_of_its_own_on_any_number_of_threads()
 }
 
 #[test]
-fn a_trial_writes_a_runs_files_and_its_base_view_but_no_equity_curve_or_events() {
+fn a_trial_keeps_no_curve_yet_reads_the_intraday_drawdown_its_own_run_reads() {
+    let bench = Bench::examples();
+    let document = example();
+    let fields = fields(DAY, DAY);
+    let values = sl("25");
+    let folder = tempdir().unwrap();
+    let trials = [Trial {
+        values: &values,
+        folder: folder.path(),
+    }];
+    let catalogue = bench.catalogue(&fields);
+    let scratch = tempdir().unwrap();
+    let input = bench.input(&document, fields, &catalogue, scratch.path());
+    let mut found = None;
+    run_trials(
+        &input,
+        &Extras::default(),
+        &trials,
+        1,
+        &mut |_| {},
+        &mut |_, summary| found = Some(summary.metrics.intraday_max_drawdown.clone()),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    let alone = trial_document(&document, &values).unwrap();
+    let (_, own) = bench.run(&alone, fields);
+    let own = own.unwrap().metrics.intraday_max_drawdown;
+    assert!(own.value.is_some(), "{own:?}");
+    assert_eq!(found, Some(own));
+}
+
+#[test]
+fn a_trial_writes_a_runs_files_its_path_and_its_base_view_but_no_equity_curve_or_events() {
     let bench = Bench::examples();
     let document = example();
     let fields = fields(DAY, DAY);
@@ -97,6 +129,7 @@ fn a_trial_writes_a_runs_files_and_its_base_view_but_no_equity_curve_or_events()
             "daily.parquet",
             "fills.parquet",
             "metrics.json",
+            "path.parquet",
             "run.json",
             "trades.parquet"
         ]

@@ -6,8 +6,8 @@ use ssp_core::backtest::session::traded_underlying;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::report::{Metrics, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
-use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
@@ -18,7 +18,7 @@ pub(crate) struct Files {
     pub(crate) fills: Vec<Fill>,
     pub(crate) trades: Vec<Trade>,
     pub(crate) days: Vec<DailyRow>,
-    pub(crate) equity: Vec<EquityPoint>,
+    pub(crate) path: Vec<Stretch>,
 }
 
 impl Files {
@@ -29,7 +29,7 @@ impl Files {
             fills: read_table(&folder.join(FILLS_FILE)).map_err(refused)?,
             trades: read_table(&folder.join(TRADES_FILE)).map_err(refused)?,
             days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
-            equity: read_table(&folder.join(EQUITY_FILE)).map_err(refused)?,
+            path: read_table(&folder.join(PATH_FILE)).map_err(refused)?,
         })
     }
 }
@@ -59,7 +59,7 @@ pub(crate) fn adjusted(
         fills: &stored.fills,
         trades: &stored.trades,
         days: &stored.days,
-        equity: &stored.equity,
+        path: &stored.path,
     };
     Ok(adjust(&stored, settings, &run).metrics)
 }

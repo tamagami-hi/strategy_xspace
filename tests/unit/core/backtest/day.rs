@@ -4,6 +4,9 @@ use crate::backtest::days::column_of;
 use crate::backtest::support::{Bench, example, fields};
 use crate::clock::unix_second;
 use crate::costs::support::plans;
+use crate::metrics::intraday::{FillCost, intraday_max_drawdown};
+use crate::metrics::value::Value;
+use crate::results::view::ViewDay;
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
 use crate::spec::series::columns;
@@ -90,6 +93,57 @@ fn stepping_a_day_in_pieces_gives_what_one_pass_and_the_run_give() {
     assert_eq!(simulated.events, whole.events);
     assert_eq!(simulated.equity, whole.equity);
     assert_eq!(simulated.days, [whole.row]);
+}
+
+#[test]
+fn the_intraday_drawdown_is_the_one_a_walk_of_every_real_second_finds() {
+    let fixture = fixture();
+    let mut day = fixture.open();
+    let (mut peak, mut deepest, mut seconds) = (0i64, 0i64, 0u64);
+    for second in at(time!(09:15:00))..at(time!(15:30:00)) {
+        day.step_to(second, &go()).unwrap();
+        let state = day.state();
+        if state.second != Some(second) {
+            continue;
+        }
+        let (Some(realised), Some(unrealised), Some(charges)) =
+            (state.realised, state.unrealised, state.charges)
+        else {
+            continue;
+        };
+        let equity = realised + unrealised - charges;
+        peak = peak.max(equity);
+        deepest = deepest.max(peak - equity);
+        seconds += 1;
+    }
+    let done = day.finish(&go()).unwrap();
+    let net = done.row.net_pnl.unwrap();
+    let through_the_close = deepest.max(peak - net);
+    let costs: Vec<FillCost> = done
+        .fills
+        .iter()
+        .map(|fill| FillCost {
+            date: fill.date,
+            ts: fill.ts,
+            nano: fill.charges.total().unwrap(),
+        })
+        .collect();
+    let viewed = ViewDay {
+        day: done.row.clone(),
+        kept: true,
+        removed_by: None,
+        pct_slippage: None,
+    };
+    let found = intraday_max_drawdown(&done.path, &[viewed], &costs);
+    let Some(Value::Whole(walked)) = found.value else {
+        panic!("{found:?}");
+    };
+    assert!(through_the_close > 0);
+    assert!(
+        (walked - through_the_close).abs() <= 2,
+        "{walked} against every second's {through_the_close}"
+    );
+    assert_eq!(found.n, seconds);
 }
 
 #[test]

@@ -14,10 +14,10 @@ use ssp_core::metrics::report::{
 };
 use ssp_core::results::ResultsError;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
-use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::{read_json, write_json};
+use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
@@ -111,8 +111,8 @@ pub(super) async fn context_of(
     })
 }
 
-fn stored_equity(folder: &Path) -> Result<Vec<EquityPoint>, ResultsError> {
-    let path = folder.join(EQUITY_FILE);
+fn stored_path(folder: &Path) -> Result<Vec<Stretch>, ResultsError> {
+    let path = folder.join(PATH_FILE);
     if path.exists() {
         read_table(&path)
     } else {
@@ -130,7 +130,7 @@ pub(super) fn computed(
     let fills: Vec<Fill> = read_table(&folder.join(FILLS_FILE)).map_err(|e| text(&e))?;
     let trades: Vec<Trade> = read_table(&folder.join(TRADES_FILE)).map_err(|e| text(&e))?;
     let days: Vec<DailyRow> = read_table(&folder.join(DAILY_FILE)).map_err(|e| text(&e))?;
-    let equity = stored_equity(folder).map_err(|e| text(&e))?;
+    let path = stored_path(folder).map_err(|e| text(&e))?;
     let record = &context.record;
     let exchange = Exchange::from_name(&record.exchange)
         .ok_or_else(|| format!("the run's exchange {} is not known", record.exchange))?;
@@ -154,7 +154,7 @@ pub(super) fn computed(
         fills: &fills,
         trades: &trades,
         days: &days,
-        equity: &equity,
+        path: &path,
     };
     let no_expiry = context.carried.iter().any(|label| label == DTE_NOT_APPLIED);
     let without_dte = Settings {

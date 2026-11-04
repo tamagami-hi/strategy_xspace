@@ -15,6 +15,7 @@ use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
+use crate::results::path::Stretch;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
 use crate::spec::breakout::{DayRange, prior_range};
@@ -38,6 +39,7 @@ pub struct Simulated {
     pub days: Vec<DailyRow>,
     pub events: Vec<Event>,
     pub equity: Vec<EquityPoint>,
+    pub path: Vec<Stretch>,
     pub left_out: Vec<LeftOut>,
     pub rows: RowsUsed,
     pub unverified_rates: bool,
@@ -394,6 +396,7 @@ impl Runner<'_> {
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.trades.extend(outcome.trades);
+        self.out.path.extend(outcome.path);
         if self.keep_equity {
             self.out.equity.extend(outcome.equity);
         }

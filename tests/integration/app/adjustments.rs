@@ -14,9 +14,9 @@ use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
 use ssp_core::metrics::report::{METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
-use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
+use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::{DayOfWeek, Settings};
 use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
@@ -97,7 +97,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
     let fills: Vec<Fill> = read_table(&done.folder.join(FILLS_FILE)).unwrap();
     let trades: Vec<Trade> = read_table(&done.folder.join(TRADES_FILE)).unwrap();
     let days: Vec<DailyRow> = read_table(&done.folder.join(DAILY_FILE)).unwrap();
-    let equity: Vec<EquityPoint> = read_table(&done.folder.join(EQUITY_FILE)).unwrap();
+    let path: Vec<Stretch> = read_table(&done.folder.join(PATH_FILE)).unwrap();
     let charges: Vec<_> = tables::charges(&done.app.pool)
         .await
         .unwrap()
@@ -120,7 +120,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         fills: &fills,
         trades: &trades,
         days: &days,
-        equity: &equity,
+        path: &path,
     };
     serde_json::to_value(adjust(&stored, settings, &run).metrics).unwrap()
 }
@@ -133,7 +133,7 @@ fn seed_of(text: &str) -> String {
 #[tokio::test]
 async fn a_run_with_no_stored_path_leaves_its_adjustment_s_intraday_drawdown_unknown() {
     let done = finished().await;
-    std::fs::remove_file(done.folder.join(EQUITY_FILE)).unwrap();
+    std::fs::remove_file(done.folder.join(PATH_FILE)).unwrap();
     let reply = apply(&done, &done.ann, json!({"weekdays": ["wed"]})).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
     let found = &reply.body["metrics"]["intraday_max_drawdown"];

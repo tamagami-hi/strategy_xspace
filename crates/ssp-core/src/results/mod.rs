@@ -4,6 +4,7 @@ pub mod events;
 pub mod fills;
 pub mod folder;
 pub mod json;
+pub mod path;
 pub mod plain;
 pub mod settings;
 pub mod summary;

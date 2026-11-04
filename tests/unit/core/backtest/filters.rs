@@ -40,7 +40,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         fills: &simulated.fills,
         trades: &simulated.trades,
         days: &simulated.days,
-        equity: &[],
+        path: &[],
     };
     adjust(&stored, settings, &run)
 }

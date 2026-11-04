@@ -102,7 +102,7 @@ fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String
         fills: &outcome.fills,
         trades: &outcome.trades,
         days: std::slice::from_ref(&outcome.row),
-        equity: &outcome.equity,
+        path: &outcome.path,
     };
     let metrics = base_adjusted(&stored, document, &run).metrics;
     serde_json::to_value(metrics).map_err(|error| error.to_string())

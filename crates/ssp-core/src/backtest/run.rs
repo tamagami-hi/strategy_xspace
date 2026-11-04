@@ -198,7 +198,7 @@ fn base_view(
         fills: &simulated.fills,
         trades: &simulated.trades,
         days: &simulated.days,
-        equity: &simulated.equity,
+        path: &simulated.path,
     };
     Ok(base_adjusted(&stored, document, &run))
 }
@@ -258,3 +258,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/matrix.rs"]
 mod matrix_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/path.rs"]
+mod path_tests;

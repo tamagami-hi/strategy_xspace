@@ -13,6 +13,7 @@ use crate::results::daily::DailyRow;
 use crate::results::equity::{EquityCurve, EquityPoint};
 use crate::results::events::Event;
 use crate::results::fills::{Fill, Side};
+use crate::results::path::Stretch;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use crate::sim::book::Sim;
@@ -76,6 +77,7 @@ pub struct DayOutcome {
     pub trades: Vec<Trade>,
     pub events: Vec<Event>,
     pub equity: Vec<EquityPoint>,
+    pub path: Vec<Stretch>,
     pub rows: RowsUsed,
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,

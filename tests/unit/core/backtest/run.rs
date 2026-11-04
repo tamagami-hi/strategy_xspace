@@ -19,7 +19,7 @@ use serde_json::Value;
 use std::path::Path;
 use time::macros::date;
 
-const ALL_FILES: [&str; 10] = [
+const ALL_FILES: [&str; 11] = [
     "analysis/base/view/daily.parquet",
     "analysis/base/view/trades.parquet",
     "analysis/base/view/view.json",
@@ -28,6 +28,7 @@ const ALL_FILES: [&str; 10] = [
     "events.parquet",
     "fills.parquet",
     "metrics.json",
+    "path.parquet",
     "run.json",
     "trades.parquet",
 ];
@@ -122,29 +123,6 @@ fn a_run_writes_its_files_and_each_reads_back_with_ssp_schema_1() {
     let view_days: Vec<ViewDay> = read_table(&view_dir(folder.path()).join(DAILY_FILE)).unwrap();
     assert_eq!(view_days.len(), 1);
     assert!(view_days[0].kept);
-}
-
-#[test]
-fn the_base_view_walks_the_run_s_stored_second_path() {
-    let bench = Bench::archive();
-    let document = opening_second("NIFTY");
-    let (folder, summary) = bench.run(
-        &document,
-        fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29)),
-    );
-    let metrics = summary.unwrap().metrics;
-    let equity: Vec<EquityPoint> = read_table(&folder.path().join(EQUITY_FILE)).unwrap();
-    assert_eq!(metrics.intraday_max_drawdown.n, equity.len() as u64);
-    let mut peak = 0;
-    let mut deepest = 0;
-    for point in &equity {
-        peak = peak.max(point.equity);
-        deepest = deepest.max(peak - point.equity);
-    }
-    assert_eq!(
-        metrics.intraday_max_drawdown.value,
-        Some(crate::metrics::value::Value::Whole(deepest))
-    );
 }
 
 #[test]

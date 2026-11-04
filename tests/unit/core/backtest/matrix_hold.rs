@@ -182,7 +182,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
         fills: &out.fills,
         trades: &out.trades,
         days: &out.days,
-        equity: &[],
+        path: &[],
     };
     let view = adjust(&stored, &Settings::default(), &run);
     assert_eq!(out.days[0].charges, Some(93_810));

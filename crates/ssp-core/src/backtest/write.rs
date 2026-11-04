@@ -8,6 +8,7 @@ use crate::results::equity::EQUITY_FILE;
 use crate::results::events::EVENTS_FILE;
 use crate::results::fills::FILLS_FILE;
 use crate::results::json::write_json;
+use crate::results::path::PATH_FILE;
 use crate::results::table::write_table;
 use crate::results::trades::TRADES_FILE;
 use crate::results::view::{VIEW_DIR, VIEW_FILE};
@@ -24,6 +25,7 @@ pub fn write_trial(
     write_table(&folder.join(FILLS_FILE), &simulated.fills)?;
     write_table(&folder.join(TRADES_FILE), &simulated.trades)?;
     write_table(&folder.join(DAILY_FILE), &simulated.days)?;
+    write_table(&folder.join(PATH_FILE), &simulated.path)?;
     write_json(&folder.join(RUN_FILE), record)?;
     write_json(&folder.join(METRICS_FILE), &base.metrics)?;
     write_base_view(folder, base)
@@ -48,6 +50,7 @@ pub fn write_run(
     write_table(&folder.join(TRADES_FILE), &simulated.trades)?;
     write_table(&folder.join(DAILY_FILE), &simulated.days)?;
     write_table(&folder.join(EQUITY_FILE), &simulated.equity)?;
+    write_table(&folder.join(PATH_FILE), &simulated.path)?;
     write_table(&folder.join(EVENTS_FILE), &simulated.events)?;
     write_json(&folder.join(RUN_FILE), record)?;
     write_json(&folder.join(METRICS_FILE), &base.metrics)?;

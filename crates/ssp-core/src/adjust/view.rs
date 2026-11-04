@@ -6,12 +6,12 @@ use crate::costs::units::{NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::metrics::benchmark::trades_the_index;
 use crate::metrics::cost_figures::component_totals;
-use crate::metrics::intraday::intraday_max_drawdown;
+use crate::metrics::intraday::{FillCost, intraday_max_drawdown};
 use crate::metrics::report::{Metrics, ViewBasis, ViewFacts, compute};
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
-use crate::results::equity::EquityPoint;
 use crate::results::fills::Fill;
+use crate::results::path::Stretch;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use crate::results::view::{RateUsed, StrategyVersion, ViewDay, ViewRecord, ViewTrade};
@@ -26,7 +26,7 @@ pub struct Stored<'a> {
     pub fills: &'a [Fill],
     pub trades: &'a [Trade],
     pub days: &'a [DailyRow],
-    pub equity: &'a [EquityPoint],
+    pub path: &'a [Stretch],
 }
 
 #[derive(Debug, Clone)]
@@ -149,6 +149,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
                 .is_some_and(|charged| charged.unverified)
         });
     let record = view_record(&days, settings, run);
+    let costs = fill_costs(&fills, &booked);
     let charged: Vec<_> = booked
         .values()
         .map(|booked| booked.charged.as_ref().map(|charged| &charged.components))
@@ -173,7 +174,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
             sessions_per_year: record.sessions_per_year,
             trades_index: trades_the_index(stored.trades),
             charges_by_component: component_totals(&charged),
-            intraday_max_drawdown: intraday_max_drawdown(stored.equity, &kept_dates),
+            intraday_max_drawdown: intraday_max_drawdown(stored.path, &days, &costs),
         },
     );
     Adjusted {
@@ -182,6 +183,21 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         record,
         metrics,
     }
+}
+
+fn fill_costs(fills: &[&Fill], booked: &BTreeMap<u32, Booked>) -> Vec<FillCost> {
+    fills
+        .iter()
+        .filter_map(|fill| {
+            let booked = &booked[&fill.fill_id];
+            let charges = booked.charged.as_ref()?.components.total()?;
+            Some(FillCost {
+                date: fill.date,
+                ts: fill.ts,
+                nano: charges + booked.pct_nano.unwrap_or(0),
+            })
+        })
+        .collect()
 }
 
 fn view_day(

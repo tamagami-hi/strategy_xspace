@@ -1,4 +1,5 @@
 use super::ResultsError;
+use super::path::{SecondPath, Stretch};
 use super::table::{Columns, Table, dates, days_date, field, values};
 use arrow::array::ArrayRef;
 use arrow::datatypes::{DataType, Field, Int16Type, Int64Type};
@@ -21,10 +22,12 @@ pub struct EquityPoint {
 pub struct EquityCurve {
     kept: Vec<EquityPoint>,
     latest: Option<EquityPoint>,
+    path: SecondPath,
 }
 
 impl EquityCurve {
     pub fn push(&mut self, point: EquityPoint, filled: bool) {
+        self.path.push(point.date, point.ts, point.equity, filled);
         let first_of_day = self.latest.is_none_or(|latest| latest.date != point.date);
         let new_minute = self
             .latest
@@ -38,9 +41,9 @@ impl EquityCurve {
         }
     }
 
-    pub fn finish(mut self) -> Vec<EquityPoint> {
+    pub fn finish(mut self) -> (Vec<EquityPoint>, Vec<Stretch>) {
         self.keep_latest();
-        self.kept
+        (self.kept, self.path.finish())
     }
 
     fn keep_latest(&mut self) {

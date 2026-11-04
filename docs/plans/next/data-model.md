@@ -252,7 +252,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by registry_check (below)
   users/<user_id>/
     runs/<run_id>/
-      fills.parquet  trades.parquet  daily.parquet  equity.parquet  events.parquet   as executed
+      fills.parquet  trades.parquet  daily.parquet  equity.parquet  path.parquet  events.parquet   as executed
       metrics.json                            the base view's metrics (analytics-plan §2)
       run.json                                the run's full configuration, the cost, brokerage and risk_free_rates rows used
                                               (their ids and values), the days left out and why, the code's hash
@@ -314,9 +314,11 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 
 **`equity.parquet`**, the mark-to-market curve as executed. Per second for 60 days would be ~1.4 million rows per run, so it is **downsampled: one row per minute (the minute's last second), plus every second on which a fill happened, plus each day's first and last second.** Columns: `ts`, `date`, `realised`, `unrealised`, `equity` (i64 paise, cumulative from the run's start), `open_positions` i16. Under a view the curve is recomputed on request from it and the view's fills (a removed day contributes nothing). The full per-second curve of one day is computed again on demand from the replay (the replay viewer), never stored.
 
+**`path.parquet`**, the 1-second path in a form small enough to keep for every run and trial: one row per stretch of a day between fills, a new stretch starting at a fill's own second, so a fill's costs never change inside one. Columns: `date`, `from_ts`, `seconds` i64 (how many marked seconds it covers), and `low`, `high`, `fall`, `last` (i64 paise, on `equity`'s scale: the stretch's lowest and highest equity, the deepest fall from a high to a later low inside it, and its last value). Those four give any view's exact 1-second drawdown without the seconds themselves, because a fall across two stretches runs from an earlier `high` to a later `low` and a view only moves a whole stretch by its costs ([analytics-plan](../../engine/next/analytics-plan.md) §2). It came after `equity.parquet`, whose columns stay as they were so that the previous release still reads it (rule 9); a run without this file reports `intraday_max_drawdown` as unknown.
+
 **`events.parquet`**, the decision log: `ts`, `date`, `kind` (`condition_true`, `order`, `skip_filter`, `re_entry_armed`, `gap`, `warning`, …), `leg` u16 null, `security_id` u32 null, `detail` (JSON string). It is what the trade list's "why" column reads, and it is capped (`SSP_MAX_EVENTS_PER_RUN`, a target of 1 million rows) with a final `events_truncated` event when cut.
 
-**A trial run's files** are a run's (`fills`, `trades`, `daily`), so an adjustment applies to a trial exactly as to a run; the sweep's `summary.parquet` holds one row per trial for the heatmaps, and the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
+**A trial run's files** are a run's (`fills`, `trades`, `daily`, `path`), so an adjustment applies to a trial exactly as to a run; the sweep's `summary.parquet` holds one row per trial for the heatmaps, and the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
 
 **The per-day market table** (`market/daily/<UNDERLYING>.parquet`, the analytics plan's S table), one row per archived trading day of an index, read by the analyses so the worker never opens the archive. It is written by `registry_check`, not by `transcode`, so it exists whatever the store's budget. Its columns are [analytics-plan](../../engine/next/analytics-plan.md) §1's, which owns them: `date`, `spot_open`, `spot_close`, `vix_open`, `vix_close`, `realised_var_1s` (the unannualised variance of the spot's 1-second log returns inside the session), `atm_iv_open`, `atm_iv_close` (null when unknown). The ATM IVs use the risk-free rate in force (ENG-8), so a day whose rate row is added or corrected is written again.
 

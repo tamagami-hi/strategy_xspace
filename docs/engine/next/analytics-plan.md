@@ -89,7 +89,7 @@ Every value is `{ "value", "n", "unit" }` (plus `"ci": [lo, hi]` where one exist
 | `max_drawdown` | paise, a positive magnitude, with `episode`: `start` (null when it began with the run), `trough`, `recovery` (null if not recovered) | days | yes | minimise |
 | `max_drawdown_trading_days`, `max_drawdown_calendar_days` | count, the deepest episode's, from its peak to its recovery; `censored: true` and counted to the last day when not recovered | days | yes | minimise |
 | `time_under_water`, `drawdowns_top5` | ratio; a list | days | no | no |
-| `intraday_max_drawdown` | paise | seconds | no | minimise |
+| `intraday_max_drawdown` | paise, on the 1-second path net of each fill's charges and slippage percentage from that fill's second on, with each day's close on the walk, so it never reads below `max_drawdown`; unknown when a kept day's net is, or the run has no `path.parquet` | seconds | no | minimise |
 | `sharpe` | number, annualised (§1) | days | yes | maximise |
 | `sharpe_lo`, `sortino` | number, annualised | days | no | maximise |
 | `calmar` | number | days | yes | maximise |

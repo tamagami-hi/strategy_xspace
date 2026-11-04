@@ -21,7 +21,7 @@ fn curve(seconds: &[(Date, i64, bool)]) -> Vec<i64> {
     for (date, ts, filled) in seconds {
         curve.push(point(*date, *ts), *filled);
     }
-    curve.finish().iter().map(|kept| kept.ts).collect()
+    curve.finish().0.iter().map(|kept| kept.ts).collect()
 }
 
 #[test]

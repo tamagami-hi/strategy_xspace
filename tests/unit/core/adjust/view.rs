@@ -45,7 +45,7 @@ fn the_percentage_moves_no_decision_only_the_booked_prices_charges_and_net() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let before = day.fills.clone();
     let zero = adjust(&stored, &percent(0), &run(true));
@@ -99,7 +99,7 @@ fn every_kept_day_and_trade_satisfies_the_decomposition_identity() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     for settings in [
         Settings::default(),
@@ -156,7 +156,7 @@ fn a_day_a_filter_removes_is_flat_and_counted_and_a_gap_leaves_the_series() {
         fills: &fills,
         trades: &trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let dte = Settings {
         dte: Some(vec![4]),
@@ -203,7 +203,7 @@ fn a_run_with_no_brokerage_plan_says_excl_brokerage() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let without = adjust(&stored, &Settings::default(), &run(false));
     assert!(
@@ -284,7 +284,7 @@ fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() 
             fills: &day.fills,
             trades: &day.trades,
             days: &days,
-            equity: &[],
+            path: &[],
         },
         &percent(50_000_000),
         &run(false),
@@ -309,7 +309,7 @@ fn a_view_recomputes_the_wide_metrics_from_what_it_keeps() {
         fills: &fills,
         trades: &trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let whole = adjust(&stored, &Settings::default(), &run(true));
     let kept = Settings {
@@ -363,7 +363,7 @@ fn the_rates_given_to_a_view_reach_its_sharpe() {
         fills: &day.fills,
         trades: &day.trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let mut rated = run(true);
     rated.risk_free_rates = vec![RateUsed {

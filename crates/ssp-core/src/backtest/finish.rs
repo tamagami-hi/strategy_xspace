@@ -141,13 +141,15 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let mut events = result.events;
         events.extend(outcome.events);
         events.sort_by_key(|event| event.ts);
+        let (equity, path) = curve.finish();
         Ok((
             DayOutcome {
                 row,
                 fills: result.fills,
                 trades: result.trades,
                 events,
-                equity: curve.finish(),
+                equity,
+                path,
                 rows,
                 unverified_rates,
                 unknown_charges,

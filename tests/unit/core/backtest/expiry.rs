@@ -91,7 +91,7 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
         fills: &result.fills,
         trades: &result.trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     let exit_only = Settings {
         slippage_pct_ppb: Some(50_000_000),

@@ -81,7 +81,7 @@ fn sim6_a_saved_held_exercise_and_adjustments_keep_the_expiry_rate_and_intrinsic
         fills: &fills,
         trades: &trades,
         days: &days,
-        equity: &[],
+        path: &[],
     };
     for scope in [
         SlippageScope::ExitOnly,
