@@ -1,5 +1,6 @@
 import type { Chain, ChainSide, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
+import { known } from '../format/unknown'
 import styles from '../styles/chain.module.css'
 
 export type OptionSide = 'CE' | 'PE'
@@ -27,22 +28,22 @@ export function atmStrike(chain: Chain) {
 }
 
 function money(paise: number | null | undefined) {
-  return paise === null || paise === undefined ? '' : formatRupees(paise)
+  return paise === undefined ? '' : known(paise, formatRupees)
 }
 
 function greek(value: number | null | undefined, rateEntered: boolean, text: (value: number) => string) {
   if (value === undefined) {
     return ''
   }
-  if (value === null) {
-    return rateEntered ? '' : NO_RATE
+  if (value === null && !rateEntered) {
+    return NO_RATE
   }
-  return text(value)
+  return known(value, text)
 }
 
 function sideCells(cell: ChainSide | null, rateEntered: boolean) {
   return {
-    OI: cell?.oi ?? '',
+    OI: cell ? known(cell.oi, String) : '',
     IV: greek(cell?.iv, rateEntered, (iv) => `${(iv * 100).toFixed(2)}%`),
     Delta: greek(cell?.delta, rateEntered, (delta) => delta.toFixed(2)),
     Bid: money(cell?.bid_paise),
@@ -65,7 +66,7 @@ function PriceCell({
   if (!cell || !onPick) {
     return <td>{price}</td>
   }
-  const name = `${side} ${formatRupees(row.strike_paise)} LTP ${price === '' ? 'blank' : price}`
+  const name = `${side} ${formatRupees(row.strike_paise)} LTP ${price}`
   return (
     <td>
       <button
@@ -74,7 +75,7 @@ function PriceCell({
         className={styles.pick}
         onClick={() => onPick({ strikePaise: row.strike_paise, side, cell })}
       >
-        {price === '' ? 'add' : price}
+        {price}
       </button>
     </td>
   )
@@ -120,8 +121,7 @@ export function ChainTable({ chain, onPick }: { chain: Chain; onPick?: (pick: Ch
   return (
     <div className={styles.chain}>
       <p className={styles.note}>
-        Forward {money(chain.forward_paise) || 'unknown'}, spot {money(chain.spot_paise) || 'unknown'}, expiry{' '}
-        {chain.expiry ?? 'unknown'}
+        Forward {money(chain.forward_paise)}, spot {money(chain.spot_paise)}, expiry {known(chain.expiry, String)}
       </p>
       <div className={styles.scroller}>
         <table aria-label="Option chain" className={styles.table}>

@@ -21,9 +21,9 @@ describe('Positions', () => {
     expect(cells('72')).toEqual(['1', '72', '-65', '₹101.70', '₹90.00', '₹760.50'])
   })
 
-  it('leaves an unknown price and P&L blank, never a zero', () => {
+  it('says an unknown price and P&L are unknown, never a zero', () => {
     render(<Positions positions={[{ ...POSITION, ltp_paise: null, pnl_paise: null }]} pnl={PNL} fills={1} />)
-    expect(cells('72')).toEqual(['1', '72', '-65', '₹101.70', '', ''])
+    expect(cells('72')).toEqual(['1', '72', '-65', '₹101.70', 'unknown', 'unknown'])
   })
 
   it('shows realised, unrealised, charges and slippage, with their basis', () => {

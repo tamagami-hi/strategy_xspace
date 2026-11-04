@@ -3,14 +3,15 @@ import type { TradeRow } from '../api/types'
 import type { Column } from '../components/VirtualTable'
 import { formatNanoPaise, formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
+import { UNKNOWN, known } from '../format/unknown'
 import { whyOf } from './tradeFilters'
 
 export function money(paise: number | null) {
-  return paise === null ? '' : formatRupees(paise)
+  return known(paise, formatRupees)
 }
 
 export function nano(text: string | null) {
-  return text === null ? '' : formatNanoPaise(text)
+  return known(text, formatNanoPaise)
 }
 
 export function instrument(trade: TradeRow) {
@@ -20,16 +21,19 @@ export function instrument(trade: TradeRow) {
 
 function Why({ run, trade }: { run: string; trade: TradeRow }) {
   const events = useDayEvents(run, trade.entry_date)
+  if (events.error) {
+    return UNKNOWN
+  }
   return events.data ? whyOf(trade, events.data.items) : null
 }
 
 export function tradeColumns(run: string): Column<TradeRow>[] {
   return [
     { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts) },
-    { key: 'exit', header: 'Exit', cell: (trade) => (trade.exit_ts === null ? '' : istDateTime(trade.exit_ts)) },
+    { key: 'exit', header: 'Exit', cell: (trade) => known(trade.exit_ts, istDateTime) },
     { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1 },
     { key: 'instrument', header: 'Instrument', cell: instrument },
-    { key: 'dte', header: 'DTE', cell: (trade) => trade.dte },
+    { key: 'dte', header: 'DTE', cell: (trade) => known(trade.dte, String) },
     { key: 'weekday', header: 'Day', cell: (trade) => trade.weekday },
     { key: 'side', header: 'Side', cell: (trade) => trade.side },
     { key: 'quantity', header: 'Qty', cell: (trade) => trade.quantity },
@@ -42,7 +46,7 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     { key: 'net', header: 'Net', cell: (trade) => nano(trade.net_pnl_nano_paise) },
     { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },
     { key: 'mfe', header: 'MFE', cell: (trade) => money(trade.mfe_paise) },
-    { key: 'reason', header: 'Exit reason', cell: (trade) => trade.exit_reason },
+    { key: 'reason', header: 'Exit reason', cell: (trade) => known(trade.exit_reason, String) },
     { key: 'why', header: 'Why', cell: (trade) => <Why run={run} trade={trade} /> },
   ]
 }

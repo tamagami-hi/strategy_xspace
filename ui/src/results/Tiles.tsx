@@ -1,5 +1,6 @@
 import type { ChargeRowUsed, DayRow, LotSizeRowUsed, Metric, Metrics } from '../api/types'
 import { formatRupees } from '../format/rupees'
+import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { isGap, longestDrawdown } from './drawdown'
 import { NEEDS_CAPITAL } from './metricList'
@@ -87,7 +88,7 @@ export function valueText(metric: Metric) {
   if (metric.needs === 'rate') {
     return NO_RATE_TEXT
   }
-  return metric.value === null ? 'unknown' : formatValue(metric.value, metric.unit)
+  return metric.value === null ? UNKNOWN : formatValue(metric.value, metric.unit)
 }
 
 export function absentText(key: string, capitalPaise: number | null) {
@@ -104,7 +105,7 @@ export function intervalText(metric: Metric) {
 
 function detailOf(key: string, metric: Metric, metrics: Metrics) {
   if (key === 'days_traded') {
-    return `of ${metrics.days_total.value ?? 'unknown'} days covered`
+    return `of ${metrics.days_total.value ?? UNKNOWN} days covered`
   }
   if (key === 'net_pnl' && metrics.labels.includes(EXCL_BROKERAGE)) {
     return EXCL_BROKERAGE
@@ -129,7 +130,7 @@ function drawdownLines(metrics: Metrics, capitalPaise: number | null) {
         : `${((depth / capitalPaise) * 100).toFixed(PERCENT_PLACES)}% of capital`
   const { max_drawdown_trading_days: trading, max_drawdown_calendar_days: calendar } = metrics
   const over = trading.censored ? ', not yet over' : ''
-  return [share, `${trading.value ?? 'unknown'} trading days, ${calendar.value ?? 'unknown'} calendar days${over}`]
+  return [share, `${trading.value ?? UNKNOWN} trading days, ${calendar.value ?? UNKNOWN} calendar days${over}`]
 }
 
 function sharpeLines(metrics: Metrics, metric: Metric) {
@@ -201,7 +202,7 @@ function longestView(days: DayRow[] | null): TileView {
 function trialsView(trials: FamilyTrials | null): TileView {
   const label = 'Family trials'
   if (trials === null) {
-    return { label, value: 'unknown', sample: '' }
+    return { label, value: UNKNOWN, sample: '' }
   }
   return {
     label,

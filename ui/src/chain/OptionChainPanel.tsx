@@ -6,6 +6,7 @@ import { type Draft, type LegDraft, seconds } from '../builder/draft'
 import { Choose, Text } from '../builder/fields'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
+import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/builder.module.css'
 import { type ChainPick, ChainTable, type OptionSide } from './ChainTable'
 import { ruleChoices } from './rules'
@@ -17,7 +18,7 @@ function dayText(day: MarketDay) {
     return `${day.date}, untrusted strike axis (row 28)`
   }
   const counted = day.seconds === null ? '' : `, ${day.seconds} seconds`
-  return `${day.date}${counted}, expiry ${day.expiry ?? 'unknown'}`
+  return `${day.date}${counted}, expiry ${day.expiry ?? UNKNOWN}`
 }
 
 function offered(days: MarketDay[]) {

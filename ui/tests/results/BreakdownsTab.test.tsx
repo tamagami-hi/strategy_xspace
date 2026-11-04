@@ -87,14 +87,14 @@ describe('the breakdowns tab', () => {
     expect(await screen.findByText(/weekday and DTE are confounded/)).toBeInTheDocument()
   })
 
-  it('leaves an unknown value blank, in the table and the bars', async () => {
+  it('says an unknown value is unknown in the table, and leaves it out of the bars', async () => {
     await openBreakdowns({
       [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: breakdown('dte', [{ ...ROW, net_pnl_paise: null, win_rate: null }]),
     })
     const table = await screen.findByRole('table', { name: 'By DTE' })
     const cells = within(table).getAllByRole('cell').map((cell) => cell.textContent)
-    expect(cells[2]).toBe('')
-    expect(cells[3]).toBe('')
+    expect(cells[2]).toBe('unknown')
+    expect(cells[3]).toBe('unknown')
     expect(breakdownFigure('DTE', [{ ...ROW, net_pnl_paise: null }]).data).toMatchObject([{ y: [null] }])
   })
 

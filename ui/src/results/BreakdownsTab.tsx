@@ -4,6 +4,7 @@ import type { BreakdownBy, BreakdownRow } from '../api/types'
 import { Choose } from '../builder/fields'
 import { BreakdownBars } from '../charts/BreakdownBars'
 import { Problems } from '../pages/admin/Problems'
+import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { money } from './tradeColumns'
 
@@ -20,7 +21,7 @@ const KINDS = [
 const HEADERS = ['Trades', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
 
 function winRate(row: BreakdownRow) {
-  return row.win_rate === null ? '' : `${(row.win_rate * 100).toFixed(1)}%`
+  return known(row.win_rate, (rate) => `${(rate * 100).toFixed(1)}%`)
 }
 
 function BreakdownTable({ name, rows }: { name: string; rows: BreakdownRow[] }) {

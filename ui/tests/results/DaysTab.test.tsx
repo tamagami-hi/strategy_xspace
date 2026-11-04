@@ -81,7 +81,7 @@ describe('the days tab', () => {
       '0',
     ])
     expect(cells(removed)[4]).toBe('filtered out: dte')
-    expect(cells(gap).slice(4, 13)).toEqual(['', '0', '', '', '', '', '', '', ''])
+    expect(cells(gap).slice(4, 13)).toEqual(['', '0', ...Array(7).fill('unknown')])
     expect(cells(gap)[15]).toBe('23000')
   })
 

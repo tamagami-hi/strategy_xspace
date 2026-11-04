@@ -1,11 +1,12 @@
 import type { ReplayPnl, ReplayPosition } from '../api/types/replay'
 import { formatRupees } from '../format/rupees'
+import { known } from '../format/unknown'
 import styles from '../styles/replay.module.css'
 
 const HEADERS = ['Leg', 'Security', 'Qty', 'Average', 'LTP', 'P&L']
 
 function money(paise: number | null | undefined) {
-  return paise === null || paise === undefined ? '' : formatRupees(paise)
+  return paise === undefined ? '' : known(paise, formatRupees)
 }
 
 function Tile({ label, value, basis }: { label: string; value: string; basis?: string }) {

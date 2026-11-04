@@ -71,4 +71,12 @@ describe('ChainTable', () => {
     render(<ChainTable chain={CHAIN} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
+
+  it('says unknown for a value a present side does not have, and keeps an absent side blank', () => {
+    const unknown = { ...side(3, null), bid_paise: null, oi: null, iv: null, delta: null }
+    render(<ChainTable chain={{ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: unknown, pe: null }] }} />)
+    const cells = row('₹25,000.00').getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cells.slice(0, 6)).toEqual(['unknown', 'unknown', 'unknown', 'unknown', '₹101.00', 'unknown'])
+    expect(cells.slice(6)).toEqual(['', '', '', '', '', ''])
+  })
 })

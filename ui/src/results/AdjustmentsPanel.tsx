@@ -3,6 +3,7 @@ import { type SettingsBody, useAdjustments, useApply } from '../api/queries/resu
 import type { AdjustmentRow, Applied, Settings } from '../api/types'
 import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
+import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { DayFields, SlippageFields } from './PanelFields'
 import { NO_SETTINGS, matchOf, settingsOf, settingsText, stateOf, withKept } from './panelState'
@@ -133,7 +134,7 @@ function AdjustmentList({
             {settingsText(row.settings)}
           </button>
           <span className={styles.note}>
-            net {valueText(row.metrics.net_pnl)}, {row.metrics.trades.value ?? 'unknown'} trades
+            net {valueText(row.metrics.net_pnl)}, {row.metrics.trades.value ?? UNKNOWN} trades
           </span>
           <span className={styles.note}>
             win rate {valueText(row.metrics.win_rate)}, drawdown {valueText(row.metrics.max_drawdown)}

@@ -181,7 +181,7 @@ describe('a leg from the chain', () => {
       strikes: [{ strike_paise: 2_500_000, ce: { ...side(3, null, null), bid_paise: null }, pe: null }],
     }
     await open({ [`GET ${AT_0920}`]: json(blind) })
-    const choices = await pick('CE ₹25,000.00 LTP blank')
+    const choices = await pick('CE ₹25,000.00 LTP unknown')
     expect(choices.getByRole('button', { name: 'Its offset from ATM' })).toBeDisabled()
     expect(choices.getByText('the spot is unknown at this second, so no strike is ATM')).toBeInTheDocument()
     expect(choices.getByRole('button', { name: 'Its premium' })).toBeDisabled()

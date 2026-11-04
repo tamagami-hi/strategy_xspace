@@ -100,7 +100,7 @@ describe('the trades tab', () => {
     expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('unknown')).toBeInTheDocument()
   })
 
-  it('shows every column of the trade, blank where the value is absent', async () => {
+  it('shows every column of the trade, unknown where the value is absent', async () => {
     const open = { ...TRADE, trade_id: 2, exit_ts: null, exit_price_paise: null, net_pnl_nano_paise: null, gross_pnl_paise: null, exit_reason: null, holding_seconds: null, option_type: null, strike_paise: null, expiry: null, dte: null }
     const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&limit=500`]: tradesPage('base', 0, [TRADE, open]) })
     const table = await within(region).findByRole('table', { name: 'Trades' })
@@ -141,22 +141,22 @@ describe('the trades tab', () => {
       '₹80.30',
       '₹1,391.00',
       '₹13.00',
-      '',
+      'unknown',
       '₹14.99',
       '₹1,316.86',
       '-₹420.00',
       '₹1,510.00',
       'time_exit',
-      '',
+      'unknown',
     ])
     const absent = cells(rows[2])
-    expect(absent[1]).toBe('')
+    expect(absent[1]).toBe('unknown')
     expect(absent[3]).toBe('NIFTY')
-    expect(absent[4]).toBe('')
-    expect(absent[9]).toBe('')
-    expect(absent[10]).toBe('')
-    expect(absent[14]).toBe('')
-    expect(absent[17]).toBe('')
+    expect(absent[4]).toBe('unknown')
+    expect(absent[9]).toBe('unknown')
+    expect(absent[10]).toBe('unknown')
+    expect(absent[14]).toBe('unknown')
+    expect(absent[17]).toBe('unknown')
   })
 
   it('reads the "why" of a trade from its day\'s events', async () => {

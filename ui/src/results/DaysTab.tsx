@@ -6,6 +6,7 @@ import { type Column, VirtualTable } from '../components/VirtualTable'
 import { vixText } from '../format/numbers'
 import { istTime } from '../format/time'
 import { FailedRead } from '../components/FailedRead'
+import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { isGap } from './drawdown'
 import { money } from './tradeColumns'
@@ -19,17 +20,17 @@ function viewText(day: DayRow) {
 }
 
 function clock(ts: number | null) {
-  return ts === null ? '' : istTime(ts)
+  return known(ts, istTime)
 }
 
 function vix(value: number | null) {
-  return value === null ? '' : vixText(value)
+  return known(value, vixText)
 }
 
 const COLUMNS: Column<DayRow>[] = [
   { key: 'date', header: 'Date', cell: (day) => day.date },
   { key: 'weekday', header: 'Day', cell: (day) => day.weekday },
-  { key: 'dte', header: 'DTE', cell: (day) => day.dte_nearest },
+  { key: 'dte', header: 'DTE', cell: (day) => known(day.dte_nearest, String) },
   { key: 'status', header: 'Status', cell: (day) => day.status },
   { key: 'view', header: 'View', cell: viewText },
   { key: 'trades', header: 'Trades', cell: (day) => day.trades },
