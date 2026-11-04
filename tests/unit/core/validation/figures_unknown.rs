@@ -19,6 +19,21 @@ fn a_family_counted_above_its_series_leaves_the_family_s_figures_unknown() {
 }
 
 #[test]
+fn a_count_below_the_series_held_gives_way_to_them() {
+    let mut scope = scope();
+    scope.family_trials = 5;
+    let found = figures(&scope).figures;
+    assert_eq!(found.family_trials, 12);
+    assert_eq!(found.family_left_out, 0);
+    let figure = found.deflated_sharpe.value.expect("known");
+    assert_eq!(figure.trials, 12);
+    let correlation = figure.average_correlation.expect("known");
+    let wanted = correlation + (1.0 - correlation) * 12.0;
+    assert!((figure.effective_trials - wanted).abs() < 1e-9);
+    assert_eq!(found.deflated_sharpe.trials_total, 12);
+}
+
+#[test]
 fn the_best_cell_unknown_leaves_every_figure_that_needs_it_unknown_with_its_count() {
     let mut scope = scope();
     scope.trials[1].series = None;

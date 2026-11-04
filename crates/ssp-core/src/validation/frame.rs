@@ -78,7 +78,7 @@ impl<'a> Frame<'a> {
         let (dates, sessions_left_out) = shared_dates(&every);
         let known = every.iter().filter_map(|one| one.as_ref());
         let rows: Vec<Vec<f64>> = known.map(|days| on_dates(days, &dates)).collect();
-        let unlisted = scope.family_trials.saturating_sub(every.len());
+        let total = scope.family_trials.max(every.len());
         let sweep = Counts {
             total: scope.trials.len(),
             left_out: scope
@@ -88,8 +88,8 @@ impl<'a> Frame<'a> {
                 .count(),
         };
         let family = Counts {
-            total: scope.family_trials,
-            left_out: every.len() - rows.len() + unlisted,
+            total,
+            left_out: total - rows.len(),
         };
         let frame = Self {
             scope,
