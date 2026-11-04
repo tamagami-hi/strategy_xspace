@@ -1,0 +1,75 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { json } from '../pages/admin/serve'
+import { renderAt } from '../support/routed'
+import { RUN, runRoutes } from './serveRun'
+
+vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
+vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
+
+const EVENT = { ts: 1792381800000, date: '2026-10-19', kind: 'order', leg: 0, security_id: 72, detail: { reason: 'entry' } }
+const MISSED = { ts: 1792381860000, date: '2026-10-20', kind: 'entry_missed', leg: null, security_id: null, detail: 'no second within 60 s' }
+
+function page(items: unknown[], next: string | null = null, total = items.length) {
+  return json({ items, next_cursor: next, total })
+}
+
+async function openEvents(extra = {}) {
+  const shown = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/events?limit=500`]: page([EVENT, MISSED]), ...extra }))
+  await userEvent.click(await screen.findByRole('tab', { name: 'Events' }))
+  return shown
+}
+
+describe('the events tab', () => {
+  it('lists the decision log, blank where an event has no leg', async () => {
+    await openEvents()
+    const table = await screen.findByRole('table', { name: 'Events' })
+    const rows = within(table).getAllByRole('row')
+    expect(within(rows[1]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '2026-10-19',
+      '09:20:00',
+      'order',
+      '1',
+      '72',
+      '{"reason":"entry"}',
+    ])
+    expect(within(rows[2]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '2026-10-20',
+      '09:21:00',
+      'entry_missed',
+      '',
+      '',
+      'no second within 60 s',
+    ])
+    expect(screen.getByText('The decision log is the run as executed, whichever view is shown.')).toBeInTheDocument()
+  })
+
+  it('filters by day and by kind through the query', async () => {
+    const { sent } = await openEvents({
+      [`GET ${RUN}/events?date=2026-10-20&limit=500`]: page([MISSED]),
+      [`GET ${RUN}/events?date=2026-10-20&kind=entry_missed&limit=500`]: page([MISSED]),
+    })
+    await userEvent.type(await screen.findByLabelText('Day'), '2026-10-20')
+    await userEvent.type(screen.getByLabelText('Kind'), 'entry_missed')
+    await waitFor(() =>
+      expect(sent.map((each) => each.path)).toContain(`${RUN}/events?date=2026-10-20&kind=entry_missed&limit=500`),
+    )
+    expect(await screen.findByText('Showing 1 of 1 events')).toBeInTheDocument()
+  })
+
+  it('pages with the cursor the server gave', async () => {
+    const { sent } = await openEvents({
+      [`GET ${RUN}/events?limit=500`]: page([EVENT], 'next', 2),
+      [`GET ${RUN}/events?limit=500&cursor=next`]: page([MISSED], null, 2),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'More events' }))
+    await waitFor(() => expect(sent.map((each) => each.path)).toContain(`${RUN}/events?limit=500&cursor=next`))
+    expect(await screen.findByText('Showing 2 of 2 events')).toBeInTheDocument()
+  })
+
+  it('says what an empty log is', async () => {
+    await openEvents({ [`GET ${RUN}/events?limit=500`]: page([]) })
+    expect(await screen.findByText('No events match')).toBeInTheDocument()
+  })
+})

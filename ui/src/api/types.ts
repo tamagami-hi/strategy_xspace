@@ -151,11 +151,13 @@ export interface VixRule {
   op: 'above' | 'below'
   value_x100: number
   at: 'entry' | 'day_open'
+  origin?: string | null
 }
 export interface BaseFilters {
   dte: number[] | null
   weekdays: string[] | null
   vix: VixRule | null
+  excluded_dates?: string[] | null
 }
 export interface StrategyVersion {
   version: number
@@ -199,7 +201,9 @@ export interface Job {
 export interface Metric {
   value: number | null
   n: number
-  unit: 'paise' | 'count' | 'ratio'
+  unit: string
+  ci?: number[]
+  needs?: 'capital' | 'rate'
   date?: string
   episode?: { start: string | null; trough: string | null; recovery: string | null }
   censored?: boolean
@@ -240,44 +244,77 @@ export interface LotSizeRowUsed {
   first_expiry: string
   verified: boolean
 }
+export interface RunAnalysis {
+  analysis_id: string
+  adjustment_id: string | null
+  kind: string
+  status: string
+}
 export interface RunDetail {
   id: string
   name: string
   strategy: { id: string; name: string; version: number }
   date_from: string
   date_to: string
+  capital_paise: number | null
+  base_view: { filters: BaseFilters; slippage: { pct_of_premium: number | null } }
   status: string
   current_adjustment_id: string | null
   days_done: number | null
   days_total: number | null
   shared_by: string | null
   error: string | null
+  analyses: RunAnalysis[]
   job: (Job & { progress: { charge_rows?: ChargeRowUsed[]; lot_size_rows?: LotSizeRowUsed[] } | null }) | null
 }
 export interface DayRow {
   date: string
   status: string
   trades: number
+  gross_pnl_paise: number | null
+  spread_slippage_paise: number | null
+  charges_paise: number | null
   net_pnl_paise: number | null
-  kept?: boolean
+  max_open_profit_paise: number | null
+  max_open_loss_paise: number | null
+  max_profit_ts: number | null
+  max_loss_ts: number | null
+  dte_nearest: number | null
+  weekday: string
+  first_entry_ts: number | null
+  vix_open_x100: number | null
+  vix_entry_x100: number | null
+  regime_labels: Record<string, string>
+  gaps: number | null
+  kept: boolean
+  removed_by: string | null
 }
 export interface TradeRow {
   trade_id: number
   leg: number
-  option_type: string
-  strike_paise: number
-  dte: number
+  security_id: number
+  underlying: string
+  option_type: string | null
+  strike_paise: number | null
+  expiry: string | null
+  dte: number | null
+  entry_ts: number
+  exit_ts: number | null
+  entry_date: string
   weekday: string
   side: string
   quantity: number
-  entry_ts: number
-  exit_ts: number | null
   entry_price_paise: number
   exit_price_paise: number | null
   gross_pnl_paise: number | null
+  spread_slippage_paise: number | null
   charges_nano_paise: string | null
   net_pnl_nano_paise: string | null
+  mae_paise: number | null
+  mfe_paise: number | null
+  holding_seconds: number | null
   exit_reason: string | null
+  pct_slippage_nano_paise: string | null
 }
 export interface TradesPage {
   view: string
@@ -287,8 +324,42 @@ export interface TradesPage {
   metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'>
 }
 export interface EquityPoint {
+  ts?: number
   date: string
   equity_paise: number | null
+}
+export interface EquityCurve {
+  view: string
+  resolution: 'day' | 'downsampled'
+  points: EquityPoint[]
+}
+export interface FillRow {
+  fill_id: number
+  ts: number
+  date: string
+  leg: number
+  side: 'buy' | 'sell'
+  quantity: number
+  reason: string
+}
+export interface EventRow {
+  ts: number
+  date: string
+  kind: string
+  leg: number | null
+  security_id: number | null
+  detail: unknown
+}
+export type BreakdownBy = 'dte' | 'weekday' | 'month' | 'hour' | 'exit_reason' | 'leg' | 'vix_band'
+export interface BreakdownRow {
+  key: string
+  trades: number
+  win_rate: number | null
+  net_pnl_paise: number | null
+  avg_win_paise: number | null
+  avg_loss_paise: number | null
+  max_profit_paise: number | null
+  max_loss_paise: number | null
 }
 export interface Settings {
   slippage_pct_ppb: number | null
@@ -296,6 +367,8 @@ export interface Settings {
   vix: VixRule | null
   dte: number[] | null
   weekdays: string[] | null
+  excluded_dates: string[] | null
+  regimes: Record<string, string[]> | null
 }
 export interface AdjustmentRow {
   adjustment_id: string

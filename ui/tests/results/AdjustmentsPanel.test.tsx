@@ -48,6 +48,7 @@ describe('the adjustments panel', () => {
             vix: { op: 'above', value_x100: 1400, at: 'day_open' },
             dte: [0, 1, 2, 3, 4],
             weekdays: ['mon', 'tue', 'wed', 'thu'],
+            excluded_dates: null,
             slippage_pct: '1.5',
           },
         },
@@ -67,7 +68,9 @@ describe('the adjustments panel', () => {
     expect(
       await screen.findByText('These settings were applied before: no trial is recorded, and the view switches to them'),
     ).toBeInTheDocument()
-    expect(changes(sent)[0].body).toEqual({ settings: { slippage_scope: 'every_fill', vix: null, dte: null, weekdays: null } })
+    expect(changes(sent)[0].body).toEqual({
+      settings: { slippage_scope: 'every_fill', vix: null, dte: null, weekdays: null, excluded_dates: null },
+    })
   })
 
   it('refuses a VIX value that is no number before sending, and shows a refusal', async () => {
@@ -111,6 +114,8 @@ describe('the adjustments panel', () => {
         vix: { op: 'below', value_x100: 1825, at: 'entry' },
         dte: [0],
         weekdays: ['thu'],
+        excluded_dates: null,
+        regimes: null,
       }),
     ).toBe('slippage unset; VIX below 18.25; DTE 0; thu')
   })

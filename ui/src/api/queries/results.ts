@@ -1,14 +1,52 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
-import type { AdjustmentRow, Applied, DayRow, EquityPoint, Metrics, RunDetail, TradesPage } from '../types'
+import type {
+  AdjustmentRow,
+  Applied,
+  BreakdownBy,
+  BreakdownRow,
+  DayRow,
+  EquityCurve,
+  EventRow,
+  FillRow,
+  Metrics,
+  Page,
+  RunDetail,
+  TradesPage,
+} from '../types'
 import { useMe } from './admin'
 import { jobsKey } from './runs'
 
 const RUN_POLL_MS = 2_000
+export const PAGE_ROWS = 500
 
 export interface TradeFilters {
   dte: number[]
+  moreDte: string
   weekdays: string[]
+  month: string
+  leg: string
+  exitReason: string
+  result: '' | 'win' | 'loss'
+  from: string
+  to: string
+}
+
+export const NO_TRADE_FILTERS: TradeFilters = {
+  dte: [],
+  moreDte: '',
+  weekdays: [],
+  month: '',
+  leg: '',
+  exitReason: '',
+  result: '',
+  from: '',
+  to: '',
+}
+
+export interface EventFilters {
+  date: string
+  kind: string
 }
 
 export interface SettingsBody {
@@ -17,21 +55,54 @@ export interface SettingsBody {
   vix: { op: 'above' | 'below'; value_x100: number; at: 'entry' | 'day_open' } | null
   dte: number[] | null
   weekdays: string[] | null
+  excluded_dates: string[] | null
 }
 
-export function tradesQuery(view: string, filters: TradeFilters, cursor: string | null) {
-  const parts = [`adjustment=${view}`]
-  if (filters.dte.length > 0) {
-    parts.push(`dte=${[...filters.dte].sort((left, right) => left - right).join(',')}`)
-  }
-  if (filters.weekdays.length > 0) {
-    parts.push(`weekday=${filters.weekdays.join(',')}`)
-  }
-  parts.push('limit=100')
-  if (cursor !== null) {
-    parts.push(`cursor=${encodeURIComponent(cursor)}`)
-  }
-  return parts.join('&')
+export function typedDte(text: string) {
+  const parts = text.split(',').map((part) => part.trim())
+  const typed = parts.filter((part) => part !== '')
+  return typed.every((part) => /^\d+$/.test(part)) ? typed.map(Number) : null
+}
+
+export function chosenDte(filters: Pick<TradeFilters, 'dte' | 'moreDte'>) {
+  const typed = typedDte(filters.moreDte) ?? []
+  return [...new Set([...filters.dte, ...typed])].sort((left, right) => left - right)
+}
+
+function shownLeg(leg: string) {
+  const shown = Number(leg)
+  return Number.isInteger(shown) && shown >= 1 ? shown - 1 : null
+}
+
+function filterParts(filters: TradeFilters) {
+  const dte = chosenDte(filters)
+  const leg = shownLeg(filters.leg)
+  return [
+    dte.length > 0 ? `dte=${dte.join(',')}` : '',
+    filters.weekdays.length > 0 ? `weekday=${filters.weekdays.join(',')}` : '',
+    filters.month ? `month=${filters.month}` : '',
+    filters.from ? `date_from=${filters.from}` : '',
+    filters.to ? `date_to=${filters.to}` : '',
+    filters.leg && leg !== null ? `leg=${leg}` : '',
+    filters.exitReason ? `exit_reason=${filters.exitReason}` : '',
+    filters.result ? `result=${filters.result}` : '',
+  ].filter((part) => part !== '')
+}
+
+function pageParts(limit: number, cursor: string | null) {
+  return [`limit=${limit}`, ...(cursor === null ? [] : [`cursor=${encodeURIComponent(cursor)}`])]
+}
+
+export function tradesQuery(view: string, filters: TradeFilters, cursor: string | null, limit = PAGE_ROWS) {
+  return [`adjustment=${view}`, ...filterParts(filters), ...pageParts(limit, cursor)].join('&')
+}
+
+export function eventsQuery(filters: EventFilters, cursor: string | null) {
+  const kept = [
+    filters.date ? `date=${filters.date}` : '',
+    filters.kind ? `kind=${encodeURIComponent(filters.kind)}` : '',
+  ].filter((part) => part !== '')
+  return [...kept, ...pageParts(PAGE_ROWS, cursor)].join('&')
 }
 
 export function useRun(id: string) {
@@ -61,8 +132,15 @@ export function useDaily(id: string, view: string, done: boolean) {
 export function useEquity(id: string, view: string, done: boolean) {
   return useQuery({
     queryKey: ['runs', id, 'equity', view],
-    queryFn: () => getJson<{ view: string; points: EquityPoint[] }>(`/api/v1/runs/${id}/equity?adjustment=${view}`),
+    queryFn: () => getJson<EquityCurve>(`/api/v1/runs/${id}/equity?adjustment=${view}`),
     enabled: done,
+  })
+}
+
+export function useFills(id: string) {
+  return useQuery({
+    queryKey: ['runs', id, 'fills'],
+    queryFn: () => getJson<Page<FillRow>>(`/api/v1/runs/${id}/fills?limit=${PAGE_ROWS}`),
   })
 }
 
@@ -71,6 +149,39 @@ export function useTrades(id: string, query: string, done: boolean) {
     queryKey: ['runs', id, 'trades', query],
     queryFn: () => getJson<TradesPage>(`/api/v1/runs/${id}/trades?${query}`),
     enabled: done,
+  })
+}
+
+export function useTradePages(id: string, view: string, filters: TradeFilters) {
+  return useInfiniteQuery({
+    queryKey: ['runs', id, 'trade-pages', tradesQuery(view, filters, null)],
+    queryFn: ({ pageParam }) => getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor,
+  })
+}
+
+export function useDayEvents(id: string, date: string) {
+  return useQuery({
+    queryKey: ['runs', id, 'day-events', date],
+    queryFn: () => getJson<Page<EventRow>>(`/api/v1/runs/${id}/events?date=${date}&limit=${PAGE_ROWS}`),
+  })
+}
+
+export function useEventPages(id: string, filters: EventFilters) {
+  return useInfiniteQuery({
+    queryKey: ['runs', id, 'event-pages', eventsQuery(filters, null)],
+    queryFn: ({ pageParam }) => getJson<Page<EventRow>>(`/api/v1/runs/${id}/events?${eventsQuery(filters, pageParam)}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor,
+  })
+}
+
+export function useBreakdown(id: string, view: string, by: BreakdownBy) {
+  return useQuery({
+    queryKey: ['runs', id, 'breakdown', view, by],
+    queryFn: () =>
+      getJson<{ by: BreakdownBy; rows: BreakdownRow[] }>(`/api/v1/runs/${id}/breakdown?adjustment=${view}&by=${by}`),
   })
 }
 

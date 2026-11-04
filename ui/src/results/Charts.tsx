@@ -67,7 +67,9 @@ export function LineChart({ label, values }: { label: string; values: (number | 
   )
 }
 
-export function DailyChart({ days }: { days: DayRow[] }) {
+type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> & Partial<Pick<DayRow, 'kept'>>
+
+export function DailyChart({ days }: { days: DailyBar[] }) {
   const values = days.map((day) => day.net_pnl_paise)
   const { y } = scale(values)
   const width = WIDTH / Math.max(days.length, 1)

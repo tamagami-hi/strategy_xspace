@@ -6,6 +6,7 @@ import { DTES, WEEKDAYS, type Weekday, paise } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
 import styles from '../styles/results.module.css'
 import { valueText } from './Tiles'
+import type { KeptDays } from './tradeFilters'
 
 interface PanelState {
   slippage: string
@@ -15,6 +16,7 @@ interface PanelState {
   vixAt: 'entry' | 'day_open'
   dte: number[]
   weekdays: Weekday[]
+  excludedDates: string[] | null
 }
 
 const START: PanelState = {
@@ -25,6 +27,19 @@ const START: PanelState = {
   vixAt: 'entry',
   dte: [...DTES],
   weekdays: [...WEEKDAYS],
+  excludedDates: null,
+}
+
+function stateOf(kept: KeptDays | null): PanelState {
+  if (kept === null) {
+    return START
+  }
+  return {
+    ...START,
+    dte: kept.dte ?? START.dte,
+    weekdays: (kept.weekdays as Weekday[] | null) ?? START.weekdays,
+    excludedDates: kept.excluded_dates,
+  }
 }
 
 export function settingsOf(state: PanelState): SettingsBody | string {
@@ -37,6 +52,7 @@ export function settingsOf(state: PanelState): SettingsBody | string {
     vix: state.vixOp === 'off' || typeof vix !== 'number' ? null : { op: state.vixOp, value_x100: vix, at: state.vixAt },
     dte: state.dte.length === DTES.length ? null : [...state.dte].sort((left, right) => left - right),
     weekdays: state.weekdays.length === WEEKDAYS.length ? null : WEEKDAYS.filter((day) => state.weekdays.includes(day)),
+    excluded_dates: state.excludedDates,
   }
   return state.slippage.trim() === '' ? body : { ...body, slippage_pct: state.slippage.trim() }
 }
@@ -62,14 +78,18 @@ export function AdjustmentsPanel({
   run,
   view,
   onView,
+  onApplied,
+  kept = null,
   readOnly,
 }: {
   run: string
   view: string
   onView: (view: string) => void
+  onApplied?: (applied: Applied) => void
+  kept?: KeptDays | null
   readOnly: boolean
 }) {
-  const [state, setState] = useState<PanelState>(START)
+  const [state, setState] = useState<PanelState>(() => stateOf(kept))
   const [typed, setTyped] = useState<string | null>(null)
   const adjustments = useAdjustments(run, true)
   const apply = useApply(run)
@@ -81,7 +101,12 @@ export function AdjustmentsPanel({
       return
     }
     setTyped(null)
-    apply.mutate(settings, { onSuccess: (applied) => onView(applied.adjustment_id) })
+    apply.mutate(settings, {
+      onSuccess: (applied) => {
+        onApplied?.(applied)
+        onView(applied.adjustment_id)
+      },
+    })
   }
   const problem = typed ?? (apply.error instanceof ApiError ? apply.error.message : null)
   return (

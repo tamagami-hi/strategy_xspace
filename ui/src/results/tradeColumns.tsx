@@ -1,0 +1,48 @@
+import { useDayEvents } from '../api/queries/results'
+import type { TradeRow } from '../api/types'
+import type { Column } from '../components/VirtualTable'
+import { formatNanoPaise, formatRupees } from '../format/rupees'
+import { istDateTime } from '../format/time'
+import { whyOf } from './tradeFilters'
+
+export function money(paise: number | null) {
+  return paise === null ? '' : formatRupees(paise)
+}
+
+export function nano(text: string | null) {
+  return text === null ? '' : formatNanoPaise(text)
+}
+
+export function instrument(trade: TradeRow) {
+  const strike = trade.strike_paise === null ? null : formatRupees(trade.strike_paise)
+  return [trade.underlying, strike, trade.option_type, trade.expiry].filter((part) => part !== null).join(' ')
+}
+
+function Why({ run, trade }: { run: string; trade: TradeRow }) {
+  const events = useDayEvents(run, trade.entry_date)
+  return events.data ? whyOf(trade, events.data.items) : null
+}
+
+export function tradeColumns(run: string): Column<TradeRow>[] {
+  return [
+    { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts) },
+    { key: 'exit', header: 'Exit', cell: (trade) => (trade.exit_ts === null ? '' : istDateTime(trade.exit_ts)) },
+    { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1 },
+    { key: 'instrument', header: 'Instrument', cell: instrument },
+    { key: 'dte', header: 'DTE', cell: (trade) => trade.dte },
+    { key: 'weekday', header: 'Day', cell: (trade) => trade.weekday },
+    { key: 'side', header: 'Side', cell: (trade) => trade.side },
+    { key: 'quantity', header: 'Qty', cell: (trade) => trade.quantity },
+    { key: 'entry_price', header: 'Entry price', cell: (trade) => formatRupees(trade.entry_price_paise) },
+    { key: 'exit_price', header: 'Exit price', cell: (trade) => money(trade.exit_price_paise) },
+    { key: 'gross', header: 'Gross', cell: (trade) => money(trade.gross_pnl_paise) },
+    { key: 'spread', header: 'Spread slippage', cell: (trade) => money(trade.spread_slippage_paise) },
+    { key: 'pct', header: '% slippage', cell: (trade) => nano(trade.pct_slippage_nano_paise) },
+    { key: 'charges', header: 'Charges', cell: (trade) => nano(trade.charges_nano_paise) },
+    { key: 'net', header: 'Net', cell: (trade) => nano(trade.net_pnl_nano_paise) },
+    { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },
+    { key: 'mfe', header: 'MFE', cell: (trade) => money(trade.mfe_paise) },
+    { key: 'reason', header: 'Exit reason', cell: (trade) => trade.exit_reason },
+    { key: 'why', header: 'Why', cell: (trade) => <Why run={run} trade={trade} /> },
+  ]
+}
