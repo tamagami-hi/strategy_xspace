@@ -216,7 +216,17 @@ def known_pbo(pbo, groups, combinations, trials=5):
     }
 
 
-def unknown_pbo(reason, trials=5, left_out=0):
+def known_paths(median, groups, paths, spread=0.25, below_zero=0.3, trials=5):
+    found = {"paths": paths, "groups": groups, "median": median}
+    return {
+        "trials_total": trials,
+        "trials_left_out": 0,
+        "value": found | {"spread": spread, "below_zero": below_zero},
+        "unknown": None,
+    }
+
+
+def unknown_figure(reason, trials=5, left_out=0):
     return {
         "trials_total": trials,
         "trials_left_out": left_out,
@@ -225,11 +235,16 @@ def unknown_pbo(reason, trials=5, left_out=0):
     }
 
 
-def write_validation(folder, scopes):
+def write_validation(folder, scopes, paths=None):
+    written = [
+        {"window": window, "pbo": pbo}
+        | ({"cpcv_paths": paths[window]} if window in (paths or {}) else {})
+        for window, pbo in scopes
+    ]
     record = {
         "sharpe_basis": "pnl_no_risk_free_deduction",
         "objective": "net_pnl",
-        "scopes": [{"window": window, "pbo": pbo} for window, pbo in scopes],
+        "scopes": written,
         "ssp_schema": 1,
     }
     (folder / "view" / "validation.json").write_text(json.dumps(record))
@@ -244,6 +259,20 @@ def write_cscv(folder, rows, window=None):
     empty = [pa.array([], pa.float64()) for _ in fields]
     table = pa.Table.from_arrays(columns or empty, schema=pa.schema(fields))
     name = "cscv.parquet" if window is None else f"cscv.{window}.parquet"
+    pq.write_table(marked(table), folder / "view" / name)
+
+
+def write_paths(folder, sharpes, window=None):
+    fields = [
+        pa.field("path", pa.int32(), nullable=False),
+        pa.field("sharpe", pa.float64(), nullable=False),
+    ]
+    columns = [
+        pa.array(range(len(sharpes)), pa.int32()),
+        pa.array(sharpes, pa.float64()),
+    ]
+    table = pa.Table.from_arrays(columns, schema=pa.schema(fields))
+    name = "cpcv.parquet" if window is None else f"cpcv.{window}.parquet"
     pq.write_table(marked(table), folder / "view" / name)
 
 

@@ -6,11 +6,13 @@ import psycopg
 import pyarrow as pa
 import pyarrow.parquet as pq
 from builders import (
+    known_paths,
     known_pbo,
     session_dates,
     trial_of,
     typed_values,
     write_cscv,
+    write_paths,
     write_sweep,
     write_validation,
 )
@@ -194,6 +196,26 @@ def test_a_finished_sweep_draws_pbo_from_the_tables_in_its_view(database, tmp_pa
     assert typed_values(drawn["data"][0]["y"]) == [-0.5, 0.25]
 
 
+def test_a_finished_sweep_draws_its_cpcv_paths_too(database, tmp_path):
+    set_limit(database, 2)
+    folder, _, job, _, runs = queued_sweep(database, tmp_path)
+    rewrite_summary_ids(folder, runs)
+    write_validation(
+        folder, [(None, known_pbo(0.5, 2, 2))], {None: known_paths(0.25, 4, 3)}
+    )
+    write_cscv(folder, [(1.0, -0.5, -1.0), (0.5, 0.25, 1.0)])
+    write_paths(folder, [0.0, 0.25, 0.5])
+    worker = supervisor(database, tmp_path)
+    worker.prepare()
+    drive(worker, ended(database, job))
+    assert job_row(database, job)["status"] == "done"
+    report = json.loads((folder / "report.json").read_text())
+    assert report["status"] == "complete"
+    found = report["items"].get("cpcv_paths.median")
+    assert found is not None and found["value"] == 0.25
+    assert {"pbo_scatter", "cpcv_paths_histogram"} <= set(report["figures"])
+
+
 def test_a_table_that_disagrees_with_validation_json_fails_the_job(database, tmp_path):
     _, job = driven_with_tables(database, tmp_path, [(1.0, -0.5, -1.0)])
     row = job_row(database, job)
@@ -211,6 +233,8 @@ def test_a_sweep_from_before_validation_json_is_analysed_and_says_so(
     found = report["items"].get("pbo.probability")
     assert found is not None and found["needs"] == "validation.json"
     assert not {"pbo_logit_histogram", "pbo_scatter"} & set(report["figures"])
+    paths = report["items"].get("cpcv_paths.median")
+    assert paths is not None and paths["needs"] == "validation.json"
 
 
 def test_a_finished_walk_forward_gets_its_own_analysis(database, tmp_path):

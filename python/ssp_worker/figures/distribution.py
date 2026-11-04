@@ -62,9 +62,7 @@ def interval_distribution(
     return histogram(values, title, axis, "resamples", shapes, annotations)
 
 
-def logit_distribution(logits: np.ndarray, title: str, axis: str):
+def split_at_zero(values: np.ndarray, title: str, axis: str, counted: str, label: str):
     shapes = [vertical(0.0, OBSERVED)]
-    annotations = [line_label(0.0, "overfit at or below zero")]
-    return histogram(
-        logits, title, axis, "combinations", shapes, annotations, bins="auto"
-    )
+    annotations = [line_label(0.0, label)]
+    return histogram(values, title, axis, counted, shapes, annotations, bins="auto")

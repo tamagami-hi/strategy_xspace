@@ -96,9 +96,12 @@ CSCV = (
     ("out_of_sample", pa.float64()),
     ("logit", pa.float64()),
 )
+CPCV = (
+    ("path", pa.int32()),
+    ("sharpe", pa.float64()),
+)
 VALIDATION = "validation.json"
-PBO_KEYS = {"trials_total", "trials_left_out", "value", "unknown"}
-OVERFITTING_KEYS = {"pbo", "threshold", "groups", "combinations"}
+FIGURE_KEYS = {"trials_total", "trials_left_out", "value", "unknown"}
 VIEW_RECORD = (
     "settings",
     "capital_paise",
@@ -136,6 +139,31 @@ class Trial:
     metrics: dict
     daily: pa.Table
     record: dict
+
+
+@dataclass(frozen=True)
+class Stored:
+    figure: str
+    stem: str
+    columns: tuple
+    value_keys: frozenset
+    rows: str
+
+
+PBO = Stored(
+    "pbo",
+    "cscv",
+    CSCV,
+    frozenset({"pbo", "threshold", "groups", "combinations"}),
+    "combinations",
+)
+PATHS = Stored(
+    "cpcv_paths",
+    "cpcv",
+    CPCV,
+    frozenset({"paths", "groups", "median", "spread", "below_zero"}),
+    "paths",
+)
 
 
 @dataclass(frozen=True)
@@ -271,23 +299,39 @@ def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
     )
 
 
+def checked_figure(path: Path, scope: dict, stored: Stored) -> None:
+    figure = scope.get(stored.figure)
+    if not isinstance(figure, dict) or not FIGURE_KEYS <= set(figure):
+        raise InputRefused(f"{path}: a scope has no {stored.figure} figure")
+    value = figure["value"]
+    if figure["unknown"] is None and not (
+        isinstance(value, dict) and stored.value_keys <= set(value)
+    ):
+        raise InputRefused(
+            f"{path}: a scope's {stored.figure} has neither its figure nor a reason"
+        )
+
+
 def checked_scope(path: Path, scope) -> dict:
-    pbo = scope.get("pbo") if isinstance(scope, dict) else None
-    if not isinstance(pbo, dict) or not PBO_KEYS <= set(pbo):
-        raise InputRefused(f"{path}: a scope has no pbo figure")
+    if not isinstance(scope, dict):
+        raise InputRefused(f"{path}: a scope is not an object")
     window = scope.get("window")
     if window is not None and type(window) is not int:
         raise InputRefused(f"{path}: a scope's window is {window!r}")
-    value = pbo["value"]
-    if pbo["unknown"] is None and not (
-        isinstance(value, dict) and OVERFITTING_KEYS <= set(value)
-    ):
-        raise InputRefused(f"{path}: a scope's pbo has neither its figure nor a reason")
+    checked_figure(path, scope, PBO)
+    if PATHS.figure in scope:
+        checked_figure(path, scope, PATHS)
     return scope
 
 
-def cscv_file(window: int | None) -> str:
-    return "cscv.parquet" if window is None else f"cscv.{window}.parquet"
+def stored_file(stored: Stored, window: int | None) -> str:
+    end = "" if window is None else f".{window}"
+    return f"{stored.stem}{end}.parquet"
+
+
+def is_known(scope: dict, stored: Stored) -> bool:
+    figure = scope.get(stored.figure)
+    return figure is not None and figure["unknown"] is None
 
 
 def read_validation(folder: Path, hashes: dict) -> Validation | None:
@@ -302,21 +346,24 @@ def read_validation(folder: Path, hashes: dict) -> Validation | None:
     if not isinstance(scopes, list):
         raise InputRefused(f"{path} lists no scopes")
     checked = tuple(checked_scope(path, scope) for scope in scopes)
-    for scope in checked:
-        if scope["pbo"]["unknown"] is None:
-            name = cscv_file(scope.get("window"))
-            found = hashlib.sha256(read_bytes(view / name)).hexdigest()
-            hashes[f"view/{name}"] = found
+    drawn = [
+        stored_file(stored, scope.get("window"))
+        for scope in checked
+        for stored in (PBO, PATHS)
+        if is_known(scope, stored)
+    ]
+    for name in drawn:
+        hashes[f"view/{name}"] = hashlib.sha256(read_bytes(view / name)).hexdigest()
     return Validation(view, record.get("sharpe_basis"), checked)
 
 
-def read_cscv(validation: Validation, scope: dict) -> pa.Table:
-    path = validation.view / cscv_file(scope.get("window"))
-    table = read_table(path, CSCV)
-    combinations = scope["pbo"]["value"]["combinations"]
-    if table.num_rows != combinations:
+def read_stored(validation: Validation, scope: dict, stored: Stored) -> pa.Table:
+    path = validation.view / stored_file(stored, scope.get("window"))
+    table = read_table(path, stored.columns)
+    expected = scope[stored.figure]["value"][stored.rows]
+    if table.num_rows != expected:
         raise InputRefused(
-            f"{path} holds {table.num_rows} combinations, not {combinations}"
+            f"{path} holds {table.num_rows} {stored.rows}, not {expected}"
         )
     return table
 

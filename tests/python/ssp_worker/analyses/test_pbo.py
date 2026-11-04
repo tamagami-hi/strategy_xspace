@@ -7,7 +7,7 @@ from builders import (
     known_pbo,
     trial_of,
     typed_values,
-    unknown_pbo,
+    unknown_figure,
     write_cscv,
     write_sweep,
     write_validation,
@@ -103,8 +103,8 @@ def test_the_item_quotes_rust_s_figure_and_how_the_figures_were_drawn(tmp_path):
 
 
 @pytest.mark.parametrize("rows", [[], ROWS, None], ids=["empty", "stale", "absent"])
-def test_an_unknown_pbo_draws_nothing_whatever_the_file_holds(tmp_path, rows):
-    pbo = unknown_pbo("too_few_trials", trials=1)
+def test_an_unknown_figure_draws_nothing_whatever_the_file_holds(tmp_path, rows):
+    pbo = unknown_figure("too_few_trials", trials=1)
     output = analysed(*one_scope(tmp_path, pbo, rows))
     assert output.figures == {}
     found = item_of(output)
@@ -140,7 +140,7 @@ def walked(tmp_path):
     folder, listed = folder_of(tmp_path, "walk_forward")
     write_validation(
         folder,
-        [(0, PBO), (1, unknown_pbo("constant_series")), (2, OTHER_PBO)],
+        [(0, PBO), (1, unknown_figure("constant_series")), (2, OTHER_PBO)],
     )
     write_cscv(folder, ROWS, 0)
     write_cscv(folder, [], 1)
@@ -245,7 +245,7 @@ def test_validation_json_of_another_schema_is_refused(tmp_path):
         ["none"],
         [{"window": None}],
         [{"window": None, "pbo": {"value": None, "unknown": None}}],
-        [{"window": "../x", "pbo": unknown_pbo("too_few_trials")}],
+        [{"window": "../x", "pbo": unknown_figure("too_few_trials")}],
         [{"window": None, "pbo": PBO | {"value": {"pbo": 0.5}}}],
     ],
     ids=["no list", "no scope", "no pbo", "no reason", "bad window", "short value"],

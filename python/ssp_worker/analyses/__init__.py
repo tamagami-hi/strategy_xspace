@@ -6,6 +6,7 @@ from ssp_worker.analyses import (
     clustering,
     conditional,
     conditioning,
+    cpcv_paths,
     dependence,
     distribution,
     montecarlo,
@@ -38,8 +39,14 @@ BUILT = (
     sizing.ANALYSIS,
     charts.ANALYSIS,
 )
-SWEEP_BUILT = (snooped.ANALYSIS, best_two.ANALYSIS, sweep_charts.ANALYSIS, pbo.ANALYSIS)
-WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS)
+SWEEP_BUILT = (
+    snooped.ANALYSIS,
+    best_two.ANALYSIS,
+    sweep_charts.ANALYSIS,
+    pbo.ANALYSIS,
+    cpcv_paths.ANALYSIS,
+)
+WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS, cpcv_paths.ANALYSIS)
 ANALYSES = {
     analysis.name: analysis for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT
 }
