@@ -322,9 +322,9 @@
         {
           "id": "8b3 analysis and sweep byte accounting",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+          "status": "landed",
+          "commit": "2ae5389",
+          "also": []
         },
         {
           "id": "B9 close",
