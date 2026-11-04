@@ -834,13 +834,15 @@
         {
           "id": "app 3 run breakdown",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "99396a5",
           "also": []
         },
         {
           "id": "app 4 runs compare",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "99396a5",
           "also": []
         },
         {

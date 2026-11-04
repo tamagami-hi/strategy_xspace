@@ -993,6 +993,68 @@
         "ignored": 0
       },
       "note": "reader built, interpreter not: the hand-worked fills of overall momentum and the breakouts fail on their assertions"
+    },
+    {
+      "id": "eecb4a52-77c1-476b-8abc-4496fea7eed7",
+      "task": "7 momentum and breakout entries",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_future_source_draws",
+        "a_spot_source_opens"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:29:56.746Z",
+      "seconds": 0.27,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T08-29-56-746Z-red-7_momentum_and_breakout_entries.log",
+        "sha256": "78d5b92c5cbbbb2da3fc437d391b248daecf8cc6029620b6c6427d0249b1e841",
+        "bytes": 1725
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "these two tests came after their code, so rule 12's hand break: reads_chain and source_kind stop opening the source's file; both fail on their assertions"
+    },
+    {
+      "id": "aede95f7-7a89-4399-ada7-a4ff876ba506",
+      "task": "7 momentum and breakout entries",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:31:01.794Z",
+      "seconds": 7.798,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T08-31-01-794Z-green-7_momentum_and_breakout_entries.log",
+        "sha256": "7922eac4a8e97979b171fc9da5c59b8d1fd79dfb536e8d420a4742620848ea05",
+        "bytes": 129824
+      },
+      "summary": {
+        "passed": 1393,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
