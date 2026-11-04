@@ -22,6 +22,9 @@ pub use run::{run, run_with};
 #[path = "../../../../tests/unit/core/backtest/breakeven.rs"]
 mod breakeven;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/breakout.rs"]
+mod breakout;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
 mod candle_close;
 #[cfg(test)]
@@ -51,6 +54,9 @@ mod models;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall.rs"]
 mod overall;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/overall_momentum.rs"]
+mod overall_momentum;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall_reentry.rs"]
 mod overall_reentry;

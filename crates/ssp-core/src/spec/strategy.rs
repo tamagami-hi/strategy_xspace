@@ -1,3 +1,4 @@
+use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
 use super::document::{Document, EntryTime, ReentryKind, StrategyType};
 use super::guard::Guard;
@@ -30,6 +31,7 @@ pub struct DayRules<'a> {
     pub lot: Option<Lot>,
     pub lot_sizes: &'a [LotSizeRow],
     pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub prior_range: DayRange,
     pub sessions: &'a [SessionRow],
     pub session_end: u64,
     pub session_close: Time,
@@ -51,6 +53,7 @@ pub struct Outcome {
     pub filtered_by: Option<&'static str>,
     pub vix_entry: Option<i64>,
     pub risk_free_rate: Option<i64>,
+    pub day_range: DayRange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +74,7 @@ pub(super) struct LegDay {
     pub(super) armed: Option<Armed>,
     pub(super) bar_seen: u64,
     pub(super) guard: Guard,
+    pub(super) range_stop: Option<RangeLevel>,
 }
 
 #[derive(Debug)]
@@ -94,6 +98,7 @@ pub struct Strategy<'a> {
     pub(super) overall: OverallGuard,
     pub(super) overall_armed: Option<(ReentryKind, u64)>,
     pub(super) overall_reentries: u32,
+    pub(super) breakout: BreakoutWatch,
 }
 
 impl<'a> Strategy<'a> {
@@ -139,14 +144,17 @@ impl<'a> Strategy<'a> {
             overall: OverallGuard::default(),
             overall_armed: None,
             overall_reentries: 0,
+            breakout: BreakoutWatch::default(),
         }
     }
 
     pub fn step<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+        self.track_range(view, now.second);
         if !super::contracts::fresh(view, self.rules.document, now.second) {
             return;
         }
         self.bars.stepped = now.second;
+        self.check_source(view, now.second);
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
         let acting = self.aside.is_none() && !self.time_exited;
@@ -199,6 +207,7 @@ impl<'a> Strategy<'a> {
             filtered_by,
             vix_entry: self.vix_entry,
             risk_free_rate: self.risk_free_rate.take(),
+            day_range: self.breakout.own_range(),
         }
     }
 

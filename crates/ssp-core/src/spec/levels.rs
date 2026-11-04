@@ -147,6 +147,10 @@ pub fn locked(lock: &LockAndTrail, action: Action, entry: i64, best: i64) -> Opt
     Some(in_favour(action, entry_level(entry), kept * ONE))
 }
 
+pub fn moved_by(up: bool, noted: i64, price: i64, points: i64) -> bool {
+    points_reached(up, price, noted, points)
+}
+
 pub fn moved(momentum: &Momentum, noted: i64, price: i64) -> bool {
     match momentum {
         Momentum::PctUp { value } => value

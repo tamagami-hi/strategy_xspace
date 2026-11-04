@@ -49,6 +49,7 @@ impl Fixture {
             model: Model::NextTouch,
             in_run: None,
             risk_free_rates: &[],
+            prior_range: None,
         };
         let vix = VixDay::of(Some(Arc::clone(&self.day)));
         DayRun::open(&setup, Arc::clone(&self.day), vix, Start::DAY).unwrap()

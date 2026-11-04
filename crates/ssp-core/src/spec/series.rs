@@ -1,4 +1,4 @@
-use super::document::{CheckOn, Document};
+use super::document::{CheckOn, Document, Entry};
 use super::issue::{Code, Issue, Pointer};
 use crate::view::bars::Timeframe;
 use schemars::JsonSchema;
@@ -125,7 +125,11 @@ pub fn series(document: &Document) -> BTreeSet<Series> {
     let checks = document
         .every_leg()
         .map(|leg| leg.risk.check_on)
-        .chain(document.overall_risk.as_ref().map(|risk| risk.check_on));
+        .chain(document.overall_risk.as_ref().map(|risk| risk.check_on))
+        .chain(match &document.entry {
+            Entry::RangeBreakout(rule) => Some(rule.check_on),
+            _ => None,
+        });
     checks
         .map(|check| match check {
             CheckOn::Ltp | CheckOn::Touch => Series::Seconds,

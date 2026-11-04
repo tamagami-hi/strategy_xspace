@@ -18,6 +18,7 @@ use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
 use crate::sim::settle::spot_proxy;
+use crate::spec::breakout::DayRange;
 use crate::spec::document::Document;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{InstrumentKind, RiskFreeRateRow};
@@ -35,6 +36,7 @@ pub struct DaySetup<'a> {
     pub model: Model,
     pub in_run: Option<&'a Settings>,
     pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub prior_range: DayRange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +75,7 @@ pub struct DayOutcome {
     pub rows: RowsUsed,
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,
+    pub day_range: DayRange,
 }
 
 #[derive(Debug)]
@@ -138,6 +141,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             lot,
             lot_sizes: setup.tables.lot_sizes,
             risk_free_rates: setup.risk_free_rates,
+            prior_range: setup.prior_range,
             sessions: setup.tables.sessions,
             session_end: window.end,
             session_close: window.close_time,

@@ -42,7 +42,7 @@ pub(super) fn fill_second(position: &Position) -> u64 {
     u64::try_from(position.entry.ts / 1000).unwrap_or(0)
 }
 
-fn series_of(instrument: &Instrument) -> PriceSeries {
+pub(super) fn series_of(instrument: &Instrument) -> PriceSeries {
     match &instrument.contract {
         Contract::IndexOption {
             option_type,
@@ -109,6 +109,28 @@ impl Strategy<'_> {
             .copied()
             .filter(|(end, _)| *end > after)
             .chain(today[first..].iter().map(|bar| (bar.end, bar.close)))
+            .collect()
+    }
+
+    pub(super) fn closes_of<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        series: PriceSeries,
+        key: u32,
+        timeframe: BarTimeframe,
+        after: u64,
+    ) -> Vec<(u64, i64)> {
+        let close = self.rules.session_close;
+        let track = *self
+            .bars
+            .tracks
+            .entry((key, timeframe))
+            .or_insert_with(|| view.track_bars(series, timeframe.derived(), close, 0));
+        let today = view.bars(track).unwrap_or_default();
+        let first = today.partition_point(|bar| bar.end <= after);
+        today[first..]
+            .iter()
+            .map(|bar| (bar.end, bar.close))
             .collect()
     }
 

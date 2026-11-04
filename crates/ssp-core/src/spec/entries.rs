@@ -1,6 +1,6 @@
 use super::contracts::Found;
-use super::document::{Action, OnUnresolvedLeg};
-use super::levels::moved;
+use super::document::{Action, Entry, MomentumMove, OnUnresolvedLeg};
+use super::levels::{moved, moved_by};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
 use super::strike::Unresolved;
 use super::watch::Watch;
@@ -35,6 +35,10 @@ impl Strategy<'_> {
         {
             return;
         }
+        if let Entry::RangeBreakout(rule) = &self.rules.document.entry {
+            self.breakout_entry(view, sim, now, rule);
+            return;
+        }
         let t = now.second;
         match self.entry {
             EntrySeconds::At(at) => {
@@ -65,6 +69,7 @@ impl Strategy<'_> {
                 }
                 if t <= end {
                     self.momentum(view, sim, now);
+                    self.overall_momentum(view, sim, now);
                 }
             }
         }
@@ -78,34 +83,116 @@ impl Strategy<'_> {
         self.event(at, "entry_missed", None, detail);
     }
 
-    fn start<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    pub(super) fn resolve_legs<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        second: u64,
+        indices: &[usize],
+    ) -> Vec<(usize, Found)> {
         let document = self.rules.document;
         let mut resolved = Vec::new();
         let mut unresolved = false;
-        for (index, leg) in document.legs.iter().enumerate() {
-            match self.resolve(view, leg, leg.action, now.second) {
-                Ok(found) => resolved.push((index, found)),
+        for index in indices {
+            let Some(leg) = document.leg_at(*index) else {
+                continue;
+            };
+            match self.resolve(view, leg, leg.action, second) {
+                Ok(found) => resolved.push((*index, found)),
                 Err(why) => {
                     unresolved = true;
-                    self.report_unresolved(now.second, index, why);
+                    self.report_unresolved(second, *index, why);
                 }
             }
         }
         if unresolved && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
-            self.event(now.second, "skip_day", None, json!({}));
-            return;
+            self.event(second, "skip_day", None, json!({}));
+            return Vec::new();
         }
-        for (index, found) in resolved {
+        resolved
+    }
+
+    fn start<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+        let document = self.rules.document;
+        let every: Vec<usize> = (0..document.legs.len()).collect();
+        let waits = matches!(document.entry, Entry::OverallMomentum { .. });
+        for (index, found) in self.resolve_legs(view, now.second, &every) {
             let leg = &document.legs[index];
             let watched_price = self.adopt(index, found, now.second);
-            match leg.momentum {
-                Some(_) => {
-                    self.legs[index].noted = watched_price;
-                    self.legs[index].bar_seen = now.second;
-                }
-                None => {
-                    self.open(view, sim, now, index, FillReason::Entry, leg.action);
-                }
+            if leg.momentum.is_some() || waits {
+                self.legs[index].noted = watched_price;
+                self.legs[index].bar_seen = now.second;
+            } else {
+                self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            }
+        }
+    }
+
+    fn signed(action: Action, price: i64) -> i64 {
+        match action {
+            Action::Sell => price,
+            Action::Buy => -price,
+        }
+    }
+
+    fn combined_now<D: Holds>(&mut self, view: &mut View<'_, D>, second: u64) -> Option<i64> {
+        let document = self.rules.document;
+        let mut seen = Vec::new();
+        for (index, leg) in document.legs.iter().enumerate() {
+            let Some(contract) = self.legs[index].contract.clone() else {
+                continue;
+            };
+            let watch = Watch {
+                index,
+                instrument: &contract,
+                leg,
+                action: leg.action,
+            };
+            let prices = self.prices(view, watch, second, 0);
+            seen.push(prices.last().map(|price| Self::signed(leg.action, *price)));
+        }
+        let known: Option<Vec<i64>> = seen.into_iter().collect();
+        known.map(|prices| prices.iter().sum::<i64>().abs())
+    }
+
+    fn overall_momentum<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
+        let document = self.rules.document;
+        let Entry::OverallMomentum {
+            direction,
+            value_paise,
+            ..
+        } = &document.entry
+        else {
+            return;
+        };
+        if self.legs.iter().any(|leg| leg.entered) {
+            return;
+        }
+        let noted: Option<Vec<i64>> = document
+            .legs
+            .iter()
+            .zip(&self.legs)
+            .filter(|(_, day)| day.contract.is_some())
+            .map(|(leg, day)| Some(Self::signed(leg.action, day.noted?)))
+            .collect();
+        let (Some(noted), Some(points)) = (noted, value_paise.literal()) else {
+            return;
+        };
+        let up = *direction == MomentumMove::PointsUp;
+        let noted = noted.iter().sum::<i64>().abs();
+        let Some(combined) = self.combined_now(view, now.second) else {
+            return;
+        };
+        if !moved_by(up, noted, combined, points) {
+            return;
+        }
+        for (index, leg) in document.legs.iter().enumerate() {
+            if self.legs[index].contract.is_some() {
+                self.open(view, sim, now, index, FillReason::Entry, leg.action);
             }
         }
     }

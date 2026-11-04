@@ -7,7 +7,9 @@ use crate::catalogue::object::Reason;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::costs::lots::lot_size;
 use crate::sim::settle::ProxySource;
-use crate::spec::document::{Document, FutureSlot, Instrument, StrategyType, Underlying};
+use crate::spec::document::{
+    BreakoutSource, Document, Entry, FutureSlot, Instrument, StrategyType, Underlying,
+};
 use crate::spec::underlying::EQUITY;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
@@ -49,6 +51,15 @@ pub fn trades_options(document: &Document) -> bool {
     document
         .every_leg()
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }))
+}
+
+fn reads_chain(document: &Document) -> bool {
+    let reads_spot = matches!(
+        &document.entry,
+        Entry::RangeBreakout(rule) if rule.source == BreakoutSource::Spot
+    );
+    trades_options(document)
+        || (reads_spot && matches!(document.underlying, Underlying::Index { .. }))
 }
 
 pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
@@ -127,9 +138,14 @@ pub(super) fn settlement_spots<D: Holds>(
 }
 
 pub fn source_kind(document: &Document) -> Option<MatrixKind> {
-    if document
-        .every_leg()
-        .all(|leg| matches!(leg.instrument, Instrument::Option { .. }))
+    let reads_a_future = matches!(
+        &document.entry,
+        Entry::RangeBreakout(rule) if matches!(rule.source, BreakoutSource::Future(_))
+    );
+    if !reads_a_future
+        && document
+            .every_leg()
+            .all(|leg| matches!(leg.instrument, Instrument::Option { .. }))
     {
         return None;
     }
@@ -157,7 +173,7 @@ pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<So
         symbols: vec![name(document).into()],
         columns: columns.clone(),
     });
-    let chain = trades_options(document)
+    let chain = reads_chain(document)
         .then(|| traded_underlying(document).map(|(underlying, _)| underlying))
         .transpose()?
         .map(|underlying| ChainSource {

@@ -105,7 +105,7 @@ fn timed_trailing(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Ti
     Some(TimedTrailing { start_after })
 }
 
-fn whole_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<i64>> {
+pub fn whole_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<i64>> {
     reader.param_or(json, path, WHOLE_PAISE, |reader, value, path| {
         reader.integer(value, path, 0, i64::MAX)
     })

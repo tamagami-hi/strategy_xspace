@@ -6,7 +6,7 @@ use super::read_filters::MAX_DTE;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-pub const OPTIONAL_KEYS: [&str; 14] = [
+pub const OPTIONAL_KEYS: [&str; 15] = [
     "origin",
     "ruin_level",
     "scaling_factor",
@@ -21,6 +21,7 @@ pub const OPTIONAL_KEYS: [&str; 14] = [
     "on_target",
     "lazy_legs",
     "overall_reentry",
+    "range_days",
 ];
 
 pub fn schema() -> Value {

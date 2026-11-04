@@ -1,7 +1,7 @@
 use super::document::{
-    ChainPick, DailyLimits, Document, EntryTime, HybridStopLoss, Leg, LegLevel, LockAndTrail,
-    Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry, StrategyType, StrikeRule,
-    TimedTrailing, TrailStep, Trailing,
+    Buffer, ChainPick, DailyLimits, Document, Entry, EntryTime, HybridStopLoss, Leg, LegLevel,
+    LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry, StrategyType,
+    StrikeRule, TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read_filters::MAX_DTE;
@@ -100,6 +100,7 @@ pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
             ..reentry.clone()
         }),
     };
+    resolved.entry = resolve_entry(&document.entry, values)?;
     resolved.ruin_level = optional(&document.ruin_level, values, ratio)?;
     resolved.slippage.pct_of_premium =
         optional(&document.slippage.pct_of_premium, values, percent)?;
@@ -226,6 +227,36 @@ fn resolve_overall(risk: &OverallRisk, values: &ParamValues) -> Option<OverallRi
             }),
         },
         check_on: risk.check_on,
+    })
+}
+
+fn resolve_entry(entry: &Entry, values: &ParamValues) -> Option<Entry> {
+    Some(match entry {
+        Entry::AtTime => Entry::AtTime,
+        Entry::OverallMomentum {
+            on,
+            direction,
+            value_paise,
+        } => Entry::OverallMomentum {
+            on: *on,
+            direction: *direction,
+            value_paise: fixed(value_paise, values, paise)?,
+        },
+        Entry::RangeBreakout(rule) => {
+            let mut resolved = rule.clone();
+            resolved.range_days = optional(&rule.range_days, values, count)?;
+            resolved.range_start = fixed(&rule.range_start, values, clock)?;
+            resolved.range_end = fixed(&rule.range_end, values, clock)?;
+            resolved.buffer = match &rule.buffer {
+                Buffer::Points { value_paise } => Buffer::Points {
+                    value_paise: fixed(value_paise, values, paise)?,
+                },
+                Buffer::Pct { value } => Buffer::Pct {
+                    value: fixed(value, values, percent)?,
+                },
+            };
+            Entry::RangeBreakout(resolved)
+        }
     })
 }
 

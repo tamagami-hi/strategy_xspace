@@ -5,10 +5,15 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
 
+mod entry;
 mod overall;
 mod risk;
 mod strikes;
 
+pub use entry::{
+    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, MomentumMove,
+    MomentumOn, RangeBreakout, RangeStop,
+};
 pub use overall::{
     DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,
 };
@@ -301,12 +306,6 @@ pub struct LegSettings {
 pub enum SquareOff {
     Partial,
     Complete,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Entry {
-    AtTime,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

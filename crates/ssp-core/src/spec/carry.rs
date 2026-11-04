@@ -43,6 +43,7 @@ impl<'a> Strategy<'a> {
         self.entry = fresh.entry;
         self.no_reentry_after = fresh.no_reentry_after;
         self.bars.new_day();
+        self.breakout.new_day();
         self.rules = rules;
         self.aside = None;
         self.entered_any = false;
@@ -123,8 +124,10 @@ impl<'a> Strategy<'a> {
         {
             let dates = Arc::clone(&holding.dates);
             let events = std::mem::take(&mut self.events);
+            let watch = std::mem::take(&mut self.breakout);
             *self = Self::new(self.rules).with_holding_days(dates);
             self.events = events;
+            self.breakout = watch.after_held_exit();
         }
     }
 

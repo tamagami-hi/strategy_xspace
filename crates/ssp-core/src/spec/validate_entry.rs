@@ -1,0 +1,112 @@
+use super::document::{
+    BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, EntryTime,
+    RangeBreakout,
+};
+use super::issue::{Code, Pointer};
+
+pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
+    if document.entry == Entry::AtTime {
+        return;
+    }
+    let root = Pointer::root().key("entry");
+    if matches!(document.timing.entry, EntryTime::At(_)) {
+        let message = "a waiting entry needs timing.entry's between, not at";
+        error(Code::EntryWindow, root.clone(), message);
+    }
+    let legs = Pointer::root().key("legs");
+    for (index, leg) in document.legs.iter().enumerate() {
+        if leg.momentum.is_some() {
+            let message = "a leg's momentum and this entry are two entries";
+            error(Code::EntryKind, legs.index(index).key("momentum"), message);
+        }
+    }
+    if let Entry::RangeBreakout(rule) = &document.entry {
+        range_times(document, rule, &root, error);
+        range_shape(document, rule, &root, error);
+    }
+}
+
+fn range_times(
+    document: &Document,
+    rule: &RangeBreakout,
+    root: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    let (Some(start), Some(end)) = (rule.range_start.literal(), rule.range_end.literal()) else {
+        return;
+    };
+    if start >= end {
+        let message = "the range's start is not before its end";
+        error(Code::TimeOrder, root.key("range_start"), message);
+    }
+    let session = document.session;
+    if start < session.start || start >= session.end {
+        let message = "the time is outside the session";
+        error(Code::TimeOrder, root.key("range_start"), message);
+    }
+    if end <= session.start || end > session.end {
+        let message = "the time is outside the session";
+        error(Code::TimeOrder, root.key("range_end"), message);
+    }
+    if rule.kind == BreakoutKind::Intraday
+        && let EntryTime::Between([entry_start, _]) = &document.timing.entry
+        && entry_start.literal().is_some_and(|entry| entry < end)
+    {
+        let path = Pointer::root().key("timing").key("entry").key("between");
+        let message = "a breakout's entry range starts at or after its range_end";
+        error(Code::TimeOrder, path.index(0), message);
+    }
+}
+
+fn range_shape(
+    document: &Document,
+    rule: &RangeBreakout,
+    root: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    let known = |id: &str| document.every_leg().any(|leg| leg.id == id);
+    match (rule.kind, &rule.range_days) {
+        (BreakoutKind::Positional, None) => {
+            let message = "a positional range takes its range_days";
+            error(Code::Type, root.key("range_days"), message);
+        }
+        (BreakoutKind::Intraday | BreakoutKind::Btst, Some(_)) => {
+            let message = "only a positional range takes range_days";
+            error(Code::Type, root.key("range_days"), message);
+        }
+        _ => {}
+    }
+    if let BreakoutSource::Leg(id) = &rule.source {
+        if !known(id) {
+            let message = "source names a leg of the strategy";
+            error(Code::LegId, root.key("source").key("leg"), message);
+        }
+        if rule.kind != BreakoutKind::Intraday {
+            let message = "a leg's contract is resolved each day, so it cannot draw a past range";
+            error(Code::Type, root.key("source"), message);
+        }
+    }
+    for (key, opens, counts) in [
+        ("on_high", &rule.on_high, rule.breakout != BreakoutSide::Low),
+        ("on_low", &rule.on_low, rule.breakout != BreakoutSide::High),
+    ] {
+        let path = root.key(key).key("open");
+        if counts && opens.open.is_empty() {
+            error(Code::Type, path.clone(), "a side that counts opens a leg");
+        }
+        for (index, id) in opens.open.iter().enumerate() {
+            if !known(id) {
+                error(Code::LegId, path.index(index), "open names a leg");
+            }
+        }
+    }
+    if rule.check_on == CheckOn::Touch {
+        let message = "a breakout counts on ltp or candle_close, not on a touch";
+        error(Code::Type, root.key("check_on"), message);
+    }
+    if matches!(&rule.buffer, Buffer::Pct { value } if value.literal().is_some_and(|pct| pct.0 < 0))
+    {
+        let message = "a buffer is not negative";
+        error(Code::Type, root.key("buffer").key("value"), message);
+    }
+}

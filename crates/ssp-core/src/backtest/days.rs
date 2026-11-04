@@ -14,6 +14,7 @@ use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
+use crate::spec::breakout::{DayRange, prior_range};
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::series::ChainColumn;
 use crate::tables::RiskFreeRateRow;
@@ -60,6 +61,7 @@ struct Runner<'a> {
     realised_before: Option<i64>,
     held: Option<Holding<'a>>,
     archived_dates: Arc<BTreeSet<Date>>,
+    day_ranges: Vec<DayRange>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -171,6 +173,7 @@ pub fn simulate_wave(
             realised_before: Some(0),
             held: None,
             archived_dates: Arc::clone(&archived_dates),
+            day_ranges: Vec::new(),
         })
         .collect();
     let total = dates.len() as u32;
@@ -236,6 +239,7 @@ pub fn simulate_wave(
 impl Runner<'_> {
     fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>, final_day: bool) {
         let date = out.date;
+        self.day_ranges.push(None);
         if let Some(held) = &mut self.held {
             self.out.events.push(held.gap(date));
             if final_day {
@@ -294,6 +298,7 @@ impl Runner<'_> {
             model: input.fields.fill_model.per_second()?,
             in_run: self.in_run,
             risk_free_rates: self.risk_free_rates,
+            prior_range: prior_range(self.document, &self.day_ranges),
         };
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,
@@ -310,6 +315,7 @@ impl Runner<'_> {
         )?
         .finish_session(stop, final_day)?;
         self.held = held;
+        self.day_ranges.push(outcome.day_range);
         let rows = &mut self.out.rows;
         rows.sessions.extend(outcome.rows.sessions);
         rows.charges.extend(outcome.rows.charges);

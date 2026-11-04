@@ -1,11 +1,12 @@
 use super::document::{
-    Capital, CapitalSource, Document, Entry, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
+    Capital, CapitalSource, Document, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
     SelectionPrice, Session, Slippage, Timing, Underlying,
 };
 use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
+use super::read_entry::entry;
 use super::read_filters::filters;
 use super::read_legs::{leg_settings, legs, reentry};
 use super::read_overall::overall_risk;
@@ -37,11 +38,6 @@ pub const DOCUMENT_KEYS: [&str; 21] = [
     "ruin_level",
 ];
 pub const DOCUMENT_UNBUILT: [Unbuilt; 1] = [unbuilt("exit_conditions", Empty::List, "B5")];
-pub const ENTRIES_LATER: [(&str, &str); 3] = [
-    ("overall_momentum", "B5"),
-    ("range_breakout", "B5"),
-    ("condition", "B5"),
-];
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
     let fields = reader.object(json, &root, &DOCUMENT_KEYS, &DOCUMENT_UNBUILT)?;
@@ -223,19 +219,6 @@ fn entry_time(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<EntryT
     }
 }
 
-fn entry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Entry> {
-    match reader.tag(json, path)? {
-        "at_time" => {
-            reader.object(json, path, &["type"], &[])?;
-            Some(Entry::AtTime)
-        }
-        other => {
-            reader.unknown_tag(path, other, &["at_time"], &ENTRIES_LATER);
-            None
-        }
-    }
-}
-
 fn slippage(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Slippage> {
     let fields = reader.object(json, path, &["pct_of_premium"], &[])?;
     let pct = match reader.nullable(&fields, "pct_of_premium")? {
@@ -257,6 +240,10 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/holding.rs"]
 mod holding_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/read_entries.rs"]
+mod entry_tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/ruin_level.rs"]

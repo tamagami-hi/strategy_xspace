@@ -38,10 +38,20 @@ impl Strategy<'_> {
                 action,
             };
             let prices = self.prices(view, watch, t, filled);
+            let at_range = self.legs[index].range_stop.is_some_and(|stop| {
+                self.breakout
+                    .prices
+                    .iter()
+                    .any(|price| stop.crossed(*price))
+            });
             let guard = &mut self.legs[index].guard;
-            let found = prices
-                .into_iter()
-                .find_map(|price| guard.judge(leg, action, entry, price, trailing));
+            let found = if at_range {
+                Some(Breach::Stop { moved: false })
+            } else {
+                prices
+                    .into_iter()
+                    .find_map(|price| guard.judge(leg, action, entry, price, trailing))
+            };
             let (reason, on) = match found {
                 None => continue,
                 Some(Breach::Stop { moved: false }) => (FillReason::StopLoss, ReentryOn::StopLoss),
