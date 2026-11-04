@@ -136,6 +136,11 @@ describe('the figures', () => {
     expect(page.getByText(/sessions a year unknown/)).toBeInTheDocument()
   })
 
+  it('writes the sessions a year to one place, for the server works them out', () => {
+    const page = show(validated([scope({ sessions_per_year: 247.33333333333334 })]))
+    expect(page.getByText(/; 247\.3 sessions a year$/)).toBeInTheDocument()
+  })
+
   it('leaves the annual Sharpe of the backtest length as it is', () => {
     const page = show(validated([scope()]))
     expect(row(page, 'Minimum backtest length').slice(1, 4)).toEqual([

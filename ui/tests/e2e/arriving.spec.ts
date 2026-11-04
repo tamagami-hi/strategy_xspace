@@ -6,6 +6,30 @@ test.describe.configure({ mode: 'serial' })
 const DAY = '2026-10-28'
 let runPath = ''
 
+const FIGURES = [
+  'Deflated Sharpe ratio',
+  'Minimum backtest length',
+  'Sharpe haircut',
+  't-statistic hurdle',
+  'Probability of backtest overfitting',
+  'Performance degradation',
+  'Probability of out-of-sample loss',
+  'Plateau around the best trial',
+]
+
+async function readsAsFigures(page: Page, scope: string) {
+  const block = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: scope })
+  const table = block.getByRole('table', { name: `Figures, ${scope}` })
+  for (const name of FIGURES) {
+    const cells = await table.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').allTextContents()
+    expect(cells[1], name).not.toBe('')
+    expect(cells[4], name).toMatch(/^\d+ trials of (the family|this sweep)/)
+    expect(cells.join(' '), name).not.toMatch(/undefined|NaN|null|passed|failed/i)
+  }
+  await expect(block.getByText(/Best trial: /)).toBeVisible()
+  await expect(block.getByText(/\d+ trials; .* sessions/)).toBeVisible()
+}
+
 async function declareParameter(page: Page, number: number, name: string, value: string, values: string) {
   await page.getByRole('button', { name: 'Add a parameter' }).click()
   const parameter = page.getByRole('group', { name: `Parameter ${number}` })
@@ -107,6 +131,8 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Best trial' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'The parameter heatmap' }).getByRole('img')).toBeVisible()
+  await expect(page.getByText('Sharpe ratios here are of the P&L, with no risk-free rate deducted.')).toBeVisible()
+  await readsAsFigures(page, 'This sweep')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
@@ -129,6 +155,9 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
   await expect(page.getByRole('region', { name: /[Ww]indows/ })).toBeVisible()
+  const first = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: /^Window \d+$/ }).first()
+  await expect(first).toBeVisible()
+  await readsAsFigures(page, (await first.getByRole('heading').textContent()) ?? '')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 

@@ -171,7 +171,7 @@ function countOf(total: number, leftOut: number, name: string) {
 }
 
 export function scopeText(scope: ValidationScope) {
-  const perYear = scope.sessions_per_year === null ? 'sessions a year unknown' : `${scope.sessions_per_year} sessions a year`
+  const perYear = scope.sessions_per_year === null ? 'sessions a year unknown' : `${fixed(scope.sessions_per_year, 1)} sessions a year`
   return [
     countOf(scope.trials_total, scope.trials_left_out, 'trials'),
     countOf(scope.family_trials, scope.family_left_out, 'trials in the family'),
