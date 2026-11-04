@@ -1700,6 +1700,70 @@
         "sha256": "b63dddcaef015d8650977acf965cd37e1c25a4a803ccac52d62b2e9eb486a3c1",
         "bytes": 1365
       }
+    },
+    {
+      "id": "d2e942e0-b0df-42c6-b8ed-01df7e45c407",
+      "task": "T7b4 equity legs",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        ".temp/engine/tmp/t7b4/Cargo.toml",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "matrix_tests::equity"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:02:17.121Z",
+      "seconds": 0.594,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T07-02-17-121Z-red-T7b4_equity_legs.log",
+        "sha256": "4706e3871cd3393af396c81f6b835b070ecf03ca9f9754e9c22f138a230b7f75",
+        "bytes": 4442
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "in a scratch export of main while the worktree's interpreter work is in hand: six tests against the SIM-8 refusal"
+    },
+    {
+      "id": "f0d5c7dd-8cdd-4b64-b8fa-0e20e36e07c9",
+      "task": "T7b4 equity legs",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        ".temp/engine/tmp/t7b4/Cargo.toml",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:03:40.015Z",
+      "seconds": 2.399,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T07-03-40-015Z-green-T7b4_equity_legs.log",
+        "sha256": "fa5c08a50743bd5261f3f51e23e575f8fcfc6e64d3feb3f72e5f7684778eeb92",
+        "bytes": 105395
+      },
+      "summary": {
+        "passed": 1118,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }

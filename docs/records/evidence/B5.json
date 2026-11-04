@@ -537,6 +537,93 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "c0ed0fef-f967-4698-937b-0c47a7195f2a",
+      "task": "5 overall risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "overall"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:01:24.554Z",
+      "seconds": 0.358,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-01-24-554Z-red-5_overall_risk.log",
+        "sha256": "7ab81afe54d5b3fd3967ec385b712dc569cb3484ebe9215619395856f1da658d",
+        "bytes": 13483
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 16,
+        "ignored": 0
+      },
+      "note": "the interpreter was written before these tests, so rule 12's hand break: OverallGuard::judge made to answer None; every hand-worked exit fails on its assertion, the reader's tests pass"
+    },
+    {
+      "id": "c8a40332-b661-4de6-a045-617bb07a69b9",
+      "task": "5 overall risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:02:58.735Z",
+      "seconds": 10.599,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-02-58-735Z-green-5_overall_risk.log",
+        "sha256": "6f25f73ec6733a33970738ac0361b3c9e41c3ec62d979acdb8c91d8bca92a2e9",
+        "bytes": 106864
+      },
+      "summary": {
+        "passed": 1133,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "b94a9229-f343-4f74-89f2-fcefd84b26ce",
+      "task": "5 overall risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:03:39.384Z",
+      "seconds": 0.57,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-03-39-384Z-clippy-5_overall_risk.log",
+        "sha256": "45d8f7d972875790a6cec7ca48e9acc17c5af68372da1940633becec3b4cd60a",
+        "bytes": 72
+      }
     }
   ]
 }

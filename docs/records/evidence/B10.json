@@ -1281,6 +1281,68 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "bcd4af85-621d-47aa-89bd-bd7de4362db6",
+      "task": "9 archived stream",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "stream"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:02:42.396Z",
+      "seconds": 8.708,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-02-42-396Z-red-9_archived_stream.log",
+        "sha256": "e6f6b6e04d4e11e764f4cede11c79f593a4724ee19b9fad05d43b4712137f5cc",
+        "bytes": 4560
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: stream written with its tests, proven by breaking it by hand: the resume repeating a frame, gaps unsent, no too_slow, no stream limits, no shutdown, an empty window on a frame with no spot"
+    },
+    {
+      "id": "90e2c1ab-1342-4a64-8b1b-d94b767f0cfe",
+      "task": "9 archived stream",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "stream"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T07:03:25.115Z",
+      "seconds": 0.521,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T07-03-25-115Z-red-9_archived_stream.log",
+        "sha256": "47d09d511960e17052c0e415f46b116aa6a7d4db33239fcc83fe810028cac6b5",
+        "bytes": 4229
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: stream written with its tests, proven by breaking it by hand: the resume repeating a frame, gaps unsent, no too_slow, no stream limits, no shutdown, an empty window on a frame with no spot"
     }
   ]
 }
