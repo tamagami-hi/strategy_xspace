@@ -1138,6 +1138,37 @@
         "ignored": 0
       },
       "note": "evaluate stubbed to read nothing: the run tests must fail on their assertions"
+    },
+    {
+      "id": "82651c3c-3092-4638-8b39-7bd268b4b2e5",
+      "task": "8 expressions in the run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "spec::expressions"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:10:08.634Z",
+      "seconds": 9.813,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-10-08-634Z-red-8_expressions_in_the_run.log",
+        "sha256": "54ba90b2f43ec72cddb8635829d8ffa0d511c2bc115b77d0ab5460d1abe5018f",
+        "bytes": 3643
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "expression_issues broken by hand to report nothing: the validation tests must fail on their assertions"
     }
   ]
 }
