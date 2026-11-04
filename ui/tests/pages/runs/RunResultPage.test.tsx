@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../../src/charts/PriceChart'
 import { DETAIL, LOT, metrics } from '../../results/fixtures'
 import { chart, drawn, resetCharts } from '../../results/plotting'
-import { ME, RUN, runRoutes, viewRoutes } from '../../results/serveRun'
+import { ME, RUN, VERSION, runRoutes, version, viewRoutes } from '../../results/serveRun'
 import { json } from '../admin/serve'
 import { renderAt, signedIn } from '../../support/routed'
 
@@ -12,6 +12,15 @@ vi.mock('lightweight-charts', async () => (await import('../../results/plotting'
 vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
 
 const AT = 1792381801000
+const SLIPPED = {
+  slippage_pct_ppb: 15000000,
+  slippage_scope: 'every_fill',
+  vix: null,
+  dte: null,
+  weekdays: null,
+  excluded_dates: null,
+  regimes: null,
+}
 const DTE_LABEL = 'DTE filter not applied: an equity has no expiry'
 
 describe('the run result', () => {
@@ -30,15 +39,7 @@ describe('the run result', () => {
               ? [
                   {
                     adjustment_id: 'a1',
-                    settings: {
-                      slippage_pct_ppb: 15000000,
-                      slippage_scope: 'every_fill',
-                      vix: null,
-                      dte: null,
-                      weekdays: null,
-                      excluded_dates: null,
-                      regimes: null,
-                    },
+                    settings: SLIPPED,
                     created_ts: 0,
                     created_by: 'ann',
                     metrics: metrics(-1041001, 7),
@@ -49,7 +50,7 @@ describe('the run result', () => {
         [`POST ${RUN}/adjustments`]: () => {
           applied = true
           return Response.json(
-            { adjustment_id: 'a1', settings: {}, metrics: { ...metrics(-1041001, 7), family_trials: 2 }, trial_recorded: true },
+            { adjustment_id: 'a1', settings: SLIPPED, metrics: { ...metrics(-1041001, 7), family_trials: 2 }, trial_recorded: true },
             { status: 201 },
           )
         },
@@ -61,12 +62,40 @@ describe('the run result', () => {
     expect(await net().findByText('-₹3,469.03')).toBeInTheDocument()
     expect(await screen.findByRole('cell', { name: '₹1,316.86' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Equity' })).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Slippage %'), '1.5')
+    await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     expect(await screen.findByText('An adjustment: slippage 1.5%; no VIX rule; every DTE; every weekday')).toBeInTheDocument()
     expect(await net().findByText('-₹10,410.01')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Base view' }))
     expect(await net().findByText('-₹3,469.03')).toBeInTheDocument()
+  })
+
+  it("shows the family's trial count from the last answer, and the least it knows before one", async () => {
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        ...viewRoutes('a1', -1041001, 7),
+        [`POST ${RUN}/adjustments`]: json(
+          { adjustment_id: 'a1', settings: SLIPPED, metrics: { ...metrics(-1041001, 7), family_trials: 6 }, trial_recorded: true },
+          201,
+        ),
+      }),
+    )
+    const trials = await screen.findByRole('group', { name: 'Family trials' })
+    expect(trials).toHaveTextContent('at least 1')
+    await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
+    expect(await screen.findByText("This records a new trial of the strategy's family: at least 2 trials after it")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Family trials' })).toHaveTextContent('Family trials6'))
+  })
+
+  it("offers only slippage for a BTST strategy, from the strategy's own version", async () => {
+    renderAt('/runs/r1', runRoutes({ [VERSION]: json(version('btst')) }))
+    expect(await screen.findByText(/A BTST strategy ran its filters inside the test/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('VIX rule')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Trades' }))
+    const trades = await screen.findByRole('region', { name: 'Trades' })
+    expect(within(trades).queryByRole('button', { name: 'Keep as adjustment' })).not.toBeInTheDocument()
   })
 
   it('holds the six tabs, each opening its own part', async () => {

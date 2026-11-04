@@ -5,7 +5,20 @@ import { DAY, DETAIL, TRADE, metrics } from './fixtures'
 
 export const RUN = '/api/v1/runs/r1'
 export const ME = 'GET /api/v1/auth/me'
+export const VERSION = 'GET /api/v1/strategies/s1/versions/1'
 export const NO_ADJUSTMENTS = json({ current_adjustment_id: null, items: [] })
+
+export function version(type: string) {
+  return {
+    version: 1,
+    spec: {
+      underlying: { type: 'index', name: 'NIFTY' },
+      strategy_type: { type },
+      filters: DETAIL.base_view.filters,
+      slippage: DETAIL.base_view.slippage,
+    },
+  }
+}
 
 export function tradesPage(view: string, net: number, trades = [TRADE]) {
   return json({ view, items: trades, next_cursor: null, total: trades.length, metrics: metrics(net, trades.length) })
@@ -32,6 +45,8 @@ export function runRoutes(extra: Record<string, Route> = {}): Record<string, Rou
     ...viewRoutes('base', -346903, 13),
     [`GET ${RUN}/fills?limit=500`]: json({ view: 'base', items: [], next_cursor: null, total: 0 }),
     [`GET ${RUN}/adjustments`]: NO_ADJUSTMENTS,
+    [`GET ${RUN}/shares`]: json({ items: [] }),
+    [VERSION]: json(version('intraday')),
     ...extra,
   }
 }

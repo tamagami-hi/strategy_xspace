@@ -12,6 +12,7 @@ import type {
   Metrics,
   Page,
   RunDetail,
+  Settings,
   TradesPage,
 } from '../types'
 import { useMe } from './admin'
@@ -49,13 +50,12 @@ export interface EventFilters {
   kind: string
 }
 
-export interface SettingsBody {
-  slippage_pct?: string
-  slippage_scope: 'every_fill' | 'entry_only' | 'exit_only'
-  vix: { op: 'above' | 'below'; value_x100: number; at: 'entry' | 'day_open' } | null
-  dte: number[] | null
-  weekdays: string[] | null
-  excluded_dates: string[] | null
+export type SettingsBody = Partial<Omit<Settings, 'slippage_pct_ppb' | 'slippage_scope'>> &
+  Pick<Settings, 'slippage_scope'> & { slippage_pct?: string }
+
+export interface ShareRow {
+  grantee: { id: string; username: string }
+  created_ts: number
 }
 
 export function typedDte(text: string) {
@@ -202,7 +202,40 @@ export function useApply(id: string) {
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ['runs', id, 'adjustments'] }),
+        client.invalidateQueries({ queryKey: ['runs', id], exact: true }),
         client.invalidateQueries({ queryKey: jobsKey }),
       ]),
   })
+}
+
+export function sharesKey(id: string) {
+  return ['runs', id, 'shares']
+}
+
+export function useShares(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: sharesKey(id),
+    queryFn: () => getJson<{ items: ShareRow[] }>(`/api/v1/runs/${id}/shares`),
+    enabled,
+  })
+}
+
+export type Access = 'owner' | 'grantee' | 'admin' | 'checking'
+
+export function useAccess(run: Pick<RunDetail, 'id' | 'shared_by'>): Access {
+  const me = useMe()
+  const shares = useShares(run.id, run.shared_by === null)
+  if (run.shared_by !== null) {
+    return 'grantee'
+  }
+  if (me.data === undefined) {
+    return 'checking'
+  }
+  if (me.data.user.role !== 'admin') {
+    return 'owner'
+  }
+  if (shares.isPending) {
+    return 'checking'
+  }
+  return shares.isError ? 'admin' : 'owner'
 }

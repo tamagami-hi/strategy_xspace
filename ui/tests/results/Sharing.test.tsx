@@ -1,0 +1,108 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { changes, json, me } from '../pages/admin/serve'
+import { renderAt } from '../support/routed'
+import { DETAIL } from './fixtures'
+import { ME, RUN, runRoutes } from './serveRun'
+
+vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
+vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
+
+const SHARES = `${RUN}/shares`
+const BEN = { grantee: { id: 'u2', username: 'ben' }, created_ts: 1792381801000 }
+
+describe('sharing a run', () => {
+  it('lists who the run is shared with, adds a username and removes each', async () => {
+    let items = [BEN]
+    const { sent } = renderAt(
+      '/runs/r1',
+      runRoutes({
+        [`GET ${SHARES}`]: () => Response.json({ items }),
+        [`POST ${SHARES}`]: () => {
+          items = [...items, { grantee: { id: 'u3', username: 'cam' }, created_ts: 1792381802000 }]
+          return Response.json(items.at(-1), { status: 201 })
+        },
+        [`DELETE ${SHARES}/u2`]: () => {
+          items = items.filter((each) => each.grantee.id !== 'u2')
+          return new Response(null, { status: 204 })
+        },
+      }),
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }))
+    const shared = await screen.findByRole('region', { name: 'Share' })
+    expect(await within(shared).findByText('ben')).toBeInTheDocument()
+    await userEvent.type(within(shared).getByLabelText('Username'), 'cam')
+    await userEvent.click(within(shared).getByRole('button', { name: 'Share with them' }))
+    expect(await within(shared).findByText('cam')).toBeInTheDocument()
+    expect(within(shared).getByLabelText('Username')).toHaveValue('')
+    await userEvent.click(within(shared).getByRole('button', { name: 'Remove ben' }))
+    await waitFor(() => expect(within(shared).queryByText('ben')).not.toBeInTheDocument())
+    expect(changes(sent)).toEqual([
+      { method: 'POST', path: SHARES, csrf: 'the-csrf', body: { grantee_username: 'cam' } },
+      { method: 'DELETE', path: `${SHARES}/u2`, csrf: 'the-csrf', body: undefined },
+    ])
+  })
+
+  it('says when nobody has it, and when no account has that username', async () => {
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        [`GET ${SHARES}`]: json({ items: [] }),
+        [`POST ${SHARES}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+      }),
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }))
+    const shared = await screen.findByRole('region', { name: 'Share' })
+    expect(await within(shared).findByText('Shared with nobody yet')).toBeInTheDocument()
+    await userEvent.type(within(shared).getByLabelText('Username'), 'nobody')
+    await userEvent.click(within(shared).getByRole('button', { name: 'Share with them' }))
+    expect(await within(shared).findByRole('alert')).toHaveTextContent('No active account has that username')
+  })
+
+  it('offers a grantee no Share and no controls, and says whose the run is', async () => {
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) }))
+    expect(await screen.findByText('Shared with you by ben: read-only')).toBeInTheDocument()
+    await screen.findByRole('group', { name: 'Net P&L' })
+    expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Base view' })).toBeInTheDocument()
+  })
+
+  it("keeps an admin to reading another user's run, and says so", async () => {
+    const notOwner = json({ error: { code: 'not_found', message: 'not found' } }, 404)
+    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: notOwner }))
+    expect(await screen.findByText("Opened as the admin, read-only: this is another user's run")).toBeInTheDocument()
+    await screen.findByRole('group', { name: 'Net P&L' })
+    expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
+  })
+
+  it('lets an admin adjust and share a run of their own', async () => {
+    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: json({ items: [] }) }))
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
+  })
+
+  it('holds the panel read-only until it knows whose the run is', async () => {
+    let answer: (response: Response) => void = () => undefined
+    const pending = new Promise<Response>((resolve) => {
+      answer = resolve
+    })
+    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: (() => pending) as never }))
+    await screen.findByRole('button', { name: 'Base view' })
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
+    answer(Response.json({ items: [] }))
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument()
+  })
+
+  it('names the view on every tab', async () => {
+    renderAt('/runs/r1', runRoutes())
+    const tabs = await screen.findByRole('tablist', { name: 'Run result' })
+    for (const tab of within(tabs).getAllByRole('tab')) {
+      await userEvent.click(tab)
+      expect(within(screen.getByLabelText('The view shown')).getByText(/^The base view/)).toBeInTheDocument()
+    }
+  })
+})

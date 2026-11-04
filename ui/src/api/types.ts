@@ -376,10 +376,13 @@ export interface AdjustmentRow {
   created_ts: number
   created_by: string
   metrics: Metrics
+  analysis_status: string | null
 }
 export interface Applied {
   adjustment_id: string
   settings: Settings
   metrics: Metrics
   trial_recorded: boolean
+  analysis_id: string | null
+  analysis_starts_after_ts: number | null
 }

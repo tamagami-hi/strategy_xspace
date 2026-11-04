@@ -1,13 +1,16 @@
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useAdjustments, useDaily, useMetrics, useRun } from '../../api/queries/results'
+import { type Access, useAccess, useAdjustments, useDaily, useMetrics, useRun } from '../../api/queries/results'
+import { useVersion } from '../../api/queries/runs'
 import type { Applied, RunDetail } from '../../api/types'
 import { Tabs } from '../../components/Tabs'
-import { AdjustmentsPanel, settingsText } from '../../results/AdjustmentsPanel'
+import { AdjustmentsPanel, type KeptFilters } from '../../results/AdjustmentsPanel'
 import { AnalysisTab } from '../../results/AnalysisTab'
 import { BreakdownsTab } from '../../results/BreakdownsTab'
 import { DaysTab } from '../../results/DaysTab'
 import { EventsTab } from '../../results/EventsTab'
+import { baseSettings, settingsText } from '../../results/panelState'
+import { SharePanel } from '../../results/SharePanel'
 import { SummaryTab } from '../../results/SummaryTab'
 import { type FamilyTrials, Unverified } from '../../results/Tiles'
 import { TradesTab } from '../../results/TradesTab'
@@ -33,15 +36,20 @@ function viewTitle(view: string, settings: string | null) {
   return `An adjustment: ${settings ?? view}`
 }
 
+function familyTrials(applied: Applied | null, adjustments: number): FamilyTrials {
+  const known = applied?.metrics.family_trials
+  return known === undefined ? { count: 1 + adjustments, exact: false } : { count: known, exact: true }
+}
+
 function Results({
   detail,
   view,
-  applied,
+  trials,
   onKeep,
 }: {
   detail: RunDetail
   view: string
-  applied: Applied | null
+  trials: FamilyTrials
   onKeep: ((kept: KeptDays) => void) | null
 }) {
   const [tab, setTab] = useState<Tab>('summary')
@@ -50,10 +58,6 @@ function Results({
   const adjustments = useAdjustments(detail.id, true)
   const row = adjustments.data?.items.find((each) => each.adjustment_id === view)
   const shown = metrics.data?.metrics
-  const known = shown?.family_trials ?? applied?.metrics.family_trials
-  const trials: FamilyTrials = known === undefined
-    ? { count: 1 + (adjustments.data?.items.length ?? 0), exact: false }
-    : { count: known, exact: true }
   const days = daily.data?.days
   return (
     <>
@@ -100,30 +104,82 @@ function Results({
   )
 }
 
-function Done({ detail }: { detail: RunDetail }) {
+function Done({ detail, access }: { detail: RunDetail; access: Access }) {
   const [chosen, setChosen] = useState<string | null>(null)
   const [applied, setApplied] = useState<Applied | null>(null)
-  const [kept, setKept] = useState<{ serial: number; days: KeptDays } | null>(null)
+  const [kept, setKept] = useState<KeptFilters | null>(null)
+  const owner = access === 'owner'
+  const version = useVersion(detail.strategy.id, owner ? detail.strategy.version : undefined)
+  const adjustments = useAdjustments(detail.id, true)
+  const strategyType = version.data?.spec.strategy_type.type ?? null
   const view = chosen ?? detail.current_adjustment_id ?? 'base'
-  const readOnly = detail.shared_by !== null
+  const trials = familyTrials(applied, adjustments.data?.items.length ?? 0)
+  const keep = (days: KeptDays) => setKept({ serial: (kept?.serial ?? 0) + 1, days })
+  function show(next: string) {
+    setKept(null)
+    setChosen(next)
+  }
   return (
     <>
       <AdjustmentsPanel
-        key={kept?.serial}
         run={detail.id}
         view={view}
-        onView={setChosen}
+        onView={show}
         onApplied={setApplied}
-        kept={kept?.days ?? null}
-        readOnly={readOnly}
+        kept={kept}
+        readOnly={!owner}
+        base={baseSettings(detail)}
+        strategyType={strategyType}
+        trials={trials}
       />
-      <Results
-        detail={detail}
-        view={view}
-        applied={applied}
-        onKeep={readOnly ? null : (days) => setKept({ serial: (kept?.serial ?? 0) + 1, days })}
-      />
+      <Results detail={detail} view={view} trials={trials} onKeep={owner && strategyType === 'intraday' ? keep : null} />
     </>
+  )
+}
+
+function Whose({ access, sharedBy }: { access: Access; sharedBy: string | null }) {
+  if (access === 'grantee') {
+    return <p className={styles.view}>Shared with you by {sharedBy}: read-only</p>
+  }
+  return access === 'admin' ? <p className={styles.view}>Opened as the admin, read-only: this is another user's run</p> : null
+}
+
+function Header({ detail, access }: { detail: RunDetail; access: Access }) {
+  const [sharing, setSharing] = useState(false)
+  return (
+    <>
+      <div className={styles.heading}>
+        <h2>{detail.name}</h2>
+        {access === 'owner' && (
+          <button type="button" aria-expanded={sharing} onClick={() => setSharing(!sharing)}>
+            Share
+          </button>
+        )}
+      </div>
+      <p className={styles.note}>
+        {detail.strategy.name}, version {detail.strategy.version}, {detail.date_from} to {detail.date_to}
+      </p>
+      <Whose access={access} sharedBy={detail.shared_by} />
+      {sharing && <SharePanel run={detail.id} />}
+    </>
+  )
+}
+
+function Result({ detail }: { detail: RunDetail }) {
+  const access = useAccess(detail)
+  return (
+    <section className={styles.page} aria-label="Run result">
+      <Header detail={detail} access={access} />
+      {detail.status === 'done' ? (
+        <Done detail={detail} access={access} />
+      ) : (
+        <p role="status">
+          The run is {detail.status}
+          {detail.days_total ? `: ${detail.days_done ?? 0} of ${detail.days_total} days` : ''}
+          {detail.error ? `: ${detail.error}` : ''}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -140,23 +196,5 @@ export function RunResultPage() {
       </p>
     )
   }
-  const detail = run.data
-  return (
-    <section className={styles.page} aria-label="Run result">
-      <h2>{detail.name}</h2>
-      <p className={styles.note}>
-        {detail.strategy.name}, version {detail.strategy.version}, {detail.date_from} to {detail.date_to}
-        {detail.shared_by && `, shared by ${detail.shared_by}`}
-      </p>
-      {detail.status === 'done' ? (
-        <Done detail={detail} />
-      ) : (
-        <p role="status">
-          The run is {detail.status}
-          {detail.days_total ? `: ${detail.days_done ?? 0} of ${detail.days_total} days` : ''}
-          {detail.error ? `: ${detail.error}` : ''}
-        </p>
-      )}
-    </section>
-  )
+  return <Result detail={run.data} />
 }
