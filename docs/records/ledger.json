@@ -549,7 +549,128 @@
       "name": "analytics",
       "track": "engine+product",
       "weight": 14,
-      "tasks": []
+      "tasks": [
+        {
+          "id": "market table and day series",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "headline metrics",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "bootstrap intervals",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "monte carlo fan",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "distribution and serial dependence",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "stability",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "volatility clustering",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "volatility conditioning",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "regime models",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "BOCPD and breaks",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "conditional performance",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "IV against realised and IV rank",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "sizing",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "run figures",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "Ledoit-Wolf test",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "data snooping tests",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "sweep analysis",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "walk-forward analysis",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "headline agreement with Rust",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "budgets and worker plan",
+          "track": "analytics",
+          "status": "planned",
+          "also": []
+        }
+      ]
     },
     {
       "id": "B10",
@@ -561,7 +682,8 @@
         {
           "id": "1 feed core: ids, sources, days",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "36bd0d1",
           "also": []
         },
         {
