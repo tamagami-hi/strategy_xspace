@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "track": "validation",
+  "current": {
+    "from": "claude/validation",
+    "track": "validation",
+    "at": "2026-11-04T19:04:30.404Z",
+    "lines": [
+      "Review of R-sweep closed on main: dcfb2fe (a loser never helps), f9b27ce (N is the larger of count and series), 13ac3db (S at most 20, a stop flag in CSCV), be1acf1 (even groups, true reasons), then R-sweep 8 for CPCV.",
+      "day_groups stays: sweep.json holds it to skfolio. CSCV and CPCV use even_groups, so day_groups has no production caller now.",
+      "An empty cscv.parquet or cpcv.parquet stays when the figure is unknown; a reader keys on the figure's unknown.",
+      "CPCV: a strategy that carries a position reads carries_positions; PBO still runs for it unpurged. Purging needs trade spans the daily series lacks.",
+      "The worker reads Rust's cscv.parquet and cpcv.parquet in tests only; no analysis draws CPCV yet. isItRealText.ts needs wording for the new reasons.",
+      "Run Python tests with the analytics worktree's venv: the checkout's python/.venv lacks ruptures.",
+      "VAL-5's record stays for the coordinator at the close."
+    ]
+  },
+  "history": [
+    {
+      "from": "claude/validation",
+      "track": "validation",
+      "at": "2026-11-04T17:59:49.785Z",
+      "lines": [
+        "R-sweep 1 to 7 landed on main: a6bd552, 6884da0 (with fix 9b2482a recorded as its also), cb913f2, db8c31c, adec8cc, b2d896f, 4cea028. B7 close not run: the parent arranges it.",
+        "Code: ssp-core::validation (adjusted, deflated, haircut, cscv, degradation, plateau, frame, figures, report); ssp-app jobs/sweep_validation.rs, called from Sweeper::ended; GET /sweeps/{id} carries validation.",
+        "Files: <sweep>/validation.json and a copy in analysis/base/view/; view/cscv.parquet, or cscv.<window>.parquet for a walk-forward window. Nothing reads the CSCV tables yet: the logit histogram and scatter are still the worker's to draw.",
+        "Fixtures: tests/fixtures/validation/*.py regenerate *.json with python/.venv/bin/python from the repository root; series.json backs the others.",
+        "Not seen failing first: the flat-half tests in tests/unit/core/validation/cscv.rs. The old-code red attempt failed to compile and the run went on; R-sweep 4's red evidence is its first stub. a_half_far_from_the_trial_s_own_mean and the correlation fix were seen red.",
+        "Timings in 4cea028's message (3.97 s, 4.18 s and 181 MB, 77.85 s) were measured before Chan's merge and VAL-5, and not repeated under the one-cargo rule. No family above 5,000 trials was measured against the 384 MiB.",
+        "Sharpe here is of P&L with no risk-free deduction (sharpe_basis): it reads above the sharpe metric where a rate is in force.",
+        "VAL-5's decision record still says decided, not built: built at 4cea028, so its status needs updating at the close.",
+        ".temp/validation/dev, its target and .temp/validation/hold are left in place, unused, under the rule against deleting in .temp."
+      ]
+    }
+  ]
+}

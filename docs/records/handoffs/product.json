@@ -2,22 +2,64 @@
   "schema": 1,
   "track": "product",
   "current": {
-    "task": "B9 at its close",
+    "task": "B7 app close",
     "from": "claude/product",
     "track": "product",
-    "at": "2026-11-04T04:02:18.904Z",
+    "at": "2026-11-04T19:53:12.823Z",
     "lines": [
-      "B9's tasks are landed but 12b (waits on engine naming the DTE warning) and the close. The close still owes: the manual note that the deployed container needs HTTPS out to images.dhan.co (docs/manual/containers-and-deployment.md), SSP_LOT_MASTER_URL and SSP_CACHE_DIR/SSP_CACHE_BUDGET_GIB in the manual, the build log, and plan status lines.",
-      "POST /admin/lot-sizes/import stays: the refresh only sees live contracts, and the import is the fallback when the master is down.",
-      "12b when engine names the warning: POST /runs takes the caller's acceptance, runs without the DTE filter, and the run records it (SPEC-6). The prompt is B8's.",
-      "jobs/transcode.rs ENCODING (1024 s, LZ4, security-major) is a candidate: data's B2 task 11 chooses on beonedge and changes that one constant.",
-      "The lot master's real file has never been read here: no download was made. The fixture follows the coordinator's columns and algo_index_engine's reader. Unverified: that EQUITY rows carry the stock in UNDERLYING_SYMBOL. If they do not, the file is refused (one stock listed twice), and nothing changes. The first real refresh is the check.",
-      "file date in source = the close the job followed (the file has no date inside). An unverified row the file agrees with stays unverified.",
-      "rebuild_check has no stop flag, so a registry-check with rebuild asked late is not stopped by the open; it only reads the archive. Data's module.",
-      "Any new migration must also bump NEWEST_MIGRATION in python/ssp_worker/jobs.py (now 4), which analytics owns: the worker refuses a newer database. sweeps.results_bytes has a reader and no writer: B7's sweep job must write it at every end, or a finished sweep makes the owner's storage unknown under a quota.",
-      "An analysis running at a cancel: jobs::ask_to_stop sets cancel_requested, and the worker never reads it (found, not changed; python is analytics').",
-      "Replay session, not started. Sketch: replay module, one std::thread per session owning the Registry clone and day (View and Replay borrow 'r, so a thread avoids self-reference), commands by channel, state published on a watch at most 3 a second from the injected clock, 30 min idle close, max_replays_per_user. A strategy steps through backtest::day::DayRun::{open, step_to, state, take_new}; a seek re-runs from the start. Chain route: ssp-core::feed::Feed::chain. Plan the three parts with task_plan first: session and stream, chain, attached strategy."
+      "Landed this session: app 14 9bc4660, app 15 01fe907, app 16 09e430a, app 17 6f94d14, app 18 ec4acfb. Left to product: only B7 app close. The close list of the last hand-off still stands, less the data-model/analytics-worker folder conflict, which 09e430a settled.",
+      "FOR THE CLOSE'S 'Decided' (rule 10), each already in a plan: the embargo is longest_possible over every trial (0, 1, entry_dte less exit_dte), split.embargo_sessions; a compare analysis is exactly two runs' base views, compared_sharpe.difference, folder analyses/<id>/ with no view/; a request's kind names analyses in RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS, COMPARE_KINDS; a replay is a one-day run (sessions_per_year(1, date, date)).",
+      "ROWS: 48 (a tested trial's open trade stays unknown, so a BTST walk-forward's stitched figures are null), 49 (a spanning trade's companions go with it). Plans cite both. Row 48's answer is one line: pass an embargo on the tested wave in jobs/walk_forward.rs.",
+      "SAME SHAPE, NOT ASKED: a plain run or sweep of a BTST ending with a position open has an unknown last day, so net_pnl and a sweep's objective are null. That is existing rule 5 behaviour; only a walk-forward's in-sample is purged.",
+      "NOT BUILT, by the brief's condition: order=desc on /runs, /jobs, /shared. http-api asks for order on trades only. The dashboard's hooks still walk every page and reverse.",
+      "FOUND AND FIXED: kinds other than full were accepted at 202 and failed in the worker (app 15); expr::check missed a contract read by name, so future(...).ltp never loaded the matrix in a run (app 17). test_a_kind_or_a_scope_not_built's kind changed from regimes to guess because regimes now exists.",
+      "PYTHON ON MAIN: landings run cargo alone. 01fe907 to 09e430a carried a failing Python test, because cpcv_paths landed beside app 15; the close's sweep must run pytest. Whole worker suite 682 passed at app 16's tree.",
+      "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
+      "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
+      "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash (the top of the list) is mine, all of it on main, not dropped.",
+      "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one.",
+      "NEXT TIME a replay holds another source: a replay reads one chain day, so futures and stocks stay 422 unconfigured."
     ]
   },
-  "history": []
+  "history": [
+    {
+      "task": "B9 at its close",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-04T04:02:18.904Z",
+      "lines": [
+        "B9's tasks are landed but 12b (waits on engine naming the DTE warning) and the close. The close still owes: the manual note that the deployed container needs HTTPS out to images.dhan.co (docs/manual/containers-and-deployment.md), SSP_LOT_MASTER_URL and SSP_CACHE_DIR/SSP_CACHE_BUDGET_GIB in the manual, the build log, and plan status lines.",
+        "POST /admin/lot-sizes/import stays: the refresh only sees live contracts, and the import is the fallback when the master is down.",
+        "12b when engine names the warning: POST /runs takes the caller's acceptance, runs without the DTE filter, and the run records it (SPEC-6). The prompt is B8's.",
+        "jobs/transcode.rs ENCODING (1024 s, LZ4, security-major) is a candidate: data's B2 task 11 chooses on beonedge and changes that one constant.",
+        "The lot master's real file has never been read here: no download was made. The fixture follows the coordinator's columns and algo_index_engine's reader. Unverified: that EQUITY rows carry the stock in UNDERLYING_SYMBOL. If they do not, the file is refused (one stock listed twice), and nothing changes. The first real refresh is the check.",
+        "file date in source = the close the job followed (the file has no date inside). An unverified row the file agrees with stays unverified.",
+        "rebuild_check has no stop flag, so a registry-check with rebuild asked late is not stopped by the open; it only reads the archive. Data's module.",
+        "Any new migration must also bump NEWEST_MIGRATION in python/ssp_worker/jobs.py (now 4), which analytics owns: the worker refuses a newer database. sweeps.results_bytes has a reader and no writer: B7's sweep job must write it at every end, or a finished sweep makes the owner's storage unknown under a quota.",
+        "An analysis running at a cancel: jobs::ask_to_stop sets cancel_requested, and the worker never reads it (found, not changed; python is analytics').",
+        "Replay session, not started. Sketch: replay module, one std::thread per session owning the Registry clone and day (View and Replay borrow 'r, so a thread avoids self-reference), commands by channel, state published on a watch at most 3 a second from the injected clock, 30 min idle close, max_replays_per_user. A strategy steps through backtest::day::DayRun::{open, step_to, state, take_new}; a seek re-runs from the start. Chain route: ssp-core::feed::Feed::chain. Plan the three parts with task_plan first: session and stream, chain, attached strategy."
+      ]
+    },
+    {
+      "task": "B7 app close",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-04T18:41:33.816Z",
+      "lines": [
+        "Landed since the last hand-off: B7 app 1-10, 12, 13 and review 5-7; B4 replay 1-3, review 1-4 and the product replay session umbrella (0b4eef8). Left to product: only B7 app close. B4 close is engine's and no longer waits on product.",
+        "At 0b4eef8's landing: 172 ssp-app unit, 461 ssp-app integration and 1,661 ssp-core tests pass. Coverage was not measured; the close measures it.",
+        "FOR B7 APP CLOSE (rule 21), docs not yet changed: http-api section 9 GET /brokerage-plans (ACC-6); data-model's list of a trial's files, which now also hold run.json and the base view, with charged.json in the sweep's folder; summary.parquet's columns (run_id, trial_index, is_oos, window_index, parameters, metrics); check run's --data and --cache in the manual; holdout_spent and family_trials_before on GET /runs/{id}; a lock's 409 over work in flight; market_open on replay controls; 409 limit_reached past the two replays resources.rs sets aside.",
+        "GAPS answered 422 unconfigured, each loud: POST /analyses with subject_kind sweep or compare (analytics' sweep analysis is now on main, so sweep can be opened; compare has no folder or view defined); a walk-forward of a BTST or positional strategy (purge and embargo not built); a replay of a strategy with expressions (no warm-up) or a leg outside the chain.",
+        "TO SETTLE AT THE CLOSE (rule 20): data-model section 3 puts a user-asked analysis in analyses/<id>/, analytics-worker section 1 in the view's own folder. Built as the worker's plan says: same folder, the manifest names whose files they are, a later analysis replaces an earlier one and its bytes.",
+        "metrics' note on a replay's running charges: it cannot arise. DayState.charges leaves out a may-be-held equity entry, but a replay refuses every leg outside the chain, held by a_strategy_with_a_leg_outside_the_chain_is_refused_a_replay. If replays ever take such a leg, the running charges must say so.",
+        "A replay's state shows measured slippage; the slippage percentage is only in end's summary, not its own line (http-api section 7 asks for one). A replay charges no brokerage.",
+        "env: config/env.example has no 'Unset: 1024'. Both env examples have said 1536 since 99396a5, and supervisor.py's default is 1536. Nothing changed.",
+        "NOT DONE, from dashboard's notes: start and finish times on GET /jobs; order=desc on /runs, /jobs, /shared; the silent done with 0 of 7 days traded and no reason, seen with two ssp-app on one data folder (unsupported, not looked at).",
+        "RULE 12, for the review: opens_at_the_same_moment_keep_one_replay_for_a_user passed in its red run (the race was not hit) and was never hand-broken. The stop check in the sweep's done closure has no test of its own; a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count covers the invariant and caught the lost-in-channel case in a landing.",
+        "RECORDS: review 7 has a compile-failed red before its real one, and the umbrella a red that failed on the test's own document before its real one. Review 1 and 2 each have a green or clippy at exit 124, killed by my timeout during a rebuild, then a passing one.",
+        "STASH: stash@{0} (2026-11-04 23:32, autostash) is mine, left when tally land's rebase could not pop onto a change to http/sweeps.rs. Everything in it is on main. Not dropped: that is not mine to do. stash@{1} (2026-11-03) is not from this work.",
+        "TRAP: tally land autostashes a dirty tree. Set work aside as a patch before landing, or a change on main to the same file stops the commit. app 11's start is in .temp/product/app11/, now superseded by metrics' 592305e."
+      ]
+    }
+  ]
 }

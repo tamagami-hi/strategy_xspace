@@ -905,6 +905,72 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T09:41:34.442Z"
+    },
+    {
+      "id": "VAL-4",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A replay is not a trial:** a replay with a strategy attached adds nothing to the trial ledger or to its family's count, even though VAL-1 counts every manual re-run. A replay is one day that is watched, and the count is kept for a strategy over a date range. A replay with a strategy still cannot reach a locked hold-out or an axis-untrusted day (was row 42).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, matches what is built: replays write nothing to the trial ledger",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T13:08:27.107Z"
+    },
+    {
+      "id": "VAL-5",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A trial that never traded has a Sharpe ratio of 0:** its P&L is known to be zero because it stood aside, so it is not unknown data (rule 5), though its Sharpe ratio is 0/0. It stays an attempt: it counts in the family's N and in every figure that needs all the trials, and the same reading holds for a half of a trial in PBO. The number of flat trials is shown beside the figures. A trial with an unknown day is still left out and still makes those figures unknown (VAL-1) (was row 43).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: R-sweep reads a flat trial as unknown until the validation track changes it",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T14:02:12.234Z"
+    },
+    {
+      "id": "ANA-10",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**`intraday_max_drawdown` is net of costs:** it comes from the 1-second path with each fill's charges and slippage percentage taken at that fill's second, so it is at least `max_drawdown` and the two read side by side. It is unknown when a kept day's net is unknown or the run has no `path.parquet`, the new per-run and per-trial file added under rule 9 (was row 44).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, built at 2f1c467",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T17:24:39.171Z"
+    },
+    {
+      "id": "SIM-9",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**Each equity leg is charged on its own:** a leg closed by a real exit on its entry day is intraday, otherwise delivery, and two legs on one stock are not netted, though the exchange settles a client's net position per stock. The costs reference states the rule per trade (was row 45).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, built at 06bd821",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T17:24:39.958Z"
+    },
+    {
+      "id": "CACHE-4",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**Two background targets move to what was measured:** a STOCKS transcode's target becomes 60 s and `registry_check`'s becomes 15 s, against 55.6 s and 12.05 s measured on beonedge on 2026-11-04. Both run after the close, so nobody waits on them; the targets a user feels were all met (was row 46).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided: replay-store-plan section 4 changes at B2's close",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T18:05:25.973Z"
+    },
+    {
+      "id": "VAL-6",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A family stays one strategy over one exact date range and data mode:** overlapping ranges do not share a count, so a sweep over a range one day different starts a new family, and overlapping walk-forward windows do not count each other. This is a known limit, since nudging a date resets N and leaves the deflated Sharpe ratio less strict than VAL-1 intends. It may be revisited after Stage B (was row 47).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, as built; revisit after Stage B",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T18:07:18.272Z"
     }
   ],
   "replaced": [

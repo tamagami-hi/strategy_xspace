@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "metrics",
+  "current": {
+    "from": "claude/metrics",
+    "track": "metrics",
+    "at": "2026-11-04T17:52:48.236Z",
+    "lines": [
+      "metrics track: four review fixes and app 11. What the commits do not say.",
+      "FOR ENGINE'S B4 CLOSE (rule 21): simulator.md should say an equity leg of a BTST or positional strategy is charged by what happened: closed by a real exit on its entry day is intraday, held past the close is delivery. An exit unfilled at the close did not close it, so the entry stays delivery.",
+      "FOR ENGINE'S B7 CLOSE: path.parquet is new in every run and trial folder; data-model.md and analytics-plan.md already describe it. http-api.md already describes the Arrow stream. Build log and decisions still to write.",
+      "ANSWERED: rows 44 and 45 as built: decisions ANA-10 (intraday_max_drawdown is net of costs) and SIM-9 (equity legs are not netted across legs).",
+      "NOT FIXED, for engine: catalogue/matrix.rs checks only the equity_intraday charge rows. A held equity with no delivery rows reads as not levied (0), not refused: a rule 7 gap outside these tasks.",
+      "NOT FIXED, for engine: backtest/days.rs was 402 lines and is 405 with the path's three; the review's finding 5 stays yours.",
+      "FOR PRODUCT: DayState.charges leaves out a may-be-held equity entry until it is settled, and take_new streams that entry fill with its delivery figure, so a replay's running charges read low for such a leg until it closes or the session ends. replay/attached.rs took one line from metrics (Stored.path).",
+      "FOR THE DASHBOARD: daily, equity and analysis tables answer ?format=arrow now; the UI still reads JSON. Column names equal the JSON's (net_pnl_paise, as http-api section 1 asks, not the stored net_pnl that product's start under .temp/product/app11 used); view and resolution are in the schema metadata.",
+      "LANDING NOTE: task 3's landing was interrupted twice (the pause, then the memory guard), leaving 0b88a25 and 765c5cd on the branch. land refuses a made commit on a dirty tree, so each was undone with git reset --soft and landed again as one commit; their patches are .temp/metrics/task3-*.patch. stash@{0} is a stale track/engine autostash of 2026-11-03, untouched.",
+      "RULE 9 STILL OPEN IN ONE PLACE: results/settings.rs keeps deny_unknown_fields on purpose (a request's typo must be refused). Production reads only risk_free_rates from view.json, so that strictness cannot break a rollback today; a future typed read of ViewRecord would.",
+      "read_table is still strict on columns, so any new column on a stored parquet breaks the previous release: add a file, as path.parquet does."
+    ]
+  },
+  "history": []
+}

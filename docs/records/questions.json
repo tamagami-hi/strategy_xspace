@@ -1,7 +1,31 @@
 {
   "schema": 1,
-  "nextRow": 42,
-  "open": [],
+  "nextRow": 51,
+  "open": [
+    {
+      "row": 48,
+      "group": "engine",
+      "question": "VAL-2 drops a trade that spans a split from the in-sample, and says nothing of the out-of-sample. A walk-forward's tested trial can end its window with a BTST or positional position open, so its exit is past the range. Should that trade be dropped from the tested window as an in-sample one is, or stay unknown?",
+      "meanwhile": "A tested trial is not purged: the open trade keeps its unknown exit (rule 5), that day and the trial's net P&L are unknown, and the walk-forward's stitched net P&L, drawdown and efficiency report a day of unknown P&L. The chosen parameters, each in-sample trial and every other figure stay readable.",
+      "asked": "2026-11-04T18:59:17.633Z",
+      "by": "claude/product"
+    },
+    {
+      "row": 49,
+      "group": "engine",
+      "question": "A spanning trade is purged by running the in-sample trial again with no entry from that trade's decision on. So a leg entered with it, or a later trade, goes too, even one that closed inside the in-sample; VAL-2 names only the trade that spans. Should only the spanning leg go, leaving its companions' P&L in the in-sample?",
+      "meanwhile": "Everything entered at or after the first spanning trade's decision is held out of the in-sample, since those decisions were made beside a position it no longer has. It only ever removes data, so nothing can leak.",
+      "asked": "2026-11-04T18:59:17.669Z",
+      "by": "claude/product"
+    },
+    {
+      "row": 50,
+      "group": "engine",
+      "question": "VAL-2 says cross-validation is purged and embargoed, but PBO's CSCV works on the daily series, which can drop whole sessions and never one trade. For a strategy that carries a position overnight, CPCV reads unknown (carries_positions), while PBO still runs unpurged. Should PBO keep showing for such a strategy with a plain note that it is unpurged, or read unknown like CPCV?",
+      "meanwhile": "PBO runs unpurged for a strategy that carries a position, as the paper has it, with no note yet.",
+      "asked": "2026-11-04T19:04:54.486Z"
+    }
+  ],
   "answered": [
     {
       "row": 1,
@@ -371,6 +395,63 @@
       "by": "claude/engine-lead",
       "answeredAt": "2026-11-04T09:41:35.328Z",
       "decision": "ANA-9"
+    },
+    {
+      "row": 42,
+      "group": "engine",
+      "question": "Should a replay with a strategy attached count as a trial in its family (VAL-1)? The data model's list of what counts is finished runs, sweep and walk-forward trials and new adjustments, so replays aren't on it, but VAL-1 says every manual re-run counts, and many one-day replays could be a search.",
+      "meanwhile": "Replays are not counted, as the data model's list says; they cannot reach a locked hold-out or an untrusted day.",
+      "asked": "2026-11-04T13:05:30.450Z",
+      "answeredAt": "2026-11-04T13:08:27.608Z",
+      "decision": "VAL-4"
+    },
+    {
+      "row": 43,
+      "group": "engine",
+      "question": "A trial that never traded has a flat series of zeros, so its Sharpe ratio is 0/0. Should the R-sweep figures read it as a Sharpe of 0 (the P&L is known, and it stood aside), or leave every figure that needs all the family's Sharpe ratios unknown? One such trial, a manual run with no trade, stays in its family for good (VAL-1), so unknown lasts for every later sweep of that strategy, range and mode.",
+      "meanwhile": "The conservative reading: a flat trial has no Sharpe, and the deflated Sharpe, the haircut, the backtest length and the adjusted p-values of its family are unknown with `flat_trial`; PBO is unknown with `flat_half` when a sweep trial is flat over a half.",
+      "asked": "2026-11-04T13:50:59.143Z",
+      "by": "claude/validation",
+      "answeredAt": "2026-11-04T14:02:12.517Z",
+      "decision": "VAL-5"
+    },
+    {
+      "row": 44,
+      "group": "engine",
+      "question": "Should `intraday_max_drawdown` be net of costs? analytics-plan §2 says only \"from the 1-second path\". The review found the gross figure reading below `max_drawdown`, so the two could not be read side by side. Net, it charges each fill's costs at that fill's second and is at least `max_drawdown` by construction; gross, it would show the market's move alone. It needs a new stored file per run and trial, `path.parquet`, added under rule 9.",
+      "meanwhile": "Built net of each fill's charges and slippage percentage, the deeper and so the conservative figure, and unknown when a kept day's net is or the run has no path.parquet (2f1c467). objective.rs keeps it as a key a sweep may minimise.",
+      "asked": "2026-11-04T14:17:34.425Z",
+      "by": "claude/metrics",
+      "answeredAt": "2026-11-04T17:24:39.559Z",
+      "decision": "ANA-10"
+    },
+    {
+      "row": 45,
+      "group": "engine",
+      "question": "Should two equity legs on one stock be netted when deciding intraday or delivery? The exchange settles a client's net position per stock, so a long leg held overnight beside a short leg closed that day could be charged differently from what each leg alone suggests. The costs reference states the rule per trade and does not cover this.",
+      "meanwhile": "Each leg's trade stands alone: closed by a real exit on its entry day is intraday, otherwise delivery (06bd821). No netting across legs.",
+      "asked": "2026-11-04T14:17:34.530Z",
+      "by": "claude/metrics",
+      "answeredAt": "2026-11-04T17:24:40.261Z",
+      "decision": "SIM-9"
+    },
+    {
+      "row": 46,
+      "group": "market-data",
+      "question": "Two of replay-store-plan's section 4 targets were missed on beonedge at the chosen encoding (2026-11-04): a STOCKS transcode took 55.6 s against 30 s, and registry_check took 12.05 s against 10 s. Should the targets move to what was measured, or should these be worked on before B2 closes?",
+      "meanwhile": "Left as measured and reported as missed in docs/market_data/reports/2026-11-04/b2-store.md; no code changed for them.",
+      "asked": "2026-11-04T18:03:26.468Z",
+      "answeredAt": "2026-11-04T18:05:26.279Z",
+      "decision": "CACHE-4"
+    },
+    {
+      "row": 47,
+      "group": "engine",
+      "question": "The family behind the trial count is keyed on the exact date range, so a sweep over a range one day different starts a new family with its own N, and overlapping walk-forward windows don't count each other. That leaves deflated Sharpe less strict than VAL-1 intends: nudging a date resets the count. Should overlapping ranges share a family, or does the exact range stand for now?",
+      "meanwhile": "The exact range stands, as data-model section 2 says. N is never below the number of series the ledger holds.",
+      "asked": "2026-11-04T18:06:21.371Z",
+      "answeredAt": "2026-11-04T18:07:18.594Z",
+      "decision": "VAL-6"
     }
   ]
 }

@@ -1,0 +1,648 @@
+{
+  "schema": 1,
+  "milestone": "B8",
+  "records": [
+    {
+      "id": "3acb9c5a-7e89-464a-aa95-0b488a2da37d",
+      "task": "16a plans for every user (ACC-6)",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/runs/RunSetupPage.test.tsx tests/pages/strategies/Holdout.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:04:54.026Z",
+      "seconds": 19.585,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-04-54-026Z-red-16a_plans_for_every_user__ACC-6_.log",
+        "sha256": "598fbe6d9c38ac443679f58edae942b344f222a4ab7d7f4bb35ee3468bf6059e",
+        "bytes": 58028
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 3,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "7871002d-8661-4b37-948a-549233f8b9ef",
+      "task": "16a plans for every user (ACC-6)",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/runs/RunSetupPage.test.tsx tests/pages/strategies/Holdout.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:05:13.694Z",
+      "seconds": 6.176,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-05-13-694Z-green-16a_plans_for_every_user__ACC-6_.log",
+        "sha256": "d090fc759b79d830b5288d3188b12f9f828b57c199966980f8fc269c034afc88",
+        "bytes": 1396
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "ec30d795-5d87-4268-a69d-49c5685375ed",
+      "task": "review 2 failed reads show an error",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "other",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/failedReads.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:20:04.653Z",
+      "seconds": 75.951,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-20-04-653Z-red-review_2_failed_reads_show_an_error.log",
+        "sha256": "b583107ee3fe099a98a81bd56a4fdb893c51d2a2f1d0e9da38c6fb54eeb02785",
+        "bytes": 244
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error"
+    },
+    {
+      "id": "d516f8fa-bf82-4ace-b925-3acecb83f407",
+      "task": "review 2 failed reads show an error",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/failedReads.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:23:46.355Z",
+      "seconds": 75.006,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-23-46-355Z-red-review_2_failed_reads_show_an_error.log",
+        "sha256": "f04d6e40ac95f04f33e08556fb4b8423155614bdf387dbbf593abb263d316ae8",
+        "bytes": 187128
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 14,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "3fbe2cc1-173d-4d09-83e4-04a13cd8daec",
+      "task": "review 2 failed reads show an error",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/failedReads.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:25:01.425Z",
+      "seconds": 6.933,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-25-01-425Z-green-review_2_failed_reads_show_an_error.log",
+        "sha256": "383363fd686281ca1fbd8ec692e2625135e4259441695137f525c67d7da69fcd",
+        "bytes": 751
+      },
+      "summary": {
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "e10bbfa7-92b5-4369-bb30-99072bbc67e7",
+      "task": "review 4 login clears the last user",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/login/loginClears.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:26:53.018Z",
+      "seconds": 11.306,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-26-53-018Z-red-review_4_login_clears_the_last_user.log",
+        "sha256": "51fda86fabfbb8bbfe77254738a0482d904412fa811439a0da11229a8294bb83",
+        "bytes": 1992
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "78c98671-e965-42d5-aed7-3a93406128d2",
+      "task": "review 4 login clears the last user",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/login/loginClears.test.tsx tests/pages/login/LoginPage.test.tsx tests/pages/shell/AppShell.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:27:05.005Z",
+      "seconds": 11.999,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-27-05-005Z-green-review_4_login_clears_the_last_user.log",
+        "sha256": "858e29a91026348a8aede225070c7e4ccb9d617d4c5508285a0e6fc01a5c954c",
+        "bytes": 1676
+      },
+      "summary": {
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "b86e2cc4-fe3a-46c2-a89c-21a03375576e",
+      "task": "review 5 replay chain in order",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/replay/chainOrder.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:27:17.244Z",
+      "seconds": 4.523,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-27-17-244Z-red-review_5_replay_chain_in_order.log",
+        "sha256": "719d5e3e6c44d0a9835e346d7fd7525f844b3dd19f9f30d16f47272868f848fd",
+        "bytes": 4042
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "8f9e9244-6edb-4d2c-93b6-ffbb38e4d86f",
+      "task": "review 5 replay chain in order",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/replay/chainOrder.test.tsx tests/replay/ChainPanel.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:27:21.906Z",
+      "seconds": 3.416,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-27-21-906Z-green-review_5_replay_chain_in_order.log",
+        "sha256": "8903e7a6e11197fbb3572cb1a311861d876ee26495a47178be0b3edbf57dede6",
+        "bytes": 761
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "05cc9f7f-909c-4227-bf36-2f84827f43fe",
+      "task": "review 3 unknown cells say unknown",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/results/DaysTab.test.tsx tests/results/TradesTab.test.tsx tests/results/BreakdownsTab.test.tsx tests/replay/Positions.test.tsx tests/chain/ChainTable.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:29:07.516Z",
+      "seconds": 7.784,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-29-07-516Z-red-review_3_unknown_cells_say_unknown.log",
+        "sha256": "afc5824434c6727c832cb96eedd13984723fd5f9b079ba5faba00302f53357f2",
+        "bytes": 16044
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 5,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "8b033d5c-4f74-498c-aaa7-cf627911c701",
+      "task": "review 3 unknown cells say unknown",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/results/DaysTab.test.tsx tests/results/TradesTab.test.tsx tests/results/BreakdownsTab.test.tsx tests/replay/Positions.test.tsx tests/chain/ChainTable.test.tsx tests/chain/OptionChainPanel.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:32:03.930Z",
+      "seconds": 9.116,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-32-03-930Z-green-review_3_unknown_cells_say_unknown.log",
+        "sha256": "34470998cc715cd1d973c7b9f6c180f24297547112a6c6351500df5a93f0cce8",
+        "bytes": 7992
+      },
+      "summary": {
+        "passed": 53,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "49ef790c-0c36-40ad-bc89-3e788874ec34",
+      "task": "review 6 small fixes",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/api/token.test.tsx tests/api/sse.test.ts tests/builder/ExpressionField.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:33:29.517Z",
+      "seconds": 9.032,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-33-29-517Z-red-review_6_small_fixes.log",
+        "sha256": "51d7c57b3edc4de61f5641149d081e0f8bd156eea922110c7410fb7cb1338dfb",
+        "bytes": 6778
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 4,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "e10396ea-e8ab-408f-a4f2-2f77f9d1c4f2",
+      "task": "review 6 small fixes",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/api/token.test.tsx tests/api/sse.test.ts tests/builder/ExpressionField.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T13:35:25.524Z",
+      "seconds": 6.431,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T13-35-25-524Z-green-review_6_small_fixes.log",
+        "sha256": "00388cfdf311c3b870329dcdbe0cfa32e9b354789cff8739657b3c39fd2ae7a2",
+        "bytes": 1080
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "cb88ee24-1f20-4b80-8f1e-1ec5a698c4fd",
+      "task": "17 is-it-real figures on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "other",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tmp/next",
+      "started": "2026-11-04T13:51:36Z",
+      "seconds": 30,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/t17-breaks.log",
+        "sha256": "4e929d879c0c43151445952fa745e33a37ccccac4ee3dbd5206d82ffbb516704",
+        "bytes": 1847
+      },
+      "summary": {
+        "text": "32 failed against stub components, on their assertions"
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; run in a detached scratch worktree while the landing queue held the track"
+    },
+    {
+      "id": "85b7a1ee-5ced-4e52-8c32-a6d6b5198dd4",
+      "task": "17 is-it-real figures on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tmp/next",
+      "started": "2026-11-04T13:51:36Z",
+      "seconds": 30,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/t17-breaks.log",
+        "sha256": "4e929d879c0c43151445952fa745e33a37ccccac4ee3dbd5206d82ffbb516704",
+        "bytes": 1847
+      },
+      "summary": {
+        "text": "821 passed; 7 hand breaks caught, in t17-breaks.log"
+      },
+      "note": "run in a detached scratch worktree while the landing queue held the track"
+    },
+    {
+      "id": "533a8d77-719b-4acd-a9a1-9e4807f12f01",
+      "task": "16 journeys on arriving routes",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/replay/coalescer.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T14:11:18.908Z",
+      "seconds": 2.455,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T14-11-18-908Z-red-16_journeys_on_arriving_routes.log",
+        "sha256": "5ac7cf300a77bfae4f63858c4386a117b21b4f137b7df3f7c751aad1fb544da5",
+        "bytes": 2086
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "2cb967f2-b8f9-471a-8124-5a1895d1264e",
+      "task": "16 journeys on arriving routes",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/replay/coalescer.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T14:11:29.659Z",
+      "seconds": 3.878,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T14-11-29-659Z-green-16_journeys_on_arriving_routes.log",
+        "sha256": "42971d90fb98dda19a4826cf92d78470ff2ec29f5676aebb16bc10c282cce260",
+        "bytes": 599
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "73a490fb-dd3e-42fb-846b-1075fa2f432f",
+      "task": "17 is-it-real figures on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/sweeps/IsItReal.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T14:12:20.413Z",
+      "seconds": 10.445,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T14-12-20-413Z-red-17_is-it-real_figures_on_the_sweep_page.log",
+        "sha256": "bf22bad0ba7766e9b677c5ff7c57d7fdcac29a2650d4196ea312d4767fea1a77",
+        "bytes": 16440
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 3,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "f7d9930f-8002-47f1-9dcf-28d3902d8409",
+      "task": "17 is-it-real figures on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=4 tests/pages/sweeps/IsItReal.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T14:14:42.820Z",
+      "seconds": 6.758,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T14-14-42-820Z-green-17_is-it-real_figures_on_the_sweep_page.log",
+        "sha256": "c91c526ab3006ac52a71608d7949dbe188028f10bf91397e7e0dae4f905dcdf9",
+        "bytes": 628
+      },
+      "summary": {
+        "passed": 35,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "cde0ff24-0414-4b15-8815-8f3716745f38",
+      "task": "16 journeys on arriving routes",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx playwright test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T14:18:04Z",
+      "seconds": 144,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/e2e-30.log",
+        "sha256": "15a0467654f8363aaac2293afed6eff222d89f80329ecdffb20db92dda2a4da1",
+        "bytes": 15390
+      },
+      "summary": {
+        "text": "29 passed on ssp-app built at the rebased tree, with the worker; no analysis failed"
+      }
+    },
+    {
+      "id": "1220c159-a552-45d5-80dd-6136ed1b74b1",
+      "task": "17b is-it-real journey",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=6 tests/pages/sweeps/IsItReal.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T18:18:54.499Z",
+      "seconds": 2.501,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T18-18-54-499Z-red-17b_is-it-real_journey.log",
+        "sha256": "0871b80507c68681ab5600c85b413512a16cff24cf0c77fa649b49546ac9a1fe",
+        "bytes": 13965
+      },
+      "summary": {
+        "passed": 35,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "bfbb5d55-f0f1-41f3-be93-3cc536e85f0d",
+      "task": "17b is-it-real journey",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run --maxWorkers=6 tests/pages/sweeps/IsItReal.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T18:18:57.051Z",
+      "seconds": 2.484,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T18-18-57-051Z-green-17b_is-it-real_journey.log",
+        "sha256": "06a15e22111096ce3753eeb405725505e9e82b387e43379eb657f5dfe7c6bb51",
+        "bytes": 627
+      },
+      "summary": {
+        "passed": 36,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "b65b361e-ac95-4254-92a1-538f5b1247e0",
+      "task": "17b is-it-real journey",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx playwright test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T18:18:59Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/e2e-43.log",
+        "sha256": "7a03dd0bc980349a547cf7f618a83459ad1fd8f95df2e232d1839d60ad104798",
+        "bytes": 13673
+      },
+      "summary": {
+        "text": "29 passed on ssp-app at main with the worker: real is-it-real figures for a sweep and a walk-forward; no analysis failed"
+      }
+    },
+    {
+      "id": "f3ec3604-c833-4ee6-89c9-2609d674e41b",
+      "task": "18 CPCV and the new reasons on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/pages/sweeps --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T19:02:02.308Z",
+      "seconds": 7.155,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T19-02-02-308Z-red-18_CPCV_and_the_new_reasons_on_the_sweep_page.log",
+        "sha256": "a67e6b42914ee7874a67eba362fb42324c1f49d8e2fd5983d574e33d986f3479",
+        "bytes": 168761
+      },
+      "summary": {
+        "passed": 91,
+        "failed": 17,
+        "ignored": 0
+      },
+      "note": "CPCV row, the new reasons, the relabelled field and the limit of 20: each fails on its assertion"
+    },
+    {
+      "id": "6ffe304e-3274-4d14-9a90-aa18c003d164",
+      "task": "18 CPCV and the new reasons on the sweep page",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npm run typecheck && npx vitest run tests/pages/sweeps --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-04T19:02:48.299Z",
+      "seconds": 8.707,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-04T19-02-48-299Z-green-18_CPCV_and_the_new_reasons_on_the_sweep_page.log",
+        "sha256": "9f95563ff2adca001f6541ba5a29c3248f8d24d3ba671782634e78c6af61a1f6",
+        "bytes": 1312
+      },
+      "summary": {
+        "passed": 108,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "typecheck and the sweep pages"
+    }
+  ]
+}

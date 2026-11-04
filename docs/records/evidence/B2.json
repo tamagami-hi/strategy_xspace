@@ -2594,6 +2594,370 @@
         "bytes": 0
       },
       "note": "recorded after the run: the lock was held when the run ended"
+    },
+    {
+      "id": "daf296e7-6c76-4cf7-b478-101f9357cd95",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "fingerprint"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:04:11.050Z",
+      "seconds": 70.855,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-04-11-050Z-red-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "fb1748040c0c602a349db38ffb99a9b339fabc2734c7c5bd0730f4f0153e7557",
+        "bytes": 2196
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the type changed and the hash still SHA-256; provenance's binding to the scan removed until the fix"
+    },
+    {
+      "id": "3f97ca8a-6966-41df-a7f3-aebfbdbb3653",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "archive::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:05:37.565Z",
+      "seconds": 31.755,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-05-37-565Z-green-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "bcb430eb5ea47ed5806faa7e2f5aebd1f9a359e4804fbc9b52cf52437598ecf8",
+        "bytes": 14992
+      },
+      "summary": {
+        "passed": 148,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "1080b960-c334-4b27-8bf4-be0fc3ed557f",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "archive::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:06:31.757Z",
+      "seconds": 21.379,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-06-31-757Z-green-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "8e7e1f2f64bdfb42eb539a0d68e7e787d7f4db6275b1beca7774207779644161",
+        "bytes": 14413
+      },
+      "summary": {
+        "passed": 149,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "0f35d030-3b4c-4e3d-988f-5bd6cdd32cec",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:07:06.856Z",
+      "seconds": 3.144,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-07-06-856Z-green-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "e5b7f6f4cda0267237356d42c6c9c1c1e2aa4ef751291caa73e6cd0f688fde0d",
+        "bytes": 11958
+      },
+      "summary": {
+        "passed": 117,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "1475ce63-d34c-4415-972f-c0d30f80eb27",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:07:10.062Z",
+      "seconds": 54.848,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-07-10-062Z-clippy-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "2a6d07868d95cd693aedace96df2e940c28bfbb3e64c3ee6be0f3b013e807de0",
+        "bytes": 3466
+      }
+    },
+    {
+      "id": "5602d4af-7347-49d8-81ca-72b29c38a6d8",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:08:05.019Z",
+      "seconds": 1.81,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-08-05-019Z-fmt-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "57bff9d94da351f2af0eb0c2aee771af8fcabfffaf18a64d8f18bf215500e694",
+        "bytes": 746
+      }
+    },
+    {
+      "id": "bf6af750-c38c-4a0d-9ee3-648caed5aaa2",
+      "task": "10b the scan's fingerprint off SHA-256",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T13:08:24.695Z",
+      "seconds": 2.571,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T13-08-24-695Z-fmt-10b_the_scan_s_fingerprint_off_SHA-256.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "7a231a91-76fc-49a1-89ee-eaada853b36c",
+      "task": "10c the measured encoding",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "check_store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T14:06:54.733Z",
+      "seconds": 176.742,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T14-06-54-733Z-red-10c_the_measured_encoding.log",
+        "sha256": "18df4ec41e46e3fd723e0ce9c5c099a543f6e184fb3d06a845e21e7b6d3b2e5d",
+        "bytes": 10092
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the report has no crossing over a day that took its time"
+    },
+    {
+      "id": "30d6f955-638e-48ac-b61d-85c8d4a79442",
+      "task": "10c the measured encoding",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "store"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T14:12:15.322Z",
+      "seconds": 69.837,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T14-12-15-322Z-green-10c_the_measured_encoding.log",
+        "sha256": "4517997879d41d629f36c122bf3e600e4c98ff25833614d4e1bb0df81ade859d",
+        "bytes": 1648
+      },
+      "summary": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "73c53e5b-d939-4290-9319-e11407e4248d",
+      "task": "10c the measured encoding",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T14:13:48.254Z",
+      "seconds": 84.134,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T14-13-48-254Z-clippy-10c_the_measured_encoding.log",
+        "sha256": "43ddc8d5e882f28df9b526532a99dc2483e15cf9c5c0a9ef43c63088b5f21f23",
+        "bytes": 7991
+      }
+    },
+    {
+      "id": "eaae338e-6a38-4d90-b81a-9d1373a20199",
+      "task": "10c the measured encoding",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T14:15:35.481Z",
+      "seconds": 32.184,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T14-15-35-481Z-clippy-10c_the_measured_encoding.log",
+        "sha256": "14cef5f9a113ba750bc7afca72b4561b154b1d76e09ededb9b36f26a32d01482",
+        "bytes": 338
+      }
+    },
+    {
+      "id": "1ed8dde7-dcbd-4020-affe-583fea06751e",
+      "task": "10c the measured encoding",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T14:16:07.901Z",
+      "seconds": 3.413,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T14-16-07-901Z-fmt-10c_the_measured_encoding.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "5ad9e73a-44d8-4c85-8f32-4fd88245fcc2",
+      "task": "11 B2 targets on beonedge",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "ssp-app",
+        "check",
+        "store",
+        "--underlying",
+        "NIFTY",
+        "--from",
+        "2026-11-03",
+        "--to",
+        "2026-11-04",
+        "--capacity",
+        "1024",
+        "--codec",
+        "zstd1",
+        "--orientation",
+        "security",
+        "--limit-mib",
+        "64"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T17:33:25.000Z",
+      "seconds": 185,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/docs/market_data/reports/2026-11-04/b2-b10-evidence/final-store-1024-zstd1-security.json",
+        "sha256": "786e5cedc4892aaf9287c2869b465662c6deb4cf5068074964926096f2e351e4",
+        "bytes": 4603
+      },
+      "note": "on beonedge, tickvault idle; report docs/market_data/reports/2026-11-04/b2-store.md"
     }
   ]
 }

@@ -42,7 +42,7 @@
       "id": "B4",
       "stage": "B",
       "name": "simulator",
-      "track": "data+engine+product",
+      "track": "data+engine+product+metrics",
       "weight": 14,
       "tasks": [
         {
@@ -187,9 +187,9 @@
         {
           "id": "product replay session (ssp-app, with B8)",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "nothing on B8's pages (coordinator, 2026-11-04): product's next task once B9's review is arranged"
+          "status": "landed",
+          "commit": "0b4eef8",
+          "also": []
         },
         {
           "id": "T7b2a homogeneous-future runner checkpoint (partial)",
@@ -236,13 +236,50 @@
         {
           "id": "replay 3 attached strategy",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "33c006b",
           "also": []
         },
         {
           "id": "review 2 equity charged by what happened",
+          "track": "metrics",
+          "status": "landed",
+          "commit": "06bd821",
+          "also": []
+        },
+        {
+          "id": "app review 1 replay keeps out of the hold-out",
+          "track": "product",
+          "status": "landed",
+          "commit": "8a8472c",
+          "also": []
+        },
+        {
+          "id": "app review 2 replay refuses untrusted days",
+          "track": "product",
+          "status": "landed",
+          "commit": "62065c3",
+          "also": []
+        },
+        {
+          "id": "app review 3 replay stops while the market is open",
+          "track": "product",
+          "status": "landed",
+          "commit": "555535f",
+          "also": []
+        },
+        {
+          "id": "app review 4 replay limits",
+          "track": "product",
+          "status": "landed",
+          "commit": "8030863",
+          "also": []
+        },
+        {
+          "id": "review 3 held equity needs delivery rows",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5a083b8",
           "also": []
         },
         {
@@ -492,9 +529,9 @@
         {
           "id": "11 B2 targets on beonedge",
           "track": "data",
-          "status": "planned",
-          "also": [],
-          "waits": "tickvault idle on beonedge: after today's close once the day's file is in the archive, or before 09:00 IST; ssp-app check store is on main"
+          "status": "landed",
+          "commit": "e4f5445",
+          "also": []
         },
         {
           "id": "product transcode job and storage routes (B9 task 11)",
@@ -522,6 +559,20 @@
           "track": "data",
           "status": "landed",
           "commit": "01190db",
+          "also": []
+        },
+        {
+          "id": "10b the scan's fingerprint off SHA-256",
+          "track": "data",
+          "status": "landed",
+          "commit": "c1e538d",
+          "also": []
+        },
+        {
+          "id": "10c the measured encoding",
+          "track": "data",
+          "status": "landed",
+          "commit": "80ed097",
           "also": []
         },
         {
@@ -641,37 +692,43 @@
         {
           "id": "review 1 risk on a held day",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "05c5a5a",
           "also": []
         },
         {
           "id": "review 2 realised_vol unknown",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "bf9837d",
           "also": []
         },
         {
           "id": "review 3 level under skip_day",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8e77b7d",
           "also": []
         },
         {
           "id": "review 4 rising edge",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e044733",
           "also": []
         },
         {
           "id": "review 5 tests that prove",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5df4810",
           "also": []
         },
         {
           "id": "review 6 days.rs size",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "374ebed",
           "also": []
         },
         {
@@ -686,7 +743,7 @@
       "id": "B7",
       "stage": "B",
       "name": "analytics",
-      "track": "engine+product",
+      "track": "engine+product+metrics+validation",
       "weight": 14,
       "tasks": [
         {
@@ -959,8 +1016,9 @@
         },
         {
           "id": "app 11 format=arrow on results",
-          "track": "product",
-          "status": "planned",
+          "track": "metrics",
+          "status": "landed",
+          "commit": "592305e",
           "also": []
         },
         {
@@ -972,20 +1030,228 @@
         },
         {
           "id": "review 1 metrics.json both ways",
-          "track": "engine",
-          "status": "planned",
+          "track": "metrics",
+          "status": "landed",
+          "commit": "1b4eb65",
           "also": []
         },
         {
           "id": "review 3 intraday drawdown from the seconds",
-          "track": "engine",
-          "status": "planned",
+          "track": "metrics",
+          "status": "landed",
+          "commit": "2f1c467",
           "also": []
         },
         {
           "id": "review 4 index figures agree",
-          "track": "engine",
-          "status": "planned",
+          "track": "metrics",
+          "status": "landed",
+          "commit": "71901ec",
+          "also": []
+        },
+        {
+          "id": "app 13 market rows, the store and base rates in runs",
+          "track": "product",
+          "status": "landed",
+          "commit": "7262475",
+          "also": []
+        },
+        {
+          "id": "R-sweep 1 adjusted p-values",
+          "track": "validation",
+          "status": "landed",
+          "commit": "a6bd552",
+          "also": []
+        },
+        {
+          "id": "R-sweep 2 deflated Sharpe and backtest length",
+          "track": "validation",
+          "status": "landed",
+          "commit": "6884da0",
+          "also": [
+            "9b2482a"
+          ]
+        },
+        {
+          "id": "R-sweep 3 haircut Sharpe and the t hurdle",
+          "track": "validation",
+          "status": "landed",
+          "commit": "cb913f2",
+          "also": []
+        },
+        {
+          "id": "R-sweep 4 PBO by CSCV",
+          "track": "validation",
+          "status": "landed",
+          "commit": "db8c31c",
+          "also": []
+        },
+        {
+          "id": "R-sweep 5 degradation and out-of-sample loss",
+          "track": "validation",
+          "status": "landed",
+          "commit": "adec8cc",
+          "also": []
+        },
+        {
+          "id": "R-sweep 6 plateau and neighbours",
+          "track": "validation",
+          "status": "landed",
+          "commit": "b2d896f",
+          "also": []
+        },
+        {
+          "id": "R-sweep 7 in the sweep and walk-forward jobs",
+          "track": "validation",
+          "status": "landed",
+          "commit": "4cea028",
+          "also": []
+        },
+        {
+          "id": "review 1 walk-forward refuses bad windows",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "78808d8",
+          "also": []
+        },
+        {
+          "id": "review 2 every trial counts",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "7cf1b6f",
+          "also": []
+        },
+        {
+          "id": "review 3 nothing dropped silently",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "a033f80",
+          "also": []
+        },
+        {
+          "id": "review 4 partial walk-forward says so",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "41865f9",
+          "also": []
+        },
+        {
+          "id": "review 5 small fixes",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "b8104a5",
+          "also": []
+        },
+        {
+          "id": "app review 5 hold-out lock sees work in flight",
+          "track": "product",
+          "status": "landed",
+          "commit": "b7705f9",
+          "also": []
+        },
+        {
+          "id": "app review 6 spent once is tested",
+          "track": "product",
+          "status": "landed",
+          "commit": "062a1d3",
+          "also": []
+        },
+        {
+          "id": "app review 7 sweep and market fixes",
+          "track": "product",
+          "status": "landed",
+          "commit": "79f6fc2",
+          "also": []
+        },
+        {
+          "id": "review 3b a flat trial counts (VAL-5)",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "f154414",
+          "also": []
+        },
+        {
+          "id": "PBO figures from the CSCV tables",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "d8131bc",
+          "also": []
+        },
+        {
+          "id": "review 1 a loser never helps the best",
+          "track": "validation",
+          "status": "landed",
+          "commit": "dcfb2fe",
+          "also": []
+        },
+        {
+          "id": "review 2 N is never below what is held",
+          "track": "validation",
+          "status": "landed",
+          "commit": "f9b27ce",
+          "also": []
+        },
+        {
+          "id": "review 3 cap the splits",
+          "track": "validation",
+          "status": "landed",
+          "commit": "13ac3db",
+          "also": []
+        },
+        {
+          "id": "review 4 small fixes",
+          "track": "validation",
+          "status": "landed",
+          "commit": "be1acf1",
+          "also": []
+        },
+        {
+          "id": "app 14 walk-forward of a held position",
+          "track": "product",
+          "status": "landed",
+          "commit": "9bc4660",
+          "also": []
+        },
+        {
+          "id": "app 15 analyses of a sweep on request",
+          "track": "product",
+          "status": "landed",
+          "commit": "01fe907",
+          "also": []
+        },
+        {
+          "id": "app 16 analyses of a comparison",
+          "track": "product",
+          "status": "landed",
+          "commit": "09e430a",
+          "also": []
+        },
+        {
+          "id": "app 17 replay of a strategy with expressions",
+          "track": "product",
+          "status": "landed",
+          "commit": "6f94d14",
+          "also": []
+        },
+        {
+          "id": "app 18 job times, order and the replay's slippage line",
+          "track": "product",
+          "status": "landed",
+          "commit": "ec4acfb",
+          "also": []
+        },
+        {
+          "id": "R-sweep 8 CPCV's paths",
+          "track": "validation",
+          "status": "landed",
+          "commit": "b542c1f",
+          "also": []
+        },
+        {
+          "id": "CPCV path figure",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "45e4780",
           "also": []
         },
         {
@@ -1082,9 +1348,9 @@
         {
           "id": "11 feed evidence on beonedge",
           "track": "data",
-          "status": "planned",
-          "also": [],
-          "waits": "tickvault idle on beonedge: after today's close once the day's file is in the archive, or before 09:00 IST; uses ssp-feed check"
+          "status": "landed",
+          "commit": "e18b447",
+          "also": []
         },
         {
           "id": "10b headless feed check",
@@ -1251,6 +1517,7 @@
           "status": "landed",
           "commit": "85b9fba",
           "also": [
+            "6e629a4",
             "fe1d9e3"
           ]
         },
@@ -1264,9 +1531,11 @@
         {
           "id": "16 journeys on arriving routes",
           "track": "dashboard",
-          "status": "planned",
-          "also": [],
-          "waits": "B7 app 1 to 10 and B4 replay 2 and 3: market days, chain, bars, series, breakdown, compare, analyses, sweeps, hold-out, the replay's chain and strategy; each page is built on a mock until its route lands, and its payload must then be checked against the handler"
+          "status": "landed",
+          "commit": "ffe9040",
+          "also": [
+            "b8b6302"
+          ]
         },
         {
           "id": "10b ruin level (ANA-8)",
@@ -1280,6 +1549,88 @@
           "track": "dashboard",
           "status": "landed",
           "commit": "9881969",
+          "also": []
+        },
+        {
+          "id": "16a plans for every user (ACC-6)",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "c0ae6d5",
+          "also": []
+        },
+        {
+          "id": "review 1 brokerage plans for every user",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "c0ae6d5",
+          "also": []
+        },
+        {
+          "id": "review 2 failed reads show an error",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "df6d728",
+          "also": []
+        },
+        {
+          "id": "review 3 unknown cells say unknown",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "c07b4b3",
+          "also": []
+        },
+        {
+          "id": "review 4 login clears the last user",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "503b659",
+          "also": []
+        },
+        {
+          "id": "review 5 replay chain in order",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "abe05ed",
+          "also": []
+        },
+        {
+          "id": "review 6 small fixes",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "804711c",
+          "also": [
+            "fa23c3e"
+          ]
+        },
+        {
+          "id": "17 is-it-real figures on the sweep page",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "eceff6c",
+          "also": [
+            "e0762e4"
+          ]
+        },
+        {
+          "id": "17b is-it-real journey",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "15448ed",
+          "also": [
+            "b8b6302"
+          ]
+        },
+        {
+          "id": "18 CPCV and the new reasons on the sweep page",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "7d90724",
+          "also": []
+        },
+        {
+          "id": "B8 close",
+          "track": "dashboard",
+          "status": "planned",
           "also": []
         }
       ]

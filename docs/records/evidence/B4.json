@@ -2072,6 +2072,1022 @@
         "ignored": 0
       },
       "note": "the attachment ignored: each test fails on its own assertion"
+    },
+    {
+      "id": "af80737f-3022-4f46-8fd1-b0f3979a10e5",
+      "task": "replay 3 attached strategy",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 110 cargo test -p ssp-app --test app -- replays:: 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:53:27.352Z",
+      "seconds": 10.413,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T12-53-27-352Z-green-replay_3_attached_strategy.log",
+        "sha256": "e8c3fe1e6990cd5197fb153e835ddc4ab40fc4cc202eb6eec8853d13d97cdc62",
+        "bytes": 374
+      },
+      "summary": {
+        "passed": 24,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "fda8a9e7-633b-4a32-b4d2-41a063c29ac8",
+      "task": "replay 3 attached strategy",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 110 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:53:37.798Z",
+      "seconds": 48.096,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T12-53-37-798Z-clippy-replay_3_attached_strategy.log",
+        "sha256": "5a061537ed21d74117d381e1d3d5f14132e1a20c234daa6ad38ebaa8b884c1ec",
+        "bytes": 315
+      }
+    },
+    {
+      "id": "e2e58717-1107-4c3f-a7ab-2636e3f85f5d",
+      "task": "replay 3 attached strategy",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:54:26.420Z",
+      "seconds": 2.705,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T12-54-26-420Z-fmt-replay_3_attached_strategy.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "419ffe93-3747-47dc-8759-84d3ae430b48",
+      "task": "review 2 equity charged by what happened",
+      "track": "metrics",
+      "agent": "claude/metrics",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "held_tests",
+        "a_btst_equity_stopped"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics",
+      "started": "2026-11-04T13:06:28.298Z",
+      "seconds": 17.729,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics/.temp/metrics/tally/B4/2026-11-04T13-06-28-298Z-red-review_2_equity_charged_by_what_happened.log",
+        "sha256": "b9d3b2fc2c777f47cadde3284a479c25c9ede72ab44171746a374f849eb94d91",
+        "bytes": 3201
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "same-day close of a BTST equity reads delivery rates on both fills: assertion fails"
+    },
+    {
+      "id": "921794e6-dc0c-4486-800a-3c635c3b3e73",
+      "task": "review 2 equity charged by what happened",
+      "track": "metrics",
+      "agent": "claude/metrics",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics",
+      "started": "2026-11-04T13:10:30.315Z",
+      "seconds": 25.91,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics/.temp/metrics/tally/B4/2026-11-04T13-10-30-315Z-green-review_2_equity_charged_by_what_happened.log",
+        "sha256": "3667be002f926d5f352e1c057398c02f767778a2e9a10e6dff6045d249e3d1fe",
+        "bytes": 143217
+      },
+      "summary": {
+        "passed": 1534,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "ssp-core whole"
+    },
+    {
+      "id": "dd3d1fa5-a35e-41bd-a9e0-e931601ffe2b",
+      "task": "review 2 equity charged by what happened",
+      "track": "metrics",
+      "agent": "claude/metrics",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics",
+      "started": "2026-11-04T13:10:56.324Z",
+      "seconds": 39.553,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics/.temp/metrics/tally/B4/2026-11-04T13-10-56-324Z-clippy-review_2_equity_charged_by_what_happened.log",
+        "sha256": "aa59df4f7e091f993d338b2c73cd3f9ddf780df8f0e88e5adf23c65b6d22e4e7",
+        "bytes": 3469
+      },
+      "note": "ssp-core"
+    },
+    {
+      "id": "34645887-1244-48c9-941b-85072538839d",
+      "task": "review 2 equity charged by what happened",
+      "track": "metrics",
+      "agent": "claude/metrics",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics",
+      "started": "2026-11-04T13:11:35.937Z",
+      "seconds": 2.155,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics/.temp/metrics/tally/B4/2026-11-04T13-11-35-937Z-fmt-review_2_equity_charged_by_what_happened.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "workspace"
+    },
+    {
+      "id": "f5b019dd-f4b1-43ea-9dd2-1097f2c651b1",
+      "task": "app review 1 replay keeps out of the hold-out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 100 cargo test -p ssp-app --test app replays::attached::a_strategy_stays 2>&1 | tail -14"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:12:18.346Z",
+      "seconds": 5.475,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-12-18-346Z-red-app_review_1_replay_keeps_out_of_the_hold-out.log",
+        "sha256": "0aad64d0ce9a59ffa57e30d12bcada48fee04f6d03d064cd031e701215c33fcd",
+        "bytes": 1090
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "40d70018-80ef-491d-8903-937e6779c609",
+      "task": "review 2 equity charged by what happened",
+      "track": "metrics",
+      "agent": "claude/metrics",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics",
+      "started": "2026-11-04T13:11:57.914Z",
+      "seconds": 28.551,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/metrics/.temp/metrics/tally/B4/2026-11-04T13-11-57-914Z-green-review_2_equity_charged_by_what_happened.log",
+        "sha256": "f9bfe900269c040a4a581eae4b011a58eff016988eb6f39a68cce1b84b5ee5ce",
+        "bytes": 142784
+      },
+      "summary": {
+        "passed": 1535,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "ssp-core whole, after correcting the record test's same-day delivery figure"
+    },
+    {
+      "id": "bd379165-dddf-4e8b-ad9f-a2f6e70ff4cb",
+      "task": "app review 1 replay keeps out of the hold-out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 150 cargo test -p ssp-app --test app replays:: 2>&1 | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:12:53.030Z",
+      "seconds": 150.947,
+      "exit": 124,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-12-53-030Z-green-app_review_1_replay_keeps_out_of_the_hold-out.log",
+        "sha256": "0f0368b097a382b7b071338e79410dbd8c4a956c81bc85f3fcfd523badaf1b3f",
+        "bytes": 242
+      }
+    },
+    {
+      "id": "59b37b1d-ca75-4ef3-81ff-9e3a410b68fe",
+      "task": "app review 1 replay keeps out of the hold-out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 110 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:15:24.281Z",
+      "seconds": 109.597,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-15-24-281Z-clippy-app_review_1_replay_keeps_out_of_the_hold-out.log",
+        "sha256": "cb94fa93076948726ba3870752090cce2f6cb714489af22fef0b62fd3dd5cc0b",
+        "bytes": 315
+      }
+    },
+    {
+      "id": "47dd310d-b067-412a-83e7-bfc0f6992ebf",
+      "task": "app review 1 replay keeps out of the hold-out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:17:13.925Z",
+      "seconds": 2.154,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-17-13-925Z-fmt-app_review_1_replay_keeps_out_of_the_hold-out.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "04437001-d117-4e4b-bcd1-1b648930f8d6",
+      "task": "app review 1 replay keeps out of the hold-out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 165 cargo test -p ssp-app --test app replays:: 2>&1 | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:17:24.867Z",
+      "seconds": 120.928,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-17-24-867Z-green-app_review_1_replay_keeps_out_of_the_hold-out.log",
+        "sha256": "1fbcd0ee155713378c148eeb6555f0aa65caa2a825591544072a6f6df69dccf5",
+        "bytes": 296
+      },
+      "summary": {
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "6f88ff90-8e54-4525-9849-8411e4f29fed",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 100 cargo test -p ssp-app --test app replays::untrusted:: 2>&1 | tail -14"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:29:48.624Z",
+      "seconds": 4.424,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-29-48-624Z-red-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "21883dcdf84a15232ea9141bbdc075011e5c8139278c9ab5755213e88a5eee92",
+        "bytes": 783
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "42f1e83d-3f49-4774-ab6b-e86ec47d88e5",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 100 cargo test -p ssp-app --test app replays:: 2>&1 | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:30:42.656Z",
+      "seconds": 100.014,
+      "exit": 124,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-30-42-656Z-green-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "0f0368b097a382b7b071338e79410dbd8c4a956c81bc85f3fcfd523badaf1b3f",
+        "bytes": 242
+      }
+    },
+    {
+      "id": "63b5d11c-1e34-4397-91ae-3bd65e8653c4",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 60 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:32:23.755Z",
+      "seconds": 60.024,
+      "exit": 124,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-32-23-755Z-clippy-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "61b1fac9155f07a6344bfdc68066794bfbcaad55b10f8f2e6ad7b2dfa78d43c2",
+        "bytes": 271
+      }
+    },
+    {
+      "id": "24456c86-736a-4881-84cb-227e7e6657da",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:33:24.384Z",
+      "seconds": 2.43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-33-24-384Z-fmt-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "8425b9df-24de-41f3-a3be-d2142c7fb05a",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 280 cargo test -p ssp-app --test app replays:: 2>&1 | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:33:42.770Z",
+      "seconds": 115.732,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-33-42-770Z-green-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "c345258ea26be010e9280774ba4e6c8f8e5a1cc99f7a33f06a61134491128951",
+        "bytes": 311
+      },
+      "summary": {
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "2aa1de99-fafb-41fd-b225-3f974cb26e9f",
+      "task": "app review 2 replay refuses untrusted days",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 280 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:35:38.573Z",
+      "seconds": 29.332,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-35-38-573Z-clippy-app_review_2_replay_refuses_untrusted_days.log",
+        "sha256": "eb143fe7d478fd639c183ddc2d6bff4a9b548220b31ec7c4ded6843d2ce2d425",
+        "bytes": 299
+      }
+    },
+    {
+      "id": "5e9dc891-94c7-4c3d-9829-796815ce4b7c",
+      "task": "app review 3 replay stops while the market is open",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 100 cargo test -p ssp-app --test app replays::market_hours:: 2>&1 | tail -16"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:40:30.143Z",
+      "seconds": 8.849,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-40-30-143Z-red-app_review_3_replay_stops_while_the_market_is_open.log",
+        "sha256": "f30321ec4c7c8c7d01ecb55fc4a001565ec539ffb9fd7b282c5e7966ea28ffa7",
+        "bytes": 973
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "8ee2083c-5966-457a-b8d4-c5322454271d",
+      "task": "app review 3 replay stops while the market is open",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 160 cargo test -p ssp-app --test app replays:: 2>&1 | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:42:37.407Z",
+      "seconds": 11.117,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-42-37-407Z-green-app_review_3_replay_stops_while_the_market_is_open.log",
+        "sha256": "571aaf549f07e6c5cc69d18e91bf46cb2786bf51aacda9cbdd3f07637f05d2bc",
+        "bytes": 281
+      },
+      "summary": {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "e3f95cd4-958c-4bcb-9d2a-a2422dd41f27",
+      "task": "app review 3 replay stops while the market is open",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 165 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:43:01.964Z",
+      "seconds": 30.164,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-43-01-964Z-clippy-app_review_3_replay_stops_while_the_market_is_open.log",
+        "sha256": "6215f9423a1c716172d1c746e961442c355938b92ac381b4722849b56a523613",
+        "bytes": 413
+      }
+    },
+    {
+      "id": "51b64210-877e-4075-9620-703ee76f727f",
+      "task": "app review 3 replay stops while the market is open",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T13:43:32.356Z",
+      "seconds": 3.154,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T13-43-32-356Z-fmt-app_review_3_replay_stops_while_the_market_is_open.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "a4ced0d8-d441-44b9-9434-2392a639cfaa",
+      "task": "app review 4 replay limits",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 100 cargo test -p ssp-app --test app replays::limits:: 2>&1 | tail -22"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T14:18:30.890Z",
+      "seconds": 4.437,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T14-18-30-890Z-red-app_review_4_replay_limits.log",
+        "sha256": "7bfc88efdcfe9202f0bb03386d73a512f1666e283b80f4190a6f99886da11722",
+        "bytes": 1114
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "1437331a-5740-4fa1-9fc1-d6a037b1f86e",
+      "task": "app review 4 replay limits",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 400 cargo test -p ssp-app --lib --test app -- replays 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T14:24:05.696Z",
+      "seconds": 118.322,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T14-24-05-696Z-green-app_review_4_replay_limits.log",
+        "sha256": "31b8d7aa6514d65831a1f9557baf9b4e352c3d04a4e90abd5d1a5f5f1415bf11",
+        "bytes": 330
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "cdb8efff-63f4-42ee-99e9-51ba537d11bc",
+      "task": "app review 4 replay limits",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 300 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -8"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T14:26:04.134Z",
+      "seconds": 81.505,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T14-26-04-134Z-clippy-app_review_4_replay_limits.log",
+        "sha256": "1b742a1db9ad20c0fc0d35815745e2e3984ff4f95cbaa2580876745e91fd60fe",
+        "bytes": 379
+      }
+    },
+    {
+      "id": "75dc0ecd-7283-49cd-9d65-45d4694a2259",
+      "task": "app review 4 replay limits",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T14:27:25.850Z",
+      "seconds": 1.679,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T14-27-25-850Z-fmt-app_review_4_replay_limits.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "bf1dd658-b47a-4cfa-8ec2-2099216778cf",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "delivery_rows"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:08:39.421Z",
+      "seconds": 72.46,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-08-39-421Z-red-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "7650afb1efd7ca7fe7e0eafbbf43c80cd991b38a80a4a096acae59312c264259",
+        "bytes": 17260
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the check as it stood: delivery rows unread and a kind with no rows silent, so a held equity runs as not levied"
+    },
+    {
+      "id": "90dab7cb-ac73-4bd5-90f8-246ef53efca4",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "delivery_rows"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:10:06.751Z",
+      "seconds": 10.86,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-10-06-751Z-red-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "0b802ae5b4fa5b468a6b86d163397f833e2dd168583646a206a6c96e54c9fecd",
+        "bytes": 13108
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the fix in, its intraday exemption inverted by hand: the intraday test passed in the first red, so it must fail here"
+    },
+    {
+      "id": "a68a5ffd-b1fc-4cc0-8065-84b3d4b3011c",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:13:19.824Z",
+      "seconds": 199.568,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-13-19-824Z-green-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "838e688204f59529564aa91c2a7fe4f7d493b5a27cdc30a12391e4a2b290d436",
+        "bytes": 222211
+      },
+      "summary": {
+        "passed": 2345,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "c60a697a-14de-467b-9802-eda297ac3b59",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:16:39.475Z",
+      "seconds": 68.872,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-16-39-475Z-clippy-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "a49b259379c0320c327824bd3a86083e1d7f90d563d208d16121ed6455173bd1",
+        "bytes": 8181
+      }
+    },
+    {
+      "id": "19b4dfb7-37ff-4b4d-86b1-166836b12d77",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:17:48.387Z",
+      "seconds": 1.794,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-17-48-387Z-fmt-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "6ffc3518-993e-4734-bb94-bc6dc6e82c6f",
+      "task": "review 3 held equity needs delivery rows",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "register_market"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:19:43.691Z",
+      "seconds": 144.919,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T18-19-43-691Z-green-review_3_held_equity_needs_delivery_rows.log",
+        "sha256": "586f12a11904d6a54a0aab0c2e3214bd6d0bed16af3afce12b2e136ad06de706",
+        "bytes": 9648
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the one test the workspace run failed, now expecting the two reasons; 2,345 others passed in that run"
+    },
+    {
+      "id": "8d12a8bf-da2b-40a8-85b1-6b18b5c9d5b7",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 500 cargo test -p ssp-app --test app replays::attached::a_strategy_with_a_leg 2>&1 | tail -14"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:24:19.635Z",
+      "seconds": 36.296,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-24-19-635Z-red-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "f75ac81413ef3747ee6b235e2fb5e02701580a991c179c3db185257976aa8f2f",
+        "bytes": 784
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-broken: the refusal of a leg outside the chain taken out; restored after"
+    },
+    {
+      "id": "32bc8780-b8d7-4a0d-a9b4-dce71f579ca2",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 900 cargo test -p ssp-app --test app -- replays:: 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:24:55.984Z",
+      "seconds": 30.797,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-24-55-984Z-green-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "23de95693998d2d92831366fee977ffc1c7af595a056cce5c1eb798ca3e6144c",
+        "bytes": 255
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 1,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "8b7e4389-5faa-43bd-8e66-e18ef759a005",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 900 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -8"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:25:26.816Z",
+      "seconds": 9.638,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-25-26-816Z-clippy-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "d03e23bc068c0217ab7bd8af4a1d11c3e115259dd79b058d68c9a124c2d0a3e9",
+        "bytes": 298
+      }
+    },
+    {
+      "id": "db3a198c-ae3e-4dfe-b072-38ead05fb1ec",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:25:36.512Z",
+      "seconds": 1.862,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-25-36-512Z-fmt-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "30ee57c44f8bb65e14bd2f168b781badf4c1211bb79b4c2bcad40c7862887fc7",
+        "bytes": 626
+      }
+    },
+    {
+      "id": "52a76666-ba36-4fbf-a2b6-d8b8ba2a421b",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 500 cargo test -p ssp-app --test app replays::attached::a_strategy_with_a_leg 2>&1 | tail -14"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:37:05.579Z",
+      "seconds": 16.604,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-37-05-579Z-red-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "33492ca5c73416f7cca7b8ea4a7b85c4f6921c9481ffbd9386e324bbb04bd7af",
+        "bytes": 1065
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-broken: the refusal of a leg outside the chain taken out; restored after. The red before this failed on the document, not the refusal"
+    },
+    {
+      "id": "0592965a-4ba2-4f3c-a255-d7b7fa615812",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 500 cargo test -p ssp-app --test app -- replays:: 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:37:22.232Z",
+      "seconds": 18.843,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-37-22-232Z-green-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "65da9e18c99575359d589f1a2ba2e914ed2d2952bef932864677c548589f60ea",
+        "bytes": 364
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "7443f34f-c783-4248-8fa1-1bb5bef7b7b6",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 500 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:37:41.110Z",
+      "seconds": 52.38,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-37-41-110Z-clippy-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "95934fc2daf0df7c09a1a9fb51fc9d0808c3f634413b02c4cf0077d37ffbb167",
+        "bytes": 315
+      }
+    },
+    {
+      "id": "d316a44f-6885-453d-af83-a92abcfa9105",
+      "task": "product replay session (ssp-app, with B8)",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T18:38:33.521Z",
+      "seconds": 1.386,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T18-38-33-521Z-fmt-product_replay_session__ssp-app__with_B8_.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }

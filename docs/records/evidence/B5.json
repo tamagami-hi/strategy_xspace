@@ -2007,6 +2007,963 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "d14a58ae-1047-4beb-8abe-c0989ae40a69",
+      "task": "review 1 risk on a held day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_filter_that_refuses_a_re_entry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:54:15.438Z",
+      "seconds": 24.259,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-54-15-438Z-red-review_1_risk_on_a_held_day.log",
+        "sha256": "ed8cd8a321735d1ec213cef5f4842528d75d67bf2fffed934684133273c26b6e",
+        "bytes": 1316
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the re-entry refused by the filter sets aside, and the second leg's stop is no longer judged"
+    },
+    {
+      "id": "9326b526-df19-4dd1-b5ca-e2bc58703f93",
+      "task": "review 1 risk on a held day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:55:00.662Z",
+      "seconds": 10.582,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-55-00-662Z-green-review_1_risk_on_a_held_day.log",
+        "sha256": "726c2bf43bcac0ac234517384497309d79379b286f52d72601239dfa5b448263",
+        "bytes": 141658
+      },
+      "summary": {
+        "passed": 1525,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "8838ff42-b402-4fff-b628-fd86b598ac4c",
+      "task": "review 1 risk on a held day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:55:11.284Z",
+      "seconds": 24.37,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-55-11-284Z-clippy-review_1_risk_on_a_held_day.log",
+        "sha256": "82ab8f10379ce2eaa7f956fb4a796ec370f803566027e087878ca6bfc9c61b6f",
+        "bytes": 410
+      }
+    },
+    {
+      "id": "e73e13bc-61c4-4016-b470-571e926fe576",
+      "task": "review 1 risk on a held day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:55:35.782Z",
+      "seconds": 3.384,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-55-35-782Z-fmt-review_1_risk_on_a_held_day.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "55dab9be-f1de-4e79-9fee-333f9a147fe2",
+      "task": "review 2 realised_vol unknown",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "realised_vol_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:56:45.844Z",
+      "seconds": 94.954,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-56-45-844Z-red-review_2_realised_vol_unknown.log",
+        "sha256": "38c20acaee6889d3006602230dcb2a2af47e8ed054eb58ec423200fb50104bc6",
+        "bytes": 6365
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "an unknown sample answers the stale deviation and a gap books one return"
+    },
+    {
+      "id": "dc92cbec-9be7-4d4e-8b9e-90226e74b43c",
+      "task": "review 2 realised_vol unknown",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:01:35.969Z",
+      "seconds": 34.679,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-01-35-969Z-green-review_2_realised_vol_unknown.log",
+        "sha256": "a098c67db6526ae41207e34838ed2c51313a727f0c585aaf7392742d63f3ca9a",
+        "bytes": 142148
+      },
+      "summary": {
+        "passed": 1529,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "02b769f2-8d07-476f-9069-91db040a076a",
+      "task": "review 2 realised_vol unknown",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:02:10.717Z",
+      "seconds": 94.428,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-02-10-717Z-clippy-review_2_realised_vol_unknown.log",
+        "sha256": "65442950dea58f3f6a7789486d6089ab8e5b3ee2e248a520525bf6f099e4c2f0",
+        "bytes": 8181
+      }
+    },
+    {
+      "id": "31779d4f-d139-4d42-baa7-917523ddeebf",
+      "task": "review 2 realised_vol unknown",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:03:45.225Z",
+      "seconds": 1.892,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-03-45-225Z-fmt-review_2_realised_vol_unknown.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "f28a7fc4-aa34-4f7d-ab5c-17d8356c6fc7",
+      "task": "review 3 level under skip_day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_level_unknown_at_the_entry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:04:20.063Z",
+      "seconds": 37.169,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-04-20-063Z-red-review_3_level_under_skip_day.log",
+        "sha256": "4b4ac8e56119dfdb9f22bd5c1b2e387a33b115206ae44abe798848d9bf99fdf6",
+        "bytes": 1443
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "an unknown level skips its leg alone even under skip_day"
+    },
+    {
+      "id": "aeac4090-8292-46cd-826d-14b3978087c3",
+      "task": "review 3 level under skip_day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:05:40.652Z",
+      "seconds": 28.452,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-05-40-652Z-green-review_3_level_under_skip_day.log",
+        "sha256": "08a5d3c76ecf093b702c10a4e94aa52850263263b07d7c3c3bc90a589a178f72",
+        "bytes": 142252
+      },
+      "summary": {
+        "passed": 1530,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "f132bdec-a599-435d-82bd-c214ec828ca1",
+      "task": "review 3 level under skip_day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:06:09.359Z",
+      "seconds": 23.433,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-06-09-359Z-clippy-review_3_level_under_skip_day.log",
+        "sha256": "d9fda19ece85c0c61628b2d94c73127ea293cdee818e45e001b17201670b0267",
+        "bytes": 410
+      }
+    },
+    {
+      "id": "2e410fed-84fa-46d0-8bdb-d0ecf781ad8f",
+      "task": "review 3 level under skip_day",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:06:32.843Z",
+      "seconds": 2.066,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-06-32-843Z-fmt-review_3_level_under_skip_day.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "04779898-0a47-4091-bd28-15015beb1c75",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "saved_before"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:08:28.717Z",
+      "seconds": 26.457,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-08-28-717Z-red-review_5_tests_that_prove.log",
+        "sha256": "2039ae2855b4548cad7b7cbfc104fe8270465336f6df1b4a681d5b8666f16b50",
+        "bytes": 3524
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Reader::optional broken by hand to refuse an absent key: the three tests must fail on their assertions"
+    },
+    {
+      "id": "046be396-7d79-405b-a300-a79cd9b00d38",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_complete_square_off_is_a_leg_s_exit"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:08:55.401Z",
+      "seconds": 1.774,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-08-55-401Z-red-review_5_tests_that_prove.log",
+        "sha256": "308385336b9b108530201dd9e1029cf9fdbe9c8c9852b23a204b7f056baefa2c",
+        "bytes": 1553
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "overall_risk's closed_all guard removed by hand: an overall exit then arms a re-entry and the test must fail on its assertion"
+    },
+    {
+      "id": "0cb55555-d77b-4e4e-9cd0-4bdf5a97b4fd",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_complete_square_off_is_a_leg_s_exit"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:09:05.761Z",
+      "seconds": 10.67,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-09-05-761Z-red-review_5_tests_that_prove.log",
+        "sha256": "1b35cfdce7d9e61c94c8c9f0abdc89e5215cc4b8b37f42d263deda60ea22e175",
+        "bytes": 493
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; the run before had the reader broken too, so it proved nothing; this one breaks only overall_risk's closed_all guard"
+    },
+    {
+      "id": "9dfd2046-4f44-43e8-8373-2882c07757c0",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_complete_square_off_is_a_leg_s_exit"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:10:40.347Z",
+      "seconds": 220.702,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-10-40-347Z-red-review_5_tests_that_prove.log",
+        "sha256": "2ae34160c56031764782f3480f55ab6f87f3bb5d4f762d35e8d9425c24bf670b",
+        "bytes": 1494
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; the test now has the overall stop fire and re-enter first; a leg's complete exit broken by hand to arm the overall re-entry must fail it on its assertion"
+    },
+    {
+      "id": "bb37a6f9-2a63-40c8-a904-43abf3899726",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_complete_square_off_is_a_leg_s_exit"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:14:56.163Z",
+      "seconds": 31.117,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-14-56-163Z-red-review_5_tests_that_prove.log",
+        "sha256": "8d03912f16ca96cfbb56dc0644d7b8e0ad09feea39da8394615ef73938eb1844",
+        "bytes": 494
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; the test now has the overall stop fire and re-enter first; a leg's complete exit broken by hand to arm the overall re-entry must fail it on its assertion"
+    },
+    {
+      "id": "6cf3ca50-153f-4cb3-9af9-5beaadfde0b1",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_complete_square_off_is_a_leg_s_exit"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:15:56.571Z",
+      "seconds": 110.362,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-15-56-571Z-red-review_5_tests_that_prove.log",
+        "sha256": "f4e8402ecfb8aa75e9453ac80073a608a03846f01b3a53aab27df121582aecb1",
+        "bytes": 5949
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "no_reentry_after removed so a re-entry could still happen; a leg's complete exit broken by hand to arm the overall re-entry must now fail it"
+    },
+    {
+      "id": "4f870f5e-41ce-47fc-9f36-da8954a56b74",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::conditions::a_level"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:18:02.147Z",
+      "seconds": 16.646,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-18-02-147Z-red-review_4_rising_edge.log",
+        "sha256": "56fe7ed198c30f893cc2e345b9f646d80a9ceb9bc68bbc3c01b6f1633feb6566",
+        "bytes": 1727
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a level true before the range still enters at its first second"
+    },
+    {
+      "id": "5822c247-d4c6-41ad-a145-c35c85197fd9",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:19:51.633Z",
+      "seconds": 40.336,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-19-51-633Z-green-review_4_rising_edge.log",
+        "sha256": "c17df2fb8a168ce40065a87ae500d05d12d06c5c5126cc5a800e97a468f61a69",
+        "bytes": 142438
+      },
+      "summary": {
+        "passed": 1532,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "bf01d435-9af4-46e6-af8d-9f4113c59905",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:20:32.021Z",
+      "seconds": 47.949,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-20-32-021Z-clippy-review_4_rising_edge.log",
+        "sha256": "6f44f373778a23360783fc0bc7af85fc4af1baac97d2cb9856593f4be7bc1249",
+        "bytes": 8545
+      }
+    },
+    {
+      "id": "023f6c90-7f27-4d81-b6e9-03612e2c5d96",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:22:37.662Z",
+      "seconds": 39.498,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-22-37-662Z-clippy-review_4_rising_edge.log",
+        "sha256": "9d7e3408d689b99620eeb303c51a33f5e37cdb231a0cc674d7dcf4ab86b91526",
+        "bytes": 186
+      }
+    },
+    {
+      "id": "4bfba9df-8894-4f3f-8bd5-a7593bbc9c9b",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:23:17.303Z",
+      "seconds": 2.046,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-23-17-303Z-fmt-review_4_rising_edge.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "ee362c82-7e6b-4143-b067-2549d9fc3926",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:23:19.394Z",
+      "seconds": 17.861,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-23-19-394Z-green-review_5_tests_that_prove.log",
+        "sha256": "dbb6e5b4322ca19d1f6c9e7cb71fa313f6a4be7dd3e05503d0b4603080e80a77",
+        "bytes": 142438
+      },
+      "summary": {
+        "passed": 1532,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "354832fe-213b-4210-be8c-b8c690750f35",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:23:37.325Z",
+      "seconds": 0.493,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-23-37-325Z-clippy-review_5_tests_that_prove.log",
+        "sha256": "c2ccae29be8ebbd8973f3201e5f6646ec32bdad22fe9c3866ff8d1618ed74896",
+        "bytes": 72
+      }
+    },
+    {
+      "id": "5e87f191-bbb0-4ab5-b585-2a627c3a70c5",
+      "task": "review 5 tests that prove",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:23:37.870Z",
+      "seconds": 2.394,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-23-37-870Z-fmt-review_5_tests_that_prove.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "c74501af-de1f-4165-aa75-62fb2928e2fb",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:24:59.283Z",
+      "seconds": 28.012,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-24-59-283Z-green-review_6_days.rs_size.log",
+        "sha256": "44e8ddaa5b72418d0768e4e68e99d18a070efa1244b4b4af9d563ca95240b157",
+        "bytes": 142438
+      },
+      "summary": {
+        "passed": 1532,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "9d9b34cc-b1e6-4303-8384-eaf058fe67bc",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:25:27.345Z",
+      "seconds": 14.752,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-25-27-345Z-clippy-review_6_days.rs_size.log",
+        "sha256": "d88ca6dd6bb5a9f36d34f8c5637755ef3e17b0acb80b5bbd5f79ad5b4adf1a62",
+        "bytes": 410
+      }
+    },
+    {
+      "id": "ea3bd57e-f574-42bd-b099-c0ee34fb25fe",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:25:42.134Z",
+      "seconds": 1.685,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-25-42-134Z-fmt-review_6_days.rs_size.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "e0238570-2243-4701-ab41-b77eb0343667",
+      "task": "review 4 rising edge",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::conditions::a_level",
+        "realised_vol_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T13:35:01.314Z",
+      "seconds": 148.016,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T13-35-01-314Z-red-review_4_rising_edge.log",
+        "sha256": "bf1de2fc3934f2b67800495a7d02620382bbf3b7b19345a3c70b42204b72ecaa",
+        "bytes": 5534
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "tests that passed in their first red, broken by hand: the edge never rising, the step test and the deviation's divisor in realised_vol, skip_leg acting as skip_day"
+    },
+    {
+      "id": "fdd9f9af-5848-40aa-93a0-106bff38f5b3",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T17:24:09.768Z",
+      "seconds": 60.899,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T17-24-09-768Z-green-review_6_days.rs_size.log",
+        "sha256": "6c6565484ba1df700249fc055bc3599630c3570ae608c546e89b45d986c46fd6",
+        "bytes": 4232
+      },
+      "note": "on the rebased tree after the pause"
+    },
+    {
+      "id": "ef13b14c-080a-47e5-bdba-43bff92e1c8b",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T17:25:34.593Z",
+      "seconds": 135.345,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T17-25-34-593Z-green-review_6_days.rs_size.log",
+        "sha256": "a49b1c50e9a7e1195e38abef71ebe8f8da652de3d313f5e00cd433d43ddbbd77",
+        "bytes": 148200
+      },
+      "summary": {
+        "passed": 1590,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "on the rebased tree after the pause; the first try was killed with the board"
+    },
+    {
+      "id": "5088f290-5121-448c-983e-1c222ae13deb",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:01:03.206Z",
+      "seconds": 44.183,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T18-01-03-206Z-green-review_6_days.rs_size.log",
+        "sha256": "4c6afaca0c2012cb98b3d393831029382ec958fa5a981806672daab40f26b3b5",
+        "bytes": 154355
+      },
+      "summary": {
+        "passed": 1653,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "on the tree rebased after the pause"
+    },
+    {
+      "id": "c5903dcb-b041-4b4a-a558-1953d274d808",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:01:47.873Z",
+      "seconds": 68.747,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T18-01-47-873Z-clippy-review_6_days.rs_size.log",
+        "sha256": "134ce43c2babb0c1ab6efa7a6953122aa319d8b37ec29355edb71ee413f0416f",
+        "bytes": 8618
+      },
+      "note": "on the tree rebased after the pause"
+    },
+    {
+      "id": "5360c5b5-d47a-431f-adc8-30452e1e3619",
+      "task": "review 6 days.rs size",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T18:02:56.655Z",
+      "seconds": 1.345,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T18-02-56-655Z-fmt-review_6_days.rs_size.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "on the tree rebased after the pause"
     }
   ]
 }

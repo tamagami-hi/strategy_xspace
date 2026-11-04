@@ -4,23 +4,25 @@
   "current": {
     "from": "claude/data",
     "track": "data",
-    "at": "2026-11-04T09:07:41.791Z",
+    "at": "2026-11-04T18:02:59.988Z",
     "lines": [
-      "State at 295d667: every finding of the B2 and B10 reviews is fixed and landed; nothing of them stays open. B2 task 11, B10 task 11 and both closes still wait for tickvault idle, as the hand-off of 07:44 says; that note's task 11 recipes and its list of milestone docs still stand, with these additions.",
+      "State at e18b447: B2 task 11 (e4f5445) and B10 task 11 (e18b447) landed, with 10b c1e538d and 10c 80ed097. Only B2's and B10's closes are left; each gets an independent review first. Nothing is left on beonedge: no ssp-check container, no ssp image, /srv/backup/market_data_cache empty as found, both beonedge locks free.",
       "",
-      "For the docs at the closes (rule 21; none written yet, the reviews changed these):",
-      "- replay-store-plan: Catalog::due, the job's question (Absent, Current(generation), or nothing), by locate's stat check over every source; catalog.rs is a new file; enforce and evict clear manifest-*.tmp under the manifest lock. architecture's transcode paragraph says 'for each date not stored': now also a stored date a reader would refuse. A source added to the archive for a stored day is not noticed: the check is over the recorded sources.",
-      "- feed-api-plan section 3 or 6 and the manual: a page also ends at 32 MiB of held values (LimitSettings.page_bytes), so Arrow rarely reaches its 1,000,000; the cursor of seconds is <ts_ms>-<instrument>; CSV and Arrow carry x-next-cursor, which the plan's 'CSV and Arrow carry the rows alone' left no way to do. Candles' cursor is still a row offset over bars built in memory.",
-      "- feed-api-plan section 7: the ETag hashes the URI and the format Accept chose; tagged answers carry Vary: Accept.",
-      "- feed-api-plan section 4: a candles source neither candles nor derived answers 400.",
+      "New since the 09:07 note, for the closes (rule 21); the earlier note's lists still stand:",
+      "- ENCODING is 1024, zstd level 1, security-major. replay-store-plan sections 4 and 5 already carry the measures; the rest of that plan, the status line and the architecture's transcode paragraph do not yet. The reports are docs/market_data/reports/2026-11-04/b2-store.md and b10-feed.md, with raw output in b2-b10-evidence/. Neither is yet in docs/README or docs/market_data/README; run tally import documents and plans at the close.",
+      "- The scan's fingerprint is CRC-32C since c1e538d; provenance keeps SHA-256 and takes the CRC in the same read. check store reports crossing_replayed_ms beside crossing_ms: the manual's check store text needs it.",
       "",
-      "Measured, for the close's report (synthetic full-size day, debug binary, falcon, VmHWM of the real server, one request each; .temp/data/review-fixes/measure/serve.py, before.txt, after.txt): 50 options x 3 fields JSON 392.9 to 64.7 MiB, Arrow 396.0 to 167.7, CSV 62.2; 50 stocks depth JSON 160.2, Arrow 189.2; snapshot 200 stocks 729.8 to 24.9. Not real data: re-measure on beonedge in B10 task 11 if the close wants the number. ssp-feed check parses each JSON body whole, so its own process peak overstates a JSON request; measure a server.",
+      "For the reviewer or the operator, open and unsettled:",
+      "- Two of the six targets are missed: STOCKS transcode 55.6 s against 30, registry_check 12.05 s against 10 (5.18 registration, 6.87 market rows). Left as measured; whether to work on them or move the targets is not decided.",
+      "- Reads are warm: no sudo to drop the page cache.",
+      "- The last check store ran from an image built from c1e538d plus 80ed097's two source files, before that commit reached main. The feed image is c1e538d; ssp-feed's code did not change after it in 80ed097.",
+      "- A wide read from the store is slower than from the archive (50 options, Arrow: 5.0 s against 1.4): each security decodes its blocks again. Plan section 7's block LRU was skipped at the coordinator's word.",
+      "- A group naming one key the stored day lacks reads the archive whole (00a1a8b), so the 200-stock snapshot and 50-stock depth got no help from the store.",
+      "- ssp-feed check keeps sizes and codes, not bodies, and parses every JSON body whole, so its JSON peaks overstate a server's. underlyings' parity on beonedge is by length only.",
       "",
-      "Open, for the reviewer or the operator: eight maximal pages at once would still pass 256 MiB. One request fits; the plan's 8 in flight against the plan's 100,000 rows is not settled. A fix would be a smaller page or fewer bulk requests in flight.",
+      "Board oddities from the lock era: B2 review 1, review 2 and B10 review 4 may carry a record twice, because an mcp__tally__ call that said the lock was held had in fact saved it and I recorded it again. 10c carries a clippy exit 1 at 14:13Z, killed when the board restarted; the rerun at 14:15Z passed.",
       "",
-      "Tooling: evidence_run runs its command and then fails to record with 'Lock file is already being held' while another track lands; the log is written, so evidence_record it once the lock frees. tally land's --message is resolved against the shell's folder: give an absolute path. .temp/data/review-fixes/land.sh <tag> <paths> wraps it. Tests run with the whole worktree while landing, so leave the tree alone until it ends.",
-      "",
-      "Scratch: .temp/data/tmp/wip is an 8.2 GiB copy of the tree with its own target, used to draft while a landing held the worktree; under tmp/, so it may be emptied."
+      "Scratch: .temp/data/B2/beonedge holds the scripts and logs; .temp/data/tmp/wip is an 8.2 GiB copy with its own target, under tmp/, so it may be emptied, and the machine's new rule forbids keeping it as a build tree."
     ]
   },
   "history": [
@@ -52,6 +54,28 @@
         "- Coordinator's note, not acted on: rebuild_check has no stop flag.",
         "",
         "Helpers kept: .temp/data/land.sh (bounded retry around tally land), .temp/data/record.sh (the same around any tally record). The worktree's target/ was cleaned once at the operator's request at 428d578 and has been rebuilt since."
+      ]
+    },
+    {
+      "from": "claude/data",
+      "track": "data",
+      "at": "2026-11-04T09:07:41.791Z",
+      "lines": [
+        "State at 295d667: every finding of the B2 and B10 reviews is fixed and landed; nothing of them stays open. B2 task 11, B10 task 11 and both closes still wait for tickvault idle, as the hand-off of 07:44 says; that note's task 11 recipes and its list of milestone docs still stand, with these additions.",
+        "",
+        "For the docs at the closes (rule 21; none written yet, the reviews changed these):",
+        "- replay-store-plan: Catalog::due, the job's question (Absent, Current(generation), or nothing), by locate's stat check over every source; catalog.rs is a new file; enforce and evict clear manifest-*.tmp under the manifest lock. architecture's transcode paragraph says 'for each date not stored': now also a stored date a reader would refuse. A source added to the archive for a stored day is not noticed: the check is over the recorded sources.",
+        "- feed-api-plan section 3 or 6 and the manual: a page also ends at 32 MiB of held values (LimitSettings.page_bytes), so Arrow rarely reaches its 1,000,000; the cursor of seconds is <ts_ms>-<instrument>; CSV and Arrow carry x-next-cursor, which the plan's 'CSV and Arrow carry the rows alone' left no way to do. Candles' cursor is still a row offset over bars built in memory.",
+        "- feed-api-plan section 7: the ETag hashes the URI and the format Accept chose; tagged answers carry Vary: Accept.",
+        "- feed-api-plan section 4: a candles source neither candles nor derived answers 400.",
+        "",
+        "Measured, for the close's report (synthetic full-size day, debug binary, falcon, VmHWM of the real server, one request each; .temp/data/review-fixes/measure/serve.py, before.txt, after.txt): 50 options x 3 fields JSON 392.9 to 64.7 MiB, Arrow 396.0 to 167.7, CSV 62.2; 50 stocks depth JSON 160.2, Arrow 189.2; snapshot 200 stocks 729.8 to 24.9. Not real data: re-measure on beonedge in B10 task 11 if the close wants the number. ssp-feed check parses each JSON body whole, so its own process peak overstates a JSON request; measure a server.",
+        "",
+        "Open, for the reviewer or the operator: eight maximal pages at once would still pass 256 MiB. One request fits; the plan's 8 in flight against the plan's 100,000 rows is not settled. A fix would be a smaller page or fewer bulk requests in flight.",
+        "",
+        "Tooling: evidence_run runs its command and then fails to record with 'Lock file is already being held' while another track lands; the log is written, so evidence_record it once the lock frees. tally land's --message is resolved against the shell's folder: give an absolute path. .temp/data/review-fixes/land.sh <tag> <paths> wraps it. Tests run with the whole worktree while landing, so leave the tree alone until it ends.",
+        "",
+        "Scratch: .temp/data/tmp/wip is an 8.2 GiB copy of the tree with its own target, used to draft while a landing held the worktree; under tmp/, so it may be emptied."
       ]
     }
   ]

@@ -46,12 +46,22 @@
       "test": [
         "bash",
         "-c",
-        "cd ui && npm run typecheck && npm test && npm run build"
+        "cd ui && npm run typecheck && npm test -- --maxWorkers=6 && npm run build"
       ],
       "paths": [
         "ui",
         "docs"
       ]
+    },
+    {
+      "name": "metrics",
+      "worktree": ".temp/worktrees/metrics",
+      "branch": "track/metrics"
+    },
+    {
+      "name": "validation",
+      "worktree": ".temp/worktrees/validation",
+      "branch": "track/validation"
     }
   ],
   "stages": [
