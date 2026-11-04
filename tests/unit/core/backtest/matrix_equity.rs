@@ -10,6 +10,7 @@ use crate::results::json::read_json;
 use crate::results::table::read_table;
 use crate::results::view::{ViewDay, ViewTrade};
 use crate::spec::document::Document;
+use crate::tables::InstrumentKind;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -210,4 +211,40 @@ fn a_future_and_an_equity_on_one_stock_take_one_dte_and_their_own_charges() {
     let view: Vec<ViewDay> =
         read_table(&folder.path().join("analysis/base/view/daily.parquet")).unwrap();
     assert_eq!(view[0].day.charges, Some(601 + 36_026));
+}
+
+fn held(change: impl FnOnce(&mut Value)) -> Document {
+    equity(|doc| {
+        doc["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:15:04" });
+        doc["timing"]["exit_time"] = Value::Null;
+        change(doc);
+    })
+}
+
+fn no_delivery_rows() -> Bench {
+    let mut bench = Bench::with_equity("regular");
+    bench
+        .charges
+        .retain(|row| row.instrument_kind != InstrumentKind::EquityDelivery);
+    bench
+}
+
+#[test]
+fn a_held_equity_with_no_delivery_rows_is_refused_naming_them_before_anything_is_written() {
+    let bench = no_delivery_rows();
+    let (folder, result) = bench.run(&held(|_| {}), NEXT);
+    let Err(RunError::NotBacktestable(reasons)) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(reasons.len(), 1);
+    assert_eq!(reasons[0].code, "no_charge_rate");
+    assert_eq!(reasons[0].fields["kind"], "equity_delivery");
+    assert!(files_in(folder.path()).is_empty());
+}
+
+#[test]
+fn an_intraday_equity_needs_no_delivery_rows() {
+    let bench = no_delivery_rows();
+    let (_, result) = bench.run(&equity(|_| {}), FIRST);
+    result.unwrap();
 }

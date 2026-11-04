@@ -1,6 +1,7 @@
-use super::document::{Document, Instrument, Underlying};
+use super::document::{Document, Instrument, StrategyType, Underlying};
 use super::issue::{Code, Issue, Pointer};
 use crate::catalogue::object::{Catalogue, Reason, UnderlyingEntry};
+use crate::tables::InstrumentKind;
 use std::collections::BTreeSet;
 
 pub const INDEX: &str = "index";
@@ -35,6 +36,15 @@ pub fn traded(document: &Document) -> BTreeSet<&'static str> {
         .collect()
 }
 
+fn stands_aside(document: &Document, reason: &Reason) -> bool {
+    let delivery = InstrumentKind::EquityDelivery.name();
+    document.strategy_type == StrategyType::Intraday
+        && reason
+            .fields
+            .get("kind")
+            .is_some_and(|kind| kind == delivery)
+}
+
 pub fn reasons(document: &Document, entry: &UnderlyingEntry) -> Vec<Reason> {
     let mut found: Vec<Reason> = Vec::new();
     for instrument in traded(document) {
@@ -47,7 +57,7 @@ pub fn reasons(document: &Document, entry: &UnderlyingEntry) -> Vec<Reason> {
             None => entry.reasons.clone(),
         };
         for reason in held {
-            if !found.contains(&reason) {
+            if !found.contains(&reason) && !stands_aside(document, &reason) {
                 found.push(reason);
             }
         }

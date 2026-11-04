@@ -78,7 +78,11 @@ fn charges() -> Vec<ChargeRow> {
             rows.push(charge(exchange, kind, ChargeComponent::Stt));
         }
     }
-    for kind in [InstrumentKind::StockFuture, InstrumentKind::EquityIntraday] {
+    for kind in [
+        InstrumentKind::StockFuture,
+        InstrumentKind::EquityIntraday,
+        InstrumentKind::EquityDelivery,
+    ] {
         rows.push(charge(Exchange::Nse, kind, ChargeComponent::Stt));
     }
     rows
@@ -224,6 +228,20 @@ fn every_stock_the_archive_holds_is_listed_after_the_indices_each_nse_s() {
             "{stock}"
         );
     }
+}
+
+#[test]
+fn an_equity_with_no_delivery_rows_is_named_as_having_none() {
+    let fixture = fixture_of(three_roots());
+    let mut charges = charges();
+    charges.retain(|row| row.instrument_kind != InstrumentKind::EquityDelivery);
+    let all = built(&fixture, (&lots(), &charges, &sessions()), Query::default());
+    assert_eq!(
+        reasons(&all, "M&M", "equity"),
+        &json!([{"code": "no_charge_rate", "instrument": "equity", "exchange": "NSE",
+                 "kind": "equity_delivery",
+                 "message": "NSE has no equity_delivery charge rates"}])
+    );
 }
 
 #[test]

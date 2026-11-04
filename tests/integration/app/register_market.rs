@@ -134,7 +134,10 @@ fn the_report_holds_the_catalogue_with_every_stock_the_archive_holds() {
         .iter()
         .map(|reason| reason["code"].as_str().unwrap())
         .collect();
-    assert_eq!(equity_codes, ["no_session"]);
+    assert_eq!(
+        equity_codes,
+        ["no_charge_rate", "no_charge_rate", "no_session"]
+    );
 }
 
 #[test]

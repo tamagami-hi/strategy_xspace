@@ -187,14 +187,18 @@ fn equity_reasons(
     let (Some(exchange), Some(date)) = (exchange, from) else {
         return reasons;
     };
-    let kind = InstrumentKind::EquityIntraday;
-    reasons.extend(no_charge_rates(
-        EQUITY,
-        inputs.charges,
-        exchange,
-        kind,
-        date,
-    ));
+    for kind in [
+        InstrumentKind::EquityIntraday,
+        InstrumentKind::EquityDelivery,
+    ] {
+        reasons.extend(no_charge_rates(
+            EQUITY,
+            inputs.charges,
+            exchange,
+            kind,
+            date,
+        ));
+    }
     reasons.extend(no_session(
         EQUITY,
         inputs.sessions,

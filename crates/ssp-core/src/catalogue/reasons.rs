@@ -64,6 +64,13 @@ pub(crate) fn no_charge_rates(
         .filter(|row| row.exchange == exchange && row.instrument_kind == kind)
         .map(|row| (row.component, row.side))
         .collect();
+    if held.is_empty() {
+        let message = format!("{} has no {} charge rates", exchange.name(), kind.name());
+        let reason = Reason::new("no_charge_rate", Some(instrument), message)
+            .with("exchange", exchange.name())
+            .with("kind", kind.name());
+        return vec![reason];
+    }
     let mut reasons = Vec::new();
     for (component, side) in held {
         if charge_in_force(charges, exchange, kind, component, side, date).is_none() {
