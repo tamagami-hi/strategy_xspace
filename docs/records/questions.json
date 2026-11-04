@@ -3,12 +3,6 @@
   "nextRow": 38,
   "open": [
     {
-      "row": 36,
-      "group": "engine",
-      "question": "**Equity quantity and lot-row provenance.** SIM-4 and simulator §6 require admin lot rows, while `lot_sizes.first_expiry` and data-model §2 apply those rows by contract expiry; equity has no expiry. B3's equity catalogue checks cash sessions/charges but supplies no equity lot row. Do equity builder `lots` mean shares, and what date-effective row should supply the fill's lot size, row id and verification without inventing an expiry or verification?",
-      "meanwhile": "**T7b2:** equity whole runs are refused before writing, naming row 36. No hard-coded lot of one, sentinel row, verification flag, or trading-date-as-expiry substitution is introduced. Intraday index/stock futures continue independently with their actual expiry-effective admin rows."
-    },
-    {
       "row": 37,
       "group": "engine",
       "question": "**Day-DTE attribution on matrix runs.** ENG-9 defines chain DTE, and schema 1 has one nullable `daily.dte_nearest` for day filters, but matrix future slots can have distinct expiries and equity has none. Should a future day's filter use the nearest header expiry, the selected leg's fixed expiry, or another explicit rule for multiple legs, and how should equity DTE filters be handled?",
@@ -330,6 +324,14 @@
       "asked": "2026-11-03",
       "answeredAt": "2026-11-03",
       "decision": "SPEC-5: a failed day filter blocks only new entries and re-entries"
+    },
+    {
+      "row": 36,
+      "group": "engine",
+      "question": "**Equity quantity and lot-row provenance.** SIM-4 and simulator §6 require admin lot rows, while `lot_sizes.first_expiry` and data-model §2 apply those rows by contract expiry; equity has no expiry. B3's equity catalogue checks cash sessions/charges but supplies no equity lot row. Do equity builder `lots` mean shares, and what date-effective row should supply the fill's lot size, row id and verification without inventing an expiry or verification?",
+      "meanwhile": "**T7b2:** equity whole runs are refused before writing, naming row 36. No hard-coded lot of one, sentinel row, verification flag, or trading-date-as-expiry substitution is introduced. Intraday index/stock futures continue independently with their actual expiry-effective admin rows.",
+      "answeredAt": "2026-11-04T03:07:17.643Z",
+      "decision": "SIM-8"
     }
   ]
 }
