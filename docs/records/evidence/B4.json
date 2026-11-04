@@ -1471,6 +1471,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "c4646bfd-f0a5-4370-a6c3-77a975e7cf81",
+      "task": "T7b3 matrix day DTE and the equity filter",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "dte"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:47:45.114Z",
+      "seconds": 5.486,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T03-47-45-114Z-red-T7b3_matrix_day_DTE_and_the_equity_filter.log",
+        "sha256": "c7fc202dafb8edc6ea5fd9f24814b002a9d3c8363036b777c3f22df906a7481a",
+        "bytes": 5175
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "ENG-10 and SPEC-6 against the row 37 guards and a null matrix DTE; run_accepting is a stub that ignores what was accepted"
     }
   ]
 }
