@@ -1072,6 +1072,35 @@
         "bytes": 6346
       },
       "note": "Rule 12: routes written with their tests, proven by breaking them by hand: the securities limit, the paging edge, candles' 422, the derived label, value_ts, absent as 0 in JSON and CSV, a refusal tagged. Started time approximate: the landing lock was busy"
+    },
+    {
+      "id": "7a3f8c58-bc50-4594-bd48-5592f0ac885a",
+      "task": "7 routes and formats",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:27:17.950Z",
+      "seconds": 6.564,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-27-17-950Z-green-7_routes_and_formats.log",
+        "sha256": "41c4812e0803b9c5ff15e8e565fe350348a218c785ad9cba37ddb06809760e9c",
+        "bytes": 3356
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
