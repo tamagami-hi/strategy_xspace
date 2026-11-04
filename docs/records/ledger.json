@@ -506,7 +506,8 @@
         {
           "id": "review 1 eviction's temporary index",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "83af866",
           "also": []
         },
         {
@@ -826,7 +827,8 @@
         {
           "id": "app 2 market chain, bars, series",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8000dbb",
           "also": []
         },
         {

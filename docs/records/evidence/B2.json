@@ -2403,6 +2403,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "bca34102-e456-4094-980c-de1469467aa1",
+      "task": "review 2 rebuild a changed source",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::transcode_day"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:23:20.434Z",
+      "seconds": 27.179,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-23-20-434Z-red-review_2_rebuild_a_changed_source.log",
+        "sha256": "c6f6e6208b6f60a1c6e559ec550673d378e4305e9843c37d109d85712e17e528",
+        "bytes": 3272
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Catalog::due stubbed to the job's old rule: a stored day is never due"
     }
   ]
 }
