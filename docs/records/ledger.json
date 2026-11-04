@@ -436,7 +436,8 @@
           "id": "11 B2 targets on beonedge",
           "track": "data",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "tickvault idle on beonedge: after today's close once the day's file is in the archive, or before 09:00 IST; ssp-app check store is on main"
         },
         {
           "id": "product transcode job and storage routes (B9 task 11)",
