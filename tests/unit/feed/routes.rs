@@ -203,6 +203,7 @@ async fn candles_are_unconfigured_until_tickvault_writes_them_and_derived_says_s
     let (status, body) = fetch(with_session(open()), &format!("{path}&source=derived")).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["meta"]["source"], "derived");
+    assert_eq!(body["meta"]["origin"], "chain:NIFTY");
     let bar = &body["data"][0];
     assert_eq!(bar["ts_open"], 1_793_245_500_000u64);
     assert_eq!(bar["ts_close"], 1_793_245_560_000u64);
@@ -238,6 +239,9 @@ async fn instruments_page_by_cursor_and_one_answers_by_id_or_key() {
     assert!(body["data"].get("security_id").is_none());
     let (status, _) = fetch(open(), &v1("instruments/nothing")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    let (_, body) = fetch(open(), &v1("instruments?kind=EQ&limit=1")).await;
+    let row = &body["data"][0];
+    assert_eq!(row["tradingsymbol"], row["underlying"]);
 }
 
 #[tokio::test]

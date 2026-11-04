@@ -98,6 +98,10 @@ pub async fn candles(
         .await?;
         let mut table = candle_table(&candles, &instruments);
         let mut meta = Meta::new("derived", &id);
+        let first = instruments.first().map(|(_, origin)| *origin);
+        meta.origin = first
+            .filter(|first| instruments.iter().all(|(_, origin)| origin == first))
+            .map(Origin::name);
         meta.axis_untrusted = candles.axis_untrusted;
         meta.as_of_ts = Some(asked.to_ms);
         let (rows, next) = page(table.rows, query.cursor.as_deref(), format.row_limit())?;

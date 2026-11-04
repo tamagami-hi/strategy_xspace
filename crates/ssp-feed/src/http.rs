@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::ist_date;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
+use ssp_core::calendar::days::trading_dates;
 use ssp_core::feed::address::Origin;
 use ssp_core::feed::days::DayRow;
 use ssp_core::feed::time::parse_instant;
@@ -100,7 +101,20 @@ async fn health(State(state): State<FeedState>) -> Json<Value> {
     } else {
         "unconfigured"
     };
-    Json(json!({ "status": status, "version": env!("CARGO_PKG_VERSION") }))
+    let mut body = json!({
+        "status": status,
+        "version": env!("CARGO_PKG_VERSION"),
+        "candles": "unconfigured",
+    });
+    if let Ok(listing) = state.listing() {
+        body["archive_days"] = json!(trading_dates(&listing.days).len());
+    }
+    if let Ok(feed) = state.feed()
+        && let Ok(Some(days)) = blocking(move || Ok(feed.stored_days())).await
+    {
+        body["store_days"] = json!(days);
+    }
+    Json(body)
 }
 
 async fn guarded(State(state): State<FeedState>, mut request: Request, next: Next) -> Response {

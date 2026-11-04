@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use ssp_core::catalogue::build::Query as CatalogueQuery;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, KindFilter};
+use ssp_core::registry::key::Key;
 
 const LIST_LIMIT: usize = 1_000;
 
@@ -64,6 +65,9 @@ fn instrument_json(row: &InstrumentRow) -> Value {
     });
     if let Some(id) = row.instrument.security_id {
         object["security_id"] = json!(id);
+    }
+    if matches!(key, Key::Stock { .. } | Key::StockFuture { .. }) {
+        object["tradingsymbol"] = json!(key.symbol());
     }
     if let Some(expiry) = key.expiry() {
         object["expiry"] = json!(expiry.to_string());

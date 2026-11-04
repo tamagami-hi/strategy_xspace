@@ -50,6 +50,12 @@ impl Feed {
             .collect())
     }
 
+    pub fn stored_days(&self) -> Option<usize> {
+        let store = self.store.as_ref()?;
+        let catalog = Catalog::open(&store.cache, store.limit).ok()?;
+        catalog.days().ok().map(|days| days.len())
+    }
+
     fn stored_frames(&self, origin: Origin, date: Date) -> Option<u64> {
         let store = self.store.as_ref()?;
         let catalog = Catalog::open(&store.cache, store.limit).ok()?;

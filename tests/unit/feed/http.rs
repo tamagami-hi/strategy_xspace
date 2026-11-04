@@ -52,8 +52,24 @@ async fn health_says_unconfigured_and_the_version() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body,
-        json!({"status": "unconfigured", "version": env!("CARGO_PKG_VERSION")})
+        json!({
+            "status": "unconfigured",
+            "version": env!("CARGO_PKG_VERSION"),
+            "candles": "unconfigured",
+        })
     );
+}
+
+#[tokio::test]
+async fn health_counts_the_archived_days_once_they_are_listed() {
+    let listed = open();
+    let listing = crate::refresh::listing_of(&fixtures().join("archive"), 0).unwrap();
+    let days = trading_dates(&listing.days).len();
+    assert!(days > 0);
+    *listed.listing.write().unwrap() = Some(Arc::new(listing));
+    let (_, body) = fetch(listed, "/health").await;
+    assert_eq!(body["archive_days"], days);
+    assert!(body.get("store_days").is_none());
 }
 
 #[tokio::test]

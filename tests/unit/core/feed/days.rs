@@ -56,9 +56,12 @@ fn a_stored_day_says_so_with_its_captured_seconds() {
         limit: BIG,
         allow_untrusted: true,
     };
-    let days = feed(Some(store)).days(nifty(), date, date).unwrap();
+    let stored = feed(Some(store));
+    let days = stored.days(nifty(), date, date).unwrap();
     assert_eq!(days[0].seconds, Some(3));
     assert!(days[0].in_store);
+    assert_eq!(stored.stored_days(), Some(1));
+    assert_eq!(feed(None).stored_days(), None);
 }
 
 #[test]

@@ -12,7 +12,7 @@ From the dashboard, signed in (the browser sends the session and the Access cook
 GET https://strategyspace.beonedge.in/api/v1/market/underlyings?from=2026-09-01&to=2026-10-29
 ```
 
-From another application, with its Cloudflare Access service token ([feed-api-plan](../market_data/next/feed-api-plan.md) §2 and §8), the same answer inside the feed's envelope:
+From another application, with its Cloudflare Access service token ([the market data API](feed-api.md)), the same answer inside the feed's envelope:
 
 ```bash
 curl -s "${AUTH[@]}" "$FEED/underlyings?from=2026-09-01&to=2026-10-29"
