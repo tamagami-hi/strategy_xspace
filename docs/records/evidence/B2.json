@@ -1180,6 +1180,35 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "23422d5e-2f6e-4deb-aff6-4bd58f2d3521",
+      "task": "5 streaming chain transcoder",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "store::transcode",
+        "store::column",
+        "store::grid_file",
+        "archive::cursor"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T02:59:04.389Z",
+      "seconds": 0.026,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T02-59-04-389Z-red-5_streaming_chain_transcoder.log",
+        "sha256": "7bd8cc30edc8813cbe45d66a79374c4fe5607474958c5cdd66855dd2f703adf1",
+        "bytes": 141
+      },
+      "note": "Rule 12, code written with its tests: each new test proven by breaking the code by hand (side order, vix cell, block frame order, encode reserve, stop, second bytes, shape checks, offsets, codec byte, footer order, cursor entry check and reopen)"
     }
   ]
 }
