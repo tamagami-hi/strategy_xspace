@@ -1,4 +1,5 @@
 use crate::db::page::{Cursor, Page, PageRequest};
+pub use crate::jobs::kind::Kind;
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
@@ -9,42 +10,6 @@ pub const CHANNEL: &str = "ssp_jobs";
 pub const LEASE: Duration = Duration::seconds(60);
 pub const RENEW_EVERY: Duration = Duration::seconds(20);
 pub const CLAIM_LOCK: i64 = 0x5350_4a4f_4253;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Kind {
-    BuilderRun,
-    Sweep,
-    WalkForward,
-    Analysis,
-    Transcode,
-    RegistryCheck,
-}
-
-impl Kind {
-    pub const ALL: [Self; 6] = [
-        Self::BuilderRun,
-        Self::Sweep,
-        Self::WalkForward,
-        Self::Analysis,
-        Self::Transcode,
-        Self::RegistryCheck,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::BuilderRun => "builder_run",
-            Self::Sweep => "sweep",
-            Self::WalkForward => "walk_forward",
-            Self::Analysis => "analysis",
-            Self::Transcode => "transcode",
-            Self::RegistryCheck => "registry_check",
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|kind| kind.name() == name)
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
 pub struct JobRow {
@@ -144,7 +109,8 @@ where j.status = 'queued' and j.kind = any($1)
                         and r.status in ('queued', 'claimed', 'running'))
     when j.kind = 'analysis' then
         (select count(*) from busy where kind = 'analysis') < l.analysis_jobs
-    else (select count(*) from busy where kind in ('transcode', 'registry_check')) < 1
+    else (select count(*) from busy
+          where kind in ('transcode', 'registry_check', 'lot_refresh')) < 1
   end
 
 order by j.priority desc, j.created_at, j.id

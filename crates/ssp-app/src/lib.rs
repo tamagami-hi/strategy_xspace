@@ -22,6 +22,7 @@ use clock::{Clock, SystemClock};
 use config::{AccessMode, AppConfig};
 use http::AppState;
 use jobs::builder::{self, Builder};
+use jobs::lot_refresh::{self, LotRefresh};
 use jobs::queue::{self, Kind};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
@@ -127,7 +128,8 @@ pub async fn run_with(
     };
     let jobs = match (&pool, &sources, &config.app_data_dir) {
         (Some(pool), Some(sources), Some(app_data)) => {
-            Some(start_jobs(pool, &runtime, &catalogues, sources, app_data).await?)
+            let refresh = config.lot_master_url.clone();
+            Some(start_jobs(pool, &runtime, &catalogues, sources, app_data, refresh).await?)
         }
         (Some(_), _, _) => {
             tracing::warn!("jobs: no runner, since SSP_ARCHIVE_DIR or SSP_APP_DATA_DIR is unset");
@@ -173,6 +175,7 @@ async fn start_jobs(
     catalogues: &Arc<Catalogues>,
     sources: &Sources,
     app_data: &Path,
+    lot_master_url: Option<String>,
 ) -> anyhow::Result<JoinHandle<()>> {
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::RegistryCheck).await? {
@@ -198,13 +201,27 @@ async fn start_jobs(
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
     };
-    let handlers = HashMap::from([
+    let mut handlers = HashMap::from([
         (
             Kind::RegistryCheck,
             registry::handler(Arc::new(registration)),
         ),
         (Kind::BuilderRun, builder::handler(Arc::new(builder))),
     ]);
+    match lot_master_url {
+        Some(url) => {
+            let refresh = LotRefresh {
+                pool: pool.clone(),
+                url,
+                app_data: app_data.to_path_buf(),
+                catalogues: catalogues.clone(),
+                sources: sources.clone(),
+                clock: runtime.clock.clone(),
+            };
+            handlers.insert(Kind::LotRefresh, lot_refresh::handler(Arc::new(refresh)));
+        }
+        None => tracing::warn!("jobs: no lot refresh, since SSP_LOT_MASTER_URL is unset"),
+    }
     let runner = Runner {
         pool: pool.clone(),
         clock: runtime.clock.clone(),

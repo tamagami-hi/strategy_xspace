@@ -11,7 +11,8 @@ fn each_kind_reads_back_from_the_name_the_table_checks() {
             "walk_forward",
             "analysis",
             "transcode",
-            "registry_check"
+            "registry_check",
+            "lot_refresh"
         ]
     );
     for kind in Kind::ALL {

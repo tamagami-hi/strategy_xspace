@@ -9,6 +9,7 @@ pub mod feed_role;
 pub mod jobs;
 pub mod key_page;
 pub mod lot_import;
+pub mod lot_refresh;
 pub mod market_events;
 pub mod page;
 pub mod runs;

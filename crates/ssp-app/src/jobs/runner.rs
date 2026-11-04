@@ -2,7 +2,7 @@ use crate::clock::Clock;
 use crate::db::runs;
 use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
-use crate::jobs::{analysis, hold};
+use crate::jobs::{analysis, hold, lot_refresh};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::PgListener;
@@ -166,6 +166,11 @@ impl Runner {
             let target = json!({ "after_close": date.to_string() });
             queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now).await?;
             tracing::info!("jobs: registry_check queued after the close of {date}");
+        }
+        if self.handlers.contains_key(&Kind::LotRefresh)
+            && let Some(date) = hold.closed_after_session(now)
+        {
+            lot_refresh::queue_after_close(&self.pool, date, now).await?;
         }
         if hold.holds_work() {
             return Ok(());

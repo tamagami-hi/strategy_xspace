@@ -6,6 +6,7 @@ use crate::auth::token::{random_token, sha256};
 use crate::db::admin_rows;
 use crate::db::attempts;
 use crate::db::audit::{self, AuditEvent};
+use crate::db::lot_refresh;
 use crate::db::sessions::{self, NewSession};
 use crate::db::users::{self, UserRow};
 use crate::http::AppState;
@@ -170,7 +171,10 @@ pub async fn me(
     Changing(signed): Changing,
 ) -> Result<Json<Value>, ApiError> {
     let reminders = if signed.user.is_admin() {
-        rate_reminder(state.pool()?, state.clock.now()).await?
+        let pool = state.pool()?;
+        let mut reminders = rate_reminder(pool, state.clock.now()).await?;
+        reminders.extend(lot_refresh_reminder(pool).await?);
+        reminders
     } else {
         Vec::new()
     };
@@ -181,6 +185,17 @@ pub async fn me(
         "session_expires_ts": unix_ms(signed.session.expires_at),
         "reminders": reminders,
     })))
+}
+
+async fn lot_refresh_reminder(pool: &PgPool) -> sqlx::Result<Option<Value>> {
+    let last = lot_refresh::last(pool).await?;
+    Ok(last.filter(|last| last.status == "failed").map(|last| {
+        json!({
+            "kind": "lot_refresh_failed",
+            "failed_ts": unix_ms(last.finished_at),
+            "error": last.error,
+        })
+    }))
 }
 
 async fn rate_reminder(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<Value>> {

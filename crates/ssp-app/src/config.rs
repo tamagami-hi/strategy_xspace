@@ -63,6 +63,7 @@ pub struct AppConfig {
     pub feed_login: Option<FeedLogin>,
     pub archive_dir: Option<PathBuf>,
     pub app_data_dir: Option<PathBuf>,
+    pub lot_master_url: Option<String>,
     pub access: AccessMode,
     pub dev_access_email_ignored: bool,
     pub admin: AdminSeed,
@@ -222,6 +223,7 @@ impl AppConfig {
                 .transpose()?,
             archive_dir: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
             app_data_dir: get("SSP_APP_DATA_DIR").map(PathBuf::from),
+            lot_master_url: get("SSP_LOT_MASTER_URL"),
             dev_access_email_ignored: require_access && dev_email.is_some(),
             access,
             admin: AdminSeed {

@@ -41,6 +41,7 @@ mod jobs;
 mod lapsed;
 mod limits;
 mod login;
+mod lot_refresh;
 mod market_days;
 mod migrations;
 mod open;

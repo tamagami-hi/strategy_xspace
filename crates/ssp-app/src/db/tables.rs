@@ -1,4 +1,4 @@
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow,
@@ -167,12 +167,12 @@ fn named<T>(
     })
 }
 
-pub async fn lot_sizes(pool: &PgPool) -> Result<Vec<LotSizeRow>, TablesError> {
+pub async fn lot_sizes<'e>(executor: impl PgExecutor<'e>) -> Result<Vec<LotSizeRow>, TablesError> {
     let rows: Vec<(i64, String, String, i32, Date, bool)> = sqlx::query_as(
         "select id, underlying, instrument_kind, lot_size, first_expiry, verified from lot_sizes \
          order by id",
     )
-    .fetch_all(pool)
+    .fetch_all(executor)
     .await?;
     rows.into_iter()
         .map(|(id, underlying, kind, lot_size, first_expiry, verified)| {

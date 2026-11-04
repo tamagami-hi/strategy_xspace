@@ -18,6 +18,7 @@ axum = "0.8.9"
 base64 = "0.22.1"
 blackscholes = "0.24.0"
 crc32c = "0.6.8"
+csv = "1.4.0"
 jsonwebtoken = { version = "11.1.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
 lz4_flex = { version = "0.14.0", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
 parquet = { version = "60.1.0", default-features = false, features = ["arrow", "zstd"] }
