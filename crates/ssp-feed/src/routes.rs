@@ -1,6 +1,7 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
 use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
 use crate::http::{FeedState, blocking, date_of};
+use crate::refresh::catalogue;
 use axum::Extension;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
@@ -9,6 +10,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::layout::Underlying;
+use ssp_core::catalogue::build::Query as CatalogueQuery;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::{Instrument, Origin};
 use ssp_core::feed::candles::{CandleFrame, CandleQuery, Candles};
@@ -494,6 +496,34 @@ pub async fn candles(
         meta.truncated_at = next.is_some().then_some("limit");
         meta.next_cursor = next;
         table.response(format, &meta)
+    };
+    respond(&id, answered.await)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UnderlyingsParams {
+    from: Option<String>,
+    to: Option<String>,
+    allow_untrusted: Option<String>,
+}
+
+pub async fn underlyings(
+    State(state): State<FeedState>,
+    Extension(id): Extension<RequestId>,
+    Query(query): Query<UnderlyingsParams>,
+) -> Response {
+    let answered = async {
+        let asked = CatalogueQuery {
+            from: query.from.as_deref().map(date_of).transpose()?,
+            to: query.to.as_deref().map(date_of).transpose()?,
+            include_untrusted_days: untrusted_allowed(query.allow_untrusted.as_deref()),
+        };
+        if asked.from.zip(asked.to).is_some_and(|(from, to)| from > to) {
+            return Err(FeedError::BadTime("from is after to".to_string()));
+        }
+        let (feed, listing, tables) = (state.feed()?, state.listing()?, state.tables());
+        let data = blocking(move || catalogue(&feed, &listing, &tables, &asked)).await?;
+        Ok(answer(data, &Meta::new("archive", &id)))
     };
     respond(&id, answered.await)
 }

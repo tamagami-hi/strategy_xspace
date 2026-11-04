@@ -4,7 +4,10 @@ pub mod format;
 pub mod gate;
 pub mod http;
 pub mod limits;
+pub mod refresh;
 pub mod routes;
+#[path = "../../ssp-app/src/db/tables.rs"]
+pub mod tables;
 
 use config::FeedConfig;
 use gate::Gate;
@@ -67,9 +70,12 @@ pub async fn run(
         limits: Arc::new(Limits::new(TARGETS)),
         feed: Arc::new(RwLock::new(feed_of(&config)?)),
         tables: Arc::default(),
+        listing: Arc::default(),
     };
-    axum::serve(listener, http::router(state))
+    let refreshing = tokio::spawn(refresh::keep_fresh(state.clone(), config.clone()));
+    let served = axum::serve(listener, http::router(state))
         .with_graceful_shutdown(shutdown)
-        .await?;
-    Ok(())
+        .await;
+    refreshing.abort();
+    Ok(served?)
 }

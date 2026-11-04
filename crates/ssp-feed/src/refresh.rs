@@ -1,0 +1,110 @@
+use crate::config::FeedConfig;
+use crate::feed_of;
+use crate::http::{FeedState, Tables};
+use crate::tables;
+use serde_json::Value;
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use ssp_core::archive::layout::INDICES;
+use ssp_core::calendar::days::{IndexDay, index_days};
+use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
+use ssp_core::feed::{Feed, FeedError};
+use std::path::Path;
+use std::sync::{Arc, PoisonError};
+use std::time::Duration;
+use time::OffsetDateTime;
+
+pub const REFRESH: Duration = Duration::from_secs(60);
+const CONNECTIONS: u32 = 2;
+
+#[derive(Debug, Clone, Default)]
+pub struct Listing {
+    pub days: Vec<IndexDay>,
+    pub built_ts: u64,
+}
+
+pub fn listing_of(archive: &Path, now_ms: u64) -> anyhow::Result<Listing> {
+    let days = if archive.join(INDICES).is_dir() {
+        index_days(archive)?
+    } else {
+        Vec::new()
+    };
+    Ok(Listing {
+        days,
+        built_ts: now_ms,
+    })
+}
+
+pub async fn tables_of(pool: &PgPool) -> anyhow::Result<Tables> {
+    Ok(Tables {
+        rates: tables::risk_free_rates(pool).await?,
+        sessions: tables::sessions(pool).await?,
+        lot_sizes: tables::lot_sizes(pool).await?,
+        charges: tables::charges(pool).await?,
+    })
+}
+
+async fn reload(
+    state: &FeedState,
+    config: &FeedConfig,
+    pool: Option<&PgPool>,
+) -> anyhow::Result<()> {
+    let copy = config.clone();
+    let (feed, listing) = tokio::task::spawn_blocking(move || {
+        let now_ms = OffsetDateTime::now_utc().unix_timestamp().max(0) as u64 * 1000;
+        let listing = copy
+            .archive
+            .as_deref()
+            .map(|archive| listing_of(archive, now_ms))
+            .transpose()?;
+        anyhow::Ok((feed_of(&copy)?, listing))
+    })
+    .await??;
+    *state.feed.write().unwrap_or_else(PoisonError::into_inner) = feed;
+    *state
+        .listing
+        .write()
+        .unwrap_or_else(PoisonError::into_inner) = listing.map(Arc::new);
+    if let Some(pool) = pool {
+        let read = tables_of(pool).await?;
+        *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
+    }
+    Ok(())
+}
+
+pub async fn keep_fresh(state: FeedState, config: FeedConfig) {
+    let pool = config.database_url.as_deref().and_then(|url| {
+        PgPoolOptions::new()
+            .max_connections(CONNECTIONS)
+            .connect_lazy(url)
+            .inspect_err(|error| tracing::warn!(%error, "the feed's database URL is refused"))
+            .ok()
+    });
+    loop {
+        if let Err(error) = reload(&state, &config, pool.as_ref()).await {
+            tracing::warn!(%error, "the feed's sources were not reloaded");
+        }
+        tokio::time::sleep(REFRESH).await;
+    }
+}
+
+pub fn catalogue(
+    feed: &Feed,
+    listing: &Listing,
+    tables: &Tables,
+    query: &Query,
+) -> Result<Value, FeedError> {
+    let inputs = Inputs {
+        days: &listing.days,
+        registry: &feed.registry,
+        lot_sizes: &tables.lot_sizes,
+        charges: &tables.charges,
+        sessions: &tables.sessions,
+    };
+    let built = build_catalogue(&inputs, query, listing.built_ts);
+    serde_json::to_value(built).map_err(|error| FeedError::Internal(error.to_string()))
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/feed/refresh.rs"]
+mod tests;

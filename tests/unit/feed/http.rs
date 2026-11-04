@@ -24,6 +24,7 @@ pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
         limits: Arc::new(Limits::new(limits)),
         feed: Arc::new(RwLock::new(Some(Arc::new(feed)))),
         tables: Arc::default(),
+        listing: Arc::default(),
     }
 }
 

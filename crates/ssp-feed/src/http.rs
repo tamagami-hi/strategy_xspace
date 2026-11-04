@@ -1,6 +1,7 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
 use crate::gate::Gate;
 use crate::limits::Limits;
+use crate::refresh::Listing;
 use crate::routes;
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
@@ -40,6 +41,7 @@ pub struct FeedState {
     pub limits: Arc<Limits>,
     pub feed: Arc<RwLock<Option<Arc<Feed>>>>,
     pub tables: Arc<RwLock<Arc<Tables>>>,
+    pub listing: Arc<RwLock<Option<Arc<Listing>>>>,
 }
 
 impl FeedState {
@@ -48,6 +50,14 @@ impl FeedState {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    pub(crate) fn listing(&self) -> Result<Arc<Listing>, FeedError> {
+        self.listing
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .ok_or_else(|| FeedError::Unconfigured("the catalogue is not built".to_string()))
     }
 
     pub(crate) fn feed(&self) -> Result<Arc<Feed>, FeedError> {
@@ -68,6 +78,7 @@ pub fn router(state: FeedState) -> Router {
         .layer(middleware::from_fn(tagged));
     let listings = Router::new()
         .route("/days", get(days))
+        .route("/underlyings", get(routes::underlyings))
         .route("/instruments", get(routes::instruments))
         .route("/instruments/{address}", get(routes::instrument))
         .layer(middleware::from_fn(listed));
