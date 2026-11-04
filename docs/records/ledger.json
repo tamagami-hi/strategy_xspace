@@ -616,6 +616,10 @@
     {
       "commit": "69f3cc2",
       "note": "engine's B4 hand-off: same_touch and ltp accepted, OPTIMISTIC_FILLS carried onto adjustments"
+    },
+    {
+      "commit": "2905a24",
+      "note": "records go in as one commit"
     }
   ]
 }
