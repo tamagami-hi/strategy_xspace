@@ -99,7 +99,7 @@ fn every_overall_rule_reads_with_its_own_fields() {
 }
 
 #[test]
-fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
+fn an_overall_risk_saved_before_its_keys_were_built_keeps_only_its_stop() {
     let mut doc = example_a();
     let risk = doc["overall_risk"].as_object_mut().unwrap();
     for key in [
@@ -114,7 +114,11 @@ fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
     let validation = validate(&doc.to_string());
     assert!(validation.valid(), "{:?}", validation.issues);
     let read = overall_of(&validation);
+    assert!(read.stop_loss.is_some());
     assert_eq!((read.target, read.trailing), (None, None));
+    assert_eq!(read.lock_and_trail, None);
+    assert_eq!(read.daily_limits, None);
+    assert_eq!(read.hybrid_stop_loss, None);
 }
 
 #[test]

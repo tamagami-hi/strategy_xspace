@@ -86,7 +86,7 @@ fn trailing_and_its_delay_and_a_lock_read_with_their_own_fields() {
 }
 
 #[test]
-fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
+fn a_leg_saved_before_its_trailing_keys_were_built_reads_as_having_none() {
     let mut doc = example_a();
     let risk = doc["legs"][0]["risk"].as_object_mut().unwrap();
     risk.remove("trailing");
@@ -96,6 +96,8 @@ fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
     settings.remove("trail_to_breakeven");
     let validation = validate(&doc.to_string());
     assert!(validation.valid(), "{:?}", validation.issues);
+    let settings = validation.document.as_ref().unwrap().leg_settings;
+    assert_eq!(settings.trail_to_breakeven, None);
     let read = risk_of(&validation);
     assert_eq!(
         (read.trailing, read.timed_trailing, read.lock_and_trail),

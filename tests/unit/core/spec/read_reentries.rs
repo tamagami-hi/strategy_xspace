@@ -195,7 +195,7 @@ fn a_parameter_stands_in_a_lazy_leg_and_in_the_overall_re_entry() {
 }
 
 #[test]
-fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
+fn a_document_saved_before_lazy_legs_and_overall_re_entry_has_none_of_them() {
     let mut doc = example_a();
     for leg in 0..2 {
         let keys = doc["legs"][leg].as_object_mut().unwrap();
@@ -207,6 +207,13 @@ fn keys_of_a_document_saved_before_they_were_built_may_be_absent() {
     keys.remove("overall_reentry");
     let validation = validate(&doc.to_string());
     assert!(validation.valid(), "{:?}", validation.issues);
+    let document = validation.document.unwrap();
+    assert!(document.lazy_legs.is_empty());
+    assert_eq!(document.overall_reentry, None);
+    for leg in &document.legs {
+        assert!(leg.on_stop_loss.open_lazy.is_empty());
+        assert!(leg.on_target.open_lazy.is_empty());
+    }
 }
 
 #[test]

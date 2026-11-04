@@ -132,16 +132,23 @@ fn a_daily_limit_reads_the_whole_day_while_the_stop_reads_since_the_re_entry() {
 
 #[test]
 fn a_complete_square_off_is_a_leg_s_exit_and_no_overall_re_entry_follows_it() {
-    let document = stopped_at(-1_000_000, "both", "re_asap", |doc| {
-        doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "pct", "value": 25 });
+    let document = stopped_at(-150_000, "both", "re_asap_reverse", |doc| {
+        doc["legs"][1]["risk"]["stop_loss"] = json!({ "type": "pct", "value": 26 });
         doc["leg_settings"]["square_off"] = json!("complete");
+        doc["overall_reentry"]["max_count"] = json!(2);
+        doc["timing"]["no_reentry_after"] = Value::Null;
     });
-    let (filled, decided) = (time!(11:42:18), time!(11:42:17));
+    let rows = run(&document);
+    let (filled, decided) = (time!(14:00:01), time!(14:00));
+    let (out, by) = (time!(14:31), time!(14:30));
+    assert_eq!(rows[2..4], overall_exits());
     assert_eq!(
-        run(&document)[2..],
+        rows[4..],
         [
-            row(filled, decided, 0, Side::Buy, 12_710, FillReason::StopLoss),
-            row(filled, decided, 1, Side::Buy, 7_590, FillReason::StopLoss),
+            row(filled, decided, 0, Side::Buy, 13_490, FillReason::ReEntry),
+            row(filled, decided, 1, Side::Buy, 9_120, FillReason::ReEntry),
+            row(out, by, 1, Side::Sell, 6_670, FillReason::StopLoss),
+            row(out, by, 0, Side::Sell, 12_870, FillReason::StopLoss),
         ]
     );
 }
