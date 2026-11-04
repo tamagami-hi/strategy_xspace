@@ -1,4 +1,7 @@
+use crate::auth::login::unix_ms;
 use crate::clock::Clock;
+use crate::jobs::hold::hold_at;
+use crate::replay::attached::{Attached, Stepper};
 use crate::replay::grid::{MILLIS, MOST_CHART_POINTS, crossed, passed, thinned};
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
@@ -29,6 +32,7 @@ pub struct Thread {
     pub seconds: Vec<u64>,
     pub registry: Registry,
     pub clock: Arc<dyn Clock>,
+    pub attached: Option<Attached>,
     pub commands: Receiver<Command>,
     pub state: watch::Sender<Value>,
     pub events: broadcast::Sender<Published>,
@@ -37,6 +41,7 @@ pub struct Thread {
 
 struct Session<'r> {
     replay: Replay<'r>,
+    stepper: Option<Stepper<'r>>,
     seconds: Vec<u64>,
     state: watch::Sender<Value>,
     events: broadcast::Sender<Published>,
@@ -85,19 +90,70 @@ impl Session<'_> {
             "spot_paise": spot,
             "vix_x100": vix,
             "chart_points": chart_points,
-            "positions": [],
-            "pnl": {
-                "realised_paise": null,
-                "unrealised_paise": null,
-                "charges_paise": null,
-                "slippage_paise": null,
-            },
+            "positions": self.stepper.as_ref().map_or(json!([]), Stepper::positions),
+            "pnl": self.stepper.as_ref().map_or_else(no_pnl, Stepper::pnl),
             "chain_version": self.chain_version,
         })
     }
 
+    fn fail(&mut self, code: &str, message: &str, details: Value) {
+        self.replay.pause();
+        let error = json!({"code": code, "message": message, "details": details});
+        self.send("error", json!({ "error": error }));
+    }
+
+    fn stepped(&mut self, moved: Option<Moved>) {
+        let Some(stepper) = self.stepper.as_mut() else {
+            return;
+        };
+        let second = self.replay.second();
+        let went = match moved {
+            Some(moved) if moved.backwards() => stepper.restart(second),
+            _ => stepper.step_to(second),
+        };
+        if let Err(message) = went {
+            self.fail("strategy_failed", &message, json!([]));
+        }
+    }
+
+    fn send_news(&mut self) {
+        let Some(stepper) = self.stepper.as_mut() else {
+            return;
+        };
+        let (fills, events) = (stepper.take_fills(), stepper.take_events());
+        for fill in fills {
+            self.send("fill", fill);
+        }
+        for event in events {
+            self.send("event", event);
+        }
+    }
+
+    fn summary(&mut self) -> Value {
+        let Some(stepper) = self.stepper.as_mut() else {
+            return Value::Null;
+        };
+        match stepper.finish() {
+            Ok(summary) => summary,
+            Err(message) => {
+                self.fail("strategy_failed", &message, json!([]));
+                Value::Null
+            }
+        }
+    }
+
+    fn close_the_day(&mut self) {
+        let Some(stepper) = self.stepper.as_mut() else {
+            return;
+        };
+        if let Err(message) = stepper.step_to(u64::MAX) {
+            self.fail("strategy_failed", &message, json!([]));
+        }
+    }
+
     fn moved(&mut self, moved: Moved) {
         self.chain_version += 1;
+        self.stepped(Some(moved));
         if moved.backwards() {
             self.charted = moved.to();
             self.ended = false;
@@ -112,13 +168,19 @@ impl Session<'_> {
     }
 
     fn publish(&mut self, now: OffsetDateTime) -> Value {
+        let ending = self.replay.second() == self.replay.last() && !self.ended;
+        if ending {
+            self.close_the_day();
+        }
+        self.send_news();
         let state = self.state_view();
         self.state.send_replace(state.clone());
         self.send("state", state.clone());
         self.sent_at = now;
-        if self.replay.second() == self.replay.last() && !self.ended {
+        if ending {
             self.ended = true;
-            self.send("end", json!({"summary": null}));
+            let summary = self.summary();
+            self.send("end", json!({ "summary": summary }));
         }
         state
     }
@@ -147,6 +209,20 @@ impl Session<'_> {
     }
 }
 
+fn no_pnl() -> Value {
+    json!({
+        "realised_paise": null,
+        "unrealised_paise": null,
+        "charges_paise": null,
+        "slippage_paise": null,
+    })
+}
+
+fn closes_at(attached: &Attached, now: OffsetDateTime) -> Option<OffsetDateTime> {
+    let hold = hold_at(now, &attached.sessions, &attached.holidays);
+    hold.holds_work().then_some(hold.held_until).flatten()
+}
+
 fn wall_time(elapsed: Duration) -> Wait {
     Wait::try_from(elapsed).unwrap_or_default()
 }
@@ -158,18 +234,28 @@ pub fn run(thread: Thread) {
         seconds,
         registry,
         clock,
+        attached,
         commands,
         state,
         events,
         replays,
     } = thread;
-    let Ok(replay) = Replay::new(View::new(day, &registry)) else {
+    let Ok(replay) = Replay::new(View::new(Arc::clone(&day), &registry)) else {
         return;
     };
+    let opened = attached
+        .as_ref()
+        .map(|attached| Stepper::open(attached, &registry, day))
+        .transpose();
     let now = clock.now();
+    let (stepper, refused) = match opened {
+        Ok(stepper) => (stepper, None),
+        Err(message) => (None, Some(message)),
+    };
     let mut session = Session {
         charted: replay.first(),
         replay,
+        stepper,
         seconds,
         state,
         events,
@@ -177,6 +263,10 @@ pub fn run(thread: Thread) {
         ended: false,
         sent_at: now,
     };
+    if let Some(message) = refused {
+        session.fail("strategy_failed", &message, json!([]));
+    }
+    session.stepped(None);
     session.publish(now);
     let (mut last, mut used) = (now, now);
     loop {
@@ -193,6 +283,16 @@ pub fn run(thread: Thread) {
             Err(RecvTimeoutError::Timeout) => {}
         }
         let now = clock.now();
+        let due = session.replay.is_playing() && now - session.sent_at >= PUBLISH_EVERY;
+        if let Some(closes) = attached
+            .as_ref()
+            .filter(|_| due)
+            .and_then(|held| closes_at(held, now))
+        {
+            let details = json!([{"closes_ts": unix_ms(closes)}]);
+            session.fail("market_open", "the market opened", details);
+            session.publish(now);
+        }
         if let Some(moved) = session.replay.tick(wall_time(now - last)) {
             session.moved(moved);
         }

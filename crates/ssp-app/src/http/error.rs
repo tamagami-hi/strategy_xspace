@@ -158,6 +158,13 @@ impl ApiError {
         error
     }
 
+    pub fn market_open(closes_ts: Option<i64>) -> Self {
+        let message = "a strategy is attached once the market has closed";
+        let mut error = Self::new(StatusCode::CONFLICT, "market_open", message);
+        error.details = vec![json!({ "closes_ts": closes_ts })];
+        error
+    }
+
     pub fn holdout_locked(from_date: Date, to_date: Date) -> Self {
         let message = format!("the strategy's hold-out from {from_date} to {to_date} is locked");
         let mut error = Self::new(StatusCode::CONFLICT, "holdout_locked", message);

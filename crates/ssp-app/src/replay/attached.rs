@@ -1,0 +1,242 @@
+use serde_json::{Value, json};
+use ssp_core::adjust::view::{Run, Stored};
+use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::backtest::RunError;
+use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
+use ssp_core::backtest::input::AdminRows;
+use ssp_core::backtest::matrix::kind;
+use ssp_core::backtest::run::base_adjusted;
+use ssp_core::backtest::session::traded_underlying;
+use ssp_core::backtest::vix::VixDay;
+use ssp_core::costs::charges::Tables;
+use ssp_core::registry::market::MarketRow;
+use ssp_core::registry::table::Registry;
+use ssp_core::results::events::Event;
+use ssp_core::results::fills::Fill;
+use ssp_core::results::view::{RateUsed, StrategyVersion};
+use ssp_core::sim::fill::Model;
+use ssp_core::spec::breakout::DayRange;
+use ssp_core::spec::document::Document;
+use ssp_core::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
+pub struct Attached {
+    pub document: Document,
+    pub strategy: StrategyVersion,
+    pub capital_paise: Option<i64>,
+    pub model: Model,
+    pub vix: Option<Arc<DayColumns>>,
+    pub prior_range: DayRange,
+    pub sessions: Vec<SessionRow>,
+    pub holidays: Vec<HolidayRow>,
+    pub lot_sizes: Vec<LotSizeRow>,
+    pub charges: Vec<ChargeRow>,
+    pub risk_free_rates: Vec<RiskFreeRateRow>,
+    pub market_rows: Vec<MarketRow>,
+}
+
+pub struct Stepper<'a> {
+    attached: &'a Attached,
+    registry: &'a Registry,
+    day: Arc<DayColumns>,
+    run: Option<DayRun<'a>>,
+    ended: Option<Value>,
+    fills: Vec<Value>,
+    events: Vec<Value>,
+    stop: AtomicBool,
+}
+
+fn text(error: &RunError) -> String {
+    error.to_string()
+}
+
+fn position(held: &Held) -> Value {
+    json!({
+        "leg": held.leg,
+        "security_id": held.security_id,
+        "qty": i64::from(held.side.sign()) * held.quantity,
+        "avg_paise": held.entry_paise,
+        "ltp_paise": held.ltp_paise,
+        "pnl_paise": held.pnl_paise,
+    })
+}
+
+fn fill(fill: &Fill) -> Value {
+    json!({
+        "ts": fill.ts,
+        "leg": fill.leg,
+        "security_id": fill.security_id,
+        "side": if fill.side.sign() > 0 { "buy" } else { "sell" },
+        "qty": fill.quantity,
+        "price_paise": fill.fill_price,
+        "reason": fill.reason.name(),
+    })
+}
+
+fn event(event: &Event) -> Value {
+    json!({"ts": event.ts, "kind": event.kind, "detail": event.detail})
+}
+
+fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> {
+    let document = &attached.document;
+    let (_, exchange) = traded_underlying(document).map_err(|error| text(&error))?;
+    let rate = |row: &RiskFreeRateRow| RateUsed {
+        id: row.id,
+        effective_from: row.effective_from,
+        rate_ppb: row.rate_ppb,
+    };
+    let run = Run {
+        exchange,
+        kind: kind(document).map_err(|error| text(&error))?,
+        tables: Tables {
+            charges: &attached.charges,
+            plan: None,
+        },
+        unverified_rates: outcome.unverified_rates,
+        capital_paise: attached.capital_paise,
+        risk_free_rates: attached.risk_free_rates.iter().map(rate).collect(),
+        strategy: attached.strategy.clone(),
+    };
+    let stored = Stored {
+        fills: &outcome.fills,
+        trades: &outcome.trades,
+        days: std::slice::from_ref(&outcome.row),
+        equity: &outcome.equity,
+    };
+    let metrics = base_adjusted(&stored, document, &run).metrics;
+    serde_json::to_value(metrics).map_err(|error| error.to_string())
+}
+
+pub fn range_of(
+    attached: &Attached,
+    registry: &Registry,
+    day: &Arc<DayColumns>,
+) -> Result<DayRange, String> {
+    let run = Stepper::opened(attached, registry, day)?;
+    let outcome = run.finish(&AtomicBool::new(false));
+    outcome
+        .map(|outcome| outcome.day_range)
+        .map_err(|error| text(&error))
+}
+
+impl<'a> Stepper<'a> {
+    fn opened(
+        attached: &'a Attached,
+        registry: &'a Registry,
+        day: &Arc<DayColumns>,
+    ) -> Result<DayRun<'a>, String> {
+        let setup = DaySetup {
+            document: &attached.document,
+            registry,
+            tables: AdminRows {
+                sessions: &attached.sessions,
+                lot_sizes: &attached.lot_sizes,
+                charges: &attached.charges,
+            },
+            brokerage: None,
+            model: attached.model,
+            in_run: None,
+            risk_free_rates: &attached.risk_free_rates,
+            prior_range: attached.prior_range,
+            expressions: None,
+            market_rows: &attached.market_rows,
+        };
+        let vix = attached.vix.clone().unwrap_or_else(|| Arc::clone(day));
+        DayRun::open(&setup, Arc::clone(day), VixDay::of(Some(vix)), Start::DAY)
+            .map_err(|error| text(&error))
+    }
+
+    pub fn open(
+        attached: &'a Attached,
+        registry: &'a Registry,
+        day: Arc<DayColumns>,
+    ) -> Result<Self, String> {
+        let run = Self::opened(attached, registry, &day)?;
+        Ok(Self {
+            attached,
+            registry,
+            day,
+            run: Some(run),
+            ended: None,
+            fills: Vec::new(),
+            events: Vec::new(),
+            stop: AtomicBool::new(false),
+        })
+    }
+
+    pub fn restart(&mut self, second: u64) -> Result<(), String> {
+        self.run = Some(Self::opened(self.attached, self.registry, &self.day)?);
+        self.ended = None;
+        self.fills.clear();
+        self.events.clear();
+        self.step_to(second)?;
+        self.fills.clear();
+        self.events.clear();
+        Ok(())
+    }
+
+    pub fn step_to(&mut self, second: u64) -> Result<(), String> {
+        let Some(run) = self.run.as_mut() else {
+            return Ok(());
+        };
+        run.step_to(second, &self.stop)
+            .map_err(|error| text(&error))?;
+        let news = run.take_new();
+        self.fills.extend(news.fills.iter().map(fill));
+        self.events.extend(news.events.iter().map(event));
+        Ok(())
+    }
+
+    pub fn take_fills(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.fills)
+    }
+
+    pub fn take_events(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.events)
+    }
+
+    pub fn positions(&self) -> Value {
+        let Some(run) = &self.run else {
+            return json!([]);
+        };
+        let held = run.state().positions;
+        Value::Array(held.iter().map(position).collect())
+    }
+
+    pub fn pnl(&self) -> Value {
+        let Some(run) = &self.run else {
+            return self.ended_pnl();
+        };
+        let state = run.state();
+        json!({
+            "realised_paise": state.realised,
+            "unrealised_paise": state.unrealised,
+            "charges_paise": state.charges,
+            "slippage_paise": state.slippage,
+        })
+    }
+
+    fn ended_pnl(&self) -> Value {
+        let summary = self.ended.as_ref();
+        let value =
+            |key: &str| summary.map_or(Value::Null, |summary| summary[key]["value"].clone());
+        json!({
+            "realised_paise": value("gross_pnl"),
+            "unrealised_paise": 0,
+            "charges_paise": value("charges"),
+            "slippage_paise": value("slippage_measured"),
+        })
+    }
+
+    pub fn finish(&mut self) -> Result<Value, String> {
+        if let Some(summary) = &self.ended {
+            return Ok(summary.clone());
+        }
+        let run = self.run.take().ok_or("the day has already ended")?;
+        let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
+        let summary = summary_of(self.attached, &outcome)?;
+        self.ended = Some(summary.clone());
+        Ok(summary)
+    }
+}

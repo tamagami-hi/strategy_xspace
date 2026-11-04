@@ -10,6 +10,7 @@ use std::time::Duration as Wait;
 use time::macros::{date, datetime};
 use time::{Date, Duration, OffsetDateTime};
 
+mod attached;
 mod chain;
 mod stream;
 

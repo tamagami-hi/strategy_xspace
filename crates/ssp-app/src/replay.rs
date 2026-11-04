@@ -1,12 +1,15 @@
+pub mod attach;
+pub mod attached;
 pub mod grid;
 pub mod session;
 
 use crate::catalogue::Sources;
 use crate::clock::Clock;
+use crate::replay::attached::Attached;
 use crate::replay::grid::grid_view;
 use crate::replay::session::{Published, Thread, run};
 use serde_json::Value;
-use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, chain_day_files};
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
@@ -85,6 +88,16 @@ impl Handle {
     }
 }
 
+pub struct NewSession {
+    pub owner: Uuid,
+    pub most: usize,
+    pub underlying: Underlying,
+    pub day: DayColumns,
+    pub registry: Registry,
+    pub clock: Arc<dyn Clock>,
+    pub attached: Option<Attached>,
+}
+
 pub struct Opened {
     pub handle: Arc<Handle>,
     pub grid: Value,
@@ -101,6 +114,7 @@ pub fn open_day(
     cache: Option<PathBuf>,
     underlying: Underlying,
     date: Date,
+    columns: Vec<Column>,
 ) -> Result<Option<DayColumns>, ClockError> {
     let listed = chain_day_files(&sources.archive, underlying, date);
     if !matches!(listed, Ok(Some(_))) {
@@ -109,7 +123,7 @@ pub fn open_day(
     let source = DaySource {
         archive: sources.archive.clone(),
         underlying,
-        columns: vec![Column::Price(PriceField::Ltp)],
+        columns,
         day_budget_bytes: DAY_BUDGET_BYTES,
     };
     let day = match cache {
@@ -159,15 +173,16 @@ impl Replays {
         mine
     }
 
-    pub fn open(
-        self: &Arc<Self>,
-        owner: Uuid,
-        most: usize,
-        underlying: Underlying,
-        day: DayColumns,
-        registry: Registry,
-        clock: Arc<dyn Clock>,
-    ) -> Opened {
+    pub fn open(self: &Arc<Self>, asked: NewSession) -> Opened {
+        let NewSession {
+            owner,
+            most,
+            underlying,
+            day,
+            registry,
+            clock,
+            attached,
+        } = asked;
         let closed = self.close_older(owner, most);
         let id = Uuid::now_v7();
         let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
@@ -190,6 +205,7 @@ impl Replays {
             seconds,
             registry,
             clock,
+            attached,
             commands: receiver,
             state,
             events,

@@ -200,6 +200,10 @@ fn base_view(
         days: &simulated.days,
         equity: &simulated.equity,
     };
+    Ok(base_adjusted(&stored, document, &run))
+}
+
+pub fn base_adjusted(stored: &Stored<'_>, document: &Document, run: &Run<'_>) -> Adjusted {
     let mut settings = base_settings(document);
     if document.strategy_type != StrategyType::Intraday {
         settings.vix = None;
@@ -208,7 +212,7 @@ fn base_view(
         settings.excluded_dates = None;
         settings.regimes = None;
     }
-    Ok(adjust(&stored, &settings, &run))
+    adjust(stored, &settings, run)
 }
 
 pub(super) fn record(

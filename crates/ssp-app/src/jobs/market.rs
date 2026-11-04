@@ -132,6 +132,23 @@ pub fn days_without_a_row(
         .collect())
 }
 
+pub fn market_rows(data: &Path, underlying: Underlying) -> Vec<MarketRow> {
+    let path = market_file(data, underlying);
+    if !path.exists() {
+        return Vec::new();
+    }
+    match read_table::<MarketRow>(&path) {
+        Ok(mut rows) => {
+            rows.sort_by_key(|row| row.date);
+            rows
+        }
+        Err(error) => {
+            tracing::warn!("market: {} not read: {error}", path.display());
+            Vec::new()
+        }
+    }
+}
+
 pub fn write(
     archive: &Path,
     inputs: &MarketInputs,

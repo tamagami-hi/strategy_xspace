@@ -1,0 +1,203 @@
+use crate::auth::login::{detail, unix_ms};
+use crate::auth::session::SignedIn;
+use crate::catalogue::Sources;
+use crate::db::caller::{self, Caller};
+use crate::db::{strategies, tables};
+use crate::http::AppState;
+use crate::http::error::ApiError;
+use crate::jobs::hold;
+use crate::jobs::market::market_rows;
+use crate::replay::attached::{Attached, range_of};
+use crate::replay::open_day;
+use serde::Deserialize;
+use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::archive::layout::{Underlying, list_chain_days};
+use ssp_core::backtest::days::column_of;
+use ssp_core::backtest::input::FillModel;
+use ssp_core::backtest::matrix::{name, source_kind};
+use ssp_core::registry::table::Registry;
+use ssp_core::results::view::StrategyVersion;
+use ssp_core::spec::breakout::{DayRange, prior_range};
+use ssp_core::spec::document::{BreakoutKind, Document, Entry};
+use ssp_core::spec::expr_texts::programs;
+use ssp_core::spec::read_params::defaults;
+use ssp_core::spec::resolve::resolve;
+use ssp_core::spec::series::columns;
+use ssp_core::spec::validate::validate;
+use ssp_core::spec::values::ParamOr;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::Arc;
+use time::Date;
+use uuid::Uuid;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttachBody {
+    pub strategy_id: Uuid,
+    pub strategy_version: i32,
+    pub fill_model: String,
+    pub capital_paise: Option<i64>,
+}
+
+fn refused(path: &str, problem: &str) -> ApiError {
+    ApiError::validation(
+        "the strategy cannot be attached",
+        vec![detail(path, problem)],
+    )
+}
+
+fn resolved(spec: &serde_json::Value) -> Result<Document, ApiError> {
+    let given = validate(&spec.to_string()).document;
+    let given = given.ok_or_else(|| ApiError::internal("a saved version no longer validates"))?;
+    resolve(&given, &defaults(&given.parameters))
+        .ok_or_else(|| ApiError::internal("a saved version's parameters do not fit their use"))
+}
+
+fn checked(document: &Document, underlying: Underlying) -> Result<(), ApiError> {
+    if name(document) != underlying.name() {
+        return Err(refused("underlying", "the strategy's own underlying"));
+    }
+    if source_kind(document).is_some() {
+        return Err(ApiError::unconfigured(
+            "a replay reads an index's chain day, and this strategy trades a matrix source",
+        ));
+    }
+    if !programs(document).is_empty() {
+        return Err(ApiError::unconfigured(
+            "a replay does not yet warm up a strategy's expressions",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) async fn attached_of(
+    state: &AppState,
+    signed: &SignedIn,
+    asked: &AttachBody,
+    underlying: Underlying,
+) -> Result<Attached, ApiError> {
+    let pool = state.pool()?;
+    let now = state.clock.now();
+    let held = hold::current(pool, now).await.map_err(ApiError::internal)?;
+    if held.holds_work() {
+        return Err(ApiError::market_open(held.held_until.map(unix_ms)));
+    }
+    let caller = Caller::of(signed);
+    if !caller::owns_strategy(pool, &caller, asked.strategy_id).await? {
+        return Err(ApiError::not_found());
+    }
+    let version = strategies::version(pool, asked.strategy_id, asked.strategy_version).await?;
+    let version = version.ok_or_else(ApiError::not_found)?;
+    let model = FillModel::from_name(&asked.fill_model)
+        .and_then(|model| model.per_second().ok())
+        .ok_or_else(|| refused("fill_model", "next_touch, same_touch or ltp"))?;
+    if asked.capital_paise.is_some_and(|capital| capital <= 0) {
+        return Err(refused(
+            "capital_paise",
+            "a positive number of paise, or null",
+        ));
+    }
+    let document = resolved(&version.spec.0)?;
+    checked(&document, underlying)?;
+    let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
+    Ok(Attached {
+        document,
+        strategy: StrategyVersion {
+            strategy_id: asked.strategy_id.to_string(),
+            version: asked.strategy_version as u32,
+        },
+        capital_paise: asked.capital_paise,
+        model,
+        vix: None,
+        prior_range: None,
+        sessions: tables::sessions(pool).await.map_err(internal)?,
+        holidays: tables::holidays(pool).await.map_err(internal)?,
+        lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
+        charges: tables::charges(pool).await.map_err(internal)?,
+        risk_free_rates: tables::risk_free_rates(pool).await.map_err(internal)?,
+        market_rows: state
+            .app_data
+            .as_deref()
+            .map_or_else(Vec::new, |data| market_rows(data, underlying)),
+    })
+}
+
+pub(crate) fn columns_of(document: &Document) -> Vec<Column> {
+    let mut kept: Vec<Column> = columns(document).into_iter().map(column_of).collect();
+    let ltp = Column::Price(PriceField::Ltp);
+    if !kept.contains(&ltp) {
+        kept.push(ltp);
+    }
+    kept
+}
+
+fn range_days(document: &Document) -> Option<usize> {
+    let Entry::RangeBreakout(rule) = &document.entry else {
+        return None;
+    };
+    match rule.kind {
+        BreakoutKind::Intraday => None,
+        BreakoutKind::Btst => Some(1),
+        BreakoutKind::Positional => rule
+            .range_days
+            .as_ref()
+            .and_then(ParamOr::literal)
+            .map(|days| days as usize),
+    }
+}
+
+fn dates_before(sources: &Sources, underlying: Underlying, date: Date, most: usize) -> Vec<Date> {
+    let listing = list_chain_days(&sources.archive, Some(underlying));
+    let dates = listing.map(|listing| listing.days.iter().map(|day| day.date).collect());
+    let dates: BTreeSet<Date> = dates.unwrap_or_default();
+    let earlier: Vec<Date> = dates.range(..date).copied().collect();
+    let first = earlier.len().saturating_sub(most);
+    earlier[first..].to_vec()
+}
+
+pub(crate) struct Opening<'a> {
+    pub(crate) sources: &'a Sources,
+    pub(crate) cache: Option<PathBuf>,
+    pub(crate) underlying: Underlying,
+    pub(crate) date: Date,
+    pub(crate) registry: &'a Registry,
+}
+
+fn opened_day(opening: &Opening<'_>, date: Date, columns: Vec<Column>) -> Option<DayColumns> {
+    let cache = opening.cache.clone();
+    let day = open_day(opening.sources, cache, opening.underlying, date, columns);
+    day.ok().flatten().filter(|day| !day.is_empty())
+}
+
+pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<DayRange, ApiError> {
+    let Some(days) = range_days(&attached.document) else {
+        return Ok(None);
+    };
+    let dates = dates_before(opening.sources, opening.underlying, opening.date, days);
+    let mut past = Vec::with_capacity(dates.len());
+    for date in dates {
+        let columns = columns_of(&attached.document);
+        let range = match opened_day(opening, date, columns) {
+            None => None,
+            Some(day) => {
+                let day = Arc::new(day);
+                range_of(attached, opening.registry, &day).map_err(ApiError::internal)?
+            }
+        };
+        past.push(range);
+    }
+    Ok(prior_range(&attached.document, &past))
+}
+
+pub(crate) fn vix_of(opening: &Opening<'_>) -> Option<Arc<DayColumns>> {
+    let nifty = Underlying::from_name("NIFTY")?;
+    if opening.underlying == nifty {
+        return None;
+    }
+    let cache = opening.cache.clone();
+    let ltp = vec![Column::Price(PriceField::Ltp)];
+    let day = open_day(opening.sources, cache, nifty, opening.date, ltp);
+    day.ok().flatten().map(Arc::new)
+}

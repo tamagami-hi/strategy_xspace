@@ -8,9 +8,11 @@ use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
 use crate::jobs::transcode::parse_date;
+use crate::replay::attach::{AttachBody, Opening, attached_of, columns_of, prior_of, vix_of};
+use crate::replay::attached::Attached;
 use crate::replay::grid::MILLIS;
 use crate::replay::session::Published;
-use crate::replay::{Control, ControlError, Handle, open_day};
+use crate::replay::{Control, ControlError, Handle, NewSession, open_day};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -18,6 +20,8 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
 use std::convert::Infallible;
 use std::sync::Arc;
@@ -35,6 +39,7 @@ const MOST_STEP_SECONDS: u64 = 3_600;
 pub struct NewReplay {
     pub date: String,
     pub underlying: String,
+    pub strategy: Option<AttachBody>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -93,6 +98,25 @@ fn session_of(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Arc<Handl
     handle.ok_or_else(ApiError::not_found)
 }
 
+type DayOpened = (Option<DayColumns>, Option<Attached>);
+
+fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpened, ApiError> {
+    let columns = attached.as_ref().map_or_else(
+        || vec![Column::Price(PriceField::Ltp)],
+        |attached| columns_of(&attached.document),
+    );
+    let (sources, cache) = (opening.sources, opening.cache.clone());
+    let day = open_day(sources, cache, opening.underlying, opening.date, columns);
+    let day = day.map_err(ApiError::internal)?;
+    let day = day.filter(|day| !day.is_empty());
+    let Some(mut attached) = attached else {
+        return Ok((day, None));
+    };
+    attached.prior_range = prior_of(opening, &attached)?;
+    attached.vix = vix_of(opening);
+    Ok((day, Some(attached)))
+}
+
 async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     let rows = settings::snapshot(state.pool()?).await?;
     let row = rows.iter().find(|row| row.key == settings::MAX_REPLAYS);
@@ -114,22 +138,36 @@ pub async fn open(
         .ok_or_else(|| ApiError::unconfigured("the archive is not configured"))?;
     let underlying = Underlying::from_name(&body.underlying).ok_or_else(ApiError::not_found)?;
     let most = most_replays(&state).await?;
+    let attached = match &body.strategy {
+        Some(asked) => Some(attached_of(&state, &signed, asked, underlying).await?),
+        None => None,
+    };
     let cache = state.cache_dir.clone();
-    let day = tokio::task::spawn_blocking(move || open_day(&sources, cache, underlying, date))
-        .await
-        .map_err(ApiError::internal)?
-        .map_err(ApiError::internal)?
-        .filter(|day| !day.is_empty())
-        .ok_or_else(ApiError::not_found)?;
     let registry = state.catalogues.registry().unwrap_or_default();
-    let opened = state.replays.open(
-        signed.user.id,
+    let reading = registry.clone();
+    let opened_day = tokio::task::spawn_blocking(move || {
+        let opening = Opening {
+            sources: &sources,
+            cache,
+            underlying,
+            date,
+            registry: &reading,
+        };
+        day_with(&opening, attached)
+    })
+    .await
+    .map_err(ApiError::internal)??;
+    let (day, attached) = opened_day;
+    let day = day.ok_or_else(ApiError::not_found)?;
+    let opened = state.replays.open(NewSession {
+        owner: signed.user.id,
         most,
         underlying,
         day,
         registry,
-        state.clock.clone(),
-    );
+        clock: state.clock.clone(),
+        attached,
+    });
     let mut answer = json!({ "replay_id": opened.handle.id, "grid": opened.grid });
     if let Some(closed) = opened.closed.first() {
         answer["closed_replay_id"] = json!(closed);
