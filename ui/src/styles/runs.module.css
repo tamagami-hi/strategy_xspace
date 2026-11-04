@@ -125,3 +125,26 @@
   background: var(--color-held);
   text-decoration: line-through;
 }
+.view {
+  margin: 0;
+  font-weight: 600;
+}
+.tile {
+  display: grid;
+  gap: var(--space-1);
+  justify-self: start;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.plainTable {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.plainTable th,
+.plainTable td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}

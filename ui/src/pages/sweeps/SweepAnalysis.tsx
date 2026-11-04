@@ -1,0 +1,57 @@
+import { useAnalysis, useFigure } from '../../api/queries/sweeps'
+import { PlotlyFigure } from '../../charts/PlotlyFigure'
+import { istTime } from '../../format/time'
+import styles from '../../styles/runs.module.css'
+
+const QUEUED = 'analysis queued'
+
+function AnalysisFigure({ id, name }: { id: string; name: string }) {
+  const figure = useFigure(id, name)
+  if (figure.isError) {
+    return (
+      <p role="alert" className={styles.problem}>
+        {figure.error.message}
+      </p>
+    )
+  }
+  return figure.data ? <PlotlyFigure label={name} figure={figure.data} /> : null
+}
+
+function Report({ id }: { id: string }) {
+  const analysis = useAnalysis(id)
+  if (analysis.isError) {
+    return (
+      <p role="alert" className={styles.problem}>
+        {analysis.error.message}
+      </p>
+    )
+  }
+  if (!analysis.data) {
+    return <p className={styles.note}>Reading the analysis…</p>
+  }
+  const { status, starts_after_ts: starts, summary, figures } = analysis.data
+  if (status === 'failed') {
+    return <p className={styles.problem}>The analysis failed</p>
+  }
+  if (status !== 'done') {
+    return <p className={styles.note}>{starts === null ? QUEUED : `${QUEUED}, starts after ${istTime(starts)}`}</p>
+  }
+  const failed = summary?.failed ?? []
+  return (
+    <>
+      {failed.length > 0 && <p className={styles.problem}>A partial report: {failed.join(', ')} failed</p>}
+      {figures.map((name) => (
+        <AnalysisFigure key={name} id={id} name={name} />
+      ))}
+    </>
+  )
+}
+
+export function SweepAnalysis({ id }: { id: string | null }) {
+  return (
+    <section className={styles.group} aria-label="The analysis">
+      <h3>The analysis</h3>
+      {id === null ? <p className={styles.note}>{QUEUED}</p> : <Report id={id} />}
+    </section>
+  )
+}
