@@ -29,8 +29,20 @@ from ssp_worker.supervisor import Refused, Supervisor
 COMPLETE = {
     "status": "complete",
     "failed": [],
-    "tables": ["montecarlo", "montecarlo_fan", "permutation"],
-    "figures": ["montecarlo_drawdown", "montecarlo_fan", "permutation"],
+    "tables": [
+        "conditional",
+        "conditional_transitions",
+        "montecarlo",
+        "montecarlo_fan",
+        "permutation",
+    ],
+    "figures": [
+        "conditional_trend",
+        "conditional_vix_bucket",
+        "montecarlo_drawdown",
+        "montecarlo_fan",
+        "permutation",
+    ],
 }
 
 
