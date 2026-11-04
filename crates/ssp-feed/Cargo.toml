@@ -33,6 +33,7 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 ssp-app = { path = "../ssp-app" }
 tempfile.workspace = true
 
