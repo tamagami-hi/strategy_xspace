@@ -5,8 +5,8 @@ use super::document::{
 use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
 use super::json::Json;
-use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
-use super::read_entry::entry;
+use super::read::{Reader, UseKind};
+use super::read_entry::{entry, exit_conditions};
 use super::read_filters::filters;
 use super::read_legs::{leg_settings, legs, reentry};
 use super::read_overall::overall_risk;
@@ -14,7 +14,7 @@ use super::read_params::parameters;
 use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 
-pub const DOCUMENT_KEYS: [&str; 21] = [
+pub const DOCUMENT_KEYS: [&str; 22] = [
     "schema_version",
     "name",
     "description",
@@ -34,13 +34,13 @@ pub const DOCUMENT_KEYS: [&str; 21] = [
     "overall_risk",
     "overall_reentry",
     "entry",
+    "exit_conditions",
     "slippage",
     "ruin_level",
 ];
-pub const DOCUMENT_UNBUILT: [Unbuilt; 1] = [unbuilt("exit_conditions", Empty::List, "B5")];
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
-    let fields = reader.object(json, &root, &DOCUMENT_KEYS, &DOCUMENT_UNBUILT)?;
+    let fields = reader.object(json, &root, &DOCUMENT_KEYS, &[])?;
     let schema_version = reader.field(&fields, "schema_version", schema_version);
     let name = reader.field(&fields, "name", Reader::string);
     let description = reader.field(&fields, "description", Reader::string);
@@ -77,6 +77,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let overall_risk = reader.field(&fields, "overall_risk", overall_risk);
     let overall_reentry = reader.optional(&fields, "overall_reentry", reentry);
     let entry = reader.field(&fields, "entry", entry);
+    let exit_conditions = reader.optional(&fields, "exit_conditions", exit_conditions);
     let slippage = reader.field(&fields, "slippage", slippage);
     let ruin_level = reader.optional(&fields, "ruin_level", ratio);
     Some(Document {
@@ -99,6 +100,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         overall_risk: overall_risk?,
         overall_reentry: overall_reentry?,
         entry: entry?,
+        exit_conditions: exit_conditions?.unwrap_or_default(),
         slippage: slippage?,
         ruin_level: ruin_level?,
     })

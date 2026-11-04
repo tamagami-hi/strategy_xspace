@@ -94,6 +94,7 @@ fn a_delta_rule_with_a_rate_in_force_opens_its_strike_and_the_run_lists_the_rate
     let extras = Extras {
         accepted: Accepted::default(),
         risk_free_rates: &rates,
+        market_rows: &[],
     };
     let (folder, summary) = bench.run_with(&document, fields(DAY_1, DAY_1), &extras);
     use FillReason::{Entry, TimeExit};

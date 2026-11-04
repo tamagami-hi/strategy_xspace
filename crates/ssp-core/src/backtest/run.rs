@@ -41,7 +41,7 @@ pub fn run_with(
     let document = refuse(input, extras.accepted)?;
     let applied = applied(&document);
     let rates = extras.risk_free_rates;
-    let mut simulated = simulate(input, &applied, None, rates, progress, stop)?;
+    let mut simulated = simulate(input, &applied, None, extras, progress, stop)?;
     let base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;

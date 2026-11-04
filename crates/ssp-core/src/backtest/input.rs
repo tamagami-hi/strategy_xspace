@@ -1,6 +1,7 @@
 use crate::catalogue::object::{Catalogue, Reason};
 use crate::costs::brokerage::Plan;
 use crate::metrics::report::Metrics;
+use crate::registry::market::MarketRow;
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
@@ -83,6 +84,7 @@ pub struct Accepted {
 pub struct Extras<'a> {
     pub accepted: Accepted,
     pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub market_rows: &'a [MarketRow],
 }
 
 #[derive(Debug, Clone, Copy)]

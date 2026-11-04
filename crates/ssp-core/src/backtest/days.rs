@@ -1,6 +1,7 @@
 use super::carry::Holding;
 use super::day::{DayRun, DaySetup, Start};
-use super::input::{LeftOut, Progress, RowsUsed, RunError, RunInput};
+use super::expressions::{Warm, expression_states, named_sources, session_close};
+use super::input::{Extras, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
@@ -8,6 +9,8 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, ClockError};
+use crate::metrics::stats::annual::sessions_per_year;
+use crate::registry::market::MarketRow;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
@@ -16,8 +19,10 @@ use crate::results::settings::{DayOfWeek, Settings};
 use crate::results::trades::Trade;
 use crate::spec::breakout::{DayRange, prior_range};
 use crate::spec::document::{Document, StrategyType};
+use crate::spec::expressions::{ExpressionDay, Expressions};
 use crate::spec::series::ChainColumn;
 use crate::tables::RiskFreeRateRow;
+use crate::view::series::PriceSeries;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -62,6 +67,8 @@ struct Runner<'a> {
     held: Option<Holding<'a>>,
     archived_dates: Arc<BTreeSet<Date>>,
     day_ranges: Vec<DayRange>,
+    expressions: Option<ExpressionDay<'a>>,
+    warm: Option<Warm<'a>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -69,6 +76,7 @@ pub struct Wave<'a> {
     pub documents: &'a [Document],
     pub in_run: Option<&'a Settings>,
     pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub market_rows: &'a [MarketRow],
     pub threads: usize,
     pub keep_equity: bool,
 }
@@ -77,14 +85,15 @@ pub fn simulate(
     input: &RunInput<'_>,
     document: &Document,
     in_run: Option<&Settings>,
-    risk_free_rates: &[RiskFreeRateRow],
+    extras: &Extras<'_>,
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Simulated, RunError> {
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run,
-        risk_free_rates,
+        risk_free_rates: extras.risk_free_rates,
+        market_rows: extras.market_rows,
         threads: 1,
         keep_equity: true,
     };
@@ -155,11 +164,28 @@ pub fn simulate_wave(
     );
     let settings: Vec<Settings> = wave.documents.iter().map(base_settings).collect();
     let archived_dates = Arc::new(archived_dates);
+    let states = expression_states(wave.documents)?;
+    let warm_source = super::matrix::warm_sources(input, wave.documents)?;
+    let warms = states.iter().flatten().any(|state| {
+        let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
+        held.needs_warm_up()
+    });
+    let warm_dates = if warms {
+        super::matrix::warm_dates(input, document)?
+    } else {
+        Vec::new()
+    };
+    let mut named_vix = named_sources(input, wave.documents, origin, &run_dates);
+    let sessions_per_year = run_dates
+        .first()
+        .zip(run_dates.last())
+        .and_then(|(first, last)| sessions_per_year(run_dates.len(), *first, *last));
     let mut runners: Vec<Runner<'_>> = wave
         .documents
         .iter()
         .zip(&settings)
-        .map(|(document, settings)| Runner {
+        .zip(&states)
+        .map(|((document, settings), state)| Runner {
             input,
             document,
             in_run: if document.strategy_type == StrategyType::Intraday {
@@ -174,6 +200,15 @@ pub fn simulate_wave(
             held: None,
             archived_dates: Arc::clone(&archived_dates),
             day_ranges: Vec::new(),
+            expressions: state.as_ref().map(|state| ExpressionDay {
+                state,
+                market_rows: wave.market_rows,
+                sessions_per_year,
+            }),
+            warm: warms.then_some(Warm {
+                source: &warm_source,
+                dates: &warm_dates,
+            }),
         })
         .collect();
     let total = dates.len() as u32;
@@ -195,8 +230,13 @@ pub fn simulate_wave(
                     .next_day()
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
                 let vix_day = vix.next_sources(opened.as_ref().ok());
+                let named: Vec<(String, VixDay)> = named_vix
+                    .iter_mut()
+                    .map(|(name, source)| (name.clone(), source.next_sources(opened.as_ref().ok())))
+                    .collect();
                 match opened {
                     Ok(day) => each(&mut runners, wave.threads, |runner| {
+                        runner.note_named_vix(&named);
                         runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
                     })?,
                     Err(ClockError::OverBudget { bytes, budget }) => {
@@ -237,9 +277,23 @@ pub fn simulate_wave(
 }
 
 impl Runner<'_> {
+    fn with_state(&self, act: impl FnOnce(&mut Expressions)) {
+        if let Some(day) = self.expressions {
+            act(&mut day
+                .state
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()));
+        }
+    }
+
+    fn note_named_vix(&self, named: &[(String, VixDay)]) {
+        self.with_state(|state| state.set_named_vix(named.to_vec()));
+    }
+
     fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>, final_day: bool) {
         let date = out.date;
         self.day_ranges.push(None);
+        self.with_state(Expressions::clear_previous);
         if let Some(held) = &mut self.held {
             self.out.events.push(held.gap(date));
             if final_day {
@@ -299,21 +353,27 @@ impl Runner<'_> {
             in_run: self.in_run,
             risk_free_rates: self.risk_free_rates,
             prior_range: prior_range(self.document, &self.day_ranges),
+            expressions: self.expressions,
         };
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,
             first_trade: self.out.trades.len() as u32 + 1,
             realised_before: self.realised_before,
         };
-        let (outcome, held) = DayRun::open_carried(
+        let mut run = DayRun::open_carried(
             &setup,
             day,
             vix,
             start,
             Arc::clone(&self.archived_dates),
             self.held.take(),
-        )?
-        .finish_session(stop, final_day)?;
+        )?;
+        if let Some(warm) = self.warm.take() {
+            let closes = |date: Date, _: &PriceSeries| session_close(&setup, date);
+            let (view, strategy) = run.warm_view();
+            strategy.warm_expressions(warm.source, warm.dates.to_vec(), view, closes);
+        }
+        let (outcome, held) = run.finish_session(stop, final_day)?;
         self.held = held;
         self.day_ranges.push(outcome.day_range);
         let rows = &mut self.out.rows;

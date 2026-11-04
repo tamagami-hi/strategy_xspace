@@ -11,8 +11,8 @@ mod risk;
 mod strikes;
 
 pub use entry::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, MomentumMove,
-    MomentumOn, RangeBreakout, RangeStop,
+    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, ExitCondition,
+    ExitScope, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 pub use overall::{
     DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,
@@ -28,7 +28,6 @@ pub const MAX_LEGS: usize = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::document_unbuilt)]
 pub struct Document {
     pub schema_version: u32,
     pub name: String,
@@ -49,6 +48,7 @@ pub struct Document {
     pub overall_risk: Option<OverallRisk>,
     pub overall_reentry: Option<Reentry>,
     pub entry: Entry,
+    pub exit_conditions: Vec<ExitCondition>,
     pub slippage: Slippage,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ruin_level: Option<ParamOr<Ratio>>,

@@ -1,0 +1,152 @@
+use super::leg_risk::{Row, bare, ms, run};
+use crate::results::fills::{FillReason, Side};
+use crate::spec::document::Document;
+use serde_json::{Value, json};
+use time::Time;
+use time::macros::time;
+
+const WINDOW: [&str; 2] = ["09:30:00", "14:20:00"];
+
+pub(super) fn condition(
+    window: [&str; 2],
+    expr: &str,
+    most: u32,
+    exits: &[&str],
+    edit: impl FnOnce(&mut Value),
+) -> Document {
+    bare(|doc| {
+        doc["timing"]["entry"] = json!({ "between": window });
+        doc["entry"] = json!({ "type": "condition", "expr": expr, "max_entries": most });
+        let exits: Vec<Value> = exits
+            .iter()
+            .map(|expr| json!({ "expr": expr, "exit": "all" }))
+            .collect();
+        doc["exit_conditions"] = Value::Array(exits);
+        edit(doc);
+    })
+}
+
+pub(super) fn decided(rows: &[Row], reason: FillReason) -> Vec<(i64, i64, u16)> {
+    rows.iter()
+        .filter(|row| row.5 == reason)
+        .map(|row| (row.1, row.0, row.2))
+        .collect()
+}
+
+fn both(at: Time, filled: Time) -> Vec<(i64, i64, u16)> {
+    vec![(ms(at), ms(filled), 0), (ms(at), ms(filled), 1)]
+}
+
+#[test]
+fn a_condition_enters_every_leg_at_the_first_second_it_holds_in_the_range() {
+    let rows = run(&condition(WINDOW, "time >= 11:42:16", 1, &[], |_| {}));
+    assert_eq!(
+        decided(&rows, FillReason::Entry),
+        both(time!(11:42:16), time!(11:42:17))
+    );
+    assert_eq!(
+        decided(&rows, FillReason::TimeExit),
+        both(time!(15:15), time!(15:15:01))
+    );
+    let sold = rows.iter().filter(|row| row.5 == FillReason::Entry);
+    assert!(sold.into_iter().all(|row| row.3 == Side::Sell));
+}
+
+#[test]
+fn a_level_already_true_at_the_range_s_start_enters_at_its_first_captured_second() {
+    let rows = run(&condition(WINDOW, "time >= 09:20:00", 1, &[], |_| {}));
+    assert_eq!(
+        decided(&rows, FillReason::Entry),
+        both(time!(09:45), time!(09:45:01))
+    );
+}
+
+#[test]
+fn a_level_that_stays_true_does_not_enter_again_after_its_exit() {
+    let exit = "time >= 11:42:16";
+    let rows = run(&condition(WINDOW, "time >= 09:45:00", 3, &[exit], |_| {}));
+    assert_eq!(
+        decided(&rows, FillReason::Entry),
+        both(time!(09:45), time!(09:45:01))
+    );
+    assert_eq!(
+        decided(&rows, FillReason::Signal),
+        both(time!(11:42:16), time!(11:42:17))
+    );
+    assert_eq!(rows.len(), 4);
+}
+
+#[test]
+fn each_rising_edge_enters_again_until_max_entries_is_spent() {
+    let entry = "(time >= 09:45:00 and time < 11:00:00) or (time >= 13:05:43 and time < 13:10:00) \
+                 or time >= 14:10:00";
+    let exit = "(time >= 11:42:16 and time < 12:00:00) or (time >= 13:59:59 and time < 14:00:01)";
+    let rows = run(&condition(WINDOW, entry, 2, &[exit], |_| {}));
+    let mut wanted = both(time!(09:45), time!(09:45:01));
+    wanted.extend(both(time!(13:05:43), time!(13:05:44)));
+    assert_eq!(decided(&rows, FillReason::Entry), wanted);
+    let mut exits = both(time!(11:42:16), time!(11:42:17));
+    exits.extend(both(time!(13:59:59), time!(14:00)));
+    assert_eq!(decided(&rows, FillReason::Signal), exits);
+}
+
+#[test]
+fn a_rising_edge_past_the_range_s_end_enters_nothing() {
+    let rows = run(&condition(WINDOW, "time >= 14:30:00", 1, &[], |_| {}));
+    assert!(rows.is_empty(), "{rows:?}");
+}
+
+#[test]
+fn an_unknown_condition_is_not_true() {
+    let unknown = "leg(\"ce_short\").premium > 0";
+    let rows = run(&condition(WINDOW, unknown, 1, &[], |_| {}));
+    assert!(rows.is_empty(), "{rows:?}");
+}
+
+#[test]
+fn an_exit_condition_reads_the_open_leg_after_its_fill() {
+    let exit = "leg(\"ce_short\").premium > 0";
+    let rows = run(&condition(WINDOW, "time >= 11:42:16", 1, &[exit], |_| {}));
+    assert_eq!(
+        decided(&rows, FillReason::Signal),
+        both(time!(11:42:17), time!(11:42:18))
+    );
+}
+
+#[test]
+fn the_combined_premium_and_the_mtm_are_known_only_while_a_leg_is_open() {
+    for exit in ["combined_premium > 0", "mtm <= 0 or mtm > 0"] {
+        let rows = run(&condition(WINDOW, "time >= 11:42:16", 1, &[exit], |_| {}));
+        assert_eq!(
+            decided(&rows, FillReason::Signal),
+            both(time!(11:42:17), time!(11:42:18)),
+            "{exit}"
+        );
+    }
+    let entry = "combined_premium > 0";
+    assert!(run(&condition(WINDOW, entry, 1, &[], |_| {})).is_empty());
+}
+
+#[test]
+fn a_parameter_reaches_inside_the_expression() {
+    let document = condition(WINDOW, "time >= param(\"start\")", 1, &[], |doc| {
+        doc["parameters"] = json!({ "start": { "value": "11:42:16", "sweep": null } });
+    });
+    assert_eq!(
+        decided(&run(&document), FillReason::Entry),
+        both(time!(11:42:16), time!(11:42:17))
+    );
+}
+
+#[test]
+fn an_at_time_entry_is_closed_by_an_exit_condition_too() {
+    let document = bare(|doc| {
+        doc["exit_conditions"] = json!([{ "expr": "time >= 11:42:16", "exit": "all" }]);
+    });
+    let rows = run(&document);
+    assert_eq!(
+        decided(&rows, FillReason::Signal),
+        both(time!(11:42:16), time!(11:42:17))
+    );
+    assert_eq!(decided(&rows, FillReason::TimeExit), []);
+}

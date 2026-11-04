@@ -116,6 +116,10 @@ impl<'r, D: Holds> View<'r, D> {
         (0..visible).filter_map(|frame| self.snapshot(frame))
     }
 
+    pub fn has_chain(&self) -> bool {
+        self.days.chain().is_some()
+    }
+
     pub fn spot_id(&self) -> Option<u32> {
         self.ids.id(&Key::IndexSpot(self.index?))
     }

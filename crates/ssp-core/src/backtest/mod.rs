@@ -1,6 +1,7 @@
 mod carry;
 pub mod day;
 pub mod days;
+mod expressions;
 mod finish;
 pub mod input;
 pub mod matrix;
@@ -24,9 +25,17 @@ mod breakeven;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/breakout.rs"]
 mod breakout;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/conditions.rs"]
+mod conditions;
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
 mod candle_close;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/condition_series.rs"]
+mod condition_series;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/entry.rs"]
 mod entry;

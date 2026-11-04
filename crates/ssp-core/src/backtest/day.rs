@@ -20,6 +20,7 @@ use crate::sim::order::Context;
 use crate::sim::settle::spot_proxy;
 use crate::spec::breakout::DayRange;
 use crate::spec::document::Document;
+use crate::spec::expressions::ExpressionDay;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{InstrumentKind, RiskFreeRateRow};
 use crate::view::{Holds, View};
@@ -37,6 +38,7 @@ pub struct DaySetup<'a> {
     pub in_run: Option<&'a Settings>,
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub prior_range: DayRange,
+    pub expressions: Option<ExpressionDay<'a>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +149,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             session_close: window.close_time,
             registry: setup.registry,
             in_run: setup.in_run,
+            session_open: window.open,
+            expressions: setup.expressions,
         };
         let context = Context {
             date,
@@ -160,10 +164,13 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         };
         let seconds = super::matrix::seconds(&day, window);
         let after = seconds.len();
+        let mut view = View::new(day.clone(), setup.registry);
+        let mut strategy = Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date])));
+        strategy.open_expressions(&mut view);
         Ok(Self {
-            view: View::new(day.clone(), setup.registry),
+            view,
             sim: Sim::new(context, underlying, start.first_fill, start.first_trade),
-            strategy: Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date]))),
+            strategy,
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),
             realised_before: start.realised_before,
@@ -254,6 +261,10 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             self.expiry_closed = true;
         }
         Ok(())
+    }
+
+    pub fn warm_view(&mut self) -> (&mut View<'a, D>, &mut Strategy<'a>) {
+        (&mut self.view, &mut self.strategy)
     }
 
     pub fn state(&self) -> DayState {

@@ -1,15 +1,18 @@
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
 use super::session::{DayWindow, RunDays, traded_underlying};
-use crate::archive::chain::columns::PriceField;
+use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
+use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::costs::lots::lot_size;
+use crate::expr::Source;
 use crate::sim::settle::ProxySource;
 use crate::spec::document::{
     BreakoutSource, Document, Entry, FutureSlot, Instrument, StrategyType, Underlying,
 };
+use crate::spec::expressions::programs;
 use crate::spec::underlying::EQUITY;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
@@ -58,8 +61,48 @@ fn reads_chain(document: &Document) -> bool {
         &document.entry,
         Entry::RangeBreakout(rule) if rule.source == BreakoutSource::Spot
     );
+    let index = matches!(document.underlying, Underlying::Index { .. });
     trades_options(document)
-        || (reads_spot && matches!(document.underlying, Underlying::Index { .. }))
+        || (reads_spot && index)
+        || (index && expression_sources(document).iter().any(on_a_chain))
+}
+
+fn expression_sources(document: &Document) -> Vec<Source> {
+    programs(document)
+        .iter()
+        .flat_map(|program| program.sources().to_vec())
+        .collect()
+}
+
+fn on_a_chain(source: &Source) -> bool {
+    matches!(source, Source::Spot | Source::Option(_))
+}
+
+pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
+    let fields = input.fields;
+    if reads_chain(document) {
+        let underlying = traded_underlying(document)?.0;
+        let listing = list_chain_days(input.archive, None)
+            .map_err(|error| RunError::Archive(error.to_string()))?;
+        let usable = listing
+            .days
+            .into_iter()
+            .filter(|day| day.underlying == underlying && day.date < fields.date_from)
+            .filter_map(|files| {
+                let date = files.date;
+                let day = IndexDay::read(files);
+                let trusted = !day.axis_untrusted() || fields.include_untrusted_days;
+                (day.error().is_none() && trusted).then_some(date)
+            });
+        return Ok(usable.collect());
+    }
+    let Some(kind) = source_kind(document) else {
+        return Ok(Vec::new());
+    };
+    let listing =
+        list_matrix_days(input.archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
+    let before = listing.days.iter().map(|day| day.date);
+    Ok(before.filter(|date| *date < fields.date_from).collect())
 }
 
 pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
@@ -141,7 +184,9 @@ pub fn source_kind(document: &Document) -> Option<MatrixKind> {
     let reads_a_future = matches!(
         &document.entry,
         Entry::RangeBreakout(rule) if matches!(rule.source, BreakoutSource::Future(_))
-    );
+    ) || expression_sources(document)
+        .iter()
+        .any(|source| matches!(source, Source::Future(_)));
     if !reads_a_future
         && document
             .every_leg()
@@ -186,6 +231,38 @@ pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<So
         chain,
         matrices,
         day_budget_bytes: DAY_BUDGET_BYTES,
+    })
+}
+
+pub(super) fn warm_sources(
+    input: &RunInput<'_>,
+    documents: &[Document],
+) -> Result<Sources, RunError> {
+    let held = sources(input, documents)?;
+    let spot_only = documents
+        .iter()
+        .flat_map(expression_sources)
+        .all(|source| source == Source::Spot);
+    let columns = vec![
+        Column::Price(PriceField::Ltp),
+        Column::Quantity(QuantityField::Volume),
+    ];
+    let chain = held.chain.map(|chain| ChainSource {
+        columns: if spot_only {
+            Vec::new()
+        } else {
+            columns.clone()
+        },
+        ..chain
+    });
+    let matrices = held.matrices.into_iter().map(|matrix| MatrixSource {
+        columns: columns.clone(),
+        ..matrix
+    });
+    Ok(Sources {
+        chain,
+        matrices: matrices.collect(),
+        ..held
     })
 }
 

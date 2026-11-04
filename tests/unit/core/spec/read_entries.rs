@@ -201,12 +201,15 @@ fn a_candle_close_on_a_breakout_shows_in_the_series() {
 }
 
 #[test]
-fn the_schema_lists_the_built_entries_and_keeps_condition_for_later() {
+fn the_schema_lists_every_entry() {
     let schema = schema();
     let variants = schema["$defs"]["Entry"]["oneOf"].as_array().unwrap();
     let tags: Vec<&str> = variants
         .iter()
         .map(|variant| variant["properties"]["type"]["const"].as_str().unwrap())
         .collect();
-    assert_eq!(tags, ["at_time", "overall_momentum", "range_breakout"]);
+    assert_eq!(
+        tags,
+        ["at_time", "overall_momentum", "range_breakout", "condition"]
+    );
 }

@@ -211,7 +211,7 @@ impl Checker<'_> {
         let [series, kind] = self.arity("pivot", arguments, offset)?;
         let source = self.source(series);
         let text = self.text_argument(kind);
-        let (source, text) = (source?, text?);
+        let (source, text) = (self.fixed_series(source?, series.offset)?, text?);
         let kind = match text.as_str() {
             "classic" => PivotKind::Classic,
             "camarilla" => PivotKind::Camarilla,

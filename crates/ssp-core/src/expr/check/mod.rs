@@ -44,6 +44,8 @@ struct Checker<'e> {
     uses: BTreeSet<SeriesUse>,
     columns: BTreeSet<ExtraColumn>,
     previous_days: BTreeSet<Source>,
+    sources: BTreeSet<Source>,
+    vix_origins: BTreeSet<Option<String>>,
     errors: Vec<ExprError>,
 }
 
@@ -55,6 +57,8 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         uses: BTreeSet::new(),
         columns: BTreeSet::new(),
         previous_days: BTreeSet::new(),
+        sources: BTreeSet::new(),
+        vix_origins: BTreeSet::new(),
         errors: Vec::new(),
     };
     let root = checker.value(expr);
@@ -69,6 +73,8 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         columns: checker.columns.into_iter().collect(),
         feeds: checker.feeds,
         previous_days: checker.previous_days.into_iter().collect(),
+        sources: checker.sources.into_iter().collect(),
+        vix_origins: checker.vix_origins.into_iter().collect(),
     })
 }
 

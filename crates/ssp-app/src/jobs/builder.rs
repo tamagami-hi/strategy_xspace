@@ -272,6 +272,7 @@ impl Builder {
             let extras = Extras {
                 accepted,
                 risk_free_rates: &risk_free_rates,
+                market_rows: &[],
             };
             match backtest::run_with(&input, &extras, &mut report, &stop) {
                 Ok(summary) => partial

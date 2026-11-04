@@ -1,6 +1,5 @@
 use super::document::Document;
 use super::read::{Empty, Unbuilt};
-use super::read_document::DOCUMENT_UNBUILT;
 use super::read_filters::FILTERS_UNBUILT;
 use super::read_filters::MAX_DTE;
 use schemars::Schema;
@@ -51,10 +50,6 @@ fn add_unbuilt(schema: &mut Schema, entries: &[Unbuilt]) {
     }
 }
 
-pub fn document_unbuilt(schema: &mut Schema) {
-    add_unbuilt(schema, &DOCUMENT_UNBUILT);
-}
-
 pub fn filters_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &FILTERS_UNBUILT);
 }
@@ -77,7 +72,7 @@ pub fn holding_ranges(schema: &mut Schema) {
 }
 
 fn unbuilt_keys() -> Vec<&'static str> {
-    [&DOCUMENT_UNBUILT[..], &FILTERS_UNBUILT]
+    [&FILTERS_UNBUILT[..]]
         .concat()
         .iter()
         .map(|entry| entry.key)

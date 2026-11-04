@@ -1,6 +1,8 @@
 use super::document::{CheckOn, Document, Entry};
+use super::expressions::programs;
 use super::issue::{Code, Issue, Pointer};
-use crate::view::bars::Timeframe;
+use crate::expr::{ExtraColumn, SeriesUse, Timeframe};
+use crate::view::bars::Timeframe as DerivedTimeframe;
 use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -80,7 +82,7 @@ impl BarTimeframe {
             .find(|timeframe| timeframe.name() == name)
     }
 
-    pub const fn derived(self) -> Timeframe {
+    pub const fn derived(self) -> DerivedTimeframe {
         let minutes = match self {
             Self::M1 => NonZeroU16::MIN,
             Self::M3 => NonZeroU16::new(3).unwrap(),
@@ -89,9 +91,9 @@ impl BarTimeframe {
             Self::M15 => NonZeroU16::new(15).unwrap(),
             Self::M30 => NonZeroU16::new(30).unwrap(),
             Self::M60 => NonZeroU16::new(60).unwrap(),
-            Self::D1 => return Timeframe::Session,
+            Self::D1 => return DerivedTimeframe::Session,
         };
-        Timeframe::Minutes(minutes)
+        DerivedTimeframe::Minutes(minutes)
     }
 }
 
@@ -136,6 +138,27 @@ pub fn series(document: &Document) -> BTreeSet<Series> {
             CheckOn::CandleClose { timeframe } => Series::Bars(timeframe),
         })
         .chain([Series::Seconds])
+        .chain(expression_series(document))
+        .collect()
+}
+
+fn bar_timeframe(timeframe: Timeframe) -> Option<BarTimeframe> {
+    let name = match timeframe {
+        Timeframe::Minutes(minutes) => format!("{minutes}m"),
+        Timeframe::Day => "1d".to_string(),
+    };
+    BarTimeframe::from_name(&name)
+}
+
+fn expression_series(document: &Document) -> Vec<Series> {
+    programs(document)
+        .iter()
+        .flat_map(|program| program.series_uses().to_vec())
+        .filter_map(|used| match used {
+            SeriesUse::Seconds => Some(Series::Seconds),
+            SeriesUse::DerivedBars(timeframe) => bar_timeframe(timeframe).map(Series::Bars),
+            SeriesUse::BrokerCandles(timeframe) => bar_timeframe(timeframe).map(Series::Candles),
+        })
         .collect()
 }
 
@@ -147,6 +170,12 @@ pub fn columns(document: &Document) -> BTreeSet<ChainColumn> {
         .any(|series| matches!(series, Series::Bars(_)))
     {
         columns.insert(ChainColumn::Volume);
+    }
+    for program in programs(document) {
+        columns.extend(program.extra_columns().iter().map(|column| match column {
+            ExtraColumn::Oi => ChainColumn::Oi,
+            ExtraColumn::Volume => ChainColumn::Volume,
+        }));
     }
     columns
 }

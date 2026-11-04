@@ -54,8 +54,14 @@ impl Checker<'_> {
 
     pub(super) fn name(&mut self, name: &str, offset: usize) -> Option<Scalar> {
         match name {
-            "spot" => Some(self.read(Op::Price(Source::Spot, PriceField::Ltp), ValueType::Price)),
-            "vix" => Some(self.read(Op::Vix(None), ValueType::Number)),
+            "spot" => {
+                self.sources.insert(Source::Spot);
+                Some(self.read(Op::Price(Source::Spot, PriceField::Ltp), ValueType::Price))
+            }
+            "vix" => {
+                self.vix_origins.insert(None);
+                Some(self.read(Op::Vix(None), ValueType::Number))
+            }
             "combined_premium" => Some(self.read(Op::CombinedPremium, ValueType::Price)),
             "mtm" => Some(self.read(Op::Mtm, ValueType::Price)),
             "time" => Some(self.push(Op::Time, Clock::Scalar, ValueType::Time, 0)),
@@ -125,11 +131,26 @@ impl Checker<'_> {
     }
 
     pub(super) fn source(&mut self, expr: &Expr) -> Option<Source> {
-        match &expr.kind {
+        let source = match &expr.kind {
             Kind::Name(name) if name == "spot" => Some(Source::Spot),
             Kind::Call(name, arguments) if name == "future" => self.future(arguments, expr.offset),
             Kind::Call(name, arguments) if name == "option" => self.option(arguments, expr.offset),
             _ => self.refuse_type(expr.offset, "expected spot, future(…) or option(…)"),
+        }?;
+        self.sources.insert(source);
+        Some(source)
+    }
+
+    pub(super) fn fixed_series(&mut self, source: Source, offset: usize) -> Option<Source> {
+        match source {
+            Source::Option(OptionRef {
+                strike: Strike::Atm(_),
+                ..
+            }) => {
+                let message = "bars need one contract: a relative strike moves every second";
+                self.refuse_type(offset, message)
+            }
+            fixed => Some(fixed),
         }
     }
 
@@ -156,7 +177,7 @@ impl Checker<'_> {
         let [series, timeframe] = self.arity(name, arguments, offset)?;
         let source = self.source(series);
         let text = self.text_argument(timeframe);
-        let (source, text) = (source?, text?);
+        let (source, text) = (self.fixed_series(source?, series.offset)?, text?);
         let Some(span) = timeframe_of(&text) else {
             let message = "expected one of 1m 3m 5m 10m 15m 30m 60m 1d";
             return self.refuse_type(timeframe.offset, message);
@@ -223,6 +244,7 @@ impl Checker<'_> {
             "vix" => {
                 let [origin] = self.arity("vix", arguments, offset)?;
                 let origin = self.text_argument(origin)?;
+                self.vix_origins.insert(Some(origin.clone()));
                 Some(Typed::Value(
                     self.read(Op::Vix(Some(origin)), ValueType::Number),
                 ))

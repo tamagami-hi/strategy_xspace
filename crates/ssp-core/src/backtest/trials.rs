@@ -93,6 +93,7 @@ pub fn run_trials(
             documents: &held,
             in_run: None,
             risk_free_rates: extras.risk_free_rates,
+            market_rows: extras.market_rows,
             threads,
             keep_equity: false,
         };

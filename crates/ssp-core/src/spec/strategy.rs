@@ -1,6 +1,8 @@
 use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
+use super::conditions::ConditionDay;
 use super::document::{Document, EntryTime, ReentryKind, StrategyType};
+use super::expressions::ExpressionDay;
 use super::guard::Guard;
 use super::overall::OverallGuard;
 use super::reentry::Armed;
@@ -37,6 +39,8 @@ pub struct DayRules<'a> {
     pub session_close: Time,
     pub registry: &'a Registry,
     pub in_run: Option<&'a Settings>,
+    pub session_open: u64,
+    pub expressions: Option<ExpressionDay<'a>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,6 +103,7 @@ pub struct Strategy<'a> {
     pub(super) overall_armed: Option<(ReentryKind, u64)>,
     pub(super) overall_reentries: u32,
     pub(super) breakout: BreakoutWatch,
+    pub(super) condition_day: ConditionDay,
 }
 
 impl<'a> Strategy<'a> {
@@ -145,6 +150,7 @@ impl<'a> Strategy<'a> {
             overall_armed: None,
             overall_reentries: 0,
             breakout: BreakoutWatch::default(),
+            condition_day: ConditionDay::default(),
         }
     }
 
@@ -157,10 +163,12 @@ impl<'a> Strategy<'a> {
         self.check_source(view, now.second);
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
+        self.evaluate(view, sim, now);
         let acting = self.aside.is_none() && !self.time_exited;
         if acting {
             self.leg_risk(view, sim, now.second);
             self.overall_risk(view, sim, now);
+            self.exit_conditions(view, sim, now);
         }
         if acting && now.second < self.exit {
             self.rearm_overall(sim, now);
@@ -198,6 +206,7 @@ impl<'a> Strategy<'a> {
             sim.square_off(view, self.exit, FillReason::TimeExit);
             self.time_exited = true;
         }
+        self.close_expressions(view, sim, now);
         let filtered_by = self.aside.or_else(|| {
             let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
             filtered_by(settings, &self.keys(now, false))

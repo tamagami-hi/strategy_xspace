@@ -148,14 +148,14 @@ fn every_structural_error_comes_back_at_once() {
 #[test]
 fn features_built_later_are_refused_naming_their_milestone() {
     let validation = edited(|doc| {
-        doc["entry"] = json!({ "type": "condition", "expr": "spot > 25000", "max_entries": 1 });
+        doc["filters"]["regimes"] = json!({ "vix_bucket": ["low"] });
     });
     let messages: Vec<&str> = validation
         .issues
         .iter()
         .map(|i| i.message.as_str())
         .collect();
-    assert_eq!(messages, ["condition is built in B5",]);
+    assert_eq!(messages, ["regimes is built in B5; leave it empty"]);
     assert!(validation.issues.iter().all(|issue| issue.code == "E_TYPE"));
 }
 

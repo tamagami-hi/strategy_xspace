@@ -15,6 +15,23 @@ pub enum Entry {
         value_paise: ParamOr<i64>,
     },
     RangeBreakout(RangeBreakout),
+    Condition {
+        expr: String,
+        max_entries: ParamOr<u32>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExitCondition {
+    pub expr: String,
+    pub exit: ExitScope,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ExitScope {
+    All,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

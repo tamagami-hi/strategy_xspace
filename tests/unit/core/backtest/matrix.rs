@@ -6,10 +6,14 @@ mod equity;
 mod hold;
 #[path = "matrix_support.rs"]
 mod support;
+use crate::clock::unix_second;
+use crate::results::fills::FillReason;
 use crate::results::table::read_table;
 use crate::results::view::ViewDay;
+use crate::spec::document::{Entry, EntryTime};
+use crate::spec::values::{Clock, ParamOr};
 use support::*;
-use time::macros::date;
+use time::macros::{date, time};
 
 #[test]
 fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
@@ -187,6 +191,7 @@ fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() 
         in_run: None,
         risk_free_rates: &[],
         prior_range: None,
+        expressions: None,
     };
     let mut day = DayRun::open(
         &setup,
@@ -244,4 +249,22 @@ fn a_missing_matrix_source_day_is_not_silently_removed_from_the_archive_calendar
         (days[1].gross_pnl, days[1].charges, days[1].net_pnl),
         (None, None, None)
     );
+}
+
+#[test]
+fn a_condition_on_a_future_reads_the_day_s_matrix_at_the_first_captured_second() {
+    let bench = Bench::new("regular");
+    let mut document = document(false, "current");
+    let clock = |at: time::Time| ParamOr::Literal(Clock(at));
+    document.timing.entry = EntryTime::Between([clock(time!(09:15:01)), clock(time!(09:15:03))]);
+    document.entry = Entry::Condition {
+        expr: "future(\"current\").ltp > 0 and future(\"current\").oi >= 0".to_string(),
+        max_entries: ParamOr::Literal(1),
+    };
+    let (folder, result) = bench.run(&document, FIRST);
+    result.unwrap();
+    let (fills, ..) = rows(&folder);
+    let decided = unix_second(FIRST, time!(09:15:02)) as i64 * 1000;
+    assert_eq!(fills[0].decision_ts, decided);
+    assert_eq!(fills[0].reason, FillReason::Entry);
 }

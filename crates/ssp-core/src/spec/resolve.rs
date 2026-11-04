@@ -56,6 +56,11 @@ fn optional<T: Copy>(
 
 pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
     let mut resolved = document.clone();
+    for (name, value) in values {
+        if let Some(parameter) = resolved.parameters.get_mut(name) {
+            parameter.value = value.clone();
+        }
+    }
     resolved.strategy_type = match &document.strategy_type {
         StrategyType::Intraday => StrategyType::Intraday,
         StrategyType::Btst { exit_next_day_at } => StrategyType::Btst {
@@ -257,6 +262,10 @@ fn resolve_entry(entry: &Entry, values: &ParamValues) -> Option<Entry> {
             };
             Entry::RangeBreakout(resolved)
         }
+        Entry::Condition { expr, max_entries } => Entry::Condition {
+            expr: expr.clone(),
+            max_entries: fixed(max_entries, values, count)?,
+        },
     })
 }
 

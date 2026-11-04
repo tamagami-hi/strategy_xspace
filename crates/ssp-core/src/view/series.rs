@@ -143,6 +143,13 @@ impl<'r, D: Holds> View<'r, D> {
         (visible.len() >= track.lookback).then_some(visible)
     }
 
+    pub fn warm_bars(&self, track: usize) -> &[Bar] {
+        let origin = unix_second(self.days.date(), BAR_ORIGIN);
+        self.tracked.get(track).map_or(&[], |track| {
+            &track.bars[..track.bars.partition_point(|bar| bar.start < origin)]
+        })
+    }
+
     pub fn bar_shortage(&self, track: usize) -> Option<usize> {
         let track = self.tracked.get(track)?;
         let known = self.now.map_or(0, |now| closed_by(&track.bars, now).len());

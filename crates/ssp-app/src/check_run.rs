@@ -244,6 +244,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let extras = Extras {
         accepted: Accepted::default(),
         risk_free_rates: &rows.rates,
+        market_rows: &[],
     };
     match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {
         Ok(summary) => {

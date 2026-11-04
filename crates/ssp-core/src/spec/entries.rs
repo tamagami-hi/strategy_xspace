@@ -39,6 +39,10 @@ impl Strategy<'_> {
             self.breakout_entry(view, sim, now, rule);
             return;
         }
+        if matches!(self.rules.document.entry, Entry::Condition { .. }) {
+            self.condition_entry(view, sim, now);
+            return;
+        }
         let t = now.second;
         match self.entry {
             EntrySeconds::At(at) => {

@@ -228,7 +228,7 @@ impl Bench {
             &input,
             document,
             in_run,
-            &[],
+            &Extras::default(),
             &mut quiet,
             &AtomicBool::new(false),
         )

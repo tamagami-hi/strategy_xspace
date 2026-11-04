@@ -1,6 +1,6 @@
 use super::document::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, FutureSlot,
-    MomentumMove, MomentumOn, RangeBreakout, RangeStop,
+    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, ExitCondition,
+    ExitScope, FutureSlot, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
@@ -9,7 +9,6 @@ use super::read_legs::{LOTS, positive_paise};
 use super::read_risk::{check_on, percent, whole_paise};
 use super::values::{Clock, ParamOr};
 
-pub const ENTRIES_LATER: [(&str, &str); 1] = [("condition", "B5")];
 pub const BREAKOUT_KEYS: [&str; 12] = [
     "type",
     "kind",
@@ -59,12 +58,55 @@ pub fn entry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Entry> 
             })
         }
         "range_breakout" => breakout(reader, json, path).map(Entry::RangeBreakout),
+        "condition" => {
+            let fields = reader.object(json, path, &["type", "expr", "max_entries"], &[])?;
+            let expr = reader.field(&fields, "expr", Reader::string);
+            let max_entries = reader.field(&fields, "max_entries", count);
+            Some(Entry::Condition {
+                expr: expr?,
+                max_entries: max_entries?,
+            })
+        }
         other => {
-            let built = ["at_time", "overall_momentum", "range_breakout"];
-            reader.unknown_tag(path, other, &built, &ENTRIES_LATER);
+            let built = ["at_time", "overall_momentum", "range_breakout", "condition"];
+            reader.unknown_tag(path, other, &built, &[]);
             None
         }
     }
+}
+
+fn count(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<u32>> {
+    reader.param_or(json, path, LOTS, |reader, value, path| {
+        reader
+            .integer(value, path, 1, i64::from(u32::MAX))
+            .and_then(|days| u32::try_from(days).ok())
+    })
+}
+
+pub fn exit_conditions(
+    reader: &mut Reader,
+    json: &Json,
+    path: &Pointer,
+) -> Option<Vec<ExitCondition>> {
+    let items = reader.list(json, path)?;
+    let read: Vec<Option<ExitCondition>> = items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| exit_condition(reader, item, &path.index(index)))
+        .collect();
+    read.into_iter().collect()
+}
+
+fn exit_condition(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ExitCondition> {
+    let fields = reader.object(json, path, &["expr", "exit"], &[])?;
+    let expr = reader.field(&fields, "expr", Reader::string);
+    let exit = reader.field(&fields, "exit", |reader, value, path| {
+        reader.choice(value, path, &[("all", ExitScope::All)])
+    });
+    Some(ExitCondition {
+        expr: expr?,
+        exit: exit?,
+    })
 }
 
 fn clock(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<Clock>> {
@@ -84,13 +126,7 @@ fn breakout(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<RangeBre
             ],
         )
     });
-    let range_days = reader.optional(&fields, "range_days", |reader, value, path| {
-        reader.param_or(value, path, LOTS, |reader, value, path| {
-            reader
-                .integer(value, path, 1, i64::from(u32::MAX))
-                .and_then(|days| u32::try_from(days).ok())
-        })
-    });
+    let range_days = reader.optional(&fields, "range_days", count);
     let source = reader.field(&fields, "source", source);
     let range_start = reader.field(&fields, "range_start", clock);
     let range_end = reader.field(&fields, "range_end", clock);

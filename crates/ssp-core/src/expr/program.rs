@@ -49,6 +49,8 @@ pub struct Program {
     pub(super) columns: Vec<ExtraColumn>,
     pub(super) feeds: Vec<BarFeed>,
     pub(super) previous_days: Vec<Source>,
+    pub(super) sources: Vec<Source>,
+    pub(super) vix_origins: Vec<Option<String>>,
 }
 
 impl Program {
@@ -70,6 +72,14 @@ impl Program {
 
     pub fn previous_days(&self) -> &[Source] {
         &self.previous_days
+    }
+
+    pub fn sources(&self) -> &[Source] {
+        &self.sources
+    }
+
+    pub fn vix_origins(&self) -> &[Option<String>] {
+        &self.vix_origins
     }
 
     pub fn evaluator(&self) -> Evaluator {
