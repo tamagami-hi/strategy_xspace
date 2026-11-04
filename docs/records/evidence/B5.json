@@ -851,6 +851,35 @@
         "ignored": 0
       },
       "note": "reader built, interpreter not: the hand-worked fills of re-entries, lazy legs and the overall re-entry fail on their assertions"
+    },
+    {
+      "id": "eb324cc9-1e63-4d89-a4d0-76a234c64869",
+      "task": "6 re-entries and lazy legs",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:00:13.556Z",
+      "seconds": 21.905,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T08-00-13-556Z-green-6_re-entries_and_lazy_legs.log",
+        "sha256": "a4f0a06a0d0e208c318c9637f463c19802bb2ac5cdb067328553838ef2b1d655",
+        "bytes": 126789
+      },
+      "summary": {
+        "passed": 1363,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
