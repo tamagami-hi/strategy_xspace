@@ -850,6 +850,17 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T03:06:53.993Z"
+    },
+    {
+      "id": "SPEC-6",
+      "group": "engine",
+      "section": "2. The strategy builder",
+      "text": "**A DTE filter on an equity-only strategy is the user's choice, not a refusal:** an equity has no expiry, so run setup tells the user the filter cannot apply and asks whether to continue without it or stop. A run that continues records that the filter was not applied, and its results say so (was row 37).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: the run's check in B4's T7b2, the prompt in B8",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T03:07:17.295Z"
     }
   ],
   "replaced": [
