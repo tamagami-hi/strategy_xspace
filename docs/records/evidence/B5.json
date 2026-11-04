@@ -737,6 +737,33 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "d98d3de3-ff38-41d1-bbfa-635ebe7baa0c",
+      "task": "5b hybrid stop modes",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:38:21.538Z",
+      "seconds": 22.922,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-38-21-538Z-clippy-5b_hybrid_stop_modes.log",
+        "sha256": "4819a9f5210a1e9ac70b287cb831c54956bb38946de67924c8f81d1baabedabe",
+        "bytes": 3468
+      }
     }
   ]
 }
