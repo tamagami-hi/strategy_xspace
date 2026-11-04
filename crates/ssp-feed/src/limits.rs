@@ -9,6 +9,7 @@ pub struct LimitSettings {
     pub burst: f64,
     pub in_flight: usize,
     pub wait: Duration,
+    pub page_bytes: usize,
 }
 
 pub const TARGETS: LimitSettings = LimitSettings {
@@ -16,6 +17,7 @@ pub const TARGETS: LimitSettings = LimitSettings {
     burst: 40.0,
     in_flight: 8,
     wait: Duration::from_secs(10),
+    page_bytes: 32 << 20,
 };
 
 struct Bucket {
@@ -36,6 +38,10 @@ impl Limits {
             buckets: Mutex::new(HashMap::new()),
             in_flight: Semaphore::new(settings.in_flight),
         }
+    }
+
+    pub fn page_bytes(&self) -> usize {
+        self.settings.page_bytes
     }
 
     pub fn admit(&self, token: &str, now: Instant) -> bool {

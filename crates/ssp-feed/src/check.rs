@@ -1,7 +1,7 @@
 use crate::db::admin_rows::read_admin_rows;
 use crate::gate::Gate;
 use crate::http::{FeedState, Tables, router};
-use crate::limits::{LimitSettings, Limits};
+use crate::limits::{LimitSettings, Limits, TARGETS};
 use crate::refresh::listing_of;
 use crate::stream::{STREAM_TARGETS, Streams};
 use axum::body::{Body, to_bytes};
@@ -31,6 +31,7 @@ const NO_LIMIT: LimitSettings = LimitSettings {
     burst: 1e9,
     in_flight: 1,
     wait: Duration::from_secs(600),
+    page_bytes: TARGETS.page_bytes,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

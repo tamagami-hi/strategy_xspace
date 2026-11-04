@@ -1,6 +1,6 @@
+use super::FeedError;
 use super::field::Field;
-use super::series::{Asked, Level, Range, Read, Row, Value, gaps_of};
-use super::{Feed, FeedError};
+use super::series::{Asked, Facts, Level, Row, Sink, Value, Walk, gaps_of};
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::matrix::columns::DEPTH_LEVELS;
 use crate::store::block::Block;
@@ -58,8 +58,11 @@ fn set_part(level: &mut Level, part: Part, block: &Block, security: u32, row: u3
     Some(())
 }
 
+const CAPTURES_PER_PASS: usize = 1_024;
+
 struct Target {
     capture: usize,
+    row: usize,
     security: u32,
 }
 
@@ -68,16 +71,12 @@ pub(super) struct Member {
     security: u32,
 }
 
-pub(super) fn members_of(
-    feed: &Feed,
-    stored: &StoredSource,
-    group: &[&Asked],
-) -> Option<Vec<Member>> {
+pub(super) fn members_of(walk: &Walk<'_>, stored: &StoredSource) -> Option<Vec<Member>> {
     let ids = stored.grid().ids();
-    group
+    walk.group
         .iter()
         .map(|one| {
-            let sid = feed.registry.id(&one.instrument.key)?;
+            let sid = walk.feed.registry.id(&one.instrument.key)?;
             let security = ids.binary_search(&sid).ok()? as u32;
             Some(Member { sid, security })
         })
@@ -85,44 +84,63 @@ pub(super) fn members_of(
 }
 
 pub(super) fn read_store(
+    walk: &Walk<'_>,
     stored: &StoredSource,
     members: &[Member],
-    group: &[&Asked],
-    range: Range,
-) -> Result<Read, FeedError> {
+    sink: &mut Sink<'_>,
+) -> Result<Facts, FeedError> {
     let grid = stored.grid();
     let all = grid.captured();
-    let first = all.partition_point(|(_, timestamp_ms)| *timestamp_ms < range.from_ms);
-    let last = all.partition_point(|(_, timestamp_ms)| *timestamp_ms <= range.to_ms);
+    let first = all.partition_point(|(_, timestamp_ms)| *timestamp_ms < walk.range.from_ms);
+    let last = all.partition_point(|(_, timestamp_ms)| *timestamp_ms <= walk.range.to_ms);
     let captures = &all[first..last];
-    let mut read = Read {
+    let facts = Facts {
         gaps: gaps_of(captures.iter().map(|(_, timestamp_ms)| timestamp_ms / 1000)),
         stored: true,
         axis_untrusted: grid.axis_untrusted(),
-        ..Read::default()
     };
-    for (at, (one, member)) in group.iter().zip(members).enumerate() {
-        let targets: Vec<Target> = captures
-            .iter()
-            .enumerate()
-            .filter(|(_, (second, _))| grid.present(member.sid, *second))
-            .map(|(capture, _)| Target {
-                capture,
-                security: member.security,
-            })
-            .collect();
-        let start = read.rows.len();
-        read.rows.extend(targets.iter().map(|target| Row {
-            timestamp_ms: captures[target.capture].1,
-            instrument: at,
-            values: vec![None; one.fields.len()],
-        }));
-        for (slot, field) in one.fields.iter().enumerate() {
-            let rows = &mut read.rows[start..];
-            fill(stored, *field, slot, &targets, captures, rows)?;
+    let resumed = captures.partition_point(|(_, timestamp_ms)| *timestamp_ms < walk.resume_ms);
+    for pass in captures[resumed..].chunks(CAPTURES_PER_PASS) {
+        for row in rows_of(stored, walk.group, members, pass)? {
+            if sink(row).is_break() {
+                return Ok(facts);
+            }
         }
     }
-    Ok(read)
+    Ok(facts)
+}
+
+fn rows_of(
+    stored: &StoredSource,
+    group: &[&Asked],
+    members: &[Member],
+    captures: &[(u32, u64)],
+) -> Result<Vec<Row>, FeedError> {
+    let grid = stored.grid();
+    let mut rows = Vec::new();
+    let mut targets: Vec<Vec<Target>> = group.iter().map(|_| Vec::new()).collect();
+    for (capture, (second, timestamp_ms)) in captures.iter().enumerate() {
+        for (at, (one, member)) in group.iter().zip(members).enumerate() {
+            if grid.present(member.sid, *second) {
+                targets[at].push(Target {
+                    capture,
+                    row: rows.len(),
+                    security: member.security,
+                });
+                rows.push(Row {
+                    timestamp_ms: *timestamp_ms,
+                    instrument: at,
+                    values: vec![None; one.fields.len()],
+                });
+            }
+        }
+    }
+    for (one, targets) in group.iter().zip(&targets) {
+        for (slot, field) in one.fields.iter().enumerate() {
+            fill(stored, *field, slot, targets, captures, &mut rows)?;
+        }
+    }
+    Ok(rows)
 }
 
 fn fill(
@@ -163,8 +181,9 @@ fn fill(
             },
         ),
         Field::Depth => {
-            for row in rows.iter_mut() {
-                row.values[slot] = Some(Value::Depth(vec![Level::default(); DEPTH_LEVELS]));
+            for target in targets {
+                rows[target.row].values[slot] =
+                    Some(Value::Depth(vec![Level::default(); DEPTH_LEVELS]));
             }
             for level in 0..DEPTH_LEVELS {
                 for part in PARTS {
@@ -198,7 +217,7 @@ fn each_cell(
 ) -> Result<(), FeedError> {
     let column: ColumnFile<File> = stored.column(name).map_err(refused)?;
     let mut current: Option<(u32, Block)> = None;
-    for (at, target) in targets.iter().enumerate() {
+    for target in targets {
         let (second, _) = captures[target.capture];
         let (index, row) = column
             .place(second)
@@ -208,7 +227,7 @@ fn each_cell(
             current = Some((index, block));
         }
         let (_, block) = current.as_ref().ok_or_else(|| refused("no block"))?;
-        visit(at, block, target.security, row)?;
+        visit(target.row, block, target.security, row)?;
     }
     Ok(())
 }

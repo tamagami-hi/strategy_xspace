@@ -2,7 +2,7 @@ use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use ssp_core::feed::FeedError;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -39,8 +39,14 @@ impl RequestId {
     }
 }
 
-pub fn answer(data: Value, meta: &Meta) -> Response {
-    Json(json!({ "data": data, "meta": meta })).into_response()
+#[derive(Serialize)]
+struct Answer<'a, T> {
+    data: T,
+    meta: &'a Meta,
+}
+
+pub fn answer<T: Serialize>(data: T, meta: &Meta) -> Response {
+    Json(Answer { data, meta }).into_response()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

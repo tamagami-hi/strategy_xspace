@@ -5,6 +5,7 @@ const SETTINGS: LimitSettings = LimitSettings {
     burst: 3.0,
     in_flight: 1,
     wait: Duration::from_millis(20),
+    page_bytes: 1024,
 };
 
 #[test]

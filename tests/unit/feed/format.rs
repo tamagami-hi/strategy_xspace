@@ -34,7 +34,7 @@ fn table() -> Table {
 
 #[test]
 fn json_omits_what_is_absent_and_keeps_a_zero_quantity() {
-    let rows = table().json_rows();
+    let rows = serde_json::to_value(table().json_rows()).unwrap();
     assert_eq!(rows[0]["ts"], 1_793_245_500_500u64);
     assert_eq!(rows[0]["security_id"], 7);
     assert_eq!(rows[0]["ltp"], 100);

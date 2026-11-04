@@ -3,8 +3,9 @@ use arrow::array::{ArrayRef, Int64Array, StringArray, UInt32Array, UInt64Array};
 use arrow::datatypes::{DataType, Field as ArrowField, Schema};
 use arrow::ipc::writer::StreamWriter;
 use arrow::record_batch::RecordBatch;
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use serde::ser::{Serialize, SerializeMap, Serializer};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::IST;
 use ssp_core::feed::FeedError;
@@ -15,6 +16,7 @@ use time::format_description::well_known::Rfc3339;
 pub const ARROW_TYPE: &str = "application/vnd.apache.arrow.stream";
 pub const JSON_ROWS: usize = 100_000;
 pub const ARROW_ROWS: usize = 1_000_000;
+pub const NEXT_CURSOR: &str = "x-next-cursor";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -98,6 +100,37 @@ pub struct Table {
     pub rows: Vec<TableRow>,
 }
 
+pub struct JsonRows<'a>(&'a Table);
+
+struct JsonRow<'a> {
+    table: &'a Table,
+    row: &'a TableRow,
+}
+
+impl Serialize for JsonRows<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let table = self.0;
+        serializer.collect_seq(table.rows.iter().map(|row| JsonRow { table, row }))
+    }
+}
+
+impl Serialize for JsonRow<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut object = serializer.serialize_map(None)?;
+        object.serialize_entry(self.table.time_column, &self.row.ts_ms)?;
+        object.serialize_entry("key", &self.row.key)?;
+        if let Some(id) = self.row.security_id {
+            object.serialize_entry("security_id", &id)?;
+        }
+        for ((name, _), cell) in self.table.columns.iter().zip(&self.row.cells) {
+            if let Some(value) = cell.json() {
+                object.serialize_entry(name, &value)?;
+            }
+        }
+        object.end()
+    }
+}
+
 fn ist_text(ts_ms: u64) -> String {
     i64::try_from(ts_ms)
         .ok()
@@ -107,20 +140,8 @@ fn ist_text(ts_ms: u64) -> String {
 }
 
 impl Table {
-    pub fn json_rows(&self) -> Value {
-        let rows = self.rows.iter().map(|row| {
-            let mut object = json!({ self.time_column: row.ts_ms, "key": row.key });
-            if let Some(id) = row.security_id {
-                object["security_id"] = json!(id);
-            }
-            for ((name, _), cell) in self.columns.iter().zip(&row.cells) {
-                if let Some(value) = cell.json() {
-                    object[name] = value;
-                }
-            }
-            object
-        });
-        Value::Array(rows.collect())
+    pub fn json_rows(&self) -> JsonRows<'_> {
+        JsonRows(self)
     }
 
     fn csv(&self) -> String {
@@ -202,21 +223,16 @@ impl Table {
     }
 
     pub fn response(&self, format: Format, meta: &Meta) -> Result<Response, FeedError> {
-        Ok(match format {
-            Format::Json => answer(self.json_rows(), meta),
-            Format::Csv => (
-                StatusCode::OK,
-                [(header::CONTENT_TYPE, "text/csv; charset=utf-8")],
-                self.csv(),
-            )
-                .into_response(),
-            Format::Arrow => (
-                StatusCode::OK,
-                [(header::CONTENT_TYPE, ARROW_TYPE)],
-                self.arrow()?,
-            )
-                .into_response(),
-        })
+        let (kind, body) = match format {
+            Format::Json => return Ok(answer(self.json_rows(), meta)),
+            Format::Csv => ("text/csv; charset=utf-8", self.csv().into_bytes()),
+            Format::Arrow => (ARROW_TYPE, self.arrow()?),
+        };
+        let mut response = (StatusCode::OK, [(header::CONTENT_TYPE, kind)], body).into_response();
+        if let Some(Ok(cursor)) = meta.next_cursor.as_deref().map(HeaderValue::from_str) {
+            response.headers_mut().insert(NEXT_CURSOR, cursor);
+        }
+        Ok(response)
     }
 }
 

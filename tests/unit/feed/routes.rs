@@ -1,7 +1,9 @@
 use super::*;
+use crate::format::NEXT_CURSOR;
 use crate::gate::Gate;
-use crate::http::tests::{fetch, open};
+use crate::http::tests::{fetch, open, state};
 use crate::http::{Tables, router};
+use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode, header};
 use ssp_core::exchange::Exchange;
@@ -136,6 +138,59 @@ async fn csv_carries_the_same_values_as_json() {
     let text = String::from_utf8(bytes).unwrap();
     let spot = json_body["data"]["rows"][0]["spot_price"].as_i64().unwrap();
     assert!(text.lines().nth(1).unwrap().ends_with(&format!(",{spot}")));
+}
+
+fn in_small_pages() -> FeedState {
+    let settings = LimitSettings {
+        page_bytes: 1,
+        ..TARGETS
+    };
+    state(Gate::Development("consumer".to_string()), settings)
+}
+
+#[tokio::test]
+async fn seconds_page_by_cursor_and_each_row_comes_once() {
+    let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
+    let (_, whole) = fetch(open(), &v1(&query)).await;
+    let expected = whole["data"]["rows"].as_array().unwrap();
+    assert!(expected.len() > 1);
+    assert_eq!(whole["meta"]["next_cursor"], Value::Null);
+    assert_eq!(whole["meta"]["truncated_at"], Value::Null);
+    let mut joined = Vec::new();
+    let mut path = v1(&query);
+    loop {
+        let (status, body) = fetch(in_small_pages(), &path).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["rows"].as_array().unwrap().len(), 1);
+        joined.extend(body["data"]["rows"].as_array().unwrap().clone());
+        let Some(cursor) = body["meta"]["next_cursor"].as_str() else {
+            assert_eq!(body["meta"]["truncated_at"], Value::Null);
+            break;
+        };
+        assert_eq!(body["meta"]["truncated_at"], "limit");
+        path = v1(&format!("{query}&cursor={cursor}"));
+    }
+    assert_eq!(&joined, expected);
+    let (status, body) = fetch(open(), &format!("{}&cursor=12", v1(&query))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
+}
+
+#[tokio::test]
+async fn csv_and_arrow_carry_their_cursor_in_a_header() {
+    let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
+    for format in ["csv", "arrow"] {
+        let path = v1(&format!("{query}&format={format}"));
+        let (status, headers, _) = raw(in_small_pages(), &path, None).await;
+        assert_eq!(status, StatusCode::OK);
+        let cursor = headers[NEXT_CURSOR].to_str().unwrap().to_string();
+        let next = format!("{path}&cursor={cursor}");
+        let (status, headers, _) = raw(in_small_pages(), &next, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(headers.get(NEXT_CURSOR).is_none());
+        let (_, headers, _) = raw(open(), &path, None).await;
+        assert!(headers.get(NEXT_CURSOR).is_none());
+    }
 }
 
 #[tokio::test]

@@ -139,6 +139,7 @@ async fn a_token_past_its_rate_answers_429_with_retry_after() {
         burst: 1.0,
         in_flight: 2,
         wait: Duration::from_millis(5),
+        page_bytes: TARGETS.page_bytes,
     };
     let limited = state(Gate::Development("consumer".to_string()), settings);
     let (status, _) = fetch(limited.clone(), DAYS).await;

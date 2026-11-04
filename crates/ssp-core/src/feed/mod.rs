@@ -4,6 +4,7 @@ pub mod chain;
 pub mod days;
 pub mod field;
 pub mod instruments;
+pub mod page;
 mod read_archive;
 mod read_store;
 pub mod series;

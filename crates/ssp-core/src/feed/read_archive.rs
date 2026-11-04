@@ -1,6 +1,6 @@
 use super::address::Origin;
 use super::field::Field;
-use super::series::{Asked, Level, Range, Read, Row, Selector, Value, gaps_of};
+use super::series::{Facts, Level, Range, Row, Selector, Sink, Value, Walk, gaps_of};
 use super::{Feed, FeedError};
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::axes::scan_day_axes;
@@ -38,27 +38,29 @@ fn within<'a>(kept: &'a [FrameRef], range: &Range) -> &'a [FrameRef] {
     &kept[first..last]
 }
 
-pub(super) fn read_archive(
-    feed: &Feed,
-    origin: Origin,
-    date: Date,
-    group: &[&Asked],
-    range: Range,
-) -> Result<Read, FeedError> {
-    match origin {
-        Origin::Chain(underlying) => read_chain(feed, origin, underlying, date, group, range),
-        Origin::Matrix(kind) => read_matrix(feed, origin, kind, date, group, range),
+fn resumed(kept: &[FrameRef], resume_ms: u64) -> &[FrameRef] {
+    &kept[kept.partition_point(|frame| frame.timestamp_ms < resume_ms)..]
+}
+
+pub(super) fn read_archive(walk: &Walk<'_>, sink: &mut Sink<'_>) -> Result<Facts, FeedError> {
+    match walk.origin {
+        Origin::Chain(underlying) => read_chain(walk, underlying, sink),
+        Origin::Matrix(kind) => read_matrix(walk, kind, sink),
     }
 }
 
 fn read_chain(
-    feed: &Feed,
-    origin: Origin,
+    walk: &Walk<'_>,
     underlying: Underlying,
-    date: Date,
-    group: &[&Asked],
-    range: Range,
-) -> Result<Read, FeedError> {
+    sink: &mut Sink<'_>,
+) -> Result<Facts, FeedError> {
+    let Walk {
+        feed,
+        origin,
+        date,
+        group,
+        ..
+    } = *walk;
     let files = chain_day_files(&feed.archive, underlying, date)
         .map_err(refused)?
         .ok_or_else(|| no_data(origin, date))?;
@@ -77,14 +79,14 @@ fn read_chain(
         .zip(&scan.segments)
         .map(|(file, planned)| Cursor::new(file, planned, ChainFormat { underlying, date }))
         .collect();
-    let kept = within(&scan.kept, &range);
-    let mut read = Read {
+    let kept = within(&scan.kept, &walk.range);
+    let facts = Facts {
         gaps: gaps_of(kept.iter().map(FrameRef::second)),
+        stored: false,
         axis_untrusted: scan.axis_untrusted(),
-        ..Read::default()
     };
     let expiry = scan.expiry_date();
-    for frame in kept {
+    for frame in resumed(kept, walk.resume_ms) {
         let located = cursors[frame.segment]
             .frame(frame.entry)
             .map_err(|error| day_refused(&error))?;
@@ -104,15 +106,18 @@ fn read_chain(
                 _ => None,
             };
             if let Some(values) = values {
-                read.rows.push(Row {
+                let row = Row {
                     timestamp_ms: frame.timestamp_ms,
                     instrument: at,
                     values,
-                });
+                };
+                if sink(row).is_break() {
+                    return Ok(facts);
+                }
             }
         }
     }
-    Ok(read)
+    Ok(facts)
 }
 
 pub(super) fn walk_chain_frames(
@@ -202,14 +207,14 @@ fn chain_cells(
         .collect()
 }
 
-fn read_matrix(
-    feed: &Feed,
-    origin: Origin,
-    kind: MatrixKind,
-    date: Date,
-    group: &[&Asked],
-    range: Range,
-) -> Result<Read, FeedError> {
+fn read_matrix(walk: &Walk<'_>, kind: MatrixKind, sink: &mut Sink<'_>) -> Result<Facts, FeedError> {
+    let Walk {
+        feed,
+        origin,
+        date,
+        group,
+        ..
+    } = *walk;
     let files = matrix_day_files(&feed.archive, kind, date)
         .map_err(refused)?
         .ok_or_else(|| no_data(origin, date))?;
@@ -227,19 +232,20 @@ fn read_matrix(
         .zip(&scan.segments)
         .map(|(file, planned)| Cursor::new(file, planned, MatrixFormat { kind, date }))
         .collect();
-    let kept = within(&scan.kept, &range);
-    let mut read = Read {
+    let kept = within(&scan.kept, &walk.range);
+    let facts = Facts {
         gaps: gaps_of(kept.iter().map(FrameRef::second)),
-        ..Read::default()
+        stored: false,
+        axis_untrusted: false,
     };
-    for frame in kept {
+    for frame in resumed(kept, walk.resume_ms) {
         let located = cursors[frame.segment]
             .frame(frame.entry)
             .map_err(|error| day_refused(&error))?;
         let matrix = MatrixFrame::validated(located.payload, located.header);
         for (at, (one, selector)) in group.iter().zip(&selectors).enumerate() {
             if let Some((row, leg)) = place(located.header, selector) {
-                read.rows.push(Row {
+                let found = Row {
                     timestamp_ms: frame.timestamp_ms,
                     instrument: at,
                     values: one
@@ -247,11 +253,14 @@ fn read_matrix(
                         .iter()
                         .map(|field| matrix_cell(&matrix, *field, leg, row))
                         .collect(),
-                });
+                };
+                if sink(found).is_break() {
+                    return Ok(facts);
+                }
             }
         }
     }
-    Ok(read)
+    Ok(facts)
 }
 
 fn place(header: &MatrixHeader, selector: &Selector) -> Option<(usize, Leg)> {

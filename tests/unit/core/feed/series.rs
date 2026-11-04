@@ -23,11 +23,11 @@ use time::macros::date;
 const BIG: usize = 64 * 1024 * 1024;
 const DAY: u64 = 86_400_000;
 
-fn nifty() -> Underlying {
+pub(crate) fn nifty() -> Underlying {
     Underlying::from_name("NIFTY").unwrap()
 }
 
-fn feed(archive: PathBuf, cache: Option<&Path>) -> Feed {
+pub(crate) fn feed(archive: PathBuf, cache: Option<&Path>) -> Feed {
     let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
     Feed {
         archive,
@@ -40,7 +40,7 @@ fn feed(archive: PathBuf, cache: Option<&Path>) -> Feed {
     }
 }
 
-fn combined(date: &str, parts: &[&str]) -> tempfile::TempDir {
+pub(crate) fn combined(date: &str, parts: &[&str]) -> tempfile::TempDir {
     let archive = tempfile::tempdir().unwrap();
     for (root, folder) in [
         ("archive", "INDICES/NIFTY"),
@@ -60,7 +60,7 @@ fn combined(date: &str, parts: &[&str]) -> tempfile::TempDir {
     archive
 }
 
-fn stored(archive: &Path, cache: &Path, date: Date) {
+pub(crate) fn stored(archive: &Path, cache: &Path, date: Date) {
     let build = Build::begin(cache, archive, date, "feed", LIMIT).unwrap();
     let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap());
     let job = Job {
@@ -76,7 +76,7 @@ fn stored(archive: &Path, cache: &Path, date: Date) {
     transcode_day(&job, &registry.registry, 1, Expected::Absent).unwrap();
 }
 
-fn whole_day(date: Date) -> Range {
+pub(crate) fn whole_day(date: Date) -> Range {
     let start = (date.midnight().assume_offset(IST).unix_timestamp() * 1000) as u64;
     Range {
         from_ms: start,
@@ -85,7 +85,7 @@ fn whole_day(date: Date) -> Range {
     }
 }
 
-fn asked(feed: &Feed, address: &str, origin: Option<Origin>, fields: &[&str]) -> Asked {
+pub(crate) fn asked(feed: &Feed, address: &str, origin: Option<Origin>, fields: &[&str]) -> Asked {
     let instrument = Instrument::resolve(&feed.registry, address).unwrap();
     let origin = Origin::of(&instrument.key, origin).unwrap();
     let fields = fields
@@ -99,7 +99,7 @@ fn asked(feed: &Feed, address: &str, origin: Option<Origin>, fields: &[&str]) ->
     }
 }
 
-fn first_option(day: &DayColumns, frame: usize) -> String {
+pub(crate) fn first_option(day: &DayColumns, frame: usize) -> String {
     let strike = day.strikes(frame)[0];
     format!("OPT:NSE:NIFTY:{}:{strike}:CE", day.expiry_date()).replace("NSE", "NFO")
 }

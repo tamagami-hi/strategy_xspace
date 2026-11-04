@@ -1,16 +1,17 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
-use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
+use crate::format::{Cell, ColumnKind, Format, JsonRows, Table, TableRow};
 use crate::http::{FeedState, blocking};
 use axum::Extension;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::{Instrument, Origin};
 use ssp_core::feed::field::Field;
+use ssp_core::feed::page::{Page, Position};
 use ssp_core::feed::series::{Asked, Level, Range, Read, Value as FeedValue};
 use ssp_core::feed::time::parse_instant;
 
@@ -155,7 +156,7 @@ pub(crate) fn read_table(read: Read, asked: &[Asked], names: &[String]) -> Table
         .collect();
     let rows = read
         .rows
-        .iter()
+        .into_iter()
         .map(|row| {
             let instrument = &asked[row.instrument].instrument;
             TableRow {
@@ -214,8 +215,14 @@ pub async fn seconds(
             to_ms: parse_instant(&query.to)?,
             allow_untrusted: untrusted_allowed(query.allow_untrusted.as_deref()),
         };
+        let page = Page {
+            after: query.cursor.as_deref().map(Position::parse).transpose()?,
+            rows: format.row_limit(),
+            bytes: state.limits.page_bytes(),
+        };
         let feed = state.feed()?;
-        let (read, asked) = blocking(move || Ok((feed.read(&asked, range)?, asked))).await?;
+        let (read, asked) =
+            blocking(move || Ok((feed.read_page(&asked, range, page)?, asked))).await?;
         let mut meta = Meta::new(if read.stored { "store" } else { "archive" }, &id);
         meta.origin = origin_name(&asked);
         meta.axis_untrusted = read.axis_untrusted;
@@ -225,22 +232,22 @@ pub async fn seconds(
             .iter()
             .map(|gap| json!({"from_ts": gap.from_ms, "to_ts": gap.to_ms}))
             .collect();
-        let mut table = read_table(read, &asked, &names);
-        let (rows, next) = page(table.rows, query.cursor.as_deref(), format.row_limit())?;
-        table.rows = rows;
-        meta.truncated_at = next.is_some().then_some("limit");
-        meta.next_cursor = next;
-        let mut response = table.response(format, &meta)?;
+        meta.truncated_at = read.next.is_some().then_some("limit");
+        meta.next_cursor = read.next.map(Position::cursor);
+        let table = read_table(read, &asked, &names);
         if format == Format::Json {
-            response = with_gaps(table.json_rows(), gaps, &meta);
+            let rows = table.json_rows();
+            return Ok(answer(Seconds { rows, gaps }, &meta));
         }
-        Ok(response)
+        table.response(format, &meta)
     };
     respond(&id, answered.await)
 }
 
-fn with_gaps(rows: Value, gaps: Vec<Value>, meta: &Meta) -> Response {
-    answer(json!({"rows": rows, "gaps": gaps}), meta)
+#[derive(Serialize)]
+struct Seconds<'a> {
+    rows: JsonRows<'a>,
+    gaps: Vec<Value>,
 }
 
 #[derive(Debug, Deserialize)]
