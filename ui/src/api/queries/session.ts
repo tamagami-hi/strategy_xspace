@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
 import type { Identity, LoginReply, MarketStatus } from '../types'
 import { meKey, useMe } from './admin'
@@ -15,6 +15,10 @@ export interface Credentials {
 export interface PasswordChange {
   current_password: string
   new_password: string
+}
+
+function forgetTheLastUser(client: QueryClient) {
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
 }
 
 export function useIdentity() {
@@ -34,7 +38,10 @@ export function useLogin() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (credentials: Credentials) => sendJson<LoginReply>('POST', '/api/v1/auth/login', '', credentials),
-    onSuccess: () => client.invalidateQueries({ queryKey: meKey }),
+    onSuccess: async () => {
+      forgetTheLastUser(client)
+      await client.invalidateQueries({ queryKey: meKey })
+    },
   })
 }
 
@@ -44,7 +51,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => sendJson<void>('POST', '/api/v1/auth/logout', me.data?.csrf_token ?? ''),
     onSuccess: async () => {
-      client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
+      forgetTheLastUser(client)
       await client.resetQueries({ queryKey: meKey })
     },
   })
