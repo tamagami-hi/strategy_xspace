@@ -11,6 +11,7 @@ CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
+BASE_VIEW = Path("analysis") / "base" / "view"
 NEWEST_MIGRATION = 4
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
@@ -68,6 +69,23 @@ def strategy_of(connection, run: uuid.UUID) -> Strategy:
         return Strategy()
     underlying, level, declared, chosen = found
     return Strategy(underlying, resolved_ruin_level(level, declared, chosen))
+
+
+def compare_of(owner: uuid.UUID, runs: list[uuid.UUID], data: Path) -> dict:
+    views = [
+        (run, data / "users" / str(owner) / "runs" / str(run) / BASE_VIEW)
+        for run in runs
+    ]
+    return {
+        "runs": [
+            {
+                "run_id": str(run),
+                "daily": str(view / "daily.parquet"),
+                "view": str(view / VIEW_RECORD),
+            }
+            for run, view in views
+        ]
+    }
 
 
 def sweep_of(connection, sweep: uuid.UUID, data: Path) -> dict | None:

@@ -25,7 +25,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 const RUN_KINDS: [&str; 4] = ["full", "validation", "monte_carlo", "regimes"];
-const SWEEP_KINDS: [&str; 2] = ["full", "validation"];
+const SUITE_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
 const REPORT: &str = "report.json";
 const MANIFEST: &str = "manifest.json";
@@ -74,16 +74,14 @@ async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Analy
     if row.owner_id == caller.id {
         return Ok(row);
     }
-    let Some(subject) = row.subject_ids.first().copied() else {
-        return Err(ApiError::not_found());
-    };
     let now = state.clock.now();
-    let found = match row.subject_kind.as_str() {
-        "run" => caller::run(pool, &caller, subject, now).await?,
-        "sweep" => caller::sweep(pool, &caller, subject, now).await?,
-        _ => None,
-    };
-    found.ok_or_else(ApiError::not_found)?;
+    for subject in &row.subject_ids {
+        let found = match row.subject_kind.as_str() {
+            "sweep" => caller::sweep(pool, &caller, *subject, now).await?,
+            _ => caller::run(pool, &caller, *subject, now).await?,
+        };
+        found.ok_or_else(ApiError::not_found)?;
+    }
     Ok(row)
 }
 
@@ -205,8 +203,8 @@ pub async fn table(
     Ok(Json(json!({ "name": name, "rows": rows })).into_response())
 }
 
-fn seed_of(body: &AnalysisBody, subject: Uuid) -> Result<String, ApiError> {
-    let derived = || derived_seed(subject, body.adjustment_id, &body.kind).to_string();
+fn seed_of(body: &AnalysisBody, subject: &Subject) -> Result<String, ApiError> {
+    let derived = || derived_seed(subject.id, subject.beside, &body.kind).to_string();
     match &body.seed {
         None => Ok(derived()),
         Some(text) => match text.parse::<u64>() {
@@ -227,12 +225,7 @@ fn parameters_of(body: &AnalysisBody) -> Result<Value, ApiError> {
 fn checked_body(body: &AnalysisBody) -> Result<(), ApiError> {
     let kinds: &[&str] = match body.subject_kind.as_str() {
         "run" => &RUN_KINDS,
-        "sweep" => &SWEEP_KINDS,
-        "compare" => {
-            return Err(ApiError::unconfigured(
-                "a compare analysis has no view the worker reads yet",
-            ));
-        }
+        "sweep" | "compare" => &SUITE_KINDS,
         _ => return Err(refused("subject_kind", "run, sweep or compare")),
     };
     if !kinds.contains(&body.kind.as_str()) {
@@ -248,12 +241,10 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     checked_body(&body)?;
     let parameters = parameters_of(&body)?;
-    let Subject {
-        id: subject,
-        output_path,
-    } = subject_of(&state, &signed, &body).await?;
-    let seed = seed_of(&body, subject)?;
     let id = Uuid::now_v7();
+    let subject = subject_of(&state, &signed, &body, id).await?;
+    let seed = seed_of(&body, &subject)?;
+    let output_path = subject.output_path;
     let owner = signed.user.id;
     let mut transaction = state.pool()?.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;

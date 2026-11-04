@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from ssp_worker.analyses import ANALYSES, Seeded
+from ssp_worker.compare_inputs import CompareView, read_compare
 from ssp_worker.inputs import (
     INPUT_REFUSED,
     MEMORY_EXCEEDED,
@@ -30,7 +31,7 @@ log = logging.getLogger("ssp_worker.child")
 
 def check(job: dict, registry: dict) -> int:
     kind = job.get("scope", {}).get("subject_kind")
-    if kind not in ("run", "sweep"):
+    if kind not in ("run", "sweep", "compare"):
         raise InputRefused(f"{JOB}: the analysis of a {kind} is not built")
     unknown = [name for name in job.get("analyses", []) if name not in registry]
     if unknown:
@@ -56,14 +57,18 @@ def versions() -> dict:
     return dict(sorted(found.items()))
 
 
-def subject_of(folder: Path, job: dict) -> View | SweepView:
+def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
     if job["scope"]["subject_kind"] == "sweep":
         return read_sweep(folder, job.get("sweep"))
+    if job["scope"]["subject_kind"] == "compare":
+        return read_compare(job.get("compare"))
     return read_view(folder, job.get("market"))
 
 
-def scope_of(job: dict, view: View | SweepView) -> dict:
+def scope_of(job: dict, view: View | SweepView | CompareView) -> dict:
     scope = job["scope"]
+    if isinstance(view, CompareView):
+        return scope
     if isinstance(view, SweepView):
         return scope | {
             "kind": view.kind,

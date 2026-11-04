@@ -11,6 +11,7 @@ from ssp_worker.analyses import (
     distribution,
     montecarlo,
     options,
+    pair,
     pbo,
     permutation,
     regimes,
@@ -47,8 +48,10 @@ SWEEP_BUILT = (
     cpcv_paths.ANALYSIS,
 )
 WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS, cpcv_paths.ANALYSIS)
+COMPARE_BUILT = (pair.ANALYSIS,)
 ANALYSES = {
-    analysis.name: analysis for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT
+    analysis.name: analysis
+    for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT
 }
 FULL = tuple(analysis.name for analysis in BUILT)
 SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
@@ -61,12 +64,15 @@ RUN_KINDS = {
 }
 SWEEP_KINDS = {
     "full": SWEEP_FULL,
-    "validation": (snooped.NAME, best_two.NAME, pbo.NAME),
+    "validation": tuple(name for name in SWEEP_FULL if name != sweep_charts.NAME),
 }
 WALK_FORWARD_KINDS = {"full": WALK_FORWARD_FULL, "validation": WALK_FORWARD_FULL}
+COMPARE_FULL = tuple(analysis.name for analysis in COMPARE_BUILT)
+COMPARE_KINDS = {"full": COMPARE_FULL, "validation": COMPARE_FULL}
 
 __all__ = [
     "ANALYSES",
+    "COMPARE_KINDS",
     "FULL",
     "RUN_KINDS",
     "SWEEP_FULL",

@@ -5,7 +5,7 @@ from conftest import analysis_row, job_row, queue_analysis, set_limit
 from test_supervisor import drive, ended, supervisor
 
 from ssp_worker.analyses import ANALYSES, SWEEP_FULL, WALK_FORWARD_FULL
-from ssp_worker.supervisor import analyses_of
+from ssp_worker.job_record import analyses_of
 
 SWEEP = {"kind": "grid"}
 WALKED = {"kind": "walk_forward"}

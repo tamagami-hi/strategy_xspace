@@ -270,7 +270,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       validation.json                         analytics-plan §5's R-sweep figures, written when the sweep ends
       analysis/base/                          its analysis, laid out as a run's (view/ holds summary.parquet,
                                               validation.json and the CSCV and CPCV tables of each scope)
-    analyses/<analysis_id>/                   an analysis a user asked for (a comparison, other parameters), laid out as a run's
+    analyses/<analysis_id>/                   a comparison of two runs, laid out as a run's without a view/: it reads each run's base view in place
     trials/<trial_id>.parquet                 the series of a trial whose run or sweep was deleted (§3, retention)
   tmp/                                        a job's scratch, removed when it ends
 ```

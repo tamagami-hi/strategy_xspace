@@ -31,6 +31,7 @@ mod admin_storage;
 mod admin_tables;
 mod admin_users;
 mod analyses;
+mod analyses_compare;
 mod analyses_sweep;
 mod binary;
 mod brokerage_plans;

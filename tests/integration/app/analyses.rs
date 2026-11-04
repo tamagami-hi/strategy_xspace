@@ -258,7 +258,7 @@ async fn a_bad_kind_seed_or_subject_is_refused_and_a_stranger_cannot_ask() {
         ),
         (
             json!({"subject_kind": "compare", "subject_ids": [run, run], "kind": "full"}),
-            422,
+            400,
         ),
         (
             json!({"subject_kind": "run", "subject_ids": [Uuid::now_v7()], "kind": "full"}),

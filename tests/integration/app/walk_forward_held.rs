@@ -45,7 +45,7 @@ fn trades_of(ready: &Ready, run: Uuid) -> Vec<Trade> {
     read_table(&folder.join(TRADES_FILE)).unwrap()
 }
 
-async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> Uuid {
+pub async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> Uuid {
     let work = &ready.work;
     let posted = post_run(&work.app, &work.owner, run_body(strategy, from, to)).await;
     assert_eq!(posted.status, 202, "{}", posted.text);

@@ -15,17 +15,14 @@ import psycopg
 from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
-from ssp_worker.analyses import RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS
 from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
+from ssp_worker.job_record import Limits, job_record
 from ssp_worker.report import OutputRefused, checked, stored_bytes, write_json
 
 TAIL_BYTES = 4096
 STOP_WAIT = 5
-OPEN_FILES = 256
-FILE_SIZE_BYTES = 2 * 2**30
-WALK_FORWARD = "walk_forward"
 ANALYSIS = (
-    "select id, subject_kind, subject_ids, adjustment_id, kind, parameters, "
+    "select id, owner_id, subject_kind, subject_ids, adjustment_id, kind, parameters, "
     "seed::text as seed, output_path from analyses where id = %s"
 )
 
@@ -36,21 +33,6 @@ class Refused(Exception):
 
 class NotReady(Exception):
     pass
-
-
-@dataclass(frozen=True)
-class Limits:
-    cpu_seconds: int = 30
-    memory_mib: int = 1536
-    wall_seconds: int = 60
-
-    def for_child(self) -> dict:
-        return {
-            "cpu_seconds": self.cpu_seconds,
-            "memory_mib": self.memory_mib,
-            "open_files": OPEN_FILES,
-            "file_size_bytes": FILE_SIZE_BYTES,
-        }
 
 
 @dataclass
@@ -94,45 +76,6 @@ def market_table(data: Path, underlying: dict | None) -> dict | None:
         return None
     path = data / "market" / "daily" / f"{underlying['name']}.parquet"
     return {"name": underlying["name"], "path": str(path)} if path.is_file() else None
-
-
-def analyses_of(row: dict, sweep: dict | None) -> list[str]:
-    kinds = RUN_KINDS
-    if sweep is not None:
-        kinds = WALK_FORWARD_KINDS if sweep["kind"] == WALK_FORWARD else SWEEP_KINDS
-    return list(kinds.get(row["kind"], (row["kind"],)))
-
-
-def job_record(
-    claimed: jobs.Claimed,
-    row: dict,
-    folder: Path,
-    limits: Limits,
-    market: dict | None,
-    ruin_level: float | dict | None,
-    sweep: dict | None = None,
-) -> dict:
-    scope = {"subject_kind": row["subject_kind"]}
-    if row["subject_kind"] == "run":
-        view = row["adjustment_id"]
-        scope["run_id"] = str(row["subject_ids"][0])
-        scope["view"] = "base" if view is None else str(view)
-    else:
-        scope["subject_ids"] = [str(subject) for subject in row["subject_ids"]]
-    found = {
-        "analysis_id": str(row["id"]),
-        "job_id": str(claimed.id),
-        "kind": row["kind"],
-        "scope": scope,
-        "folder": str(folder),
-        "analyses": analyses_of(row, sweep),
-        "parameters": row["parameters"],
-        "seed": row["seed"],
-        "market": market,
-        "ruin_level": ruin_level,
-        "limits": limits.for_child(),
-    }
-    return found if sweep is None else found | {"sweep": sweep}
 
 
 def last_line(path: Path) -> tuple[str, str]:
@@ -274,7 +217,11 @@ class Supervisor:
             self.fail(claimed, now, "the job names no analysis that exists")
             return
         folder = self.data / row["output_path"]
-        if not (folder / "view").is_dir():
+        compare = None
+        if row["subject_kind"] == "compare":
+            folder.mkdir(parents=True, exist_ok=True)
+            compare = jobs.compare_of(row["owner_id"], row["subject_ids"], self.data)
+        elif not (folder / "view").is_dir():
             self.fail(
                 claimed, now, f"input refused: {folder / 'view'} is missing", folder
             )
@@ -289,7 +236,14 @@ class Supervisor:
                 self.fail(claimed, now, "the job's sweep no longer exists", folder)
                 return
         record = job_record(
-            claimed, row, folder, self.limits, market, strategy.ruin_level, sweep
+            claimed,
+            row,
+            folder,
+            self.limits,
+            market,
+            strategy.ruin_level,
+            sweep,
+            compare,
         )
         write_json(folder / "job.json", record)
         if not jobs.mark_running(self.connection, claimed, self.worker):
