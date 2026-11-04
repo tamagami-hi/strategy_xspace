@@ -1415,6 +1415,34 @@
         "ignored": 0
       },
       "note": "tests added beside the code: labels given no earlier rows, the rank off by one, the trend window one short, the previous session taken as the first: each must fail on its assertion"
+    },
+    {
+      "id": "f7f26594-6291-4f0b-8c9f-20031422d186",
+      "task": "9 regime filters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:30:58.188Z",
+      "seconds": 13.078,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-30-58-188Z-green-9_regime_filters.log",
+        "sha256": "c13d74b2e4b63a20d33743b43a5849fd81d3265952f11cf3b342f74748a1cbfd",
+        "bytes": 140177
+      },
+      "summary": {
+        "passed": 1510,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
