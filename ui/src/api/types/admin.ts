@@ -1,4 +1,4 @@
-import type { Problem } from '../types'
+import type { Account, Job, Problem, StrategySummary } from '../types'
 export interface CostRow {
   id: number
   source: string
@@ -79,4 +79,87 @@ export interface LotConflict extends Problem {
   first_expiry: string
   lot_size: number
   file_lot_size: number
+}
+export interface AdminAccount extends Account {
+  storage_quota_bytes: number | null
+}
+export interface AccountIssued {
+  user: AdminAccount
+  one_time_password: string
+}
+export interface AccountChange {
+  active?: boolean
+  email?: string
+  storage_quota_bytes?: number | null
+}
+export interface UserName {
+  id: string
+  username: string
+}
+export interface UsageRow {
+  user: UserName
+  storage_bytes: number
+  storage_known: boolean
+  runs: number
+  sweeps: number
+  analyses: number
+  running_jobs: number
+  last_login_ts: number | null
+}
+export interface AdminJob extends Job {
+  owner: UserName | null
+  name: string | null
+  created_ts: number
+  started_ts: number | null
+}
+export interface JobCancelled {
+  job_id: string
+  cancelled: boolean
+}
+export interface AuditRow {
+  id: number
+  at_ts: number
+  actor_id: string | null
+  actor_username: string | null
+  action: string
+  target_kind: string | null
+  target_id: string | null
+  access_email: string | null
+  address: string | null
+  detail: unknown
+}
+export interface EventRow {
+  id: number
+  date: string
+  kind: string
+  description: string
+  source: string
+  entered_by: UserName
+  entered_ts: number
+}
+export interface NewEvent {
+  date: string
+  kind: string
+  description: string
+  source: string
+}
+export interface SettingRow {
+  key: string
+  value: number | null
+  updated_by: UserName | null
+  updated_ts: number | null
+}
+export interface WorkStrategy extends StrategySummary {
+  archived: boolean
+  copied_from: { strategy_id: string; version: number; owner_username: string | null } | null
+}
+export interface WorkRun {
+  id: string
+  name: string
+  strategy: { id: string; name: string; version: number }
+  date_from: string
+  date_to: string
+  status: string
+  days_done: number | null
+  days_total: number | null
 }

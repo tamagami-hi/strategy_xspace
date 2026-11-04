@@ -1,5 +1,6 @@
 const UNITS = ['KiB', 'MiB', 'GiB', 'TiB']
 const STEP = 1024
+export const BYTES_PER_GIB = STEP ** 3
 
 export function bytesText(bytes: number) {
   if (bytes < STEP) {

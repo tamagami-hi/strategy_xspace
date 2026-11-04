@@ -1,5 +1,77 @@
-import { NotBuilt } from '../shell/NotBuilt'
+import { type FormEvent, useState } from 'react'
+import { auditKey, rowsOf, usePages } from '../../api/queries/admin'
+import type { AuditRow } from '../../api/types/admin'
+import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { istDateTime } from '../../format/time'
+import styles from '../../styles/admin.module.css'
+import { More } from './More'
+import { Problems } from './Problems'
+
+const PAGE_ROWS = '100'
+
+interface Filter {
+  action: string
+  actor: string
+}
+
+const NO_FILTER: Filter = { action: '', actor: '' }
+
+function auditPath({ action, actor }: Filter) {
+  const asked = new URLSearchParams({ limit: PAGE_ROWS })
+  if (action !== '') {
+    asked.set('action', action)
+  }
+  if (actor !== '') {
+    asked.set('actor', actor)
+  }
+  return `/api/v1/admin/audit?${asked}`
+}
+
+function targetText(row: AuditRow) {
+  return [row.target_kind, row.target_id].filter((part) => part !== null).join(' ')
+}
+
+const COLUMNS: Column<AuditRow>[] = [
+  { key: 'at', header: 'When', cell: (row) => istDateTime(row.at_ts) },
+  { key: 'actor', header: 'Actor', cell: (row) => row.actor_username ?? '' },
+  { key: 'action', header: 'Action', cell: (row) => row.action },
+  { key: 'target', header: 'Target', cell: targetText },
+  { key: 'email', header: 'Google email', cell: (row) => row.access_email ?? '' },
+  { key: 'address', header: 'Address', cell: (row) => row.address ?? '' },
+  { key: 'detail', header: 'Detail', cell: (row) => (row.detail === null ? '' : JSON.stringify(row.detail)) },
+]
 
 export function AdminAuditPage() {
-  return <NotBuilt title="Audit log" />
+  const [draft, setDraft] = useState(NO_FILTER)
+  const [filter, setFilter] = useState(NO_FILTER)
+  const pages = usePages<AuditRow>([...auditKey, 'log', filter], auditPath(filter))
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFilter({ action: draft.action.trim(), actor: draft.actor.trim() })
+  }
+  return (
+    <section className={styles.page} aria-label="Audit log">
+      <h2>Audit log</h2>
+      <form className={styles.tools} onSubmit={submit} aria-label="Filter the log">
+        <label>
+          Action
+          <input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} />
+        </label>
+        <label>
+          Actor
+          <input value={draft.actor} onChange={(event) => setDraft({ ...draft, actor: event.target.value })} />
+        </label>
+        <button type="submit">Filter</button>
+      </form>
+      <Problems error={pages.error} />
+      <VirtualTable
+        label="Audit log"
+        columns={COLUMNS}
+        rows={rowsOf(pages.data)}
+        rowKey={(row) => row.id}
+        empty="No event is recorded"
+      />
+      <More pages={pages} noun="events" />
+    </section>
+  )
 }

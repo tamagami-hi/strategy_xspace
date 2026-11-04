@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type Change, getJson, sendFile, sendJson } from '../client'
-import type { Account, HolidayRow, Items, Me, Page, RateRow } from '../types'
-import type { LotsImported } from '../types/admin'
+import type { HolidayRow, Items, Me, Page, RateRow } from '../types'
+import type { AdminAccount, AuditRow, LotsImported } from '../types/admin'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
@@ -10,11 +10,18 @@ export const plansKey = ['admin', 'plans']
 export const lotsKey = ['admin', 'lots']
 export const chargesKey = ['admin', 'charges']
 export const sessionsKey = ['admin', 'sessions']
+export const usageKey = ['admin', 'usage']
+export const adminJobsKey = ['admin', 'jobs']
+export const auditKey = ['admin', 'audit']
+export const eventsKey = ['admin', 'events']
+export const settingsKey = ['admin', 'settings']
+const SIGN_INS_SHOWN = 20
+export type Pages<Row> = InfiniteData<Page<Row>, string | null>
 export function useMe() {
   return useQuery({ queryKey: meKey, queryFn: () => getJson<Me>('/api/v1/auth/me') })
 }
 export function useAccounts() {
-  return useQuery({ queryKey: usersKey, queryFn: () => getJson<Page<Account>>('/api/v1/admin/users?limit=500') })
+  return useQuery({ queryKey: usersKey, queryFn: () => getJson<Page<AdminAccount>>('/api/v1/admin/users?limit=500') })
 }
 export function useRates() {
   return useQuery({ queryKey: ratesKey, queryFn: () => getJson<Items<RateRow>>('/api/v1/admin/risk-free-rates') })
@@ -24,6 +31,34 @@ export function useHolidays() {
 }
 export function useItems<Row>(queryKey: string[], path: string) {
   return useQuery({ queryKey, queryFn: () => getJson<Items<Row>>(path) })
+}
+export function rowsOf<Row>(pages: Pages<Row> | undefined) {
+  return pages?.pages.flatMap((page) => page.items) ?? []
+}
+export function usePages<Row>(queryKey: readonly unknown[], path: string, pollMs?: (rows: Row[]) => number | false) {
+  return useInfiniteQuery<Page<Row>, Error, Pages<Row>, readonly unknown[], string | null>({
+    queryKey,
+    initialPageParam: null,
+    queryFn: ({ pageParam }) =>
+      getJson<Page<Row>>(pageParam === null ? path : `${path}&cursor=${encodeURIComponent(pageParam)}`),
+    getNextPageParam: (last) => last.next_cursor,
+    refetchInterval: pollMs && ((query) => pollMs(rowsOf(query.state.data))),
+  })
+}
+function useAuditOf(action: string, actor: string) {
+  return useQuery({
+    queryKey: [...auditKey, action, actor],
+    queryFn: () =>
+      getJson<Page<AuditRow>>(
+        `/api/v1/admin/audit?action=${action}&actor=${encodeURIComponent(actor)}&limit=${SIGN_INS_SHOWN}`,
+      ),
+  })
+}
+export function useSignIns(username: string) {
+  const accepted = useAuditOf('sign_in', username)
+  const refused = useAuditOf('sign_in_failed', username)
+  const rows = [...(accepted.data?.items ?? []), ...(refused.data?.items ?? [])].sort((one, other) => other.at_ts - one.at_ts)
+  return { rows, read: accepted.isSuccess && refused.isSuccess, error: accepted.error ?? refused.error }
 }
 export function useSend<Input, Output>(
   method: Change,
