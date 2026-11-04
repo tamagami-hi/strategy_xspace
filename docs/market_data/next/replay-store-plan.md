@@ -149,11 +149,13 @@ Proposals, labelled `-unverified` until measured on `beonedge` with the command 
 
 `ssp-app check store` measures them, one encoding per run, into a cache of its own: every source of each archived day of `--underlying` from `--from` to `--to` transcoded and published, each with its seconds, bytes and `VmHWM`; then, over the first day's chain, the seek (one block and every security at one second, 64 seconds spread over the day), one security over the day, a `StoredDaySource` open and walk of `ltp`, `bid` and `ask` over ten strikes a side, the same open from the archive, and the crossing to the second day. It writes a report as JSON. The caches it fills stay the caller's to remove. No page cache is dropped, so reads are warm unless the operator runs them after a restart.
 
-## 5. Choices left to the build, measured before they are fixed
+## 5. Choices left to the build, measured and fixed
 
-- **Block length *B*:** 1,024 s or 3,600 s. Smaller blocks seek faster; larger ones compress better.
-- **Codec:** LZ4 against zstd level 1, by decode speed on this CPU and size on this disk.
-- **The orientation inside a block,** by security or by second, chosen by the measured cost of the two reads that matter: one security over a day, and every security at one second.
+Measured on `beonedge` on 2026-11-04 over NIFTY's 2026-11-03 and 2026-11-04 and every source of both days, one capped core, reads warm. `ENCODING` in `crates/ssp-app/src/jobs/transcode.rs` holds the choice.
+
+- **Block length *B*: 1,024 s.** 3,600 s stored the same bytes (0.69 GB a day against 0.70, both LZ4), and fewer of its fields fit a pass within 64 MiB, so a STOCKS day took 136.6 s against 56.6, and its seek's worst was 50.5 ms against 24.6.
+- **Codec: zstd level 1.** Half LZ4's bytes (0.35 GB a day against 0.70), no slower to build (55.0 s against 56.6 for STOCKS), and quicker to open, because it reads less (267 ms against 469).
+- **Orientation: security-major.** With zstd, 0.35 GB a day against second-major's 0.38; the two reads differ by less than either's distance from its target (every security at one second 1.40 ms against 1.13, one security over a day 27.8 ms against 27.5). With LZ4, second-major stored 1.22 GB a day against 0.70.
 
 ## 6. What it does not do
 

@@ -23,11 +23,13 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use time::Date;
 
 const SEEKS: u32 = 64;
 const WALKED_STRIKES: usize = 10;
+const REPLAYED_DAY: Duration = Duration::from_secs(2);
 const COLUMNS: [Column; 3] = [
     Column::Price(PriceField::Ltp),
     Column::Price(PriceField::Bid),
@@ -64,6 +66,7 @@ struct ReadReport {
     stored_walk_ms: f64,
     archive_open_ms: f64,
     crossing_ms: Option<f64>,
+    crossing_replayed_ms: Option<f64>,
     peak_rss_kib: Option<u64>,
 }
 
@@ -320,12 +323,17 @@ fn read_report(
         stored_open_ms,
         stored_walk_ms,
         archive_open_ms,
-        crossing_ms: crossing_ms(source, dates)?,
+        crossing_ms: crossing_ms(source.clone(), dates, Duration::ZERO)?,
+        crossing_replayed_ms: crossing_ms(source, dates, REPLAYED_DAY)?,
         peak_rss_kib: peak_rss_kib(),
     })
 }
 
-fn crossing_ms(source: StoredDaySource, dates: &[Date]) -> Result<Option<f64>, String> {
+fn crossing_ms(
+    source: StoredDaySource,
+    dates: &[Date],
+    replayed_for: Duration,
+) -> Result<Option<f64>, String> {
     let [first, second, ..] = dates else {
         return Ok(None);
     };
@@ -333,6 +341,7 @@ fn crossing_ms(source: StoredDaySource, dates: &[Date]) -> Result<Option<f64>, S
     let (_, day) = clock.next_day().ok_or("the clock has no first day")?;
     let day = day.map_err(|error| error.to_string())?;
     walk(&day);
+    thread::sleep(replayed_for);
     drop(day);
     let started = Instant::now();
     let (_, next) = clock.next_day().ok_or("the clock has no second day")?;

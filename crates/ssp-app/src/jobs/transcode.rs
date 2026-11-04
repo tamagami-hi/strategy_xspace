@@ -25,7 +25,7 @@ pub const LIMIT_BYTES: usize = 64 << 20;
 pub const ENCODING: Encoding = Encoding {
     capacity: 1024,
     orientation: Orientation::SecurityMajor,
-    codec: Codec::Lz4,
+    codec: Codec::ZstdLevel1,
 };
 pub const GIB_SHIFT: u32 = 30;
 const STOPPED: &str = "the transcode was stopped";

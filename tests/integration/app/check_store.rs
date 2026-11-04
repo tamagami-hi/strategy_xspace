@@ -106,6 +106,7 @@ fn days_are_transcoded_published_and_read_with_every_measure_reported() {
         "stored_walk_ms",
         "archive_open_ms",
         "crossing_ms",
+        "crossing_replayed_ms",
     ] {
         assert!(reads[measure].as_f64().unwrap() >= 0.0, "{measure}");
     }
