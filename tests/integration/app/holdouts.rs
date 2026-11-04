@@ -187,3 +187,31 @@ async fn only_the_owner_spends_and_a_bad_field_spends_nothing() {
     assert_eq!(read.body["spent_ts"], Value::Null);
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn two_spends_at_the_same_moment_run_once_and_a_retry_is_refused() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let id = locked(&ready).await;
+    let (one, other) = tokio::join!(
+        spend(&ready, &id, spend_body()),
+        spend(&ready, &id, spend_body())
+    );
+    let mut statuses = [one.status, other.status];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [202, 409], "{} {}", one.text, other.text);
+    let won = if one.status == 202 { &one } else { &other };
+    let retried = spend(&ready, &id, spend_body()).await;
+    assert_eq!(retried.status, 409, "{}", retried.text);
+    let spent: (i64, Option<Uuid>) = sqlx::query_as(
+        "select (select count(*) from runs where holdout_spent), \
+         (select spent_run_id from holdouts where id = $1)",
+    )
+    .bind(id.parse::<Uuid>().unwrap())
+    .fetch_one(&work.app.pool)
+    .await
+    .unwrap();
+    assert_eq!(spent.0, 1);
+    assert_eq!(json!(spent.1), won.body["run_id"]);
+    ready.work.app.stop().await;
+}
