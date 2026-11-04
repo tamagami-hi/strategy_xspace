@@ -1837,6 +1837,37 @@
         "sha256": "8325ab09c996a80d8cf03144b83b62eeabce84621ef7630a573425f1666104a8",
         "bytes": 183
       }
+    },
+    {
+      "id": "1536ba42-3612-4197-a06a-02008c1e8abb",
+      "task": "9 budget and pinned-day eviction",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::budget"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:22:25.556Z",
+      "seconds": 7.02,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-22-25-556Z-red-9_budget_and_pinned-day_eviction.log",
+        "sha256": "576263bf67a997ef6fc45ece696097888eb4b5582b7ae1423e90118891f30295",
+        "bytes": 5986
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "Rule 12: eviction written with its tests, proven by breaking it by hand: the order reversed, pins ignored, a forged generation taken as ours, live builds discarded, replaced generations kept, an eviction in progress ignored, the replay time unrecorded"
     }
   ]
 }
