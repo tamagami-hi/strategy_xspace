@@ -6,6 +6,7 @@ pub mod copies;
 pub mod error;
 pub mod extract;
 pub mod filters;
+pub mod holdouts;
 pub mod jobs;
 pub mod limits;
 pub mod market;
@@ -138,6 +139,11 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
         .route("/api/v1/runs/compare", post(compare::compare))
         .route("/api/v1/brokerage-plans", get(plans::choices))
+        .route(
+            "/api/v1/strategies/{id}/holdout",
+            get(holdouts::read).post(holdouts::lock),
+        )
+        .route("/api/v1/holdouts/{id}/spend", post(holdouts::spend))
         .route("/api/v1/sweeps", post(sweeps::create).get(sweeps::list))
         .route(
             "/api/v1/sweeps/{id}",

@@ -75,6 +75,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/runs/{id}/breakdown"),
     ("POST", "/api/v1/runs/compare"),
     ("GET", "/api/v1/brokerage-plans"),
+    ("POST", "/api/v1/strategies/{id}/holdout"),
+    ("GET", "/api/v1/strategies/{id}/holdout"),
+    ("POST", "/api/v1/holdouts/{id}/spend"),
     ("POST", "/api/v1/sweeps"),
     ("GET", "/api/v1/sweeps"),
     ("GET", "/api/v1/sweeps/{id}"),
@@ -118,6 +121,7 @@ pub fn filled(template: &str) -> String {
         "/api/v1/replays",
         "/api/v1/analyses",
         "/api/v1/sweeps",
+        "/api/v1/holdouts",
     ];
     let id = if by_run.iter().any(|prefix| template.starts_with(prefix)) {
         RUN

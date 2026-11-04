@@ -15,6 +15,7 @@ pub async fn stored(pool: &PgPool, owner: Uuid, strategy: Uuid) -> Uuid {
         capital_paise: None,
         brokerage_plan_id: None,
         include_untrusted_days: false,
+        holdout_spent: false,
     };
     let id = runs::insert(&mut transaction, &run, START).await.unwrap();
     runs::mark_done(

@@ -177,6 +177,15 @@ pub(crate) async fn prepared(
     caller: &Caller,
     body: &NewRunBody,
 ) -> Result<Prepared, ApiError> {
+    prepared_for(state, caller, body, None).await
+}
+
+pub(crate) async fn prepared_for(
+    state: &AppState,
+    caller: &Caller,
+    body: &NewRunBody,
+    spending: Option<Uuid>,
+) -> Result<Prepared, ApiError> {
     let asked = checked_fields(state, body).await?;
     let pool = state.pool()?;
     if !caller::owns_strategy(pool, caller, body.strategy_id).await? {
@@ -205,7 +214,7 @@ pub(crate) async fn prepared(
         )));
     }
     if let Some((from, to)) =
-        runs::holdout_touching(pool, body.strategy_id, asked.from, asked.to).await?
+        runs::holdout_touching(pool, body.strategy_id, asked.from, asked.to, spending).await?
     {
         return Err(ApiError::holdout_locked(from, to));
     }
@@ -240,5 +249,6 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         capital_paise: body.capital_paise,
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: prepared.include_untrusted_days,
+        holdout_spent: false,
     }
 }

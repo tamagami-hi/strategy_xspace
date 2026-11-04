@@ -41,6 +41,7 @@ mod console;
 mod copies;
 mod feed_role;
 mod hold;
+mod holdouts;
 mod isolation;
 mod isolation_routes;
 mod jobs;

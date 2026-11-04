@@ -19,6 +19,7 @@ pub struct NewRun<'a> {
     pub capital_paise: Option<i64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
+    pub holdout_spent: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
@@ -38,6 +39,7 @@ pub struct RunRow {
     pub capital_paise: Option<i64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
+    pub holdout_spent: bool,
     pub rate_table_as_of: Option<OffsetDateTime>,
     pub cost_rows_unverified: Option<bool>,
     pub status: String,
@@ -65,7 +67,7 @@ macro_rules! run_select {
         "select r.id, r.owner_id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
          r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
          r.fill_model, r.capital_paise, r.brokerage_plan_id, r.include_untrusted_days, \
-         r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
+         r.holdout_spent, r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
          r.sweep_id, r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
          r.finished_at from runs r join users u on u.id = r.owner_id \
          join strategies s on s.id = r.strategy_id"
@@ -81,8 +83,8 @@ pub async fn insert(
     sqlx::query(
         "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
          date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
-         include_untrusted_days, status, created_at) values ($1, $2, $3, $4, $5, 'run', $6, $7, \
-         $8, $9, $10, $11, $12, $13, 'queued', $14)",
+         include_untrusted_days, holdout_spent, status, created_at) values ($1, $2, $3, $4, $5, \
+         'run', $6, $7, $8, $9, $10, $11, $12, $13, $14, 'queued', $15)",
     )
     .bind(id)
     .bind(run.owner)
@@ -97,6 +99,7 @@ pub async fn insert(
     .bind(run.capital_paise)
     .bind(run.brokerage_plan_id)
     .bind(run.include_untrusted_days)
+    .bind(run.holdout_spent)
     .bind(now)
     .execute(connection)
     .await?;
@@ -152,15 +155,28 @@ pub async fn holdout_touching(
     strategy: Uuid,
     from: Date,
     to: Date,
+    spending: Option<Uuid>,
 ) -> sqlx::Result<Option<(Date, Date)>> {
     sqlx::query_as(
         "select from_date, to_date from holdouts where strategy_id = $1 and spent_at is null \
-         and from_date <= $3 and to_date >= $2 order by from_date limit 1",
+         and from_date <= $3 and to_date >= $2 and ($4::uuid is null or id <> $4) \
+         order by from_date limit 1",
     )
     .bind(strategy)
     .bind(from)
     .bind(to)
+    .bind(spending)
     .fetch_optional(pool)
+    .await
+}
+
+pub async fn family_trials_before(pool: &PgPool, run: &RunRow) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "select count(*) from trial_ledger where strategy_id = $1 and created_at < $2",
+    )
+    .bind(run.strategy_id)
+    .bind(run.created_at)
+    .fetch_one(pool)
     .await
 }
 

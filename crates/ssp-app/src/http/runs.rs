@@ -123,6 +123,10 @@ pub async fn read(
             json!({ "analysis_id": analysis, "adjustment_id": adjustment, "kind": kind, "status": status })
         })
         .collect();
+    let before = match row.holdout_spent {
+        true => Some(runs::family_trials_before(pool, &row).await?),
+        false => None,
+    };
     let spec = &version.spec.0;
     let shared_by = (read_as == ReadAs::Grantee).then_some(&row.owner_username);
     Ok(Json(json!({
@@ -137,6 +141,8 @@ pub async fn read(
         "capital_paise": row.capital_paise,
         "brokerage_plan_id": row.brokerage_plan_id,
         "include_untrusted_days": row.include_untrusted_days,
+        "holdout_spent": row.holdout_spent,
+        "family_trials_before": before,
         "base_view": { "filters": spec["filters"], "slippage": spec["slippage"] },
         "status": row.status,
         "job": job.as_ref().map(|job| jobs::view(job, &hold)),
