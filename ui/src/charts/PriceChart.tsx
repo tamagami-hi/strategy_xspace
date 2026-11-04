@@ -15,6 +15,7 @@ import styles from '../styles/components.module.css'
 
 export const IST_SHIFT_S = 19_800
 const NO_MARKS: Mark[] = []
+const TRANSPARENT = 'transparent'
 
 export interface LinePoint {
   ts: number
@@ -45,6 +46,16 @@ export function chartTime(ts: number) {
 
 function lineDatum({ ts, value }: LinePoint) {
   return value === null ? { time: chartTime(ts) } : { time: chartTime(ts), value }
+}
+
+function hidesNextSegment(point: LinePoint) {
+  return { ...lineDatum(point), color: TRANSPARENT }
+}
+
+function lineData(points: LinePoint[]) {
+  return points.map((point, index) =>
+    point.value !== null && points[index + 1]?.value === null ? hidesNextSegment(point) : lineDatum(point),
+  )
 }
 
 function barDatum({ ts, open, high, low, close }: Bar) {
@@ -91,6 +102,7 @@ export function PriceChart({
   const node = useRef<HTMLDivElement>(null)
   const series = useRef<ISeriesApi<SeriesType> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const last = useRef<LinePoint | null>(null)
   const candles = bars !== undefined
   useEffect(() => {
     if (!node.current) {
@@ -106,13 +118,21 @@ export function PriceChart({
     }
   }, [candles])
   useEffect(() => {
-    series.current?.setData(bars ? bars.map(barDatum) : (points ?? []).map(lineDatum))
+    series.current?.setData(bars ? bars.map(barDatum) : lineData(points ?? []))
+    last.current = points?.at(-1) ?? null
   }, [bars, points])
   useEffect(() => {
     markers.current?.setMarkers(marks.map(markerOf))
   }, [marks])
   useImperativeHandle(ref, () => ({
-    append: (fresh) => fresh.forEach((point) => series.current?.update(lineDatum(point))),
+    append: (fresh) =>
+      fresh.forEach((point) => {
+        if (point.value === null && last.current?.value !== null && last.current) {
+          series.current?.update(hidesNextSegment(last.current))
+        }
+        series.current?.update(lineDatum(point))
+        last.current = point
+      }),
   }))
   return <div ref={node} role="img" aria-label={label} className={styles.price} />
 }

@@ -37,7 +37,21 @@ describe('PriceChart', () => {
     )
     expect(chartTime(AT)).toBe(AT / 1000 + IST_SHIFT_S)
     expect(chart.series.setData).toHaveBeenCalledWith([
-      { time: chartTime(AT), value: 25000 },
+      { time: chartTime(AT), value: 25000, color: 'transparent' },
+      { time: chartTime(AT + 1000) },
+      { time: chartTime(AT + 2000), value: 25010 },
+    ])
+  })
+
+  it('hides the segment across an absent point appended later, for a line series joins across whitespace', () => {
+    const handle = createRef<PriceChartHandle>()
+    render(<PriceChart ref={handle} label="Spot" points={[{ ts: AT, value: 25000 }]} />)
+    handle.current?.append([
+      { ts: AT + 1000, value: null },
+      { ts: AT + 2000, value: 25010 },
+    ])
+    expect(chart.series.update.mock.calls.map(([datum]) => datum)).toEqual([
+      { time: chartTime(AT), value: 25000, color: 'transparent' },
       { time: chartTime(AT + 1000) },
       { time: chartTime(AT + 2000), value: 25010 },
     ])

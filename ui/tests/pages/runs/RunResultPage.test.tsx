@@ -145,7 +145,7 @@ describe('the run result', () => {
     )
     await waitFor(() =>
       expect(chart.series.setData).toHaveBeenCalledWith([
-        { time: chartTime(AT), value: 100 },
+        { time: chartTime(AT), value: 100, color: 'transparent' },
         { time: chartTime(AT + 60_000) },
         { time: chartTime(AT + 120_000), value: 300 },
       ]),
