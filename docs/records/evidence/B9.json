@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "milestone": "B9",
+  "records": [
+    {
+      "id": "f8d07b19-990f-41e8-919c-1d2a476e7c9d",
+      "task": "8b3 analysis and sweep byte accounting",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "limits::admission::storage",
+        "lapsed::an_analysis_failed",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T02:49:24.315Z",
+      "seconds": 57.23,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T02-49-24-315Z-red-8b3_analysis_and_sweep_byte_accounting.log",
+        "sha256": "cf755ff8e581bc9640002af06a1f90e5d6ebe2f43db7989f97efcccace636f12",
+        "bytes": 12594
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "Migration present, code stubbed: admission and usage still read runs only, nothing records analysis bytes."
+    }
+  ]
+}
