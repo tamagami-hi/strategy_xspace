@@ -379,7 +379,8 @@
         {
           "id": "6 streaming matrix transcoder",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a9e8039",
           "also": []
         },
         {
