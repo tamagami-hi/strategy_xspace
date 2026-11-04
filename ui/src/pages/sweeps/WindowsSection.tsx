@@ -4,7 +4,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
-import { PURGE_HEADER, embargoText, purgedText } from './purgeText'
+import { DROPPED_HEADER, PURGE_HEADER, embargoText, purgedText } from './purgeText'
 import { parametersText } from './trialText'
 
 export interface WindowRow {
@@ -62,6 +62,7 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
       header: 'Out of sample',
       cell: (row) => <TrialResult trial={row.outOfSample} objective={objective} basis={basis} name="Open out of sample" />,
     },
+    { key: 'dropped', header: DROPPED_HEADER, cell: (row) => purgedText(row.outOfSample) },
   ]
   return (
     <section className={styles.group} aria-label="The walk-forward windows">

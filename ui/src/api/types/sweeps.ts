@@ -34,7 +34,7 @@ export interface SweepCreated {
 export interface Trial {
   trial_index: number
   parameters: Record<string, ParamValue>
-  metrics: (Record<string, Metric | undefined> & { labels: string[] }) | null
+  metrics: (Record<string, Metric | undefined> & { labels: string[]; trades_dropped?: number }) | null
   run_id: string
   is_oos: boolean | null
   window: number | null

@@ -14,7 +14,7 @@ const HELD_OUT: &str = "held out from the first spanning trade's decision on";
 
 pub(super) struct Settled {
     pub(super) simulated: Simulated,
-    pub(super) label: Option<String>,
+    pub(super) dropped: Option<usize>,
 }
 
 fn open_at_the_end(simulated: &Simulated) -> BTreeSet<u32> {
@@ -78,7 +78,7 @@ fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<u64>, RunErr
         .min())
 }
 
-fn label_of(count: usize) -> Option<String> {
+pub(super) fn label_of(count: usize) -> Option<String> {
     match count {
         0 => None,
         1 => Some(format!("1 trade {HELD_OUT}")),
@@ -137,9 +137,10 @@ pub(super) fn settled(
             again(input, wave, &mut results, &shortened, progress, stop)?;
         }
     }
-    let settle = |(simulated, entered): (Simulated, usize)| Settled {
-        label: label_of(entered.saturating_sub(simulated.trades.len())),
-        simulated,
+    let settle = |(simulated, entered): (Simulated, usize)| {
+        let kept = simulated.trades.len();
+        let dropped = embargo.map(|_| entered.saturating_sub(kept));
+        Settled { simulated, dropped }
     };
     Ok(results.into_iter().zip(entered).map(settle).collect())
 }

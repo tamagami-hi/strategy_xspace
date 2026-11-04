@@ -27,6 +27,9 @@ const PURGED =
 const KEPT_PURGE = 'in-sample trades still held at the split are dropped, and an embargo follows'
 const HEADER = 'Held out by the purge'
 const HELD_OUT = "3 trades held out from the first spanning trade's decision on"
+const DROPPED_HEADER = "Dropped at the window's end"
+const DROPPED = "Trades dropped at the tested windows' ends"
+const TESTED_LABEL = "2 trades held out from the first spanning trade's decision on"
 
 function setupRoutes(strategyType: object) {
   return {
@@ -51,11 +54,18 @@ function purgedTrial(index: number, net: number, labels: string[], patch: object
   return trial(index, net, { parameters: PARAMS, ...patch, metrics: { ...metrics(net, 3, labels), net_pnl: { value: net, n: 2, unit: 'paise' } } })
 }
 
+function testedTrial(index: number, dropped: number, labels: string[], run: string) {
+  const metrics = purgedTrial(index, 40, labels, {}).metrics
+  return trial(index, 40, { window: index, is_oos: true, parameters: PARAMS, run_id: run, metrics: { ...metrics, trades_dropped: dropped } })
+}
+
 const HELD_TRIALS = [
   purgedTrial(0, 900, ['excl. brokerage', '2 trades purged at the split'], { window: 0, is_oos: false, run_id: 'a' }),
   purgedTrial(1, 100, ['excl. brokerage'], { window: 0, is_oos: false, run_id: 'b', parameters: { sl_pct: 25, entry_time: '09:20:00' } }),
   trial(2, null, { window: 0, is_oos: true, parameters: PARAMS, run_id: 'c' }),
   purgedTrial(3, 50, ['excl. brokerage', HELD_OUT], { window: 0, is_oos: false, run_id: 'd', parameters: { sl_pct: 30, entry_time: '09:20:00' } }),
+  testedTrial(1, 2, ['excl. brokerage', TESTED_LABEL], 'e'),
+  testedTrial(2, 0, ['excl. brokerage'], 'f'),
 ]
 
 function resultRoutes(split: object | null = { ...SPLIT, embargo_sessions: 1 }, patch: object = {}) {
@@ -137,7 +147,7 @@ describe('a walk-forward of a held strategy, read', () => {
     expect(await screen.findByText('Embargo: unknown, this walk-forward was kept before its split named one')).toBeInTheDocument()
   })
 
-  it("shows each in-sample trial's purge label, kept or new, none for a trial with no such label, and nothing for a tested trial", async () => {
+  it("shows each trial's purge label, kept or new, none for a trial with no such label, and unknown for a tested trial kept with no count", async () => {
     renderAt(PATH, resultRoutes())
     const table = await screen.findByRole('table', { name: 'Trials' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
@@ -149,7 +159,9 @@ describe('a walk-forward of a held strategy, read', () => {
     expect(cellOf('a')).toBe('2 trades purged at the split')
     expect(cellOf('d')).toBe(HELD_OUT)
     expect(cellOf('b')).toBe('none')
-    expect(cellOf('c')).toBe('')
+    expect(cellOf('c')).toBe('unknown')
+    expect(cellOf('e')).toBe(TESTED_LABEL)
+    expect(cellOf('f')).toBe('none')
   })
 
   it("shows the chosen trial's purge label in its window", async () => {
@@ -157,6 +169,35 @@ describe('a walk-forward of a held strategy, read', () => {
     const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toContain(HEADER)
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('2 trades purged at the split')
+  })
+
+  it("shows what each window dropped at its end, and unknown for one kept with no count", async () => {
+    renderAt(PATH, resultRoutes())
+    const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
+    const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
+    const dropped = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[headers.indexOf(DROPPED_HEADER)].textContent)
+    expect(dropped).toEqual(['unknown', TESTED_LABEL, 'none'])
+  })
+
+  it('shows the count of trades dropped beside the stitched figures, a real 0 as 0', async () => {
+    const { view } = renderAt(PATH, done(report({ embargo_sessions: 1, purge: PURGED, trades_dropped: 3 })))
+    const analysis = await screen.findByRole('region', { name: 'The analysis' })
+    expect(await within(analysis).findByText(`${DROPPED}: 3`)).toBeInTheDocument()
+    view.unmount()
+    renderAt(PATH, done(report({ embargo_sessions: 0, purge: PURGED, trades_dropped: 0 })))
+    expect(await screen.findByText(`${DROPPED}: 0`)).toBeInTheDocument()
+  })
+
+  it('says a report with no count leaves it unknown, never 0', async () => {
+    const unknown = `${DROPPED}: unknown, the report does not count them`
+    const { view } = renderAt(PATH, done(report({ embargo_sessions: 1, purge: KEPT_PURGE })))
+    expect(await screen.findByText(unknown)).toBeInTheDocument()
+    view.unmount()
+    renderAt(PATH, done(report({ embargo_sessions: 1, purge: PURGED, trades_dropped: null })))
+    expect(await screen.findByText(unknown)).toBeInTheDocument()
   })
 
   it("reads the report's purge, even when the stitched figures are unknown", async () => {

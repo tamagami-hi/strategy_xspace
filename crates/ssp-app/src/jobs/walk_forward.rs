@@ -120,7 +120,7 @@ impl Sweeper {
                     id: test.id,
                     values,
                 }],
-                embargo: None,
+                embargo: embargo_of(sweep),
             };
             self.window_wave(job, sweep.id, test.id, document, tables, out_of_sample)
                 .await?;

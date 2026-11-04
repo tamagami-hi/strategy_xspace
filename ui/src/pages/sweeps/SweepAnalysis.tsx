@@ -4,7 +4,7 @@ import { useFigure } from '../../api/queries/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
 import { endedText, unfinishedText } from '../../results/analysisStatus'
 import styles from '../../styles/runs.module.css'
-import { purgeReading } from './purgeText'
+import { droppedReading, purgeReading } from './purgeText'
 
 function AnalysisFigure({ id, name }: { id: string; name: string }) {
   const figure = useFigure(id, name)
@@ -27,7 +27,15 @@ function PurgeReading({ id }: { id: string }) {
       </p>
     )
   }
-  return report.data ? <p className={styles.note}>{purgeReading(report.data)}</p> : null
+  if (!report.data) {
+    return null
+  }
+  return (
+    <>
+      <p className={styles.note}>{purgeReading(report.data)}</p>
+      <p className={styles.note}>{droppedReading(report.data)}</p>
+    </>
+  )
 }
 
 function Report({ id, walkForward }: { id: string; walkForward: boolean }) {

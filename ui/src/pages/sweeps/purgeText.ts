@@ -4,13 +4,18 @@ import type { KeptSplit, Trial } from '../../api/types/sweeps'
 const PURGE_LABELS = ['purged at the split', "held out from the first spanning trade's decision on"]
 const WALK_FORWARD_ITEM = 'walk_forward.'
 
+const DROPPED = "Trades dropped at the tested windows' ends"
+
 export const PURGE_HEADER = 'Held out by the purge'
+export const DROPPED_HEADER = "Dropped at the window's end"
 
 export function purgedText(trial: Trial | undefined) {
-  if (!trial?.metrics || trial.is_oos === true) {
+  if (!trial?.metrics) {
     return ''
   }
-  return trial.metrics.labels.find((label) => PURGE_LABELS.some((end) => label.endsWith(end))) ?? 'none'
+  const label = trial.metrics.labels.find((each) => PURGE_LABELS.some((end) => each.endsWith(end)))
+  const uncounted = trial.is_oos === true && trial.metrics.trades_dropped === undefined
+  return label ?? (uncounted ? 'unknown' : 'none')
 }
 
 export function embargoText(split: KeptSplit | null | undefined) {
@@ -24,8 +29,17 @@ export function embargoText(split: KeptSplit | null | undefined) {
   return `Embargo: ${sessions} ${sessions === 1 ? 'session' : 'sessions'} between each in-sample and its out-of-sample`
 }
 
-export function purgeReading({ items }: AnalysisReport) {
+function walkForwardParams({ items }: AnalysisReport) {
   const [named] = Object.entries(items).filter(([name]) => name.startsWith(WALK_FORWARD_ITEM))
-  const purge = named?.[1].params?.purge
+  return named?.[1].params
+}
+
+export function purgeReading(report: AnalysisReport) {
+  const purge = walkForwardParams(report)?.purge
   return typeof purge === 'string' ? `Purge: ${purge}` : 'Purge: unknown, the report does not name it'
+}
+
+export function droppedReading(report: AnalysisReport) {
+  const dropped = walkForwardParams(report)?.trades_dropped
+  return typeof dropped === 'number' ? `${DROPPED}: ${dropped}` : `${DROPPED}: unknown, the report does not count them`
 }

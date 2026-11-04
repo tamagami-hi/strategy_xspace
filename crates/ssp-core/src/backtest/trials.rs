@@ -1,6 +1,6 @@
 use super::days::{Wave, simulate_wave};
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
-use super::purge::{Settled, settled};
+use super::purge::{Settled, label_of, settled};
 use super::run::{applied, labelled_view, record, refuse};
 use super::write::write_trial;
 use crate::results::daily::DayStatus;
@@ -112,7 +112,7 @@ pub fn run_trials(
         for (index, one) in results.into_iter().enumerate() {
             let Settled {
                 mut simulated,
-                label,
+                dropped,
             } = one;
             let document = &wave_documents[index];
             let mut base = labelled_view(
@@ -122,7 +122,8 @@ pub fn run_trials(
                 extras.risk_free_rates,
                 &mut simulated,
             )?;
-            base.metrics.labels.extend(label);
+            base.metrics.labels.extend(dropped.and_then(label_of));
+            base.metrics.trades_dropped = dropped;
             let kept = record(input, document, &simulated)?;
             write_trial(wave_trials[index].folder, &simulated, &kept, &base)?;
             let days_total = simulated.days.len() as u32;

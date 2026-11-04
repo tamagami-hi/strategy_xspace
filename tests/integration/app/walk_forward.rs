@@ -103,6 +103,7 @@ async fn each_window_tests_out_of_sample_the_best_it_found_in_sample() {
         );
         assert!(trained[0].date_to < tested[0].date_from, "window {window}");
         assert_eq!(tested[0].date_from, tested[0].date_to);
+        assert_eq!(tested[0].metrics.0["trades_dropped"], 0, "window {window}");
     }
     assert_eq!(
         rows[6].date_from, rows[7].date_from,

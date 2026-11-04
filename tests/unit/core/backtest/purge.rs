@@ -114,6 +114,7 @@ fn a_trade_still_open_when_the_in_sample_ends_is_dropped_and_the_one_before_it_s
     assert_eq!(held[1].exit_fill_id, None);
     assert_eq!(whole.net(), None);
     assert_eq!(whole.purge_label(), None);
+    assert_eq!(whole.summary.metrics.trades_dropped, None);
 
     let purged = walked(&document, FIRST, NEXT, Some(1)).unwrap();
     let kept = purged.trades();
@@ -132,6 +133,7 @@ fn a_trade_still_open_when_the_in_sample_ends_is_dropped_and_the_one_before_it_s
         purged.purge_label(),
         Some(&"1 trade held out from the first spanning trade's decision on".to_string())
     );
+    assert_eq!(purged.summary.metrics.trades_dropped, Some(1));
 }
 
 #[test]
@@ -153,6 +155,7 @@ fn a_purge_holds_out_and_counts_the_companion_closed_inside_and_the_later_trade(
         purged.purge_label(),
         Some(&"3 trades held out from the first spanning trade's decision on".to_string())
     );
+    assert_eq!(purged.summary.metrics.trades_dropped, Some(3));
 }
 
 #[test]
@@ -176,6 +179,7 @@ fn a_trade_that_closes_inside_the_in_sample_is_not_purged() {
     let purged = walked(&document, FIRST, LAST, Some(3)).unwrap();
     assert_eq!(purged.trades().len(), 1);
     assert_eq!(purged.purge_label(), None);
+    assert_eq!(purged.summary.metrics.trades_dropped, Some(0));
     assert!(purged.net().is_some());
 }
 

@@ -191,6 +191,20 @@ fn an_unset_percentage_is_shown_unset_never_as_zero() {
 }
 
 #[test]
+fn metrics_kept_with_no_count_of_trades_dropped_read_it_as_unknown() {
+    let found = compute(&days(), &trades(), facts(false, true, false), basis());
+    let kept = serde_json::to_value(&found).unwrap();
+    assert!(kept.get("trades_dropped").is_none());
+    let read: Metrics = serde_json::from_value(kept).unwrap();
+    assert_eq!(read.trades_dropped, None);
+    let counted = Metrics {
+        trades_dropped: Some(0),
+        ..found
+    };
+    assert_eq!(serde_json::to_value(&counted).unwrap()["trades_dropped"], 0);
+}
+
+#[test]
 fn metrics_json_holds_every_thin_slice_key_and_reads_back() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join(METRICS_FILE);

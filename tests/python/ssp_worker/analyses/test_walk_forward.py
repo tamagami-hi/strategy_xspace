@@ -96,6 +96,51 @@ def test_a_held_walk_forward_names_its_embargo_even_when_a_day_is_unknown():
     )
 
 
+def counted(counts):
+    trials = [
+        replace(trial, metrics=trial.metrics | {"trades_dropped": counts[trial.index]})
+        if trial.index in counts
+        else trial
+        for trial in walked().trials
+    ]
+    return replace(walked(), trials=tuple(trials), embargo=1)
+
+
+def test_the_trades_dropped_out_of_sample_are_counted_beside_each_figure():
+    found = compute(counted({0: 7, 2: 2, 5: 1}), NONE, {})
+    for name in ("net_pnl", "max_drawdown", "efficiency"):
+        assert found.items[f"walk_forward.{name}"]["params"]["trades_dropped"] == 3
+    rows = found.tables["walk_forward"].to_pylist()
+    assert [row["trades_dropped"] for row in rows] == [2, 1]
+
+
+def test_windows_that_dropped_nothing_count_zero():
+    params = compute(counted({2: 0, 5: 0}), NONE, {}).items["walk_forward.net_pnl"]
+    assert params["params"]["trades_dropped"] == 0
+
+
+def test_a_tested_trial_kept_with_no_count_leaves_the_count_unknown_never_zero():
+    found = compute(counted({2: 2}), NONE, {})
+    item = found.items["walk_forward.net_pnl"]
+    assert item["value"] == 5 - 15 + 20 + 10
+    assert item["params"]["trades_dropped"] is None
+    rows = found.tables["walk_forward"].to_pylist()
+    assert [row["trades_dropped"] for row in rows] == [2, None]
+
+
+def test_an_incomplete_window_leaves_the_count_unknown():
+    swept = counted({2: 2, 5: 1})
+    kept = tuple(trial for trial in swept.trials if trial.index != 5)
+    params = compute(replace(swept, trials=kept), NONE, {}).items["walk_forward.net_pnl"]
+    assert params["params"]["incomplete_windows"] == [1]
+    assert params["params"]["trades_dropped"] is None
+
+
+def test_a_walk_forward_kept_with_no_embargo_names_no_count():
+    params = compute(walked(), NONE, {}).items["walk_forward.net_pnl"]["params"]
+    assert "trades_dropped" not in params
+
+
 def test_the_stitched_drawdown_runs_across_the_window_boundary():
     rows = [
         trial_of(0, [9], is_oos=False, window=0),

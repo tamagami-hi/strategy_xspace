@@ -6,6 +6,7 @@ use crate::walk_forward::{finished, post};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::results::fills::FillReason;
 use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use std::time::Duration as Wait;
@@ -135,8 +136,66 @@ async fn a_trade_that_reaches_past_the_in_sample_is_purged_and_an_embargo_follow
         let labels = row.metrics.0["labels"].to_string();
         assert!(labels.contains(HELD_OUT), "{labels}");
     }
-    let unclosed = trades_of(&ready, tested[0].id);
-    assert!(unclosed.iter().any(|trade| trade.exit_fill_id.is_none()));
+    let closed = trades_of(&ready, tested[0].id);
+    assert!(closed.iter().all(|trade| trade.exit_fill_id.is_some()));
+    assert!(tested[0].metrics.0["net_pnl"]["value"].is_i64());
+    assert!(tested[0].metrics.0["trades_dropped"].as_u64().unwrap() > 0);
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_tested_trade_open_at_its_window_s_end_is_dropped_and_the_earlier_ones_stay() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let mut body = split(strategy, "2026-10-19", 1);
+    body["split"]["out_of_sample_days"] = json!(2);
+    body["split"]["step_days"] = json!(2);
+    body["date_to"] = json!("2026-10-22");
+    let reply = post(&ready, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+
+    let rows = rows_of(&ready, sweep).await;
+    let tested: Vec<&Row> = rows.iter().filter(|row| row.is_oos).collect();
+    assert_eq!(tested.len(), 1);
+    assert_eq!(
+        (tested[0].date_from.as_str(), tested[0].date_to.as_str()),
+        ("2026-10-21", "2026-10-22")
+    );
+    let kept = trades_of(&ready, tested[0].id);
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert!(kept.iter().all(|trade| trade.exit_fill_id.is_some()));
+    assert!(kept.iter().all(|t| t.entry_date == date!(2026 - 10 - 21)));
+    let metrics = &tested[0].metrics.0;
+    assert!(metrics["net_pnl"]["value"].is_i64(), "{metrics:?}");
+    assert!(metrics["max_drawdown"]["value"].is_i64(), "{metrics:?}");
+    assert_eq!(metrics["trades_dropped"], 2, "{metrics:?}");
+    let labels = metrics["labels"].to_string();
+    assert!(labels.contains(&format!("2 trades {HELD_OUT}")), "{labels}");
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_tested_trade_that_expired_unsettled_inside_its_window_stays_unknown() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let mut body = split(strategy, "2026-10-21", 2);
+    body["split"]["out_of_sample_days"] = json!(2);
+    body["split"]["step_days"] = json!(2);
+    body["date_to"] = json!("2026-10-28");
+    let reply = post(&ready, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+
+    let rows = rows_of(&ready, sweep).await;
+    let tested: Vec<&Row> = rows.iter().filter(|row| row.is_oos).collect();
+    assert_eq!(tested[0].date_to, "2026-10-28", "the 27th is not archived");
+    let kept = trades_of(&ready, tested[0].id);
+    let unknown = kept.iter().filter(|trade| trade.exit_fill_id.is_none());
+    assert!(unknown.clone().count() > 0, "{kept:?}");
+    assert!(unknown.clone().all(|t| t.exit_reason == FillReason::Expiry));
     assert!(tested[0].metrics.0["net_pnl"]["value"].is_null());
     ready.work.app.stop().await;
 }

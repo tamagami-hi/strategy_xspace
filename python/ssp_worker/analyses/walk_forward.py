@@ -29,6 +29,7 @@ EFFICIENCY_METHOD = (
     "mean daily net P&L out of sample over the same of the trials chosen in sample, "
     "annualised alike"
 )
+DROPPED = "trades_dropped"
 UNSTABLE = "unstable when the in-sample P&L is small"
 NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
 PURGED = (
@@ -118,6 +119,7 @@ def row_of(window: Window, objective: str) -> dict:
         "in_sample_objective": score_of(window.chosen, objective),
         "out_of_sample_objective": score_of(window.tested, objective),
         "out_of_sample_net_pnl": float(window.tested_days.net.sum()),
+        DROPPED: window.tested.metrics.get(DROPPED),
         "parameters": json.dumps(window.tested.parameters, sort_keys=True),
     }
 
@@ -131,6 +133,7 @@ def table_of(rows: list[dict]) -> pa.Table:
             ("in_sample_objective", pa.float64()),
             ("out_of_sample_objective", pa.float64()),
             ("out_of_sample_net_pnl", pa.float64()),
+            (DROPPED, pa.int64()),
             ("parameters", pa.string()),
         ]
     )
@@ -189,11 +192,18 @@ def scatter_figure(rows: list[dict], objective: str) -> go.Figure:
     )
 
 
-def purge_of(sweep: SweepView) -> dict:
+def dropped_of(windows: list[Window], incomplete: list[int]) -> int | None:
+    counts = [window.tested.metrics.get(DROPPED) for window in windows]
+    if incomplete or not counts or None in counts:
+        return None
+    return sum(counts)
+
+
+def purge_of(sweep: SweepView, dropped: int | None) -> dict:
     if sweep.embargo is None:
         return {}
     reading = PURGED if sweep.embargo else NOTHING_TO_PURGE
-    return {"embargo_sessions": sweep.embargo, "purge": reading}
+    return {"embargo_sessions": sweep.embargo, "purge": reading, DROPPED: dropped}
 
 
 def unknown(reason: str, incomplete: list[int], purge: dict) -> Output:
@@ -209,7 +219,7 @@ def unknown(reason: str, incomplete: list[int], purge: dict) -> Output:
 
 def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     windows, incomplete = windows_of(sweep)
-    purge = purge_of(sweep)
+    purge = purge_of(sweep, dropped_of(windows, incomplete))
     if not windows:
         return unknown("no window with a chosen and a tested trial", incomplete, purge)
     if not all(w.tested_days.known and w.chosen_days.known for w in windows):

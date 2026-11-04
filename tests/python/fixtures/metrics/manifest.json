@@ -9,7 +9,7 @@
     "crates/ssp-core/src/metrics/mod.rs": "9c3ecbc8b18bc9947c8b0904e85027cfbb5449d6c6a8fc6836af82623b5a508e",
     "crates/ssp-core/src/metrics/objective.rs": "02f5d2a9ff01b675b39b288caaaac36af2d3b8bb5bcf05d0b910bca61f4f6758",
     "crates/ssp-core/src/metrics/on_capital.rs": "c645f444098ac0e5fcfda052a860422ce67f0e97e2f2ed9423e3730fd0806da0",
-    "crates/ssp-core/src/metrics/report.rs": "88a18965dfad73e9ede124ee728572a8673d7760c86abbc7654ed2fe8659280f",
+    "crates/ssp-core/src/metrics/report.rs": "19cd4a395b6d22ed342b050bd333c94192604e89cad5f81ffdcc04e5bc8e3450",
     "crates/ssp-core/src/metrics/stats/annual.rs": "36431828c3f8cb450f104ee4cee6accd61a579a29a0d2db10807eda95afd0ec8",
     "crates/ssp-core/src/metrics/stats/distribution.rs": "434c556583e8a90c5e5abee821a5af18cba6a016d76db8d4aee152634181115b",
     "crates/ssp-core/src/metrics/stats/drawdowns.rs": "d8f32f4aea5af21a1f4a795500eaef8cabb2918096445bcdb652df545dc261fc",

@@ -114,6 +114,8 @@ pub struct Metrics {
     pub corr_vix_change: Metric,
     pub beta_index: Metric,
     pub labels: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trades_dropped: Option<usize>,
 }
 
 pub fn compute(
@@ -227,6 +229,7 @@ pub fn compute(
         corr_vix_change: benchmark.corr_vix_change,
         beta_index: benchmark.beta_index,
         labels,
+        trades_dropped: None,
     }
 }
 

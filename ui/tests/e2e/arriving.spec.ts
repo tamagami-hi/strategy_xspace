@@ -251,6 +251,8 @@ test('a BTST walk-forward keeps its embargo and says what it purged', async ({ p
   await expect(windows.getByRole('cell', { name: /^\d+ trades? held out from the first spanning trade's decision on$/ }).first()).toBeVisible()
   const analysis = page.getByRole('region', { name: 'The analysis' })
   await expect(analysis.getByText(/^Purge: everything entered at or after the first spanning trade's decision is held out/)).toBeVisible({ timeout: 60_000 })
+  await expect(analysis.getByText(/^Trades dropped at the tested windows' ends: \d+$/)).toBeVisible()
+  await expect(analysis.getByRole('img', { name: 'walk_forward_equity' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
