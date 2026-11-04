@@ -229,7 +229,8 @@
         {
           "id": "replay 2 chain at a second",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b75bbb4",
           "also": []
         },
         {
