@@ -46,3 +46,23 @@ test('the server reads every strike rule the builder writes, or says which miles
   expect(unexplained).toEqual([])
   expect(answers.find(({ rule }) => rule === 'ATM')?.status).toBe(200)
 })
+
+const HYBRID = { hybridActivation: '30', hybridBase: '150', hybridHard: '100' }
+
+test('the server reads a ruin level and a hybrid stop of each mode as the builder writes them', async ({ page }) => {
+  await signedInAsAdmin(page)
+  const csrf = await csrfOf(page)
+  const drafts: Partial<Draft>[] = [
+    { ruinLevel: '25' },
+    { ...HYBRID, hybridMode: 'protect_profit' },
+    { ...HYBRID, hybridMode: 'cut_loss', hybridScaling: '100' },
+    { ...HYBRID, hybridMode: 'protect_profit', hybridTrail: true, hybridTrailDistance: '25' },
+  ]
+  for (const draft of drafts) {
+    const answer = await page.request.post('/api/v1/strategies/validate', {
+      headers: { 'X-SSP-CSRF': csrf },
+      data: { spec: toDocument({ ...straddle(), ...draft }) },
+    })
+    expect([draft, answer.status(), await answer.text()]).toEqual([draft, 200, expect.anything()])
+  }
+})

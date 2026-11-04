@@ -21,9 +21,10 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await page.getByRole('button', { name: 'Start' }).click()
 
   await expect(page).toHaveURL(/\/jobs$/)
-  await expect(page.getByRole('row', { name: /^Run .*\bdone\b/ })).toBeVisible({ timeout: 60_000 })
+  const newest = page.getByRole('row', { name: /^Run / }).first()
+  await expect(newest).toContainText('done', { timeout: 60_000 })
   const runs = await page.getByRole('row', { name: /^Run / }).count()
-  await page.getByRole('link', { name: 'Results' }).click()
+  await newest.getByRole('link', { name: 'Results' }).click()
 
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
   await expect(page.getByRole('group', { name: 'Net P&L' })).toContainText('excl. brokerage')

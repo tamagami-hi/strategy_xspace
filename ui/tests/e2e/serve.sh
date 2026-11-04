@@ -5,12 +5,13 @@ data="$SSP_HOME/target/e2e-data/$name"
 psql "$SSP_TEST_DATABASE_URL" -qc "create database $name" || exit 1
 first=
 second=
+worker=
 cleanup() {
   psql "$SSP_TEST_DATABASE_URL" -qc "drop database if exists $name with (force)"
   rm -rf "$data"
 }
 trap cleanup EXIT
-trap '[ -n "$first" ] && kill -TERM "$first" 2>/dev/null; [ -n "$second" ] && kill -TERM "$second" 2>/dev/null' TERM INT
+trap 'for each in "$first" "$second" "$worker"; do [ -n "$each" ] && kill -TERM "$each" 2>/dev/null; done' TERM INT
 mkdir -p "$data"
 export SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name"
 export SSP_APP_DATA_DIR="$data"
@@ -32,7 +33,10 @@ until [ "$(psql "$SSP_DATABASE_URL" -Atc "$registered")" != "0" ]; do
 done
 SSP_HTTP_ADDR="$SSP_SECOND_HTTP_ADDR" SSP_DEV_ACCESS_EMAIL="$SSP_SECOND_ACCESS_EMAIL" "$SSP_HOME/target/debug/ssp-app" &
 second=$!
+(cd "$SSP_HOME/python" && exec .venv/bin/python -m ssp_worker) &
+worker=$!
 wait "$first"
 wait "$first"
-kill -TERM "$second" 2>/dev/null
+kill -TERM "$second" "$worker" 2>/dev/null
 wait "$second"
+wait "$worker"

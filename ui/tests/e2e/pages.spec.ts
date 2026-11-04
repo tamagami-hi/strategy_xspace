@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, SECOND_EMAIL, buildAndRun, closeTheSessionToday, secondPage, signIn, signedInAsAdmin } from './support'
+import { ADMIN, SECOND_EMAIL, buildAndRun, closeTheSessionToday, csrfOf, secondPage, signIn, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -120,6 +120,44 @@ test('share the run with a second user, who reads it and can change nothing', as
   await expect(second.getByRole('button', { name: 'Share' })).toHaveCount(0)
   await second.getByRole('button', { name: 'Sign out' }).click()
   await expect(second).toHaveURL(/\/login$/)
+  await second.context().close()
+})
+
+test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', async ({ page, browser }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+    headers: { 'X-SSP-CSRF': await csrfOf(page) },
+    data: {
+      name: 'the flat plan',
+      instrument_kind: 'index_option',
+      per_order_paise: 2000,
+      pct: null,
+      cap_paise: null,
+      effective_from: '2026-01-01',
+      note: null,
+    },
+  })
+  expect(entered.status()).toBe(201)
+  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await page.getByRole('link', { name: 'the pages straddle' }).first().click()
+  const give = page.getByRole('group', { name: 'Give a copy' })
+  await give.getByLabel('Username').fill(SECOND.username)
+  await give.getByRole('button', { name: 'Give a copy' }).click()
+  await expect(page.getByRole('status')).toContainText('has a copy of version 1')
+
+  const second = await secondPage(browser)
+  await signIn(second, { username: SECOND.username, password: SECOND.chosen })
+  await second.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await second.getByRole('link', { name: /^Set up a run of/ }).first().click()
+  await expect(second.getByRole('option', { name: /the flat plan/ })).toBeAttached()
+  await second.getByRole('combobox', { name: 'Brokerage plan' }).selectOption({ label: 'the flat plan, index_option, from 2026-01-01' })
+  await second.getByRole('button', { name: 'Start' }).click()
+  await expect(second).toHaveURL(/\/jobs$/)
+  const run = second.getByRole('row', { name: /^Run / }).first()
+  await expect(run).toContainText('done', { timeout: 45_000 })
+  await run.getByRole('link', { name: 'Results' }).click()
+  await expect(second.getByRole('group', { name: 'Net P&L' })).not.toContainText('excl. brokerage')
   await second.context().close()
 })
 
