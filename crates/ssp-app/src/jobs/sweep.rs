@@ -37,6 +37,7 @@ use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
 pub const CHARGED_FILE: &str = "charged.json";
+pub const WALK_FORWARD: &str = "walk_forward";
 const TRIAL_THREADS: usize = 2;
 
 pub struct Sweeper {
@@ -347,6 +348,11 @@ impl Sweeper {
             most,
         };
         let picks = combinations(&declared, search).map_err(text)?;
+        let document = Arc::new(document);
+        if sweep.kind == WALK_FORWARD {
+            self.walk(&job, &sweep, &document, &tables, &picks).await?;
+            return self.ended(&sweep, &folder).await;
+        }
         let open = rows.iter().filter(|row| row.status != "done");
         let pending: Vec<Pending> = open
             .filter_map(|row| {
@@ -354,14 +360,19 @@ impl Sweeper {
                 Some(Pending { id: row.id, values })
             })
             .collect();
-        let document = Arc::new(document);
         if !pending.is_empty() {
             self.wave(&job, &sweep, &document, &tables, fields, pending)
                 .await?;
         }
-        let rows = sweeps::trials(pool, id).await.map_err(text)?;
-        write_summary(&folder, &rows)?;
-        let done = json!({ "folder": sweep_relative(sweep.owner_id, id) });
+        self.ended(&sweep, &folder).await
+    }
+
+    async fn ended(&self, sweep: &SweepRow, folder: &Path) -> Result<Outcome, String> {
+        let rows = sweeps::trials(&self.builder.pool, sweep.id)
+            .await
+            .map_err(text)?;
+        write_summary(folder, &rows)?;
+        let done = json!({ "folder": sweep_relative(sweep.owner_id, sweep.id) });
         Ok(Outcome::Done(Some(done)))
     }
 }

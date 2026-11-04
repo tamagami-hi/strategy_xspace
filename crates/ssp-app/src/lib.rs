@@ -223,13 +223,17 @@ async fn start_jobs(
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
     });
+    let sweeper = Arc::new(Sweeper {
+        builder: builder.clone(),
+    });
     let mut handlers = HashMap::from([
         (
             Kind::RegistryCheck,
             registry::handler(Arc::new(registration)),
         ),
         (Kind::BuilderRun, builder::handler(builder.clone())),
-        (Kind::Sweep, sweep::handler(Arc::new(Sweeper { builder }))),
+        (Kind::Sweep, sweep::handler(sweeper.clone())),
+        (Kind::WalkForward, sweep::handler(sweeper)),
     ]);
     if let Some(cache) = cache_dir {
         let transcoder = Transcoder {

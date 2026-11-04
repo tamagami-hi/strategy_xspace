@@ -22,6 +22,7 @@ pub mod strategies;
 pub mod sweep_delete;
 pub mod sweep_trials;
 pub mod sweeps;
+pub mod walk_forward;
 
 use crate::admin;
 use crate::admin::{charges, lots, plans, rates, sessions};
@@ -142,6 +143,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/sweeps/{id}",
             get(sweeps::read).delete(sweep_delete::delete),
         )
+        .route("/api/v1/sweeps/walk-forward", post(walk_forward::create))
         .route("/api/v1/sweeps/{id}/cancel", post(sweeps::cancel))
         .route("/api/v1/sweeps/{id}/trials", get(sweep_trials::trials))
         .route("/api/v1/sweeps/{id}/surface", get(sweep_trials::surface))

@@ -230,6 +230,36 @@ pub async fn best_trial(
     .await
 }
 
+pub async fn best_in_window(
+    pool: &PgPool,
+    sweep: Uuid,
+    window: i32,
+    objective: &str,
+    maximise: bool,
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar(
+        "select id from runs where sweep_id = $1 and window_index = $2 and status = 'done' \
+         and is_oos is not true and metrics->$3->>'value' is not null order by \
+         case when $4 then (metrics->$3->>'value')::numeric end desc, \
+         case when not $4 then (metrics->$3->>'value')::numeric end asc, trial_index limit 1",
+    )
+    .bind(sweep)
+    .bind(window)
+    .bind(objective)
+    .bind(maximise)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn set_parameters(pool: &PgPool, trial: Uuid, parameters: &Value) -> sqlx::Result<()> {
+    sqlx::query("update runs set parameters = $2 where id = $1")
+        .bind(trial)
+        .bind(parameters)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn owner_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar("select owner_id from sweeps where id = $1")
         .bind(id)
