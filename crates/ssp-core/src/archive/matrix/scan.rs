@@ -11,9 +11,9 @@ use time::Date;
 
 pub type MatrixSegmentScan = segment::SegmentScan<MatrixHeader>;
 
-struct MatrixFormat {
-    kind: MatrixKind,
-    date: Date,
+pub(crate) struct MatrixFormat {
+    pub(crate) kind: MatrixKind,
+    pub(crate) date: Date,
 }
 
 impl Format for MatrixFormat {

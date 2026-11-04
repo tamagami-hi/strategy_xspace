@@ -14,6 +14,8 @@ pub mod publication;
 mod publication_files;
 mod source_grid;
 pub mod transcode;
+pub mod transcode_day;
+mod transcode_matrix;
 mod wire;
 
 pub use error::Error;
