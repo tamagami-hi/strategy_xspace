@@ -108,6 +108,9 @@ tests/python/          the tests of §8; fixtures in tests/fixtures/
 | `running` | a child is computing | the time so far |
 | `done` | a report exists, `complete` or `partial` (§6) | the figures and tables; a partial report names what failed |
 | `failed` | the child was killed or its outputs refused (§6) | the reason, and "analyse again" |
+| `cancelled` | a user or the admin stopped it: `ssp-app` while it was queued, the supervisor once it was claimed | that it was stopped, and "analyse again" |
+
+**Cancelling.** `ssp-app` sets `cancel_requested` on a claimed or running job and cancels a queued one itself. The supervisor reads the flag for its children at every tick, at least once a second ([data-model](../../plans/next/data-model.md) §6, "cancellation reaches a running job within a second"): it terminates the child and ends the job `cancelled`, mirrored into the `analyses` row with the bytes the folder holds beside `view/`, as `user_storage` needs. A child that has already exited is settled as it ended, whatever was asked after. A cancel seen at the open ends the job instead of queueing it again, and one left on a job queued again ends it at the first tick after its claim. Its partial outputs stay until an "analyse again" clears them (§4, step 2); the job row, not the folder, says nothing finished.
 
 **One run, end to end** (example A of [strategy-spec-examples.md](strategy-spec-examples.md), illustrative times):
 
@@ -176,6 +179,7 @@ Written first, in `tests/python/`, each watched failing with its fix undone (RUL
 - **Every statistic against a reference:** on the fixed series in `tests/fixtures/`, each analysis matches an independent implementation or the paper's worked example within a stated tolerance; the worker's headline metrics agree with Rust's `metrics.json` on the same view.
 - **Triggers:** a finished fixture `builder_run`, `sweep` and `walk_forward` each queue one `analysis` job with the right scope and folder; applying an adjustment queues one; applying the same settings again queues none; a user's request on a finished run queues one and replaces the earlier outputs.
 - **The view is the only input:** the child, run under an audit hook in the test, opens nothing outside its folder, the market table and the ledger paths `job.json` lists.
+- **Cancelling:** one tick stops a running child and ends its job and analysis `cancelled` with the folder's bytes; only the job asked stops; a cancel at the open is not queued again; a child already exited is settled as it ended; the place freed goes to the next job.
 - **Market hours:** with `market_sessions` and `exchange_holidays` seeded and the clock faked, nothing is claimed inside the session, a holiday listed for both exchanges is not blocked, one listed for one exchange alone still is (the platform's PRJ-8), and a job running at the open is stopped, requeued with `requeued_at_open`, and completes after the close with no leftover output.
 - **Limits:** an analysis that exceeds the memory or the wall-clock limit fails the job with that limit named; the supervisor stays up and claims the next job.
 - **Partial reports:** an analysis that raises leaves the others' items and figures intact and the report `partial`.

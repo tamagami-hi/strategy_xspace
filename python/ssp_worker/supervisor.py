@@ -286,11 +286,27 @@ class Supervisor:
         )
         self.log.info("analysis job %s started in %s", claimed.id, folder)
 
+    def cancel(self, child: Child, now: datetime) -> None:
+        self.drop(child)
+        stored = self.measured(child.folder)
+        jobs.finish(
+            self.connection,
+            child.claimed,
+            self.worker,
+            "cancelled",
+            now,
+            stored=stored,
+        )
+        self.log.info("analysis job %s cancelled", child.claimed.id)
+
     def watch(self, now: datetime) -> None:
+        asked = jobs.cancel_asked(self.connection, list(self.children))
         for child in list(self.children.values()):
             code = child.process.poll()
             if code is not None:
                 self.settle(child, code, now)
+            elif child.claimed.id in asked:
+                self.cancel(child, now)
             elif time.monotonic() - child.started > self.limits.wall_seconds:
                 self.drop(child)
                 self.fail(

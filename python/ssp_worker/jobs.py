@@ -96,6 +96,15 @@ def mark_running(connection, claimed: Claimed, worker: str) -> bool:
     return marked == 1
 
 
+def cancel_asked(connection, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    if not ids:
+        return set()
+    found = connection.execute(
+        "select id from jobs where id = any(%s) and cancel_requested", (ids,)
+    ).fetchall()
+    return {row[0] for row in found}
+
+
 def renew(connection, claimed: Claimed, worker: str, now: datetime) -> bool:
     renewed = connection.execute(
         "update jobs set lease_until = %s where id = %s and claimed_by = %s "
