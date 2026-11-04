@@ -290,6 +290,7 @@ impl Strategy<'_> {
             return false;
         }
         if !self.entered_any {
+            self.label_day(view, now);
             let removed = self
                 .rules
                 .in_run

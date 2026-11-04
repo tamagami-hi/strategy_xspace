@@ -146,20 +146,6 @@ fn every_structural_error_comes_back_at_once() {
 }
 
 #[test]
-fn features_built_later_are_refused_naming_their_milestone() {
-    let validation = edited(|doc| {
-        doc["filters"]["regimes"] = json!({ "vix_bucket": ["low"] });
-    });
-    let messages: Vec<&str> = validation
-        .issues
-        .iter()
-        .map(|i| i.message.as_str())
-        .collect();
-    assert_eq!(messages, ["regimes is built in B5; leave it empty"]);
-    assert!(validation.issues.iter().all(|issue| issue.code == "E_TYPE"));
-}
-
-#[test]
 fn a_malformed_index_name_or_an_empty_symbol_is_refused() {
     let lower = edited(|doc| doc["underlying"]["name"] = json!("nifty"));
     assert!(found(&lower, "E_TYPE", "/underlying/name"));

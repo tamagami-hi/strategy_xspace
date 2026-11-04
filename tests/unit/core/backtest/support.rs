@@ -220,6 +220,16 @@ impl Bench {
         fields: RunFields,
         in_run: Option<&Settings>,
     ) -> Simulated {
+        self.simulate_with(document, fields, in_run, &Extras::default())
+    }
+
+    pub fn simulate_with(
+        &self,
+        document: &Document,
+        fields: RunFields,
+        in_run: Option<&Settings>,
+        extras: &Extras<'_>,
+    ) -> Simulated {
         let catalogue = self.catalogue(&fields);
         let folder = tempfile::tempdir().unwrap();
         let input = self.input(document, fields, &catalogue, folder.path());
@@ -228,7 +238,7 @@ impl Bench {
             &input,
             document,
             in_run,
-            &Extras::default(),
+            extras,
             &mut quiet,
             &AtomicBool::new(false),
         )

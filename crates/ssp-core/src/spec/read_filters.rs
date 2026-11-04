@@ -2,18 +2,19 @@ use super::decimal::date_of;
 use super::document::Filters;
 use super::issue::{Code, Pointer};
 use super::json::Json;
-use super::read::{Empty, Reader, Unbuilt, unbuilt};
+use super::read::Reader;
+use super::regimes::labels_of;
 use crate::archive::layout::Underlying;
 use crate::exchange::INDIA_VIX;
 use crate::results::settings::{DayOfWeek, VixAt, VixFilter, VixOp};
+use std::collections::BTreeMap;
 use time::Date;
 
-pub const FILTER_KEYS: [&str; 4] = ["dte", "weekdays", "vix", "excluded_dates"];
-pub const FILTERS_UNBUILT: [Unbuilt; 1] = [unbuilt("regimes", Empty::Null, "B5")];
+pub const FILTER_KEYS: [&str; 5] = ["dte", "weekdays", "vix", "regimes", "excluded_dates"];
 pub const MAX_DTE: i64 = 40;
 
 pub fn filters(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Filters> {
-    let fields = reader.object(json, path, &FILTER_KEYS, &FILTERS_UNBUILT)?;
+    let fields = reader.object(json, path, &FILTER_KEYS, &[])?;
     let dte = optional_list(reader, &fields.at("dte"), fields.find("dte"), dte);
     let weekdays = optional_list(
         reader,
@@ -35,12 +36,63 @@ pub fn filters(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Filte
         fields.find("excluded_dates"),
         date,
     );
+    let regimes = match fields.find("regimes") {
+        None | Some(Json::Null) => Some(None),
+        Some(value) => regimes(reader, value, &fields.at("regimes")).map(Some),
+    };
     Some(Filters {
         dte: dte?,
         weekdays: weekdays?,
         vix: vix?,
+        regimes: regimes?,
         excluded_dates: dates?,
     })
+}
+
+fn regime_labels(
+    reader: &mut Reader,
+    json: &Json,
+    path: &Pointer,
+    known: &[&str],
+) -> Option<Vec<String>> {
+    let Json::Array(items) = json else {
+        reader.error(Code::Filter, path, "a regime keeps a list of labels");
+        return None;
+    };
+    let mut labels = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        match item {
+            Json::String(label) if known.contains(&label.as_str()) => labels.push(label.clone()),
+            _ => {
+                let message = format!("a label here is one of {}", known.join(", "));
+                reader.error(Code::Filter, &path.index(index), message.as_str());
+                return None;
+            }
+        }
+    }
+    Some(labels)
+}
+
+fn regimes(
+    reader: &mut Reader,
+    json: &Json,
+    path: &Pointer,
+) -> Option<BTreeMap<String, Vec<String>>> {
+    let Json::Object(entries) = json else {
+        reader.error(Code::Filter, path, "regimes maps a regime to its labels");
+        return None;
+    };
+    let mut kept = BTreeMap::new();
+    for (regime, labels) in entries {
+        let at = path.key(regime);
+        let Some(known) = labels_of(regime) else {
+            let message = "a regime is vix_bucket, realised_vol_tercile or trend";
+            reader.error(Code::Filter, &at, message);
+            return None;
+        };
+        kept.insert(regime.clone(), regime_labels(reader, labels, &at, known)?);
+    }
+    Some(kept)
 }
 
 fn optional_list<T>(

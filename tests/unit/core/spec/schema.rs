@@ -91,7 +91,6 @@ fn values_are_described_as_the_reader_reads_them() {
     assert_eq!(required, ["at", "op", "value_x100"]);
     let text = serde_json::to_string(&schema).unwrap();
     assert!(text.contains(r#""param""#));
-    assert!(text.contains("built in B5; null until then"));
 }
 
 #[test]

@@ -243,7 +243,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
 
     fn atm_iv_closes(&self, days: usize) -> Option<IvRange> {
         let rules = &self.strategy.rules;
-        let rows = rules.expressions?.market_rows;
+        let rows = rules.market_rows;
         let known: Vec<f64> = rows
             .iter()
             .rev()

@@ -7,7 +7,6 @@ use crate::results::settings::DayOfWeek;
 use crate::spec::document::StrategyType;
 use crate::spec::strategy::Moment;
 use crate::view::Holds;
-use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
@@ -111,7 +110,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix_open,
             vix_entry: outcome.vix_entry,
             vix_close: vix.last_before(window.close),
-            regime_labels: BTreeMap::new(),
+            regime_labels: outcome.regime_labels.clone(),
             spot_open,
             spot_close,
             gaps: i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)

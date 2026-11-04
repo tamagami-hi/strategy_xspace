@@ -7,6 +7,7 @@ use crate::calendar::days::dte;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::lots::{Lot, lot_size};
+use crate::registry::market::MarketRow;
 use crate::registry::table::Registry;
 use crate::results::daily::DailyRow;
 use crate::results::equity::{EquityCurve, EquityPoint};
@@ -39,6 +40,7 @@ pub struct DaySetup<'a> {
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub prior_range: DayRange,
     pub expressions: Option<ExpressionDay<'a>>,
+    pub market_rows: &'a [MarketRow],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,6 +153,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             in_run: setup.in_run,
             session_open: window.open,
             expressions: setup.expressions,
+            market_rows: setup.market_rows,
         };
         let context = Context {
             date,

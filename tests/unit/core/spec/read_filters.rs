@@ -78,9 +78,15 @@ fn a_bad_weekday_date_or_vix_setting_is_e_filter() {
 }
 
 #[test]
-fn regimes_are_built_in_b5_and_a_missing_filter_is_required() {
+fn regimes_read_their_labels_and_a_missing_filter_is_required() {
     let validation = edited(|doc| doc["filters"]["regimes"] = json!({ "vix_bucket": ["low"] }));
-    assert!(found(&validation, "E_TYPE", "/filters/regimes"));
+    assert!(!found(&validation, "E_FILTER", "/filters/regimes"));
+    let unknown = edited(|doc| doc["filters"]["regimes"] = json!({ "gap": ["up"] }));
+    assert!(found(&unknown, "E_FILTER", "/filters/regimes/gap"));
+    let label = edited(|doc| doc["filters"]["regimes"] = json!({ "trend": ["sideways"] }));
+    assert!(found(&label, "E_FILTER", "/filters/regimes/trend/0"));
+    let shape = edited(|doc| doc["filters"]["regimes"] = json!(["low"]));
+    assert!(found(&shape, "E_FILTER", "/filters/regimes"));
     let missing = edited(|doc| {
         doc["filters"].as_object_mut().unwrap().remove("weekdays");
     });

@@ -10,7 +10,6 @@ use crate::expr::{
     Bar, BarFeed, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side, Source,
     Strike, Timeframe, compile,
 };
-use crate::registry::market::MarketRow;
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
 use crate::view::warmup::warm_up;
@@ -23,7 +22,6 @@ use time::{Date, Time};
 #[derive(Debug, Clone, Copy)]
 pub struct ExpressionDay<'a> {
     pub state: &'a Mutex<Expressions>,
-    pub market_rows: &'a [MarketRow],
     pub sessions_per_year: Option<f64>,
 }
 

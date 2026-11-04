@@ -1,6 +1,7 @@
 use super::document::{Entry, LegLevel, OnUnresolvedLeg};
 use super::expressions::{Condition, Expressions};
 use super::levels::Bound;
+use super::regimes::regime_labels;
 use super::run_market::RunMarket;
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::values::ParamOr;
@@ -187,6 +188,14 @@ impl Strategy<'_> {
             self.adopt(index, found, t);
             self.open(view, sim, now, index, FillReason::Entry, leg.action);
         }
+    }
+
+    pub(super) fn label_day<D: Holds>(&mut self, view: &View<'_, D>, now: Moment) {
+        let rows = self.rules.market_rows;
+        let before = &rows[..rows.partition_point(|row| row.date < self.rules.date)];
+        let opening = (self.rules.session_open..=now.second)
+            .find_map(|second| view.at(second).map(|snapshot| snapshot.spot()));
+        self.labels = regime_labels(before, now.vix, opening.flatten());
     }
 
     pub(super) fn fix_levels(&mut self, index: usize, t: u64) -> bool {

@@ -61,6 +61,7 @@ pub fn base_settings(document: &Document) -> Settings {
         dte: filters.dte.clone(),
         weekdays: filters.weekdays.clone(),
         excluded_dates: filters.excluded_dates.clone(),
+        regimes: filters.regimes.clone(),
         ..Settings::default()
     }
 }

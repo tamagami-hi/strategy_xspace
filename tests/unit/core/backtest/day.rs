@@ -51,6 +51,7 @@ impl Fixture {
             risk_free_rates: &[],
             prior_range: None,
             expressions: None,
+            market_rows: &[],
         };
         let vix = VixDay::of(Some(Arc::clone(&self.day)));
         DayRun::open(&setup, Arc::clone(&self.day), vix, Start::DAY).unwrap()

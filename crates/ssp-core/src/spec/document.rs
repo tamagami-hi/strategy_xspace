@@ -167,11 +167,11 @@ pub enum EntryTime {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::filters_unbuilt)]
 pub struct Filters {
     pub dte: Option<Vec<i16>>,
     pub weekdays: Option<Vec<DayOfWeek>>,
     pub vix: Option<VixFilter>,
+    pub regimes: Option<BTreeMap<String, Vec<String>>>,
     #[serde(serialize_with = "optional_dates::serialize")]
     #[schemars(with = "Option<Vec<String>>")]
     pub excluded_dates: Option<Vec<Date>>,

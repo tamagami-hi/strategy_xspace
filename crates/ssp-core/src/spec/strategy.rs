@@ -11,6 +11,7 @@ use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
+use crate::registry::market::MarketRow;
 use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
@@ -42,6 +43,7 @@ pub struct DayRules<'a> {
     pub in_run: Option<&'a Settings>,
     pub session_open: u64,
     pub expressions: Option<ExpressionDay<'a>>,
+    pub market_rows: &'a [MarketRow],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +61,7 @@ pub struct Outcome {
     pub vix_entry: Option<i64>,
     pub risk_free_rate: Option<i64>,
     pub day_range: DayRange,
+    pub regime_labels: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,6 +222,7 @@ impl<'a> Strategy<'a> {
             vix_entry: self.vix_entry,
             risk_free_rate: self.risk_free_rate.take(),
             day_range: self.breakout.own_range(),
+            regime_labels: std::mem::take(&mut self.labels),
         }
     }
 

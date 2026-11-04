@@ -1,11 +1,13 @@
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::backtest::days::Simulated;
+use crate::backtest::input::Extras;
 use crate::backtest::support::{Bench, edited, fields, strategy};
 use crate::clock::unix_second;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::support::{plans, seeded_charges};
 use crate::exchange::Exchange;
+use crate::registry::market::MarketRow;
 use crate::results::daily::DayStatus;
 use crate::results::fills::{Fill, FillReason};
 use crate::results::settings::Settings;
@@ -105,10 +107,14 @@ fn statuses(adjusted: &Adjusted) -> Vec<(Date, DayStatus)> {
 }
 
 fn both_ways(bench: &Bench, document: &Document) -> (Adjusted, Adjusted) {
+    both_ways_with(bench, document, &Extras::default())
+}
+
+fn both_ways_with(bench: &Bench, document: &Document, extras: &Extras<'_>) -> (Adjusted, Adjusted) {
     let settings = base_settings(document);
     let range = fields(FIRST, LAST);
-    let after = bench.simulate(document, range, None);
-    let inside = bench.simulate(document, range, Some(&settings));
+    let after = bench.simulate_with(document, range, None, extras);
+    let inside = bench.simulate_with(document, range, Some(&settings), extras);
     let unfiltered = Settings {
         slippage_pct_ppb: settings.slippage_pct_ppb,
         ..Settings::default()
@@ -135,6 +141,85 @@ fn both_ways(bench: &Bench, document: &Document) -> (Adjusted, Adjusted) {
         .collect();
     assert_eq!(filled_aside, []);
     (after_view, inside_view)
+}
+
+fn sessions_before() -> Vec<MarketRow> {
+    (0..21)
+        .map(|index| MarketRow {
+            date: date!(2026 - 09 - 01) + time::Duration::days(index),
+            spot_open: None,
+            spot_close: None,
+            vix_open: None,
+            vix_close: Some(1_400 + index * 10),
+            realised_var_1s: None,
+            atm_iv_open: None,
+            atm_iv_close: None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_regime_filter_after_the_run_gives_exactly_the_same_filter_inside_it() {
+    use DayStatus::{Filtered, NoTrade, Traded};
+    let bench = Bench::examples();
+    let rows = sessions_before();
+    let extras = Extras {
+        market_rows: &rows,
+        ..Extras::default()
+    };
+    let document = filtered(json!({
+        "dte": null, "weekdays": null, "vix": null, "excluded_dates": null,
+        "regimes": { "vix_bucket": ["mid", "high"] }
+    }));
+    let (after, inside) = both_ways_with(&bench, &document, &extras);
+    let want = [
+        (date!(2026 - 10 - 19), Traded),
+        (date!(2026 - 10 - 20), NoTrade),
+        (date!(2026 - 10 - 21), Traded),
+        (date!(2026 - 10 - 22), Filtered),
+        (date!(2026 - 10 - 23), Filtered),
+        (date!(2026 - 10 - 26), Traded),
+        (date!(2026 - 10 - 28), Traded),
+    ];
+    assert_eq!(statuses(&after), want);
+    assert_eq!(statuses(&inside), want);
+    let labels: Vec<Option<&str>> = after
+        .days
+        .iter()
+        .map(|view| view.day.regime_labels.get("vix_bucket").map(String::as_str))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            Some("high"),
+            None,
+            Some("mid"),
+            None,
+            Some("low"),
+            Some("mid"),
+            Some("high")
+        ]
+    );
+}
+
+#[test]
+fn a_regime_filter_with_no_market_rows_keeps_no_entered_day() {
+    use DayStatus::Filtered;
+    let bench = Bench::examples();
+    let document = filtered(json!({
+        "dte": null, "weekdays": null, "vix": null, "excluded_dates": null,
+        "regimes": { "trend": ["up", "down", "flat"] }
+    }));
+    let settings = base_settings(&document);
+    let after = view(
+        &bench.simulate(&document, fields(FIRST, LAST), None),
+        &settings,
+    );
+    assert!(
+        statuses(&after)
+            .iter()
+            .all(|(_, status)| *status == Filtered || *status == DayStatus::NoTrade)
+    );
 }
 
 #[test]

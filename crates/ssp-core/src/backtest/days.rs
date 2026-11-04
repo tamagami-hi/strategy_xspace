@@ -68,6 +68,7 @@ struct Runner<'a> {
     archived_dates: Arc<BTreeSet<Date>>,
     day_ranges: Vec<DayRange>,
     expressions: Option<ExpressionDay<'a>>,
+    market_rows: &'a [MarketRow],
     warm: Option<Warm<'a>>,
 }
 
@@ -202,9 +203,9 @@ pub fn simulate_wave(
             day_ranges: Vec::new(),
             expressions: state.as_ref().map(|state| ExpressionDay {
                 state,
-                market_rows: wave.market_rows,
                 sessions_per_year,
             }),
+            market_rows: wave.market_rows,
             warm: warms.then_some(Warm {
                 source: &warm_source,
                 dates: &warm_dates,
@@ -354,6 +355,7 @@ impl Runner<'_> {
             risk_free_rates: self.risk_free_rates,
             prior_range: prior_range(self.document, &self.day_ranges),
             expressions: self.expressions,
+            market_rows: self.market_rows,
         };
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,
