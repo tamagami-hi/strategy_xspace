@@ -18,4 +18,6 @@ pub enum Error {
     NonCanonical,
     #[error("the requested value type differs from the block")]
     Kind,
+    #[error("the column could not be read: {0}")]
+    Read(String),
 }

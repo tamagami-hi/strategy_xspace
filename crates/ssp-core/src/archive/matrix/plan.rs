@@ -81,16 +81,7 @@ pub fn plan_matrix_day(
     if let Some(error) = &scan.error {
         return Err(error.clone());
     }
-    let (mut prices, mut quantities) = (Vec::new(), Vec::new());
-    for column in columns {
-        match *column {
-            Column::Price(field) if !prices.contains(&field) => prices.push(field),
-            Column::Quantity(field) if !quantities.contains(&field) => quantities.push(field),
-            _ => {}
-        }
-    }
-    prices.shrink_to_fit();
-    quantities.shrink_to_fit();
+    let (prices, quantities) = split_columns(columns);
     let mut rows = Vec::with_capacity(scan.segments.len() * symbols.len());
     let mut positions = Vec::with_capacity(rows.capacity());
     for segment in &scan.segments {
@@ -131,6 +122,20 @@ pub fn plan_matrix_day(
         positions,
         day,
     })
+}
+
+pub(super) fn split_columns(columns: &[Column]) -> (Vec<PriceField>, Vec<QuantityField>) {
+    let (mut prices, mut quantities) = (Vec::new(), Vec::new());
+    for column in columns {
+        match *column {
+            Column::Price(field) if !prices.contains(&field) => prices.push(field),
+            Column::Quantity(field) if !quantities.contains(&field) => quantities.push(field),
+            _ => {}
+        }
+    }
+    prices.shrink_to_fit();
+    quantities.shrink_to_fit();
+    (prices, quantities)
 }
 
 fn legs_of(row: &MatrixRow) -> RowLegs {

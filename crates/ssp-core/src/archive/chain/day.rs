@@ -42,6 +42,37 @@ pub(super) struct Layout {
     pub(super) quantity_columns: usize,
 }
 
+impl Layout {
+    pub(super) fn of(columns: &[Column]) -> Self {
+        let mut layout = Self {
+            cells: 0,
+            price_slots: [None; PRICE_SLOTS],
+            quantity_slots: [None; QUANTITY_SLOTS],
+            price_columns: 0,
+            quantity_columns: 0,
+        };
+        for column in columns {
+            for side in SIDES {
+                let (slot, count) = match *column {
+                    Column::Price(field) => (
+                        &mut layout.price_slots[price_slot(field, side)],
+                        &mut layout.price_columns,
+                    ),
+                    Column::Quantity(field) => (
+                        &mut layout.quantity_slots[quantity_slot(field, side)],
+                        &mut layout.quantity_columns,
+                    ),
+                };
+                if slot.is_none() {
+                    *slot = Some(*count as u8);
+                    *count += 1;
+                }
+            }
+        }
+        layout
+    }
+}
+
 #[derive(Debug)]
 pub struct DayColumns {
     pub(super) underlying: Underlying,
@@ -192,7 +223,40 @@ impl DayColumns {
             + self.wide_quantities.capacity() * size_of::<Wide<u64>>()
     }
 
-    fn cell(&self, column: usize, frame: usize, position: usize) -> usize {
+    pub(super) fn put_price(&mut self, at: usize, raw: i64) {
+        self.prices[at] = match i32::try_from(raw) {
+            Ok(narrow) if narrow != WIDE_PRICE => narrow,
+            _ => {
+                self.wide_prices.push(Wide {
+                    cell: at as u32,
+                    value: raw,
+                });
+                WIDE_PRICE
+            }
+        };
+    }
+
+    pub(super) fn put_quantity(&mut self, at: usize, raw: u64) {
+        self.quantities[at] = match u32::try_from(raw) {
+            Ok(narrow) if narrow != WIDE_QUANTITY => narrow,
+            _ => {
+                self.wide_quantities.push(Wide {
+                    cell: at as u32,
+                    value: raw,
+                });
+                WIDE_QUANTITY
+            }
+        };
+    }
+
+    pub(super) fn settle_wide(&mut self) {
+        self.wide_prices.sort_unstable_by_key(|wide| wide.cell);
+        self.wide_quantities.sort_unstable_by_key(|wide| wide.cell);
+        self.wide_prices.shrink_to_fit();
+        self.wide_quantities.shrink_to_fit();
+    }
+
+    pub(super) fn cell(&self, column: usize, frame: usize, position: usize) -> usize {
         let width = self.width(frame);
         assert!(
             position < width,

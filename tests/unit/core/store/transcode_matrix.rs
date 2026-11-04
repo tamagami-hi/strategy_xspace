@@ -113,7 +113,7 @@ fn assert_source_matches(place: &LocatedSource, kind: MatrixKind) {
                 let rows = grid.axis(second).unwrap().rows().unwrap();
                 let listed: BTreeSet<u32> = grid.axis(second).unwrap().ids().collect();
                 for (field, bytes) in &columns {
-                    let column = ColumnFile::parse(bytes).unwrap();
+                    let column = ColumnFile::parse(&bytes[..]).unwrap();
                     let block = column.block(0, BIG).unwrap();
                     let row_in_block = second - column.shape().first;
                     for (row, ids) in rows.iter().enumerate() {

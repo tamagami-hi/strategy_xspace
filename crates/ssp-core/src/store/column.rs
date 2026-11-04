@@ -2,16 +2,20 @@ use super::Error;
 use super::block::{Block, Kind};
 use super::codec::Codec;
 use super::grid::SourceGrid;
-use super::layout::{Layout, Orientation};
+use super::layout::{Layout, Orientation, check_buffers};
 use super::manifest::{Artifact, ManifestError};
 use super::publication::{ArtifactFile, Build};
 use crate::archive::wire::array;
+use std::fs::File;
+use std::io;
+use std::os::unix::fs::FileExt;
 
 const FOOTER_LEN: usize = 40;
 const CHECKED_FOOTER: usize = FOOTER_LEN - 4;
 const MAGIC: &[u8; 8] = b"SSPCOLF\0";
 const VERSION: u16 = 1;
 const CODEC_AT: usize = 10;
+const SECONDS_IN_DAY: u32 = 86_400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Encoding {
@@ -136,19 +140,51 @@ impl ColumnWriter {
     }
 }
 
+pub trait Bytes {
+    fn size(&self) -> io::Result<u64>;
+    fn fill(&self, at: u64, buffer: &mut [u8]) -> io::Result<()>;
+}
+
+impl Bytes for &[u8] {
+    fn size(&self) -> io::Result<u64> {
+        Ok(self.len() as u64)
+    }
+
+    fn fill(&self, at: u64, buffer: &mut [u8]) -> io::Result<()> {
+        let from = at as usize;
+        let found = self
+            .get(from..from + buffer.len())
+            .ok_or(io::ErrorKind::UnexpectedEof)?;
+        buffer.copy_from_slice(found);
+        Ok(())
+    }
+}
+
+impl Bytes for File {
+    fn size(&self) -> io::Result<u64> {
+        Ok(self.metadata()?.len())
+    }
+
+    fn fill(&self, at: u64, buffer: &mut [u8]) -> io::Result<()> {
+        self.read_exact_at(buffer, at)
+    }
+}
+
 #[derive(Debug)]
-pub struct ColumnFile<'a> {
-    bytes: &'a [u8],
+pub struct ColumnFile<B> {
+    bytes: B,
     encoding: Encoding,
     shape: Shape,
     kind: Kind,
-    table_at: usize,
+    offsets: Vec<u64>,
 }
 
-impl<'a> ColumnFile<'a> {
-    pub fn parse(bytes: &'a [u8]) -> Result<Self, Error> {
-        let footer_at = bytes.len().checked_sub(FOOTER_LEN).ok_or(Error::Length)?;
-        let footer = &bytes[footer_at..];
+impl<B: Bytes> ColumnFile<B> {
+    pub fn parse(bytes: B) -> Result<Self, Error> {
+        let size = bytes.size().map_err(read)?;
+        let footer_at = size.checked_sub(FOOTER_LEN as u64).ok_or(Error::Length)?;
+        let mut footer = [0; FOOTER_LEN];
+        bytes.fill(footer_at, &mut footer).map_err(read)?;
         let number = |at: usize| u32::from_le_bytes(array(&footer[at..at + 4]));
         if &footer[..8] != MAGIC
             || u16::from_le_bytes(array(&footer[8..10])) != VERSION
@@ -170,36 +206,38 @@ impl<'a> ColumnFile<'a> {
         if !matches!(encoding.capacity, 1024 | 3600)
             || shape.securities == 0
             || shape.span == 0
+            || shape.span > SECONDS_IN_DAY
             || number(32) != shape.blocks(encoding.capacity)
         {
             return Err(Error::Dimensions);
         }
-        let table_len = (number(32) as usize + 1)
-            .checked_mul(8)
-            .ok_or(Error::Length)?;
+        let table_len = (number(32) as u64 + 1) * 8;
         let table_at = footer_at.checked_sub(table_len).ok_or(Error::Length)?;
-        let checked = crc32c::crc32c_append(
-            crc32c::crc32c(&bytes[table_at..footer_at]),
-            &footer[..CHECKED_FOOTER],
-        );
+        let mut table = vec![0; table_len as usize];
+        bytes.fill(table_at, &mut table).map_err(read)?;
+        let checked = crc32c::crc32c_append(crc32c::crc32c(&table), &footer[..CHECKED_FOOTER]);
         if checked != number(CHECKED_FOOTER) {
             return Err(Error::Checksum);
         }
-        let column = Self {
-            bytes,
-            encoding,
-            shape,
-            kind,
-            table_at,
-        };
-        let offsets: Vec<usize> = (0..=number(32)).map(|index| column.offset(index)).collect();
+        let offsets: Vec<u64> = table
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|word| u64::from_le_bytes(*word))
+            .collect();
         if offsets.first() != Some(&0)
             || offsets.last() != Some(&table_at)
             || offsets.windows(2).any(|pair| pair[0] >= pair[1])
         {
             return Err(Error::Length);
         }
-        Ok(column)
+        Ok(Self {
+            bytes,
+            encoding,
+            shape,
+            kind,
+            offsets,
+        })
     }
 
     pub fn encoding(&self) -> Encoding {
@@ -210,24 +248,36 @@ impl<'a> ColumnFile<'a> {
         self.shape
     }
 
+    pub(super) fn kind(&self) -> Kind {
+        self.kind
+    }
+
+    pub fn place(&self, second: u32) -> Option<(u32, u32)> {
+        let row = second.checked_sub(self.shape.first)?;
+        (row < self.shape.span)
+            .then(|| (row / self.encoding.capacity, row % self.encoding.capacity))
+    }
+
     pub fn block(&self, index: u32, limit: usize) -> Result<Block, Error> {
         let layout = self.shape.layout(self.encoding, index, limit)?;
-        let (from, to) = (self.offset(index), self.offset(index + 1));
-        let bytes = &self.bytes[from..to];
+        let from = self.offsets[index as usize];
+        let length = (self.offsets[index as usize + 1] - from) as usize;
+        check_buffers(length, limit)?;
+        let mut bytes = vec![0; length];
+        self.bytes.fill(from, &mut bytes).map_err(read)?;
         if bytes.get(CODEC_AT) != Some(&self.encoding.codec.code()) {
             return Err(Error::Header);
         }
-        let block = Block::decode(bytes, limit)?;
+        let block = Block::decode(&bytes, limit)?;
         if block.layout() != layout || block.kind() != self.kind {
             return Err(Error::Dimensions);
         }
         Ok(block)
     }
+}
 
-    fn offset(&self, index: u32) -> usize {
-        let at = self.table_at + index as usize * 8;
-        u64::from_le_bytes(array(&self.bytes[at..at + 8])) as usize
-    }
+fn read(error: io::Error) -> Error {
+    Error::Read(error.to_string())
 }
 
 #[cfg(test)]

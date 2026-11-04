@@ -140,6 +140,15 @@ impl Provenance {
             && self.valid_frames == scan.valid_frames()
             && self.refused_frames == scan.refused_frames()
     }
+    pub(super) fn verify_stat(&self, archive: &Path) -> Result<(), ManifestError> {
+        let path = joined(archive, Path::new(&self.relative))?;
+        regular(&path)?;
+        let metadata = fs::metadata(&path)?;
+        if metadata.len() != self.bytes || modified_ns(&metadata)? != self.modified_ns {
+            return Err(ManifestError::Changed(self.relative.clone()));
+        }
+        Ok(())
+    }
     pub fn verify(&self, archive: &Path) -> Result<(), ManifestError> {
         let archive = root(archive)?;
         let path = joined(&archive, Path::new(&self.relative))?;

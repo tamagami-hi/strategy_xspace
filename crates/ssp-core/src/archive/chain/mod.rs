@@ -1,3 +1,4 @@
+pub mod assembly;
 pub mod axes;
 pub mod columns;
 pub mod day;

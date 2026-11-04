@@ -4,7 +4,9 @@ use super::manifest::{
 use super::manifest_fs::{
     artifact_name, directories, joined, lock, regular, root, source_directory, sync,
 };
-use super::publication_files::{read_day, read_index, sync_tree, verify_files, verify_sources};
+use super::publication_files::{
+    read_day, read_index, sync_tree, verify_files, verify_sources, verify_stat,
+};
 use aws_lc_rs::digest::{Context, SHA256, digest};
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
@@ -300,8 +302,32 @@ impl Catalog {
         archive: &Path,
         allow_untrusted: bool,
     ) -> Result<Option<LocatedSource>, ManifestError> {
+        let Some((directory, day, generation)) = self.indexed(date)? else {
+            return Ok(None);
+        };
+        verify_files(&directory, &day)?;
+        verify_sources(&day, archive)?;
+        self.located(directory, &day, generation, source, allow_untrusted)
+    }
+    pub fn locate(
+        &self,
+        date: Date,
+        source: &str,
+        archive: &Path,
+        allow_untrusted: bool,
+    ) -> Result<Option<LocatedSource>, ManifestError> {
+        let Some((directory, day, generation)) = self.indexed(date)? else {
+            return Ok(None);
+        };
+        let Some(located) = self.located(directory, &day, generation, source, allow_untrusted)?
+        else {
+            return Ok(None);
+        };
+        verify_stat(&day, source, &located.manifest, &located.directory, archive)?;
+        Ok(Some(located))
+    }
+    fn indexed(&self, date: Date) -> Result<Option<(PathBuf, DayManifest, String)>, ManifestError> {
         canonical_date(&date.to_string())?;
-        let relative = source_directory(source)?;
         let index = read_index(&self.cache, self.limit)?;
         let Some(published) = index.days.get(&date.to_string()) else {
             return Ok(None);
@@ -316,8 +342,17 @@ impl Catalog {
         if day.validate()? != date || generation(&bytes) != published.generation {
             return Err(invalid("indexed day identity"));
         }
-        verify_files(&directory, &day)?;
-        verify_sources(&day, archive)?;
+        Ok(Some((directory, day, published.generation.clone())))
+    }
+    fn located(
+        &self,
+        directory: PathBuf,
+        day: &DayManifest,
+        generation: String,
+        source: &str,
+        allow_untrusted: bool,
+    ) -> Result<Option<LocatedSource>, ManifestError> {
+        let relative = source_directory(source)?;
         let Some(manifest) = day.sources.get(source) else {
             return Ok(None);
         };
@@ -326,7 +361,7 @@ impl Catalog {
         }
         Ok(Some(LocatedSource {
             directory: joined(&directory, &relative)?,
-            generation: published.generation.clone(),
+            generation,
             manifest: manifest.clone(),
         }))
     }

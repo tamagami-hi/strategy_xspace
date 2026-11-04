@@ -1,4 +1,6 @@
-use super::manifest::{DayManifest, Manifest, ManifestError, canonical_date, invalid};
+use super::manifest::{
+    DayManifest, Manifest, ManifestError, SourceManifest, canonical_date, invalid,
+};
 use super::manifest_fs::{joined, regular, source_directory, sync};
 use crate::archive::layout::{MatrixKind, chain_day_files, matrix_day_files};
 use crate::registry::register::underlying_of;
@@ -6,7 +8,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-fn metadata_bytes(path: &Path, limit: usize) -> Result<Vec<u8>, ManifestError> {
+pub(super) fn metadata_bytes(path: &Path, limit: usize) -> Result<Vec<u8>, ManifestError> {
     regular(path)?;
     let length = usize::try_from(fs::metadata(path)?.len())
         .map_err(|_| invalid("metadata length overflow"))?;
@@ -31,32 +33,61 @@ pub(super) fn read_day(
     let bytes = metadata_bytes(&path, limit)?;
     Ok((super::manifest_io::decode(&bytes, limit)?, bytes))
 }
-pub(super) fn verify_sources(day: &DayManifest, archive: &Path) -> Result<(), ManifestError> {
+fn verify_segment_set(
+    day: &DayManifest,
+    source: &str,
+    metadata: &SourceManifest,
+    archive: &Path,
+) -> Result<(), ManifestError> {
     let date = canonical_date(&day.date)?;
+    let current = if let Some(underlying) = underlying_of(source) {
+        chain_day_files(archive, underlying, date)?.map(|files| files.segments)
+    } else {
+        let kind = MatrixKind::from_folder(source).ok_or_else(|| invalid("archive source"))?;
+        matrix_day_files(archive, kind, date)?.map(|files| files.segments)
+    }
+    .unwrap_or_default();
+    if current.len() != metadata.provenance.len()
+        || current
+            .iter()
+            .zip(&metadata.provenance)
+            .any(|(file, provenance)| file.relative != provenance.relative)
+    {
+        return Err(ManifestError::Changed(format!(
+            "{source} {} segment set",
+            day.date
+        )));
+    }
+    Ok(())
+}
+pub(super) fn verify_sources(day: &DayManifest, archive: &Path) -> Result<(), ManifestError> {
     for (source, metadata) in &day.sources {
-        let current = if let Some(underlying) = underlying_of(source) {
-            chain_day_files(archive, underlying, date)?.map(|files| files.segments)
-        } else {
-            let kind = MatrixKind::from_folder(source).ok_or_else(|| invalid("archive source"))?;
-            matrix_day_files(archive, kind, date)?.map(|files| files.segments)
-        }
-        .unwrap_or_default();
-        if current.len() != metadata.provenance.len()
-            || current
-                .iter()
-                .zip(&metadata.provenance)
-                .any(|(file, provenance)| file.relative != provenance.relative)
-        {
-            return Err(ManifestError::Changed(format!(
-                "{source} {} segment set",
-                day.date
-            )));
-        }
+        verify_segment_set(day, source, metadata, archive)?;
         for provenance in &metadata.provenance {
             provenance.verify(archive)?;
         }
     }
     day.bytes()?;
+    Ok(())
+}
+pub(super) fn verify_stat(
+    day: &DayManifest,
+    source: &str,
+    metadata: &SourceManifest,
+    directory: &Path,
+    archive: &Path,
+) -> Result<(), ManifestError> {
+    verify_segment_set(day, source, metadata, archive)?;
+    for provenance in &metadata.provenance {
+        provenance.verify_stat(archive)?;
+    }
+    for (name, file) in &metadata.files {
+        let path = joined(directory, Path::new(name))?;
+        regular(&path)?;
+        if fs::metadata(&path)?.len() != file.bytes {
+            return Err(invalid("artifact length"));
+        }
+    }
     Ok(())
 }
 pub(super) fn verify_files(directory: &Path, day: &DayManifest) -> Result<(), ManifestError> {

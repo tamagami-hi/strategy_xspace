@@ -68,7 +68,7 @@ fn the_footer_and_table_are_exactly_the_bytes_the_plan_fixes() {
 fn each_block_reads_back_at_its_place_with_a_short_last_block() {
     let cache = tempfile::tempdir().unwrap();
     let bytes = written(cache.path(), &[Some(7), None]);
-    let column = ColumnFile::parse(&bytes).unwrap();
+    let column = ColumnFile::parse(&bytes[..]).unwrap();
     assert_eq!(column.encoding(), ENCODING);
     assert_eq!(column.shape(), SHAPE);
     let first = column.block(0, LIMIT).unwrap();
@@ -87,16 +87,19 @@ fn a_damaged_table_footer_or_block_is_refused_and_never_repaired() {
     for at in [bytes.len() - 1, bytes.len() - 20, bytes.len() - 50] {
         let mut damaged = bytes.clone();
         damaged[at] ^= 1;
-        assert_eq!(ColumnFile::parse(&damaged).unwrap_err(), Error::Checksum);
+        assert_eq!(
+            ColumnFile::parse(&damaged[..]).unwrap_err(),
+            Error::Checksum
+        );
     }
     assert_eq!(ColumnFile::parse(&bytes[..30]).unwrap_err(), Error::Length);
     let mut foreign = bytes.clone();
     let at = bytes.len() - 40;
     foreign[at] ^= 1;
-    assert_eq!(ColumnFile::parse(&foreign).unwrap_err(), Error::Header);
+    assert_eq!(ColumnFile::parse(&foreign[..]).unwrap_err(), Error::Header);
     let mut damaged = bytes.clone();
     damaged[50] ^= 1;
-    let column = ColumnFile::parse(&damaged).unwrap();
+    let column = ColumnFile::parse(&damaged[..]).unwrap();
     assert!(column.block(0, LIMIT).is_err());
 }
 

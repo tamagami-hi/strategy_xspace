@@ -98,7 +98,7 @@ impl Stored {
     }
 
     fn block_of(&self, second: u32) -> (Block, u32) {
-        let column = ColumnFile::parse(&self.bytes).unwrap();
+        let column = ColumnFile::parse(&self.bytes[..]).unwrap();
         let shape = column.shape();
         let index = (second - shape.first) / column.encoding().capacity;
         let row = (second - shape.first) % column.encoding().capacity;
@@ -241,7 +241,10 @@ fn a_day_across_blocks_keeps_each_second_in_its_own_block() {
     publish(cache.path(), archive.path(), date, ENCODINGS[0], BIG).unwrap();
     let place = located(cache.path(), archive.path(), date);
     let bytes = fs::read(place.file("ltp.col").unwrap()).unwrap();
-    assert_eq!(ColumnFile::parse(&bytes).unwrap().shape().blocks(1024), 3);
+    assert_eq!(
+        ColumnFile::parse(&bytes[..]).unwrap().shape().blocks(1024),
+        3
+    );
     assert_day_matches(&place, archive.path(), date);
 }
 

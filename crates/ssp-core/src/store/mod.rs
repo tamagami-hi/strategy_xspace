@@ -12,6 +12,7 @@ mod manifest_io;
 mod provenance;
 pub mod publication;
 mod publication_files;
+pub mod read;
 mod source_grid;
 pub mod transcode;
 pub mod transcode_day;

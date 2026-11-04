@@ -102,7 +102,7 @@ pub fn transcode_matrix(
     Ok((grid.source().to_string(), manifest))
 }
 
-type RowSecurities = [Option<u32>; LEGS];
+pub(super) type RowSecurities = [Option<u32>; LEGS];
 
 struct MatrixFrames<'a> {
     files: &'a MatrixDayFiles,
@@ -135,7 +135,7 @@ impl<'a> MatrixFrames<'a> {
     }
 }
 
-fn rows_of(grid: &SourceGrid, axis: &Axis) -> Result<Vec<RowSecurities>, GridError> {
+pub(super) fn rows_of(grid: &SourceGrid, axis: &Axis) -> Result<Vec<RowSecurities>, GridError> {
     let position = |id: u32| {
         grid.ids()
             .binary_search(&id)

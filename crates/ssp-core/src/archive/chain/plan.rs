@@ -1,8 +1,7 @@
 use crate::archive::chain::axes::{DayAxes, scan_day_axes};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::chain::day::{
-    AxisRow, DayColumns, FrameRow, Layout, PRICE_SLOTS, QUANTITY_SLOTS, SIDES, WIDE_PRICE,
-    WIDE_QUANTITY, Wide, price_slot, quantity_slot,
+    AxisRow, DayColumns, FrameRow, Layout, SIDES, price_slot, quantity_slot,
 };
 use crate::archive::chain::frame::ChainFrame;
 use crate::archive::chain::scan::{SegmentScan, scan_stream_with};
@@ -51,10 +50,7 @@ impl DayPlan {
             let reader = reopen(file).map_err(|error| refused(file, error.to_string()))?;
             day.fill(segment, file, reader, &axes)?;
         }
-        day.wide_prices.sort_unstable_by_key(|wide| wide.cell);
-        day.wide_quantities.sort_unstable_by_key(|wide| wide.cell);
-        day.wide_prices.shrink_to_fit();
-        day.wide_quantities.shrink_to_fit();
+        day.settle_wide();
         Ok(day)
     }
 }
@@ -81,31 +77,7 @@ pub fn plan_day(files: ChainDayFiles, columns: &[Column]) -> Result<DayPlan, Day
     let header = scan
         .header()
         .expect("a day the scan does not refuse has its header");
-    let mut layout = Layout {
-        cells: 0,
-        price_slots: [None; PRICE_SLOTS],
-        quantity_slots: [None; QUANTITY_SLOTS],
-        price_columns: 0,
-        quantity_columns: 0,
-    };
-    for column in columns {
-        for side in SIDES {
-            let (slot, count) = match *column {
-                Column::Price(field) => (
-                    &mut layout.price_slots[price_slot(field, side)],
-                    &mut layout.price_columns,
-                ),
-                Column::Quantity(field) => (
-                    &mut layout.quantity_slots[quantity_slot(field, side)],
-                    &mut layout.quantity_columns,
-                ),
-            };
-            if slot.is_none() {
-                *slot = Some(*count as u8);
-                *count += 1;
-            }
-        }
-    }
+    let mut layout = Layout::of(columns);
     let mut frames = Vec::with_capacity(scan.kept.len());
     let (mut axis_rows, mut strikes) = (Vec::new(), Vec::new());
     let mut previous: Option<&[i64]> = None;
@@ -215,17 +187,7 @@ impl DayColumns {
                 };
                 for strike in 0..frame.width() {
                     let at = usize::from(column) * self.layout.cells + first + strike;
-                    let raw = frame.price(side, field, strike).unwrap_or(0);
-                    self.prices[at] = match i32::try_from(raw) {
-                        Ok(narrow) if narrow != WIDE_PRICE => narrow,
-                        _ => {
-                            self.wide_prices.push(Wide {
-                                cell: at as u32,
-                                value: raw,
-                            });
-                            WIDE_PRICE
-                        }
-                    };
+                    self.put_price(at, frame.price(side, field, strike).unwrap_or(0));
                 }
             }
             for field in QuantityField::ALL {
@@ -234,17 +196,7 @@ impl DayColumns {
                 };
                 for strike in 0..frame.width() {
                     let at = usize::from(column) * self.layout.cells + first + strike;
-                    let raw = frame.quantity(side, field, strike);
-                    self.quantities[at] = match u32::try_from(raw) {
-                        Ok(narrow) if narrow != WIDE_QUANTITY => narrow,
-                        _ => {
-                            self.wide_quantities.push(Wide {
-                                cell: at as u32,
-                                value: raw,
-                            });
-                            WIDE_QUANTITY
-                        }
-                    };
+                    self.put_quantity(at, frame.quantity(side, field, strike));
                 }
             }
         }
