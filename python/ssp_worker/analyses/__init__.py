@@ -7,6 +7,7 @@ from ssp_worker.analyses import (
     distribution,
     montecarlo,
     permutation,
+    regimes,
     stability,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
@@ -21,6 +22,8 @@ BUILT = (
     clustering.ANALYSIS,
     conditioning.ANALYSIS,
     conditional.ANALYSIS,
+    regimes.MARKOV_ANALYSIS,
+    regimes.HMM_ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)
