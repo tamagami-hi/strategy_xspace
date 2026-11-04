@@ -1517,6 +1517,67 @@
         "sha256": "4036a767efc5cec26fa1a24f4a5bca557a1e9630e5104660517bb60cd1bbb1b3",
         "bytes": 504
       }
+    },
+    {
+      "id": "a9218077-28c8-4975-befc-0c6b1b7c481b",
+      "task": "10 validation and parameters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_sweep_value_an_expression_refuses"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:34:52.340Z",
+      "seconds": 16.52,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-34-52-340Z-red-10_validation_and_parameters.log",
+        "sha256": "077d80296339ade295864a54216dfabde5b7e18620409ceb3eb8131876a3d0b9",
+        "bytes": 1136
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "sweep_issues computed but not reported, so the test must fail on its assertion"
+    },
+    {
+      "id": "8a1c5e6c-4599-4fbf-a1ba-7f5388987913",
+      "task": "10 validation and parameters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "a_sweep_value_an_expression_refuses"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:34:52.340Z",
+      "seconds": 30,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-34-52-340Z-red-10_validation_and_parameters.log",
+        "sha256": "077d80296339ade295864a54216dfabde5b7e18620409ceb3eb8131876a3d0b9",
+        "bytes": 1136
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "sweep_issues computed but not reported: failed on its assertion; the tool's own record lost to a held lock"
     }
   ]
 }
