@@ -1,5 +1,172 @@
-import { NotBuilt } from '../shell/NotBuilt'
+import { Link, useSearch } from '@tanstack/react-router'
+import { useState } from 'react'
+import { ApiError } from '../../api/client'
+import { useCompare } from '../../api/queries/analyses'
+import { useAdjustments, useRun } from '../../api/queries/results'
+import type { ComparedRun, Comparison } from '../../api/types/analyses'
+import { Choose } from '../../builder/fields'
+import { CompareEquity } from '../../charts/CompareEquity'
+import { correlationText, pairsOf } from '../../results/correlation'
+import { settingsText } from '../../results/panelState'
+import { metricOf, valueText } from '../../results/Tiles'
+import styles from '../../styles/results.module.css'
+import { Problems } from '../admin/Problems'
+
+const MAX_RUNS = 6
+
+const HEADLINE = [
+  ['net_pnl', 'Net P&L'],
+  ['gross_pnl', 'Gross P&L'],
+  ['trades', 'Trades'],
+  ['days_total', 'Days covered'],
+  ['days_traded', 'Days traded'],
+  ['pi', 'Share of days traded'],
+  ['win_rate', 'Win rate'],
+  ['avg_win', 'Average win'],
+  ['avg_loss', 'Average loss'],
+  ['best_day', 'Best day'],
+  ['worst_day', 'Worst day'],
+  ['max_drawdown', 'Maximum drawdown'],
+  ['max_drawdown_trading_days', 'Drawdown, trading days'],
+  ['max_drawdown_calendar_days', 'Drawdown, calendar days'],
+  ['sharpe', 'Sharpe'],
+  ['calmar', 'Calmar'],
+  ['psr_0', 'Probabilistic Sharpe'],
+  ['min_trl', 'Minimum track record'],
+] as const
+
+export function compareIds(runs: string | undefined) {
+  const named = (runs ?? '').split(',').map((id) => id.trim())
+  const ids = [...new Set(named.filter((id) => id !== ''))]
+  return { ids: ids.slice(0, MAX_RUNS), leftOut: Math.max(ids.length - MAX_RUNS, 0) }
+}
+
+function ViewChooser({ id, chosen, onChoose }: { id: string; chosen: string | undefined; onChoose: (view: string) => void }) {
+  const run = useRun(id)
+  const adjustments = useAdjustments(id, true)
+  if (!run.data) {
+    return null
+  }
+  const rows = adjustments.data?.items ?? []
+  return (
+    <Choose
+      label={run.data.name}
+      value={chosen ?? run.data.current_adjustment_id ?? 'base'}
+      options={[['base', 'Base view'], ...rows.map((row) => [row.adjustment_id, settingsText(row.settings)] as const)]}
+      onChange={onChoose}
+    />
+  )
+}
+
+function columnName(run: ComparedRun) {
+  return `${run.name}, ${run.view === 'base' ? 'base view' : 'an adjustment'}`
+}
+
+function cell(run: ComparedRun, key: string) {
+  const metric = metricOf(run.metrics, key)
+  return metric ? valueText(metric) : ''
+}
+
+function HeadlineTable({ runs }: { runs: ComparedRun[] }) {
+  return (
+    <div className={styles.wide}>
+      <table aria-label="Headline metrics" className={styles.metrics}>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            {runs.map((run) => (
+              <th key={run.run_id}>{columnName(run)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {HEADLINE.map(([key, label]) => (
+            <tr key={key}>
+              <td>{label}</td>
+              {runs.map((run) => (
+                <td key={run.run_id}>{cell(run, key)}</td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <td>Labels</td>
+            {runs.map((run) => (
+              <td key={run.run_id}>{run.metrics.labels.join('; ')}</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function CorrelationTable({ comparison }: { comparison: Comparison }) {
+  return (
+    <div className={styles.wide}>
+      <table aria-label="Daily P&L correlation" className={styles.metrics}>
+        <thead>
+          <tr>
+            <th>Pair</th>
+            <th>Correlation of daily P&L</th>
+            <th>Shared days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pairsOf(comparison).map((pair) => (
+            <tr key={pair.names}>
+              <td>{pair.names}</td>
+              <td>{correlationText(pair)}</td>
+              <td>{pair.n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Compared({ ids }: { ids: string[] }) {
+  const [chosen, setChosen] = useState<Record<string, string>>({})
+  const compare = useCompare(ids, chosen)
+  const notServed = compare.error instanceof ApiError && compare.error.status === 404
+  return (
+    <>
+      <div className={styles.controls}>
+        {ids.map((id) => (
+          <ViewChooser
+            key={id}
+            id={id}
+            chosen={chosen[id]}
+            onChoose={(view) => setChosen((current) => ({ ...current, [id]: view }))}
+          />
+        ))}
+      </div>
+      {notServed ? <p className={styles.note}>Comparing runs is not served yet</p> : <Problems error={compare.error} />}
+      {compare.data && (
+        <>
+          <HeadlineTable runs={compare.data.runs} />
+          <CompareEquity comparison={compare.data} />
+          <CorrelationTable comparison={compare.data} />
+        </>
+      )}
+    </>
+  )
+}
 
 export function ComparePage() {
-  return <NotBuilt title="Compare" />
+  const { runs } = useSearch({ from: '/signed/compare' })
+  const { ids, leftOut } = compareIds(runs)
+  return (
+    <section aria-label="Compare" className={styles.page}>
+      <h2>Compare</h2>
+      {leftOut > 0 && <p className={styles.note}>Compare holds six runs: {leftOut} left out.</p>}
+      {ids.length > 1 ? (
+        <Compared ids={ids} />
+      ) : (
+        <p className={styles.note}>
+          Compare needs at least two runs: pick them from <Link to="/runs">the run list</Link>.
+        </p>
+      )}
+    </section>
+  )
 }

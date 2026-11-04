@@ -44,11 +44,15 @@ function familyTrials(applied: Applied | null, adjustments: number): FamilyTrial
 function Results({
   detail,
   view,
+  applied,
+  owner,
   trials,
   onKeep,
 }: {
   detail: RunDetail
   view: string
+  applied: Applied | null
+  owner: boolean
   trials: FamilyTrials
   onKeep: ((kept: KeptDays) => void) | null
 }) {
@@ -97,7 +101,7 @@ function Results({
         )}
         {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} />}
         {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} />}
-        {tab === 'analysis' && <AnalysisTab />}
+        {tab === 'analysis' && <AnalysisTab key={view} detail={detail} view={view} applied={applied} canRequest={owner} />}
         {tab === 'events' && <EventsTab run={detail.id} />}
       </Tabs>
     </>
@@ -132,7 +136,14 @@ function Done({ detail, access }: { detail: RunDetail; access: Access }) {
         strategyType={strategyType}
         trials={trials}
       />
-      <Results detail={detail} view={view} trials={trials} onKeep={owner && strategyType === 'intraday' ? keep : null} />
+      <Results
+        detail={detail}
+        view={view}
+        applied={applied}
+        owner={owner}
+        trials={trials}
+        onKeep={owner && strategyType === 'intraday' ? keep : null}
+      />
     </>
   )
 }

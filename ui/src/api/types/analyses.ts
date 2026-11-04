@@ -1,0 +1,62 @@
+import type { Metrics } from '../types'
+
+export interface AnalysisItem {
+  value: number | null
+  n?: number
+  ci?: number[] | null
+  method?: string
+  seed?: string | null
+  unit?: string
+  error?: string
+}
+export interface AnalysisReport {
+  status: 'complete' | 'partial'
+  items: Record<string, AnalysisItem>
+  failed: string[]
+  missing: { figures?: string[]; tables?: string[] }
+}
+export interface AnalysisDetail {
+  id: string
+  status: string
+  kind: string
+  subject_kind: 'run' | 'sweep' | 'compare'
+  subject_ids: string[]
+  adjustment_id: string | null
+  parameters: Record<string, unknown>
+  seed: string | null
+  starts_after_ts: number | null
+  summary: { error?: string | null } | null
+  figures: string[]
+  tables: string[]
+}
+export interface NewAnalysis {
+  subject_kind: AnalysisDetail['subject_kind']
+  subject_ids: string[]
+  adjustment_id?: string
+  kind: string
+  parameters: Record<string, unknown>
+  seed?: string
+}
+export interface AnalysisCreated {
+  analysis_id: string
+  job_id: string
+  starts_after_ts: number | null
+}
+export interface ComparedRun {
+  run_id: string
+  name: string
+  view: string
+  metrics: Metrics
+}
+export interface ComparedPair {
+  run_a: string
+  run_b: string
+  value: number | null
+  n: number
+}
+export interface Comparison {
+  runs: ComparedRun[]
+  dates: string[]
+  daily: Record<string, (number | null)[]>
+  correlations?: ComparedPair[]
+}

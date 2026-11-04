@@ -1,0 +1,282 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { changes, json } from '../pages/admin/serve'
+import { CLOSED, renderAt } from '../support/routed'
+import { DETAIL, metrics } from './fixtures'
+import { drawn, resetCharts } from './plotting'
+import { RUN, runRoutes, viewRoutes } from './serveRun'
+
+vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
+vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
+
+const ANALYSIS = '/api/v1/analyses/an1'
+const FIGURE = { data: [{ type: 'histogram', x: [1] }], layout: { title: { text: 'Null' } } }
+const CLOSE = Date.parse('2026-10-19T15:40:00+05:30')
+const REPORT = {
+  status: 'complete',
+  items: {
+    'permutation.p_value': { value: 0.0312, n: 61, ci: null, method: 'sign-flip permutation test', seed: '123', unit: 'p-value' },
+    'permutation.mean_daily_net_pnl': { value: 123456, n: 61, ci: [100000, 150000], method: 'mean of the daily net P&L', seed: null, unit: 'paise per day' },
+  },
+  failed: [],
+  missing: {},
+}
+const DONE = {
+  id: 'an1',
+  status: 'done',
+  kind: 'full',
+  subject_kind: 'run',
+  subject_ids: ['r1'],
+  adjustment_id: null,
+  parameters: {},
+  seed: '123',
+  starts_after_ts: null,
+  summary: { status: 'complete' },
+  figures: ['permutation'],
+  tables: ['permutation'],
+}
+const LISTED = { analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'done' }
+const RUN_WITH = (analyses: unknown[]) => json({ ...DETAIL, analyses })
+
+async function openAnalysis(extra = {}) {
+  const shown = renderAt('/runs/r1', runRoutes(extra))
+  await userEvent.click(await screen.findByRole('tab', { name: 'Analysis' }))
+  return { ...shown, region: await screen.findByRole('region', { name: 'Analysis' }) }
+}
+
+describe('the analysis tab', () => {
+  beforeEach(resetCharts)
+
+  it('says "analysis queued" with when it starts, until it is done', async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'queued' }]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'queued', starts_after_ts: CLOSE, figures: [], tables: [] }),
+    })
+    expect(await within(region).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+    expect(within(region).queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('takes when it starts from the market while the analysis says nothing', async () => {
+    const { region } = await openAnalysis({
+      'GET /api/v1/market/status': json({ ...CLOSED, queued_work_starts_ts: CLOSE }),
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'queued' }]),
+    })
+    expect(await within(region).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+  })
+
+  it('says a cancelled analysis failed to finish, and draws nothing', async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'cancelled' }]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'cancelled', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis failed')
+    expect(within(region).queryByRole('table', { name: 'The analysis in numbers' })).not.toBeInTheDocument()
+  })
+
+  it('says it is running while a worker has it', async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'running' }]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'running', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByText('analysis running')).toBeInTheDocument()
+  })
+
+  it("draws each figure the worker returned and lists report.json's numbers with their intervals", async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      [`GET ${ANALYSIS}/report`]: json(REPORT),
+      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
+    })
+    const table = await within(region).findByRole('table', { name: 'The analysis in numbers' })
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Number',
+      'Value',
+      'Basis',
+      'Interval',
+      'Method',
+      'Seed',
+    ])
+    const row = within(table).getByRole('row', { name: /^permutation.mean_daily_net_pnl/ })
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'permutation.mean_daily_net_pnl',
+      '₹1,234.56 per day',
+      '61',
+      '₹1,000.00 to ₹1,500.00 per day',
+      'mean of the daily net P&L',
+      '',
+    ])
+    const pValue = within(table).getByRole('row', { name: /^permutation.p_value/ })
+    expect(within(pValue).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'permutation.p_value',
+      '0.0312 p-value',
+      '61',
+      '',
+      'sign-flip permutation test',
+      '123',
+    ])
+    expect(await within(region).findByRole('img', { name: 'permutation' })).toBeInTheDocument()
+    expect(drawn.at(-1)?.figure).toEqual(FIGURE)
+    expect(within(region).getByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
+  })
+
+  it('names what a partial report could not do', async () => {
+    const report = {
+      ...REPORT,
+      status: 'partial',
+      items: { ...REPORT.items, 'regimes.hmm': { value: null, error: 'ConvergenceError: no fit' } },
+      failed: ['regimes'],
+      missing: { figures: ['regimes'] },
+    }
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
+      [`GET ${ANALYSIS}/report`]: json(report),
+    })
+    expect(await within(region).findByText('This report is partial: regimes failed; figures not drawn: regimes')).toBeInTheDocument()
+    const row = within(region).getByRole('row', { name: /^regimes.hmm/ })
+    expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('ConvergenceError: no fit')
+  })
+
+  it('shows the reason an analysis failed and analyses it again', async () => {
+    const failed = { ...DONE, status: 'failed', summary: { error: 'the child passed its memory limit' }, parameters: { reps: 99 }, figures: [], tables: [] }
+    const { region, sent } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'failed' }]),
+      [`GET ${ANALYSIS}`]: json(failed),
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
+    })
+    expect(await within(region).findByRole('alert')).toHaveTextContent('the child passed its memory limit')
+    await userEvent.click(within(region).getByRole('button', { name: 'Analyse again' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({
+      subject_kind: 'run',
+      subject_ids: ['r1'],
+      kind: 'full',
+      parameters: { reps: 99 },
+      seed: '123',
+    })
+  })
+
+  it("shows the adjustment's own analysis, and the base view's only under the base view", async () => {
+    const { region } = await openAnalysis({
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}`]: json({
+        ...DETAIL,
+        current_adjustment_id: 'a1',
+        analyses: [LISTED, { analysis_id: 'an2', adjustment_id: 'a1', kind: 'full', status: 'queued' }],
+      }),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      'GET /api/v1/analyses/an2': json({ ...DONE, id: 'an2', status: 'queued', adjustment_id: 'a1', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
+  })
+
+  it('says analysis queued, with its start, for an adjustment just applied', async () => {
+    const applied = {
+      adjustment_id: 'a1',
+      settings: { slippage_pct_ppb: 15000000, slippage_scope: 'every_fill', vix: null, dte: null, weekdays: null, excluded_dates: null, regimes: null },
+      metrics: { ...metrics(0, 1), family_trials: 2 },
+      trial_recorded: true,
+      analysis_id: 'an9',
+      analysis_starts_after_ts: CLOSE,
+    }
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        ...viewRoutes('a1', 500, 2),
+        [`POST ${RUN}/adjustments`]: json(applied, 201),
+      }),
+    )
+    await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await screen.findByText("Recorded one more trial of the strategy's family: 2 trials")
+    await userEvent.click(screen.getByRole('tab', { name: 'Analysis' }))
+    expect(await screen.findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+  })
+
+  it('lets the owner ask for another analysis in http-api §6\'s shape, and says when it starts', async () => {
+    const { region, sent } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      [`GET ${ANALYSIS}/report`]: json(REPORT),
+      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: CLOSE }, 202),
+    })
+    const form = await within(region).findByRole('group', { name: 'Another analysis' })
+    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'monte_carlo')
+    await userEvent.type(within(form).getByLabelText('Seed'), '42')
+    await userEvent.type(within(form).getByLabelText('Parameters, as JSON'), '{{"paths":1000}')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
+    expect(changes(sent)).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/analyses',
+        csrf: 'the-csrf',
+        body: { subject_kind: 'run', subject_ids: ['r1'], kind: 'monte_carlo', parameters: { paths: 1000 }, seed: '42' },
+      },
+    ])
+    expect(within(form).getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/analyses/an2')
+  })
+
+  it('names the adjustment shown, and sends no seed or parameters it was not given', async () => {
+    const { region, sent } = await openAnalysis({
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}`]: json({ ...DETAIL, current_adjustment_id: 'a1' }),
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
+    })
+    const form = await within(region).findByRole('group', { name: 'Another analysis' })
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({
+      subject_kind: 'run',
+      subject_ids: ['r1'],
+      adjustment_id: 'a1',
+      kind: 'full',
+      parameters: {},
+    })
+    expect(await within(form).findByText('analysis queued')).toBeInTheDocument()
+  })
+
+  it('refuses a seed or parameters it cannot send, before sending', async () => {
+    const { region, sent } = await openAnalysis()
+    const form = await within(region).findByRole('group', { name: 'Another analysis' })
+    await userEvent.type(within(form).getByLabelText('Seed'), 'lucky')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the seed as a whole number')
+    await userEvent.clear(within(form).getByLabelText('Seed'))
+    await userEvent.type(within(form).getByLabelText('Seed'), '18446744073709551616')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the seed as a whole number')
+    await userEvent.clear(within(form).getByLabelText('Seed'))
+    await userEvent.type(within(form).getByLabelText('Parameters, as JSON'), '[[1]')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the parameters as a JSON object')
+    expect(changes(sent)).toEqual([])
+  })
+
+  it('offers a grantee the analysis but no request', async () => {
+    const { region } = await openAnalysis({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
+    expect(within(region).getByText('analysis queued')).toBeInTheDocument()
+    expect(within(region).queryByRole('group', { name: 'Another analysis' })).not.toBeInTheDocument()
+  })
+
+  it('chooses between the analyses of a view', async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED, { analysis_id: 'an2', adjustment_id: null, kind: 'monte_carlo', status: 'queued' }]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      [`GET ${ANALYSIS}/report`]: json(REPORT),
+      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
+      'GET /api/v1/analyses/an2': json({ ...DONE, id: 'an2', status: 'queued', figures: [], tables: [] }),
+    })
+    await within(region).findByRole('table', { name: 'The analysis in numbers' })
+    await userEvent.selectOptions(within(region).getByLabelText('Analysis'), 'an2')
+    expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
+  })
+
+  it('says a finished analysis is not served yet while its routes are not on the server', async () => {
+    const { region } = await openAnalysis({ [`GET ${RUN}`]: RUN_WITH([LISTED]) })
+    expect(await within(region).findByText('The analysis is done, but its report is not served yet')).toBeInTheDocument()
+  })
+})

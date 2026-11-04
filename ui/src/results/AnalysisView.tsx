@@ -1,0 +1,164 @@
+import { useAnalysis, useFigure, useReport, useRequestAnalysis } from '../api/queries/analyses'
+import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '../api/types/analyses'
+import { PlotlyFigure } from '../charts/PlotlyFigure'
+import { formatRupees } from '../format/rupees'
+import { istTime } from '../format/time'
+import { Problems } from '../pages/admin/Problems'
+import styles from '../styles/results.module.css'
+
+const PAISE_UNIT = 'paise'
+const SIGNIFICANT_DIGITS = 4
+
+export function queuedText(startsTs: number | null) {
+  return startsTs === null ? 'analysis queued' : `analysis queued, starts after ${istTime(startsTs)}`
+}
+
+function scaled(unit = '') {
+  if (unit.startsWith(PAISE_UNIT)) {
+    return { show: formatRupees, suffix: unit.slice(PAISE_UNIT.length) }
+  }
+  return {
+    show: (value: number) => String(Number(value.toPrecision(SIGNIFICANT_DIGITS))),
+    suffix: unit === '' ? '' : ` ${unit}`,
+  }
+}
+
+function valueOf(item: AnalysisItem) {
+  if (item.value === null) {
+    return item.error ?? ''
+  }
+  const { show, suffix } = scaled(item.unit)
+  return `${show(item.value)}${suffix}`
+}
+
+function intervalOf(item: AnalysisItem) {
+  if (!item.ci) {
+    return ''
+  }
+  const { show, suffix } = scaled(item.unit)
+  const [low, high] = item.ci
+  return `${show(low)} to ${show(high)}${suffix}`
+}
+
+function partialText({ failed, missing }: AnalysisReport) {
+  const parts = [
+    failed.length > 0 ? `${failed.join(', ')} failed` : '',
+    missing.figures?.length ? `figures not drawn: ${missing.figures.join(', ')}` : '',
+    missing.tables?.length ? `tables not written: ${missing.tables.join(', ')}` : '',
+  ]
+  return `This report is partial: ${parts.filter((part) => part !== '').join('; ')}`
+}
+
+function ReportTable({ report }: { report: AnalysisReport }) {
+  return (
+    <div className={styles.wide}>
+      <table aria-label="The analysis in numbers" className={styles.metrics}>
+        <thead>
+          <tr>
+            {['Number', 'Value', 'Basis', 'Interval', 'Method', 'Seed'].map((header) => (
+              <th key={header}>{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(report.items).map(([name, item]) => (
+            <tr key={name}>
+              <td>{name}</td>
+              <td>{valueOf(item)}</td>
+              <td>{item.n}</td>
+              <td>{intervalOf(item)}</td>
+              <td>{item.method}</td>
+              <td>{item.seed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function AnalysisFigure({ id, name }: { id: string; name: string }) {
+  const figure = useFigure(id, name)
+  return (
+    <>
+      <Problems error={figure.error} />
+      {figure.data && <PlotlyFigure label={name} figure={figure.data} />}
+    </>
+  )
+}
+
+function Finished({ detail }: { detail: AnalysisDetail }) {
+  const report = useReport(detail.id)
+  return (
+    <>
+      <Problems error={report.error} />
+      {report.data?.status === 'partial' && <p className={styles.unverified}>{partialText(report.data)}</p>}
+      {report.data && <ReportTable report={report.data} />}
+      {detail.figures.map((name) => (
+        <AnalysisFigure key={name} id={detail.id} name={name} />
+      ))}
+    </>
+  )
+}
+
+function requestOf(detail: AnalysisDetail): NewAnalysis {
+  const { subject_kind, subject_ids, kind, parameters, adjustment_id: adjustment, seed } = detail
+  return {
+    subject_kind,
+    subject_ids,
+    kind,
+    parameters,
+    ...(adjustment === null ? {} : { adjustment_id: adjustment }),
+    ...(seed === null ? {} : { seed }),
+  }
+}
+
+function Failed({ detail, canAgain }: { detail: AnalysisDetail | undefined; canAgain: boolean }) {
+  const again = useRequestAnalysis()
+  return (
+    <>
+      <p role="alert" className={styles.problem}>
+        {detail?.summary?.error ?? 'The analysis failed'}
+      </p>
+      {detail && canAgain && (
+        <div>
+          <button type="button" disabled={again.isPending} onClick={() => again.mutate(requestOf(detail))}>
+            Analyse again
+          </button>
+        </div>
+      )}
+      {again.data && <p className={styles.note}>{queuedText(again.data.starts_after_ts)}</p>}
+      <Problems error={again.error} />
+    </>
+  )
+}
+
+export function AnalysisView({
+  id,
+  listed,
+  starts,
+  canAgain,
+}: {
+  id: string
+  listed: string | null
+  starts: number | null
+  canAgain: boolean
+}) {
+  const analysis = useAnalysis(id)
+  const detail = analysis.data
+  const status = detail?.status ?? listed
+  if (status === 'queued') {
+    return <p className={styles.note}>{queuedText(detail?.starts_after_ts ?? starts)}</p>
+  }
+  if (status === 'claimed' || status === 'running') {
+    return <p className={styles.note}>analysis running</p>
+  }
+  if (status === 'failed' || status === 'cancelled') {
+    return <Failed detail={detail} canAgain={canAgain} />
+  }
+  if (detail !== undefined) {
+    return <Finished detail={detail} />
+  }
+  const text = analysis.isPending ? 'Reading the analysis…' : 'The analysis is done, but its report is not served yet'
+  return <p className={styles.note}>{text}</p>
+}

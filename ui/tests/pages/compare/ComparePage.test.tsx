@@ -1,0 +1,156 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { compareFigure } from '../../../src/charts/CompareEquity'
+import { MIN_SHARED_DAYS, correlation } from '../../../src/results/correlation'
+import { compareIds } from '../../../src/pages/compare/ComparePage'
+import { DETAIL, metrics } from '../../results/fixtures'
+import { drawn, resetCharts } from '../../results/plotting'
+import { type Route, json } from '../admin/serve'
+import { renderAt, signedIn } from '../../support/routed'
+
+vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
+
+const COMPARE = 'POST /api/v1/runs/compare'
+const DATES = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-26']
+const REPLY = {
+  runs: [
+    { run_id: 'r1', name: 'straddle', view: 'base', metrics: metrics(-346903, 13) },
+    { run_id: 'r2', name: 'strangle', view: 'a2', metrics: metrics(120000, 9) },
+  ],
+  dates: DATES,
+  daily: {
+    r1: [100, -50, null, 200, 300, -100],
+    r2: [200, -100, 50, 400, 600, -200],
+  },
+}
+const SLIPPED = {
+  slippage_pct_ppb: 5000000,
+  slippage_scope: 'every_fill',
+  vix: null,
+  dte: null,
+  weekdays: null,
+  excluded_dates: null,
+  regimes: null,
+}
+
+function runRoutes(): Record<string, Route> {
+  return {
+    'GET /api/v1/auth/me': signedIn(),
+    'GET /api/v1/runs/r1': json({ ...DETAIL, name: 'straddle' }),
+    'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'strangle', current_adjustment_id: 'a2' }),
+    'GET /api/v1/runs/r1/adjustments': json({ current_adjustment_id: null, items: [] }),
+    'GET /api/v1/runs/r2/adjustments': json({
+      current_adjustment_id: 'a2',
+      items: [{ adjustment_id: 'a2', settings: SLIPPED, created_ts: 0, created_by: 'ann', metrics: metrics(0, 1), analysis_status: 'done' }],
+    }),
+  }
+}
+
+describe('the compare page', () => {
+  beforeEach(resetCharts)
+
+  it('takes at most six distinct runs from the query', () => {
+    expect(compareIds('a, b,a,,c')).toEqual({ ids: ['a', 'b', 'c'], leftOut: 0 })
+    expect(compareIds('a,b,c,d,e,f,g,h')).toEqual({ ids: ['a', 'b', 'c', 'd', 'e', 'f'], leftOut: 2 })
+    expect(compareIds(undefined)).toEqual({ ids: [], leftOut: 0 })
+  })
+
+  it('asks for two runs at least', async () => {
+    renderAt('/compare?runs=r1', { 'GET /api/v1/auth/me': signedIn() })
+    expect(await screen.findByText(/Compare needs at least two runs/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'the run list' })).toHaveAttribute('href', '/runs')
+  })
+
+  it('says how many runs it left out past six', async () => {
+    renderAt('/compare?runs=a,b,c,d,e,f,g', { 'GET /api/v1/auth/me': signedIn() })
+    expect(await screen.findByText('Compare holds six runs: 1 left out.')).toBeInTheDocument()
+  })
+
+  it('shows the headline metrics side by side, each run under its view', async () => {
+    const { sent } = renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(REPLY) })
+    const table = await screen.findByRole('table', { name: 'Headline metrics' })
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Metric',
+      'straddle, base view',
+      'strangle, an adjustment',
+    ])
+    const net = within(table).getByRole('row', { name: /^Net P&L/ })
+    expect(within(net).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Net P&L', '-₹3,469.03', '₹1,200.00'])
+    const sharpe = within(table).getByRole('row', { name: /^Sharpe/ })
+    expect(within(sharpe).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Sharpe', '', ''])
+    expect(sent.find((each) => each.method === 'POST')).toMatchObject({ csrf: 'the-csrf', body: { run_ids: ['r1', 'r2'] } })
+  })
+
+  it('overlays the equity curves, a gap a break', async () => {
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(REPLY) })
+    expect(await screen.findByRole('img', { name: 'Equity curves' })).toBeInTheDocument()
+    expect(drawn.at(-1)?.figure.data).toMatchObject([
+      { type: 'scatter', name: 'straddle', x: DATES, y: [1, 0.5, null, 2.5, 5.5, 4.5] },
+      { type: 'scatter', name: 'strangle', y: [2, 1, 1.5, 5.5, 11.5, 9.5] },
+    ])
+    expect(compareFigure({ ...REPLY, runs: [] }).data).toEqual([])
+  })
+
+  it('computes the correlation in the browser when the server sends none, naming its shared days', async () => {
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(REPLY) })
+    const table = await screen.findByRole('table', { name: 'Daily P&L correlation' })
+    expect(within(table).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['straddle and strangle', '1.00', '5'])
+  })
+
+  it("shows the server's correlation when it sends one", async () => {
+    const pair = { run_a: 'r1', run_b: 'r2', value: 0.42, n: 61 }
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json({ ...REPLY, correlations: [pair] }) })
+    const table = await screen.findByRole('table', { name: 'Daily P&L correlation' })
+    expect(within(table).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['straddle and strangle', '0.42', '61'])
+  })
+
+  it('says a pair has too few shared days rather than showing a number', async () => {
+    const few = { ...REPLY, daily: { r1: [100, -50, 7, null, null, null], r2: [null, null, 5, 400, 600, -200] } }
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(few) })
+    const table = await screen.findByRole('table', { name: 'Daily P&L correlation' })
+    expect(within(table).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'straddle and strangle',
+      'too few shared days',
+      '1',
+    ])
+  })
+
+  it('says so when the server has no number for a pair, and when a run never moves', async () => {
+    const pair = { run_a: 'r1', run_b: 'r2', value: null, n: 2 }
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json({ ...REPLY, correlations: [pair] }) })
+    const table = await screen.findByRole('table', { name: 'Daily P&L correlation' })
+    expect(within(table).getByRole('cell', { name: 'too few shared days' })).toBeInTheDocument()
+    expect(correlation([1, 1, 1, 1, 1], [1, 2, 3, 4, 5])).toEqual({ value: null, n: 5 })
+    expect(correlation([1, 2, 3, 4, 5], [5, 4, 3, 2, 1])).toEqual({ value: -1, n: 5 })
+    expect(MIN_SHARED_DAYS).toBe(5)
+  })
+
+  it('asks again under the adjustment chosen for a run', async () => {
+    const { sent } = renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(REPLY) })
+    await screen.findByRole('table', { name: 'Headline metrics' })
+    const chooser = await screen.findByLabelText('strangle')
+    await within(chooser).findByRole('option', { name: 'slippage 0.5%; no VIX rule; every DTE; every weekday' })
+    expect(chooser).toHaveValue('a2')
+    await userEvent.selectOptions(chooser, 'base')
+    await waitFor(() =>
+      expect(sent.filter((each) => each.method === 'POST').at(-1)?.body).toEqual({
+        run_ids: ['r1', 'r2'],
+        adjustments: { r2: 'base' },
+      }),
+    )
+  })
+
+  it('says the comparison is not served while its route is not on the server', async () => {
+    renderAt('/compare?runs=r1,r2', runRoutes())
+    expect(await screen.findByText('Comparing runs is not served yet')).toBeInTheDocument()
+  })
+
+  it('shows a refusal', async () => {
+    renderAt('/compare?runs=r1,r2', {
+      ...runRoutes(),
+      [COMPARE]: json({ error: { code: 'validation_failed', message: 'at most six runs' } }, 400),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('at most six runs')
+  })
+})
