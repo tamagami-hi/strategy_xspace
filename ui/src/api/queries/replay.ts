@@ -1,0 +1,118 @@
+import { useQuery } from '@tanstack/react-query'
+import { getJson } from '../client'
+import type { Page } from '../types'
+import type { Chain } from '../types/market'
+import type {
+  BarsReply,
+  Instrument,
+  MarketDays,
+  NewReplay,
+  ReplayControl,
+  ReplayOpened,
+  ReplayState,
+  RunToAttach,
+  SeriesReply,
+  Timeframe,
+} from '../types/replay'
+import { useSend } from './admin'
+
+const REPLAYS = '/api/v1/replays'
+const MARKET = '/api/v1/market'
+const INSTRUMENT_LIMIT = 20
+const MIN_SEARCH_LETTERS = 2
+
+export interface SeriesAsked {
+  security: number
+  date: string
+  field: string
+  fromTs: number
+  toTs: number
+}
+
+export function replayStreamPath(id: string) {
+  return `${REPLAYS}/${id}/stream`
+}
+
+export function useMarketDays(source: string | null) {
+  return useQuery({
+    queryKey: ['market', 'days', source],
+    queryFn: () => getJson<MarketDays>(`${MARKET}/days?source=${source}`),
+    enabled: source !== null,
+  })
+}
+
+export function useInstruments(search: string, date: string) {
+  const text = search.trim()
+  return useQuery({
+    queryKey: ['market', 'instruments', text, date],
+    queryFn: () =>
+      getJson<Page<Instrument>>(
+        `${MARKET}/instruments?q=${encodeURIComponent(text)}&date=${date}&limit=${INSTRUMENT_LIMIT}`,
+      ),
+    enabled: text.length >= MIN_SEARCH_LETTERS,
+  })
+}
+
+export function useRunToAttach(run: string | undefined) {
+  return useQuery({
+    queryKey: ['replay', 'run', run],
+    queryFn: () => getJson<RunToAttach>(`/api/v1/runs/${run}`),
+    enabled: run !== undefined,
+  })
+}
+
+export function useOpenReplay() {
+  return useSend<NewReplay, ReplayOpened>(
+    'POST',
+    () => REPLAYS,
+    (replay) => replay,
+    [],
+  )
+}
+
+export function useCloseReplay() {
+  return useSend<string, void>(
+    'DELETE',
+    (id) => `${REPLAYS}/${id}`,
+    () => undefined,
+    [],
+  )
+}
+
+export function useReplayControl() {
+  return useSend<{ id: string; control: ReplayControl }, { state: ReplayState }>(
+    'POST',
+    ({ id }) => `${REPLAYS}/${id}/control`,
+    ({ control }) => control,
+    [],
+  )
+}
+
+export function readReplay(id: string) {
+  return getJson<ReplayState>(`${REPLAYS}/${id}`)
+}
+
+export function readReplayChain(id: string, ts: number) {
+  return getJson<Chain>(`${REPLAYS}/${id}/chain?ts=${ts}`)
+}
+
+export async function readSpot(underlying: string, kind: Instrument['kind'], date: string) {
+  const page = await getJson<Page<Instrument>>(
+    `${MARKET}/instruments?q=${encodeURIComponent(underlying)}&kind=${kind}&date=${date}&limit=${INSTRUMENT_LIMIT}`,
+  )
+  const spot = page.items.find((each) => each.key.endsWith(`:${underlying}`))
+  if (!spot) {
+    throw new Error(`The archive lists no spot for ${underlying}`)
+  }
+  return spot
+}
+
+export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked) {
+  return getJson<SeriesReply>(
+    `${MARKET}/series?security_id=${security}&date=${date}&fields=${field}&from_ts=${fromTs}&to_ts=${toTs}`,
+  )
+}
+
+export function readBars(security: number, date: string, timeframe: Timeframe) {
+  return getJson<BarsReply>(`${MARKET}/bars?security_id=${security}&date=${date}&timeframe=${timeframe}&source=derived`)
+}

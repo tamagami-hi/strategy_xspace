@@ -1,0 +1,71 @@
+import type { ReplayPnl, ReplayPosition } from '../api/types/replay'
+import { formatRupees } from '../format/rupees'
+import styles from '../styles/replay.module.css'
+
+const HEADERS = ['Leg', 'Security', 'Qty', 'Average', 'LTP', 'P&L']
+
+function money(paise: number | null | undefined) {
+  return paise === null || paise === undefined ? '' : formatRupees(paise)
+}
+
+function Tile({ label, value, basis }: { label: string; value: string; basis?: string }) {
+  return (
+    <div role="group" aria-label={label} className={styles.tile}>
+      <span className={styles.label}>{label}</span>
+      <strong>{value}</strong>
+      {basis && <span className={styles.label}>{basis}</span>}
+    </div>
+  )
+}
+
+function slippageText(pnl: ReplayPnl | null) {
+  if (!pnl) {
+    return ''
+  }
+  return pnl.slippage_paise === null ? 'unset' : formatRupees(pnl.slippage_paise)
+}
+
+export function Positions({
+  positions,
+  pnl,
+  fills,
+}: {
+  positions: ReplayPosition[]
+  pnl: ReplayPnl | null
+  fills: number
+}) {
+  return (
+    <section className={styles.panel} aria-label="Positions and P&L">
+      <div className={styles.tiles}>
+        <Tile label="Realised" value={money(pnl?.realised_paise)} />
+        <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />
+        <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${fills} fills · excl. brokerage`} />
+        <Tile label="Slippage" value={slippageText(pnl)} />
+      </div>
+      <p className={styles.note}>The replay does not say whether its cost rows are verified.</p>
+      <div className={styles.scroller}>
+        <table aria-label="Positions" className={styles.table}>
+          <thead>
+            <tr>
+              {HEADERS.map((header) => (
+                <th key={header}>{header}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {positions.map((row) => (
+              <tr key={`${row.leg}-${row.security_id}`}>
+                <td>{row.leg}</td>
+                <td>{row.security_id}</td>
+                <td>{row.qty}</td>
+                <td>{money(row.avg_paise)}</td>
+                <td>{money(row.ltp_paise)}</td>
+                <td>{money(row.pnl_paise)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
