@@ -208,7 +208,8 @@
         {
           "id": "T7b3 matrix day DTE and the equity filter",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e9fbee2",
           "also": []
         },
         {
@@ -555,7 +556,8 @@
         {
           "id": "market table and day series",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b480029",
           "also": []
         },
         {
@@ -691,7 +693,8 @@
         {
           "id": "2 seconds and snapshot",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c61696",
           "also": []
         },
         {
@@ -766,7 +769,8 @@
         {
           "id": "1 shell, routes, shared parts",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8051380",
           "also": []
         },
         {

@@ -828,6 +828,41 @@
         "sha256": "3e3b4bd263b2327a909f048e1a2ef2f631a0ac85512b80a34636a3e4f90ffa94",
         "bytes": 8070
       }
+    },
+    {
+      "id": "5ed9456b-c4e4-4ccc-8f48-ef8ba96b63ef",
+      "task": "11 B2's ssp-app part",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "store_jobs::",
+        "admin_storage::",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:50:42.544Z",
+      "seconds": 74.776,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-50-42-544Z-red-11_B2_s_ssp-app_part.log",
+        "sha256": "3553a9c7b896e20341fb342cf414fbee9ebcdf04652ffd023d237932eff4eecb",
+        "bytes": 7967
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 13,
+        "ignored": 0
+      },
+      "note": "No routes, no handler: 404s and no transcode jobs."
     }
   ]
 }
