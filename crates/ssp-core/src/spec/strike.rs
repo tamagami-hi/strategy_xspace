@@ -24,6 +24,7 @@ pub enum Unresolved {
     TooManyLots,
     NoRiskFreeRate,
     NoDelta,
+    LevelUnknown,
 }
 
 impl Unresolved {
@@ -38,6 +39,7 @@ impl Unresolved {
             Self::TooManyLots => "too_many_lots",
             Self::NoRiskFreeRate => "no_risk_free_rate",
             Self::NoDelta => "delta_unknown",
+            Self::LevelUnknown => "level_unknown",
         }
     }
 }

@@ -173,11 +173,24 @@ fn a_target_from_an_expression_reads_the_same_way() {
     assert_eq!(decided(&rows, FillReason::Target).len(), 1);
 }
 
-#[test]
-fn a_leg_whose_level_is_unknown_at_the_entry_is_not_entered() {
+fn unknown_level(on_unresolved: &str) -> Document {
     let unknown = "sma(bar(spot, \"1m\").close, 500)";
     let level = json!({ "type": "expr_at_entry", "expr": unknown, "as": "points" });
-    let rows = run(&levelled("stop_loss", level));
+    bare(|doc| {
+        doc["legs"][0]["risk"]["stop_loss"] = level;
+        doc["on_unresolved_leg"] = json!(on_unresolved);
+    })
+}
+
+#[test]
+fn a_level_unknown_at_the_entry_skips_the_day_under_skip_day() {
+    let rows = run(&unknown_level("skip_day"));
+    assert!(rows.is_empty(), "{rows:?}");
+}
+
+#[test]
+fn a_level_unknown_at_the_entry_leaves_out_its_leg_alone_under_skip_leg() {
+    let rows = run(&unknown_level("skip_leg"));
     let legs: Vec<u16> = decided(&rows, FillReason::Entry)
         .iter()
         .map(|row| row.2)

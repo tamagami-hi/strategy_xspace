@@ -2,7 +2,7 @@ use super::contracts::Found;
 use super::document::{Action, Entry, MomentumMove, OnUnresolvedLeg};
 use super::levels::{moved, moved_by};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
-use super::strike::Unresolved;
+use super::strike::Unresolved::{self, LevelUnknown};
 use super::watch::Watch;
 use crate::adjust::filters::filtered_by;
 use crate::registry::attributes::LOT_SIZE;
@@ -100,7 +100,14 @@ impl Strategy<'_> {
             let Some(leg) = document.leg_at(*index) else {
                 continue;
             };
-            match self.resolve(view, leg, leg.action, second) {
+            let found = self
+                .resolve(view, leg, leg.action, second)
+                .and_then(|found| {
+                    self.levels_known(*index)
+                        .then_some(found)
+                        .ok_or(LevelUnknown)
+                });
+            match found {
                 Ok(found) => resolved.push((*index, found)),
                 Err(why) => {
                     unresolved = true;

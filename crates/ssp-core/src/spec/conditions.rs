@@ -198,6 +198,28 @@ impl Strategy<'_> {
         self.labels = regime_labels(before, now.vix, opening.flatten());
     }
 
+    pub(super) fn levels_known(&self, index: usize) -> bool {
+        let Some(leg) = self.rules.document.leg_at(index) else {
+            return false;
+        };
+        let by_expression =
+            |level: &Option<LegLevel>| matches!(level, Some(LegLevel::ExprAtEntry { .. }));
+        let risk = &leg.risk;
+        if !by_expression(&risk.stop_loss) && !by_expression(&risk.target) {
+            return true;
+        }
+        let Some(expressions) = self.expressions() else {
+            return false;
+        };
+        let known = |level: &Option<LegLevel>, bound| {
+            !by_expression(level)
+                || expressions
+                    .distance(index, bound)
+                    .is_some_and(|paise| paise > 0)
+        };
+        known(&risk.stop_loss, Bound::Stop) && known(&risk.target, Bound::Target)
+    }
+
     pub(super) fn fix_levels(&mut self, index: usize, t: u64) -> bool {
         let Some(leg) = self.rules.document.leg_at(index) else {
             return false;
