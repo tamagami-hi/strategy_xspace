@@ -1,6 +1,7 @@
 pub mod block;
 pub mod codec;
 pub mod column;
+pub mod day_source;
 pub mod error;
 pub mod grid;
 mod grid_file;

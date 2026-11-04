@@ -37,6 +37,14 @@ pub struct SourceDays {
 }
 
 impl SourceDays {
+    pub(crate) fn new(date: Date, chain: Option<DayColumns>, matrices: Vec<MatrixDay>) -> Self {
+        Self {
+            date,
+            chain,
+            matrices,
+        }
+    }
+
     pub fn date(&self) -> Date {
         self.date
     }
