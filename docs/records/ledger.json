@@ -341,6 +341,12 @@
           "also": []
         },
         {
+          "id": "12b run past the DTE warning (SPEC-6)",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B9 close",
           "track": "product",
           "status": "planned",
