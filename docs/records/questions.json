@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 40,
+  "nextRow": 41,
   "open": [],
   "answered": [
     {
@@ -352,6 +352,15 @@
       "by": "claude/engine",
       "answeredAt": "2026-11-04T07:20:06.990Z",
       "decision": "SPEC-7"
+    },
+    {
+      "row": 40,
+      "group": "platform",
+      "question": "Should a user who is not the admin be able to choose a brokerage plan for a run? dashboard §7 offers the plan on run setup, but GET /admin/brokerage-plans is admin-only (http-api §9) and no user route lists plans, so it changes what a user's result costs.",
+      "meanwhile": "Run setup offers such a user only 'none', and every net figure of their run reads 'excl. brokerage'. Nothing is charged that the user did not choose.",
+      "asked": "2026-11-04T07:52:49.524Z",
+      "answeredAt": "2026-11-04T07:56:00.716Z",
+      "decision": "ACC-6"
     }
   ]
 }

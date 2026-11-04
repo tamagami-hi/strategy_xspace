@@ -817,6 +817,40 @@
         "ignored": 0
       },
       "note": "reader and validation tests written before any of their code: JSON-level, so they compile and fail on their assertions"
+    },
+    {
+      "id": "31618ea5-4747-4dd6-8b67-c7309513d748",
+      "task": "6 re-entries and lazy legs",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::lazy",
+        "backtest::reentries",
+        "backtest::overall_reentry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:55:07.012Z",
+      "seconds": 0.25,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-55-07-012Z-red-6_re-entries_and_lazy_legs.log",
+        "sha256": "8977acbd6161582ffde0ddcbeb40c7a3cc5174c6fb3eb1ae16f92a2cd4e7814f",
+        "bytes": 15521
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 17,
+        "ignored": 0
+      },
+      "note": "reader built, interpreter not: the hand-worked fills of re-entries, lazy legs and the overall re-entry fail on their assertions"
     }
   ]
 }

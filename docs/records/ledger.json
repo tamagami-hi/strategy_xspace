@@ -497,6 +497,24 @@
           "also": []
         },
         {
+          "id": "review 3 publication under 400 lines",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 1 eviction's temporary index",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 2 rebuild a changed source",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B2 data close",
           "track": "data",
           "status": "planned",
@@ -854,6 +872,12 @@
           "also": []
         },
         {
+          "id": "app 12 brokerage plans for every user",
+          "track": "product",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B7 core close",
           "track": "engine",
           "status": "planned",
@@ -959,6 +983,36 @@
           "also": []
         },
         {
+          "id": "review 1 the JWT gate's test",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 2 seconds capped before building",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 3 a key the store lacks reads the archive",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 4 overflow, Vary and a source typo",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 5 Arrow through a route",
+          "track": "data",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B10 data close",
           "track": "data",
           "status": "planned",
@@ -1018,7 +1072,9 @@
           "track": "dashboard",
           "status": "landed",
           "commit": "0ca5b72",
-          "also": []
+          "also": [
+            "43955c4"
+          ]
         },
         {
           "id": "7 results tabs",
@@ -1093,7 +1149,8 @@
           "id": "16 journeys on arriving routes",
           "track": "dashboard",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "B7 app 1 to 10 and B4 replay 2 and 3: market days, chain, bars, series, breakdown, compare, analyses, sweeps, hold-out, the replay's chain and strategy; each page is built on a mock until its route lands, and its payload must then be checked against the handler"
         },
         {
           "id": "10b ruin level (ANA-8)",

@@ -883,6 +883,17 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T07:20:06.648Z"
+    },
+    {
+      "id": "ACC-6",
+      "group": "platform",
+      "section": "3a. Accounts and access",
+      "text": "**Every signed-in user may choose a brokerage plan for a run:** they read the plans through a route of their own, and only the admin changes them, so a teammate's net figures can include real costs instead of always reading \"excl. brokerage\" (was row 40).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: a read-only route with B7's ssp-app routes, the run setup page in B8's last task",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T07:56:00.417Z"
     }
   ],
   "replaced": [
