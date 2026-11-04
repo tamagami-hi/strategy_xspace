@@ -142,6 +142,23 @@ def test_a_trial_missing_from_the_summary_leaves_them_unknown_too():
     )
 
 
+def test_a_trial_spa_could_not_studentise_is_named_and_the_count_says_so():
+    rows = [noise(0), noise(1), trial_of(2, [0] * 150, {"sl_pct": 99})]
+    found = snooped(sweep_of(rows), seeded(), {"reps": 50}).items["snooping.spa"]
+    assert found["params"]["no_variation"] == [2]
+    assert found["params"]["trials_in_statistic"] == 2
+    assert found["params"]["trials"] == 3
+
+
+def test_days_only_some_trials_have_are_counted_in_every_item():
+    shorter = noise(1).daily.column("net_pnl").to_pylist()[:140]
+    rows = [noise(0), trial_of(1, shorter), noise(2)]
+    items = snooped(sweep_of(rows), seeded(), {"reps": 50}).items
+    assert items["snooping.reality_check"]["params"]["days_not_shared"] == 10
+    assert items["snooping.reality_check"]["n"] == 140
+    assert best_item(sweep_of(rows))["params"]["days_not_shared"] == 10
+
+
 def test_with_every_trial_present_each_item_says_so():
     found = snooped(field(), seeded(), {"reps": 50}).items["snooping.mcs"]
     assert found["params"]["trials"] == 5

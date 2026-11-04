@@ -164,6 +164,7 @@ def test_trials_meet_on_the_days_they_share():
     found = sweep_of([trial_of(0, [1, 2, 3, 4]), trial_of(1, [20, 30, 40], start=late)])
     matrix = matrix_of(found)
     assert matrix.pnl.tolist() == [[2, 20], [3, 30], [4, 40]]
+    assert matrix.days_not_shared == 1
 
 
 def test_a_trial_with_an_unknown_day_is_left_out_and_named():

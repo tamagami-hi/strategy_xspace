@@ -21,6 +21,7 @@ class Matrix:
     pnl: np.ndarray
     trials: tuple[Trial, ...]
     left_out: tuple[int, ...]
+    days_not_shared: int = 0
 
 
 def matrix_of(sweep: SweepView) -> Matrix:
@@ -36,8 +37,13 @@ def matrix_of(sweep: SweepView) -> Matrix:
     common = sorted(set.intersection(*(set(series) for _, series in known)))
     columns = [[series[day] for day in common] for _, series in known]
     pnl = np.array(columns, dtype=np.float64).T.reshape(len(common), len(known))
+    every_day = set().union(*(set(series) for _, series in known))
     return Matrix(
-        tuple(common), pnl, tuple(trial for trial, _ in known), tuple(left_out)
+        tuple(common),
+        pnl,
+        tuple(trial for trial, _ in known),
+        tuple(left_out),
+        len(every_day) - len(common),
     )
 
 
@@ -46,6 +52,7 @@ def counts_of(sweep: SweepView, matrix: Matrix) -> dict:
         "trials": sweep.trials_total,
         "left_out": list(matrix.left_out),
         "not_in_summary": sweep.trials_total - len(sweep.trials),
+        "days_not_shared": matrix.days_not_shared,
     }
 
 

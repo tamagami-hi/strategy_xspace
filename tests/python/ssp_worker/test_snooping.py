@@ -56,7 +56,7 @@ def test_a_noisy_trial_cannot_hide_a_real_edge_from_spa_as_it_does_from_arch_s()
 
 def test_trials_that_all_lose_are_no_evidence_at_all():
     pnl = rng(17).normal(size=(200, 3)) - 1.0
-    assert hansen_spa(pnl, 1, 300, rng(18)) == (1.0, 1.0, 1.0)
+    assert hansen_spa(pnl, 1, 300, rng(18))[:3] == (1.0, 1.0, 1.0)
 
 
 def test_a_hopeless_trial_stops_diluting_consistent_and_still_dilutes_upper():
@@ -78,7 +78,9 @@ def test_a_trial_just_under_zero_separates_lower_from_consistent():
 def test_a_constant_trial_is_left_out_of_the_studentised_maximum():
     pnl = rng(15).normal(size=(200, 2))
     pnl[:, 1] = 0.0
-    assert hansen_spa(pnl, 1, 200, rng(16))[2] > 0
+    found = hansen_spa(pnl, 1, 200, rng(16))
+    assert found.upper > 0
+    assert found.left_out == [1]
 
 
 def test_noise_finds_nothing_superior_and_keeps_every_trial_in_the_set():
