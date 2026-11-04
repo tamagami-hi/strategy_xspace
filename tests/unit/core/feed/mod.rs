@@ -6,6 +6,7 @@ fn each_refusal_answers_the_code_and_status_of_the_plans_table() {
     for (error, code, status) in [
         (FeedError::BadRequest(text()), "bad_request", 400),
         (FeedError::BadTime(text()), "bad_time", 400),
+        (FeedError::BadTimeframe(text()), "bad_timeframe", 400),
         (FeedError::UnknownField(text()), "unknown_field", 400),
         (FeedError::UnknownSecurity(text()), "unknown_security", 404),
         (FeedError::NoData(text()), "no_data", 404),

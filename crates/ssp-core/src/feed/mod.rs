@@ -1,4 +1,5 @@
 pub mod address;
+pub mod candles;
 pub mod chain;
 pub mod days;
 pub mod field;
@@ -18,6 +19,8 @@ pub enum FeedError {
     BadRequest(String),
     #[error("{0}")]
     BadTime(String),
+    #[error("{0}")]
+    BadTimeframe(String),
     #[error("{0}")]
     UnknownField(String),
     #[error("{0}")]
@@ -39,6 +42,7 @@ impl FeedError {
         match self {
             Self::BadRequest(_) => "bad_request",
             Self::BadTime(_) => "bad_time",
+            Self::BadTimeframe(_) => "bad_timeframe",
             Self::UnknownField(_) => "unknown_field",
             Self::UnknownSecurity(_) => "unknown_security",
             Self::NoData(_) => "no_data",
@@ -51,7 +55,10 @@ impl FeedError {
 
     pub fn status(&self) -> u16 {
         match self {
-            Self::BadRequest(_) | Self::BadTime(_) | Self::UnknownField(_) => 400,
+            Self::BadRequest(_)
+            | Self::BadTime(_)
+            | Self::BadTimeframe(_)
+            | Self::UnknownField(_) => 400,
             Self::UnknownSecurity(_) | Self::NoData(_) => 404,
             Self::AxisUntrusted(_) => 409,
             Self::SpanTooLarge(_) => 413,
