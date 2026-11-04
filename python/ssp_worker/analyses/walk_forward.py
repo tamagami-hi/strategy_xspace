@@ -31,7 +31,11 @@ EFFICIENCY_METHOD = (
 )
 UNSTABLE = "unstable when the in-sample P&L is small"
 NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
-PURGED = "in-sample trades still held at the split are dropped, and an embargo follows"
+PURGED = (
+    "everything entered at or after the first spanning trade's decision is held out, "
+    "companion legs and later trades too, even those closed inside the in-sample, "
+    "and an embargo follows"
+)
 
 
 @dataclass(frozen=True)

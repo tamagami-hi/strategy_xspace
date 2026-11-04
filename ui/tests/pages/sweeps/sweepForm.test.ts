@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { EMPTY_SWEEP, embargoNote, embargoOf, searchFields, sweepProblems, trialText, windowCount } from '../../../src/pages/sweeps/sweepForm'
 import type { Plan } from '../../../src/pages/sweeps/parameters'
 
+const HOLDS_OUT = (embargo: string) =>
+  `Everything entered at or after the first spanning trade's decision is held out, companion legs and later trades too, even those closed inside the in-sample, and an embargo of ${embargo} follows`
 const PLAN: Plan = { parameters: [], adjustments: [], grid: 18, varies: true }
 const READY = { ...EMPTY_SWEEP, objective: 'net_pnl' }
 const WINDOWS = {
@@ -128,9 +130,9 @@ describe('the embargo a walk-forward will keep', () => {
 
   it('says what it does in each case', () => {
     expect(embargoNote(0)).toBe('No position outlives a session, so nothing is purged')
-    expect(embargoNote(1)).toBe('In-sample trades still held at the split are dropped, and an embargo of 1 session follows')
-    expect(embargoNote(3)).toBe('In-sample trades still held at the split are dropped, and an embargo of 3 sessions follows')
-    expect(embargoNote(null)).toBe('In-sample trades still held at the split are dropped, and an embargo of the longest hold of any trial follows')
+    expect(embargoNote(1)).toBe(HOLDS_OUT('1 session'))
+    expect(embargoNote(3)).toBe(HOLDS_OUT('3 sessions'))
+    expect(embargoNote(null)).toBe(HOLDS_OUT('the longest hold of any trial'))
   })
 })
 

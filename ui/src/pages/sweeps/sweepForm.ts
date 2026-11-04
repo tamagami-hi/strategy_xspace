@@ -51,7 +51,7 @@ export function embargoNote(embargo: number | null) {
     return NOTHING_TO_PURGE
   }
   const length = embargo === null ? 'the longest hold of any trial' : counted(embargo, 'sessions')
-  return `In-sample trades still held at the split are dropped, and an embargo of ${length} follows`
+  return `Everything entered at or after the first spanning trade's decision is held out, companion legs and later trades too, even those closed inside the in-sample, and an embargo of ${length} follows`
 }
 
 export function usableDays(instruments: InstrumentEntry[], includeUntrusted: boolean) {

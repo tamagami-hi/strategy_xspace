@@ -12,6 +12,8 @@ use std::time::Duration as Wait;
 use time::macros::date;
 use uuid::Uuid;
 
+const HELD_OUT: &str = "held out from the first spanning trade's decision on";
+
 async fn held_strategy(ready: &Ready, kind: Value, change: impl FnOnce(&mut Value)) -> Uuid {
     let work = &ready.work;
     let spec = edited(|spec| {
@@ -131,7 +133,7 @@ async fn a_trade_that_reaches_past_the_in_sample_is_purged_and_an_embargo_follow
             row.metrics.0
         );
         let labels = row.metrics.0["labels"].to_string();
-        assert!(labels.contains("purged at the split"), "{labels}");
+        assert!(labels.contains(HELD_OUT), "{labels}");
     }
     let unclosed = trades_of(&ready, tested[0].id);
     assert!(unclosed.iter().any(|trade| trade.exit_fill_id.is_none()));
@@ -251,7 +253,7 @@ async fn a_positional_position_past_the_in_sample_is_purged_end_to_end() {
         assert!(trades_of(&ready, row.id).is_empty());
         assert_eq!(row.metrics.0["net_pnl"]["value"], 0, "{:?}", row.metrics.0);
         let labels = row.metrics.0["labels"].to_string();
-        assert!(labels.contains("purged at the split"), "{labels}");
+        assert!(labels.contains(HELD_OUT), "{labels}");
     }
     ready.work.app.stop().await;
 }

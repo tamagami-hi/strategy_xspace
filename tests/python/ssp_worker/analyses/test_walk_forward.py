@@ -90,7 +90,9 @@ def test_a_held_walk_forward_names_its_embargo_even_when_a_day_is_unknown():
     assert params["reason"] == "a day of unknown P&L"
     assert params["embargo_sessions"] == 3
     assert params["purge"] == (
-        "in-sample trades still held at the split are dropped, and an embargo follows"
+        "everything entered at or after the first spanning trade's decision is held "
+        "out, companion legs and later trades too, even those closed inside the "
+        "in-sample, and an embargo follows"
     )
 
 

@@ -22,7 +22,11 @@ const SURFACE = `${API}/surface?x=sl_pct&y=entry_time&metric=net_pnl`
 const ANALYSIS = 'GET /api/v1/analyses/a1'
 const SPLIT = { in_sample_days: 2, out_of_sample_days: 1, anchored: false, step_days: 1, cpcv_groups: null }
 const PARAMS = { sl_pct: 20, entry_time: '09:20:00' }
-const PURGED = 'in-sample trades still held at the split are dropped, and an embargo follows'
+const PURGED =
+  "everything entered at or after the first spanning trade's decision is held out, companion legs and later trades too, even those closed inside the in-sample, and an embargo follows"
+const KEPT_PURGE = 'in-sample trades still held at the split are dropped, and an embargo follows'
+const HEADER = 'Held out by the purge'
+const HELD_OUT = "3 trades held out from the first spanning trade's decision on"
 
 function setupRoutes(strategyType: object) {
   return {
@@ -51,6 +55,7 @@ const HELD_TRIALS = [
   purgedTrial(0, 900, ['excl. brokerage', '2 trades purged at the split'], { window: 0, is_oos: false, run_id: 'a' }),
   purgedTrial(1, 100, ['excl. brokerage'], { window: 0, is_oos: false, run_id: 'b', parameters: { sl_pct: 25, entry_time: '09:20:00' } }),
   trial(2, null, { window: 0, is_oos: true, parameters: PARAMS, run_id: 'c' }),
+  purgedTrial(3, 50, ['excl. brokerage', HELD_OUT], { window: 0, is_oos: false, run_id: 'd', parameters: { sl_pct: 30, entry_time: '09:20:00' } }),
 ]
 
 function resultRoutes(split: object | null = { ...SPLIT, embargo_sessions: 1 }, patch: object = {}) {
@@ -91,7 +96,11 @@ describe('a walk-forward of a held strategy, set up', () => {
     expect(screen.getByRole('status', { name: 'Trial count' })).toHaveTextContent(
       '18 trials in each of 4 windows, each best run once out of sample: 76 trials',
     )
-    expect(screen.getByText('In-sample trades still held at the split are dropped, and an embargo of 1 session follows')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Everything entered at or after the first spanning trade's decision is held out, companion legs and later trades too, even those closed inside the in-sample, and an embargo of 1 session follows",
+      ),
+    ).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(changes(sent).filter((each) => each.path === '/api/v1/sweeps/walk-forward')).toHaveLength(1))
@@ -128,16 +137,17 @@ describe('a walk-forward of a held strategy, read', () => {
     expect(await screen.findByText('Embargo: unknown, this walk-forward was kept before its split named one')).toBeInTheDocument()
   })
 
-  it("shows each in-sample trial's purge label, none for a trial with no such label, and nothing for a tested trial", async () => {
+  it("shows each in-sample trial's purge label, kept or new, none for a trial with no such label, and nothing for a tested trial", async () => {
     renderAt(PATH, resultRoutes())
     const table = await screen.findByRole('table', { name: 'Trials' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
-    expect(headers).toContain('Purged at the split')
+    expect(headers).toContain(HEADER)
     const cellOf = (run: string) => {
       const row = within(table).getAllByRole('row').find((each) => within(each).queryByRole('link', { name: 'Open' })?.getAttribute('href') === `/runs/${run}`)
-      return within(row as HTMLElement).getAllByRole('cell')[headers.indexOf('Purged at the split')].textContent
+      return within(row as HTMLElement).getAllByRole('cell')[headers.indexOf(HEADER)].textContent
     }
     expect(cellOf('a')).toBe('2 trades purged at the split')
+    expect(cellOf('d')).toBe(HELD_OUT)
     expect(cellOf('b')).toBe('none')
     expect(cellOf('c')).toBe('')
   })
@@ -145,7 +155,7 @@ describe('a walk-forward of a held strategy, read', () => {
   it("shows the chosen trial's purge label in its window", async () => {
     renderAt(PATH, resultRoutes())
     const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
-    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toContain('Purged at the split')
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toContain(HEADER)
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('2 trades purged at the split')
   })
 
@@ -153,6 +163,11 @@ describe('a walk-forward of a held strategy, read', () => {
     renderAt(PATH, done(report({ reason: 'a day of unknown P&L', embargo_sessions: 1, purge: PURGED })))
     const analysis = await screen.findByRole('region', { name: 'The analysis' })
     expect(await within(analysis).findByText(`Purge: ${PURGED}`)).toBeInTheDocument()
+  })
+
+  it("reads a report's purge in the words it was kept with", async () => {
+    renderAt(PATH, done(report({ embargo_sessions: 1, purge: KEPT_PURGE })))
+    expect(await screen.findByText(`Purge: ${KEPT_PURGE}`)).toBeInTheDocument()
   })
 
   it('says a report that does not name the purge leaves it unknown', async () => {
@@ -173,6 +188,6 @@ describe('a walk-forward of a held strategy, read', () => {
     await screen.findByRole('table', { name: 'Trials' })
     expect(screen.queryByText(/^Embargo:/)).not.toBeInTheDocument()
     expect(sent.some((each) => each.path.endsWith('/report'))).toBe(false)
-    expect(within(screen.getByRole('table', { name: 'Trials' })).queryByRole('columnheader', { name: 'Purged at the split' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Trials' })).queryByRole('columnheader', { name: HEADER })).not.toBeInTheDocument()
   })
 })

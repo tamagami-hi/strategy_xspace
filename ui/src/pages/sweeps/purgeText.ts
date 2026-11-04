@@ -1,16 +1,16 @@
 import type { AnalysisReport } from '../../api/types/analyses'
 import type { KeptSplit, Trial } from '../../api/types/sweeps'
 
-const PURGED_AT_THE_SPLIT = 'purged at the split'
+const PURGE_LABELS = ['purged at the split', "held out from the first spanning trade's decision on"]
 const WALK_FORWARD_ITEM = 'walk_forward.'
 
-export const PURGE_HEADER = 'Purged at the split'
+export const PURGE_HEADER = 'Held out by the purge'
 
 export function purgedText(trial: Trial | undefined) {
   if (!trial?.metrics || trial.is_oos === true) {
     return ''
   }
-  return trial.metrics.labels.find((label) => label.endsWith(PURGED_AT_THE_SPLIT)) ?? 'none'
+  return trial.metrics.labels.find((label) => PURGE_LABELS.some((end) => label.endsWith(end))) ?? 'none'
 }
 
 export function embargoText(split: KeptSplit | null | undefined) {

@@ -10,15 +10,11 @@ use std::sync::atomic::AtomicBool;
 use time::Date;
 
 const MS_PER_SECOND: i64 = 1000;
+const HELD_OUT: &str = "held out from the first spanning trade's decision on";
 
 pub(super) struct Settled {
     pub(super) simulated: Simulated,
     pub(super) label: Option<String>,
-}
-
-struct Spanning {
-    count: usize,
-    first_decision: u64,
 }
 
 fn open_at_the_end(simulated: &Simulated) -> BTreeSet<u32> {
@@ -55,7 +51,7 @@ fn holding(
     }
 }
 
-fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<Spanning>, RunError> {
+fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<u64>, RunError> {
     let days: Vec<Date> = simulated.days.iter().map(|day| day.date).collect();
     let Some(after) = days.last().and_then(|last| last.next_day()) else {
         return Ok(None);
@@ -75,22 +71,18 @@ fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<Spanning>, R
         .map_err(|error| RunError::Unsupported(error.to_string()))?;
     let whole = 0..days.len();
     let dropped = purged(&days, std::slice::from_ref(&whole), &spans);
-    let decided = dropped
+    Ok(dropped
         .iter()
         .filter_map(|place| fills.get(&simulated.trades[*place].entry_fill_id))
         .map(|fill| (fill.decision_ts / MS_PER_SECOND) as u64)
-        .min();
-    Ok(decided.map(|first_decision| Spanning {
-        count: dropped.len(),
-        first_decision,
-    }))
+        .min())
 }
 
 fn label_of(count: usize) -> Option<String> {
     match count {
         0 => None,
-        1 => Some("1 trade purged at the split".to_string()),
-        many => Some(format!("{many} trades purged at the split")),
+        1 => Some(format!("1 trade {HELD_OUT}")),
+        many => Some(format!("{many} trades {HELD_OUT}")),
     }
 }
 
@@ -130,14 +122,13 @@ pub(super) fn settled(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Vec<Settled>, RunError> {
-    let mut counts = vec![0; results.len()];
+    let entered: Vec<usize> = results.iter().map(|one| one.trades.len()).collect();
     if let Some(embargo) = embargo {
         loop {
             let mut shortened = Vec::new();
             for (place, simulated) in results.iter().enumerate() {
-                if let Some(found) = spanning(simulated, embargo)? {
-                    counts[place] += found.count;
-                    shortened.push((place, found.first_decision));
+                if let Some(first_decision) = spanning(simulated, embargo)? {
+                    shortened.push((place, first_decision));
                 }
             }
             if shortened.is_empty() {
@@ -146,11 +137,11 @@ pub(super) fn settled(
             again(input, wave, &mut results, &shortened, progress, stop)?;
         }
     }
-    let settle = |(simulated, count)| Settled {
+    let settle = |(simulated, entered): (Simulated, usize)| Settled {
+        label: label_of(entered.saturating_sub(simulated.trades.len())),
         simulated,
-        label: label_of(count),
     };
-    Ok(results.into_iter().zip(counts).map(settle).collect())
+    Ok(results.into_iter().zip(entered).map(settle).collect())
 }
 
 #[cfg(test)]

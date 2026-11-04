@@ -33,7 +33,7 @@ impl Walked {
 
     fn purge_label(&self) -> Option<&String> {
         let labels = self.summary.metrics.labels.iter();
-        labels.into_iter().find(|label| label.contains("purged"))
+        labels.into_iter().find(|label| label.contains("held out"))
     }
 }
 
@@ -44,13 +44,38 @@ fn every_day() -> Document {
     )
 }
 
+fn with_a_companion() -> Document {
+    document(
+        json!({ "type": "positional", "entry_dte": 4, "exit_dte": 0, "exit_at": "15:15:00" }),
+        |doc| {
+            let mut companion = doc["legs"][0].clone();
+            companion["id"] = json!("pe_short");
+            companion["instrument"]["side"] = json!("PE");
+            doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "pct", "value": 25 });
+            doc["legs"][0]["reentry"] =
+                json!({ "on": "stop_loss", "type": "re_cost", "max_count": 1 });
+            doc["legs"].as_array_mut().unwrap().push(companion);
+        },
+    )
+}
+
 fn walked(
     document: &Document,
     from: Date,
     to: Date,
     embargo: Option<usize>,
 ) -> Result<Walked, RunError> {
-    let bench = Bench::holds("steady");
+    walked_in("steady", document, from, to, embargo)
+}
+
+fn walked_in(
+    case: &str,
+    document: &Document,
+    from: Date,
+    to: Date,
+    embargo: Option<usize>,
+) -> Result<Walked, RunError> {
+    let bench = Bench::holds(case);
     let fields = fields(from, to);
     let catalogue = bench.catalogue(&fields);
     let folder = tempdir().unwrap();
@@ -105,7 +130,28 @@ fn a_trade_still_open_when_the_in_sample_ends_is_dropped_and_the_one_before_it_s
     assert_eq!(purged.net(), Some(Figure::Whole(112_350)));
     assert_eq!(
         purged.purge_label(),
-        Some(&"1 trade purged at the split".to_string())
+        Some(&"1 trade held out from the first spanning trade's decision on".to_string())
+    );
+}
+
+#[test]
+fn a_purge_holds_out_and_counts_the_companion_closed_inside_and_the_later_trade() {
+    let document = with_a_companion();
+    let whole = walked_in("reentry", &document, FIRST, NEXT, None).unwrap();
+    let held = whole.trades();
+    assert_eq!(held.len(), 3, "{held:?}");
+    let closed = held.iter().filter(|trade| trade.exit_fill_id.is_some());
+    assert_eq!(closed.count(), 1);
+    assert_eq!(
+        held.iter().filter(|trade| trade.re_entry_count > 0).count(),
+        1
+    );
+
+    let purged = walked_in("reentry", &document, FIRST, NEXT, Some(4)).unwrap();
+    assert!(purged.trades().is_empty());
+    assert_eq!(
+        purged.purge_label(),
+        Some(&"3 trades held out from the first spanning trade's decision on".to_string())
     );
 }
 
