@@ -4,6 +4,7 @@ from ssp_worker.analyses import (
     distribution,
     montecarlo,
     permutation,
+    stability,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 
@@ -13,6 +14,7 @@ BUILT = (
     montecarlo.ANALYSIS,
     distribution.ANALYSIS,
     dependence.ANALYSIS,
+    stability.ANALYSIS,
 )
 ANALYSES = {analysis.name: analysis for analysis in BUILT}
 FULL = tuple(ANALYSES)
