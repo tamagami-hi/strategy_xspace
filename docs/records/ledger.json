@@ -499,7 +499,8 @@
         {
           "id": "review 3 publication under 400 lines",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "77e4a2f",
           "also": []
         },
         {
@@ -568,7 +569,8 @@
         {
           "id": "6 re-entries and lazy legs",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4fe42db",
           "also": []
         },
         {
@@ -810,14 +812,15 @@
         {
           "id": "ruin level from the strategy",
           "track": "analytics",
-          "status": "planned",
-          "also": [],
-          "waits": "engine's ruin level field in the strategy document (ANA-8, B5): the supervisor reads it from strategy_versions.spec into job.json's ruin_level; the child already takes it"
+          "status": "landed",
+          "commit": "ef12c15",
+          "also": []
         },
         {
           "id": "app 1 market days and instruments",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b488557",
           "also": []
         },
         {

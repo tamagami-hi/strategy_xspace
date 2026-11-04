@@ -868,10 +868,10 @@
       "section": "5. Analytics",
       "text": "**A strategy sets its own ruin level:** the risk of ruin is measured against a level the strategy's document gives, a fraction of the capital between 0 and 1, because most orders carry a stop-loss and one fixed level would mean little across strategies. There is no fixed 50%. A strategy that sets none is measured at equity reaching zero, the one level needing no choice, and every result names the level it used (was row 38).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: the document's field in B5, the analysis in B7, the builder's input in B8",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T07:08:13.431Z"
+      "status": "built: the document's field in B5 (d3d0a88), the analysis in B7 (6aa7210, ef12c15), the builder's input in B8 (a6516ba)",
+      "state": "built",
+      "by": "build",
+      "on": "2026-11-04T08:12:00.500Z"
     },
     {
       "id": "SPEC-7",

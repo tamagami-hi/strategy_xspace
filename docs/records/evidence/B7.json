@@ -470,6 +470,87 @@
         "ignored": 0
       },
       "note": "second stub run: stubs answer values, so the seven unknown-value guards fail on their assertions too"
+    },
+    {
+      "id": "692dfd1a-ff20-4998-9a25-d30caecffe36",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/tmp/metrics/Cargo.toml",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:04:24.060Z",
+      "seconds": 26.736,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-04-24-060Z-green-2_metrics.json_in_full.log",
+        "sha256": "b4067cc6d447ac404c62ba552af972350dc2752dd7c6cb324511f07eaf29a926",
+        "bytes": 128231
+      },
+      "summary": {
+        "passed": 1384,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "export of main at 4795f23 with the patch; every key of analytics-plan §2's table, fixture series against the references"
+    },
+    {
+      "id": "396b1d52-023a-44ba-a861-66de8271bcb8",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/tmp/metrics/Cargo.toml",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:05:20.932Z",
+      "seconds": 13.016,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-05-20-932Z-clippy-2_metrics.json_in_full.log",
+        "sha256": "dbb393bde923c7da13c2417e7f9ab4f18e93239b17d0dd486556054312a39254",
+        "bytes": 485
+      }
+    },
+    {
+      "id": "58535685-38ab-4bd8-8b35-65639b1360ae",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine-lead",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        ".temp/engine/tmp/metrics/Cargo.toml",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:06:04.246Z",
+      "seconds": 1.877,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-06-04-246Z-fmt-2_metrics.json_in_full.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }

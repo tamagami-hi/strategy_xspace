@@ -1,7 +1,16 @@
 {
   "schema": 1,
-  "nextRow": 41,
-  "open": [],
+  "nextRow": 42,
+  "open": [
+    {
+      "row": 41,
+      "group": "engine",
+      "question": "**Five meanings in `metrics.json` that the plans leave open** (B7 task 2), each changing what a number reads. (a) `edge_ratio`: the risk reference §3 wants excursions over a fixed horizon of n bars, each divided by a unit v (ATR, or σ̂ or premium for options). Which horizon and which unit? (b) `sqn`: the reference §2.2 calls R's initial risk a decision (premium, margin or stop distance). Which, and is N capped at 100? (c) `sharpe_lo`: Lo's eq. 20 sums autocorrelations to q − 1, more lags than a short series holds. How many lags? (d) `mc_max_drawdown_p50`, `mc_max_drawdown_p95`, `mc_loss_streak_p95`: trades reshuffled, or resampled with replacement? (e) `corr_vix_change`: India VIX's change within the day, or close to close?",
+      "meanwhile": "(a) Excursions over each trade's whole life, the only path stored, with one unit for every trade, so v cancels: mean(MFE) / mean(|MAE|). (b) R is the trade's net P&L with one unit for every trade, which cancels; N is not capped. (c) The Newey-West rule floor(4(T/100)^(2/9)) of the validation reference §1; a lag past it is not counted. (d) Reshuffled, the validation reference's distribution of maximum drawdown with the final P&L fixed; 10,000 paths (that reference and the analytics plan §10), its seed stored on each key; the worker's `montecarlo` analysis shows both. (e) Open to close, beside the index's open-to-close return.",
+      "asked": "2026-11-04T08:06:36.421Z",
+      "by": "claude/engine-lead"
+    }
+  ],
   "answered": [
     {
       "row": 1,

@@ -2232,6 +2232,99 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "66c608bd-b740-47ac-9b1f-282a7620030d",
+      "task": "review 1 eviction's temporary index",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::budget::tests::an_index_a_dead_process"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:16:00.675Z",
+      "seconds": 51.368,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-16-00-675Z-red-review_1_eviction_s_temporary_index.log",
+        "sha256": "38e553b3ed9c4686462cb998e5f140d100757720b97d8669326cad9a2bcf30ac",
+        "bytes": 2070
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a staged index left by a dead process makes every later eviction fail on create_new"
+    },
+    {
+      "id": "7809343c-0b4f-4f9b-96a7-c3ebdae2e3c6",
+      "task": "review 1 eviction's temporary index",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::budget::tests::an_index_a_dead_process"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:17:28.211Z",
+      "seconds": 0.413,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-17-28-211Z-red-review_1_eviction_s_temporary_index.log",
+        "sha256": "2779e561c6f77ff554a2f78a1b01f2c4119001ed3125cac7df4b40f2841975ba",
+        "bytes": 1012
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a staged index left by a dead process makes every later eviction fail on create_new"
+    },
+    {
+      "id": "badc25eb-889a-4588-ad7a-cb6243f462a7",
+      "task": "review 1 eviction's temporary index",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "store::budget::tests::an_index_a_dead_process"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:17:28.211Z",
+      "seconds": 40,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-17-28-211Z-red-review_1_eviction_s_temporary_index.log",
+        "sha256": "2779e561c6f77ff554a2f78a1b01f2c4119001ed3125cac7df4b40f2841975ba",
+        "bytes": 1012
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "File exists (os error 17) from the staged index a dead process left; the record was written after the run because the lock was held"
     }
   ]
 }
