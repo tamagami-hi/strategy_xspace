@@ -215,7 +215,8 @@
           "id": "T7b4 equity legs",
           "track": "engine",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "SIM-8 on main: product's refresh job, the lot_sizes migration for a row with no expiry, and the tables lookup"
         },
         {
           "id": "B4 close",
