@@ -378,9 +378,9 @@
         {
           "id": "12b run past the DTE warning (SPEC-6)",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "engine naming the DTE warning for an equity-only strategy, with its equity legs"
+          "status": "landed",
+          "commit": "13261c1",
+          "also": []
         },
         {
           "id": "13 delete a run",
@@ -874,7 +874,8 @@
           "id": "11 feed evidence on beonedge",
           "track": "data",
           "status": "planned",
-          "also": []
+          "also": [],
+          "waits": "tickvault idle on beonedge: after today's close once the day's file is in the archive, or before 09:00 IST; uses ssp-feed check"
         },
         {
           "id": "10b headless feed check",

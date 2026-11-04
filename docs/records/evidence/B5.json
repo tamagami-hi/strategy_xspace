@@ -677,6 +677,37 @@
         "ignored": 0
       },
       "note": "ANA-8, hand break: the field is read as None and its range is not checked, so three tests fail on their assertions"
+    },
+    {
+      "id": "1bf8f5c4-5846-4c7a-947e-09124ab1f7bb",
+      "task": "5b hybrid stop modes",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::overall::hybrid_stop"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:37:50.278Z",
+      "seconds": 0.38,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-37-50-278Z-red-5b_hybrid_stop_modes.log",
+        "sha256": "78e9cb8b52ca94c1c90860e6f64bce87a8b0d230698e68c47b330a396b57767e",
+        "bytes": 5633
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "SPEC-7: both modes read, the guard still runs one reading, so cut_loss and trailing fail on their hand-worked fills"
     }
   ]
 }
