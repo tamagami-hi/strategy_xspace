@@ -1,14 +1,7 @@
 {
   "schema": 1,
   "nextRow": 38,
-  "open": [
-    {
-      "row": 37,
-      "group": "engine",
-      "question": "**Day-DTE attribution on matrix runs.** ENG-9 defines chain DTE, and schema 1 has one nullable `daily.dte_nearest` for day filters, but matrix future slots can have distinct expiries and equity has none. Should a future day's filter use the nearest header expiry, the selected leg's fixed expiry, or another explicit rule for multiple legs, and how should equity DTE filters be handled?",
-      "meanwhile": "**T7b2:** matrix daily DTE remains null, and matrix day-DTE filters are refused before writing, naming row 37. Each future trade still carries its real expiry and calendar-day DTE; equity gains no dummy expiry/DTE. Future holding and expiry execution remain guarded for T7c; option DTE and holding assertions are unchanged."
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -332,6 +325,14 @@
       "meanwhile": "**T7b2:** equity whole runs are refused before writing, naming row 36. No hard-coded lot of one, sentinel row, verification flag, or trading-date-as-expiry substitution is introduced. Intraday index/stock futures continue independently with their actual expiry-effective admin rows.",
       "answeredAt": "2026-11-04T03:07:17.643Z",
       "decision": "SIM-8"
+    },
+    {
+      "row": 37,
+      "group": "engine",
+      "question": "**Day-DTE attribution on matrix runs.** ENG-9 defines chain DTE, and schema 1 has one nullable `daily.dte_nearest` for day filters, but matrix future slots can have distinct expiries and equity has none. Should a future day's filter use the nearest header expiry, the selected leg's fixed expiry, or another explicit rule for multiple legs, and how should equity DTE filters be handled?",
+      "meanwhile": "**T7b2:** matrix daily DTE remains null, and matrix day-DTE filters are refused before writing, naming row 37. Each future trade still carries its real expiry and calendar-day DTE; equity gains no dummy expiry/DTE. Future holding and expiry execution remain guarded for T7c; option DTE and holding assertions are unchanged.",
+      "answeredAt": "2026-11-04T03:07:17.936Z",
+      "decision": "ENG-10, SPEC-6"
     }
   ]
 }
