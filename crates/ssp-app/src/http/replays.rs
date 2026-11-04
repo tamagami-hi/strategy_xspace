@@ -91,6 +91,7 @@ fn answered(error: ControlError) -> ApiError {
     match error {
         ControlError::Refused(problem) => refused("action", &problem),
         ControlError::Conflict(problem) => ApiError::conflict(problem),
+        ControlError::MarketOpen(closes) => ApiError::market_open(closes),
         ControlError::Closed => ApiError::not_found(),
     }
 }

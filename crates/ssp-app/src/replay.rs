@@ -40,6 +40,7 @@ pub enum Control {
 pub enum ControlError {
     Refused(String),
     Conflict(String),
+    MarketOpen(Option<i64>),
     Closed,
 }
 

@@ -19,7 +19,7 @@ pub struct Held {
     pub strategy: Uuid,
 }
 
-fn archive() -> String {
+pub fn archive() -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples");
     root.to_str().unwrap().to_string()
 }

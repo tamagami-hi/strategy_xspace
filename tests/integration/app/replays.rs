@@ -12,6 +12,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 mod attached;
 mod chain;
+mod market_hours;
 mod stream;
 mod untrusted;
 

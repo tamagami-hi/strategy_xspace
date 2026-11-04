@@ -185,7 +185,11 @@ impl Session<'_> {
         state
     }
 
-    fn control(&mut self, control: Control) -> Result<(), ControlError> {
+    fn control(&mut self, control: Control, held: Held) -> Result<(), ControlError> {
+        let moves = matches!(control, Control::Play | Control::Seek(_) | Control::Step(_));
+        if let Some(closes) = held.filter(|_| moves) {
+            return Err(ControlError::MarketOpen(closes));
+        }
         match control {
             Control::Play => self.replay.play(),
             Control::Pause => self.replay.pause(),
@@ -218,9 +222,11 @@ fn no_pnl() -> Value {
     })
 }
 
-fn closes_at(attached: &Attached, now: OffsetDateTime) -> Option<OffsetDateTime> {
+type Held = Option<Option<i64>>;
+
+fn held_at(attached: &Attached, now: OffsetDateTime) -> Held {
     let hold = hold_at(now, &attached.sessions, &attached.holidays);
-    hold.holds_work().then_some(hold.held_until).flatten()
+    hold.holds_work().then(|| hold.held_until.map(unix_ms))
 }
 
 fn wall_time(elapsed: Duration) -> Wait {
@@ -275,7 +281,10 @@ pub fn run(thread: Thread) {
             Ok(Command::Close) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Command::Control(control, reply)) => {
                 used = clock.now();
-                let answer = session.control(control).map(|()| session.publish(used));
+                let held = attached.as_ref().and_then(|held| held_at(held, used));
+                let answer = session
+                    .control(control, held)
+                    .map(|()| session.publish(used));
                 if reply.send(answer).is_err() {
                     tracing::debug!("replay {id}: the control's caller left");
                 }
@@ -287,9 +296,9 @@ pub fn run(thread: Thread) {
         if let Some(closes) = attached
             .as_ref()
             .filter(|_| due)
-            .and_then(|held| closes_at(held, now))
+            .and_then(|held| held_at(held, now))
         {
-            let details = json!([{"closes_ts": unix_ms(closes)}]);
+            let details = json!([{ "closes_ts": closes }]);
             session.fail("market_open", "the market opened", details);
             session.publish(now);
         }
