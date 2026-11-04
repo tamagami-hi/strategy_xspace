@@ -106,6 +106,34 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "701eb061-8892-4b73-9440-55d77171eed0",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:36:13.941Z",
+      "seconds": 0.034,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-36-13-941Z-red-2_indicators_and_oracle.log",
+        "sha256": "516828389e398cc874a3bc99b53d9da0d9362b0b548f97386aab3cb7dbeb1745",
+        "bytes": 36859
+      },
+      "summary": {
+        "passed": 117,
+        "failed": 45,
+        "ignored": 0
+      },
+      "note": "indicator math cut off at its dispatch: the TA-Lib oracle, hand-worked, chain and gap tests fail on their assertions while expressions still compile"
     }
   ]
 }
