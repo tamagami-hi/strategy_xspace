@@ -67,8 +67,9 @@ def probabilistic_sharpe(ratio, days, skew, kurtosis, target=0.0):
 
 def min_track_record(ratio, skew, kurtosis, target=0.0):
     edge = ratio - target
-    length = 1 + spread(ratio, skew, kurtosis) * (Z_95 / edge) ** 2
-    return np.where(edge > 0, length, np.nan)
+    variance = spread(ratio, skew, kurtosis)
+    length = 1 + variance * (Z_95 / edge) ** 2
+    return np.where((edge > 0) & (variance > 0), length, np.nan)
 
 
 def drawdowns(net: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

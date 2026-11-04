@@ -131,6 +131,12 @@ def test_the_sharpe_that_reaches_psr_of_0_95_solves_equation_11(sessions):
     assert found == pytest.approx(0.95, abs=1e-12)
 
 
+def test_a_negative_spread_has_no_track_record_as_in_rust():
+    ratio, skew, kurtosis = 0.5, 4.0, 1.0
+    assert 1 - skew * ratio + (kurtosis - 1) / 4 * ratio**2 < 0
+    assert math.isnan(min_track_record(ratio, skew, kurtosis))
+
+
 def test_z_95_is_the_one_sided_normal_quantile():
     assert Z_95 == pytest.approx(statistics.NormalDist().inv_cdf(0.95), abs=1e-12)
 
