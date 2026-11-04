@@ -1699,6 +1699,37 @@
         "ignored": 0
       },
       "note": "Rule 12: adapter written with its tests, proven by breaking it by hand: no fallback on a refused block, the opt-in ignored, the budget unchecked, the store never chosen"
+    },
+    {
+      "id": "596a6957-dd33-41b3-848a-5c8bf4d4bf3d",
+      "task": "8 archive fallback/day-source adapter",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::day_source::tests::a_changed_source"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:17:16.115Z",
+      "seconds": 3.668,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-17-16-115Z-red-8_archive_fallback_day-source_adapter.log",
+        "sha256": "5f6b3ad5ba00a144a0b525ad527d774d8ac15ba8b8512bce7a8c960c27036c57",
+        "bytes": 1203
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Rule 12: the fallback test alone, with only the fallback broken"
     }
   ]
 }
