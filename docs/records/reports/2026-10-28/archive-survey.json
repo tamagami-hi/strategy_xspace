@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "date": "2026-10-28",
+  "name": "archive-survey",
+  "group": "market_data",
+  "narrative": "docs/market_data/reports/2026-10-28/archive-survey.md",
+  "cites": {
+    "evidence": [],
+    "decisions": [],
+    "questions": []
+  },
+  "bundled": []
+}
