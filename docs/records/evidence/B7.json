@@ -882,6 +882,35 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "9a52cf8d-e03d-47b8-9b3f-9f32106d7c69",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:47:39.565Z",
+      "seconds": 255.943,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-47-39-565Z-green-2_metrics.json_in_full.log",
+        "sha256": "1ac98cbcd9c916cab70502a265a8e92f3a341be989630c4f80370d67d98bab49",
+        "bytes": 196486
+      },
+      "summary": {
+        "passed": 2043,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole workspace at 3597e74 with the patch and the adjustment's path walk; ssp-app's first full run"
     }
   ]
 }
