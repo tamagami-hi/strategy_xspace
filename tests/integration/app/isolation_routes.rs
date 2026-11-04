@@ -63,6 +63,7 @@ fn table(world: &World) -> Vec<Row> {
             format!("{strategy}/copy"),
             json!({"grantee_username": "bob"}),
         ),
+        write(Method::DELETE, run.clone(), json!({})),
         write(Method::POST, format!("{run}/cancel"), json!({})),
         write(
             Method::POST,
@@ -179,7 +180,7 @@ fn the_session_for<'a>(path: &str, admin: &'a Auth, user: &'a Auth) -> &'a Auth 
 }
 
 fn changes_state(verb: &str, path: &str) -> bool {
-    verb != "GET" && !path.ends_with("/login") && !path.ends_with("/strategies/validate")
+    verb != "GET" && !path.ends_with("/login")
 }
 
 #[tokio::test]

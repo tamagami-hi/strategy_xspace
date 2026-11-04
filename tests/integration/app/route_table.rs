@@ -63,6 +63,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/runs"),
     ("POST", "/api/v1/runs"),
     ("GET", "/api/v1/runs/{id}"),
+    ("DELETE", "/api/v1/runs/{id}"),
     ("POST", "/api/v1/runs/{id}/cancel"),
     ("GET", "/api/v1/runs/{id}/metrics"),
     ("GET", "/api/v1/runs/{id}/daily"),

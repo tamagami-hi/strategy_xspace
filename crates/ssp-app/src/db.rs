@@ -12,6 +12,7 @@ pub mod lot_import;
 pub mod lot_refresh;
 pub mod market_events;
 pub mod page;
+pub mod run_delete;
 pub mod runs;
 pub mod sessions;
 pub mod settings;

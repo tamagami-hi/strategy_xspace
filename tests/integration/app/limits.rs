@@ -7,7 +7,7 @@ mod admission;
 mod automatic;
 mod requests;
 mod streams;
-mod support;
+pub mod support;
 
 async fn request(app: &TestApp, auth: &Auth) -> Reply {
     app.call(Method::GET, "/api/v1/auth/identity", auth, None)

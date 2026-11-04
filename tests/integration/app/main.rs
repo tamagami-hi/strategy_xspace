@@ -56,6 +56,7 @@ mod register_matrix;
 mod replays;
 mod results;
 mod route_table;
+mod run_delete;
 mod runs;
 mod runs_reads;
 mod schema;

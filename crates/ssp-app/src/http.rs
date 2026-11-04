@@ -9,6 +9,7 @@ pub mod market;
 pub mod replays;
 pub mod results;
 pub mod rows;
+pub mod run_delete;
 pub mod runs;
 pub mod shares;
 pub mod strategies;
@@ -109,7 +110,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             axum::routing::put(admin::settings::change),
         )
         .route("/api/v1/runs", get(runs::list).post(runs::create))
-        .route("/api/v1/runs/{id}", get(runs::read))
+        .route(
+            "/api/v1/runs/{id}",
+            get(runs::read).delete(run_delete::delete),
+        )
         .route("/api/v1/runs/{id}/cancel", post(runs::cancel))
         .route("/api/v1/runs/{id}/metrics", get(results::metrics))
         .route("/api/v1/runs/{id}/daily", get(results::daily))
