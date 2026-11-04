@@ -9,6 +9,7 @@ use crate::http::error::{ApiError, Detail};
 use crate::http::strategies::NAME_CHARS;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use ssp_core::backtest::Accepted;
 use ssp_core::catalogue::build::Query;
 use ssp_core::spec::document::Document;
@@ -232,6 +233,18 @@ pub(crate) async fn prepared_for(
         not_applied,
         include_untrusted_days,
     })
+}
+
+pub(crate) async fn still_clear(
+    connection: &mut PgConnection,
+    run: &NewRun<'_>,
+) -> Result<(), ApiError> {
+    let (from, to) = (run.date_from, run.date_to);
+    let locked = runs::holdout_touching(connection, run.strategy_id, from, to, None).await?;
+    match locked {
+        Some((from, to)) => Err(ApiError::holdout_locked(from, to)),
+        None => Ok(()),
+    }
 }
 
 pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: Uuid) -> NewRun<'a> {

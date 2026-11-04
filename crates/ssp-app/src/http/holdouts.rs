@@ -4,6 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller};
 use crate::db::holdouts::{self, HoldoutRow};
 use crate::db::runs::{self, NewRun};
+use crate::db::settings;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
@@ -74,6 +75,12 @@ pub async fn lock(
         return Err(ApiError::not_found());
     }
     let mut transaction = pool.begin().await?;
+    settings::lock(&mut transaction).await?;
+    if holdouts::work_touching(&mut transaction, id, from, to).await? {
+        return Err(ApiError::conflict(
+            "a run or sweep of this strategy over these dates has not ended",
+        ));
+    }
     let now = state.clock.now();
     let row = holdouts::lock(&mut transaction, caller.id, id, from, to, now).await?;
     transaction.commit().await?;

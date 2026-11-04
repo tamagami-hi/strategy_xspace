@@ -9,7 +9,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs;
-use crate::http::run_setup::{NewRunBody, new_run, prepared};
+use crate::http::run_setup::{NewRunBody, new_run, prepared, still_clear};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
@@ -40,6 +40,7 @@ pub async fn create(
     let run = new_run(&body, &prepared, caller.id);
     let mut transaction = pool.begin().await?;
     let now = crate::http::limits::admission::admit(&mut transaction, &state, &signed).await?;
+    still_clear(&mut transaction, &run).await?;
     let run_id = runs::insert(&mut transaction, &run, now).await?;
     let mut target = json!({ "run_id": run_id });
     if prepared.not_applied {

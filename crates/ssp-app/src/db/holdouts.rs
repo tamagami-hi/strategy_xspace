@@ -45,6 +45,23 @@ pub async fn lock(
     .await
 }
 
+pub async fn work_touching(
+    connection: &mut PgConnection,
+    strategy: Uuid,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "select exists (select 1 from runs where strategy_id = $1 \
+         and status in ('queued', 'running') and date_from <= $3 and date_to >= $2)",
+    )
+    .bind(strategy)
+    .bind(from)
+    .bind(to)
+    .fetch_one(connection)
+    .await
+}
+
 pub async fn latest_of(pool: &PgPool, strategy: Uuid) -> sqlx::Result<Option<HoldoutRow>> {
     sqlx::query_as(concat!(
         holdout_select!(),

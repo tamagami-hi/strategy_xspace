@@ -42,6 +42,7 @@ mod copies;
 mod feed_role;
 mod hold;
 mod holdouts;
+mod holdouts_in_flight;
 mod isolation;
 mod isolation_routes;
 mod jobs;

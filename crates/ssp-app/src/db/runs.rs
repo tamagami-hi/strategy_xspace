@@ -150,8 +150,8 @@ pub async fn list(
     }))
 }
 
-pub async fn holdout_touching(
-    pool: &PgPool,
+pub async fn holdout_touching<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
     strategy: Uuid,
     from: Date,
     to: Date,
@@ -166,7 +166,7 @@ pub async fn holdout_touching(
     .bind(from)
     .bind(to)
     .bind(spending)
-    .fetch_optional(pool)
+    .fetch_optional(executor)
     .await
 }
 

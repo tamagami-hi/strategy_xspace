@@ -7,7 +7,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
 use crate::http::limits::admission::admit;
-use crate::http::run_setup::{new_run, prepared};
+use crate::http::run_setup::{new_run, prepared, still_clear};
 use crate::http::sweeps::{
     SweepBody, checked_body, chosen_view, most_trials, parameters_view, planned, run_fields_of,
     target_of,
@@ -167,6 +167,7 @@ pub async fn create(
     let pool = state.pool()?;
     let mut transaction = pool.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;
+    still_clear(&mut transaction, &run).await?;
     sweeps::insert(&mut transaction, &sweep, &run, now).await?;
     let per_window = plan.picks.len() + 1;
     for (at, window) in windows.iter().enumerate() {

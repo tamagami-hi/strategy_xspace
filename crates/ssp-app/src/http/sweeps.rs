@@ -10,7 +10,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::limits::admission::admit;
-use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared};
+use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared, still_clear};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
@@ -220,6 +220,7 @@ pub async fn create(
     let pool = state.pool()?;
     let mut transaction = pool.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;
+    still_clear(&mut transaction, &run).await?;
     sweeps::insert(&mut transaction, &sweep, &run, now).await?;
     sweeps::insert_trials(&mut transaction, id, &run, &trials, now).await?;
     let target = target_of(id, &prepared);
