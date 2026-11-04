@@ -2737,12 +2737,17 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "reqwest",
+ "serde",
  "serde_json",
+ "ssp-core",
  "thiserror",
+ "time",
  "tokio",
  "tower",
  "tracing",
  "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

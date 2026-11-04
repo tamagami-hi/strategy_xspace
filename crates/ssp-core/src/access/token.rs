@@ -16,6 +16,11 @@ pub struct Identity {
     pub email: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceIdentity {
+    pub common_name: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum AccessError {
     #[error("the token is not a JWT")]
@@ -34,6 +39,8 @@ pub enum AccessError {
     NotYetValid,
     #[error("the token carries no email")]
     MissingEmail,
+    #[error("the token carries no common_name")]
+    MissingCommonName,
 }
 
 impl AccessError {
@@ -47,6 +54,7 @@ impl AccessError {
             Self::Expired => "expired",
             Self::NotYetValid => "not_yet_valid",
             Self::MissingEmail => "missing_email",
+            Self::MissingCommonName => "missing_common_name",
         }
     }
 }
@@ -75,6 +83,7 @@ struct Claims {
     nbf: Option<i64>,
     iat: Option<i64>,
     email: Option<String>,
+    common_name: Option<String>,
 }
 
 pub fn key_id(token: &str) -> Result<String, AccessError> {
@@ -88,12 +97,44 @@ pub fn verify(
     expected: &Expected,
     now_unix_seconds: i64,
 ) -> Result<Identity, AccessError> {
+    let claims = checked_claims(token, keys, expected, now_unix_seconds)?;
+    let email = claims.email.unwrap_or_default().trim().to_lowercase();
+    if email.is_empty() {
+        return Err(AccessError::MissingEmail);
+    }
+    Ok(Identity { email })
+}
+
+pub fn verify_service(
+    token: &str,
+    keys: &KeySet,
+    expected: &Expected,
+    now_unix_seconds: i64,
+) -> Result<ServiceIdentity, AccessError> {
+    let claims = checked_claims(token, keys, expected, now_unix_seconds)?;
+    let common_name = claims.common_name.unwrap_or_default().trim().to_string();
+    if common_name.is_empty() {
+        return Err(AccessError::MissingCommonName);
+    }
+    Ok(ServiceIdentity { common_name })
+}
+
+fn checked_claims(
+    token: &str,
+    keys: &KeySet,
+    expected: &Expected,
+    now_unix_seconds: i64,
+) -> Result<Claims, AccessError> {
     let kid = key_id(token)?;
     let key = keys.get(&kid).ok_or(AccessError::UnknownKey)?;
     let claims = decode::<Claims>(token, key, &signature_only())
         .map_err(|error| refusal(error.kind()))?
         .claims;
-    if !claims.aud.is_some_and(|aud| aud.names(&expected.audience)) {
+    if !claims
+        .aud
+        .as_ref()
+        .is_some_and(|aud| aud.names(&expected.audience))
+    {
         return Err(AccessError::WrongAudience);
     }
     if claims.iss.as_deref() != Some(expected.issuer.as_str()) {
@@ -113,11 +154,7 @@ pub fn verify(
     {
         return Err(AccessError::NotYetValid);
     }
-    let email = claims.email.unwrap_or_default().trim().to_lowercase();
-    if email.is_empty() {
-        return Err(AccessError::MissingEmail);
-    }
-    Ok(Identity { email })
+    Ok(claims)
 }
 
 fn signature_only() -> Validation {

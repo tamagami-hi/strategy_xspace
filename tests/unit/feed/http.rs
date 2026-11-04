@@ -1,23 +1,51 @@
 use super::*;
+use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
-use axum::http::{Request, StatusCode};
-use serde_json::json;
+use axum::http::{self, StatusCode};
+use ssp_core::registry::log::read_log;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 use tower::ServiceExt;
 
-async fn health(configured: bool) -> (StatusCode, serde_json::Value) {
-    let request = Request::get("/health").body(Body::empty()).unwrap();
-    let response = router(FeedState { configured })
-        .oneshot(request)
-        .await
-        .unwrap();
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
+    let log = std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
+    let feed = Feed {
+        archive: fixtures().join("archive"),
+        store: None,
+        registry: Arc::new(read_log(&log).registry),
+    };
+    FeedState {
+        configured: true,
+        gate: Arc::new(gate),
+        limits: Arc::new(Limits::new(limits)),
+        feed: Arc::new(RwLock::new(Some(Arc::new(feed)))),
+    }
+}
+
+pub(crate) fn open() -> FeedState {
+    state(Gate::Development("consumer".to_string()), TARGETS)
+}
+
+pub(crate) async fn fetch(state: FeedState, path: &str) -> (StatusCode, Value) {
+    let request = http::Request::get(path).body(Body::empty()).unwrap();
+    let response = router(state).oneshot(request).await.unwrap();
     let status = response.status();
     let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (status, serde_json::from_slice(&bytes).unwrap())
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 #[tokio::test]
 async fn health_says_unconfigured_and_the_version() {
-    let (status, body) = health(false).await;
+    let mut unconfigured = open();
+    unconfigured.configured = false;
+    let (status, body) = fetch(unconfigured, "/health").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body,
@@ -26,8 +54,78 @@ async fn health_says_unconfigured_and_the_version() {
 }
 
 #[tokio::test]
-async fn health_says_ok_once_configured() {
-    let (status, body) = health(true).await;
+async fn health_says_ok_once_configured_and_needs_no_token() {
+    let (status, body) = fetch(state(Gate::Closed, TARGETS), "/health").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], "ok");
+}
+
+const DAYS: &str = "/api/feed/v1/days?source=index:NIFTY&from=2026-08-27&to=2026-09-01";
+
+#[tokio::test]
+async fn a_data_route_without_a_token_answers_access_required_in_the_error_envelope() {
+    let (status, body) = fetch(state(Gate::Closed, TARGETS), DAYS).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["error"]["code"], "access_required");
+    assert!(!body["error"]["request_id"].as_str().unwrap().is_empty());
+    assert!(body["error"]["message"].as_str().is_some());
+}
+
+#[tokio::test]
+async fn days_answer_in_the_envelope_with_the_fields_a_day_has() {
+    let (status, body) = fetch(open(), DAYS).await;
+    assert_eq!(status, StatusCode::OK);
+    let days = body["data"].as_array().unwrap();
+    assert_eq!(days.len(), 3);
+    assert_eq!(days[0]["date"], "2026-08-27");
+    assert_eq!(days[0]["axis_untrusted"], true);
+    assert_eq!(days[0]["in_store"], false);
+    assert!(days[0]["expiry"].as_str().is_some());
+    assert!(days[0].get("seconds").is_none());
+    assert_eq!(body["meta"]["source"], "archive");
+    assert_eq!(body["meta"]["origin"], "chain:NIFTY");
+    assert_eq!(body["meta"]["next_cursor"], Value::Null);
+    assert!(!body["meta"]["request_id"].as_str().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn each_refusal_carries_its_code_and_status() {
+    for (path, status, code) in [
+        (
+            "/api/feed/v1/days?source=candles&from=2026-08-27&to=2026-09-01",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unconfigured",
+        ),
+        (
+            "/api/feed/v1/days?source=nothing&from=2026-08-27&to=2026-09-01",
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+        ),
+        (
+            "/api/feed/v1/days?source=stocks&from=never&to=2026-09-01",
+            StatusCode::BAD_REQUEST,
+            "bad_time",
+        ),
+    ] {
+        let (found, body) = fetch(open(), path).await;
+        assert_eq!(found, status, "{path}");
+        assert_eq!(body["error"]["code"], code, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn a_token_past_its_rate_answers_429_with_retry_after() {
+    let settings = LimitSettings {
+        rate_per_second: 0.001,
+        burst: 1.0,
+        in_flight: 2,
+        wait: Duration::from_millis(5),
+    };
+    let limited = state(Gate::Development("consumer".to_string()), settings);
+    let (status, _) = fetch(limited.clone(), DAYS).await;
+    assert_eq!(status, StatusCode::OK);
+    let request = http::Request::get(DAYS).body(Body::empty()).unwrap();
+    let response = router(limited).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(response.headers()["retry-after"], "1");
 }

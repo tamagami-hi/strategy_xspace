@@ -1,16 +1,48 @@
-use axum::extract::State;
+use crate::envelope::{Failure, Meta, RequestId, answer};
+use crate::gate::Gate;
+use crate::limits::Limits;
+use axum::extract::{Query, Request, State};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
+use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::archive::chain::header::ist_date;
+use ssp_core::archive::layout::{MatrixKind, Underlying};
+use ssp_core::feed::address::Origin;
+use ssp_core::feed::days::DayRow;
+use ssp_core::feed::time::parse_instant;
+use ssp_core::feed::{Feed, FeedError};
+use std::sync::{Arc, PoisonError, RwLock};
+use std::time::Instant;
+use time::{Date, OffsetDateTime};
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct FeedState {
     pub configured: bool,
+    pub gate: Arc<Gate>,
+    pub limits: Arc<Limits>,
+    pub feed: Arc<RwLock<Option<Arc<Feed>>>>,
+}
+
+impl FeedState {
+    fn feed(&self) -> Result<Arc<Feed>, FeedError> {
+        self.feed
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .ok_or_else(|| FeedError::Unconfigured("the feed is not configured".to_string()))
+    }
 }
 
 pub fn router(state: FeedState) -> Router {
+    let api = Router::new()
+        .route("/days", get(days))
+        .layer(middleware::from_fn_with_state(state.clone(), guarded));
     Router::new()
         .route("/health", get(health))
+        .nest("/api/feed/v1", api)
         .with_state(state)
 }
 
@@ -21,6 +53,97 @@ async fn health(State(state): State<FeedState>) -> Json<Value> {
         "unconfigured"
     };
     Json(json!({ "status": status, "version": env!("CARGO_PKG_VERSION") }))
+}
+
+async fn guarded(State(state): State<FeedState>, mut request: Request, next: Next) -> Response {
+    let id = RequestId::fresh();
+    let now = OffsetDateTime::now_utc().unix_timestamp();
+    let Some(name) = state.gate.common_name(request.headers(), now).await else {
+        return Failure::access_required(&id).into_response();
+    };
+    tracing::info!(common_name = %name, path = %request.uri().path(), "feed request");
+    if !state.limits.admit(&name, Instant::now()) {
+        return Failure::rate_limited(&id).into_response();
+    }
+    let Some(_slot) = state.limits.slot().await else {
+        return Failure::rate_limited(&id).into_response();
+    };
+    request.extensions_mut().insert(id);
+    next.run(request).await
+}
+
+pub(crate) async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, FeedError> + Send + 'static,
+) -> Result<T, FeedError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| FeedError::Internal(error.to_string()))?
+}
+
+pub(crate) fn date_of(text: &str) -> Result<Date, FeedError> {
+    let instant = parse_instant(text)?;
+    ist_date(instant).ok_or_else(|| FeedError::BadTime(format!("{text} is out of range")))
+}
+
+#[derive(Debug, Deserialize)]
+struct DaysQuery {
+    source: String,
+    from: String,
+    to: String,
+}
+
+fn day_source(text: &str) -> Result<Origin, FeedError> {
+    if text == "candles" {
+        return Err(FeedError::Unconfigured("no candle data".to_string()));
+    }
+    let bad = || FeedError::BadRequest(format!("{text} is not a source"));
+    match text {
+        "stocks" => Ok(Origin::Matrix(MatrixKind::Stocks)),
+        "index_fno" => Ok(Origin::Matrix(MatrixKind::IndexFno)),
+        _ => text
+            .strip_prefix("index:")
+            .and_then(Underlying::from_name)
+            .map(Origin::Chain)
+            .ok_or_else(bad),
+    }
+}
+
+fn day_json(row: &DayRow) -> Value {
+    let mut day = json!({
+        "date": row.date.to_string(),
+        "in_store": row.in_store,
+        "axis_untrusted": row.axis_untrusted,
+    });
+    if let Some(seconds) = row.seconds {
+        day["seconds"] = json!(seconds);
+    }
+    if let Some(expiry) = row.expiry {
+        day["expiry"] = json!(expiry.to_string());
+    }
+    day
+}
+
+async fn days(
+    State(state): State<FeedState>,
+    Extension(id): Extension<RequestId>,
+    Query(query): Query<DaysQuery>,
+) -> Response {
+    let answered = async {
+        let feed = state.feed()?;
+        let origin = day_source(&query.source)?;
+        let (from, to) = (date_of(&query.from)?, date_of(&query.to)?);
+        let rows = blocking(move || feed.days(origin, from, to)).await?;
+        let mut meta = Meta::new("archive", &id);
+        meta.origin = Some(origin.name());
+        Ok::<_, FeedError>(answer(
+            Value::Array(rows.iter().map(day_json).collect()),
+            &meta,
+        ))
+    };
+    match answered.await {
+        Ok(response) => response,
+        Err(error) => Failure::of(&error, &id).into_response(),
+    }
 }
 
 #[cfg(test)]

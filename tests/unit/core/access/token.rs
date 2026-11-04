@@ -146,3 +146,43 @@ fn the_key_id_is_read_from_the_header() {
     assert_eq!(key_id(&token), Ok("team-key-1".to_string()));
     assert_eq!(key_id("garbage"), Err(AccessError::Malformed));
 }
+
+#[test]
+fn a_service_token_answers_its_common_name_and_is_held_to_the_same_checks() {
+    let key = team_key();
+    let keys = KeySet::from_jwks(&jwks(&[&key])).unwrap();
+    let feed = Expected {
+        audience: FEED_AUDIENCE.to_string(),
+        issuer: TEAM.to_string(),
+    };
+    let service = with(
+        with(claims(), "aud", json!(FEED_AUDIENCE)),
+        "common_name",
+        json!("abc.access"),
+    );
+    let identity = verify_service(&key.sign(&service), &keys, &feed, NOW).unwrap();
+    assert_eq!(identity.common_name, "abc.access");
+    let no_name = without(service.clone(), "common_name");
+    assert_eq!(
+        verify_service(&key.sign(&no_name), &keys, &feed, NOW),
+        Err(AccessError::MissingCommonName)
+    );
+    let blank = with(service.clone(), "common_name", json!("  "));
+    assert_eq!(
+        verify_service(&key.sign(&blank), &keys, &feed, NOW),
+        Err(AccessError::MissingCommonName)
+    );
+    let app_token = with(claims(), "common_name", json!("abc.access"));
+    assert_eq!(
+        verify_service(&key.sign(&app_token), &keys, &feed, NOW),
+        Err(AccessError::WrongAudience)
+    );
+    let app = Expected {
+        audience: AUDIENCE.to_string(),
+        issuer: TEAM.to_string(),
+    };
+    assert_eq!(
+        verify(&key.sign(&service), &keys, &app, NOW),
+        Err(AccessError::WrongAudience)
+    );
+}
