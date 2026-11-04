@@ -763,7 +763,8 @@
         {
           "id": "sweep analysis",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fb18f84",
           "also": []
         },
         {
