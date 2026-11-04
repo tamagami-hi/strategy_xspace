@@ -46,6 +46,15 @@ export async function secondPage(browser: Browser) {
   return context.newPage()
 }
 
+export async function declareParameter(page: Page, number: number, name: string, value: string, values: string) {
+  await page.getByRole('button', { name: 'Add a parameter' }).click()
+  const parameter = page.getByRole('group', { name: `Parameter ${number}` })
+  await parameter.getByLabel('Parameter name').fill(name)
+  await parameter.getByLabel('Value', { exact: true }).fill(value)
+  await parameter.getByRole('combobox', { name: 'Sweep' }).selectOption('values')
+  await parameter.getByLabel('Sweep values').fill(values)
+}
+
 export async function buildAndRun(page: Page, name: string) {
   await page.getByRole('link', { name: 'New strategy' }).click()
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()

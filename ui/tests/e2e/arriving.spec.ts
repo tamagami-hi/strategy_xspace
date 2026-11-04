@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, signedInAsAdmin } from './support'
+import { buildAndRun, declareParameter, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -14,6 +14,7 @@ const FIGURES = [
   'Probability of backtest overfitting',
   'Performance degradation',
   'Probability of out-of-sample loss',
+  'CPCV out-of-sample paths',
   'Plateau around the best trial',
 ]
 
@@ -28,15 +29,6 @@ async function readsAsFigures(page: Page, scope: string) {
   }
   await expect(block.getByText(/Best trial: /)).toBeVisible()
   await expect(block.getByText(/\d+ trials; .* sessions/)).toBeVisible()
-}
-
-async function declareParameter(page: Page, number: number, name: string, value: string, values: string) {
-  await page.getByRole('button', { name: 'Add a parameter' }).click()
-  const parameter = page.getByRole('group', { name: `Parameter ${number}` })
-  await parameter.getByLabel('Parameter name').fill(name)
-  await parameter.getByLabel('Value', { exact: true }).fill(value)
-  await parameter.getByRole('combobox', { name: 'Sweep' }).selectOption('values')
-  await parameter.getByLabel('Sweep values').fill(values)
 }
 
 test('a leg is added from the option chain, kept as a rule, and the document validates', async ({ page }) => {
@@ -80,6 +72,14 @@ test('two runs compare side by side', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Headline metrics' })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Daily P&L correlation' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  const compared = page.getByRole('region', { name: 'The Sharpe ratios compared' })
+  await compared.getByRole('button', { name: 'Compare their Sharpe ratios' }).click()
+  const difference = compared.getByRole('row', { name: /^compared_sharpe\.difference/ })
+  await expect(difference).toBeVisible({ timeout: 60_000 })
+  expect((await difference.getByRole('cell').allTextContents())[1]).toBe('needs capital')
+  await compared.getByRole('link', { name: 'Open this analysis' }).click()
+  await expect(page.getByText(/^Of each run's base view/)).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('a day opens from the result with the strategy attached, and it trades', async ({ page }) => {
@@ -93,7 +93,35 @@ test('a day opens from the result with the strategy attached, and it trades', as
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect(page.getByRole('region', { name: 'Positions and P&L' }).getByRole('group', { name: 'Charges' })).toContainText('₹', { timeout: 60_000 })
+  const positions = page.getByRole('region', { name: 'Positions and P&L' })
+  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹', { timeout: 60_000 })
+  await expect(positions.getByRole('group', { name: 'Spread slippage' })).toContainText('₹')
+  await expect(positions.getByRole('group', { name: 'Percentage slippage' })).toContainText('₹')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a strategy with an expression attaches to a replay and trades', async ({ page }) => {
+  test.setTimeout(120_000)
+  await signedInAsAdmin(page)
+  await page.getByRole('link', { name: 'New strategy' }).click()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('the watched expression')
+  await page.getByRole('radiogroup', { name: 'Entry condition' }).getByRole('radio', { name: 'An expression' }).check()
+  await page.getByLabel('Expression', { exact: true }).fill('(sma(bar(spot, "1m").close, 2) > 0) and time >= 09:20:00')
+  await page.getByLabel('Entries a day, at most').fill('1')
+  await expect(page.getByText('No problem in the expression.')).toBeVisible()
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await expect(page.getByRole('heading', { name: 'Run the watched expression, version 1' })).toBeVisible()
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the watched expression' })
+  await expect(page.getByRole('option', { name: 'version 1' })).toBeAttached()
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
+  await page.getByRole('button', { name: 'Play' }).click()
+  const positions = page.getByRole('region', { name: 'Positions and P&L' })
+  await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹', { timeout: 60_000 })
+  await expect(positions.getByRole('group', { name: 'Percentage slippage' })).toContainText('unset')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
@@ -158,6 +186,65 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
   const first = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: /^Window \d+$/ }).first()
   await expect(first).toBeVisible()
   await readsAsFigures(page, (await first.getByRole('heading').textContent()) ?? '')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a sweep is analysed again, and the page follows the new analysis', async ({ page }) => {
+  test.setTimeout(120_000)
+  await signedInAsAdmin(page)
+  await page.goto('/jobs')
+  await page.getByRole('row', { name: /^Sweep / }).first().getByRole('link').first().click()
+  const again = page.getByRole('group', { name: 'Analyse again' })
+  await again.getByLabel('Kind').selectOption('validation')
+  await again.getByRole('button', { name: 'Analyse again' }).click()
+  await expect(again.getByText(/^analysis queued/)).toBeVisible()
+  const analysis = page.getByRole('region', { name: 'The analysis' })
+  await expect(analysis.getByText(/^analysis queued/)).toHaveCount(0, { timeout: 90_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('the jobs page gives a finished job its three times', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await page.goto('/jobs')
+  const table = page.getByRole('table', { name: 'Jobs' })
+  const row = table.getByRole('row', { name: /^Sweep / }).first()
+  await expect(row).toBeVisible()
+  expect((await table.getByRole('columnheader').allTextContents()).slice(4, 8)).toEqual(['Created', 'Started', 'Finished', 'Duration'])
+  for (const time of (await row.getByRole('cell').allTextContents()).slice(4, 7)) {
+    expect(time).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+  }
+})
+
+test('a BTST walk-forward keeps its embargo and says what it purged', async ({ page }) => {
+  test.setTimeout(240_000)
+  await signedInAsAdmin(page)
+  await page.getByRole('link', { name: 'New strategy' }).click()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('the carried straddle')
+  await page.getByRole('combobox', { name: 'Strategy type' }).selectOption('btst')
+  await page.getByLabel('Exit next day at').fill('09:16:00')
+  await declareParameter(page, 1, 'sl_pct', '25', '20 30')
+  await page.getByRole('group', { name: 'Leg 1' }).getByRole('combobox', { name: 'Stop-loss value: set to' }).selectOption('sl_pct')
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await page.getByRole('link', { name: 'Sweep this version instead' }).click()
+  await page.getByRole('checkbox', { name: 'Walk-forward' }).check()
+  await page.getByLabel('In-sample days').fill('2')
+  await page.getByLabel('Out-of-sample days').fill('1')
+  await page.getByLabel('Step days').fill('1')
+  await page.getByRole('radiogroup', { name: 'Windows' }).getByRole('radio', { name: /rolling/i }).check()
+  await expect(page.getByText('In-sample trades still held at the split are dropped, and an embargo of 1 session follows')).toBeVisible()
+  await expect(page.getByLabel('Trial count')).toContainText(/in each of \d+ windows?/)
+  await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/jobs$/)
+  const walked = page.getByRole('row', { name: /^Walk-forward / }).first()
+  await expect(walked).toContainText('done', { timeout: 180_000 })
+  await walked.getByRole('link').first().click()
+  const windows = page.getByRole('region', { name: 'The walk-forward windows' })
+  await expect(windows.getByText('Embargo: 1 session between each in-sample and its out-of-sample')).toBeVisible()
+  await expect(windows.getByRole('cell', { name: /^\d+ trades? purged at the split$/ }).first()).toBeVisible()
+  const analysis = page.getByRole('region', { name: 'The analysis' })
+  await expect(analysis.getByText(/^Purge: in-sample trades still held at the split are dropped/)).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
