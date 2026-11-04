@@ -5,7 +5,7 @@ import numpy as np
 import psycopg
 import pyarrow as pa
 import pyarrow.parquet as pq
-from builders import trial_of, write_sweep
+from builders import session_dates, trial_of, write_sweep
 from conftest import SEED, analysis_row, job_row, owner_of, set_limit
 from psycopg.types.json import Jsonb
 from test_supervisor import drive, ended, supervisor
@@ -60,7 +60,14 @@ def walked_trials():
     return [
         trial_of(0, [10, 20], {"sl_pct": 10}, is_oos=False, window=0),
         trial_of(1, [30, 40], {"sl_pct": 20}, is_oos=False, window=0),
-        trial_of(2, [5, -15], {"sl_pct": 20}, is_oos=True, window=0),
+        trial_of(
+            2,
+            [5, -15],
+            {"sl_pct": 20},
+            is_oos=True,
+            window=0,
+            start=session_dates(3)[2],
+        ),
     ]
 
 

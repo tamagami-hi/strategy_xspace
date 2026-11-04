@@ -7,6 +7,7 @@ from builders import session_dates, sweep_of, trial_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.walk_forward import compute, windows_of
+from ssp_worker.inputs import InputRefused
 from ssp_worker.report import figure_spec
 
 NONE = Seeded("1", np.random.default_rng(1))
@@ -40,7 +41,15 @@ def test_a_minimised_objective_chooses_the_lowest_in_sample():
     rows = [
         trial_of(0, [1], is_oos=False, window=0, score=9.0, objective="max_drawdown"),
         trial_of(1, [1], is_oos=False, window=0, score=2.0, objective="max_drawdown"),
-        trial_of(2, [1], is_oos=True, window=0, score=1.0, objective="max_drawdown"),
+        trial_of(
+            2,
+            [1],
+            is_oos=True,
+            window=0,
+            score=1.0,
+            objective="max_drawdown",
+            start=DAYS[1],
+        ),
     ]
     sweep = sweep_of(rows, kind="walk_forward", objective="max_drawdown")
     assert windows_of(sweep)[0][0].chosen.index == 1
@@ -50,7 +59,7 @@ def test_a_tie_in_sample_goes_to_the_lower_trial_as_rust_s_order_does():
     rows = [
         trial_of(4, [1], is_oos=False, window=0, score=5.0),
         trial_of(2, [1], is_oos=False, window=0, score=5.0),
-        trial_of(5, [1], is_oos=True, window=0),
+        trial_of(5, [1], is_oos=True, window=0, start=DAYS[1]),
     ]
     sweep = sweep_of(rows, kind="walk_forward")
     assert windows_of(sweep)[0][0].chosen.index == 2
@@ -156,6 +165,74 @@ def test_the_parameter_path_and_the_scatter_show_each_window():
     assert scatter["x"] == [70, 100]
     assert scatter["y"] == [-10, 30]
     assert scatter["text"] == ["window 0", "window 1"]
+
+
+def test_a_tested_trial_with_other_parameters_than_the_chosen_is_refused():
+    rows = [
+        trial_of(0, [10, 20], {"sl": 10}, is_oos=False, window=0),
+        trial_of(1, [5], {"sl": 99}, is_oos=True, window=0, start=DAYS[2]),
+    ]
+    with pytest.raises(InputRefused, match="window 0.*parameters"):
+        compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+
+
+def test_an_in_sample_day_on_or_after_the_first_tested_day_is_refused():
+    rows = [
+        trial_of(0, [10, 20, 30], {"sl": 10}, is_oos=False, window=0),
+        trial_of(1, [5, 6], {"sl": 10}, is_oos=True, window=0, start=DAYS[2]),
+    ]
+    with pytest.raises(InputRefused, match="window 0.*in-sample"):
+        compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+
+
+def test_any_in_sample_trial_of_the_window_counts_not_only_the_chosen():
+    rows = [
+        trial_of(0, [50], {"sl": 10}, is_oos=False, window=0),
+        trial_of(1, [1, 1, 1], {"sl": 20}, is_oos=False, window=0),
+        trial_of(2, [5], {"sl": 10}, is_oos=True, window=0, start=DAYS[1]),
+    ]
+    with pytest.raises(InputRefused, match="window 0.*in-sample"):
+        compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+
+
+def test_out_of_sample_windows_that_overlap_are_refused():
+    rows = [
+        trial_of(0, [9], {"sl": 10}, is_oos=False, window=0),
+        trial_of(1, [1, 2, 3], {"sl": 10}, is_oos=True, window=0, start=DAYS[1]),
+        trial_of(2, [9], {"sl": 10}, is_oos=False, window=1, start=DAYS[0]),
+        trial_of(3, [4, 5], {"sl": 10}, is_oos=True, window=1, start=DAYS[3]),
+    ]
+    with pytest.raises(InputRefused, match="windows 0 and 1 overlap"):
+        compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+
+
+def test_windows_are_stitched_by_date_whatever_their_numbers():
+    rows = [
+        trial_of(0, [9], {"sl": 10}, is_oos=False, window=7, start=DAYS[4]),
+        trial_of(1, [1, 2], {"sl": 10}, is_oos=True, window=7, start=DAYS[6]),
+        trial_of(2, [9], {"sl": 20}, is_oos=False, window=8, start=DAYS[0]),
+        trial_of(3, [-30, 4], {"sl": 20}, is_oos=True, window=8, start=DAYS[1]),
+    ]
+    output = compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+    spec = figure_spec(output.figures["walk_forward_equity"])
+    assert spec["data"][0]["x"] == [
+        DAYS[1].isoformat(),
+        DAYS[2].isoformat(),
+        DAYS[6].isoformat(),
+        DAYS[7].isoformat(),
+    ]
+    assert spec["data"][0]["y"] == [-0.3, -0.26, -0.25, -0.23]
+    table = output.tables["walk_forward"].to_pylist()
+    assert [row["window"] for row in table] == [8, 7]
+    assert output.items["walk_forward.max_drawdown"]["value"] == 30
+
+
+def test_a_tested_trial_with_no_session_day_is_an_incomplete_window():
+    rows = [
+        trial_of(0, [9], {"sl": 10}, is_oos=False, window=0),
+        trial_of(1, [], {"sl": 10}, is_oos=True, window=0),
+    ]
+    assert windows_of(sweep_of(rows, kind="walk_forward")) == ([], [0])
 
 
 def test_a_sweep_with_no_windows_says_so():

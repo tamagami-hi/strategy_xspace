@@ -1,3 +1,4 @@
+import itertools
 import json
 from dataclasses import dataclass
 
@@ -9,7 +10,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
-from ssp_worker.inputs import SweepView, Trial
+from ssp_worker.inputs import InputRefused, SweepView, Trial
 from ssp_worker.report import item
 from ssp_worker.series import Days, days_from
 from ssp_worker.trials import ranked, score_of
@@ -40,6 +41,31 @@ class Window:
     tested_days: Days
 
 
+def refuse_leakage(window: Window, trained: list[Trial]) -> None:
+    number = window.number
+    if window.tested.parameters != window.chosen.parameters:
+        raise InputRefused(
+            f"walk-forward window {number}: the tested trial's parameters are not "
+            "the chosen trial's"
+        )
+    first = window.tested_days.dates[0]
+    latest = max((d for t in trained for d in days_from(t.daily).dates), default=first)
+    if trained and latest >= first:
+        raise InputRefused(
+            f"walk-forward window {number}: an in-sample day, {latest}, is not "
+            f"before the first tested day, {first}"
+        )
+
+
+def refuse_overlap(windows: list[Window]) -> None:
+    for earlier, later in itertools.pairwise(windows):
+        if earlier.tested_days.dates[-1] >= later.tested_days.dates[0]:
+            raise InputRefused(
+                f"walk-forward windows {earlier.number} and {later.number} overlap "
+                "out of sample"
+            )
+
+
 def windows_of(sweep: SweepView) -> tuple[list[Window], list[int]]:
     numbers = sorted({t.window for t in sweep.trials if t.window is not None})
     found, incomplete = [], []
@@ -48,11 +74,17 @@ def windows_of(sweep: SweepView) -> tuple[list[Window], list[int]]:
         tested = [trial for trial in held if trial.is_oos is True]
         trained = [trial for trial in held if trial.is_oos is not True]
         order = ranked(trained, sweep.objective)
-        if len(tested) != 1 or not order:
+        tested_days = days_from(tested[0].daily) if len(tested) == 1 else None
+        if tested_days is None or not tested_days.dates or not order:
             incomplete.append(number)
             continue
-        days = days_from(tested[0].daily), days_from(order[0].daily)
-        found.append(Window(number, order[0], tested[0], days[1], days[0]))
+        window = Window(
+            number, order[0], tested[0], days_from(order[0].daily), tested_days
+        )
+        refuse_leakage(window, trained)
+        found.append(window)
+    found.sort(key=lambda window: window.tested_days.dates[0])
+    refuse_overlap(found)
     return found, incomplete
 
 
