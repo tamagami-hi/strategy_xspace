@@ -1277,6 +1277,37 @@
         "ignored": 0
       },
       "note": "a level's value is thrown away, so the stop and the target stay unknown: the two level tests must fail on their assertions"
+    },
+    {
+      "id": "f1017ca4-0227-4934-912b-fc80cb27749c",
+      "task": "8b expr_at_entry levels",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::conditions::a_leg_whose_level_is_unknown"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:22:34.375Z",
+      "seconds": 5.605,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-22-34-375Z-red-8b_expr_at_entry_levels.log",
+        "sha256": "349e524aa212ee9180c272f044dfe9cf95eb774d1c32853501a75f3b2dd20857",
+        "bytes": 1073
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "an unknown level broken by hand to read 100 paise: the leg enters, the test must fail on its assertion"
     }
   ]
 }
