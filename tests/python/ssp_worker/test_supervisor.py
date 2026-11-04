@@ -101,6 +101,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         "parameters": {},
         "seed": SEED,
         "market": None,
+        "ruin_level": None,
         "limits": {
             "cpu_seconds": 30,
             "memory_mib": 1536,
@@ -354,7 +355,7 @@ def test_a_stopped_worker_requeues_its_running_job_and_leaves_no_child(
     assert analysis_row(database, queued.analysis)["status"] == "queued"
 
 
-def seed_run(database, run, underlying):
+def seed_run(database, run, underlying, document=None, chosen=None):
     owner, strategy = uuid.uuid4(), uuid.uuid4()
     with psycopg.connect(database, autocommit=True) as connection:
         connection.execute(
@@ -371,14 +372,19 @@ def seed_run(database, run, underlying):
         connection.execute(
             "insert into strategy_versions (strategy_id, version, owner_id, "
             "created_by, spec, schema_version) values (%s, 1, %s, %s, %s, 1)",
-            (strategy, owner, owner, Jsonb({"underlying": underlying})),
+            (
+                strategy,
+                owner,
+                owner,
+                Jsonb({"underlying": underlying} | (document or {})),
+            ),
         )
         connection.execute(
             "insert into runs (id, owner_id, strategy_id, strategy_version, name, "
-            "date_from, date_to, data_mode, fill_model, status) values (%s, %s, %s, "
-            "1, 'a run', '2026-10-12', '2026-10-23', 'per_second', 'next_touch', "
-            "'done')",
-            (run, owner, strategy),
+            "date_from, date_to, data_mode, fill_model, status, parameters) values "
+            "(%s, %s, %s, 1, 'a run', '2026-10-12', '2026-10-23', 'per_second', "
+            "'next_touch', 'done', %s)",
+            (run, owner, strategy, None if chosen is None else Jsonb(chosen)),
         )
 
 

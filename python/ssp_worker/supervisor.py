@@ -96,7 +96,12 @@ def market_table(data: Path, underlying: dict | None) -> dict | None:
 
 
 def job_record(
-    claimed: jobs.Claimed, row: dict, folder: Path, limits: Limits, market: dict | None
+    claimed: jobs.Claimed,
+    row: dict,
+    folder: Path,
+    limits: Limits,
+    market: dict | None,
+    ruin_level: float | dict | None,
 ) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     if row["subject_kind"] == "run":
@@ -115,6 +120,7 @@ def job_record(
         "parameters": row["parameters"],
         "seed": row["seed"],
         "market": market,
+        "ruin_level": ruin_level,
         "limits": limits.for_child(),
     }
 
@@ -244,10 +250,10 @@ class Supervisor:
             self.connection, claimed, self.worker, "failed", now, error, None, stored
         )
 
-    def underlying(self, row: dict) -> dict | None:
+    def strategy(self, row: dict) -> jobs.Strategy:
         if row["subject_kind"] != "run":
-            return None
-        return jobs.underlying_of(self.connection, row["subject_ids"][0])
+            return jobs.Strategy()
+        return jobs.strategy_of(self.connection, row["subject_ids"][0])
 
     def start(self, claimed: jobs.Claimed, now: datetime) -> None:
         row = None
@@ -264,8 +270,11 @@ class Supervisor:
             )
             return
         clear(folder)
-        market = market_table(self.data, self.underlying(row))
-        record = job_record(claimed, row, folder, self.limits, market)
+        strategy = self.strategy(row)
+        market = market_table(self.data, strategy.underlying)
+        record = job_record(
+            claimed, row, folder, self.limits, market, strategy.ruin_level
+        )
         write_json(folder / "job.json", record)
         if not jobs.mark_running(self.connection, claimed, self.worker):
             return

@@ -14,8 +14,9 @@ MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
 
-UNDERLYING = """
-    select versions.spec -> 'underlying'
+STRATEGY = """
+    select versions.spec -> 'underlying', versions.spec -> 'ruin_level',
+        versions.spec -> 'parameters', runs.parameters
     from runs join strategy_versions versions
         on versions.strategy_id = runs.strategy_id
         and versions.version = runs.strategy_version
@@ -39,9 +40,27 @@ class Claimed:
     analysis: uuid.UUID | None
 
 
-def underlying_of(connection, run: uuid.UUID) -> dict | None:
-    found = connection.execute(UNDERLYING, (run,)).fetchone()
-    return None if found is None else found[0]
+@dataclass(frozen=True)
+class Strategy:
+    underlying: dict | None = None
+    ruin_level: float | dict | None = None
+
+
+def resolved_ruin_level(level, declared: dict | None, chosen: dict | None):
+    if not isinstance(level, dict):
+        return level
+    name = level.get("param")
+    if chosen and name in chosen:
+        return chosen[name]
+    return (declared or {}).get(name, {}).get("value", level)
+
+
+def strategy_of(connection, run: uuid.UUID) -> Strategy:
+    found = connection.execute(STRATEGY, (run,)).fetchone()
+    if found is None:
+        return Strategy()
+    underlying, level, declared, chosen = found
+    return Strategy(underlying, resolved_ruin_level(level, declared, chosen))
 
 
 def analysis_id(text: str | None) -> uuid.UUID | None:
