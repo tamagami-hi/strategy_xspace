@@ -31,17 +31,17 @@ use uuid::Uuid;
 
 const JSON: &str = "json";
 
-struct Opened {
-    folder: PathBuf,
-    view: Option<Uuid>,
+pub(crate) struct Opened {
+    pub(crate) folder: PathBuf,
+    pub(crate) view: Option<Uuid>,
 }
 
 impl Opened {
-    fn name(&self) -> Value {
+    pub(crate) fn name(&self) -> Value {
         self.view.map_or(json!(BASE_VIEW), |id| json!(id))
     }
 
-    fn view_file(&self, file: &str) -> PathBuf {
+    pub(crate) fn view_file(&self, file: &str) -> PathBuf {
         let view = self.view.map_or(BASE_VIEW.to_string(), |id| id.to_string());
         self.folder
             .join(ANALYSIS_DIR)
@@ -55,7 +55,7 @@ fn refused(problems: Vec<Detail>) -> ApiError {
     ApiError::validation("the query is refused", problems)
 }
 
-fn checked(problems: Vec<Detail>) -> Result<(), ApiError> {
+pub(crate) fn checked(problems: Vec<Detail>) -> Result<(), ApiError> {
     match problems.is_empty() {
         true => Ok(()),
         false => Err(refused(problems)),
@@ -68,11 +68,11 @@ fn json_only(format: Option<&str>, problems: &mut Vec<Detail>) {
     }
 }
 
-fn table<T: Table>(path: &Path) -> Result<Vec<T>, ApiError> {
+pub(crate) fn table<T: Table>(path: &Path) -> Result<Vec<T>, ApiError> {
     read_table(path).map_err(ApiError::internal)
 }
 
-async fn opened(
+pub(crate) async fn opened(
     state: &AppState,
     signed: &SignedIn,
     id: Uuid,
@@ -113,6 +113,19 @@ async fn opened(
     })
 }
 
+pub(crate) async fn metrics_of(state: &AppState, opened: &Opened) -> Result<Value, ApiError> {
+    match opened.view {
+        None => {
+            let read: Metrics =
+                read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
+            serde_json::to_value(read).map_err(ApiError::internal)
+        }
+        Some(adjustment) => runs::adjustment_metrics(state.pool()?, adjustment)
+            .await?
+            .ok_or_else(ApiError::not_found),
+    }
+}
+
 pub async fn metrics(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -120,16 +133,7 @@ pub async fn metrics(
     Params(query): Params<ViewQuery>,
 ) -> Result<Json<Value>, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
-    let metrics = match opened.view {
-        None => {
-            let read: Metrics =
-                read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
-            serde_json::to_value(read).map_err(ApiError::internal)?
-        }
-        Some(adjustment) => runs::adjustment_metrics(state.pool()?, adjustment)
-            .await?
-            .ok_or_else(ApiError::not_found)?,
-    };
+    let metrics = metrics_of(&state, &opened).await?;
     Ok(Json(json!({ "view": opened.name(), "metrics": metrics })))
 }
 
