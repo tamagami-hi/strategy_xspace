@@ -17,6 +17,36 @@ export function number(text: string): number | string | null {
   return Number.isFinite(value) ? value : trimmed
 }
 
+const DECIMAL = /^(\d+)(?:\.(\d+))?$/
+const PERCENT_PLACES = 2
+
+export function fractionOfPercent(text: string): number | string | null {
+  const trimmed = text.trim()
+  if (trimmed === '') {
+    return null
+  }
+  const found = DECIMAL.exec(trimmed)
+  if (!found) {
+    return trimmed
+  }
+  const [, whole, fraction = ''] = found
+  const padded = whole.padStart(PERCENT_PLACES + 1, '0')
+  const cut = padded.length - PERCENT_PLACES
+  return Number(`${padded.slice(0, cut)}.${padded.slice(cut)}${fraction}`)
+}
+
+export function percentOfFraction(stored: unknown) {
+  const found = DECIMAL.exec(String(stored))
+  if (!found) {
+    return ''
+  }
+  const [, whole, fraction = ''] = found
+  const padded = fraction.padEnd(PERCENT_PLACES, '0')
+  const left = `${whole}${padded.slice(0, PERCENT_PLACES)}`.replace(/^0+(?=\d)/, '')
+  const right = padded.slice(PERCENT_PLACES)
+  return right === '' ? left : `${left}.${right}`
+}
+
 export function words(text: string) {
   return text.split(/[\s,]+/).filter((word) => word !== '')
 }

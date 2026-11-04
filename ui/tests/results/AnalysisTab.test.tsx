@@ -74,6 +74,35 @@ describe('the analysis tab', () => {
     expect(within(region).queryByRole('table', { name: 'The analysis in numbers' })).not.toBeInTheDocument()
   })
 
+  describe('the risk of ruin (ANA-8)', () => {
+    const RUIN = 'monte_carlo.ruin'
+    const METHOD = 'share of resampled paths'
+    const report = (item: object) => ({ ...REPORT, items: { [RUIN]: { value: 0.1, n: 61, ci: null, method: METHOD, seed: null, unit: 'probability', ...item } } })
+    const cells = async (item: object) => {
+      const { region } = await openAnalysis({
+        [`GET ${RUN}`]: RUN_WITH([LISTED]),
+        [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
+        [`GET ${ANALYSIS}/report`]: json(report(item)),
+      })
+      const table = await within(region).findByRole('table', { name: 'The analysis in numbers' })
+      return within(within(table).getByRole('row', { name: new RegExp(`^${RUIN}`) }))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    }
+
+    it('names the level the strategy set', async () => {
+      expect((await cells({ params: { paths: 1000, ruin_level: 0.25 } }))[4]).toBe(`${METHOD}; ruin at a loss of 25% of capital`)
+    })
+
+    it('names equity reaching zero when the strategy set none', async () => {
+      expect((await cells({ params: { paths: 1000, ruin_level: 1 } }))[4]).toBe(`${METHOD}; ruin at equity reaching zero`)
+    })
+
+    it('says "needs capital" when the run has none, not a blank', async () => {
+      expect((await cells({ value: null, needs: 'capital', params: { ruin_level: 1 } }))[1]).toBe('needs capital')
+    })
+  })
+
   it('says it is running while a worker has it', async () => {
     const { region } = await openAnalysis({
       [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, status: 'running' }]),

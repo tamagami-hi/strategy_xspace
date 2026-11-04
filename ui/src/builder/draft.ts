@@ -165,6 +165,7 @@ export interface Draft {
   trailToBreakeven: 'none' | 'all_legs' | 'sl_legs_only'
   parameters: ParameterDraft[]
   slippage: string
+  ruinLevel: string
   selectionPrice: 'ltp' | 'mid'
   onUnresolved: 'skip_day' | 'skip_leg'
   squareOff: 'partial' | 'complete'
@@ -298,6 +299,7 @@ export function straddle(): Draft {
     trailToBreakeven: 'none',
     parameters: [],
     slippage: '',
+    ruinLevel: '',
     selectionPrice: 'ltp',
     onUnresolved: 'skip_day',
     squareOff: 'partial',

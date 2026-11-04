@@ -8,6 +8,8 @@ export interface AnalysisItem {
   seed?: string | null
   unit?: string
   error?: string
+  needs?: string
+  params?: Record<string, unknown>
 }
 export interface AnalysisReport {
   status: 'complete' | 'partial'

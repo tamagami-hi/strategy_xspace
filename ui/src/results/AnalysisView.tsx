@@ -1,5 +1,6 @@
 import { useAnalysis, useFigure, useReport, useRequestAnalysis } from '../api/queries/analyses'
 import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '../api/types/analyses'
+import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
 import { istTime } from '../format/time'
@@ -8,6 +9,7 @@ import styles from '../styles/results.module.css'
 
 const PAISE_UNIT = 'paise'
 const SIGNIFICANT_DIGITS = 4
+const WHOLE_CAPITAL = 1
 
 export function queuedText(startsTs: number | null) {
   return startsTs === null ? 'analysis queued' : `analysis queued, starts after ${istTime(startsTs)}`
@@ -25,7 +27,7 @@ function scaled(unit = '') {
 
 function valueOf(item: AnalysisItem) {
   if (item.value === null) {
-    return item.error ?? ''
+    return item.needs ? `needs ${item.needs}` : (item.error ?? '')
   }
   const { show, suffix } = scaled(item.unit)
   return `${show(item.value)}${suffix}`
@@ -38,6 +40,17 @@ function intervalOf(item: AnalysisItem) {
   const { show, suffix } = scaled(item.unit)
   const [low, high] = item.ci
   return `${show(low)} to ${show(high)}${suffix}`
+}
+
+function ruinText(level: unknown) {
+  if (typeof level !== 'number') {
+    return ''
+  }
+  return level === WHOLE_CAPITAL ? 'ruin at equity reaching zero' : `ruin at a loss of ${percentOfFraction(level)}% of capital`
+}
+
+function methodOf({ method, params }: AnalysisItem) {
+  return [method, ruinText(params?.ruin_level)].filter(Boolean).join('; ')
 }
 
 function partialText({ failed, missing }: AnalysisReport) {
@@ -67,7 +80,7 @@ function ReportTable({ report }: { report: AnalysisReport }) {
               <td>{valueOf(item)}</td>
               <td>{item.n}</td>
               <td>{intervalOf(item)}</td>
-              <td>{item.method}</td>
+              <td>{methodOf(item)}</td>
               <td>{item.seed}</td>
             </tr>
           ))}

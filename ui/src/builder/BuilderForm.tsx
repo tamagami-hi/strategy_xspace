@@ -8,12 +8,18 @@ import { OverallSection } from './OverallSection'
 import { ParametersSection } from './ParametersSection'
 import { type FormProps, TimingSection } from './TimingSection'
 import { UnderlyingPicker } from './UnderlyingPicker'
+import { fractionOfPercent } from './values'
 
 export type { FormProps } from './TimingSection'
 
+function isRuinLevel(text: string) {
+  const fraction = fractionOfPercent(text)
+  return fraction === null || (typeof fraction === 'number' && fraction > 0 && fraction <= 1)
+}
+
 function Execution({ draft, update, issues }: FormProps) {
   return (
-    <Section title="Execution" prefix={['/slippage', '/selection_price', '/on_unresolved_leg']} issues={issues}>
+    <Section title="Execution" prefix={['/slippage', '/selection_price', '/on_unresolved_leg', '/ruin_level']} issues={issues}>
       <Text
         label="Slippage, % of premium"
         value={draft.slippage}
@@ -23,6 +29,14 @@ function Execution({ draft, update, issues }: FormProps) {
       <p className={styles.note}>
         {draft.slippage.trim() === '' ? 'Unset. ' : ''}Applied after the run; it moves no stop or target.
       </p>
+      <Text
+        label="Ruin level, % of capital lost"
+        value={draft.ruinLevel}
+        onChange={(ruinLevel) => update({ ruinLevel })}
+        path="/ruin_level"
+      />
+      <p className={styles.note}>Empty means equity reaching zero. Measured after the run; it changes no trade.</p>
+      {!isRuinLevel(draft.ruinLevel) && <p className={styles.problem}>Type a percentage above 0, at most 100.</p>}
       <Choose
         label="Strikes chosen by"
         value={draft.selectionPrice}

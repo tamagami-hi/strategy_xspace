@@ -1,6 +1,6 @@
 import { type BreakoutDraft, type Draft, type ParameterDraft, WEEKDAYS } from './draft'
 import { checkOf, legOf, lockOf } from './legDocument'
-import { isBlank, number, numberOr, paise, paiseOr, seconds, timeOr, words } from './values'
+import { fractionOfPercent, isBlank, number, numberOr, paise, paiseOr, seconds, timeOr, words } from './values'
 
 function datesOf(text: string) {
   const dates = [...new Set(words(text))].sort()
@@ -152,6 +152,11 @@ function underlyingOf(draft: Draft) {
     : { type: 'index', name: draft.underlying }
 }
 
+function ruinLevelOf({ ruinLevel }: Draft) {
+  const fraction = fractionOfPercent(ruinLevel)
+  return fraction === null ? {} : { ruin_level: fraction }
+}
+
 export function toDocument(draft: Draft) {
   const entry = draft.entry === 'at' ? { at: timeOr(draft.at) } : { between: [timeOr(draft.from), timeOr(draft.to)] }
   return {
@@ -189,5 +194,6 @@ export function toDocument(draft: Draft) {
     entry: entryOf(draft),
     exit_conditions: draft.exits,
     slippage: { pct_of_premium: numberOr(draft.slippage) },
+    ...ruinLevelOf(draft),
   }
 }

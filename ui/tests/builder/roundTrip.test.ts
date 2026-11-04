@@ -85,6 +85,8 @@ describe('fromDocument, the reverse of toDocument', () => {
     { trailToBreakeven: 'sl_legs_only' },
     { squareOff: 'complete', selectionPrice: 'mid', onUnresolved: 'skip_leg' },
     { slippage: '0.5' },
+    { ruinLevel: '12.5' },
+    { ruinLevel: '100' },
   ])('reads back %o', (patch) => {
     again({ ...straddle(), ...patch })
   })

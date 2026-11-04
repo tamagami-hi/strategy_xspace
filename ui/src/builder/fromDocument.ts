@@ -10,6 +10,7 @@ import {
 } from './draft'
 import { REENTRY_ON, checkFrom, legsFrom, lockFrom, reentryKind } from './fromLeg'
 import { type Json, choice, list, record, rupees, rupeesText, strings, text } from './reading'
+import { percentOfFraction } from './values'
 
 const NO_OVERALL_RISK = {
   stop_loss: null,
@@ -237,6 +238,7 @@ export function fromDocument(document: unknown): Draft {
     squareOff: choice(settings.square_off, ['partial', 'complete'], 'partial'),
     parameters: Object.entries(record(stored.parameters)).map(parameterFrom),
     slippage: text(record(stored.slippage).pct_of_premium),
+    ruinLevel: percentOfFraction(stored.ruin_level),
     selectionPrice: choice(stored.selection_price, ['ltp', 'mid'], 'ltp'),
     onUnresolved: choice(stored.on_unresolved_leg, ['skip_day', 'skip_leg'], 'skip_day'),
   }
