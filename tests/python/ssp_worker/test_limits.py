@@ -5,9 +5,18 @@ import subprocess
 import sys
 import time
 
-from conftest import LIMITS, job_row, queue_analysis, set_limit, write_job
+from builders import daily_view, fixed_market, fixed_series, write_market, write_view
+from conftest import (
+    LIMITS,
+    job_row,
+    queue_analysis,
+    run_child,
+    set_limit,
+    write_job,
+)
 from test_supervisor import children_of, drive, ended, supervisor
 
+from ssp_worker.analyses import FULL
 from ssp_worker.supervisor import Limits, environment
 
 GIB = 2**30
@@ -135,7 +144,7 @@ def test_a_child_past_its_wall_clock_is_killed_naming_the_limit_and_the_next_run
 def test_job_json_carries_the_limits_the_child_sets(database, tmp_path):
     set_limit(database, 2)
     queued = queue_analysis(database, tmp_path)
-    limits = Limits(cpu_seconds=11, memory_mib=900, wall_seconds=50)
+    limits = Limits(cpu_seconds=11, memory_mib=1400, wall_seconds=50)
     worker = supervisor(database, tmp_path, limits=limits)
     worker.prepare()
     drive(worker, ended(database, queued.job))
@@ -143,12 +152,31 @@ def test_job_json_carries_the_limits_the_child_sets(database, tmp_path):
     job = json.loads((queued.folder / "job.json").read_text())
     assert job["limits"] == {
         "cpu_seconds": 11,
-        "memory_mib": 900,
+        "memory_mib": 1400,
         "open_files": 256,
         "file_size_bytes": 2 * GIB,
     }
 
 
 def test_the_limits_when_unset_are_the_measured_targets():
-    assert Limits() == Limits(cpu_seconds=30, memory_mib=1024, wall_seconds=60)
+    assert Limits() == Limits(cpu_seconds=30, memory_mib=1536, wall_seconds=60)
     assert LIMITS["open_files"] == 256
+
+
+def test_the_default_limits_carry_every_analysis_over_ten_times_the_archive(tmp_path):
+    folder = tmp_path / "analysis"
+    nets = (fixed_series()["daily_pnl"] * 10)[:680]
+    market = fixed_market()
+    write_view(folder, daily_view(nets, capital=5_000_000, sessions=248.0))
+    table = tmp_path / "NIFTY.parquet"
+    write_market(table, market)
+    write_job(
+        folder,
+        analyses=FULL,
+        limits=Limits().for_child(),
+        market={"name": "NIFTY", "path": str(table)},
+    )
+    ran = run_child(folder)
+    assert ran.returncode == 0, ran.stderr[-400:]
+    report = json.loads((folder / "report.json").read_text())
+    assert (report["status"], report["failed"]) == ("complete", [])

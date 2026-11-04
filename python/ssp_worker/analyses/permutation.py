@@ -10,6 +10,7 @@ from ssp_worker.series import net_series
 
 NAME = "permutation"
 REPS = 9999
+BATCH = 500
 QUANTILES = (0.005, 0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975, 0.995)
 P_VALUE = "permutation.p_value"
 MEAN = "permutation.mean_daily_net_pnl"
@@ -25,6 +26,7 @@ def sign_flip(values, reps: int, rng: np.random.Generator):
         permutation_type="samples",
         alternative="greater",
         n_resamples=reps,
+        batch=BATCH,
         rng=rng,
     )
     return float(result.pvalue), result.null_distribution

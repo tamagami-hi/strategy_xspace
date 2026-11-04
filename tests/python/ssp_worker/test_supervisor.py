@@ -78,7 +78,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         "market": None,
         "limits": {
             "cpu_seconds": 30,
-            "memory_mib": 1024,
+            "memory_mib": 1536,
             "open_files": 256,
             "file_size_bytes": 2**31,
         },

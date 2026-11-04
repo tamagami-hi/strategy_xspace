@@ -40,7 +40,7 @@ class NotReady(Exception):
 @dataclass(frozen=True)
 class Limits:
     cpu_seconds: int = 30
-    memory_mib: int = 1024
+    memory_mib: int = 1536
     wall_seconds: int = 60
 
     def for_child(self) -> dict:

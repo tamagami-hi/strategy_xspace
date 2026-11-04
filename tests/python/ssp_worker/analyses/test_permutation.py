@@ -1,5 +1,6 @@
 import itertools
 import math
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -79,3 +80,12 @@ def test_the_same_seed_draws_the_same_null_and_another_seed_another():
 @pytest.mark.parametrize("values", [[], [None, 1], [5, None]])
 def test_an_empty_series_or_an_unknown_day_has_no_p_value(values):
     assert sign_flip(values, REPS, np.random.default_rng(7)) == (None, None)
+
+
+def test_a_long_series_is_flipped_in_batches_not_all_at_once():
+    values = (TWELVE * 60)[:680]
+    tracemalloc.start()
+    sign_flip(values, REPS, np.random.default_rng(8))
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert peak < 64 * 2**20
