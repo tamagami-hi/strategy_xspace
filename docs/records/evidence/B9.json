@@ -247,6 +247,36 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "2717e399-77e9-44c2-bd8c-390538c522f4",
+      "task": "8b job admission and quotas",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T02:59:32.211Z",
+      "seconds": 56.495,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T02-59-32-211Z-green-8b_job_admission_and_quotas.log",
+        "sha256": "e6e1da54d3e10437caf4a85f28c7afca26b5cfa6c11fab750159b96d2b2cd6cf",
+        "bytes": 37566
+      },
+      "summary": {
+        "passed": 408,
+        "failed": 1,
+        "ignored": 0
+      }
     }
   ]
 }
