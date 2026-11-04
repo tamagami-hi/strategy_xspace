@@ -259,7 +259,7 @@ impl SourceGrid {
         self.captures.get(position)
     }
 
-    fn stride(&self) -> usize {
+    pub(super) fn stride(&self) -> usize {
         self.bounds()
             .map_or(0, |(first, last)| ((last - first + 1) as usize).div_ceil(8))
     }

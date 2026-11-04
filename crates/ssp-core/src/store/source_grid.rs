@@ -248,7 +248,7 @@ fn preflight<'a>(
     Ok(ids)
 }
 
-fn second_of(timestamp_ms: u64) -> u32 {
+pub(super) fn second_of(timestamp_ms: u64) -> u32 {
     ((timestamp_ms / 1000 % 86_400 + 19_800) % 86_400) as u32
 }
 

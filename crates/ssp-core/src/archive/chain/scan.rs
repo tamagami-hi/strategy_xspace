@@ -13,9 +13,9 @@ use time::Date;
 
 pub type SegmentScan = segment::SegmentScan<ChainHeader>;
 
-struct ChainFormat {
-    underlying: Underlying,
-    date: Date,
+pub(crate) struct ChainFormat {
+    pub(crate) underlying: Underlying,
+    pub(crate) date: Date,
 }
 
 impl Format for ChainFormat {

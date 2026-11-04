@@ -5,9 +5,9 @@ use super::manifest_fs::{
     artifact_name, directories, joined, lock, regular, root, source_directory, sync,
 };
 use super::publication_files::{read_day, read_index, sync_tree, verify_files, verify_sources};
-use aws_lc_rs::digest::{SHA256, digest};
+use aws_lc_rs::digest::{Context, SHA256, digest};
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use time::Date;
@@ -34,6 +34,12 @@ pub struct Build {
     date: Date,
     id: String,
     limit: usize,
+}
+pub(super) struct ArtifactFile {
+    file: File,
+    folder: PathBuf,
+    hash: Context,
+    bytes: u64,
 }
 #[derive(Debug)]
 pub struct Catalog {
@@ -100,6 +106,26 @@ impl Build {
     }
     pub fn directory(&self) -> &Path {
         &self.directory
+    }
+    pub(super) fn archive(&self) -> &Path {
+        &self.archive
+    }
+    pub(super) fn date(&self) -> Date {
+        self.date
+    }
+    pub(super) fn create(&self, source: &str, name: &str) -> Result<ArtifactFile, ManifestError> {
+        artifact_name(name)?;
+        let relative = source_directory(source)?;
+        self.verify_owner()?;
+        let folder = directories(&self.directory, &relative)?;
+        let path = joined(&folder, Path::new(name))?;
+        let file = OpenOptions::new().create_new(true).write(true).open(path)?;
+        Ok(ArtifactFile {
+            file,
+            folder,
+            hash: Context::new(&SHA256),
+            bytes: 0,
+        })
     }
     pub fn write_file(
         &self,
@@ -231,6 +257,32 @@ impl Build {
             return Err(invalid("build owner disagreement"));
         }
         Ok(())
+    }
+}
+impl ArtifactFile {
+    pub(super) fn bytes(&self) -> u64 {
+        self.bytes
+    }
+    pub(super) fn write(&mut self, bytes: &[u8]) -> Result<(), ManifestError> {
+        self.file.write_all(bytes)?;
+        self.hash.update(bytes);
+        self.bytes = self
+            .bytes
+            .checked_add(bytes.len() as u64)
+            .ok_or_else(|| invalid("file length overflow"))?;
+        Ok(())
+    }
+    pub(super) fn finish(self) -> Result<Artifact, ManifestError> {
+        self.file.sync_all()?;
+        sync(&self.folder)?;
+        let digest = self.hash.finish();
+        let mut sha256 = [0; 32];
+        sha256.copy_from_slice(digest.as_ref());
+        Ok(Artifact {
+            bytes: self.bytes,
+            sha256,
+            extra: BTreeMap::new(),
+        })
     }
 }
 impl Catalog {

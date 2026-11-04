@@ -52,6 +52,9 @@ impl Block {
     pub fn layout(&self) -> Layout {
         self.layout
     }
+    pub(super) fn kind(&self) -> Kind {
+        self.kind
+    }
 
     fn build(
         layout: Layout,
@@ -62,19 +65,54 @@ impl Block {
         if length != layout.cells() {
             return Err(Error::Length);
         }
-        let mut raw = vec![0; layout.raw_len()];
+        let mut block = Self::blank(layout, kind);
         for (index, value) in values.enumerate() {
             if let Some(word) = value {
-                let offset = layout.value_offset(
+                block.set(
                     (index / layout.seconds() as usize) as u32,
                     (index % layout.seconds() as usize) as u32,
+                    word,
                 )?;
-                let physical = (offset - layout.mask_len()) / 8;
-                raw[physical / 8] |= 1 << (physical % 8);
-                raw[offset..offset + 8].copy_from_slice(&word);
             }
         }
-        Ok(Self { layout, kind, raw })
+        Ok(block)
+    }
+
+    pub(super) fn blank(layout: Layout, kind: Kind) -> Self {
+        Self {
+            layout,
+            kind,
+            raw: vec![0; layout.raw_len()],
+        }
+    }
+
+    pub(super) fn set_price(
+        &mut self,
+        security: u32,
+        second: u32,
+        price: Option<i64>,
+    ) -> Result<(), Error> {
+        match price.filter(|price| *price != 0) {
+            Some(price) => self.set(security, second, price.to_le_bytes()),
+            None => Ok(()),
+        }
+    }
+
+    pub(super) fn set_quantity(
+        &mut self,
+        security: u32,
+        second: u32,
+        quantity: u64,
+    ) -> Result<(), Error> {
+        self.set(security, second, quantity.to_le_bytes())
+    }
+
+    fn set(&mut self, security: u32, second: u32, word: [u8; 8]) -> Result<(), Error> {
+        let offset = self.layout.value_offset(security, second)?;
+        let physical = (offset - self.layout.mask_len()) / 8;
+        self.raw[physical / 8] |= 1 << (physical % 8);
+        self.raw[offset..offset + 8].copy_from_slice(&word);
+        Ok(())
     }
 
     pub(super) fn from_raw(layout: Layout, kind: Kind, raw: Vec<u8>) -> Result<Self, Error> {

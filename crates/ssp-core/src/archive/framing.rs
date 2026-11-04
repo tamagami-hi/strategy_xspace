@@ -43,6 +43,10 @@ impl<R: Read> Framer<R> {
         self.consumed
     }
 
+    pub fn payload(&self) -> &[u8] {
+        &self.payload
+    }
+
     pub fn next_step(&mut self) -> io::Result<Step<'_>> {
         let offset = self.consumed;
         let mut prefix = [0u8; LENGTH_PREFIX];

@@ -1,5 +1,6 @@
 pub mod chain;
 pub mod check;
+pub mod cursor;
 pub mod error;
 pub mod framing;
 pub mod layout;
