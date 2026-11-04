@@ -44,7 +44,7 @@ function KeepAs({
   return (
     <div role="group" aria-label="Keep the pick as" className={styles.keepAs}>
       <p>
-        {pick.side} {formatRupees(pick.strikePaise)} at {pickedOn}: keep it as
+        {pick.side} {formatRupees(pick.strikePaise)} at {pickedOn.replace('T', ' ')}: keep it as
       </p>
       {ruleChoices(chain, pick, selection, pickedOn).map(({ text, patch, why }) => (
         <div key={text} className={styles.row}>
@@ -106,7 +106,7 @@ function ChainAt({
               chain={chain.data}
               pick={pick}
               selection={selection}
-              pickedOn={`${date} ${answered}`}
+              pickedOn={`${date}T${answered}`}
               onLeg={(side, patch) => {
                 setPick(null)
                 onLeg(side, patch)

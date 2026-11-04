@@ -38,7 +38,7 @@ function Picked({ draft, change, path }: StrikeProps) {
       ) : (
         <Numeric label="Strike, ₹" value={draft.strikeRupees} onChange={(strikeRupees) => change({ strikeRupees })} path={`${path}/strike_paise`} />
       )}
-      <p className={styles.note}>Picked at {draft.pickedOn}</p>
+      <p className={styles.note}>Picked at {draft.pickedOn.replace('T', ' ')}</p>
     </>
   )
 }

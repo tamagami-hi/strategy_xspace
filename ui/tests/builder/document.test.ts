@@ -116,8 +116,8 @@ describe('the leg document', () => {
     [{ strike: 'straddle_width', widthMultiplier: '0.5', widthDirection: 'down' }, { type: 'straddle_width', multiplier: 0.5, direction: 'down' }],
     [{ strike: 'closest_delta', delta: '0.25' }, { type: 'closest_delta', target: 0.25 }],
     [{ strike: 'delta_range', deltaFrom: '0.2', deltaTo: '0.3' }, { type: 'delta_range', lower: 0.2, upper: 0.3 }],
-    [{ strike: 'chain', chainMode: 'offset', offset: '-2', pickedOn: '2026-10-30 09:20:00' }, { type: 'chain_pick', mode: 'offset', steps: -2, picked_on: '2026-10-30 09:20:00' }],
-    [{ strike: 'chain', chainMode: 'exact', strikeRupees: '25000', pickedOn: '2026-10-30 09:20:00' }, { type: 'chain_pick', mode: 'exact', strike_paise: 2500000, picked_on: '2026-10-30 09:20:00' }],
+    [{ strike: 'chain', chainMode: 'offset', offset: '-2', pickedOn: '2026-10-30T09:20:00' }, { type: 'chain_pick', mode: 'offset', steps: -2, picked_on: '2026-10-30T09:20:00' }],
+    [{ strike: 'chain', chainMode: 'exact', strikeRupees: '25000', pickedOn: '2026-10-30T09:20:00' }, { type: 'chain_pick', mode: 'exact', strike_paise: 2500000, picked_on: '2026-10-30T09:20:00' }],
   ])('writes the strike rule %o', (patch, rule) => {
     expect(ruleOf(patch).strike).toEqual(rule)
   })

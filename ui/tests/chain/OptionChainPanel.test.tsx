@@ -8,7 +8,7 @@ import { renderAt } from '../support/routed'
 
 const DAYS = '/api/v1/market/days?source=index:NIFTY'
 const AT_0920 = '/api/v1/market/chain?underlying=NIFTY&date=2026-10-30&time=09:20:00'
-const PICKED_ON = '2026-10-30 09:20:00'
+const PICKED_ON = '2026-10-30T09:20:00'
 
 function side(id: number, ltp: number | null, delta: number | null): ChainSide {
   return { security_id: id, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10101, oi: 1500, volume: 20, iv: 0.12, delta }
@@ -213,6 +213,6 @@ describe('a leg from the chain', () => {
     const row = within(screen.getByRole('group', { name: 'Leg 3' }))
     expect(row.getByLabelText('Strike')).toHaveValue('chain')
     expect(row.getByLabelText('Strikes from ATM')).toHaveValue('2')
-    expect(row.getByText(`Picked at ${PICKED_ON}`)).toBeInTheDocument()
+    expect(row.getByText(`Picked at ${PICKED_ON.replace('T', ' ')}`)).toBeInTheDocument()
   })
 })

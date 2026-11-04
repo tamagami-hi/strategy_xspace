@@ -21,8 +21,8 @@ const STRIKES: Partial<LegDraft>[] = [
   { strike: 'closest_delta', delta: '0.25' },
   { strike: 'delta_range', deltaFrom: '0.2', deltaTo: '0.3' },
   { strike: 'exact', strikeRupees: '25000' },
-  { strike: 'chain', chainMode: 'offset', offset: '2', pickedOn: '2026-10-30 09:20:00' },
-  { strike: 'chain', chainMode: 'exact', strikeRupees: '25000', pickedOn: '2026-10-30 09:20:00' },
+  { strike: 'chain', chainMode: 'offset', offset: '2', pickedOn: '2026-10-30T09:20:00' },
+  { strike: 'chain', chainMode: 'exact', strikeRupees: '25000', pickedOn: '2026-10-30T09:20:00' },
   { instrument: 'future', slot: 'mid' },
   { instrument: 'equity' },
 ]
