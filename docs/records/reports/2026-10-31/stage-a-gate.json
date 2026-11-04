@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "date": "2026-10-31",
+  "name": "stage-a-gate",
+  "group": "platform",
+  "narrative": "docs/reports/2026-10-31/stage-a-gate.md",
+  "cites": {
+    "evidence": [],
+    "decisions": [],
+    "questions": []
+  },
+  "bundled": []
+}
