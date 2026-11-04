@@ -1947,6 +1947,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "3cd83cda-8a20-4e49-88a7-3c17d42bd7a9",
+      "task": "9 budget and pinned-day eviction",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::budget::tests::unfamiliar"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:23:09.036Z",
+      "seconds": 4.412,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-23-09-036Z-red-9_budget_and_pinned-day_eviction.log",
+        "sha256": "ff05b0d5ac0e8e12cf6117093eedf6759bb1893b97cfa254662f146223a5d9bc",
+        "bytes": 1369
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Rule 12: the forged generation test alone, with only its hash check broken"
     }
   ]
 }
