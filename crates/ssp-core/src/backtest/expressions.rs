@@ -1,6 +1,6 @@
 use super::day::{DayRun, DaySetup};
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
-use super::matrix::{expression_sources, reads_chain, source_kind, sources};
+use super::matrix::{expression_sources, needs_chain, needs_matrix, sources};
 use super::session::{exchange, traded_underlying, window};
 use super::vix::{CANONICAL_SOURCE, VixSource};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
@@ -77,12 +77,12 @@ fn chain_dates(
 
 pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
     let fields = input.fields;
-    if reads_chain(document) {
+    if needs_chain(document) {
         let underlying = traded_underlying(document)?.0;
         let untrusted = fields.include_untrusted_days;
         return chain_dates(input.archive, underlying, fields.date_from, untrusted);
     }
-    let Some(kind) = source_kind(document) else {
+    let Some(kind) = needs_matrix(document) else {
         return Ok(Vec::new());
     };
     let listing =
@@ -107,12 +107,16 @@ pub(super) fn warm_sources(
     documents: &[Document],
 ) -> Result<Sources, RunError> {
     let held = sources(input, documents)?;
+    let needed = |wanted: fn(&Document) -> bool| documents.first().is_some_and(wanted);
     let columns = WARM_COLUMNS.to_vec();
-    let chain = held.chain.map(|chain| ChainSource {
+    let chain = held.chain.filter(|_| needed(needs_chain));
+    let chain = chain.map(|chain| ChainSource {
         columns: warm_chain_columns(documents),
         ..chain
     });
-    let matrices = held.matrices.into_iter().map(|matrix| MatrixSource {
+    let matrices = held.matrices.into_iter();
+    let matrices = matrices.filter(|_| needed(|document| needs_matrix(document).is_some()));
+    let matrices = matrices.map(|matrix| MatrixSource {
         columns: columns.clone(),
         ..matrix
     });

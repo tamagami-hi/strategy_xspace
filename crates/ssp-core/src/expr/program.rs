@@ -50,6 +50,7 @@ pub struct Program {
     pub(super) feeds: Vec<BarFeed>,
     pub(super) previous_days: Vec<Source>,
     pub(super) sources: Vec<Source>,
+    pub(super) named_sources: Vec<Source>,
     pub(super) vix_origins: Vec<Option<String>>,
 }
 
@@ -76,6 +77,10 @@ impl Program {
 
     pub fn sources(&self) -> &[Source] {
         &self.sources
+    }
+
+    pub fn named_sources(&self) -> &[Source] {
+        &self.named_sources
     }
 
     pub fn vix_origins(&self) -> &[Option<String>] {

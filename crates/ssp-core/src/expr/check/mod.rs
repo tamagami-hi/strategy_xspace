@@ -45,6 +45,7 @@ struct Checker<'e> {
     columns: BTreeSet<ExtraColumn>,
     previous_days: BTreeSet<Source>,
     sources: BTreeSet<Source>,
+    named_sources: BTreeSet<Source>,
     vix_origins: BTreeSet<Option<String>>,
     errors: Vec<ExprError>,
 }
@@ -58,6 +59,7 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         columns: BTreeSet::new(),
         previous_days: BTreeSet::new(),
         sources: BTreeSet::new(),
+        named_sources: BTreeSet::new(),
         vix_origins: BTreeSet::new(),
         errors: Vec::new(),
     };
@@ -74,6 +76,7 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         feeds: checker.feeds,
         previous_days: checker.previous_days.into_iter().collect(),
         sources: checker.sources.into_iter().collect(),
+        named_sources: checker.named_sources.into_iter().collect(),
         vix_origins: checker.vix_origins.into_iter().collect(),
     })
 }

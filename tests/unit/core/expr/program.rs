@@ -243,11 +243,14 @@ fn an_ohlc_run_refuses_what_a_candle_does_not_carry() {
 }
 
 #[test]
-fn a_contract_read_by_name_is_a_source_as_one_read_through_a_series_is() {
+fn a_contract_read_by_name_is_kept_apart_from_one_read_through_a_series() {
     let future = Source::Future(FutureSlot::Current);
-    assert_eq!(compiled(r#"future("current").ltp > 0"#).sources(), [future]);
+    let named = compiled(r#"future("current").ltp > 0"#);
+    assert_eq!(named.named_sources(), [future]);
+    assert_eq!(named.sources(), []);
     let series = compiled(r#"sma(bar(future("current"), "1m").close, 2) > 0"#);
     assert_eq!(series.sources(), [future]);
+    assert_eq!(series.named_sources(), []);
     let option = compiled(r#"option("atm", "CE").oi > 0"#);
-    assert!(matches!(option.sources(), [Source::Option(_)]));
+    assert!(matches!(option.named_sources(), [Source::Option(_)]));
 }

@@ -188,3 +188,24 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
     assert_eq!(out.days[0].charges, Some(93_810));
     assert_eq!(view.days[0].day.charges, Some(93_810));
 }
+
+#[test]
+fn an_option_read_by_name_on_a_day_with_no_chain_is_unknown_and_the_future_still_trades() {
+    let bench = Bench::new("expiring");
+    let mut json = serde_json::to_value(held(false, "09:15:04")).unwrap();
+    let (plain, plain_result) = bench.run(&read_only(&json), EXPIRY);
+    json["exit_conditions"] = json!([{ "expr": "option(\"atm\", \"CE\").oi < 0", "exit": "all" }]);
+    let (watching, watching_result) = bench.run(&read_only(&json), EXPIRY);
+    assert_eq!(
+        watching_result.unwrap().left_out,
+        plain_result.unwrap().left_out
+    );
+    let keys = |folder| {
+        let (fills, _, days) = rows(folder);
+        let priced = fills.iter().map(|fill| (fill.ts, fill.fill_price));
+        (priced.collect::<Vec<_>>(), days.len())
+    };
+    let plain = keys(&plain);
+    assert!(!plain.0.is_empty());
+    assert_eq!(keys(&watching), plain);
+}

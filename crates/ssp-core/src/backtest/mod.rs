@@ -67,6 +67,9 @@ mod legs;
 #[path = "../../../../tests/unit/core/backtest/models.rs"]
 mod models;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/named_reads.rs"]
+mod named_reads;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall.rs"]
 mod overall;
 #[cfg(test)]
