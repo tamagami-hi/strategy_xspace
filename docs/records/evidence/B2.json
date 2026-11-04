@@ -1054,6 +1054,36 @@
         "ignored": 0
       },
       "note": "State of the retained task 4 files: expect only the last red, the required artifact set"
+    },
+    {
+      "id": "e06fb2eb-f17e-4211-8458-c9bfe64a6cf8",
+      "task": "4 manifest and atomic publication",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T02:45:24.097Z",
+      "seconds": 3.963,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T02-45-24-097Z-green-4_manifest_and_atomic_publication.log",
+        "sha256": "809a47e056a365f7fdae4cb51c94fc9825d35ce858a5cf0ccb804ecea8c0cd85",
+        "bytes": 6923
+      },
+      "summary": {
+        "passed": 65,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
