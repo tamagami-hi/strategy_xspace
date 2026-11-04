@@ -12,6 +12,8 @@ function handlersFor(push: (event: StreamEvent) => void): StreamHandlers {
   return Object.fromEntries(entries) as StreamHandlers
 }
 
+const UPDATE_GAP_MS = 334
+
 export function useReplayStream(id: string, grid: ReplayGrid, onFrame: (frame: Frame) => void) {
   const [view, setView] = useState<ReplayView>(() => initialView(grid))
   const latest = useRef(view)
@@ -28,7 +30,7 @@ export function useReplayStream(id: string, grid: ReplayGrid, onFrame: (frame: F
       const frame = applyEvents(latest.current, events)
       commit(frame.view)
       frameTaker.current(frame)
-    })
+    }, UPDATE_GAP_MS)
     const lost = () => coalescer.push({ kind: 'lost' })
     const close = openStream(replayStreamPath(id), handlersFor(coalescer.push), lost)
     readReplay(id).then((data) => coalescer.push({ kind: 'seed', data }), lost)

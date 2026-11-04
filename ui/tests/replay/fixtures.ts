@@ -44,7 +44,10 @@ export function fill(seconds: number, overrides: Partial<ReplayFill> = {}): Repl
   }
 }
 
+const FRAME_STEP_MS = 400
+
 export function stubFrames() {
+  let clock = 0
   let waiting = new Map<number, FrameRequestCallback>()
   let next = 0
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -57,10 +60,11 @@ export function stubFrames() {
   })
   return {
     waiting: () => waiting.size,
-    run() {
+    run(step = FRAME_STEP_MS) {
+      clock += step
       const due = [...waiting.values()]
       waiting = new Map()
-      due.forEach((callback) => callback(0))
+      due.forEach((callback) => callback(clock))
     },
   }
 }
