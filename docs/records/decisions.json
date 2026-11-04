@@ -894,6 +894,17 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T07:56:00.417Z"
+    },
+    {
+      "id": "ANA-9",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**Five meanings in `metrics.json`:** `edge_ratio` is mean(MFE) / mean(|MAE|) over each trade's whole life, with one unit for every trade. `sqn` takes R as the trade's net P&L with one unit for every trade, and N is not capped. `sharpe_lo` uses the Newey-West lags, floor(4(T/100)^(2/9)). The `mc_*` keys reshuffle the real trades, 10,000 paths, the seed stored on each key. `corr_vix_change` is India VIX's open-to-close change, beside the index's open-to-close return (was row 41).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, built with B7's `metrics.json in full`",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T09:41:34.442Z"
     }
   ],
   "replaced": [
