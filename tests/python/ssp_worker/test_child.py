@@ -4,10 +4,11 @@ import json
 import plotly.graph_objects as go
 import pyarrow.parquet as pq
 import pytest
-from conftest import RUN_ID, SEED, copy_view, run_child, write_job
+from conftest import RESULTS, RUN_ID, SEED, copy_view, run_child, write_job
 
 from ssp_worker.analyses import ANALYSES, Analysis
 from ssp_worker.child import run
+from ssp_worker.inputs import InputRefused
 
 ITEM_FIELDS = {"value", "n", "ci", "method", "params", "seed", "unit"}
 INPUTS = ["job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"]
@@ -151,3 +152,26 @@ def test_a_job_the_child_cannot_do_exits_4_naming_why(folder, changed, named):
     assert ran.returncode == 4, ran.stderr
     assert named in ran.stderr.strip().splitlines()[-1]
     assert not (folder / "report.json").exists()
+
+
+def test_the_manifest_hashes_the_market_table_the_job_lists(folder):
+    table = RESULTS / "market" / "daily" / "NIFTY.parquet"
+    job = write_job(folder, market={"name": "NIFTY", "path": str(table)})
+    run(folder, job)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    digest = hashlib.sha256(table.read_bytes()).hexdigest()
+    assert manifest["inputs"]["market/daily/NIFTY.parquet"] == digest
+
+
+@pytest.mark.parametrize("market", ["NIFTY", {"name": "NIFTY"}, {"path": "a.parquet"}])
+def test_a_market_entry_that_names_no_table_is_refused(folder, market):
+    job = write_job(folder, market=market)
+    with pytest.raises(InputRefused, match="market"):
+        run(folder, job)
+
+
+def test_a_listed_market_table_that_is_missing_is_refused_naming_it(folder, tmp_path):
+    path = str(tmp_path / "NIFTY.parquet")
+    job = write_job(folder, market={"name": "NIFTY", "path": path})
+    with pytest.raises(InputRefused, match="NIFTY.parquet is missing"):
+        run(folder, job)

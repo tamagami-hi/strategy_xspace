@@ -1,12 +1,13 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import sysconfig
 import zoneinfo
 from pathlib import Path
 
-from conftest import write_job
+from conftest import RESULTS, write_job
 
 import ssp_worker
 from ssp_worker.supervisor import environment
@@ -47,8 +48,7 @@ def interpreter_entropy(path: Path, flags: int) -> bool:
     return path == ENTROPY and flags & os.O_ACCMODE == os.O_RDONLY
 
 
-def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(folder):
-    write_job(folder)
+def audited(folder):
     ran = subprocess.run(
         [sys.executable, "-I", "-c", AUDITED, str(folder)],
         cwd=folder,
@@ -59,21 +59,40 @@ def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(
     )
     record = json.loads(ran.stdout)
     assert record["code"] == 0, ran.stderr
-    opened = [
+    return [
         (Path(path).resolve(), mode, flags) for path, mode, flags in record["opened"]
     ]
+
+
+def outside_of(opened, folder):
     roots = interpreter_roots()
-    outside = [
+    return [
         str(path)
         for path, _, flags in opened
         if not under(path, folder.resolve())
         and not any(under(path, r) for r in roots)
         and not interpreter_entropy(path, flags)
     ]
-    assert outside == []
+
+
+def test_the_child_opens_nothing_outside_its_folder_but_the_interpreter_s_files(folder):
+    write_job(folder)
+    opened = audited(folder)
+    assert outside_of(opened, folder) == []
     read = {
         path.relative_to(folder.resolve()).as_posix()
         for path, mode, _ in opened
         if under(path, folder.resolve()) and "r" in mode and "+" not in mode
     }
     assert read == INPUTS
+
+
+def test_the_only_file_it_reads_beyond_its_folder_is_the_market_table_job_json_lists(
+    folder, tmp_path
+):
+    table = tmp_path / "market" / "daily" / "NIFTY.parquet"
+    table.parent.mkdir(parents=True)
+    shutil.copy(RESULTS / "market" / "daily" / "NIFTY.parquet", table)
+    write_job(folder, market={"name": "NIFTY", "path": str(table)})
+    opened = audited(folder)
+    assert outside_of(opened, folder) == [str(table.resolve())]

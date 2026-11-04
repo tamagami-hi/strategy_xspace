@@ -88,7 +88,16 @@ def clear(folder: Path) -> None:
             entry.unlink()
 
 
-def job_record(claimed: jobs.Claimed, row: dict, folder: Path, limits: Limits) -> dict:
+def market_table(data: Path, underlying: dict | None) -> dict | None:
+    if not underlying or underlying.get("type") != "index":
+        return None
+    path = data / "market" / "daily" / f"{underlying['name']}.parquet"
+    return {"name": underlying["name"], "path": str(path)} if path.is_file() else None
+
+
+def job_record(
+    claimed: jobs.Claimed, row: dict, folder: Path, limits: Limits, market: dict | None
+) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     if row["subject_kind"] == "run":
         view = row["adjustment_id"]
@@ -105,6 +114,7 @@ def job_record(claimed: jobs.Claimed, row: dict, folder: Path, limits: Limits) -
         "analyses": list(FULL) if row["kind"] == "full" else [row["kind"]],
         "parameters": row["parameters"],
         "seed": row["seed"],
+        "market": market,
         "limits": limits.for_child(),
     }
 
@@ -234,6 +244,11 @@ class Supervisor:
             self.connection, claimed, self.worker, "failed", now, error, None, stored
         )
 
+    def underlying(self, row: dict) -> dict | None:
+        if row["subject_kind"] != "run":
+            return None
+        return jobs.underlying_of(self.connection, row["subject_ids"][0])
+
     def start(self, claimed: jobs.Claimed, now: datetime) -> None:
         row = None
         if claimed.analysis is not None:
@@ -249,7 +264,9 @@ class Supervisor:
             )
             return
         clear(folder)
-        write_json(folder / "job.json", job_record(claimed, row, folder, self.limits))
+        market = market_table(self.data, self.underlying(row))
+        record = job_record(claimed, row, folder, self.limits, market)
+        write_json(folder / "job.json", record)
         if not jobs.mark_running(self.connection, claimed, self.worker):
             return
         stderr = self.data / "tmp" / f"{claimed.id}.stderr"

@@ -14,6 +14,13 @@ MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
 
+UNDERLYING = """
+    select versions.spec -> 'underlying'
+    from runs join strategy_versions versions
+        on versions.strategy_id = runs.strategy_id
+        and versions.version = runs.strategy_version
+    where runs.id = %s
+"""
 CLAIM = """
 select j.id, j.target ->> 'analysis_id' from jobs j
 where j.status = 'queued' and j.kind = 'analysis'
@@ -30,6 +37,11 @@ limit 1
 class Claimed:
     id: uuid.UUID
     analysis: uuid.UUID | None
+
+
+def underlying_of(connection, run: uuid.UUID) -> dict | None:
+    found = connection.execute(UNDERLYING, (run,)).fetchone()
+    return None if found is None else found[0]
 
 
 def analysis_id(text: str | None) -> uuid.UUID | None:

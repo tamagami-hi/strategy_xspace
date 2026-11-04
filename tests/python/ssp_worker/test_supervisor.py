@@ -1,21 +1,25 @@
 import json
 import logging
 import os
+import shutil
 import stat
 import threading
 import time
+import uuid
 from functools import partial
 
 import psycopg
 import pytest
 from conftest import (
     CLOSED,
+    RESULTS,
     SEED,
     analysis_row,
     job_row,
     queue_analysis,
     set_limit,
 )
+from psycopg.types.json import Jsonb
 
 from ssp_worker import jobs
 from ssp_worker.__main__ import WorkerConfig, run
@@ -67,6 +71,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         "analyses": list(FULL),
         "parameters": {},
         "seed": SEED,
+        "market": None,
         "limits": {
             "cpu_seconds": 30,
             "memory_mib": 1024,
@@ -318,3 +323,69 @@ def test_a_stopped_worker_requeues_its_running_job_and_leaves_no_child(
         jobs.WORKER_STOPPED,
     )
     assert analysis_row(database, queued.analysis)["status"] == "queued"
+
+
+def seed_run(database, run, underlying):
+    owner, strategy = uuid.uuid4(), uuid.uuid4()
+    with psycopg.connect(database, autocommit=True) as connection:
+        connection.execute(
+            "insert into users (id, username, email, role, password_hash, "
+            "must_change_password, active) values (%s, %s, %s, 'user', 'unused', "
+            "false, true)",
+            (owner, f"u{owner.hex}", f"{owner.hex}@example.com"),
+        )
+        connection.execute(
+            "insert into strategies (id, owner_id, name, latest_version, archived) "
+            "values (%s, %s, 'straddle', 1, false)",
+            (strategy, owner),
+        )
+        connection.execute(
+            "insert into strategy_versions (strategy_id, version, owner_id, "
+            "created_by, spec, schema_version) values (%s, 1, %s, %s, %s, 1)",
+            (strategy, owner, owner, Jsonb({"underlying": underlying})),
+        )
+        connection.execute(
+            "insert into runs (id, owner_id, strategy_id, strategy_version, name, "
+            "date_from, date_to, data_mode, fill_model, status) values (%s, %s, %s, "
+            "1, 'a run', '2026-10-12', '2026-10-23', 'per_second', 'next_touch', "
+            "'done')",
+            (run, owner, strategy),
+        )
+
+
+def market_path(data):
+    path = data / "market" / "daily" / "NIFTY.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(RESULTS / "market" / "daily" / "NIFTY.parquet", path)
+    return path
+
+
+def finished_job(database, data, underlying):
+    set_limit(database, 2)
+    queued = queue_analysis(database, data)
+    seed_run(database, queued.run, underlying)
+    worker = supervisor(database, data)
+    worker.prepare()
+    drive(worker, ended(database, queued.job))
+    return json.loads((queued.folder / "job.json").read_text())
+
+
+def test_a_run_of_an_index_is_given_that_index_s_market_table(database, tmp_path):
+    data = tmp_path / "data"
+    path = market_path(data)
+    job = finished_job(database, data, {"type": "index", "name": "NIFTY"})
+    assert job["market"] == {"name": "NIFTY", "path": str(path)}
+
+
+def test_an_index_with_no_table_written_yet_is_given_none(database, tmp_path):
+    data = tmp_path / "data"
+    market_path(data)
+    job = finished_job(database, data, {"type": "index", "name": "SENSEX"})
+    assert job["market"] is None
+
+
+def test_a_stock_has_no_market_table(database, tmp_path):
+    data = tmp_path / "data"
+    market_path(data)
+    job = finished_job(database, data, {"type": "stock", "symbol": "NIFTY"})
+    assert job["market"] is None

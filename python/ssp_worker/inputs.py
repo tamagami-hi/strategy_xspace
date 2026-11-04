@@ -73,6 +73,16 @@ TRADES = (
     ("vix_entry", pa.int64()),
 )
 VIEW_TRADES = TRADES + (("pct_slippage", NANO),)
+MARKET = (
+    ("date", pa.date32()),
+    ("spot_open", pa.int64()),
+    ("spot_close", pa.int64()),
+    ("vix_open", pa.int64()),
+    ("vix_close", pa.int64()),
+    ("realised_var_1s", pa.float64()),
+    ("atm_iv_open", pa.float64()),
+    ("atm_iv_close", pa.float64()),
+)
 VIEW_RECORD = (
     "settings",
     "capital_paise",
@@ -96,6 +106,8 @@ class View:
     daily: pa.Table
     trades: pa.Table
     hashes: dict
+    market: pa.Table | None = None
+    underlying: str | None = None
 
 
 def read_bytes(path: Path) -> bytes:
@@ -152,7 +164,14 @@ def parse_table(path: Path, data: bytes, columns) -> pa.Table:
     return file.read()
 
 
-def read_view(folder: Path) -> View:
+def read_market(market: dict) -> tuple[str, Path, bytes]:
+    name, path = market.get("name"), market.get("path")
+    if not (isinstance(name, str) and isinstance(path, str)):
+        raise InputRefused(f"job.json's market names no table: {market}")
+    return name, Path(path), read_bytes(Path(path))
+
+
+def read_view(folder: Path, market: dict | None = None) -> View:
     hashes = {}
 
     def read(name: str) -> tuple[Path, bytes]:
@@ -167,9 +186,12 @@ def read_view(folder: Path) -> View:
         raise InputRefused(
             f"{folder / 'view' / 'view.json'} differs from {SCHEMA_KEY} 1 in: {names}"
         )
-    return View(
-        record=record,
-        daily=parse_table(*read("view/daily.parquet"), VIEW_DAILY),
-        trades=parse_table(*read("view/trades.parquet"), VIEW_TRADES),
-        hashes=hashes,
-    )
+    daily = parse_table(*read("view/daily.parquet"), VIEW_DAILY)
+    trades = parse_table(*read("view/trades.parquet"), VIEW_TRADES)
+    if market is None:
+        return View(record, daily, trades, hashes)
+    if not isinstance(market, dict):
+        raise InputRefused(f"job.json's market names no table: {market}")
+    name, path, data = read_market(market)
+    hashes[f"market/daily/{name}.parquet"] = hashlib.sha256(data).hexdigest()
+    return View(record, daily, trades, hashes, parse_table(path, data, MARKET), name)

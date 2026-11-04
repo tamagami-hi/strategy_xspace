@@ -1,0 +1,127 @@
+from datetime import date, timedelta
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from ssp_worker.inputs import MARKET, VIEW_DAILY, VIEW_TRADES, View
+
+START = date(2026, 1, 5)
+NANO = 10**9
+
+
+def session_dates(count, start=START):
+    days, current = [], start
+    while len(days) < count:
+        if current.weekday() < 5:
+            days.append(current)
+        current += timedelta(days=1)
+    return days
+
+
+def table_of(rows, columns):
+    schema = pa.schema(list(columns))
+    return pa.table(
+        {name: [row.get(name) for row in rows] for name, _ in columns}, schema=schema
+    )
+
+
+def day_row(when, net=0, **changed):
+    traded = net != 0
+    row = {
+        "date": when,
+        "status": "traded" if traded else "no_trade",
+        "trades": 1 if traded else 0,
+        "gross_pnl": net,
+        "spread_slippage": 0,
+        "charges": 0,
+        "net_pnl": net,
+        "dte_nearest": 1,
+        "weekday": when.strftime("%a").lower(),
+        "regime_labels": [],
+        "gaps": 0,
+        "data_source": "archive",
+        "kept": True,
+    }
+    return row | changed
+
+
+def trade_row(when, net, trade_id=1, **changed):
+    ts = int(when.strftime("%s")) * 1000
+    row = {
+        "trade_id": trade_id,
+        "leg": 1,
+        "security_id": 1,
+        "underlying": "NIFTY",
+        "option_type": "CE",
+        "strike": 2_400_000,
+        "expiry": when,
+        "dte": 1,
+        "entry_ts": ts,
+        "exit_ts": ts + 3_600_000,
+        "entry_date": when,
+        "weekday": when.isoweekday(),
+        "side": -1,
+        "quantity": 65,
+        "entry_price": 10_000,
+        "exit_price": 9_000,
+        "gross_pnl": int(net),
+        "spread_slippage": 0,
+        "charges": 0,
+        "net_pnl": int(net * NANO),
+        "mae": -1_000,
+        "mfe": 1_000,
+        "holding_seconds": 3600,
+        "exit_reason": "time",
+        "re_entry_count": 0,
+        "entry_fill_id": 1,
+        "exit_fill_id": 2,
+    }
+    return row | changed
+
+
+def record_of(capital=None, rates=(), sessions=250.0):
+    return {
+        "settings": {},
+        "capital_paise": capital,
+        "risk_free_rates": list(rates),
+        "sessions_per_year": sessions,
+        "kept_days": 0,
+        "removed_days": {},
+        "gap_days": 0,
+        "strategy": {},
+        "ssp_core_version": "0.1.0",
+    }
+
+
+def market_row(when, close, **changed):
+    return {"date": when, "spot_close": close, "spot_open": close} | changed
+
+
+def view_of(rows, trades=(), market=None, name="NIFTY", **record):
+    table = None if market is None else table_of(market, MARKET)
+    return View(
+        record_of(**record),
+        table_of(rows, VIEW_DAILY),
+        table_of(trades, VIEW_TRADES),
+        {},
+        table,
+        name if table is not None else None,
+    )
+
+
+def daily_view(nets, trades=None, market=None, **record):
+    dates = session_dates(len(nets))
+    rows = [day_row(when, net) for when, net in zip(dates, nets)]
+    if trades is None:
+        trades = [
+            trade_row(when, net, trade_id=index + 1)
+            for index, (when, net) in enumerate(zip(dates, nets))
+            if net != 0
+        ]
+    return view_of(rows, trades, market, **record)
+
+
+def write_market(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    table = table_of(rows, MARKET).replace_schema_metadata({"ssp_schema": "1"})
+    pq.write_table(table, path)

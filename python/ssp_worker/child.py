@@ -69,7 +69,7 @@ def scope_of(job: dict, view: View) -> dict:
 
 def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     seed = check(job, registry)
-    view = read_view(folder)
+    view = read_view(folder, job.get("market"))
     hashes = {JOB: hashlib.sha256(read_bytes(folder / JOB)).hexdigest(), **view.hashes}
     for name in ("tables", "figures"):
         (folder / name).mkdir(exist_ok=True)
