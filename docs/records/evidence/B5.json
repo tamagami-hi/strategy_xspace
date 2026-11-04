@@ -459,6 +459,84 @@
         "ignored": 0
       },
       "note": "reader built, interpreter a stub: each hand-worked exit fails on its assertion"
+    },
+    {
+      "id": "d90132c0-1d76-4436-985f-9a29a34da253",
+      "task": "4 leg risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:23:14.140Z",
+      "seconds": 16.362,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-23-14-140Z-green-4_leg_risk.log",
+        "sha256": "369f4268508703abae859fef8efae6279e2a68aa8fec517ebd363c9695211c92",
+        "bytes": 104904
+      },
+      "summary": {
+        "passed": 1113,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "cbbc8c99-719a-4af5-ac29-e13784bdc7e2",
+      "task": "4 leg risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:24:01.336Z",
+      "seconds": 0.875,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-24-01-336Z-clippy-4_leg_risk.log",
+        "sha256": "d45006197a58d3591511e8220a2f4a8bd039e9a092cd6a66dbadf79d6dc77af2",
+        "bytes": 72
+      }
+    },
+    {
+      "id": "1c5f4968-106e-4ec1-b666-c5b5e44e9dd3",
+      "task": "4 leg risk",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:24:32.855Z",
+      "seconds": 2.286,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T04-24-32-855Z-fmt-4_leg_risk.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }

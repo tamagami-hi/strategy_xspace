@@ -161,6 +161,35 @@
         "bytes": 72
       },
       "note": "after removing one unused test import that the previous run refused"
+    },
+    {
+      "id": "a66a874e-325d-430a-9a71-08be8d34a642",
+      "task": "3 sweep grids and draws",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "sweep::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T04:24:47.564Z",
+      "seconds": 0.877,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T04-24-47-564Z-red-3_sweep_grids_and_draws.log",
+        "sha256": "968f6f6ebbd359dccf6febb8491e4ac3895cd7de5fbec968b266665927ccf899",
+        "bytes": 16367
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 28,
+        "ignored": 0
+      },
+      "note": "stubs compile; values, grid and draw tests fail on their assertions (the four seeded tests were red under task 1)"
     }
   ]
 }
