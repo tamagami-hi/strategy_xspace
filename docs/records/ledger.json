@@ -481,13 +481,15 @@
         {
           "id": "1 expression language",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "3a424f1",
           "also": []
         },
         {
           "id": "2 indicators and oracle",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "3a424f1",
           "also": []
         },
         {
@@ -700,7 +702,8 @@
         {
           "id": "3 chain at a second",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fc22966",
           "also": []
         },
         {
