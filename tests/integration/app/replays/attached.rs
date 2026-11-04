@@ -275,3 +275,24 @@ async fn a_strategy_stays_out_of_a_locked_hold_out_and_a_bare_replay_may_watch_i
     assert_eq!(watched.status, 201, "{}", watched.text);
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_strategy_with_a_leg_outside_the_chain_is_refused_a_replay() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let spec = edited(|spec| {
+        spec["legs"][1]["instrument"] = json!({"type": "future", "slot": "current"});
+        spec["legs"][1]["strike"] = Value::Null;
+    });
+    let made = create(&work.app, &work.owner, "beside the chain", spec).await;
+    assert_eq!(made.status, 201, "{}", made.text);
+    let strategy: Uuid = made.body["id"].as_str().unwrap().parse().unwrap();
+    let reply = post(&work.app, &work.owner, attached(strategy)).await;
+    assert_eq!(reply.status, 422, "{}", reply.text);
+    assert_eq!(
+        reply.body["error"]["code"], "unconfigured",
+        "{}",
+        reply.text
+    );
+    ready.work.app.stop().await;
+}
