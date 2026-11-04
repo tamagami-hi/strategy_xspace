@@ -26,8 +26,7 @@ pub fn listed<'c>(document: &Document, catalogue: &'c Catalogue) -> Option<&'c U
 
 pub fn traded(document: &Document) -> BTreeSet<&'static str> {
     document
-        .legs
-        .iter()
+        .every_leg()
         .map(|leg| match leg.instrument {
             Instrument::Option { .. } => OPTIONS,
             Instrument::Future { .. } => FUTURES,

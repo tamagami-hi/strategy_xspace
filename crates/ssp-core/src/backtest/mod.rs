@@ -37,6 +37,9 @@ mod filters;
 #[path = "../../../../tests/unit/core/backtest/holds.rs"]
 mod holds;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/lazy.rs"]
+mod lazy;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/leg_risk.rs"]
 mod leg_risk;
 #[cfg(test)]
@@ -48,6 +51,12 @@ mod models;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall.rs"]
 mod overall;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/overall_reentry.rs"]
+mod overall_reentry;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/reentries.rs"]
+mod reentries;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/resolution.rs"]
 mod resolution;

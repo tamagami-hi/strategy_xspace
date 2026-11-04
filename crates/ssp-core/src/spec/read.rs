@@ -40,7 +40,6 @@ pub struct ParamUse {
 pub enum Empty {
     Null,
     List,
-    NoLazyLegs,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,9 +127,6 @@ impl Reader {
         let empty = match (entry.empty, value) {
             (_, Json::Null) => true,
             (Empty::List, Json::Array(items)) => items.is_empty(),
-            (Empty::NoLazyLegs, Json::Object(members)) => members.iter().all(|(key, value)| {
-                key == "open_lazy" && matches!(value, Json::Array(items) if items.is_empty())
-            }),
             _ => false,
         };
         if !empty {

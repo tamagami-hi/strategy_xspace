@@ -183,8 +183,7 @@ pub fn times(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
 
 pub fn warnings(document: &Document, report: &mut impl FnMut(Code, Pointer, &str)) {
     let options = document
-        .legs
-        .iter()
+        .every_leg()
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));
     if !options {
         return;

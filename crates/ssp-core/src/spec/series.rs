@@ -123,8 +123,7 @@ pub const FILL_COLUMNS: [ChainColumn; 5] = [
 
 pub fn series(document: &Document) -> BTreeSet<Series> {
     let checks = document
-        .legs
-        .iter()
+        .every_leg()
         .map(|leg| leg.risk.check_on)
         .chain(document.overall_risk.as_ref().map(|risk| risk.check_on));
     checks
@@ -137,7 +136,7 @@ pub fn series(document: &Document) -> BTreeSet<Series> {
 }
 
 pub fn columns(document: &Document) -> BTreeSet<ChainColumn> {
-    let legs = document.legs.len();
+    let legs = document.every_leg().count();
     let mut columns: BTreeSet<_> = FILL_COLUMNS.into_iter().filter(|_| legs > 0).collect();
     if series(document)
         .iter()

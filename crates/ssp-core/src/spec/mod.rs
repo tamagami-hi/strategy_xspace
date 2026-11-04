@@ -18,6 +18,7 @@ mod read_overall;
 pub mod read_params;
 mod read_risk;
 mod read_strike;
+mod reentry;
 pub mod resolve;
 mod risk;
 pub mod schema;

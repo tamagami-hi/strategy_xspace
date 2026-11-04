@@ -84,9 +84,21 @@ pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
         .iter()
         .map(|leg| resolve_leg(leg, values))
         .collect::<Option<_>>()?;
+    resolved.lazy_legs = document
+        .lazy_legs
+        .iter()
+        .map(|leg| resolve_leg(leg, values))
+        .collect::<Option<_>>()?;
     resolved.overall_risk = match &document.overall_risk {
         None => None,
         Some(risk) => Some(resolve_overall(risk, values)?),
+    };
+    resolved.overall_reentry = match &document.overall_reentry {
+        None => None,
+        Some(reentry) => Some(Reentry {
+            max_count: fixed(&reentry.max_count, values, count)?,
+            ..reentry.clone()
+        }),
     };
     resolved.ruin_level = optional(&document.ruin_level, values, ratio)?;
     resolved.slippage.pct_of_premium =

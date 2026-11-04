@@ -66,7 +66,9 @@ fn literal<T: Copy>(value: &ParamOr<T>) -> Option<T> {
 
 pub fn dte_has_no_expiry(document: &Document) -> bool {
     let equity = |leg: &Leg| leg.instrument == Instrument::Equity;
-    document.filters.dte.is_some() && !document.legs.is_empty() && document.legs.iter().all(equity)
+    document.filters.dte.is_some()
+        && document.every_leg().next().is_some()
+        && document.every_leg().all(equity)
 }
 
 pub fn semantics(document: &Document) -> Vec<Issue> {
@@ -88,6 +90,10 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
     legs(document, &mut error);
     if let Some(risk) = &document.overall_risk {
         overall_risk(risk, &root.key("overall_risk"), &mut error);
+    }
+    if document.overall_reentry.is_some() && document.overall_risk.is_none() {
+        let message = "overall_reentry follows an overall exit, and there is no overall risk";
+        error(Code::Type, root.key("overall_reentry"), message);
     }
     let ruin = document.ruin_level.as_ref().and_then(literal);
     if ruin.is_some_and(|Ratio(ppb)| ppb <= 0 || ppb > PPB_OF_ONE) {
@@ -122,10 +128,11 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
 
 fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
     let path = Pointer::root().key("legs");
-    if document.legs.is_empty() {
+    let count = document.every_leg().count();
+    if count == 0 {
         error(Code::NoLegs, path.clone(), "the strategy has no legs");
     }
-    if document.legs.len() > MAX_LEGS {
+    if count > MAX_LEGS {
         error(
             Code::TooManyLegs,
             path.clone(),
@@ -133,10 +140,19 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
         );
     }
     let waits = matches!(document.timing.entry, EntryTime::At(_));
-    let stock = matches!(document.underlying, Underlying::Stock { .. });
     let mut ids = BTreeSet::new();
-    for (index, leg) in document.legs.iter().enumerate() {
-        let at = path.index(index);
+    let lazy_path = Pointer::root().key("lazy_legs");
+    let at_paths = document
+        .legs
+        .iter()
+        .enumerate()
+        .map(|(index, leg)| (leg, path.index(index)));
+    let lazy_paths = document
+        .lazy_legs
+        .iter()
+        .enumerate()
+        .map(|(index, leg)| (leg, lazy_path.index(index)));
+    for (leg, at) in at_paths.chain(lazy_paths) {
         if leg.id.is_empty() || !ids.insert(leg.id.as_str()) {
             error(
                 Code::LegId,
@@ -144,73 +160,100 @@ fn legs(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
                 "a leg's id is not empty and named once",
             );
         }
-        if stock && matches!(leg.instrument, Instrument::Option { .. }) {
-            error(
-                Code::StockOption,
-                at.key("instrument"),
-                "the archive holds no stock options",
-            );
-        }
-        match leg.instrument {
-            Instrument::Option { .. } if leg.strike.is_none() => error(
-                Code::Type,
-                at.key("strike"),
-                "an option leg needs a strike rule",
-            ),
-            Instrument::Future { .. } | Instrument::Equity if leg.strike.is_some() => error(
-                Code::StrikeForNonOption,
-                at.key("strike"),
-                "a future or equity leg has no strike rule",
-            ),
-            _ => {}
-        }
-        if !stock {
-            match leg.instrument {
-                Instrument::Future { .. } => error(
-                    Code::FuturesFrom,
-                    at.key("instrument"),
-                    "INDICES_FnO starts on 2026-08-10; earlier days have no index futures",
-                ),
-                Instrument::Equity => error(
-                    Code::Type,
-                    at.key("instrument"),
-                    "an index has no equity leg; equity needs a stock underlying",
-                ),
-                Instrument::Option { .. } => {}
-            }
-        }
-        if let Some(rule) = &leg.strike {
-            strike_rule(rule, &at.key("strike"), error);
-        }
+        leg_rules(document, leg, &at, error);
+    }
+    for (index, leg) in document.legs.iter().enumerate() {
         if leg.momentum.is_some() && waits {
             let message = "a momentum entry waits, so timing.entry needs between, not at";
-            error(Code::EntryWindow, at.key("momentum"), message);
-        }
-        let negative = |level: &Option<LegLevel>| matches!(level, Some(LegLevel::Pct { value }) if literal(value).is_some_and(|pct| pct.0 < 0));
-        for (key, level) in [
-            ("stop_loss", &leg.risk.stop_loss),
-            ("target", &leg.risk.target),
-        ] {
-            if negative(level) {
-                error(
-                    Code::Type,
-                    at.key("risk").key(key),
-                    "a percentage of the entry is not negative",
-                );
-            }
-        }
-        leg_risk(&leg.risk, &at.key("risk"), error);
-        let momentum = match &leg.momentum {
-            Some(Momentum::PctUp { value } | Momentum::PctDown { value }) => literal(value),
-            _ => None,
-        };
-        if momentum.is_some_and(|pct| pct.0 < 0) {
             error(
-                Code::Type,
-                at.key("momentum"),
-                "a momentum percentage is not negative",
+                Code::EntryWindow,
+                path.index(index).key("momentum"),
+                message,
             );
         }
+    }
+}
+
+fn leg_rules(
+    document: &Document,
+    leg: &Leg,
+    at: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    let stock = matches!(document.underlying, Underlying::Stock { .. });
+    for (key, event) in [
+        ("on_stop_loss", &leg.on_stop_loss),
+        ("on_target", &leg.on_target),
+    ] {
+        for (index, name) in event.open_lazy.iter().enumerate() {
+            if document.lazy_index(name).is_none() {
+                let path = at.key(key).key("open_lazy").index(index);
+                error(Code::LegId, path, "open_lazy names a lazy leg");
+            }
+        }
+    }
+    if stock && matches!(leg.instrument, Instrument::Option { .. }) {
+        error(
+            Code::StockOption,
+            at.key("instrument"),
+            "the archive holds no stock options",
+        );
+    }
+    match leg.instrument {
+        Instrument::Option { .. } if leg.strike.is_none() => error(
+            Code::Type,
+            at.key("strike"),
+            "an option leg needs a strike rule",
+        ),
+        Instrument::Future { .. } | Instrument::Equity if leg.strike.is_some() => error(
+            Code::StrikeForNonOption,
+            at.key("strike"),
+            "a future or equity leg has no strike rule",
+        ),
+        _ => {}
+    }
+    if !stock {
+        match leg.instrument {
+            Instrument::Future { .. } => error(
+                Code::FuturesFrom,
+                at.key("instrument"),
+                "INDICES_FnO starts on 2026-08-10; earlier days have no index futures",
+            ),
+            Instrument::Equity => error(
+                Code::Type,
+                at.key("instrument"),
+                "an index has no equity leg; equity needs a stock underlying",
+            ),
+            Instrument::Option { .. } => {}
+        }
+    }
+    if let Some(rule) = &leg.strike {
+        strike_rule(rule, &at.key("strike"), error);
+    }
+    let negative = |level: &Option<LegLevel>| matches!(level, Some(LegLevel::Pct { value }) if literal(value).is_some_and(|pct| pct.0 < 0));
+    for (key, level) in [
+        ("stop_loss", &leg.risk.stop_loss),
+        ("target", &leg.risk.target),
+    ] {
+        if negative(level) {
+            error(
+                Code::Type,
+                at.key("risk").key(key),
+                "a percentage of the entry is not negative",
+            );
+        }
+    }
+    leg_risk(&leg.risk, &at.key("risk"), error);
+    let momentum = match &leg.momentum {
+        Some(Momentum::PctUp { value } | Momentum::PctDown { value }) => literal(value),
+        _ => None,
+    };
+    if momentum.is_some_and(|pct| pct.0 < 0) {
+        error(
+            Code::Type,
+            at.key("momentum"),
+            "a momentum percentage is not negative",
+        );
     }
 }
 

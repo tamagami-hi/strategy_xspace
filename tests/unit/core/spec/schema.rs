@@ -30,17 +30,17 @@ fn the_document_s_schema_lists_every_key_the_reader_knows_and_refuses_others() {
         .map(|key| key.as_str().unwrap().to_string())
         .collect();
     let mut known: BTreeSet<String> = DOCUMENT_KEYS.iter().map(|key| key.to_string()).collect();
-    known.remove("ruin_level");
+    for optional in ["ruin_level", "lazy_legs", "overall_reentry"] {
+        known.remove(optional);
+    }
     assert_eq!(required, known);
-    assert_eq!(schema["properties"]["lazy_legs"]["maxItems"], 0);
 }
 
 #[test]
-fn a_leg_s_schema_lists_its_keys_and_the_lazy_events_built_later() {
+fn a_leg_s_schema_lists_its_keys_with_its_lazy_events() {
     let schema = schema();
     let leg = definition(&schema, "Leg");
-    let mut expected: BTreeSet<String> = LEG_KEYS.iter().map(|key| key.to_string()).collect();
-    expected.extend(["on_stop_loss", "on_target"].map(String::from));
+    let expected: BTreeSet<String> = LEG_KEYS.iter().map(|key| key.to_string()).collect();
     assert_eq!(keys(leg), expected);
     let risk = definition(&schema, "LegRisk");
     assert_eq!(

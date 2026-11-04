@@ -23,8 +23,7 @@ pub fn name(document: &Document) -> &str {
 
 pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
     let kinds: BTreeSet<_> = document
-        .legs
-        .iter()
+        .every_leg()
         .map(|leg| match leg.instrument {
             Instrument::Option { .. } => InstrumentKind::IndexOption,
             Instrument::Future { .. } => match document.underlying {
@@ -48,15 +47,13 @@ pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
 
 pub fn trades_options(document: &Document) -> bool {
     document
-        .legs
-        .iter()
+        .every_leg()
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }))
 }
 
 pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
     let trades_equity = document
-        .legs
-        .iter()
+        .every_leg()
         .any(|leg| leg.instrument == Instrument::Equity);
     let symbol = name(document);
     let day = input.fields.date_from;
@@ -89,7 +86,7 @@ pub(super) fn expiring_today(days: &impl Holds, document: &Document) -> bool {
         return false;
     };
     let row = day.row_of(name(document));
-    document.legs.iter().any(|leg| {
+    document.every_leg().any(|leg| {
         let Instrument::Future { slot } = leg.instrument else {
             return false;
         };
@@ -131,8 +128,7 @@ pub(super) fn settlement_spots<D: Holds>(
 
 pub fn source_kind(document: &Document) -> Option<MatrixKind> {
     if document
-        .legs
-        .iter()
+        .every_leg()
         .all(|leg| matches!(leg.instrument, Instrument::Option { .. }))
     {
         return None;

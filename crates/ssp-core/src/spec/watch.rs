@@ -1,4 +1,4 @@
-use super::document::{CheckOn, Leg};
+use super::document::{Action, CheckOn, Leg};
 use super::levels::watched;
 use super::overall::{Marked, OpenPremium};
 use super::series::{BarTimeframe, Series, series};
@@ -28,6 +28,14 @@ impl BarWatch {
     pub(super) fn new_day(&mut self) {
         self.tracks.clear();
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Watch<'l> {
+    pub(super) index: usize,
+    pub(super) instrument: &'l Instrument,
+    pub(super) leg: &'l Leg,
+    pub(super) action: Action,
 }
 
 pub(super) fn fill_second(position: &Position) -> u64 {
@@ -107,15 +115,19 @@ impl Strategy<'_> {
     pub(super) fn prices<D: Holds>(
         &mut self,
         view: &mut View<'_, D>,
-        index: usize,
-        instrument: &Instrument,
-        leg: &Leg,
+        watch: Watch<'_>,
         second: u64,
         after: u64,
     ) -> Vec<i64> {
+        let Watch {
+            index,
+            instrument,
+            leg,
+            action,
+        } = watch;
         let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
             return Quotes::at(view, instrument, second)
-                .and_then(|quote| watched(&quote, leg.risk.check_on, leg.action))
+                .and_then(|quote| watched(&quote, leg.risk.check_on, action))
                 .into_iter()
                 .collect();
         };

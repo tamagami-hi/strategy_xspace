@@ -3,11 +3,10 @@ use super::read::{Empty, Unbuilt};
 use super::read_document::DOCUMENT_UNBUILT;
 use super::read_filters::FILTERS_UNBUILT;
 use super::read_filters::MAX_DTE;
-use super::read_legs::LEG_UNBUILT;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-pub const OPTIONAL_KEYS: [&str; 10] = [
+pub const OPTIONAL_KEYS: [&str; 14] = [
     "origin",
     "ruin_level",
     "scaling_factor",
@@ -18,6 +17,10 @@ pub const OPTIONAL_KEYS: [&str; 10] = [
     "trail_to_breakeven",
     "daily_limits",
     "hybrid_stop_loss",
+    "on_stop_loss",
+    "on_target",
+    "lazy_legs",
+    "overall_reentry",
 ];
 
 pub fn schema() -> Value {
@@ -35,17 +38,6 @@ fn unbuilt_property(entry: &Unbuilt) -> Value {
     match entry.empty {
         Empty::Null => json!({ "type": "null", "description": description }),
         Empty::List => json!({ "type": "array", "maxItems": 0, "description": description }),
-        Empty::NoLazyLegs => json!({
-            "anyOf": [
-                { "type": "null" },
-                {
-                    "type": "object",
-                    "properties": { "open_lazy": { "type": "array", "maxItems": 0 } },
-                    "additionalProperties": false
-                }
-            ],
-            "description": description
-        }),
     }
 }
 
@@ -66,10 +58,6 @@ pub fn filters_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &FILTERS_UNBUILT);
 }
 
-pub fn leg_unbuilt(schema: &mut Schema) {
-    add_unbuilt(schema, &LEG_UNBUILT);
-}
-
 pub fn holding_ranges(schema: &mut Schema) {
     let Some(variants) = schema.get_mut("oneOf").and_then(Value::as_array_mut) else {
         return;
@@ -88,7 +76,7 @@ pub fn holding_ranges(schema: &mut Schema) {
 }
 
 fn unbuilt_keys() -> Vec<&'static str> {
-    [&DOCUMENT_UNBUILT[..], &FILTERS_UNBUILT, &LEG_UNBUILT]
+    [&DOCUMENT_UNBUILT[..], &FILTERS_UNBUILT]
         .concat()
         .iter()
         .map(|entry| entry.key)

@@ -63,11 +63,7 @@ fn strike_rules_are_atm_or_up_to_twenty_listed_strikes_away() {
 #[test]
 fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
     let validation = edited(|doc| {
-        let leg = &mut doc["legs"][0];
-        leg["on_target"] = json!({ "open_lazy": ["hedge"] });
-        let other = &mut doc["legs"][1];
-        other["reentry"]["type"] = json!("re_asap");
-        other["risk"]["stop_loss"] =
+        doc["legs"][1]["risk"]["stop_loss"] =
             json!({ "type": "expr_at_entry", "expr": "1", "as": "points" });
     });
     let messages: Vec<&str> = validation
@@ -75,14 +71,7 @@ fn features_of_a_leg_built_later_are_refused_naming_their_milestone() {
         .iter()
         .map(|i| i.message.as_str())
         .collect();
-    assert_eq!(
-        messages,
-        [
-            "on_target is built in B5; leave it empty",
-            "expr_at_entry is built in B5",
-            "re_asap is built in B5",
-        ]
-    );
+    assert_eq!(messages, ["expr_at_entry is built in B5"]);
 }
 
 #[test]

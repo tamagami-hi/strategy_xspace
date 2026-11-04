@@ -1,5 +1,6 @@
 use super::document::{Action, CheckOn, LegLevel, LockAndTrail, Momentum, TrailStep, Trailing};
 use super::values::Percent;
+use crate::results::fills::Side;
 use crate::sim::quote::Quote;
 
 pub const ONE: i128 = 1_000_000_000;
@@ -8,6 +9,13 @@ pub const ONE: i128 = 1_000_000_000;
 pub enum Bound {
     Stop,
     Target,
+}
+
+pub fn action_of(side: Side) -> Action {
+    match side {
+        Side::Buy => Action::Buy,
+        Side::Sell => Action::Sell,
+    }
 }
 
 pub fn watched(quote: &Quote, check_on: CheckOn, action: Action) -> Option<i64> {

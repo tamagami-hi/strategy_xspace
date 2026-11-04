@@ -7,13 +7,13 @@ use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
 use super::read_filters::filters;
-use super::read_legs::{leg_settings, legs};
+use super::read_legs::{leg_settings, legs, reentry};
 use super::read_overall::overall_risk;
 use super::read_params::parameters;
 use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 
-pub const DOCUMENT_KEYS: [&str; 19] = [
+pub const DOCUMENT_KEYS: [&str; 21] = [
     "schema_version",
     "name",
     "description",
@@ -28,17 +28,15 @@ pub const DOCUMENT_KEYS: [&str; 19] = [
     "timing",
     "filters",
     "legs",
+    "lazy_legs",
     "leg_settings",
     "overall_risk",
+    "overall_reentry",
     "entry",
     "slippage",
     "ruin_level",
 ];
-pub const DOCUMENT_UNBUILT: [Unbuilt; 3] = [
-    unbuilt("lazy_legs", Empty::List, "B5"),
-    unbuilt("overall_reentry", Empty::Null, "B5"),
-    unbuilt("exit_conditions", Empty::List, "B5"),
-];
+pub const DOCUMENT_UNBUILT: [Unbuilt; 1] = [unbuilt("exit_conditions", Empty::List, "B5")];
 pub const ENTRIES_LATER: [(&str, &str); 3] = [
     ("overall_momentum", "B5"),
     ("range_breakout", "B5"),
@@ -77,9 +75,11 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let parameters = reader.field(&fields, "parameters", parameters);
     let timing = reader.field(&fields, "timing", timing);
     let filters = reader.field(&fields, "filters", filters);
+    let lazy_legs = reader.optional(&fields, "lazy_legs", legs);
     let legs = reader.field(&fields, "legs", legs);
     let leg_settings = reader.field(&fields, "leg_settings", leg_settings);
     let overall_risk = reader.field(&fields, "overall_risk", overall_risk);
+    let overall_reentry = reader.optional(&fields, "overall_reentry", reentry);
     let entry = reader.field(&fields, "entry", entry);
     let slippage = reader.field(&fields, "slippage", slippage);
     let ruin_level = reader.optional(&fields, "ruin_level", ratio);
@@ -98,8 +98,10 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         timing: timing?,
         filters: filters?,
         legs: legs?,
+        lazy_legs: lazy_legs?.unwrap_or_default(),
         leg_settings: leg_settings?,
         overall_risk: overall_risk?,
+        overall_reentry: overall_reentry?,
         entry: entry?,
         slippage: slippage?,
         ruin_level: ruin_level?,

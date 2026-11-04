@@ -39,12 +39,29 @@ pub struct Document {
     pub timing: Timing,
     pub filters: Filters,
     pub legs: Vec<Leg>,
+    pub lazy_legs: Vec<Leg>,
     pub leg_settings: LegSettings,
     pub overall_risk: Option<OverallRisk>,
+    pub overall_reentry: Option<Reentry>,
     pub entry: Entry,
     pub slippage: Slippage,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ruin_level: Option<ParamOr<Ratio>>,
+}
+
+impl Document {
+    pub fn every_leg(&self) -> impl Iterator<Item = &Leg> {
+        self.legs.iter().chain(&self.lazy_legs)
+    }
+
+    pub fn leg_at(&self, index: usize) -> Option<&Leg> {
+        self.every_leg().nth(index)
+    }
+
+    pub fn lazy_index(&self, id: &str) -> Option<usize> {
+        let found = self.lazy_legs.iter().position(|leg| leg.id == id)?;
+        Some(self.legs.len() + found)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -157,7 +174,6 @@ pub struct Filters {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::leg_unbuilt)]
 pub struct Leg {
     pub id: String,
     pub instrument: Instrument,
@@ -167,6 +183,14 @@ pub struct Leg {
     pub risk: LegRisk,
     pub reentry: Option<Reentry>,
     pub momentum: Option<Momentum>,
+    pub on_stop_loss: OnEvent,
+    pub on_target: OnEvent,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OnEvent {
+    pub open_lazy: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -210,6 +234,15 @@ pub enum Action {
     Sell,
 }
 
+impl Action {
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Buy => Self::Sell,
+            Self::Sell => Self::Buy,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Reentry {
@@ -230,7 +263,21 @@ pub enum ReentryOn {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ReentryKind {
+    ReAsap,
+    ReAsapReverse,
     ReCost,
+    ReCostReverse,
+    ReMomentum,
+    ReMomentumReverse,
+}
+
+impl ReentryKind {
+    pub fn reverses(self) -> bool {
+        matches!(
+            self,
+            Self::ReAsapReverse | Self::ReCostReverse | Self::ReMomentumReverse
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

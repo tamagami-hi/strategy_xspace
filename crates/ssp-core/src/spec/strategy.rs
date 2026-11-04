@@ -1,7 +1,8 @@
 use super::carry::Holding;
-use super::document::{Document, EntryTime, StrategyType};
+use super::document::{Document, EntryTime, ReentryKind, StrategyType};
 use super::guard::Guard;
 use super::overall::OverallGuard;
+use super::reentry::Armed;
 use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
@@ -67,7 +68,7 @@ pub(super) struct LegDay {
     pub(super) first_premium: Option<i128>,
     pub(super) entered: bool,
     pub(super) reentries: u32,
-    pub(super) armed: bool,
+    pub(super) armed: Option<Armed>,
     pub(super) bar_seen: u64,
     pub(super) guard: Guard,
 }
@@ -91,6 +92,8 @@ pub struct Strategy<'a> {
     pub(super) bars: BarWatch,
     pub(super) risk_free_rate: Option<i64>,
     pub(super) overall: OverallGuard,
+    pub(super) overall_armed: Option<(ReentryKind, u64)>,
+    pub(super) overall_reentries: u32,
 }
 
 impl<'a> Strategy<'a> {
@@ -120,7 +123,7 @@ impl<'a> Strategy<'a> {
             entry,
             exit,
             no_reentry_after: timing.no_reentry_after.as_ref().and_then(literal),
-            legs: vec![LegDay::default(); rules.document.legs.len()],
+            legs: vec![LegDay::default(); rules.document.every_leg().count()],
             rules,
             started: false,
             entered_any: false,
@@ -134,6 +137,8 @@ impl<'a> Strategy<'a> {
             bars: BarWatch::default(),
             risk_free_rate: None,
             overall: OverallGuard::default(),
+            overall_armed: None,
+            overall_reentries: 0,
         }
     }
 
@@ -148,6 +153,9 @@ impl<'a> Strategy<'a> {
         if acting {
             self.leg_risk(view, sim, now.second);
             self.overall_risk(view, sim, now);
+        }
+        if acting && now.second < self.exit {
+            self.rearm_overall(sim, now);
         }
         if acting && !self.closed_all && now.second < self.exit {
             self.reentries(view, sim, now);
@@ -243,12 +251,11 @@ impl<'a> Strategy<'a> {
 
     fn note_first_fills(&mut self, sim: &Sim<'_>) {
         for (index, leg) in self.legs.iter_mut().enumerate() {
-            if leg.first_fill.is_none()
-                && let Some(position) = sim.position(index as u16)
-            {
+            if let Some(position) = sim.position(index as u16) {
                 let money = i128::from(position.entry.fill_price) * i128::from(position.quantity);
-                leg.first_fill = Some(position.entry.fill_price);
-                leg.first_premium = Some(-i128::from(position.direction()) * money);
+                leg.first_fill.get_or_insert(position.entry.fill_price);
+                leg.first_premium
+                    .get_or_insert(-i128::from(position.direction()) * money);
             }
         }
     }
@@ -256,7 +263,7 @@ impl<'a> Strategy<'a> {
     pub(super) fn close_all(&mut self) {
         self.closed_all = true;
         for leg in &mut self.legs {
-            leg.armed = false;
+            leg.armed = None;
         }
     }
 }

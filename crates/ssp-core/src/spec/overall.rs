@@ -1,5 +1,5 @@
-use super::document::{CheckOn, HybridMode, HybridStopLoss, OverallLevel, OverallRisk};
-use super::levels::{ONE, watched};
+use super::document::{CheckOn, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, ReentryOn};
+use super::levels::{ONE, action_of, watched};
 use super::strategy::{Moment, Strategy};
 use super::values::Percent;
 use crate::results::fills::FillReason;
@@ -31,6 +31,7 @@ pub(super) struct Marked {
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct OverallGuard {
+    base: i64,
     best: i64,
     hard: bool,
     lowest: Option<i128>,
@@ -40,6 +41,7 @@ pub(super) struct OverallGuard {
 struct OverallExit {
     kind: &'static str,
     reason: FillReason,
+    on: Option<ReentryOn>,
     detail: Value,
 }
 
@@ -77,6 +79,13 @@ fn cut_loss(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<&'stati
 }
 
 impl OverallGuard {
+    pub(super) fn restart(&mut self, base: i64) {
+        *self = Self {
+            base,
+            ..Self::default()
+        };
+    }
+
     fn stop(&self, risk: &OverallRisk, premium: Option<i128>) -> Option<(i128, bool)> {
         let initial = risk
             .stop_loss
@@ -130,6 +139,7 @@ impl OverallGuard {
             .map(|stop| OverallExit {
                 kind: "hybrid_stop",
                 reason: FillReason::OverallSl,
+                on: Some(ReentryOn::StopLoss),
                 detail: json!({ "stop": stop, "premium_paise": i64::try_from(now).ok() }),
             })
     }
@@ -150,6 +160,7 @@ impl OverallGuard {
         let reached = |limit: &'static str, reason| OverallExit {
             kind: "daily_limit",
             reason,
+            on: None,
             detail: json!({ "limit": limit, "mtm_paise": mtm }),
         };
         let loss = limits.max_loss_paise.as_ref().and_then(|max| max.literal());
@@ -172,7 +183,7 @@ impl OverallGuard {
         marked: Marked,
         premium: Option<i128>,
     ) -> Option<OverallExit> {
-        let mtm = marked.mtm;
+        let mtm = marked.mtm.saturating_sub(self.base);
         let detail = json!({ "mtm_paise": mtm });
         let scaled = i128::from(mtm) * ONE;
         let hybrid = risk.hybrid_stop_loss.as_ref();
@@ -187,10 +198,10 @@ impl OverallGuard {
             } else {
                 "overall_stop"
             };
-            let reason = FillReason::OverallSl;
             return Some(OverallExit {
                 kind,
-                reason,
+                reason: FillReason::OverallSl,
+                on: Some(ReentryOn::StopLoss),
                 detail,
             });
         }
@@ -199,10 +210,10 @@ impl OverallGuard {
             .and_then(|level| level_of(level, 1, premium))
             .is_some_and(|target| scaled >= target)
         {
-            let (kind, reason) = ("overall_target", FillReason::Target);
             return Some(OverallExit {
-                kind,
-                reason,
+                kind: "overall_target",
+                reason: FillReason::Target,
+                on: Some(ReentryOn::Target),
                 detail,
             });
         }
@@ -210,7 +221,7 @@ impl OverallGuard {
         if let Some(hybrid) = hybrid {
             self.follow(hybrid, marked.premium);
         }
-        Self::limit(risk, mtm)
+        Self::limit(risk, marked.mtm)
     }
 }
 
@@ -224,7 +235,7 @@ impl Strategy<'_> {
         let Some(risk) = &self.rules.document.overall_risk else {
             return;
         };
-        let traded = self.legs.iter().any(|leg| leg.first_fill.is_some());
+        let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
         if self.closed_all || !traded {
             return;
         }
@@ -238,6 +249,9 @@ impl Strategy<'_> {
         sim.square_off(view, now.second, exit.reason);
         self.close_all();
         self.event(now.second, exit.kind, None, exit.detail);
+        if let Some(on) = exit.on {
+            self.arm_overall(on, now.second);
+        }
     }
 
     fn first_premium(&self) -> Option<i128> {
@@ -261,12 +275,12 @@ impl Strategy<'_> {
         }
         let mut mtm = self.cycle_realised(now.realised)?;
         let mut premium = OpenPremium::default();
-        for (index, leg) in self.rules.document.legs.iter().enumerate() {
+        for index in 0..self.legs.len() {
             let Some(position) = sim.position(index as u16) else {
                 continue;
             };
             let quote = Quotes::at(view, &position.instrument, now.second)?;
-            let price = watched(&quote, check_on, leg.action)?;
+            let price = watched(&quote, check_on, action_of(position.side))?;
             mtm = mtm.checked_add(position.pnl_at(price)?)?;
             premium.add(position, price);
         }

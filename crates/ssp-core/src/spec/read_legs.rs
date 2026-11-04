@@ -1,15 +1,15 @@
 use super::document::{
-    Action, BreakevenMode, FutureSlot, Instrument, Leg, LegSettings, Momentum, OptionSide, Reentry,
-    ReentryKind, ReentryOn, SquareOff, TrailToBreakeven,
+    Action, BreakevenMode, FutureSlot, Instrument, Leg, LegSettings, Momentum, OnEvent, OptionSide,
+    Reentry, ReentryKind, ReentryOn, SquareOff, TrailToBreakeven,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
-use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
+use super::read::{Reader, UseKind};
 use super::read_risk::{percent, risk};
 use super::read_strike::strike;
 use super::values::ParamOr;
 
-pub const LEG_KEYS: [&str; 8] = [
+pub const LEG_KEYS: [&str; 10] = [
     "id",
     "instrument",
     "action",
@@ -18,17 +18,16 @@ pub const LEG_KEYS: [&str; 8] = [
     "risk",
     "reentry",
     "momentum",
+    "on_stop_loss",
+    "on_target",
 ];
-pub const LEG_UNBUILT: [Unbuilt; 2] = [
-    unbuilt("on_stop_loss", Empty::NoLazyLegs, "B5"),
-    unbuilt("on_target", Empty::NoLazyLegs, "B5"),
-];
-pub const REENTRIES_LATER: [(&str, &str); 5] = [
-    ("re_asap", "B5"),
-    ("re_asap_reverse", "B5"),
-    ("re_cost_reverse", "B5"),
-    ("re_momentum", "B5"),
-    ("re_momentum_reverse", "B5"),
+pub const REENTRIES: [(&str, ReentryKind); 6] = [
+    ("re_asap", ReentryKind::ReAsap),
+    ("re_asap_reverse", ReentryKind::ReAsapReverse),
+    ("re_cost", ReentryKind::ReCost),
+    ("re_cost_reverse", ReentryKind::ReCostReverse),
+    ("re_momentum", ReentryKind::ReMomentum),
+    ("re_momentum_reverse", ReentryKind::ReMomentumReverse),
 ];
 pub const LOTS: UseKind = UseKind::Integer {
     min: 1,
@@ -50,7 +49,7 @@ pub fn legs(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Vec<Leg>
 }
 
 fn leg(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Leg> {
-    let fields = reader.object(json, path, &LEG_KEYS, &LEG_UNBUILT)?;
+    let fields = reader.object(json, path, &LEG_KEYS, &[])?;
     let id = reader.field(&fields, "id", Reader::string);
     let instrument = reader.field(&fields, "instrument", instrument);
     let action = reader.field(&fields, "action", |reader, value, path| {
@@ -87,6 +86,8 @@ fn leg(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Leg> {
         Some(None) => Some(None),
         Some(Some(value)) => momentum(reader, value, &fields.at("momentum")).map(Some),
     };
+    let on_stop_loss = reader.optional(&fields, "on_stop_loss", on_event);
+    let on_target = reader.optional(&fields, "on_target", on_event);
     Some(Leg {
         id: id?,
         instrument: instrument?,
@@ -96,6 +97,24 @@ fn leg(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Leg> {
         risk: risk?,
         reentry: reentry?,
         momentum: momentum?,
+        on_stop_loss: on_stop_loss?.unwrap_or_default(),
+        on_target: on_target?.unwrap_or_default(),
+    })
+}
+
+fn on_event(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<OnEvent> {
+    let fields = reader.object(json, path, &["open_lazy"], &[])?;
+    let names = reader.optional(&fields, "open_lazy", |reader, value, path| {
+        let items = reader.list(value, path)?;
+        let read: Vec<Option<String>> = items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| reader.string(item, &path.index(index)))
+            .collect();
+        read.into_iter().collect::<Option<Vec<String>>>()
+    })?;
+    Some(OnEvent {
+        open_lazy: names.unwrap_or_default(),
     })
 }
 
@@ -144,7 +163,7 @@ pub fn positive_paise(reader: &mut Reader, json: &Json, path: &Pointer) -> Optio
     })
 }
 
-fn reentry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Reentry> {
+pub fn reentry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Reentry> {
     let fields = reader.object(json, path, &["on", "type", "max_count"], &[])?;
     let on = reader.field(&fields, "on", |reader, value, path| {
         reader.choice(
@@ -157,14 +176,16 @@ fn reentry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Reentry> 
             ],
         )
     });
-    let kind = match reader.field(&fields, "type", Reader::string) {
-        Some(text) if text == "re_cost" => Some(ReentryKind::ReCost),
-        Some(text) => {
-            reader.unknown_tag(path, &text, &["re_cost"], &REENTRIES_LATER);
-            None
-        }
-        None => None,
-    };
+    let kind = reader
+        .field(&fields, "type", Reader::string)
+        .and_then(|text| {
+            let found = REENTRIES.iter().find(|(name, _)| *name == text);
+            if found.is_none() {
+                let built = REENTRIES.map(|(name, _)| name);
+                reader.unknown_tag(path, &text, &built, &[]);
+            }
+            found.map(|(_, kind)| *kind)
+        });
     let max_count = reader.field(&fields, "max_count", |reader, value, path| {
         reader.param_or(value, path, LOTS, |reader, value, path| {
             reader
@@ -253,3 +274,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/instruments.rs"]
 mod instrument_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/read_reentries.rs"]
+mod reentry_tests;

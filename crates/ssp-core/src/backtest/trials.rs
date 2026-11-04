@@ -29,13 +29,16 @@ pub struct TrialProgress {
 }
 
 fn state_bytes(document: &Document, days: usize) -> usize {
-    let entries = document.legs.iter().map(|leg| {
+    let entries = document.every_leg().map(|leg| {
         let again = leg.reentry.as_ref().map_or(0, |reentry| {
             reentry.max_count.literal().unwrap_or(0) as usize
         });
         1 + again
     });
-    let fills_a_day = 2 * entries.sum::<usize>();
+    let cycles = document.overall_reentry.as_ref().map_or(1, |reentry| {
+        1 + reentry.max_count.literal().unwrap_or(0) as usize
+    });
+    let fills_a_day = 2 * cycles * entries.sum::<usize>();
     days.max(1)
         .saturating_mul((fills_a_day + 1).saturating_mul(STATE_ROW_BYTES))
 }

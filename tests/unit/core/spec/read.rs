@@ -36,26 +36,15 @@ fn an_object_refuses_unknown_and_twice_named_keys_and_unbuilt_ones_with_a_value(
 }
 
 #[test]
-fn an_unbuilt_list_must_be_empty_and_lazy_legs_must_open_none() {
+fn an_unbuilt_list_must_be_empty() {
     let mut reader = Reader::default();
-    let later = [
-        unbuilt("lazy_legs", Empty::List, "B5"),
-        unbuilt("on_stop_loss", Empty::NoLazyLegs, "B5"),
-        unbuilt("on_target", Empty::NoLazyLegs, "B5"),
-    ];
-    let fine = parse(r#"{"lazy_legs": [], "on_stop_loss": {"open_lazy": []}, "on_target": null}"#)
-        .unwrap();
+    let later = [unbuilt("exit_conditions", Empty::List, "B5")];
+    let fine = parse(r#"{"exit_conditions": []}"#).unwrap();
     reader.object(&fine, &Pointer::root(), &[], &later).unwrap();
     assert!(reader.issues.is_empty());
-    let used = parse(r#"{"lazy_legs": [{}], "on_stop_loss": {"open_lazy": ["x"]}}"#).unwrap();
+    let used = parse(r#"{"exit_conditions": [{}]}"#).unwrap();
     reader.object(&used, &Pointer::root(), &[], &later).unwrap();
-    assert_eq!(
-        codes(&reader),
-        [
-            ("E_TYPE", "/lazy_legs".to_string()),
-            ("E_TYPE", "/on_stop_loss".to_string()),
-        ]
-    );
+    assert_eq!(codes(&reader), [("E_TYPE", "/exit_conditions".to_string())]);
 }
 
 #[test]

@@ -1,5 +1,6 @@
 use super::document::{
-    Document, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, StrategyType, Underlying,
+    Action, Document, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, StrategyType,
+    Underlying,
 };
 use super::levels::watched;
 use super::strategy::Strategy;
@@ -12,11 +13,12 @@ use crate::sim::quote::{Contract, Instrument as Resolved, Quotes};
 use crate::tables::{InstrumentKind, rate_in_force};
 use crate::view::{Holds, View};
 
+pub(super) type Found = (Resolved, Lot, Option<i64>);
+
 pub(super) fn fresh<D: Holds>(view: &View<'_, D>, document: &Document, second: u64) -> bool {
     let needs = |matrix: bool| {
         document
-            .legs
-            .iter()
+            .every_leg()
             .any(|leg| matches!(leg.instrument, Instrument::Option { .. }) != matrix)
     };
     let kind = match document.underlying {
@@ -32,8 +34,9 @@ impl Strategy<'_> {
         &mut self,
         view: &View<'_, D>,
         leg: &Leg,
+        action: Action,
         second: u64,
-    ) -> Result<(Resolved, Lot, Option<i64>), Unresolved> {
+    ) -> Result<Found, Unresolved> {
         let (contract, lot) = match leg.instrument {
             Instrument::Option { side } => {
                 let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
@@ -160,7 +163,7 @@ impl Strategy<'_> {
             .literal()
             .and_then(|lots| i32::try_from(lots).ok())
             .ok_or(Unresolved::TooManyLots)?;
-        let watched_price = watched(&quote, leg.risk.check_on, leg.action);
+        let watched_price = watched(&quote, leg.risk.check_on, action);
         if leg.momentum.is_some() && watched_price.is_none() {
             return Err(Unresolved::NoPrice);
         }

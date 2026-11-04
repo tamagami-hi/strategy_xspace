@@ -18,7 +18,7 @@ pub(super) enum Breach {
 }
 
 impl Guard {
-    pub(super) fn follow(&mut self, fill: u32, leg: &Leg, entry: i64) {
+    pub(super) fn follow(&mut self, fill: u32, leg: &Leg, action: Action, entry: i64) {
         if self.fill == Some(fill) {
             return;
         }
@@ -26,7 +26,7 @@ impl Guard {
             .risk
             .stop_loss
             .as_ref()
-            .and_then(|level| scaled_level(level, Bound::Stop, leg.action, entry));
+            .and_then(|level| scaled_level(level, Bound::Stop, action, entry));
         *self = Self {
             fill: Some(fill),
             initial,
@@ -38,11 +38,11 @@ impl Guard {
     pub(super) fn judge(
         &mut self,
         leg: &Leg,
+        action: Action,
         entry: i64,
         price: i64,
         trailing: bool,
     ) -> Option<Breach> {
-        let action = leg.action;
         if self
             .stop
             .is_some_and(|stop| reached(stop, Bound::Stop, action, price))
@@ -60,13 +60,12 @@ impl Guard {
         }
         self.best = self.best.max(favourable(action, entry, price));
         if trailing {
-            self.trail(leg, entry);
+            self.trail(leg, action, entry);
         }
         None
     }
 
-    fn trail(&mut self, leg: &Leg, entry: i64) {
-        let action = leg.action;
+    fn trail(&mut self, leg: &Leg, action: Action, entry: i64) {
         let by_steps = leg
             .risk
             .trailing
