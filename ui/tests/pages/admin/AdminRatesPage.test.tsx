@@ -1,9 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
 import { RateReminder, reminderText } from '../../../src/pages/admin/RateReminder'
-import { changes, json, me, renderWithClient, serve } from './serve'
+import { changes, confirmChange, json, me, renderWithClient, serve } from './serve'
 const RATES = '/api/v1/admin/risk-free-rates'
 const row = (id: number, from: string, pct: string, note: string | null) => ({
   id,
@@ -28,7 +28,10 @@ describe('AdminRatesPage', () => {
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-30' } })
     await userEvent.type(screen.getByLabelText('Rate, %'), '5.50')
     await userEvent.click(screen.getByRole('button', { name: 'Enter the rate' }))
+    expect(changes(sent)).toEqual([])
+    await confirmChange('Enter the repo rate 5.50% from 2026-10-30')
     await screen.findByText('5.25%')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)).toEqual([
       { method: 'POST', path: RATES, csrf: 'the-csrf', body: { effective_from: '2026-10-30', rate_pct: '5.50', note: null } },
     ])
@@ -43,7 +46,10 @@ describe('AdminRatesPage', () => {
     await userEvent.type(await screen.findByLabelText('Corrected rate, %'), '5.20')
     await userEvent.type(screen.getByLabelText('Why'), 'typo')
     await userEvent.click(screen.getByRole('button', { name: 'Correct the rate' }))
+    expect(changes(sent)).toEqual([])
+    await confirmChange('Correct the rate from 2026-10-01 to 5.20%: typo')
     await screen.findByText('5.25%')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)).toEqual([
       { method: 'PATCH', path: `${RATES}/7`, csrf: 'the-csrf', body: { rate_pct: '5.20', note: 'typo' } },
     ])

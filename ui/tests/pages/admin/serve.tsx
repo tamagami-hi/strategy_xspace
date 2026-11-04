@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import type { Reminder } from '../../../src/api/types'
 export interface Sent {
   method: string
@@ -44,4 +45,29 @@ export function renderWithClient(node: ReactNode) {
 }
 export function changes(sent: Sent[]) {
   return sent.filter((each) => each.method !== 'GET')
+}
+export async function confirmChange(named: string | RegExp) {
+  const dialog = await screen.findByRole('alertdialog', { name: 'Confirm the change' })
+  expect(dialog).toHaveTextContent(named)
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+}
+export interface Upload {
+  method: string
+  csrf: string | null
+  body: unknown
+}
+export function uploads(path: string, reply: Route) {
+  const received: Upload[] = []
+  const inner = globalThis.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (input !== path) {
+        return inner(input, init)
+      }
+      received.push({ method: init?.method ?? 'GET', csrf: new Headers(init?.headers).get('X-SSP-CSRF'), body: init?.body })
+      return reply(undefined)
+    }),
+  )
+  return received
 }

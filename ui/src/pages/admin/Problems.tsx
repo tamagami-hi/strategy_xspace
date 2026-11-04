@@ -1,6 +1,16 @@
 import { ApiError } from '../../api/client'
+import type { Problem } from '../../api/types'
 import styles from '../../styles/admin.module.css'
-export function Problems({ error }: { error: Error | null }) {
+function pathAndProblem(detail: Problem) {
+  return `${detail.path}: ${detail.problem}`
+}
+export function Problems({
+  error,
+  detailText = pathAndProblem,
+}: {
+  error: Error | null
+  detailText?: (detail: Problem) => string
+}) {
   if (!error) {
     return null
   }
@@ -10,9 +20,9 @@ export function Problems({ error }: { error: Error | null }) {
       <p className={styles.problem}>{error.message}</p>
       {details.length > 0 && (
         <ul>
-          {details.map((detail) => (
-            <li key={detail.path} className={styles.problem}>
-              {detail.path}: {detail.problem}
+          {details.map((detail, index) => (
+            <li key={index} className={styles.problem}>
+              {detailText(detail)}
             </li>
           ))}
         </ul>
@@ -25,8 +35,4 @@ export function field(form: FormData, name: string) {
 }
 export function optional(form: FormData, name: string) {
   return field(form, name) || null
-}
-export function whole(form: FormData, name: string) {
-  const text = field(form, name)
-  return text === '' ? null : Number(text)
 }

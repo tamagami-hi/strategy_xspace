@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type Change, getJson, sendJson } from '../client'
-import type { Account, HolidayRow, Items, Me, Page, PlanRow, RateRow } from '../types'
+import { type Change, getJson, sendFile, sendJson } from '../client'
+import type { Account, HolidayRow, Items, Me, Page, RateRow } from '../types'
+import type { LotsImported } from '../types/admin'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
 export const holidaysKey = ['admin', 'holidays']
 export const plansKey = ['admin', 'plans']
+export const lotsKey = ['admin', 'lots']
+export const chargesKey = ['admin', 'charges']
+export const sessionsKey = ['admin', 'sessions']
 export function useMe() {
   return useQuery({ queryKey: meKey, queryFn: () => getJson<Me>('/api/v1/auth/me') })
 }
@@ -18,8 +22,8 @@ export function useRates() {
 export function useHolidays() {
   return useQuery({ queryKey: holidaysKey, queryFn: () => getJson<Items<HolidayRow>>('/api/v1/admin/holidays') })
 }
-export function usePlans() {
-  return useQuery({ queryKey: plansKey, queryFn: () => getJson<Items<PlanRow>>('/api/v1/admin/brokerage-plans') })
+export function useItems<Row>(queryKey: string[], path: string) {
+  return useQuery({ queryKey, queryFn: () => getJson<Items<Row>>(path) })
 }
 export function useSend<Input, Output>(
   method: Change,
@@ -32,5 +36,14 @@ export function useSend<Input, Output>(
   return useMutation({
     mutationFn: (input: Input) => sendJson<Output>(method, path(input), me.data?.csrf_token ?? '', body(input)),
     onSuccess: () => Promise.all(refresh.map((queryKey) => client.invalidateQueries({ queryKey }))),
+  })
+}
+export function useLotImport() {
+  const client = useQueryClient()
+  const me = useMe()
+  return useMutation({
+    mutationFn: (file: File) =>
+      sendFile<LotsImported>('/api/v1/admin/lot-sizes/import', me.data?.csrf_token ?? '', file),
+    onSuccess: () => client.invalidateQueries({ queryKey: lotsKey }),
   })
 }

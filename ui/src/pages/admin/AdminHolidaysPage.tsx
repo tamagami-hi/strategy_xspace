@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
+import { useConfirm } from './Confirm'
 import { Problems, field } from './Problems'
 interface NewHoliday {
   date: string
@@ -11,17 +12,19 @@ interface NewHoliday {
 }
 export function AdminHolidaysPage() {
   const holidays = useHolidays()
+  const { ask, question } = useConfirm()
   const add = useSend<NewHoliday, HolidayRow>('POST', () => '/api/v1/admin/holidays', (input) => input, [holidaysKey])
-  const remove = useSend<number, undefined>('DELETE', (id) => `/api/v1/admin/holidays/${id}`, () => undefined, [holidaysKey])
+  const remove = useSend<HolidayRow, undefined>('DELETE', (row) => `/api/v1/admin/holidays/${row.id}`, () => undefined, [holidaysKey])
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    add.mutate({
+    const input = {
       date: field(form, 'date'),
       exchange: field(form, 'exchange'),
       description: field(form, 'description'),
       source: field(form, 'source'),
-    })
+    }
+    ask(`Enter the ${input.exchange} holiday on ${input.date}, ${input.description}.`, () => add.mutate(input))
   }
   const rows = holidays.data?.items ?? []
   return (
@@ -71,7 +74,12 @@ export function AdminHolidaysPage() {
               <td>{row.description}</td>
               <td>{row.source}</td>
               <td>
-                <button type="button" onClick={() => remove.mutate(row.id)}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    ask(`Remove the ${row.exchange} holiday on ${row.date}, ${row.description}.`, () => remove.mutate(row))
+                  }
+                >
                   Remove {row.exchange} {row.date}
                 </button>
               </td>
@@ -79,6 +87,7 @@ export function AdminHolidaysPage() {
           ))}
         </tbody>
       </table>
+      {question}
     </section>
   )
 }

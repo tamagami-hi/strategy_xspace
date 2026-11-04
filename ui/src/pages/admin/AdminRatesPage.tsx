@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
+import { useConfirm } from './Confirm'
 import { Problems, field, optional } from './Problems'
 interface NewRate {
   effective_from: string
@@ -15,7 +16,9 @@ interface Correction {
 }
 export function AdminRatesPage() {
   const rates = useRates()
+  const { ask, question } = useConfirm()
   const enter = useSend<NewRate, RateRow>('POST', () => '/api/v1/admin/risk-free-rates', (input) => input, [ratesKey, meKey])
+  const rows = rates.data?.items ?? []
   const correct = useSend<Correction, RateRow>(
     'PATCH',
     (input) => `/api/v1/admin/risk-free-rates/${input.id}`,
@@ -25,14 +28,16 @@ export function AdminRatesPage() {
   function submitEntry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    enter.mutate({ effective_from: field(form, 'effective_from'), rate_pct: field(form, 'rate_pct'), note: optional(form, 'note') })
+    const input = { effective_from: field(form, 'effective_from'), rate_pct: field(form, 'rate_pct'), note: optional(form, 'note') }
+    ask(`Enter the repo rate ${input.rate_pct}% from ${input.effective_from}.`, () => enter.mutate(input))
   }
   function submitCorrection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    correct.mutate({ id: field(form, 'id'), rate_pct: field(form, 'rate_pct'), note: field(form, 'note') })
+    const input = { id: field(form, 'id'), rate_pct: field(form, 'rate_pct'), note: field(form, 'note') }
+    const row = rows.find((each) => String(each.id) === input.id)
+    ask(`Correct the rate from ${row?.effective_from} to ${input.rate_pct}%: ${input.note}.`, () => correct.mutate(input))
   }
-  const rows = rates.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Risk-free rate">
       <h2>The RBI repo rate</h2>
@@ -96,6 +101,7 @@ export function AdminRatesPage() {
           ))}
         </tbody>
       </table>
+      {question}
     </section>
   )
 }

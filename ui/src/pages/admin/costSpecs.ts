@@ -1,0 +1,216 @@
+import { chargesKey, lotsKey, plansKey, sessionsKey } from '../../api/queries/admin'
+import type { PlanRow } from '../../api/types'
+import type { ChargeRow, LotRow, NewCharge, NewLot, NewPlan, NewSession, SessionRow } from '../../api/types/admin'
+import { formatRupees } from '../../format/rupees'
+import { type CostSpec, type Draft, type Field, listOf, listText } from './CostTable'
+
+const EXCHANGES = ['NSE', 'BSE']
+const LOT_KINDS = ['index_option', 'index_future', 'stock_future', 'equity']
+const CHARGE_KINDS = ['index_option', 'index_future', 'stock_future', 'equity_intraday', 'equity_delivery']
+const COMPONENTS = ['stt', 'stt_on_exercise', 'exchange_txn', 'sebi_fee', 'stamp_duty', 'ipft', 'clearing', 'gst']
+const LEVIED_ON = [...COMPONENTS, 'brokerage']
+const SIDES = ['buy', 'sell', 'both']
+const BASES = ['premium_turnover', 'turnover', 'settlement_value', 'charges']
+const SEGMENTS = ['fo', 'cm']
+const NOTE: Field = { name: 'note', label: 'Note' }
+
+function text(draft: Draft, name: string) {
+  return draft[name].trim()
+}
+
+function optional(draft: Draft, name: string) {
+  return text(draft, name) || null
+}
+
+function whole(draft: Draft, name: string) {
+  const typed = text(draft, name)
+  return typed === '' ? null : Number(typed)
+}
+
+function paise(value: number | null) {
+  return value === null ? '' : formatRupees(value)
+}
+
+export const LOTS: CostSpec<LotRow, NewLot> = {
+  title: 'Lot sizes',
+  enterLabel: 'Enter the lot size',
+  formLabel: 'Enter a lot size',
+  path: '/api/v1/admin/lot-sizes',
+  queryKey: lotsKey,
+  fields: [
+    { name: 'underlying', label: 'Underlying', required: true },
+    { name: 'instrument_kind', label: 'Instrument kind', choices: LOT_KINDS },
+    { name: 'lot_size', label: 'Lot size', kind: 'whole', required: true },
+    { name: 'first_expiry', label: 'First expiry', kind: 'date', required: true },
+    NOTE,
+  ],
+  columns: [
+    { key: 'underlying', header: 'Underlying', cell: (row) => row.underlying },
+    { key: 'kind', header: 'Kind', cell: (row) => row.instrument_kind },
+    { key: 'lot', header: 'Lot', cell: (row) => row.lot_size },
+    { key: 'first_expiry', header: 'First expiry', cell: (row) => row.first_expiry },
+  ],
+  draft: (row) => ({
+    underlying: row.underlying,
+    instrument_kind: row.instrument_kind,
+    lot_size: String(row.lot_size),
+    first_expiry: row.first_expiry,
+    note: row.note,
+  }),
+  input: (draft) => ({
+    underlying: text(draft, 'underlying'),
+    instrument_kind: draft.instrument_kind,
+    lot_size: Number(text(draft, 'lot_size')),
+    first_expiry: draft.first_expiry,
+    note: optional(draft, 'note'),
+  }),
+  name: (row) => `${row.underlying} ${row.instrument_kind} from ${row.first_expiry}`,
+  told: (input) => `${input.underlying} ${input.instrument_kind}, lot ${input.lot_size}, from ${input.first_expiry}`,
+}
+
+export const CHARGES: CostSpec<ChargeRow, NewCharge> = {
+  title: 'Charges',
+  enterLabel: 'Enter the charge',
+  formLabel: 'Enter a charge',
+  path: '/api/v1/admin/charges',
+  queryKey: chargesKey,
+  fields: [
+    { name: 'exchange', label: 'Exchange', choices: EXCHANGES },
+    { name: 'instrument_kind', label: 'Instrument kind', choices: CHARGE_KINDS },
+    { name: 'component', label: 'Component', choices: COMPONENTS },
+    { name: 'side', label: 'Side', choices: SIDES },
+    { name: 'basis', label: 'Basis', choices: BASES },
+    { name: 'rate_pct', label: 'Rate, %', required: true },
+    { name: 'applies_to', label: 'Levied on', many: LEVIED_ON },
+    { name: 'effective_from', label: 'From', kind: 'date', required: true },
+    NOTE,
+  ],
+  columns: [
+    { key: 'exchange', header: 'Exchange', cell: (row) => row.exchange },
+    { key: 'kind', header: 'Kind', cell: (row) => row.instrument_kind },
+    { key: 'component', header: 'Component', cell: (row) => row.component },
+    { key: 'side', header: 'Side', cell: (row) => row.side },
+    { key: 'basis', header: 'Basis', cell: (row) => row.basis },
+    { key: 'rate', header: 'Rate', cell: (row) => `${row.rate_pct}%` },
+    { key: 'applies_to', header: 'Levied on', cell: (row) => (row.applies_to ?? []).join(', ') },
+    { key: 'from', header: 'From', cell: (row) => row.effective_from },
+  ],
+  draft: (row) => ({
+    exchange: row.exchange,
+    instrument_kind: row.instrument_kind,
+    component: row.component,
+    side: row.side,
+    basis: row.basis,
+    rate_pct: row.rate_pct,
+    applies_to: listText(row.applies_to),
+    effective_from: row.effective_from,
+    note: row.note,
+  }),
+  input: (draft) => {
+    const applies = listOf(draft.applies_to)
+    return {
+      exchange: draft.exchange,
+      instrument_kind: draft.instrument_kind,
+      component: draft.component,
+      side: draft.side,
+      basis: draft.basis,
+      rate_pct: text(draft, 'rate_pct'),
+      applies_to: applies.length > 0 ? applies : null,
+      effective_from: draft.effective_from,
+      note: optional(draft, 'note'),
+    }
+  },
+  name: (row) => `${row.exchange} ${row.instrument_kind} ${row.component} on ${row.side} from ${row.effective_from}`,
+  told: (input) =>
+    `${input.exchange} ${input.instrument_kind} ${input.component} on ${input.side} at ${input.rate_pct}% from ${input.effective_from}`,
+}
+
+export const SESSIONS: CostSpec<SessionRow, NewSession> = {
+  title: 'Sessions',
+  enterLabel: 'Enter the session',
+  formLabel: 'Enter a session',
+  path: '/api/v1/admin/sessions',
+  queryKey: sessionsKey,
+  fields: [
+    { name: 'exchange', label: 'Exchange', choices: EXCHANGES },
+    { name: 'segment', label: 'Segment', choices: SEGMENTS },
+    { name: 'open', label: 'Open', kind: 'time', required: true },
+    { name: 'close', label: 'Close', kind: 'time', required: true },
+    { name: 'expiring_index_close', label: 'Close of an expiring index', kind: 'time' },
+    { name: 'effective_from', label: 'From', kind: 'date', required: true },
+    NOTE,
+  ],
+  columns: [
+    { key: 'exchange', header: 'Exchange', cell: (row) => row.exchange },
+    { key: 'segment', header: 'Segment', cell: (row) => row.segment },
+    { key: 'open', header: 'Open', cell: (row) => row.open },
+    { key: 'close', header: 'Close', cell: (row) => row.close },
+    { key: 'expiring', header: 'Expiring index close', cell: (row) => row.expiring_index_close ?? '' },
+    { key: 'from', header: 'From', cell: (row) => row.effective_from },
+  ],
+  draft: (row) => ({
+    exchange: row.exchange,
+    segment: row.segment,
+    open: row.open,
+    close: row.close,
+    expiring_index_close: row.expiring_index_close ?? '',
+    effective_from: row.effective_from,
+    note: row.note,
+  }),
+  input: (draft) => ({
+    exchange: draft.exchange,
+    segment: draft.segment,
+    open: draft.open,
+    close: draft.close,
+    expiring_index_close: optional(draft, 'expiring_index_close'),
+    effective_from: draft.effective_from,
+    note: optional(draft, 'note'),
+  }),
+  name: (row) => `${row.exchange} ${row.segment} from ${row.effective_from}`,
+  told: (input) => `${input.exchange} ${input.segment} ${input.open} to ${input.close} from ${input.effective_from}`,
+}
+
+export const PLANS: CostSpec<PlanRow, NewPlan> = {
+  title: 'Brokerage plans',
+  enterLabel: 'Enter the plan',
+  formLabel: 'Enter a brokerage plan',
+  path: '/api/v1/admin/brokerage-plans',
+  queryKey: plansKey,
+  fields: [
+    { name: 'name', label: 'Name', required: true },
+    { name: 'instrument_kind', label: 'Instrument kind', choices: CHARGE_KINDS },
+    { name: 'per_order_paise', label: 'Per order, paise', kind: 'whole' },
+    { name: 'pct', label: 'Percentage of turnover, %' },
+    { name: 'cap_paise', label: 'Cap per order, paise', kind: 'whole' },
+    { name: 'effective_from', label: 'From', kind: 'date', required: true },
+    NOTE,
+  ],
+  columns: [
+    { key: 'name', header: 'Name', cell: (row) => row.name },
+    { key: 'kind', header: 'Kind', cell: (row) => row.instrument_kind },
+    { key: 'per_order', header: 'Per order', cell: (row) => paise(row.per_order_paise) },
+    { key: 'pct', header: '%', cell: (row) => row.pct ?? '' },
+    { key: 'cap', header: 'Cap', cell: (row) => paise(row.cap_paise) },
+    { key: 'from', header: 'From', cell: (row) => row.effective_from },
+  ],
+  draft: (row) => ({
+    name: row.name,
+    instrument_kind: row.instrument_kind,
+    per_order_paise: row.per_order_paise === null ? '' : String(row.per_order_paise),
+    pct: row.pct ?? '',
+    cap_paise: row.cap_paise === null ? '' : String(row.cap_paise),
+    effective_from: row.effective_from,
+    note: row.note,
+  }),
+  input: (draft) => ({
+    name: text(draft, 'name'),
+    instrument_kind: draft.instrument_kind,
+    per_order_paise: whole(draft, 'per_order_paise'),
+    pct: optional(draft, 'pct'),
+    cap_paise: whole(draft, 'cap_paise'),
+    effective_from: draft.effective_from,
+    note: optional(draft, 'note'),
+  }),
+  name: (row) => row.name,
+  told: (input) => `the plan ${input.name} for ${input.instrument_kind} from ${input.effective_from}`,
+}

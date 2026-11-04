@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, getJson, sendJson } from '../../src/api/client'
+import { ApiError, getJson, sendFile, sendJson } from '../../src/api/client'
 
 function respond(body: string, status: number, contentType = 'application/json') {
   const fetch = vi.fn(
@@ -68,5 +68,29 @@ describe('sendJson', () => {
     const error = await sendJson('POST', '/api/v1/x', 'token', {}).catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 400, code: 'validation_failed', details: [{ path: 'a', problem: 'b' }] })
+  })
+})
+
+describe('sendFile', () => {
+  it('posts the file as it is, with the CSRF header and no JSON around it', async () => {
+    const fetch = respond(JSON.stringify({ inserted: 1 }), 200)
+    const file = new File(['a,b\n'], 'fo_mktlots.csv', { type: 'text/csv' })
+    await expect(sendFile('/import', 'the-csrf', file)).resolves.toEqual({ inserted: 1 })
+    expect(fetch).toHaveBeenCalledWith(
+      '/import',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'Content-Type': 'text/csv', 'X-SSP-CSRF': 'the-csrf' },
+        body: file,
+      }),
+    )
+  })
+
+  it('throws the ApiError of a refusal, with its details', async () => {
+    respond(JSON.stringify({ error: { code: 'too_large', message: 'the CSV body exceeds 1 MiB' } }), 413)
+    const refused = await sendFile('/import', 'the-csrf', new File([], 'x')).catch((error: unknown) => error)
+    expect(refused).toBeInstanceOf(ApiError)
+    expect(refused).toMatchObject({ status: 413, code: 'too_large', message: 'the CSV body exceeds 1 MiB' })
   })
 })

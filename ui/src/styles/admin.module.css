@@ -2,7 +2,8 @@
   display: grid;
   gap: var(--space-3);
 }
-.page h2 {
+.page h2,
+.page h3 {
   margin: 0;
 }
 .form {
@@ -43,4 +44,45 @@
 }
 .secret {
   font-family: var(--font-mono);
+}
+.note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+.tools label {
+  display: inline-grid;
+  gap: var(--space-1);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.confirmCover {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+}
+.confirm {
+  display: grid;
+  gap: var(--space-3);
+  width: min(32rem, 100%);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.confirm p {
+  margin: 0;
 }

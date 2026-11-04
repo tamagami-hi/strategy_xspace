@@ -43,6 +43,13 @@ export async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
+async function answer<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw await errorFrom(response)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
 export type Change = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export async function sendJson<T>(method: Change, path: string, csrf: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -51,8 +58,15 @@ export async function sendJson<T>(method: Change, path: string, csrf: string, bo
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-SSP-CSRF': csrf },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) {
-    throw await errorFrom(response)
-  }
-  return (response.status === 204 ? undefined : await response.json()) as T
+  return answer<T>(response)
+}
+
+export async function sendFile<T>(path: string, csrf: string, file: Blob): Promise<T> {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'text/csv', 'X-SSP-CSRF': csrf },
+    body: file,
+  })
+  return answer<T>(response)
 }
