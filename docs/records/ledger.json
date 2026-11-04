@@ -675,6 +675,42 @@
           "track": "analytics",
           "status": "planned",
           "also": []
+        },
+        {
+          "id": "1 metric formulas",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 metrics.json in full",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 sweep grids and draws",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 walk-forward and CPCV splits",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 trial waves",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "B7 core close",
+          "track": "engine",
+          "status": "planned",
+          "also": []
         }
       ]
     },
