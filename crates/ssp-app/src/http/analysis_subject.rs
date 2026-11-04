@@ -1,5 +1,5 @@
 use crate::auth::session::SignedIn;
-use crate::db::caller::{self, Caller, ReadAs};
+use crate::db::caller::{self, Caller};
 use crate::db::runs::{self, RunRow};
 use crate::db::sweeps;
 use crate::http::AppState;
@@ -115,9 +115,9 @@ async fn sweep_subject(
     }
     let pool = state.pool()?;
     let caller = Caller::of(signed);
-    let read = caller::sweep(pool, &caller, sweep, state.clock.now()).await?;
-    read.filter(|read| ReadAs::may_write(*read))
-        .ok_or_else(ApiError::not_found)?;
+    if !caller::owns_sweep(pool, &caller, sweep).await? {
+        return Err(ApiError::not_found());
+    }
     let found = sweeps::by_id(pool, sweep)
         .await?
         .ok_or_else(ApiError::not_found)?;

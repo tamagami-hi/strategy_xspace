@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import numpy as np
 import pyarrow as pa
-from builders import record_of, trial_of
+from builders import record_of, session_dates, trial_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.pair import DIFFERENCE, compute
@@ -37,6 +37,23 @@ def test_two_runs_give_the_first_s_sharpe_less_the_second_s_with_its_interval():
     assert item["params"]["compared"] == ["run-0", "run-1"]
     assert 0 <= item["params"]["p_value"] <= 1
     assert item["seed"] == "1"
+
+
+def test_the_days_only_one_run_has_are_counted_and_left_out():
+    first = trial_of(0, nets(1000), record=record_of(capital=CAPITAL))
+    later = trial_of(
+        1,
+        nets(2000)[:50],
+        record=record_of(capital=CAPITAL),
+        start=session_dates(DAYS)[20],
+    )
+    item = found(CompareView((first, later), {}))
+    assert item["n"] == 40
+    assert item["params"]["days_not_shared"] == [20, 10]
+
+
+def test_two_runs_on_the_same_days_leave_none_out():
+    assert found(compared())["params"]["days_not_shared"] == [0, 0]
 
 
 def test_the_same_seed_gives_the_same_answer():

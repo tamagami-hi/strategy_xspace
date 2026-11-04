@@ -14,10 +14,13 @@ use uuid::Uuid;
 
 pub const EMBARGO_SESSIONS: &str = "embargo_sessions";
 
+fn embargo_in(split: Option<&Value>) -> Option<usize> {
+    let sessions = split?.get(EMBARGO_SESSIONS)?.as_u64()?;
+    usize::try_from(sessions).ok()
+}
+
 fn embargo_of(sweep: &SweepRow) -> Option<usize> {
-    let split = sweep.split.as_ref()?;
-    let sessions = split.0.get(EMBARGO_SESSIONS)?.as_u64()?;
-    usize::try_from(sessions).ok().filter(|held| *held > 0)
+    embargo_in(sweep.split.as_ref().map(|split| &split.0))
 }
 
 fn pick_of(row: &TrialRow, picks: &[ParamValues]) -> Option<ParamValues> {
@@ -125,3 +128,7 @@ impl Sweeper {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/walk_forward.rs"]
+mod tests;

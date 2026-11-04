@@ -1,16 +1,10 @@
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
 use super::session::{DayWindow, RunDays, traded_underlying};
 use crate::archive::chain::columns::PriceField;
-use crate::archive::layout::{
-    MatrixKind, Underlying as Folder, chain_day_files, list_chain_days, list_matrix_days,
-    matrix_day_files,
-};
+use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
-use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
-use crate::clock::sources::SourceDays;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
-use crate::clock::{ClockError, Opens};
 use crate::costs::lots::lot_size;
 use crate::expr::Source;
 use crate::sim::settle::ProxySource;
@@ -19,11 +13,9 @@ use crate::spec::document::{
 };
 use crate::spec::expr_texts::programs;
 use crate::spec::underlying::EQUITY;
-use crate::store::day_source::{StoreAccess, StoredSources};
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use time::Date;
 
 pub fn name(document: &Document) -> &str {
@@ -231,80 +223,6 @@ pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<So
         chain,
         matrices,
         day_budget_bytes: DAY_BUDGET_BYTES,
-    })
-}
-
-#[derive(Debug)]
-pub(super) struct RunSource {
-    sources: Sources,
-    store: Option<StoreAccess>,
-    matrix_optional: bool,
-    chain_optional: bool,
-    untrusted: bool,
-}
-
-pub(super) fn readable_chain(
-    archive: &Path,
-    underlying: Folder,
-    date: Date,
-    untrusted: bool,
-) -> bool {
-    match chain_day_files(archive, underlying, date) {
-        Ok(Some(files)) => {
-            let day = IndexDay::read(files);
-            day.error().is_none() && (untrusted || !day.axis_untrusted())
-        }
-        Ok(None) => false,
-        Err(_) => true,
-    }
-}
-
-impl RunSource {
-    fn held_on(&self, date: Date) -> Sources {
-        let mut sources = self.sources.clone();
-        let archive = &self.sources.archive;
-        if self.matrix_optional {
-            let absent = |kind| matches!(matrix_day_files(archive, kind, date), Ok(None));
-            sources.matrices.retain(|source| !absent(source.kind));
-        }
-        if self.chain_optional {
-            let readable = |source: &ChainSource| {
-                readable_chain(archive, source.underlying, date, self.untrusted)
-            };
-            sources.chain = sources.chain.filter(readable);
-        }
-        sources
-    }
-}
-
-impl Opens for RunSource {
-    type Day = SourceDays;
-
-    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let sources = self.held_on(date);
-        match &self.store {
-            None => sources.open(date),
-            Some(store) => {
-                let store = store.clone();
-                StoredSources { sources, store }.open(date)
-            }
-        }
-    }
-}
-
-pub(super) fn run_source(
-    input: &RunInput<'_>,
-    documents: &[Document],
-) -> Result<RunSource, RunError> {
-    let document = documents
-        .first()
-        .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
-    Ok(RunSource {
-        sources: sources(input, documents)?,
-        store: input.store.cloned(),
-        matrix_optional: needs_matrix(document).is_none(),
-        chain_optional: !needs_chain(document),
-        untrusted: input.fields.include_untrusted_days,
     })
 }
 

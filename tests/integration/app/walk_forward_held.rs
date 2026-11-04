@@ -171,3 +171,87 @@ async fn a_hold_the_range_cannot_embargo_is_refused_before_any_work() {
     assert_eq!(reply.body["error"]["details"][0]["problem"], "E_SWEEP");
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn an_anchored_split_grows_its_in_sample_and_each_end_is_purged() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let mut body = split(strategy, "2026-10-19", 2);
+    body["split"]["anchored"] = json!(true);
+    body["date_to"] = json!("2026-10-26");
+    let reply = post(&ready, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+    let rows = rows_of(&ready, sweep).await;
+    let (tested, trained): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|row| row.is_oos);
+    let tested_days: Vec<&str> = tested.iter().map(|row| row.date_from.as_str()).collect();
+    assert_eq!(tested_days, ["2026-10-22", "2026-10-23", "2026-10-26"]);
+    let mut ends: Vec<&str> = trained.iter().map(|row| row.date_to.as_str()).collect();
+    ends.dedup();
+    assert_eq!(ends, ["2026-10-20", "2026-10-21", "2026-10-22"]);
+    for row in trained {
+        assert_eq!(row.date_from, "2026-10-19");
+        let kept = trades_of(&ready, row.id);
+        assert!(kept.iter().all(|trade| trade.exit_fill_id.is_some()));
+        assert!(
+            row.metrics.0["net_pnl"]["value"].is_i64(),
+            "{:?}",
+            row.metrics.0
+        );
+    }
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_last_window_ends_on_the_range_s_last_day_and_no_further() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let mut body = split(strategy, "2026-10-21", 1);
+    body["split"]["step_days"] = json!(2);
+    body["date_to"] = json!("2026-10-28");
+    let reply = post(&ready, body.clone()).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+    let rows = rows_of(&ready, sweep).await;
+    let tested = rows.iter().filter(|row| row.is_oos);
+    let days: Vec<&str> = tested.map(|row| row.date_to.as_str()).collect();
+    assert_eq!(days, ["2026-10-23", "2026-10-28"]);
+    body["date_to"] = json!("2026-10-26");
+    let shorter = post(&ready, body).await;
+    assert_eq!(shorter.status, 202, "{}", shorter.text);
+    assert_eq!(shorter.body["trials_total"], 7, "{}", shorter.text);
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_positional_position_past_the_in_sample_is_purged_end_to_end() {
+    let ready = ready().await;
+    let kind = json!({
+        "type": "positional", "entry_dte": 5, "exit_dte": 4, "exit_at": "09:16:00",
+    });
+    let strategy = held_strategy(&ready, kind, |_| {}).await;
+    let plain = plain_run(&ready, strategy, "2026-10-21", "2026-10-22").await;
+    let spanning = trades_of(&ready, plain);
+    assert!(!spanning.is_empty());
+    assert!(spanning.iter().all(|trade| trade.exit_fill_id.is_none()));
+
+    let mut body = split(strategy, "2026-10-21", 2);
+    body["date_to"] = json!("2026-10-26");
+    let reply = post(&ready, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+    let rows = rows_of(&ready, sweep).await;
+    let (tested, trained): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|row| row.is_oos);
+    assert_eq!(tested[0].date_from, "2026-10-26", "the 23rd is embargoed");
+    for row in trained {
+        assert_eq!(row.date_to, "2026-10-22");
+        assert!(trades_of(&ready, row.id).is_empty());
+        assert_eq!(row.metrics.0["net_pnl"]["value"], 0, "{:?}", row.metrics.0);
+        let labels = row.metrics.0["labels"].to_string();
+        assert!(labels.contains("purged at the split"), "{labels}");
+    }
+    ready.work.app.stop().await;
+}

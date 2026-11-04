@@ -138,6 +138,14 @@ pub async fn owns_run(pool: &PgPool, caller: &Caller, id: Uuid) -> sqlx::Result<
         .await
 }
 
+pub async fn owns_sweep(pool: &PgPool, caller: &Caller, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar("select exists (select 1 from sweeps where id = $1 and owner_id = $2)")
+        .bind(id)
+        .bind(caller.id)
+        .fetch_one(pool)
+        .await
+}
+
 pub fn list_owner(caller: &Caller, requested: Option<Uuid>) -> Option<Uuid> {
     match requested {
         None => Some(caller.id),

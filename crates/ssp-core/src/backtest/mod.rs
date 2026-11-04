@@ -8,6 +8,7 @@ pub mod matrix;
 mod purge;
 pub mod record;
 pub mod run;
+mod run_source;
 pub mod session;
 mod state;
 #[cfg(test)]

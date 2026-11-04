@@ -192,6 +192,12 @@ async fn only_the_owner_asks_and_the_sweep_s_readers_read() {
             .await;
         assert_eq!(reply.status, 404, "{}", reply.text);
     }
+    let opened: i64 =
+        sqlx::query_scalar("select count(*) from audit_events where action = 'admin_opened'")
+            .fetch_one(&work.app.pool)
+            .await
+            .unwrap();
+    assert_eq!(opened, 0, "an admin who only asks has opened nothing");
     let path = format!("{ANALYSES}/{automatic}");
     for (caller, status) in [(&work.owner, 200), (&work.admin, 200), (&bob, 404)] {
         let read = work.app.call(Method::GET, &path, caller, None).await;
