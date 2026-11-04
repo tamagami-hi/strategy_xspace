@@ -157,6 +157,19 @@ function overallTargetFrom(value: unknown): Partial<Draft> {
     : { overallTargetKind: 'none', overallTarget: '' }
 }
 
+function hybridFrom(value: unknown): Partial<Draft> {
+  const hybrid = record(value)
+  return {
+    hybridMode: choice(hybrid.mode, ['protect_profit', 'cut_loss'], 'none'),
+    hybridActivation: text(hybrid.activation_decay_percent),
+    hybridBase: rupees(hybrid.base_sl),
+    hybridHard: rupees(hybrid.hard_sl),
+    hybridScaling: rupees(hybrid.scaling_factor),
+    hybridTrail: hybrid.trail_down_with_profit === true,
+    hybridTrailDistance: rupees(hybrid.trail_distance_paise),
+  }
+}
+
 function overallFrom(value: unknown): Partial<Draft> {
   const risk = record(value)
   const trailing = record(risk.trailing)
@@ -176,6 +189,7 @@ function overallFrom(value: unknown): Partial<Draft> {
     dailyMaxProfit: rupees(limits.max_profit_paise),
     overallCheckOn: check.kind,
     overallCheckTimeframe: check.timeframe,
+    ...hybridFrom(risk.hybrid_stop_loss),
   }
 }
 

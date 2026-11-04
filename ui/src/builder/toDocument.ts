@@ -115,6 +115,22 @@ function overallTargetOf(draft: Draft) {
     : { type: 'premium_pct', value: numberOr(draft.overallTarget) }
 }
 
+function hybridOf(draft: Draft) {
+  const { hybridMode: mode, hybridTrail: trails } = draft
+  if (mode === 'none') {
+    return null
+  }
+  return {
+    mode,
+    activation_decay_percent: numberOr(draft.hybridActivation),
+    base_sl: paiseOr(draft.hybridBase),
+    hard_sl: paiseOr(draft.hybridHard),
+    ...(mode === 'cut_loss' ? { scaling_factor: paiseOr(draft.hybridScaling) } : {}),
+    trail_down_with_profit: trails,
+    ...(trails ? { trail_distance_paise: paiseOr(draft.hybridTrailDistance) } : {}),
+  }
+}
+
 function overallRiskOf(draft: Draft) {
   const { overallTrailX: x, overallTrailY: y, dailyMaxLoss: loss, dailyMaxProfit: profit } = draft
   return {
@@ -123,7 +139,7 @@ function overallRiskOf(draft: Draft) {
     trailing: isBlank(x, y) ? null : { x_paise: paiseOr(x), y_paise: paiseOr(y) },
     lock_and_trail: lockOf(draft.overallLockAt, draft.overallLockProfit, draft.overallTrailEvery, draft.overallTrailBy),
     daily_limits: isBlank(loss, profit) ? null : { max_loss_paise: paiseOr(loss), max_profit_paise: paiseOr(profit) },
-    hybrid_stop_loss: null,
+    hybrid_stop_loss: hybridOf(draft),
     check_on: checkOf(draft.overallCheckOn, draft.overallCheckTimeframe),
   }
 }

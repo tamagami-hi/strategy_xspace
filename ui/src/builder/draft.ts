@@ -164,6 +164,13 @@ export interface Draft {
   overallReentries: string
   trailToBreakeven: 'none' | 'all_legs' | 'sl_legs_only'
   parameters: ParameterDraft[]
+  hybridMode: 'none' | 'protect_profit' | 'cut_loss'
+  hybridActivation: string
+  hybridBase: string
+  hybridHard: string
+  hybridScaling: string
+  hybridTrail: boolean
+  hybridTrailDistance: string
   slippage: string
   ruinLevel: string
   selectionPrice: 'ltp' | 'mid'
@@ -298,6 +305,13 @@ export function straddle(): Draft {
     overallReentries: '',
     trailToBreakeven: 'none',
     parameters: [],
+    hybridMode: 'none',
+    hybridActivation: '',
+    hybridBase: '',
+    hybridHard: '',
+    hybridScaling: '',
+    hybridTrail: false,
+    hybridTrailDistance: '',
     slippage: '',
     ruinLevel: '',
     selectionPrice: 'ltp',

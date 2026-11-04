@@ -1,5 +1,6 @@
 import styles from '../styles/builder.module.css'
 import { CheckOn, Choose, Numeric, Section } from './fields'
+import { HybridStop } from './HybridStop'
 import { REENTRIES, REENTRY_ON } from './LegRows'
 import type { FormProps } from './TimingSection'
 
@@ -96,6 +97,7 @@ export function OverallSection({ draft, update, issues }: FormProps) {
     <Section title="Overall" prefix={['/overall_risk', '/overall_reentry', '/leg_settings']} issues={issues}>
       <StopAndTarget draft={draft} update={update} />
       <TrailAndLock draft={draft} update={update} />
+      <HybridStop draft={draft} update={update} />
       <Limits draft={draft} update={update} />
       <Reentry draft={draft} update={update} />
       <div className={styles.row}>
