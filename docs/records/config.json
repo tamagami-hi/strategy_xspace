@@ -23,6 +23,35 @@
       "name": "product",
       "worktree": ".temp/worktrees/product",
       "branch": "track/product"
+    },
+    {
+      "name": "analytics",
+      "worktree": ".temp/worktrees/analytics",
+      "branch": "track/analytics",
+      "test": [
+        "bash",
+        "-c",
+        "cd python && uv run ruff check && uv run pytest ../tests/python"
+      ],
+      "paths": [
+        "python",
+        "tests/python",
+        "docs"
+      ]
+    },
+    {
+      "name": "dashboard",
+      "worktree": ".temp/worktrees/dashboard",
+      "branch": "track/dashboard",
+      "test": [
+        "bash",
+        "-c",
+        "cd ui && npm run typecheck && npm test && npm run build"
+      ],
+      "paths": [
+        "ui",
+        "docs"
+      ]
     }
   ],
   "stages": [

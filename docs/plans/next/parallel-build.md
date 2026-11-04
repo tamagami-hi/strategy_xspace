@@ -4,6 +4,8 @@
 
 **DATA handoff (2026-11-03):** B4's view/clock/matrix/derived-bar/warm-up/control part is built, reviewed and checked ([DATA build log](../../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). B2 is next on handoff, then B10; neither starts in this close. ENGINE's B4 fills/runs and PRODUCT's replay sessions remain unfinished. The simulator plan stays in `next/`, and overall B4/Stage B are not closed.
 
+**Five tracks from 2026-11-04 (the operator: finish Stage B today, in parallel in full):** `product`'s `python/**` and `tests/python/**` move to the track `analytics`, and its `ui/**` to the track `dashboard`, each with a worktree of its own and limited to those paths and `docs/`, so B7's Python part and B8 run beside B9. `product` keeps `crates/ssp-app/**` and everything else §2.3 lists.
+
 ## 1. What runs at once
 
 [Build-order](build-order.md) §4 already lets A6 be built beside A3 to A5, and the data steps (B1, then B3, then B2) beside the engine. The operator added, on 2026-10-30, the self-contained parts of A4 and A5 (costs, results, metrics, the strategy document's parsing) beside A3, and the Python worker (B6) against [data-model](data-model.md) §3's fixed Parquet schema. Three tracks follow from that:
