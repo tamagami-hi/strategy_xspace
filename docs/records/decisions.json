@@ -828,6 +828,28 @@
       "since": "build, 2026-10-29",
       "status": "partly built: a run whose range touches a locked, unspent hold-out is refused with `409 holdout_locked` (A6, `9b90505`); locking and spending are B7's: [analytics-plan](next/analytics-plan.md) §4",
       "state": "partly built"
+    },
+    {
+      "id": "SIM-8",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**Lot sizes are refreshed every day from the broker's public instrument master,** Dhan's `api-scrip-master-detailed.csv`, which needs no credential (SAF-1 stands): a job after the close downloads it, updates `lot_sizes` for every underlying and contract, and deletes the file. **An equity's lot comes from the same file's row for that stock,** so an equity leg's quantity is `lots × lot_size` like any other (RELIANCE's is 1); the earliest refreshed row also stands for earlier archived days, because a cash lot is not revised by contract. A refreshed row names the file's date in `source` and counts as verified. A failed download changes nothing and tells the admin. This amends SIM-4 for lot sizes (was row 36).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: the refresh job in B9, equity legs in B4's T7b2",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T03:06:23.889Z"
+    },
+    {
+      "id": "ENG-10",
+      "group": "engine",
+      "section": "1. The engine",
+      "text": "**A matrix day's DTE is its nearest expiry:** the nearest expiry in that day's file, in calendar days as ENG-9 says, whichever legs the strategy holds, because tickvault saves by nearest expiry. A strategy mixing a future and equity takes the same number (was row 37).",
+      "since": "the operator, 2026-11-04",
+      "status": "decided, not built: B4's T7b2",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T03:06:53.993Z"
     }
   ],
   "replaced": [

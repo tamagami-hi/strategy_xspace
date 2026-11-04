@@ -434,7 +434,74 @@
       "name": "full builder",
       "track": "engine",
       "weight": 14,
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 expression language",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 indicators and oracle",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 strike rules",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 leg risk",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 overall risk",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 re-entries and lazy legs",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 momentum and breakout entries",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 expressions in the run",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 regime filters",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 validation and parameters",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "B5 close",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        }
+      ]
     },
     {
       "id": "B7",
