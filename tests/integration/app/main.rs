@@ -48,6 +48,7 @@ mod login;
 mod lot_refresh;
 mod market_data;
 mod market_days;
+mod market_series;
 mod migrations;
 mod open;
 mod queue;
