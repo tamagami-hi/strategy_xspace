@@ -4,6 +4,7 @@ import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
+import { IsItReal } from './IsItReal'
 import { objectiveOf, objectiveText } from './objectives'
 import { SurfaceSection } from './SurfaceSection'
 import { SweepAnalysis } from './SweepAnalysis'
@@ -91,6 +92,7 @@ export function SweepResultPage() {
       </p>
       {detail.best_trial && <BestTrial trial={detail.best_trial} objective={detail.objective} />}
       <Trials sweep={detail} />
+      <IsItReal sweep={detail} />
       <SurfaceSection sweep={detail} />
       <SweepAnalysis id={detail.analysis_id} />
     </section>

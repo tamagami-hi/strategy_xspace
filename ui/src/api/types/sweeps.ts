@@ -1,5 +1,6 @@
 import type { Metric } from '../types'
 import type { ParamValue, RunFieldsBody } from './runs'
+import type { Validation } from './validation'
 
 export type SweepSearch = 'grid' | 'random'
 export interface WalkForwardSplit {
@@ -48,6 +49,7 @@ export interface Sweep {
   lifetime_trials: number | null
   best_trial: Trial | null
   analysis_id: string | null
+  validation?: Validation | null
 }
 export interface Axes {
   x: string
