@@ -911,6 +911,38 @@
         "ignored": 0
       },
       "note": "the whole workspace at 3597e74 with the patch and the adjustment's path walk; ssp-app's first full run"
+    },
+    {
+      "id": "bed36bc8-5304-4781-a9e2-dda23b8d0424",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "adjustments::a_run_with_no_stored_path"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:52:35.804Z",
+      "seconds": 55.126,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-52-35-804Z-red-2_metrics.json_in_full.log",
+        "sha256": "f598803da7200a533220e2c5e486e16a6b3e30b7a79fc7460a52e11f2c56052b",
+        "bytes": 1350
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the absent-file branch broken by hand; the test added for existing code must fail on its assertion (rule 12)"
     }
   ]
 }
