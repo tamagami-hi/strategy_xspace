@@ -227,6 +227,16 @@ impl Reader {
         }
     }
 
+    pub fn boolean(&mut self, json: &Json, path: &Pointer) -> Option<bool> {
+        match json {
+            Json::Bool(value) => Some(*value),
+            other => {
+                self.mistyped(path, "true or false", other);
+                None
+            }
+        }
+    }
+
     pub fn choice<T: Copy>(
         &mut self,
         json: &Json,

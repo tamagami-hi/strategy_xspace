@@ -1,4 +1,5 @@
 use super::*;
+use crate::spec::document::OverallLevel;
 use crate::spec::document::{
     Action, CheckOn, Instrument, LegLevel, OptionSide, Reentry, ReentryKind, ReentryOn, Selection,
     SquareOff, StrikeRule, Sweep,
@@ -150,8 +151,6 @@ fn features_built_later_are_refused_naming_their_milestone() {
         doc["entry"] = json!({ "type": "condition", "expr": "spot > 25000", "max_entries": 1 });
         doc["lazy_legs"] = json!([{}]);
         doc["overall_reentry"] = json!({ "on": "stop_loss", "type": "re_asap", "max_count": 1 });
-        doc["overall_risk"]["trailing"] = json!({ "x_paise": 1, "y_paise": 1 });
-        doc["overall_risk"]["stop_loss"] = json!({ "type": "premium_pct", "value": 60 });
     });
     let messages: Vec<&str> = validation
         .issues
@@ -163,8 +162,6 @@ fn features_built_later_are_refused_naming_their_milestone() {
         [
             "lazy_legs is built in B5; leave it empty",
             "overall_reentry is built in B5; leave it empty",
-            "trailing is built in B5; leave it empty",
-            "premium_pct is built in B5",
             "condition is built in B5",
         ]
     );

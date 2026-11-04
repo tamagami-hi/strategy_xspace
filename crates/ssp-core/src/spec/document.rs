@@ -5,9 +5,13 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
 
+mod overall;
 mod risk;
 mod strikes;
 
+pub use overall::{
+    DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,
+};
 pub use risk::{
     BreakevenMode, CheckOn, LegLevel, LegRisk, LockAndTrail, TimedTrailing, TrailStep,
     TrailToBreakeven, Trailing,
@@ -248,20 +252,6 @@ pub struct LegSettings {
 pub enum SquareOff {
     Partial,
     Complete,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(transform = super::schema::overall_risk_unbuilt)]
-pub struct OverallRisk {
-    pub stop_loss: Option<OverallLevel>,
-    pub check_on: CheckOn,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum OverallLevel {
-    Mtm { value_paise: ParamOr<i64> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

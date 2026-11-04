@@ -1,12 +1,10 @@
-use super::document::{BreakevenMode, CheckOn, Leg, OverallLevel, ReentryOn, SquareOff};
+use super::document::{BreakevenMode, Leg, ReentryOn, SquareOff};
 use super::guard::Breach;
-use super::levels::watched;
-use super::strategy::{Moment, Strategy};
+use super::strategy::Strategy;
 use super::values::Span;
 use super::watch::fill_second;
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
-use crate::sim::quote::Quotes;
 use crate::view::{Holds, View};
 use serde_json::json;
 
@@ -104,57 +102,5 @@ impl Strategy<'_> {
             };
             self.event(t, "re_entry_armed", Some(index), json!({ "on": named }));
         }
-    }
-
-    pub(super) fn overall_risk<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-    ) {
-        let Some(risk) = &self.rules.document.overall_risk else {
-            return;
-        };
-        let Some(OverallLevel::Mtm { value_paise }) = &risk.stop_loss else {
-            return;
-        };
-        let (Some(level), Some(mtm)) = (
-            value_paise.literal(),
-            self.mtm(view, sim, now, risk.check_on),
-        ) else {
-            return;
-        };
-        if mtm <= level && !self.closed_all {
-            sim.square_off(view, now.second, FillReason::OverallSl);
-            self.close_all();
-            self.event(
-                now.second,
-                "overall_stop",
-                None,
-                json!({ "mtm_paise": mtm }),
-            );
-        }
-    }
-
-    fn mtm<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &Sim<'_>,
-        now: Moment,
-        check_on: CheckOn,
-    ) -> Option<i64> {
-        if let CheckOn::CandleClose { timeframe } = check_on {
-            return self.closed_mtm(view, sim, now, timeframe);
-        }
-        let mut total = self.cycle_realised(now.realised)?;
-        for (index, leg) in self.rules.document.legs.iter().enumerate() {
-            let Some(position) = sim.position(index as u16) else {
-                continue;
-            };
-            let quote = Quotes::at(view, &position.instrument, now.second)?;
-            let price = watched(&quote, check_on, leg.action)?;
-            total = total.checked_add(position.pnl_at(price)?)?;
-        }
-        Some(total)
     }
 }

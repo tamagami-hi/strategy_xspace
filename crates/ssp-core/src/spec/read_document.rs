@@ -1,6 +1,6 @@
 use super::document::{
-    Capital, CapitalSource, Document, Entry, EntryTime, Kind, OnUnresolvedLeg, OverallLevel,
-    OverallRisk, SCHEMA_VERSION, SelectionPrice, Session, Slippage, Timing, Underlying,
+    Capital, CapitalSource, Document, Entry, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
+    SelectionPrice, Session, Slippage, Timing, Underlying,
 };
 use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
@@ -8,8 +8,8 @@ use super::json::Json;
 use super::read::{Empty, Reader, Unbuilt, UseKind, unbuilt};
 use super::read_filters::filters;
 use super::read_legs::{leg_settings, legs};
+use super::read_overall::overall_risk;
 use super::read_params::parameters;
-use super::read_risk::check_on;
 use crate::archive::layout::Underlying as UnderlyingName;
 
 pub const DOCUMENT_KEYS: [&str; 18] = [
@@ -37,23 +37,11 @@ pub const DOCUMENT_UNBUILT: [Unbuilt; 3] = [
     unbuilt("overall_reentry", Empty::Null, "B5"),
     unbuilt("exit_conditions", Empty::List, "B5"),
 ];
-pub const OVERALL_RISK_UNBUILT: [Unbuilt; 5] = [
-    unbuilt("target", Empty::Null, "B5"),
-    unbuilt("trailing", Empty::Null, "B5"),
-    unbuilt("lock_and_trail", Empty::Null, "B5"),
-    unbuilt("daily_limits", Empty::Null, "B5"),
-    unbuilt("hybrid_stop_loss", Empty::Null, "B5"),
-];
 pub const ENTRIES_LATER: [(&str, &str); 3] = [
     ("overall_momentum", "B5"),
     ("range_breakout", "B5"),
     ("condition", "B5"),
 ];
-pub const MTM_PAISE: UseKind = UseKind::Integer {
-    min: i64::MIN,
-    max: i64::MAX,
-};
-
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
     let fields = reader.object(json, &root, &DOCUMENT_KEYS, &DOCUMENT_UNBUILT)?;
@@ -224,47 +212,6 @@ fn entry_time(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<EntryT
         }
         _ => {
             reader.error(Code::Type, path, "entry is either at or between");
-            None
-        }
-    }
-}
-
-fn overall_risk(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Option<OverallRisk>> {
-    if *json == Json::Null {
-        return Some(None);
-    }
-    let fields = reader.object(
-        json,
-        path,
-        &["stop_loss", "check_on"],
-        &OVERALL_RISK_UNBUILT,
-    )?;
-    let stop = match reader.nullable(&fields, "stop_loss") {
-        None => None,
-        Some(None) => Some(None),
-        Some(Some(value)) => overall_level(reader, value, &fields.at("stop_loss")).map(Some),
-    };
-    let found = reader.required(&fields, "check_on");
-    let check = found.and_then(|value| check_on(reader, value, &fields.at("check_on")));
-    Some(Some(OverallRisk {
-        stop_loss: stop?,
-        check_on: check?,
-    }))
-}
-
-fn overall_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<OverallLevel> {
-    match reader.tag(json, path)? {
-        "mtm" => {
-            let fields = reader.object(json, path, &["type", "value_paise"], &[])?;
-            let value = reader.required(&fields, "value_paise")?;
-            let at = fields.at("value_paise");
-            let paise = reader.param_or(value, &at, MTM_PAISE, |reader, json, path| {
-                reader.integer(json, path, i64::MIN, i64::MAX)
-            })?;
-            Some(OverallLevel::Mtm { value_paise: paise })
-        }
-        other => {
-            reader.unknown_tag(path, other, &["mtm"], &[("premium_pct", "B5")]);
             None
         }
     }

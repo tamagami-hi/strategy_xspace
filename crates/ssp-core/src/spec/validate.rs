@@ -1,7 +1,7 @@
-use super::decimal::PPB_OF_ONE;
+use super::decimal::{PPB_OF_ONE, PPB_PER_PERCENT};
 use super::document::{
-    Document, EntryTime, Instrument, Leg, LegLevel, LegRisk, MAX_LEGS, Momentum, StrikeRule,
-    TrailStep, Underlying,
+    Document, EntryTime, Instrument, Leg, LegLevel, LegRisk, LockAndTrail, MAX_LEGS, Momentum,
+    OverallLevel, OverallRisk, StrikeRule, TrailStep, Underlying,
 };
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
@@ -86,6 +86,9 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
     holding::times(document, &mut error);
     holding::warnings(document, &mut error);
     legs(document, &mut error);
+    if let Some(risk) = &document.overall_risk {
+        overall_risk(risk, &root.key("overall_risk"), &mut error);
+    }
     if dte_has_no_expiry(document) {
         error(
             Code::DteNoExpiry,
@@ -221,15 +224,53 @@ fn leg_risk(risk: &LegRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, 
         let message = "timed_trailing delays trailing or lock_and_trail, and the leg has neither";
         error(Code::Type, at.key("timed_trailing"), message);
     }
-    if let Some(lock) = &risk.lock_and_trail
-        && literal(&lock.lock_profit_paise) > literal(&lock.lock_at_paise)
-    {
+    if let Some(lock) = &risk.lock_and_trail {
+        lock_order(lock, at, error);
+    }
+}
+
+fn lock_order(lock: &LockAndTrail, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
+    if literal(&lock.lock_profit_paise) > literal(&lock.lock_at_paise) {
         let message = "the profit locked is above the profit that locks it";
         error(
             Code::Type,
             at.key("lock_and_trail").key("lock_profit_paise"),
             message,
         );
+    }
+}
+
+fn overall_risk(risk: &OverallRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
+    for (key, level) in [("stop_loss", &risk.stop_loss), ("target", &risk.target)] {
+        if matches!(level, Some(OverallLevel::PremiumPct { value }) if literal(value).is_some_and(|pct| pct.0 <= 0))
+        {
+            let message = "a percentage of the combined premium is above 0";
+            error(Code::Type, at.key(key).key("value"), message);
+        }
+    }
+    if matches!(&risk.target, Some(OverallLevel::Mtm { value_paise }) if literal(value_paise).is_some_and(|paise| paise <= 0))
+    {
+        let message = "an overall target is a profit, above 0";
+        error(Code::Type, at.key("target").key("value_paise"), message);
+    }
+    if risk.trailing.is_some() && risk.stop_loss.is_none() {
+        let message = "trailing moves the overall stop, and there is none";
+        error(Code::Type, at.key("trailing"), message);
+    }
+    if let Some(lock) = &risk.lock_and_trail {
+        lock_order(lock, at, error);
+    }
+    if let Some(hybrid) = &risk.hybrid_stop_loss {
+        let at = at.key("hybrid_stop_loss");
+        let percent = literal(&hybrid.activation_decay_percent).map(|percent| percent.0);
+        if percent.is_some_and(|ppb| ppb <= 0 || ppb > 100 * PPB_PER_PERCENT) {
+            let message = "activation_decay_percent is above 0 and at most 100";
+            error(Code::Type, at.key("activation_decay_percent"), message);
+        }
+        if hybrid.trail_down_with_profit {
+            let message = "how far the hard stop trails waits on the operator (question 39)";
+            error(Code::Type, at.key("trail_down_with_profit"), message);
+        }
     }
 }
 

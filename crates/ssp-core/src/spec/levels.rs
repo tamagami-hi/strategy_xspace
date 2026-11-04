@@ -2,7 +2,7 @@ use super::document::{Action, CheckOn, LegLevel, LockAndTrail, Momentum, TrailSt
 use super::values::Percent;
 use crate::sim::quote::Quote;
 
-const ONE: i128 = 1_000_000_000;
+pub const ONE: i128 = 1_000_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bound {

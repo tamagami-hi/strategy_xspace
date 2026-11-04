@@ -1,0 +1,237 @@
+use super::document::{CheckOn, HybridStopLoss, OverallLevel, OverallRisk};
+use super::levels::{ONE, watched};
+use super::strategy::{Moment, Strategy};
+use super::values::Percent;
+use crate::results::fills::FillReason;
+use crate::sim::book::Sim;
+use crate::sim::quote::Quotes;
+use crate::sim::record::Position;
+use crate::view::{Holds, View};
+use serde_json::{Value, json};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct OpenPremium {
+    entered: i128,
+    now: i128,
+}
+
+impl OpenPremium {
+    pub(super) fn add(&mut self, position: &Position, price: i64) {
+        let quantity = i128::from(position.quantity) * -i128::from(position.direction());
+        self.entered += i128::from(position.entry.fill_price) * quantity;
+        self.now += i128::from(price) * quantity;
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Marked {
+    pub(super) mtm: i64,
+    pub(super) premium: OpenPremium,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(super) struct OverallGuard {
+    best: i64,
+    hard: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct OverallExit {
+    kind: &'static str,
+    reason: FillReason,
+    detail: Value,
+}
+
+fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i128> {
+    match level {
+        OverallLevel::Mtm { value_paise } => {
+            value_paise.literal().map(|paise| i128::from(paise) * ONE)
+        }
+        OverallLevel::PremiumPct { value } => {
+            let Percent(ppb) = value.literal()?;
+            premium.map(|premium| sign * premium * i128::from(ppb))
+        }
+    }
+}
+
+impl OverallGuard {
+    fn stop(&self, risk: &OverallRisk, premium: Option<i128>) -> Option<(i128, bool)> {
+        let initial = risk
+            .stop_loss
+            .as_ref()
+            .and_then(|level| level_of(level, -1, premium));
+        let trailed = risk
+            .trailing
+            .as_ref()
+            .zip(initial)
+            .and_then(|(rule, stop)| {
+                let x = rule.x_paise.literal().filter(|x| *x > 0)?;
+                let y = rule.y_paise.literal()?;
+                Some(stop + i128::from(self.best / x) * i128::from(y) * ONE)
+            });
+        let locked = risk.lock_and_trail.as_ref().and_then(|lock| {
+            let at = lock.lock_at_paise.literal()?;
+            let every = lock
+                .trail_every_paise
+                .literal()
+                .filter(|every| *every > 0)?;
+            let steps = i128::from(self.best.checked_sub(at).filter(|over| *over >= 0)? / every);
+            let by = i128::from(lock.trail_by_paise.literal()?);
+            Some((i128::from(lock.lock_profit_paise.literal()?) + steps * by) * ONE)
+        });
+        let highest = [initial, trailed, locked].into_iter().flatten().max()?;
+        Some((highest, Some(highest) != initial))
+    }
+
+    fn hybrid(&self, hybrid: &HybridStopLoss, premium: OpenPremium) -> Option<OverallExit> {
+        let (stop, level) = if self.hard {
+            ("hard", hybrid.hard_sl.literal()?)
+        } else {
+            ("base", hybrid.base_sl.literal()?)
+        };
+        let now = premium.now.abs();
+        (now >= i128::from(level)).then(|| OverallExit {
+            kind: "hybrid_stop",
+            reason: FillReason::OverallSl,
+            detail: json!({ "stop": stop, "premium_paise": i64::try_from(now).ok() }),
+        })
+    }
+
+    fn activate(&mut self, hybrid: &HybridStopLoss, premium: OpenPremium) {
+        let (entered, now) = (premium.entered.abs(), premium.now.abs());
+        let Some(Percent(ppb)) = hybrid.activation_decay_percent.literal() else {
+            return;
+        };
+        if entered > 0 && (entered - now) * ONE >= entered * i128::from(ppb) {
+            self.hard = true;
+        }
+    }
+
+    fn limit(risk: &OverallRisk, mtm: i64) -> Option<OverallExit> {
+        let limits = risk.daily_limits.as_ref()?;
+        let reached = |limit: &'static str, reason| OverallExit {
+            kind: "daily_limit",
+            reason,
+            detail: json!({ "limit": limit, "mtm_paise": mtm }),
+        };
+        let loss = limits.max_loss_paise.as_ref().and_then(|max| max.literal());
+        let profit = limits
+            .max_profit_paise
+            .as_ref()
+            .and_then(|max| max.literal());
+        if loss.is_some_and(|max| i128::from(mtm) <= -i128::from(max)) {
+            Some(reached("max_loss", FillReason::OverallSl))
+        } else if profit.is_some_and(|max| mtm >= max) {
+            Some(reached("max_profit", FillReason::Target))
+        } else {
+            None
+        }
+    }
+
+    fn judge(
+        &mut self,
+        risk: &OverallRisk,
+        marked: Marked,
+        premium: Option<i128>,
+    ) -> Option<OverallExit> {
+        let mtm = marked.mtm;
+        let detail = json!({ "mtm_paise": mtm });
+        let scaled = i128::from(mtm) * ONE;
+        let hybrid = risk.hybrid_stop_loss.as_ref();
+        if let Some(exit) = hybrid.and_then(|hybrid| self.hybrid(hybrid, marked.premium)) {
+            return Some(exit);
+        }
+        if let Some((stop, moved)) = self.stop(risk, premium)
+            && scaled <= stop
+        {
+            let kind = if moved {
+                "overall_trail"
+            } else {
+                "overall_stop"
+            };
+            let reason = FillReason::OverallSl;
+            return Some(OverallExit {
+                kind,
+                reason,
+                detail,
+            });
+        }
+        let target = risk.target.as_ref();
+        if target
+            .and_then(|level| level_of(level, 1, premium))
+            .is_some_and(|target| scaled >= target)
+        {
+            let (kind, reason) = ("overall_target", FillReason::Target);
+            return Some(OverallExit {
+                kind,
+                reason,
+                detail,
+            });
+        }
+        self.best = self.best.max(mtm);
+        if let Some(hybrid) = hybrid {
+            self.activate(hybrid, marked.premium);
+        }
+        Self::limit(risk, mtm)
+    }
+}
+
+impl Strategy<'_> {
+    pub(super) fn overall_risk<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
+        let Some(risk) = &self.rules.document.overall_risk else {
+            return;
+        };
+        let traded = self.legs.iter().any(|leg| leg.first_fill.is_some());
+        if self.closed_all || !traded {
+            return;
+        }
+        let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
+            return;
+        };
+        let premium = self.first_premium();
+        let Some(exit) = self.overall.judge(risk, marked, premium) else {
+            return;
+        };
+        sim.square_off(view, now.second, exit.reason);
+        self.close_all();
+        self.event(now.second, exit.kind, None, exit.detail);
+    }
+
+    fn first_premium(&self) -> Option<i128> {
+        self.legs
+            .iter()
+            .filter_map(|leg| leg.first_premium)
+            .reduce(|sum, premium| sum + premium)
+            .map(i128::abs)
+            .filter(|premium| *premium > 0)
+    }
+
+    fn marked<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &Sim<'_>,
+        now: Moment,
+        check_on: CheckOn,
+    ) -> Option<Marked> {
+        if let CheckOn::CandleClose { timeframe } = check_on {
+            return self.closed_mtm(view, sim, now, timeframe);
+        }
+        let mut mtm = self.cycle_realised(now.realised)?;
+        let mut premium = OpenPremium::default();
+        for (index, leg) in self.rules.document.legs.iter().enumerate() {
+            let Some(position) = sim.position(index as u16) else {
+                continue;
+            };
+            let quote = Quotes::at(view, &position.instrument, now.second)?;
+            let price = watched(&quote, check_on, leg.action)?;
+            mtm = mtm.checked_add(position.pnl_at(price)?)?;
+            premium.add(position, price);
+        }
+        Some(Marked { mtm, premium })
+    }
+}

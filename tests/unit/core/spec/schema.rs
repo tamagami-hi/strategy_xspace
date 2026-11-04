@@ -61,7 +61,7 @@ fn a_leg_s_schema_lists_its_keys_and_the_lazy_events_built_later() {
         .iter()
         .map(|key| key.as_str().unwrap())
         .collect();
-    assert_eq!(required, ["check_on", "stop_loss"].into());
+    assert_eq!(required, ["check_on", "stop_loss", "target"].into());
     assert!(definition(&schema, "Trailing")["properties"]["x"].is_object());
 }
 

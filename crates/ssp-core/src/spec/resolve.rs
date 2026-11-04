@@ -1,6 +1,7 @@
 use super::document::{
-    ChainPick, Document, EntryTime, Leg, LegLevel, LockAndTrail, Momentum, OverallLevel,
-    OverallRisk, Reentry, StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
+    ChainPick, DailyLimits, Document, EntryTime, HybridStopLoss, Leg, LegLevel, LockAndTrail,
+    Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry, StrategyType, StrikeRule,
+    TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read_filters::MAX_DTE;
@@ -85,15 +86,7 @@ pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
         .collect::<Option<_>>()?;
     resolved.overall_risk = match &document.overall_risk {
         None => None,
-        Some(risk) => Some(OverallRisk {
-            stop_loss: match &risk.stop_loss {
-                None => None,
-                Some(OverallLevel::Mtm { value_paise }) => Some(OverallLevel::Mtm {
-                    value_paise: fixed(value_paise, values, paise)?,
-                }),
-            },
-            check_on: risk.check_on,
-        }),
+        Some(risk) => Some(resolve_overall(risk, values)?),
     };
     resolved.slippage.pct_of_premium =
         optional(&document.slippage.pct_of_premium, values, percent)?;
@@ -173,6 +166,52 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
         }),
     };
     Some(resolved)
+}
+
+fn resolve_overall(risk: &OverallRisk, values: &ParamValues) -> Option<OverallRisk> {
+    let level = |level: &Option<OverallLevel>| -> Option<Option<OverallLevel>> {
+        Some(match level {
+            None => None,
+            Some(OverallLevel::Mtm { value_paise }) => Some(OverallLevel::Mtm {
+                value_paise: fixed(value_paise, values, paise)?,
+            }),
+            Some(OverallLevel::PremiumPct { value }) => Some(OverallLevel::PremiumPct {
+                value: fixed(value, values, percent)?,
+            }),
+        })
+    };
+    Some(OverallRisk {
+        stop_loss: level(&risk.stop_loss)?,
+        target: level(&risk.target)?,
+        trailing: match &risk.trailing {
+            None => None,
+            Some(trailing) => Some(OverallTrailing {
+                x_paise: fixed(&trailing.x_paise, values, paise)?,
+                y_paise: fixed(&trailing.y_paise, values, paise)?,
+            }),
+        },
+        lock_and_trail: match &risk.lock_and_trail {
+            None => None,
+            Some(lock) => Some(resolve_lock(lock, values)?),
+        },
+        daily_limits: match &risk.daily_limits {
+            None => None,
+            Some(limits) => Some(DailyLimits {
+                max_loss_paise: optional(&limits.max_loss_paise, values, paise)?,
+                max_profit_paise: optional(&limits.max_profit_paise, values, paise)?,
+            }),
+        },
+        hybrid_stop_loss: match &risk.hybrid_stop_loss {
+            None => None,
+            Some(hybrid) => Some(HybridStopLoss {
+                activation_decay_percent: fixed(&hybrid.activation_decay_percent, values, percent)?,
+                base_sl: fixed(&hybrid.base_sl, values, paise)?,
+                hard_sl: fixed(&hybrid.hard_sl, values, paise)?,
+                ..hybrid.clone()
+            }),
+        },
+        check_on: risk.check_on,
+    })
 }
 
 fn resolve_lock(lock: &LockAndTrail, values: &ParamValues) -> Option<LockAndTrail> {

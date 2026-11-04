@@ -1,23 +1,29 @@
 use super::document::Document;
 use super::read::{Empty, Unbuilt};
-use super::read_document::{DOCUMENT_UNBUILT, OVERALL_RISK_UNBUILT};
+use super::read_document::DOCUMENT_UNBUILT;
 use super::read_filters::FILTERS_UNBUILT;
 use super::read_filters::MAX_DTE;
 use super::read_legs::LEG_UNBUILT;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-pub const OPTIONAL_KEYS: [&str; 5] = [
+pub const OPTIONAL_KEYS: [&str; 7] = [
     "origin",
     "trailing",
     "timed_trailing",
     "lock_and_trail",
     "trail_to_breakeven",
+    "daily_limits",
+    "hybrid_stop_loss",
 ];
 
 pub fn schema() -> Value {
     let mut schema = schemars::schema_for!(Document).to_value();
     require_present(&mut schema);
+    let required = &mut schema["$defs"]["OverallRisk"]["required"];
+    if let Some(keys) = required.as_array_mut() {
+        keys.retain(|key| key != "target");
+    }
     schema
 }
 
@@ -61,10 +67,6 @@ pub fn leg_unbuilt(schema: &mut Schema) {
     add_unbuilt(schema, &LEG_UNBUILT);
 }
 
-pub fn overall_risk_unbuilt(schema: &mut Schema) {
-    add_unbuilt(schema, &OVERALL_RISK_UNBUILT);
-}
-
 pub fn holding_ranges(schema: &mut Schema) {
     let Some(variants) = schema.get_mut("oneOf").and_then(Value::as_array_mut) else {
         return;
@@ -83,16 +85,11 @@ pub fn holding_ranges(schema: &mut Schema) {
 }
 
 fn unbuilt_keys() -> Vec<&'static str> {
-    [
-        &DOCUMENT_UNBUILT[..],
-        &FILTERS_UNBUILT,
-        &LEG_UNBUILT,
-        &OVERALL_RISK_UNBUILT,
-    ]
-    .concat()
-    .iter()
-    .map(|entry| entry.key)
-    .collect()
+    [&DOCUMENT_UNBUILT[..], &FILTERS_UNBUILT, &LEG_UNBUILT]
+        .concat()
+        .iter()
+        .map(|entry| entry.key)
+        .collect()
 }
 
 fn require_present(value: &mut Value) {

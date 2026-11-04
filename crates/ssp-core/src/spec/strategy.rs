@@ -1,6 +1,7 @@
 use super::carry::Holding;
 use super::document::{Document, EntryTime, StrategyType};
 use super::guard::Guard;
+use super::overall::OverallGuard;
 use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
@@ -63,6 +64,7 @@ pub(super) struct LegDay {
     pub(super) lot: Option<Lot>,
     pub(super) noted: Option<i64>,
     pub(super) first_fill: Option<i64>,
+    pub(super) first_premium: Option<i128>,
     pub(super) entered: bool,
     pub(super) reentries: u32,
     pub(super) armed: bool,
@@ -88,6 +90,7 @@ pub struct Strategy<'a> {
     pub(super) holding: Option<Holding>,
     pub(super) bars: BarWatch,
     pub(super) risk_free_rate: Option<i64>,
+    pub(super) overall: OverallGuard,
 }
 
 impl<'a> Strategy<'a> {
@@ -130,6 +133,7 @@ impl<'a> Strategy<'a> {
             holding: None,
             bars: BarWatch::default(),
             risk_free_rate: None,
+            overall: OverallGuard::default(),
         }
     }
 
@@ -242,7 +246,9 @@ impl<'a> Strategy<'a> {
             if leg.first_fill.is_none()
                 && let Some(position) = sim.position(index as u16)
             {
+                let money = i128::from(position.entry.fill_price) * i128::from(position.quantity);
                 leg.first_fill = Some(position.entry.fill_price);
+                leg.first_premium = Some(-i128::from(position.direction()) * money);
             }
         }
     }
