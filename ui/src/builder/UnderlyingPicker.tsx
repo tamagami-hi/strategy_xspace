@@ -1,36 +1,67 @@
+import { useState } from 'react'
 import { useUnderlyings } from '../api/queries/strategies'
-import type { Reason, UnderlyingEntry } from '../api/types'
+import type { UnderlyingEntry } from '../api/types'
+import { type Column, VirtualTable } from '../components/VirtualTable'
 import styles from '../styles/builder.module.css'
+import { instrumentText, reasonsOf, untrustedText } from './catalogue'
+import { Text } from './fields'
 
-export const OPTIONS_ONLY = 'the builder trades index options until B5 builds futures and equity legs'
+type Pick = (name: string, kind: UnderlyingEntry['kind']) => void
 
-export interface Choice {
-  entry: UnderlyingEntry
-  selectable: boolean
-  reasons: string[]
-  summary: string
+function columns(value: string, onChange: Pick): Column<UnderlyingEntry>[] {
+  return [
+    {
+      key: 'name',
+      header: 'Underlying',
+      cell: (entry) => (
+        <label>
+          <input
+            type="radio"
+            name="underlying"
+            value={entry.name}
+            checked={value === entry.name}
+            disabled={!entry.backtestable}
+            onChange={() => onChange(entry.name, entry.kind)}
+          />
+          {entry.name}
+        </label>
+      ),
+    },
+    { key: 'kind', header: 'Kind', cell: (entry) => `${entry.kind}, ${entry.exchange ?? 'no exchange'}` },
+    {
+      key: 'instruments',
+      header: 'What the archive holds',
+      cell: (entry) => (
+        <ul className={styles.plain}>
+          {entry.instruments.map((each) => (
+            <li key={`${each.instrument} ${each.source}`}>{instrumentText(each)}</li>
+          ))}
+        </ul>
+      ),
+    },
+    { key: 'untrusted', header: 'Untrusted', cell: (entry) => untrustedText(entry.untrusted_days) },
+    {
+      key: 'reasons',
+      header: 'Cannot be backtested',
+      cell: (entry) => {
+        const reasons = reasonsOf(entry)
+        return (
+          reasons.length > 0 && (
+            <ul className={styles.reasons} aria-label={`Why ${entry.name} cannot be backtested`}>
+              {reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          )
+        )
+      },
+    },
+  ]
 }
 
-function messages(reasons: Reason[] | undefined) {
-  return (reasons ?? []).map((reason) => reason.message)
-}
-
-export function choiceOf(entry: UnderlyingEntry): Choice {
-  const options = entry.instruments.find((each) => each.instrument === 'options')
-  const reasons = [...new Set([...messages(entry.reasons), ...messages(options?.reasons)])]
-  if (!options && reasons.length === 0) {
-    reasons.push(OPTIONS_ONLY)
-  }
-  const selectable = entry.kind === 'index' && options?.backtestable === true
-  const exchange = entry.exchange ?? 'no exchange'
-  const days = options
-    ? `options ${options.first_date ?? '?'} to ${options.last_date ?? '?'}, ${options.days} days, ${options.trusted_days ?? 0} trusted`
-    : 'no options'
-  return { entry, selectable, reasons, summary: `${entry.kind}, ${exchange}, ${days}` }
-}
-
-export function UnderlyingPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+export function UnderlyingPicker({ value, onChange }: { value: string; onChange: Pick }) {
   const catalogue = useUnderlyings()
+  const [wanted, setWanted] = useState('')
   if (catalogue.isPending) {
     return <p className={styles.note}>Reading what can be backtested…</p>
   }
@@ -41,31 +72,23 @@ export function UnderlyingPicker({ value, onChange }: { value: string; onChange:
       </p>
     )
   }
+  const asked = wanted.trim().toUpperCase()
+  const rows = catalogue.data.underlyings.filter((entry) => entry.name.toUpperCase().includes(asked))
   return (
-    <div className={styles.picker} role="radiogroup" aria-label="Underlying">
-      {catalogue.data.underlyings.map(choiceOf).map((choice) => (
-        <div key={choice.entry.name} className={styles.choice}>
-          <label>
-            <input
-              type="radio"
-              name="underlying"
-              value={choice.entry.name}
-              checked={value === choice.entry.name}
-              disabled={!choice.selectable}
-              onChange={() => onChange(choice.entry.name)}
-            />
-            {choice.entry.name}
-          </label>
-          <span className={styles.note}>{choice.summary}</span>
-          {choice.reasons.length > 0 && (
-            <ul className={styles.reasons} aria-label={`Why ${choice.entry.name} cannot be backtested`}>
-              {choice.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
+    <div className={styles.picker}>
+      <div className={styles.row}>
+        <Text label="Find an underlying" value={wanted} onChange={setWanted} />
+        <p className={styles.note}>Chosen: {value}</p>
+      </div>
+      <div role="radiogroup" aria-label="Underlying">
+        <VirtualTable
+          label="What can be backtested"
+          columns={columns(value, onChange)}
+          rows={rows}
+          rowKey={(entry) => entry.name}
+          empty="No underlying of that name"
+        />
+      </div>
     </div>
   )
 }

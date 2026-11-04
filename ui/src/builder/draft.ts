@@ -1,33 +1,126 @@
+export { bound, boundName, notDates, number, paise, seconds } from './values'
+export { toDocument } from './toDocument'
+
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
 export const WEEKDAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri']
 export const DTES = [0, 1, 2, 3, 4, 5, 6]
 
-export type LevelKind = 'none' | 'pct' | 'points'
-export type StrikeKind = 'ATM' | 'ITM' | 'OTM' | 'exact'
+export type LevelKind = 'none' | 'pct' | 'points' | 'premium' | 'expr'
+export type StrikeKind =
+  | 'ATM'
+  | 'ITM'
+  | 'OTM'
+  | 'offset'
+  | 'premium_range'
+  | 'closest_premium'
+  | 'premium_gte'
+  | 'premium_lte'
+  | 'straddle_width'
+  | 'closest_delta'
+  | 'delta_range'
+  | 'exact'
+  | 'chain'
 export type MomentumKind = 'none' | 'pct_up' | 'pct_down' | 'points_up' | 'points_down'
+export type LegInstrument = 'option' | 'future' | 'equity'
+export type FutureSlot = 'current' | 'mid' | 'far'
+export type CheckKind = 'ltp' | 'touch' | 'candle_close'
+export type TrailKind = 'none' | 'pct' | 'points'
+export type ReentryKind = 're_asap' | 're_asap_reverse' | 're_cost' | 're_cost_reverse' | 're_momentum' | 're_momentum_reverse'
+export type ReentryOn = 'stop_loss' | 'target' | 'both'
+export type Holding = 'intraday' | 'btst' | 'positional'
+export type EntryKind = 'at_time' | 'momentum' | 'overall_momentum' | 'range_breakout' | 'condition'
+export type OverallKind = 'mtm' | 'premium_pct'
 
 export interface LegDraft {
   id: string
   action: 'sell' | 'buy'
+  instrument: LegInstrument
   side: 'CE' | 'PE'
+  slot: FutureSlot
   lots: string
   strike: StrikeKind
   steps: string
+  offset: string
   strikeRupees: string
+  premiumRupees: string
+  premiumFrom: string
+  premiumTo: string
+  widthMultiplier: string
+  widthDirection: 'up' | 'down'
+  delta: string
+  deltaFrom: string
+  deltaTo: string
+  chainMode: 'offset' | 'exact'
+  pickedOn: string
   stopKind: LevelKind
   stopValue: string
   targetKind: LevelKind
   targetValue: string
-  checkOn: 'ltp' | 'touch'
+  trailXKind: TrailKind
+  trailX: string
+  trailYKind: Exclude<TrailKind, 'none'>
+  trailY: string
+  timedAfter: string
+  lockAt: string
+  lockProfit: string
+  trailEvery: string
+  trailBy: string
+  checkOn: CheckKind
+  checkTimeframe: string
   reentries: string
+  reentryKind: ReentryKind
+  reentryOn: ReentryOn
   momentum: MomentumKind
   momentumValue: string
+  onStopLazy: string[]
+  onTargetLazy: string[]
+}
+
+export interface BreakoutDraft {
+  kind: Holding
+  rangeDays: string
+  source: 'spot' | 'future' | 'leg'
+  sourceSlot: FutureSlot
+  sourceLeg: string
+  start: string
+  end: string
+  side: 'high' | 'low' | 'either'
+  bufferKind: 'none' | 'points' | 'pct'
+  buffer: string
+  onHigh: string[]
+  onLow: string[]
+  stopAtRange: boolean
+  checkOn: CheckKind
+  checkTimeframe: string
+}
+
+export interface ExitDraft {
+  expr: string
+  exit: string
+}
+
+export interface ParameterDraft {
+  name: string
+  value: string
+  sweep: 'none' | 'values' | 'range'
+  values: string
+  from: string
+  to: string
+  step: string
 }
 
 export interface Draft {
   name: string
   description: string
   underlying: string
+  underlyingKind: 'index' | 'stock'
+  sessionStart: string
+  sessionEnd: string
+  holding: Holding
+  exitNextDayAt: string
+  entryDte: string
+  exitDte: string
+  exitAt: string
   entry: 'at' | 'between'
   at: string
   from: string
@@ -41,9 +134,36 @@ export interface Draft {
   vixOp: 'off' | 'above' | 'below'
   vixValue: string
   vixAt: 'entry' | 'day_open'
+  regimes: Record<string, string[]>
   excludedDates: string
+  entryKind: EntryKind
+  overallMove: 'points_up' | 'points_down'
+  overallMoveRupees: string
+  breakout: BreakoutDraft
+  expr: string
+  maxEntries: string
+  exits: ExitDraft[]
   legs: LegDraft[]
+  lazyLegs: LegDraft[]
+  overallStopKind: OverallKind
   overallStop: string
+  overallTargetKind: 'none' | OverallKind
+  overallTarget: string
+  overallTrailX: string
+  overallTrailY: string
+  overallLockAt: string
+  overallLockProfit: string
+  overallTrailEvery: string
+  overallTrailBy: string
+  dailyMaxLoss: string
+  dailyMaxProfit: string
+  overallCheckOn: CheckKind
+  overallCheckTimeframe: string
+  overallReentryKind: 'none' | ReentryKind
+  overallReentryOn: ReentryOn
+  overallReentries: string
+  trailToBreakeven: 'none' | 'all_legs' | 'sl_legs_only'
+  parameters: ParameterDraft[]
   slippage: string
   selectionPrice: 'ltp' | 'mid'
   onUnresolved: 'skip_day' | 'skip_leg'
@@ -54,19 +174,70 @@ export function leg(id: string, side: 'CE' | 'PE'): LegDraft {
   return {
     id,
     action: 'sell',
+    instrument: 'option',
     side,
+    slot: 'current',
     lots: '1',
     strike: 'ATM',
     steps: '1',
+    offset: '0',
     strikeRupees: '',
+    premiumRupees: '',
+    premiumFrom: '',
+    premiumTo: '',
+    widthMultiplier: '',
+    widthDirection: 'up',
+    delta: '',
+    deltaFrom: '',
+    deltaTo: '',
+    chainMode: 'offset',
+    pickedOn: '',
     stopKind: 'pct',
     stopValue: '25',
     targetKind: 'none',
     targetValue: '',
+    trailXKind: 'none',
+    trailX: '',
+    trailYKind: 'pct',
+    trailY: '',
+    timedAfter: '',
+    lockAt: '',
+    lockProfit: '',
+    trailEvery: '',
+    trailBy: '',
     checkOn: 'ltp',
+    checkTimeframe: '1m',
     reentries: '1',
+    reentryKind: 're_cost',
+    reentryOn: 'stop_loss',
     momentum: 'none',
     momentumValue: '',
+    onStopLazy: [],
+    onTargetLazy: [],
+  }
+}
+
+export function parameter(): ParameterDraft {
+  return { name: '', value: '', sweep: 'none', values: '', from: '', to: '', step: '' }
+}
+
+function noBreakout(): BreakoutDraft {
+  return {
+    kind: 'intraday',
+    rangeDays: '',
+    source: 'spot',
+    sourceSlot: 'current',
+    sourceLeg: '',
+    start: '',
+    end: '',
+    side: 'either',
+    bufferKind: 'none',
+    buffer: '',
+    onHigh: [],
+    onLow: [],
+    stopAtRange: false,
+    checkOn: 'ltp',
+    checkTimeframe: '1m',
   }
 }
 
@@ -75,6 +246,14 @@ export function straddle(): Draft {
     name: 'NIFTY 09:20 short straddle',
     description: '',
     underlying: 'NIFTY',
+    underlyingKind: 'index',
+    sessionStart: '09:15:00',
+    sessionEnd: '15:30:00',
+    holding: 'intraday',
+    exitNextDayAt: '',
+    entryDte: '',
+    exitDte: '',
+    exitAt: '',
     entry: 'at',
     at: '09:20:00',
     from: '09:20:00',
@@ -88,9 +267,36 @@ export function straddle(): Draft {
     vixOp: 'off',
     vixValue: '',
     vixAt: 'entry',
+    regimes: {},
     excludedDates: '',
+    entryKind: 'at_time',
+    overallMove: 'points_down',
+    overallMoveRupees: '',
+    breakout: noBreakout(),
+    expr: '',
+    maxEntries: '',
+    exits: [],
     legs: [leg('ce_short', 'CE'), leg('pe_short', 'PE')],
+    lazyLegs: [],
+    overallStopKind: 'mtm',
     overallStop: '6000',
+    overallTargetKind: 'none',
+    overallTarget: '',
+    overallTrailX: '',
+    overallTrailY: '',
+    overallLockAt: '',
+    overallLockProfit: '',
+    overallTrailEvery: '',
+    overallTrailBy: '',
+    dailyMaxLoss: '',
+    dailyMaxProfit: '',
+    overallCheckOn: 'ltp',
+    overallCheckTimeframe: '1m',
+    overallReentryKind: 'none',
+    overallReentryOn: 'stop_loss',
+    overallReentries: '',
+    trailToBreakeven: 'none',
+    parameters: [],
     slippage: '',
     selectionPrice: 'ltp',
     onUnresolved: 'skip_day',
@@ -98,168 +304,32 @@ export function straddle(): Draft {
   }
 }
 
-export function seconds(time: string) {
-  return /^\d\d:\d\d$/.test(time) ? `${time}:00` : time
+export function waits(draft: Draft) {
+  return draft.entryKind !== 'at_time'
 }
 
-export function number(text: string): number | string | null {
-  const trimmed = text.trim()
-  if (trimmed === '') {
-    return null
-  }
-  const value = Number(trimmed)
-  return Number.isFinite(value) ? value : trimmed
+export function nextLegId(draft: Draft, prefix: string) {
+  const taken = new Set([...draft.legs, ...draft.lazyLegs].map((each) => each.id))
+  const first = draft.legs.length + draft.lazyLegs.length + 1
+  const free = Array.from({ length: taken.size + 1 }, (_, index) => `${prefix}_${first + index}`)
+  return free.find((id) => !taken.has(id)) ?? `${prefix}_${first}`
 }
 
-function words(text: string) {
-  return text.split(/[\s,]+/).filter((word) => word !== '')
-}
-
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-
-function isDate(text: string) {
-  const found = DATE.exec(text)
-  if (!found) {
-    return false
-  }
-  const [year, month, day] = found.slice(1).map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-}
-
-export function notDates(text: string) {
-  return words(text).filter((word) => !isDate(word))
-}
-
-function datesOf(text: string) {
-  const dates = [...new Set(words(text))].sort()
-  return dates.length === 0 ? null : dates
-}
-
-const RUPEES = /^(-?)(\d+)(?:\.(\d{1,2}))?$/
-
-export function paise(rupees: string): number | string | null {
-  const trimmed = rupees.trim()
-  if (trimmed === '') {
-    return null
-  }
-  const found = RUPEES.exec(trimmed)
-  if (!found) {
-    return trimmed
-  }
-  const [, sign, whole, fraction = ''] = found
-  const value = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-  return sign === '-' ? -value : value
-}
-
-function level(kind: LevelKind, value: string) {
-  if (kind === 'pct') {
-    return { type: 'pct', value: number(value) }
-  }
-  if (kind === 'points') {
-    return { type: 'points', value_paise: paise(value) }
-  }
-  return null
-}
-
-function strikeOf(draft: LegDraft) {
-  if (draft.strike === 'exact') {
-    return { type: 'exact_strike', strike_paise: paise(draft.strikeRupees) }
-  }
-  const selection = draft.strike === 'ATM' ? 'ATM' : `${draft.strike}${draft.steps.trim()}`
-  return { type: 'strike_type', selection }
-}
-
-function momentumOf(draft: LegDraft) {
-  if (draft.momentum === 'none') {
-    return null
-  }
-  const points = draft.momentum.startsWith('points')
-  return { type: draft.momentum, value: points ? paise(draft.momentumValue) : number(draft.momentumValue) }
-}
-
-function legOf(draft: LegDraft) {
-  const reentries = number(draft.reentries)
+export function withoutLeg(draft: Draft, id: string): Partial<Draft> {
+  const unlinked = (each: LegDraft) => ({
+    ...each,
+    onStopLazy: each.onStopLazy.filter((link) => link !== id),
+    onTargetLazy: each.onTargetLazy.filter((link) => link !== id),
+  })
+  const { breakout } = draft
   return {
-    id: draft.id,
-    instrument: { type: 'option', side: draft.side },
-    action: draft.action,
-    lots: number(draft.lots),
-    strike: strikeOf(draft),
-    risk: {
-      stop_loss: level(draft.stopKind, draft.stopValue),
-      target: level(draft.targetKind, draft.targetValue),
-      trailing: null,
-      timed_trailing: null,
-      lock_and_trail: null,
-      check_on: { type: draft.checkOn },
+    legs: draft.legs.filter((each) => each.id !== id).map(unlinked),
+    lazyLegs: draft.lazyLegs.filter((each) => each.id !== id).map(unlinked),
+    breakout: {
+      ...breakout,
+      onHigh: breakout.onHigh.filter((link) => link !== id),
+      onLow: breakout.onLow.filter((link) => link !== id),
+      sourceLeg: breakout.sourceLeg === id ? '' : breakout.sourceLeg,
     },
-    reentry: reentries === null || reentries === 0 ? null : { on: 'stop_loss', type: 're_cost', max_count: reentries },
-    momentum: momentumOf(draft),
-    on_stop_loss: { open_lazy: [] },
-    on_target: { open_lazy: [] },
-  }
-}
-
-function dteOf(draft: Draft) {
-  if (draft.dteEvery) {
-    return null
-  }
-  const typed = words(draft.dteMore).map(number)
-  const chosen = new Set([...draft.dte, ...typed.filter((each) => typeof each === 'number')])
-  const others = new Set(typed.filter((each) => typeof each === 'string'))
-  return [...[...chosen].sort((left, right) => left - right), ...others]
-}
-
-function vixOf(draft: Draft) {
-  if (draft.vixOp === 'off') {
-    return null
-  }
-  return { op: draft.vixOp, value_x100: paise(draft.vixValue), at: draft.vixAt }
-}
-
-export function toDocument(draft: Draft) {
-  const entry = draft.entry === 'at' ? { at: seconds(draft.at) } : { between: [seconds(draft.from), seconds(draft.to)] }
-  const stop = paise(draft.overallStop)
-  return {
-    schema_version: 1,
-    name: draft.name,
-    description: draft.description,
-    kind: 'builder',
-    underlying: { type: 'index', name: draft.underlying },
-    session: { start: '09:15:00', end: '15:30:00' },
-    strategy_type: { type: 'intraday' },
-    capital: { source: 'run' },
-    selection_price: draft.selectionPrice,
-    on_unresolved_leg: draft.onUnresolved,
-    parameters: {},
-    timing: {
-      entry,
-      exit_time: seconds(draft.exitTime),
-      no_reentry_after: draft.noReentryAfter.trim() === '' ? null : seconds(draft.noReentryAfter),
-    },
-    filters: {
-      dte: dteOf(draft),
-      weekdays: draft.weekdays.length === WEEKDAYS.length ? null : WEEKDAYS.filter((day) => draft.weekdays.includes(day)),
-      vix: vixOf(draft),
-      regimes: null,
-      excluded_dates: datesOf(draft.excludedDates),
-    },
-    legs: draft.legs.map(legOf),
-    lazy_legs: [],
-    leg_settings: { square_off: draft.squareOff, trail_to_breakeven: null },
-    overall_risk: {
-      stop_loss: stop === null ? null : { type: 'mtm', value_paise: typeof stop === 'number' ? -stop : stop },
-      target: null,
-      trailing: null,
-      lock_and_trail: null,
-      daily_limits: null,
-      hybrid_stop_loss: null,
-      check_on: { type: 'ltp' },
-    },
-    overall_reentry: null,
-    entry: { type: 'at_time' },
-    exit_conditions: [],
-    slippage: { pct_of_premium: number(draft.slippage) },
   }
 }

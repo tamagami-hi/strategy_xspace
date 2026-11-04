@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useCreateStrategy, useValidate } from '../../api/queries/strategies'
 import { BuilderForm } from '../../builder/BuilderForm'
@@ -15,10 +15,14 @@ export function StrategyEditorPage() {
   const validate = useValidate()
   const create = useCreateStrategy()
   const navigate = useNavigate()
-  const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
+  const update = (patch: Partial<Draft>) => {
+    validate.reset()
+    setDraft((current) => ({ ...current, ...patch }))
+  }
   const spec = toDocument(draft)
   const failed = create.error ?? validate.error
-  const issues = issuesOf(failed)
+  const refused = issuesOf(failed)
+  const issues = useMemo(() => [...refused, ...(validate.data?.warnings ?? [])], [failed, validate.data])
   return (
     <section className={styles.page} aria-label="The strategy builder">
       <h2>New strategy</h2>
@@ -44,7 +48,7 @@ export function StrategyEditorPage() {
         <div role="alert" className={styles.problem}>
           <p>{failed.message}</p>
           <ul>
-            {issues.map((issue, index) => (
+            {refused.map((issue, index) => (
               <li key={index}>
                 {issue.path === undefined ? '' : `${issue.path}: `}
                 {issue.message ?? issue.problem}
