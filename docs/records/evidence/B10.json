@@ -2432,6 +2432,37 @@
         "bytes": 0
       },
       "note": "recorded after the run because the lock was held"
+    },
+    {
+      "id": "0d8932bd-bce8-46e5-9dab-10a85f3e9225",
+      "task": "review 5 Arrow through a route",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--locked",
+        "--lib",
+        "routes_candles"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T09:05:08.520Z",
+      "seconds": 21.232,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T09-05-08-520Z-red-review_5_Arrow_through_a_route.log",
+        "sha256": "202806ff9de65b93bf1d5ec36ed055f5ac80d6f1ee173c30ae337f6f00ccfa95",
+        "bytes": 1401
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Table::column broken by hand: an absent signed cell becomes 0 in Arrow"
     }
   ]
 }
