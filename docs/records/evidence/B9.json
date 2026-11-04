@@ -138,6 +138,42 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "7f141152-5f92-4085-b123-e94a930bb3fc",
+      "task": "8b job admission and quotas",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "admin_accounts::a_personal_quota",
+        "admin_accounts::a_quota_that",
+        "limits::admission::storage::a_quota_set",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T02:58:15.054Z",
+      "seconds": 6.327,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T02-58-15-054Z-red-8b_job_admission_and_quotas.log",
+        "sha256": "63b27c7f4e80280729e7f767dbb65c80240399d965494329023d49ff3737e4e4",
+        "bytes": 2572
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Before the code: PATCH has no storage_quota_bytes, so nothing writes users.storage_quota_bytes."
     }
   ]
 }
