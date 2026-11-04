@@ -808,6 +808,196 @@
         "ignored": 0
       },
       "note": "Rule 12: written with its tests, proven by breaking it by hand: the gate, the rate, candles' 422, access off on a public bind, the bucket, a blank common_name"
+    },
+    {
+      "id": "53774486-ca77-4982-86f4-f42108f4d022",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config",
+        "server",
+        "binary"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:12:19.413Z",
+      "seconds": 11.859,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-12-19-413Z-green-6_http__auth__envelope__limits.log",
+        "sha256": "1ee839dca2e005701edd8e6c1d33df13344a797caba9d51180addf2f246a4e1e",
+        "bytes": 5083
+      },
+      "summary": {
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "fcf07316-dd20-4d9c-ab92-d3eced5fb833",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config",
+        "server",
+        "binary"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:13:06.778Z",
+      "seconds": 2.106,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-13-06-778Z-green-6_http__auth__envelope__limits.log",
+        "sha256": "6d349c4af1197fcc385086a837c2ac937f7663a691a49e21457e21a40d3c8deb",
+        "bytes": 4860
+      },
+      "summary": {
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "fdcca3f6-c491-4108-ab60-70b9572f799f",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config",
+        "server",
+        "binary"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:13:49.177Z",
+      "seconds": 1.72,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-13-49-177Z-green-6_http__auth__envelope__limits.log",
+        "sha256": "c3ed4ba3b57009f9ec1edea25eebae02757aa43ca4f6c68b701354281effdbbc",
+        "bytes": 4860
+      },
+      "summary": {
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "67ab7c0c-5faa-4e38-ae3b-75bc66e601f2",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config",
+        "server",
+        "binary"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:14:40.814Z",
+      "seconds": 1.159,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-14-40-814Z-green-6_http__auth__envelope__limits.log",
+        "sha256": "18a421cc3544c4c46e34ecd20e9ae0595583ad1b6f8d24bdb435e15dd551855f",
+        "bytes": 4860
+      },
+      "summary": {
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "a97024e5-bb3f-46ed-94c1-16dd220b3f83",
+      "task": "6 http: auth, envelope, limits",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "-p",
+        "ssp-core",
+        "--no-fail-fast",
+        "--",
+        "access::",
+        "limits",
+        "http",
+        "config",
+        "server",
+        "binary"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:15:38.638Z",
+      "seconds": 1.464,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-15-38-638Z-green-6_http__auth__envelope__limits.log",
+        "sha256": "04394332afd6b7a497cb8227d15866ffc11b2e1c9b94eb0e71eb518f091b93e0",
+        "bytes": 4860
+      },
+      "summary": {
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
