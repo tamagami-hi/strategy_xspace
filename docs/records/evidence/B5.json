@@ -239,6 +239,32 @@
         "ignored": 0
       },
       "note": "whole expr module: TA-Lib oracle, hand-worked indicators, gaps, type check and clocks. Includes the fix after task 1's green: a scalar no longer counts as a new sample for a cross. Hand mutation pass on a green baseline: 38 of 41 killed, 3 equivalent (NaN and infinity already read as unknown)."
+    },
+    {
+      "id": "75352000-178e-449a-9369-4ba0eaee996d",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:43:09.735Z",
+      "seconds": 0.077,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-43-09-735Z-clippy-2_indicators_and_oracle.log",
+        "sha256": "736e2582f563605dd272e5fb977840b0c0767377d27b6940c440caf75eec7157",
+        "bytes": 72
+      }
     }
   ]
 }
