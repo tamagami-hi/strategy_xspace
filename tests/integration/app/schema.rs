@@ -83,7 +83,7 @@ const DATA_MODEL: [(&str, &str); 23] = [
             "id uuid, owner_id uuid, strategy_id uuid, strategy_version int4, kind text, ",
             "search text, parameters jsonb, samples int4, seed numeric, split jsonb, ",
             "objective text, run_fields jsonb, trials_total int4, trials_done int4, ",
-            "status text, created_at timestamptz, finished_at timestamptz",
+            "status text, created_at timestamptz, finished_at timestamptz, results_bytes int8",
         ),
     ),
     (
@@ -113,7 +113,8 @@ const DATA_MODEL: [(&str, &str); 23] = [
         concat!(
             "id uuid, owner_id uuid, subject_kind text, subject_ids _uuid, adjustment_id uuid, ",
             "kind text, automatic bool, parameters jsonb, seed numeric, status text, ",
-            "output_path text, summary jsonb, created_at timestamptz, finished_at timestamptz",
+            "output_path text, summary jsonb, created_at timestamptz, finished_at timestamptz, ",
+            "results_bytes int8",
         ),
     ),
     (

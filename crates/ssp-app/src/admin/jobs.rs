@@ -78,7 +78,14 @@ pub async fn cancel(
                 builder::mirror(&mut transaction, run, RunEnd::Cancelled, now).await?;
             }
             if let Some(analysis) = analysis::analysis_of(&cancelled) {
-                analysis::mirror(&mut transaction, analysis, &cancelled, now).await?;
+                analysis::mirror(
+                    &mut transaction,
+                    state.app_data.as_deref(),
+                    analysis,
+                    &cancelled,
+                    now,
+                )
+                .await?;
             }
             true
         }
@@ -115,6 +122,7 @@ pub async fn usage(State(state): State<AppState>, _: Admin) -> Result<Json<Value
             json!({
                 "user": { "id": row.id, "username": row.username },
                 "storage_bytes": row.storage_bytes,
+                "storage_known": row.storage_known,
                 "runs": row.runs,
                 "sweeps": row.sweeps,
                 "analyses": row.analyses,

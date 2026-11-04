@@ -1,15 +1,18 @@
 use crate::db::analyses::{self, Intent};
 use crate::db::settings::{self, admission};
 use crate::jobs::queue::{self, JobRow, Kind};
+use crate::jobs::storage;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde_json::json;
 use sqlx::{Connection, PgConnection, PgPool};
+use std::path::Path;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 pub const FULL: &str = "full";
 pub const BASE: &str = "base";
 pub const FAILED: &str = "failed";
+const ENDED: [&str; 2] = [FAILED, "cancelled"];
 
 pub fn analysis_of(row: &JobRow) -> Option<Uuid> {
     if row.kind != Kind::Analysis.name() {
@@ -18,22 +21,38 @@ pub fn analysis_of(row: &JobRow) -> Option<Uuid> {
     row.target.0.get("analysis_id")?.as_str()?.parse().ok()
 }
 
+async fn stored(
+    connection: &mut PgConnection,
+    data: Option<&Path>,
+    analysis: Uuid,
+    job: &JobRow,
+) -> sqlx::Result<Option<i64>> {
+    let Some(data) = data.filter(|_| ENDED.contains(&job.status.as_str())) else {
+        return Ok(None);
+    };
+    let output = analyses::output_path(connection, analysis).await?;
+    Ok(output.and_then(|path| storage::output_bytes(&data.join(path))))
+}
+
 pub async fn mirror(
     connection: &mut PgConnection,
+    data: Option<&Path>,
     analysis: Uuid,
     job: &JobRow,
     now: OffsetDateTime,
 ) -> sqlx::Result<()> {
     let failed = job.status == FAILED;
     let summary = failed.then(|| json!({ "error": job.error }));
+    let bytes = stored(connection, data, analysis, job).await?;
     sqlx::query(
-        "update analyses set status = $2, summary = coalesce($3, summary), finished_at = $4 \
-         where id = $1",
+        "update analyses set status = $2, summary = coalesce($3, summary), finished_at = $4, \
+         results_bytes = coalesce($5, results_bytes) where id = $1",
     )
     .bind(analysis)
     .bind(&job.status)
     .bind(summary)
     .bind(failed.then_some(now))
+    .bind(bytes)
     .execute(connection)
     .await?;
     Ok(())

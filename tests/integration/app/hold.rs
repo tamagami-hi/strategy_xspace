@@ -128,6 +128,7 @@ async fn harness(at: OffsetDateTime, handler: fn(Arc<AtomicUsize>) -> Handler) -
         handlers: HashMap::from([(Kind::BuilderRun, handler(started.clone()))]),
         tick: TICK,
         archive: None,
+        data: None,
     };
     Harness {
         database,
@@ -292,6 +293,7 @@ async fn a_job_claimed_by_a_tick_that_read_the_clock_before_the_open_goes_back_u
         handlers: HashMap::from([(Kind::BuilderRun, forever(harness.started.clone()))]),
         tick: TICK,
         archive: None,
+        data: None,
     };
     let late = tokio::spawn(late.run());
     let deadline = tokio::time::Instant::now() + PATIENCE;

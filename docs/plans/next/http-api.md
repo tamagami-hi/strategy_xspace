@@ -292,7 +292,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/v1/admin/users`, `POST …/users` (`{"username","email"}`, role `user` always), `PATCH …/users/{id}` (`active`, `email`), `POST …/users/{id}/reset-password` | accounts; create and reset answer `{"user":{…},"one_time_password"}` once, never again |
-| `GET /api/v1/admin/usage` | per user: storage bytes, runs, sweeps, analyses, running jobs, last sign-in |
+| `GET /api/v1/admin/usage` | per user: storage bytes (`storage_known` false when a finished item has no counter, data-model §3), runs, sweeps, analyses, running jobs, last sign-in |
 | `GET /api/v1/admin/jobs`, `POST …/jobs/{id}/cancel` | every user's jobs, held ones with when they start |
 | `GET /api/v1/admin/storage`, `PUT …/storage/budget` (`{"cache_budget_gib"}`) | the replay store (CACHE-3) and disks |
 | `POST /api/v1/admin/store/transcode` (`{"from","to","sources"}`), `POST …/store/evict` (`{"dates"}`) | build or drop days (a transcode is a job, held while the market is open) |

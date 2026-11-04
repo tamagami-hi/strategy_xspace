@@ -74,6 +74,7 @@ pub struct Runner {
     pub handlers: HashMap<Kind, Handler>,
     pub tick: Duration,
     pub archive: Option<PathBuf>,
+    pub data: Option<PathBuf>,
 }
 
 struct AbortOnDrop(JoinHandle<Outcome>);
@@ -135,7 +136,8 @@ impl Runner {
         let mut transaction = self.pool.begin().await?;
         for job in queue::release_lapsed(&mut *transaction, now).await? {
             if let Some(analysis) = analysis::analysis_of(&job) {
-                analysis::mirror(&mut transaction, analysis, &job, now).await?;
+                analysis::mirror(&mut transaction, self.data.as_deref(), analysis, &job, now)
+                    .await?;
                 continue;
             }
             let Some(run) = builder::run_of(&job) else {

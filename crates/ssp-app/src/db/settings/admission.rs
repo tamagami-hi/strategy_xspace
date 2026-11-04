@@ -122,20 +122,15 @@ pub async fn snapshot(
         sqlx::Error::Protocol("job creation window is outside the clock range".into())
     })?;
     sqlx::query_as(
-        "with owned as (select * from runs where owner_id = $1), recent as ( \
+        "with storage as (select * from user_storage where owner_id = $1), recent as ( \
            select created_at from jobs where owner_id = $1 and created_at > $2 \
          ) select \
            coalesce((select value from settings where key = $3), 'null'::jsonb) as queue_limit, \
            coalesce(to_jsonb($4::bigint), (select value from settings where key = $5), \
                     'null'::jsonb) as quota, \
            (select count(*) from jobs where owner_id = $1 and status = 'queued') as queued, \
-           (select coalesce(sum(results_bytes) filter (where results_bytes >= 0), 0)::text \
-            from owned) as storage_bytes, \
-           not exists (select 1 from owned where results_bytes < 0 \
-                       or (status = 'done' and results_bytes is null)) \
-           and not exists (select 1 from sweeps where owner_id = $1 and status = 'done') \
-           and not exists (select 1 from analyses where owner_id = $1 and status = 'done') \
-             as storage_known, \
+           (select storage_bytes::text from storage) as storage_bytes, \
+           (select storage_known from storage) as storage_known, \
            (select count(*) from recent) as recent, \
            (select min(created_at) from recent) as oldest",
     )

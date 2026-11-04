@@ -8,6 +8,7 @@ use time::Duration;
 mod adjustments;
 mod caps;
 mod quotas;
+mod storage;
 
 #[tokio::test]
 async fn thirty_creations_are_counted_per_user_across_sessions_until_the_exact_minute_boundary() {

@@ -98,6 +98,7 @@ pub async fn ticking(app: &TestApp) -> tokio::task::JoinHandle<()> {
             handlers: HashMap::new(),
             tick: Wait::from_millis(20),
             archive: None,
+            data: None,
         }
         .run(),
     )

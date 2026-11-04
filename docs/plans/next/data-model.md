@@ -136,7 +136,8 @@ sweeps        id, owner_id, strategy_id, strategy_version int,
               split jsonb null,                      -- walk-forward: in/out-of-sample windows, anchored or rolling
               objective text,                        -- a metric key marked "objective" in analytics-plan §2
               run_fields jsonb,                      -- data_mode, bar_timeframe, fill_model, capital, brokerage plan, range
-              trials_total int, trials_done int, status text, created_at, finished_at
+              trials_total int, trials_done int, status text, created_at, finished_at,
+              results_bytes bigint null              -- what the sweep's own files hold, written when it ends
               -- each trial is a runs row (kind = 'trial', sweep_id, trial_index, parameters), kept even when it failed
 trial_ledger  id, owner_id, strategy_id, from_date date, to_date date, data_mode text,
                                                      -- the family: one strategy over one data range and mode (analytics-plan §4)
@@ -160,7 +161,8 @@ analyses      id, owner_id, subject_kind text check (subject_kind in ('run','swe
               parameters jsonb,
               seed numeric(20,0),                    -- an unsigned 64-bit seed (analytics-worker §4): derived from the run's
                                                      -- or the sweep's id when not given, recorded either way (VAL-1)
-              status text, output_path text, summary jsonb, created_at, finished_at
+              status text, output_path text, summary jsonb, created_at, finished_at,
+              results_bytes bigint null              -- what its folder holds beside `view/`, written when it ends
 ```
 
 **What counts as a trial:** a finished run (its base view's daily series), each sweep and walk-forward trial run, and each adjustment whose settings are new for its run (its view's daily series): choosing a VIX threshold after seeing the results is a search like a sweep (ANA-6). Applying settings a run already has records nothing new. Each trial is counted in its family: the strategy with the run's `date_from`, `date_to` and `data_mode`.
@@ -314,7 +316,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 
 ### Retention and quotas
 
-- A user's storage is the sum of their `runs.results_bytes` (views and analyses included), sweeps and analyses, kept in Postgres as files are written. **A quota** (`users.storage_quota_bytes`, else the `default_user_quota_bytes` setting, which the admin sets; no default is invented, so with none set there is no quota) refuses new jobs when exceeded, with a message naming the usage.
+- A user's storage is the sum of their `runs.results_bytes` (a run's files and its views), `sweeps.results_bytes` and `analyses.results_bytes` (an analysis's folder beside its `view/`), kept in Postgres as files are written; the view `user_storage` (`owner_id`, `storage_bytes`, `storage_known`) is the one definition, read by the quota and `GET /admin/usage`. A counter is measured when the work ends, whoever ends it: the worker for what it finishes or fails, `ssp-app` for an analysis failed by its lease or cancelled in the queue. A finished run, or a sweep or an analysis that ended, with no counter makes `storage_known` false; `storage_bytes` is then what the counters add up to, and a configured quota answers `422 unconfigured` rather than guess. **A quota** (`users.storage_quota_bytes`, else the `default_user_quota_bytes` setting, which the admin sets; no default is invented, so with none set there is no quota) refuses new jobs when exceeded, with a message naming the usage.
 - **Nothing is deleted automatically.** A user deletes their own runs, sweeps and analyses (the database rows and the directory together, in that order of a transaction then a rename to `.deleted/` and removal); a run that a sweep or an analysis cites can only be deleted with it. Deleting a run removes its shares and adjustments with it; a copy of a strategy is independent of its source and survives it.
 - **Trials are never deleted on their own** while their strategy exists (VAL-1): deleting a run, a sweep (with its trial runs) or an adjustment keeps its `trial_ledger` row (its series is kept under `users/<user_id>/trials/<trial_id>.parquet`), so the next deflated Sharpe ratio still counts it.
 

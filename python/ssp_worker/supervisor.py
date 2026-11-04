@@ -17,7 +17,7 @@ from psycopg.rows import dict_row
 from ssp_worker import jobs, market_hours
 from ssp_worker.analyses import FULL
 from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
-from ssp_worker.report import OutputRefused, checked, write_json
+from ssp_worker.report import OutputRefused, checked, stored_bytes, write_json
 
 TAIL_BYTES = 4096
 STOP_WAIT = 5
@@ -212,9 +212,27 @@ class Supervisor:
             if jobs.requeue(self.connection, child.claimed, self.worker, reason):
                 self.log.info("analysis job %s stopped at the open", child.claimed.id)
 
-    def fail(self, claimed: jobs.Claimed, now: datetime, error: str) -> None:
+    def measured(self, folder: Path | None) -> int | None:
+        if folder is None:
+            return None
+        try:
+            return stored_bytes(folder)
+        except OSError as error:
+            self.log.warning("analysis output %s not measured: %s", folder, error)
+            return None
+
+    def fail(
+        self,
+        claimed: jobs.Claimed,
+        now: datetime,
+        error: str,
+        folder: Path | None = None,
+    ) -> None:
         self.log.warning("analysis job %s failed: %s", claimed.id, error)
-        jobs.finish(self.connection, claimed, self.worker, "failed", now, error)
+        stored = self.measured(folder)
+        jobs.finish(
+            self.connection, claimed, self.worker, "failed", now, error, None, stored
+        )
 
     def start(self, claimed: jobs.Claimed, now: datetime) -> None:
         row = None
@@ -226,7 +244,9 @@ class Supervisor:
             return
         folder = self.data / row["output_path"]
         if not (folder / "view").is_dir():
-            self.fail(claimed, now, f"input refused: {folder / 'view'} is missing")
+            self.fail(
+                claimed, now, f"input refused: {folder / 'view'} is missing", folder
+            )
             return
         clear(folder)
         write_json(folder / "job.json", job_record(claimed, row, folder, self.limits))
@@ -261,6 +281,7 @@ class Supervisor:
                     now,
                     "the analysis exceeded its wall-clock limit, "
                     f"SSP_WORKER_WALL_SECONDS={self.limits.wall_seconds}",
+                    child.folder,
                 )
             elif now - child.renewed >= jobs.RENEW_EVERY:
                 if jobs.renew(self.connection, child.claimed, self.worker, now):
@@ -286,15 +307,25 @@ class Supervisor:
         if tail.strip():
             self.log.info("analysis job %s said:\n%s", child.claimed.id, tail.rstrip())
         if code != 0:
-            self.fail(child.claimed, now, ended_with(code, line, self.limits))
+            error = ended_with(code, line, self.limits)
+            self.fail(child.claimed, now, error, child.folder)
             return
         try:
             summary = checked(child.folder)
         except OutputRefused as refused:
-            self.fail(child.claimed, now, f"the outputs were refused: {refused}")
+            error = f"the outputs were refused: {refused}"
+            self.fail(child.claimed, now, error, child.folder)
             return
+        stored = self.measured(child.folder)
         jobs.finish(
-            self.connection, child.claimed, self.worker, "done", now, None, summary
+            self.connection,
+            child.claimed,
+            self.worker,
+            "done",
+            now,
+            None,
+            summary,
+            stored,
         )
         self.log.info("analysis job %s done: %s", child.claimed.id, summary["status"])
 

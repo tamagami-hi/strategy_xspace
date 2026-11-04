@@ -9,6 +9,7 @@ use ssp_app::jobs::analysis;
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_app::jobs::runner::Runner;
 use std::collections::HashMap;
+use std::path::Path;
 use std::time::Duration as Wait;
 use time::Duration;
 use time::macros::date;
@@ -124,6 +125,7 @@ async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         handlers: HashMap::new(),
         tick: Wait::from_millis(20),
         archive: None,
+        data: None,
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -173,6 +175,7 @@ async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         handlers: HashMap::new(),
         tick: Wait::from_millis(20),
         archive: None,
+        data: None,
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -210,4 +213,78 @@ async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
     ticking.abort();
     let _ = ticking.await;
     database.drop(Some(pool)).await;
+}
+
+async fn bytes_after_lapsing(data: Option<&Path>, folder: &Path) -> (String, Option<i64>) {
+    let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    ssp_app::db::settings::seed_admin_settings(&pool, 1, 5_000)
+        .await
+        .unwrap();
+    let owner = user(&pool, "ann").await;
+    let (run, _) = run_and_its_job(&pool, owner).await;
+    let mut connection = pool.acquire().await.unwrap();
+    let output = folder.file_name().unwrap().to_str().unwrap();
+    let (analysis, job) = analysis::queue_full(&mut connection, run, None, output, START)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(connection);
+    sqlx::query("update jobs set max_attempts = 1 where id = $1")
+        .bind(job)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let clock = TestClock::at(START);
+    let runner = Runner {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        worker: "ssp-app:stayed".to_string(),
+        handlers: HashMap::new(),
+        tick: Wait::from_millis(20),
+        archive: None,
+        data: data.map(Path::to_path_buf),
+    };
+    let ticking = tokio::spawn(runner.run());
+    let claimed = queue::claim(&pool, &[Kind::Analysis], "ssp-worker:lost", clock.now())
+        .await
+        .unwrap();
+    assert_eq!(claimed.map(|row| row.id), Some(job));
+    sqlx::query("update analyses set status = 'running' where id = $1")
+        .bind(analysis)
+        .execute(&pool)
+        .await
+        .unwrap();
+    clock.advance(Duration::seconds(61));
+    assert_eq!(once_released(&pool, analysis).await.0, "failed");
+    ticking.abort();
+    let _ = ticking.await;
+    let recorded = sqlx::query_as("select status, results_bytes from analyses where id = $1")
+        .bind(analysis)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    database.drop(Some(pool)).await;
+    recorded
+}
+
+#[tokio::test]
+async fn an_analysis_failed_by_its_lease_records_what_its_folder_holds_but_its_view() {
+    let data = tempfile::tempdir().unwrap();
+    let folder = data.path().join("base");
+    std::fs::create_dir_all(folder.join("view")).unwrap();
+    std::fs::write(folder.join("view/daily.parquet"), "already on the run").unwrap();
+    std::fs::write(folder.join("job.json"), "seven b").unwrap();
+    assert_eq!(
+        bytes_after_lapsing(Some(data.path()), &folder).await,
+        ("failed".to_string(), Some(7))
+    );
+}
+
+#[tokio::test]
+async fn an_analysis_failed_by_its_lease_stays_unknown_without_a_data_folder() {
+    let data = tempfile::tempdir().unwrap();
+    assert_eq!(
+        bytes_after_lapsing(None, &data.path().join("base")).await,
+        ("failed".to_string(), None)
+    );
 }

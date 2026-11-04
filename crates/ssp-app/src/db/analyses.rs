@@ -50,6 +50,16 @@ pub async fn register_full(
     .await
 }
 
+pub async fn output_path(
+    connection: &mut PgConnection,
+    analysis: Uuid,
+) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar("select output_path from analyses where id = $1")
+        .bind(analysis)
+        .fetch_optional(connection)
+        .await
+}
+
 pub async fn job(connection: &mut PgConnection, intent: &Intent) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar(
         "select id from jobs where kind = 'analysis' and owner_id = $1 \

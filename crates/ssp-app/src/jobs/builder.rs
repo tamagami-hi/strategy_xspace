@@ -6,6 +6,7 @@ use crate::jobs::analysis;
 use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
+use crate::jobs::storage;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days};
@@ -89,19 +90,6 @@ fn fields_of(run: &RunRow) -> Result<RunFields, String> {
     })
 }
 
-fn bytes_under(folder: &Path) -> u64 {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return 0;
-    };
-    entries
-        .flatten()
-        .map(|entry| match entry.file_type() {
-            Ok(kind) if kind.is_dir() => bytes_under(&entry.path()),
-            _ => entry.metadata().map_or(0, |metadata| metadata.len()),
-        })
-        .sum()
-}
-
 struct Charged {
     charges: Vec<ChargeRow>,
     brokerage: Vec<BrokeragePlanRow>,
@@ -111,7 +99,7 @@ struct Charged {
 fn summary_of(
     summary: &RunSummary,
     folder: &str,
-    bytes: u64,
+    bytes: Option<u64>,
     charged: &Charged,
 ) -> Result<Value, String> {
     let unverified = summary
@@ -302,7 +290,9 @@ impl Builder {
         };
         let (summary, folder) = ran?;
         let relative = relative(run.owner_id, id);
-        let bytes = bytes_under(&folder);
+        let bytes = storage::bytes_under(&folder)
+            .inspect_err(|error| tracing::warn!("builder_run: {id} not measured: {error}"))
+            .ok();
         let done = summary_of(&summary, &relative, bytes, &charged)?;
         Ok(Outcome::Done(Some(done)))
     }

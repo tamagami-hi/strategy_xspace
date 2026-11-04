@@ -212,6 +212,7 @@ async fn start_jobs(
         handlers,
         tick: runtime.job_tick,
         archive: Some(archive.clone()),
+        data: Some(app_data.to_path_buf()),
     };
     Ok(tokio::spawn(runner.run()))
 }

@@ -1,5 +1,6 @@
 import json
 import math
+import os
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -10,6 +11,7 @@ import pyarrow.parquet as pq
 from ssp_worker.inputs import SCHEMA_KEY, SSP_SCHEMA, InputRefused, read_json
 
 STATUSES = ("complete", "partial")
+VIEW = "view"
 
 
 class OutputRefused(Exception):
@@ -43,6 +45,24 @@ def canonical(document: dict) -> bytes:
         document, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False
     )
     return (text + "\n").encode()
+
+
+def tree_bytes(folder: Path) -> int:
+    total = 0
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                total += tree_bytes(Path(entry.path))
+            else:
+                total += entry.stat(follow_symlinks=False).st_size
+    return total
+
+
+def stored_bytes(folder: Path) -> int:
+    if not folder.exists():
+        return 0
+    view = folder / VIEW
+    return tree_bytes(folder) - (tree_bytes(view) if view.exists() else 0)
 
 
 def write_json(path: Path, document: dict) -> None:

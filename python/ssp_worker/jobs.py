@@ -9,7 +9,7 @@ CHANNEL = "ssp_jobs"
 CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
-NEWEST_MIGRATION = 2
+NEWEST_MIGRATION = 3
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
@@ -53,16 +53,20 @@ def claim(connection: psycopg.Connection, worker: str, now: datetime):
     return Claimed(found[0], analysis_id(found[1]))
 
 
-def mirror(connection, claimed: Claimed, status: str, summary=None, finished=None):
+def mirror(
+    connection, claimed: Claimed, status: str, summary=None, finished=None, stored=None
+):
     if claimed.analysis is None:
         return
     connection.execute(
         "update analyses set status = %s, summary = coalesce(%s, summary), "
-        "finished_at = %s where id = %s",
+        "finished_at = %s, results_bytes = coalesce(%s::bigint, results_bytes) "
+        "where id = %s",
         (
             status,
             None if summary is None else Jsonb(summary),
             finished,
+            stored,
             claimed.analysis,
         ),
     )
@@ -89,7 +93,9 @@ def renew(connection, claimed: Claimed, worker: str, now: datetime) -> bool:
     return renewed == 1
 
 
-def finish(connection, claimed, worker, status, now, error=None, summary=None) -> bool:
+def finish(
+    connection, claimed, worker, status, now, error=None, summary=None, stored=None
+) -> bool:
     progress = None if summary is None else Jsonb(summary)
     with connection.transaction():
         finished = connection.execute(
@@ -100,7 +106,7 @@ def finish(connection, claimed, worker, status, now, error=None, summary=None) -
         ).rowcount
         if finished:
             recorded = summary if error is None else {"error": error}
-            mirror(connection, claimed, status, recorded, now)
+            mirror(connection, claimed, status, recorded, now, stored)
     return finished == 1
 
 
