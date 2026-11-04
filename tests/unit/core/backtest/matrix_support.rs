@@ -1,6 +1,6 @@
 use crate::archive::support::fixtures;
-use crate::backtest::input::{AdminRows, RunError, RunFields, RunInput, RunSummary};
-use crate::backtest::run::run;
+use crate::backtest::input::{Accepted, AdminRows, RunError, RunFields, RunInput, RunSummary};
+use crate::backtest::run::run_accepting;
 use crate::backtest::support::{fields, read_only, strategy};
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
@@ -159,6 +159,15 @@ impl Bench {
         document: &Document,
         to: time::Date,
     ) -> (TempDir, Result<RunSummary, RunError>) {
+        self.run_accepting(document, to, Accepted::default())
+    }
+
+    pub fn run_accepting(
+        &self,
+        document: &Document,
+        to: time::Date,
+        accepted: Accepted,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
         let fields = fields(FIRST, to);
         let catalogue = self.catalogue(document, fields);
         let folder = tempfile::tempdir().unwrap();
@@ -173,7 +182,7 @@ impl Bench {
             catalogue: &catalogue,
             folder: folder.path(),
         };
-        let result = run(&input, &mut |_| {}, &AtomicBool::new(false));
+        let result = run_accepting(&input, accepted, &mut |_| {}, &AtomicBool::new(false));
         (folder, result)
     }
 }

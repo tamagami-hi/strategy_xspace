@@ -1,3 +1,5 @@
+#[path = "matrix_dte.rs"]
+mod dte;
 #[path = "matrix_hold.rs"]
 mod hold;
 #[path = "matrix_support.rs"]
@@ -220,17 +222,13 @@ fn unsupported_matrix_branches_are_named_and_refused_before_writing() {
     let bench = Bench::new("regular");
     let mut equity = serde_json::to_value(document(true, "current")).unwrap();
     equity["legs"][0]["instrument"] = serde_json::json!({"type":"equity"});
-    let mut dte = serde_json::to_value(document(false, "current")).unwrap();
-    dte["filters"]["dte"] = serde_json::json!([26]);
-    for (json, to, message) in [(equity, FIRST, "36"), (dte, FIRST, "37")] {
-        let document = read_only(&json);
-        let (folder, result) = bench.run(&document, to);
-        assert!(
-            matches!(result, Err(RunError::Unsupported(ref text)) if text.contains(message)),
-            "{result:?}"
-        );
-        assert!(files_in(folder.path()).is_empty());
-    }
+    let document = read_only(&equity);
+    let (folder, result) = bench.run(&document, FIRST);
+    assert!(
+        matches!(result, Err(RunError::Unsupported(ref text)) if text.contains("SIM-8")),
+        "{result:?}"
+    );
+    assert!(files_in(folder.path()).is_empty());
 }
 
 #[test]

@@ -14,8 +14,8 @@ pub(crate) mod support;
 pub mod vix;
 pub mod write;
 
-pub use input::{RunError, RunInput, RunSummary};
-pub use run::run;
+pub use input::{Accepted, RunError, RunInput, RunSummary};
+pub use run::{run, run_accepting};
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]

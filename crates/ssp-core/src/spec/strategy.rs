@@ -23,6 +23,7 @@ pub struct DayRules<'a> {
     pub document: &'a Document,
     pub date: Date,
     pub dte: Option<i16>,
+    pub nearest: Option<Date>,
     pub lot: Option<Lot>,
     pub lot_sizes: &'a [LotSizeRow],
     pub session_end: u64,

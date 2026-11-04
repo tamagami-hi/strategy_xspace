@@ -11,6 +11,7 @@ pub const UNVERIFIED_RATES: &str = "charges from unverified rates";
 pub const SLIPPAGE_UNSET: &str = "slippage % not set";
 pub const LIMITS_BEFORE_SLIPPAGE: &str = "risk limits acted on P&L before the slippage percentage";
 pub const OPTIMISTIC_FILLS: &str = "optimistic fill model";
+pub const DTE_NOT_APPLIED: &str = "DTE filter not applied: an equity has no expiry";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewFacts {

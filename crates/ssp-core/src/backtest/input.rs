@@ -74,6 +74,11 @@ pub struct RunFields {
     pub include_untrusted_days: bool,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Accepted {
+    pub dte_filter_not_applied: bool,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct AdminRows<'a> {
     pub sessions: &'a [SessionRow],

@@ -5,10 +5,11 @@ use crate::archive::layout::{MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::columns::Leg;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::sim::settle::ProxySource;
-use crate::spec::document::{Document, FutureSlot, Instrument, StrategyType, Underlying};
+use crate::spec::document::{Document, FutureSlot, Instrument, Underlying};
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
+use time::Date;
 
 pub fn name(document: &Document) -> &str {
     match &document.underlying {
@@ -52,18 +53,22 @@ pub(super) fn supported(document: &Document) -> Result<(), RunError> {
         .any(|leg| leg.instrument == Instrument::Equity)
     {
         return Err(RunError::Unsupported(
-            "equity lot metadata has no expiry-effective row contract (row 36)".into(),
+            "an equity leg's lot row waits on SIM-8".into(),
         ));
     }
-    if !trades_options(document) {
-        let by_day = matches!(document.strategy_type, StrategyType::Positional { .. });
-        if by_day || document.filters.dte.is_some() {
-            return Err(RunError::Unsupported(
-                "matrix day-DTE attribution is unknown (row 37)".into(),
-            ));
-        }
-    }
     Ok(())
+}
+
+pub fn nearest_expiry(days: &impl Holds, document: &Document) -> Option<Date> {
+    let kind = source_kind(document)?;
+    let day = days.matrices().iter().find(|day| day.kind() == kind)?;
+    let row = day.row_of(name(document))?;
+    let held = |frame| Leg::ALL.map(|leg| day.expiry(frame, row, leg));
+    (0..day.len())
+        .flat_map(held)
+        .flatten()
+        .filter(|expiry| *expiry >= days.date())
+        .min()
 }
 
 pub(super) fn expiring_today(days: &impl Holds, document: &Document) -> bool {

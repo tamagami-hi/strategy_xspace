@@ -1,4 +1,6 @@
-use super::document::{Document, EntryTime, Instrument, LegLevel, MAX_LEGS, Momentum, Underlying};
+use super::document::{
+    Document, EntryTime, Instrument, Leg, LegLevel, MAX_LEGS, Momentum, Underlying,
+};
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
 use super::json::parse;
@@ -60,6 +62,11 @@ fn literal<T: Copy>(value: &ParamOr<T>) -> Option<T> {
     value.literal()
 }
 
+pub fn dte_has_no_expiry(document: &Document) -> bool {
+    let equity = |leg: &Leg| leg.instrument == Instrument::Equity;
+    document.filters.dte.is_some() && !document.legs.is_empty() && document.legs.iter().all(equity)
+}
+
 pub fn semantics(document: &Document) -> Vec<Issue> {
     let mut issues = Vec::new();
     let mut error = |code: Code, path: Pointer, message: &str| {
@@ -77,6 +84,13 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
     holding::times(document, &mut error);
     holding::warnings(document, &mut error);
     legs(document, &mut error);
+    if dte_has_no_expiry(document) {
+        error(
+            Code::DteNoExpiry,
+            root.key("filters").key("dte"),
+            "an equity has no expiry, so this DTE filter cannot apply; a run may continue without it",
+        );
+    }
     match document.slippage.pct_of_premium.as_ref().and_then(literal) {
         None => error(
             Code::SlippageUnset,

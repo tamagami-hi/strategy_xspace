@@ -26,6 +26,7 @@ pub enum Code {
     NotBacktestable,
     OneExpiry,
     DteNoSession,
+    DteNoExpiry,
     FuturesFrom,
 }
 
@@ -56,6 +57,7 @@ impl Code {
             Self::NotBacktestable => "W_NOT_BACKTESTABLE",
             Self::OneExpiry => "W_ONE_EXPIRY",
             Self::DteNoSession => "W_DTE_NO_SESSION",
+            Self::DteNoExpiry => "W_DTE_NO_EXPIRY",
             Self::FuturesFrom => "W_FUTURES_FROM",
         }
     }

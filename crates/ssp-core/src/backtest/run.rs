@@ -1,33 +1,57 @@
 use super::days::{Simulated, simulate};
-use super::input::{Progress, RunError, RunFields, RunInput, RunSummary};
+use super::input::{Accepted, Progress, RunError, RunFields, RunInput, RunSummary};
 use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::catalogue::object::Catalogue;
+use crate::clock::unix_second;
 use crate::costs::charges::Tables;
-use crate::metrics::report::OPTIMISTIC_FILLS;
+use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
+use crate::results::events::Event;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
 use crate::spec::series::{DataMode, check_run};
 use crate::spec::underlying::{check_underlying, listed, reasons};
-use crate::spec::validate::semantics;
+use crate::spec::validate::{dte_has_no_expiry, semantics};
+use serde_json::json;
 use std::sync::atomic::AtomicBool;
+use time::{Date, Time};
 
 pub fn run(
     input: &RunInput<'_>,
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
-    let document = refuse(input)?;
-    let simulated = simulate(input, &document, None, progress, stop)?;
-    let mut base = base_view(input, &document, &simulated)?;
+    run_accepting(input, Accepted::default(), progress, stop)
+}
+
+pub fn run_accepting(
+    input: &RunInput<'_>,
+    accepted: Accepted,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<RunSummary, RunError> {
+    let document = refuse(input, accepted)?;
+    let not_applied = dte_has_no_expiry(&document);
+    let mut applied = document.clone();
+    if not_applied {
+        applied.filters.dte = None;
+    }
+    let mut simulated = simulate(input, &applied, None, progress, stop)?;
+    let mut base = base_view(input, &applied, &simulated)?;
     if input.fields.fill_model.optimistic() {
         base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
+    if not_applied {
+        base.metrics.labels.push(DTE_NOT_APPLIED.to_string());
+        simulated
+            .events
+            .insert(0, dte_event(input.fields.date_from));
     }
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;
@@ -67,7 +91,18 @@ fn check_catalogue(fields: &RunFields, catalogue: &Catalogue) -> Result<(), RunE
     })
 }
 
-fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
+fn dte_event(date: Date) -> Event {
+    Event {
+        ts: (unix_second(date, Time::MIDNIGHT) * 1000) as i64,
+        date,
+        kind: "filter_not_applied".to_string(),
+        leg: None,
+        security_id: None,
+        detail: json!({ "filter": "dte", "reason": "an equity has no expiry" }).to_string(),
+    }
+}
+
+fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
     let fields = &input.fields;
     check_catalogue(fields, input.catalogue)?;
     let given = input.document;
@@ -86,9 +121,17 @@ fn refuse(input: &RunInput<'_>) -> Result<Document, RunError> {
     if entry.is_none() {
         issues.extend(check_underlying(&document, input.catalogue));
     }
+    let to_accept = issues
+        .iter()
+        .find(|issue| issue.code == Code::DteNoExpiry.name())
+        .filter(|_| !accepted.dte_filter_not_applied)
+        .cloned();
     issues.retain(|issue| !issue.is_warning());
     if !issues.is_empty() {
         return Err(RunError::Invalid(issues));
+    }
+    if let Some(warning) = to_accept {
+        return Err(RunError::Invalid(vec![warning]));
     }
     super::matrix::supported(&document)?;
     if fields.data_mode != DataMode::PerSecond {
@@ -180,10 +223,6 @@ fn record(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/run.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "../../../../tests/unit/core/backtest/instrument_refusal.rs"]
-mod instrument_tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/matrix.rs"]

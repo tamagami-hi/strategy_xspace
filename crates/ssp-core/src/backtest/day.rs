@@ -127,11 +127,13 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 expiry,
             )
         });
-        let dte = expiry.and_then(|expiry| i16::try_from(dte(expiry, date)).ok());
+        let nearest = expiry.or_else(|| super::matrix::nearest_expiry(&day, document));
+        let dte = nearest.and_then(|expiry| i16::try_from(dte(expiry, date)).ok());
         let rules = DayRules {
             document,
             date,
             dte,
+            nearest,
             lot,
             lot_sizes: setup.tables.lot_sizes,
             session_end: window.end,

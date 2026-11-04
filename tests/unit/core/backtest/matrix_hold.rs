@@ -1,5 +1,4 @@
 use super::support::*;
-use crate::backtest::input::RunError;
 use crate::backtest::support::read_only;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FillReason, Side};
@@ -89,20 +88,6 @@ fn a_future_held_overnight_keeps_its_contract_and_exits_at_the_next_session() {
     assert!(trades[0].exit_ts.is_some());
     assert_eq!(trades[0].gross_pnl, Some((10_010 - 10_032) * 65));
     assert_eq!(days.len(), 2);
-}
-
-#[test]
-fn a_positional_future_stays_refused_naming_row_37() {
-    let bench = Bench::new("regular");
-    let mut json = serde_json::to_value(document(false, "current")).unwrap();
-    json["strategy_type"] =
-        json!({ "type": "positional", "entry_dte": 26, "exit_dte": 25, "exit_at": "09:15:04" });
-    json["timing"]["exit_time"] = Value::Null;
-    let (_, result) = bench.run(&read_only(&json), FIRST);
-    assert!(
-        matches!(result, Err(RunError::Unsupported(ref text)) if text.contains("37")),
-        "{result:?}"
-    );
 }
 
 #[test]

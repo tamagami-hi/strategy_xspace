@@ -89,7 +89,8 @@ impl<'a> Strategy<'a> {
             StrategyType::Positional {
                 exit_dte, exit_at, ..
             } => exit_dte.literal().and_then(|dte| {
-                let target = expiry.checked_sub(Duration::days(i64::from(dte)))?;
+                let counted = self.rules.nearest.unwrap_or(expiry);
+                let target = counted.checked_sub(Duration::days(i64::from(dte)))?;
                 holding.dates.range(target..).next()?;
                 holding
                     .dates

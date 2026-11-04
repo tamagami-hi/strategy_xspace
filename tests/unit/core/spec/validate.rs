@@ -168,3 +168,27 @@ fn a_negative_percentage_of_the_entry_is_refused() {
         ]
     );
 }
+
+fn equity_leg(doc: &mut serde_json::Value) {
+    doc["underlying"] = json!({ "type": "stock", "symbol": "M&M" });
+    doc["legs"].as_array_mut().unwrap().truncate(1);
+    doc["legs"][0]["instrument"] = json!({ "type": "equity" });
+    doc["legs"][0]["strike"] = serde_json::Value::Null;
+}
+
+#[test]
+fn a_dte_filter_on_an_equity_only_strategy_saves_with_a_warning_at_the_filter() {
+    let validation = edited(equity_leg);
+    assert!(validation.valid(), "{:?}", validation.issues);
+    assert!(found(&validation, "W_DTE_NO_EXPIRY", "/filters/dte"));
+    let free = edited(|doc| {
+        equity_leg(doc);
+        doc["filters"]["dte"] = serde_json::Value::Null;
+    });
+    assert!(!found(&free, "W_DTE_NO_EXPIRY", "/filters/dte"));
+    let future = edited(|doc| {
+        equity_leg(doc);
+        doc["legs"][0]["instrument"] = json!({ "type": "future", "slot": "current" });
+    });
+    assert!(!found(&future, "W_DTE_NO_EXPIRY", "/filters/dte"));
+}
