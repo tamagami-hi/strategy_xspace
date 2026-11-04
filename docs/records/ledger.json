@@ -776,9 +776,9 @@
         {
           "id": "headline agreement with Rust",
           "track": "analytics",
-          "status": "planned",
-          "also": [],
-          "waits": "engine's '2 metrics.json in full' on main: the fixture needs a metrics.json to compare; definitions already read and match (biased moments, T-1 in PSR, linear quantile)"
+          "status": "landed",
+          "commit": "fc1e455",
+          "also": []
         },
         {
           "id": "budgets and worker plan",

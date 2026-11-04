@@ -1353,6 +1353,75 @@
         "ignored": 0
       },
       "note": "the route taken out: each test fails on its status assertion"
+    },
+    {
+      "id": "d8942fac-5553-4d21-9791-a007c4280eb0",
+      "task": "app 9 walk-forward",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres; timeout 170 cargo test -p ssp-app --test app -- walk_forward:: sweep_job:: sweeps:: route_table 2>&1 | tail -6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:26:47.903Z",
+      "seconds": 47.394,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-26-47-903Z-green-app_9_walk-forward.log",
+        "sha256": "51af293448918b53006808c5f39fd3bc1cbdf05a15042b63709a11c15999e406",
+        "bytes": 331
+      },
+      "summary": {
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "d3c3a99c-63ed-4bc8-a6b9-db5c87dd086a",
+      "task": "app 9 walk-forward",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; timeout 170 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -12"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:28:07.034Z",
+      "seconds": 40.592,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-28-07-034Z-clippy-app_9_walk-forward.log",
+        "sha256": "78658e430e4a857a5f41a74dcb32e4c166d65a984866a3900b49f365141a38ff",
+        "bytes": 528
+      }
+    },
+    {
+      "id": "11f3fb24-5d60-4d49-ba20-aacc25739468",
+      "task": "app 9 walk-forward",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:29:18.072Z",
+      "seconds": 2.248,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T12-29-18-072Z-fmt-app_9_walk-forward.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
