@@ -1276,6 +1276,32 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "7da3b757-f861-4a92-898a-de1a80b8b699",
+      "task": "T7b2 future/equity legs run",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "matrix_tests::hold"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T02:57:03.375Z",
+      "seconds": 5.843,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T02-57-03-375Z-red-T7b2_future_equity_legs_run.log",
+        "sha256": "3e81a4d2ad1c4606b6355fc87a80b9d4f934a6507b8ce1149f31b3ec3e4f2730",
+        "bytes": 719
+      },
+      "note": "future settlement, BTST hold, row 37 refusal and lot comparison against the T7c guards"
     }
   ]
 }
