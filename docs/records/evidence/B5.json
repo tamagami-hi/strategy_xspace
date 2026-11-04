@@ -1308,6 +1308,34 @@
         "ignored": 0
       },
       "note": "an unknown level broken by hand to read 100 paise: the leg enters, the test must fail on its assertion"
+    },
+    {
+      "id": "887d2843-82d1-4239-943c-544dfcf9ad88",
+      "task": "8b expr_at_entry levels",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:23:51.592Z",
+      "seconds": 67.963,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-23-51-592Z-green-8b_expr_at_entry_levels.log",
+        "sha256": "6d91a99bf4f785d00954d0785fd5825419005286cc232041866301882d1a0ea0",
+        "bytes": 142690
+      },
+      "summary": {
+        "passed": 1501,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
