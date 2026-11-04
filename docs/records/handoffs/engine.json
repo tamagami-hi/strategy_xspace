@@ -2,15 +2,18 @@
   "schema": 1,
   "track": "engine",
   "current": {
-    "task": "T7b3 matrix day DTE and the equity filter",
+    "task": "5b hybrid stop modes",
     "from": "claude/engine",
     "track": "engine",
-    "at": "2026-11-04T06:56:57.719Z",
+    "at": "2026-11-04T07:43:15.537Z",
     "lines": [
-      "SPEC-6 for product's 12b: the warning's code is W_DTE_NO_EXPIRY, path /filters/dte, landed at e9fbee2. spec::validate returns it on save; a run answers RunError::Invalid with that one issue until the caller accepts.",
-      "To accept, the run's runner calls the backtest entry that takes Accepted { dte_filter_not_applied: true } (see backtest::run_with in crates/ssp-core/src/backtest/run.rs at main); the POST /runs request has to carry that choice and the runs row keep it, so the job can pass it. The label is metrics::report::DTE_NOT_APPLIED; carry it to adjustments like UNVERIFIED_RATES, and drop dte from an adjustment of such a run.",
-      "ENG-10 landed at e9fbee2: daily.dte_nearest is filled on matrix days; the DTE filter and positional legs run on futures.",
-      "Product still must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document)."
+      "Dashboard (B8), SPEC-7, landed at 733d4e0: overall_risk.hybrid_stop_loss = { mode: \"protect_profit\" | \"cut_loss\", activation_decay_percent, base_sl, hard_sl, scaling_factor, trail_down_with_profit, trail_distance_paise }. Levels are paise of the combined premium. scaling_factor is paise of premium per percentage point of rise, required by cut_loss. trail_distance_paise is required when trail_down_with_profit is true. A missing one is E_TYPE at its key. The old mode decay_based is refused. An event hybrid_stop names the stop: base, hard or trail.",
+      "ANA-8, landed at d3d0a88: ruin_level is an optional top-level key of the document (strategy_versions.spec->'ruin_level'), a number above 0 and at most 1, or {\"param\":...}. Absent or null means equity reaching zero. E_TYPE at /ruin_level outside the range.",
+      "SPEC-6 for product's 12b: the code is W_DTE_NO_EXPIRY at /filters/dte, landed at e9fbee2. A run answers RunError::Invalid with that one issue until the caller accepts: backtest::run_with(&input, &Extras { accepted: Accepted { dte_filter_not_applied: true }, risk_free_rates: &rows }, &mut report, &stop). run_accepting no longer exists. The label is metrics::report::DTE_NOT_APPLIED; carry it to adjustments like UNVERIFIED_RATES, and drop dte from an adjustment of such a run.",
+      "Product's sweep job, landed at af6760c: sweep::declared::declared(&document.parameters, most), then sweep::grid::grid or sweep::draw::random_draw, then backtest::trials::run_trials(&input, &extras, &trials, threads, &mut progress, &mut done, &stop), each Trial { values, folder }. done reports each trial's RunSummary as its wave finishes. Windows and splits are in sweep::{walk_forward, purge, groups}.",
+      "Product must change: builder.rs:262 and check_run.rs call backtest::run, so delta legs stay unresolved with no_risk_free_rate until they pass rows through run_with. The two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document), else a future or equity run's adjustments charge those fills as options.",
+      "Equity legs landed at bc08fed. Still engine's: B5 tasks 6 to 10 (ruin_level of task 10 is done) and B7 task 2, metrics.json in full. T9 waits on B2; B4 close on product's replay.",
+      "For the reviews: af6760c dropped mod overall; by a stale copy, restored in 733d4e0. The reader and validation tests of B5 tasks 3 to 5 passed from their first run and were never seen failing, so the review must break those once (rule 12). The expr tests' first green predates one fix; 174 is the number that stands. Metric meanings in metrics::stats (edge_ratio's scale, sharpe_lo's lags, mc_* sampling, SQN on net P&L, Ulcer on capital) are conservative readings the task 2 wiring must weigh against rule 10."
     ]
   },
   "history": [
@@ -38,6 +41,18 @@
         "T7b2 landed 81faa81: future expiry settlement on the underlying, BTST future holds, lot_disagreement events, option + index future in one document (Booked.kind, kind_of from trades).",
         "Still refused: every equity leg (row 36); a positional future, or a DTE filter with no chain in the run (row 37).",
         "Product must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document), else a future run's adjustments charge futures as options. adjust now reads option fills from trades, so Run.kind is the non-option kind."
+      ]
+    },
+    {
+      "task": "T7b3 matrix day DTE and the equity filter",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-04T06:56:57.719Z",
+      "lines": [
+        "SPEC-6 for product's 12b: the warning's code is W_DTE_NO_EXPIRY, path /filters/dte, landed at e9fbee2. spec::validate returns it on save; a run answers RunError::Invalid with that one issue until the caller accepts.",
+        "To accept, the run's runner calls the backtest entry that takes Accepted { dte_filter_not_applied: true } (see backtest::run_with in crates/ssp-core/src/backtest/run.rs at main); the POST /runs request has to carry that choice and the runs row keep it, so the job can pass it. The label is metrics::report::DTE_NOT_APPLIED; carry it to adjustments like UNVERIFIED_RATES, and drop dte from an adjustment of such a run.",
+        "ENG-10 landed at e9fbee2: daily.dte_nearest is filled on matrix days; the DTE filter and positional legs run on futures.",
+        "Product still must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document)."
       ]
     }
   ]
