@@ -1530,6 +1530,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "abdb3b6c-0ef2-4671-bf8e-e0e1f714c645",
+      "task": "7 mmap day readers",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::read"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:12:05.515Z",
+      "seconds": 4.978,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-12-05-515Z-red-7_mmap_day_readers.log",
+        "sha256": "2d67b49303429b3a56dc409fcc2e970145169b7b9a5826b55893b8b80a1a17d6",
+        "bytes": 15972
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "Rule 12: reader written with its tests, proven by breaking it by hand: vix cell, side order, a matrix row's axis, repeated columns, an unknown quantity taken as zero, artifact length, source stat and segment set"
     }
   ]
 }
