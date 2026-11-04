@@ -1384,6 +1384,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "b4cccb53-688a-448c-ab97-3eb6446d6ee5",
+      "task": "9 regime filters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "regime"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:29:11.456Z",
+      "seconds": 46.004,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-29-11-456Z-red-9_regime_filters.log",
+        "sha256": "96d683b11ace7bb4fb3471a3a425aa4ca5f0f6614ce8173664ea645e14d873a9",
+        "bytes": 48127
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "tests added beside the code: labels given no earlier rows, the rank off by one, the trend window one short, the previous session taken as the first: each must fail on its assertion"
     }
   ]
 }

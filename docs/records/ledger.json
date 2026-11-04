@@ -612,7 +612,8 @@
         {
           "id": "8b expr_at_entry levels",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "89415a8",
           "also": []
         },
         {
