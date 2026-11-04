@@ -413,7 +413,8 @@
         {
           "id": "9 budget and pinned-day eviction",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ad52524",
           "also": []
         },
         {
