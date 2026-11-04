@@ -275,14 +275,17 @@ pub fn lot_size_in_force<'a>(
     rows: &'a [LotSizeRow],
     underlying: &str,
     instrument_kind: InstrumentKind,
-    contract_expiry: Date,
+    expiry_or_equity_day: Date,
 ) -> Option<&'a LotSizeRow> {
-    in_force(
-        rows,
-        |row| row.underlying == underlying && row.instrument_kind == instrument_kind,
-        |row| row.first_expiry,
-        contract_expiry,
-    )
+    let held =
+        |row: &LotSizeRow| row.underlying == underlying && row.instrument_kind == instrument_kind;
+    let found = in_force(rows, held, |row| row.first_expiry, expiry_or_equity_day);
+    if found.is_some() || instrument_kind != InstrumentKind::Equity {
+        return found;
+    }
+    rows.iter()
+        .filter(|row| held(row))
+        .min_by_key(|row| row.first_expiry)
 }
 
 pub fn brokerage_in_force<'a>(

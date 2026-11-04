@@ -346,3 +346,46 @@ fn every_column_value_is_named_as_the_schema_s_checks_name_it() {
     assert_eq!(ChargeSide::from_name("Buy"), None);
     assert_eq!(ChargeBasis::from_name(""), None);
 }
+
+fn of_kind(kind: InstrumentKind, row: LotSizeRow) -> LotSizeRow {
+    LotSizeRow {
+        instrument_kind: kind,
+        ..row
+    }
+}
+
+#[test]
+fn an_equity_lot_is_in_force_by_date_and_its_earliest_row_stands_for_the_days_before_it() {
+    let rows = vec![
+        of_kind(
+            InstrumentKind::Equity,
+            lot("RELIANCE", 1, date!(2026 - 11 - 04)),
+        ),
+        of_kind(
+            InstrumentKind::Equity,
+            lot("RELIANCE", 2, date!(2026 - 12 - 01)),
+        ),
+    ];
+    let size = |underlying: &str, on: Date| {
+        lot_size_in_force(&rows, underlying, InstrumentKind::Equity, on).map(|row| row.lot_size)
+    };
+    assert_eq!(size("RELIANCE", date!(2025 - 01 - 02)), Some(1));
+    assert_eq!(size("RELIANCE", date!(2026 - 11 - 04)), Some(1));
+    assert_eq!(size("RELIANCE", date!(2026 - 11 - 30)), Some(1));
+    assert_eq!(size("RELIANCE", date!(2026 - 12 - 01)), Some(2));
+    assert_eq!(size("TCS", date!(2026 - 12 - 01)), None);
+}
+
+#[test]
+fn a_contract_s_lot_never_stands_for_an_expiry_before_its_first() {
+    let kinds = [
+        InstrumentKind::IndexOption,
+        InstrumentKind::IndexFuture,
+        InstrumentKind::StockFuture,
+    ];
+    for kind in kinds {
+        let rows = vec![of_kind(kind, lot("RELIANCE", 500, date!(2026 - 11 - 04)))];
+        let found = lot_size_in_force(&rows, "RELIANCE", kind, date!(2026 - 11 - 03));
+        assert_eq!(found, None, "{kind:?}");
+    }
+}

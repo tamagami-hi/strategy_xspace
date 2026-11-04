@@ -9,7 +9,7 @@ CHANNEL = "ssp_jobs"
 CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
-NEWEST_MIGRATION = 3
+NEWEST_MIGRATION = 4
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"

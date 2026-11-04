@@ -92,10 +92,10 @@ run_adjustments
             analysis_id uuid null                     -- the analysis queued for it (PY-2)
             -- immutable: a new setting is a new row; applying an existing setting again makes that row current;
             -- a trigger refuses an UPDATE of any column but analysis_id, set once its analysis is queued
-jobs        id, owner_id null,                    -- null for the system jobs transcode and registry_check
+jobs        id, owner_id null,                    -- null for the system jobs transcode, registry_check and lot_refresh
             kind text check (kind in ('builder_run','sweep','walk_forward',
-                                      'analysis','transcode','registry_check')),
-            target jsonb,                         -- {"run_id"}, {"sweep_id"}, {"analysis_id"}, {"dates":["2026-10-28"]}, or {} for registry_check
+                                      'analysis','transcode','registry_check','lot_refresh')),
+            target jsonb,                         -- {"run_id"}, {"sweep_id"}, {"analysis_id"}, {"dates":["2026-10-28"]}, {"after_close":"2026-10-28"}, or {} for registry_check
             status text check (status in ('queued','claimed','running','done','failed','cancelled')),
                                                   -- the truth for execution: claimed when a runner takes it, running once it
                                                   -- has started work, then done, failed or cancelled; runs.status mirrors it
@@ -179,7 +179,9 @@ market_sessions  id bigserial, exchange text ('NSE','BSE'), segment text ('fo','
                  unique (exchange, segment, effective_from)
 lot_sizes        id bigserial, underlying text, instrument_kind text
                    check (instrument_kind in ('index_option','index_future','stock_future','equity')),
-                 lot_size int, first_expiry date        -- applies to contracts expiring on or after it (a lot is the contract's, not the day's)
+                 lot_size int, first_expiry date        -- applies to contracts expiring on or after it (a lot is the contract's, not the day's);
+                                                        -- an `equity` row has no contract: this is the day it took effect, its earliest row also
+                                                        -- standing for the days before it (SIM-8)
                  unique (underlying, instrument_kind, first_expiry)
 charge_rates     id bigserial, exchange text ('NSE','BSE'),
                  instrument_kind text check (… in ('index_option','index_future','stock_future',
@@ -211,6 +213,8 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
 ```
 
 Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and NSE's IPFT of ₹0.01 a crore is `1`, which parts per million could not hold; no float touches a charge. A rate, session or brokerage row applies from its `effective_from` until the next row of the same key: a charge by the fill's IST date, a session by the trading date, a lot size by the **contract's expiry**, a risk-free rate by the trading date. Brokerage is a plan a run chooses (`runs.brokerage_plan_id`), or none, in which case net P&L is labelled **"excl. brokerage"** everywhere it is shown (rule 7).
+
+**An equity's lot** (SIM-8) sits in `lot_sizes` under `instrument_kind` `equity`. It has no expiry, so `first_expiry` keeps its column and means the day the row took effect, and `tables::lot_size_in_force` is asked for it with the trading day, not a contract's expiry. A cash lot is not revised by contract, so the earliest row of a stock also stands for every archived day before it; a contract's row never does, and a contract expiring before its first row has no lot. No new column: `first_expiry` is `not null`, part of the key and read by the feed's role, so a second date beside it would hold the same value (rule 9).
 
 **The exchange of a row** (`market_sessions.exchange`, `charge_rates.exchange`, `exchange_holidays.exchange`, `NSE` or `BSE`) is matched to an underlying through the exchange classifier ([architecture](architecture.md) §2, PRJ-9), never through a column of its own: `lot_sizes` names the underlying alone, and no table lists underlyings. **In Rust** each admin table's rows are a plain struct of `ssp-core::tables` with the table's columns but the audit trail's (`source`, `note`, `description`, `verified_by`, `verified_at`, `entered_by`, `entered_at` and a holiday's `id`, which the admin pages read from Postgres) (`SessionRow`, `HolidayRow`, `LotSizeRow`, `ChargeRow`, `RiskFreeRateRow`, `BrokeragePlanRow`): `ssp-app` loads them, and so does `ssp-feed` for the tables its role reads, and passes them to `calendar`, `costs` and `catalogue`, which never query the database. **What can be backtested** over a range is `catalogue`'s answer from these rows and the archive ([http-api](http-api.md) §8): an underlying's lot size, the charges for its exchange and instrument kind, and a session in force, each named when missing, never filled in (rule 7).
 
