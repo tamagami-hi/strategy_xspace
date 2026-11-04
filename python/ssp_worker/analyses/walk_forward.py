@@ -1,0 +1,212 @@
+import json
+from dataclasses import dataclass
+
+import numpy as np
+import plotly.graph_objects as go
+import pyarrow as pa
+
+from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.figures.diagnostics import plain_layout
+from ssp_worker.figures.lines import lines
+from ssp_worker.headline import drawdowns
+from ssp_worker.inputs import SweepView, Trial
+from ssp_worker.report import item
+from ssp_worker.series import Days, days_from
+from ssp_worker.trials import ranked, score_of
+
+NAME = "walk_forward"
+NET = f"{NAME}.net_pnl"
+DRAWDOWN = f"{NAME}.max_drawdown"
+EFFICIENCY = f"{NAME}.efficiency"
+EQUITY = f"{NAME}_equity"
+PARAMETERS = f"{NAME}_parameters"
+SCATTER = f"{NAME}_scatter"
+PAISE_PER_RUPEE = 100.0
+NET_METHOD = "net P&L of the out-of-sample windows, stitched in order"
+DRAWDOWN_METHOD = "maximum drawdown of the stitched out-of-sample equity"
+EFFICIENCY_METHOD = (
+    "mean daily net P&L out of sample over the same of the trials chosen in sample, "
+    "annualised alike"
+)
+UNSTABLE = "unstable when the in-sample P&L is small"
+
+
+@dataclass(frozen=True)
+class Window:
+    number: int
+    chosen: Trial
+    tested: Trial
+    chosen_days: Days
+    tested_days: Days
+
+
+def windows_of(sweep: SweepView) -> tuple[list[Window], list[int]]:
+    numbers = sorted({t.window for t in sweep.trials if t.window is not None})
+    found, incomplete = [], []
+    for number in numbers:
+        held = [trial for trial in sweep.trials if trial.window == number]
+        tested = [trial for trial in held if trial.is_oos is True]
+        trained = [trial for trial in held if trial.is_oos is not True]
+        order = ranked(trained, sweep.objective)
+        if len(tested) != 1 or not order:
+            incomplete.append(number)
+            continue
+        days = days_from(tested[0].daily), days_from(order[0].daily)
+        found.append(Window(number, order[0], tested[0], days[1], days[0]))
+    return found, incomplete
+
+
+def stitched(windows: list[Window]) -> tuple[list, np.ndarray]:
+    dates = [day for window in windows for day in window.tested_days.dates]
+    nets = [window.tested_days.net for window in windows]
+    return dates, np.concatenate(nets) if nets else np.zeros(0)
+
+
+def efficiency(windows: list[Window]) -> tuple[float | None, float, float]:
+    outside = stitched(windows)[1].mean()
+    inside = np.concatenate([window.chosen_days.net for window in windows]).mean()
+    value = float(outside / inside) if inside > 0 else None
+    return value, float(inside), float(outside)
+
+
+def row_of(window: Window, objective: str) -> dict:
+    return {
+        "window": window.number,
+        "chosen_trial": window.chosen.index,
+        "tested_trial": window.tested.index,
+        "in_sample_objective": score_of(window.chosen, objective),
+        "out_of_sample_objective": score_of(window.tested, objective),
+        "out_of_sample_net_pnl": float(window.tested_days.net.sum()),
+        "parameters": json.dumps(window.tested.parameters, sort_keys=True),
+    }
+
+
+def table_of(rows: list[dict]) -> pa.Table:
+    schema = pa.schema(
+        [
+            ("window", pa.int32()),
+            ("chosen_trial", pa.int32()),
+            ("tested_trial", pa.int32()),
+            ("in_sample_objective", pa.float64()),
+            ("out_of_sample_objective", pa.float64()),
+            ("out_of_sample_net_pnl", pa.float64()),
+            ("parameters", pa.string()),
+        ]
+    )
+    return pa.Table.from_pylist(rows, schema=schema)
+
+
+def boundary(day: str) -> dict:
+    line = {"type": "line", "yref": "paper", "x0": day, "x1": day, "y0": 0, "y1": 1}
+    return line | {"line": {"color": "#7f7f7f", "dash": "dot"}}
+
+
+def equity_figure(windows: list[Window], dates: list, nets: np.ndarray) -> go.Figure:
+    starts = [
+        boundary(window.tested_days.dates[0].isoformat())
+        for window in windows[1:]
+        if window.tested_days.dates
+    ]
+    return lines(
+        [day.isoformat() for day in dates],
+        {"out of sample": (np.cumsum(nets) / PAISE_PER_RUPEE).tolist()},
+        "Stitched out-of-sample equity",
+        "session",
+        "₹",
+        starts,
+    )
+
+
+def parameters_figure(windows: list[Window]) -> go.Figure:
+    names = sorted({name for w in windows for name in w.tested.parameters})
+    numbers = [window.number for window in windows]
+    return lines(
+        numbers,
+        {
+            name: [window.tested.parameters.get(name) for window in windows]
+            for name in names
+        },
+        "The parameters chosen in each window",
+        "window",
+        "value",
+    )
+
+
+def scatter_figure(rows: list[dict], objective: str) -> go.Figure:
+    return go.Figure(
+        go.Scatter(
+            x=[row["in_sample_objective"] for row in rows],
+            y=[row["out_of_sample_objective"] for row in rows],
+            mode="markers",
+            text=[f"window {row['window']}" for row in rows],
+        ),
+        layout=plain_layout(
+            f"{objective} in sample against out of sample, each window",
+            "in sample",
+            "out of sample",
+        ),
+    )
+
+
+def unknown(reason: str, incomplete: list[int]) -> Output:
+    params = {"reason": reason, "incomplete_windows": incomplete}
+    return Output(
+        items={
+            NET: item(None, 0, "paise", NET_METHOD, params),
+            DRAWDOWN: item(None, 0, "paise", DRAWDOWN_METHOD, params),
+            EFFICIENCY: item(None, 0, "ratio", EFFICIENCY_METHOD, params),
+        }
+    )
+
+
+def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
+    windows, incomplete = windows_of(sweep)
+    if not windows:
+        return unknown("no window with a chosen and a tested trial", incomplete)
+    if not all(w.tested_days.known and w.chosen_days.known for w in windows):
+        return unknown("a day of unknown P&L", incomplete)
+    dates, nets = stitched(windows)
+    if len(nets) == 0:
+        return unknown("no out-of-sample session day", incomplete)
+    ratio, inside, outside = efficiency(windows)
+    params = {"windows": len(windows), "incomplete_windows": incomplete}
+    rows = [row_of(window, sweep.objective) for window in windows]
+    return Output(
+        items={
+            NET: item(float(nets.sum()), len(nets), "paise", NET_METHOD, params),
+            DRAWDOWN: item(
+                float(drawdowns(nets[None, :])[0][0]),
+                len(nets),
+                "paise",
+                DRAWDOWN_METHOD,
+                params,
+            ),
+            EFFICIENCY: item(
+                ratio,
+                len(nets),
+                "ratio",
+                EFFICIENCY_METHOD,
+                params
+                | {
+                    "in_sample_mean": inside,
+                    "out_of_sample_mean": outside,
+                    "reading": UNSTABLE,
+                },
+            ),
+        },
+        tables={NAME: table_of(rows)},
+        figures={
+            EQUITY: equity_figure(windows, dates, nets),
+            PARAMETERS: parameters_figure(windows),
+            SCATTER: scatter_figure(rows, sweep.objective),
+        },
+    )
+
+
+ANALYSIS = Analysis(
+    NAME,
+    (NET, DRAWDOWN, EFFICIENCY),
+    (NAME,),
+    (EQUITY, PARAMETERS, SCATTER),
+    compute,
+)

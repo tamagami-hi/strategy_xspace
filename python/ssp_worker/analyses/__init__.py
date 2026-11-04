@@ -16,6 +16,7 @@ from ssp_worker.analyses import (
     snooped,
     stability,
     sweep_charts,
+    walk_forward,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 
@@ -37,10 +38,13 @@ BUILT = (
     charts.ANALYSIS,
 )
 SWEEP_BUILT = (snooped.ANALYSIS, best_two.ANALYSIS, sweep_charts.ANALYSIS)
-ANALYSES = {analysis.name: analysis for analysis in BUILT + SWEEP_BUILT}
+WALK_FORWARD_BUILT = (walk_forward.ANALYSIS,)
+ANALYSES = {
+    analysis.name: analysis for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT
+}
 FULL = tuple(analysis.name for analysis in BUILT)
 SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
-WALK_FORWARD_FULL = ()
+WALK_FORWARD_FULL = tuple(analysis.name for analysis in WALK_FORWARD_BUILT)
 
 __all__ = [
     "ANALYSES",

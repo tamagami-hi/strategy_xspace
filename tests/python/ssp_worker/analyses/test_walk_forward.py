@@ -1,0 +1,165 @@
+from dataclasses import replace
+
+import numpy as np
+import pyarrow as pa
+import pytest
+from builders import session_dates, sweep_of, trial_of
+
+from ssp_worker.analyses.base import Seeded
+from ssp_worker.analyses.walk_forward import compute, windows_of
+from ssp_worker.report import figure_spec
+
+NONE = Seeded("1", np.random.default_rng(1))
+DAYS = session_dates(20)
+
+
+def walked():
+    return sweep_of(
+        [
+            trial_of(0, [10, 20], {"sl": 10}, is_oos=False, window=0, start=DAYS[0]),
+            trial_of(1, [30, 40], {"sl": 20}, is_oos=False, window=0, start=DAYS[0]),
+            trial_of(2, [5, -15], {"sl": 20}, is_oos=True, window=0, start=DAYS[2]),
+            trial_of(3, [50, 50], {"sl": 10}, is_oos=False, window=1, start=DAYS[4]),
+            trial_of(4, [1, 2], {"sl": 20}, is_oos=False, window=1, start=DAYS[4]),
+            trial_of(5, [20, 10], {"sl": 10}, is_oos=True, window=1, start=DAYS[6]),
+        ],
+        kind="walk_forward",
+    )
+
+
+def test_each_window_pairs_its_best_in_sample_trial_with_its_tested_one():
+    windows, incomplete = windows_of(walked())
+    assert incomplete == []
+    assert [(w.number, w.chosen.index, w.tested.index) for w in windows] == [
+        (0, 1, 2),
+        (1, 3, 5),
+    ]
+
+
+def test_a_minimised_objective_chooses_the_lowest_in_sample():
+    rows = [
+        trial_of(0, [1], is_oos=False, window=0, score=9.0, objective="max_drawdown"),
+        trial_of(1, [1], is_oos=False, window=0, score=2.0, objective="max_drawdown"),
+        trial_of(2, [1], is_oos=True, window=0, score=1.0, objective="max_drawdown"),
+    ]
+    sweep = sweep_of(rows, kind="walk_forward", objective="max_drawdown")
+    assert windows_of(sweep)[0][0].chosen.index == 1
+
+
+def test_a_tie_in_sample_goes_to_the_lower_trial_as_rust_s_order_does():
+    rows = [
+        trial_of(4, [1], is_oos=False, window=0, score=5.0),
+        trial_of(2, [1], is_oos=False, window=0, score=5.0),
+        trial_of(5, [1], is_oos=True, window=0),
+    ]
+    sweep = sweep_of(rows, kind="walk_forward")
+    assert windows_of(sweep)[0][0].chosen.index == 2
+
+
+def test_the_stitched_p_and_l_is_only_the_out_of_sample_windows():
+    items = compute(walked(), NONE, {}).items
+    assert items["walk_forward.net_pnl"]["value"] == 5 - 15 + 20 + 10
+    assert items["walk_forward.net_pnl"]["n"] == 4
+    assert items["walk_forward.net_pnl"]["params"]["windows"] == 2
+
+
+def test_the_stitched_drawdown_runs_across_the_window_boundary():
+    rows = [
+        trial_of(0, [9], is_oos=False, window=0),
+        trial_of(1, [10, -30], is_oos=True, window=0, start=DAYS[1]),
+        trial_of(2, [9], is_oos=False, window=1),
+        trial_of(3, [-40, 5], is_oos=True, window=1, start=DAYS[3]),
+    ]
+    found = compute(sweep_of(rows, kind="walk_forward"), NONE, {}).items
+    assert found["walk_forward.max_drawdown"]["value"] == 70
+
+
+def test_efficiency_is_the_mean_out_of_sample_over_the_mean_chosen_in_sample():
+    found = compute(walked(), NONE, {}).items["walk_forward.efficiency"]
+    inside = (30 + 40 + 50 + 50) / 4
+    outside = (5 - 15 + 20 + 10) / 4
+    assert found["value"] == pytest.approx(outside / inside)
+    assert found["params"]["in_sample_mean"] == inside
+    assert found["params"]["out_of_sample_mean"] == outside
+    assert found["params"]["reading"].startswith("unstable")
+
+
+def test_with_no_in_sample_profit_there_is_no_efficiency():
+    rows = [
+        trial_of(0, [-5, -5], is_oos=False, window=0),
+        trial_of(1, [10], is_oos=True, window=0, start=DAYS[2]),
+    ]
+    found = compute(sweep_of(rows, kind="walk_forward"), NONE, {}).items
+    assert found["walk_forward.efficiency"]["value"] is None
+    assert found["walk_forward.net_pnl"]["value"] == 10
+
+
+def test_the_table_has_a_row_for_each_window_with_the_frozen_parameters():
+    rows = compute(walked(), NONE, {}).tables["walk_forward"].to_pylist()
+    assert [row["window"] for row in rows] == [0, 1]
+    assert rows[0]["chosen_trial"] == 1 and rows[0]["tested_trial"] == 2
+    assert rows[0]["in_sample_objective"] == 70
+    assert rows[0]["out_of_sample_objective"] == -10
+    assert rows[1]["out_of_sample_net_pnl"] == 30
+    assert rows[0]["parameters"] == '{"sl": 20}'
+
+
+def test_a_window_without_its_tested_trial_is_left_out_and_named():
+    kept = [t for t in walked().trials if t.index != 5]
+    output = compute(sweep_of(kept, kind="walk_forward"), NONE, {})
+    found = output.items["walk_forward.net_pnl"]
+    assert found["value"] == -10
+    assert found["params"]["incomplete_windows"] == [1]
+
+
+def test_a_window_with_two_tested_trials_is_left_out_rather_than_guessed():
+    rows = [
+        trial_of(0, [1], is_oos=False, window=0),
+        trial_of(1, [2], is_oos=True, window=0),
+        trial_of(2, [3], is_oos=True, window=0),
+    ]
+    windows, incomplete = windows_of(sweep_of(rows, kind="walk_forward"))
+    assert (windows, incomplete) == ([], [0])
+
+
+def test_a_window_with_no_scored_in_sample_trial_is_left_out_and_named():
+    rows = [
+        trial_of(0, [1], is_oos=False, window=0, score=[1]),
+        trial_of(1, [1], is_oos=True, window=0),
+    ]
+    output = compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+    assert output.items["walk_forward.net_pnl"]["value"] is None
+    assert output.items["walk_forward.net_pnl"]["params"]["incomplete_windows"] == [0]
+
+
+def test_a_day_of_unknown_p_and_l_leaves_the_walk_unknown():
+    trials = list(walked().trials)
+    days = trials[2].daily
+    column = days.schema.get_field_index("net_pnl")
+    unknown = days.set_column(column, "net_pnl", pa.array([5, None], pa.int64()))
+    trials[2] = replace(trials[2], daily=unknown)
+    found = compute(sweep_of(trials, kind="walk_forward"), NONE, {}).items
+    assert found["walk_forward.net_pnl"]["params"]["reason"] == "a day of unknown P&L"
+
+
+def test_the_equity_is_stitched_in_rupees_with_each_later_window_marked():
+    spec = figure_spec(compute(walked(), NONE, {}).figures["walk_forward_equity"])
+    assert spec["data"][0]["y"] == [0.05, -0.1, 0.1, 0.2]
+    assert [shape["x0"] for shape in spec["layout"]["shapes"]] == [DAYS[6].isoformat()]
+
+
+def test_the_parameter_path_and_the_scatter_show_each_window():
+    figures = compute(walked(), NONE, {}).figures
+    path = figure_spec(figures["walk_forward_parameters"])["data"][0]
+    assert (path["name"], path["x"], path["y"]) == ("sl", [0, 1], [20, 10])
+    scatter = figure_spec(figures["walk_forward_scatter"])["data"][0]
+    assert scatter["x"] == [70, 100]
+    assert scatter["y"] == [-10, 30]
+    assert scatter["text"] == ["window 0", "window 1"]
+
+
+def test_a_sweep_with_no_windows_says_so():
+    found = compute(sweep_of([trial_of(0, [1])], kind="walk_forward"), NONE, {}).items
+    assert found["walk_forward.net_pnl"]["params"]["reason"] == (
+        "no window with a chosen and a tested trial"
+    )

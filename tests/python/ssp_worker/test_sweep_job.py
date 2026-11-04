@@ -10,7 +10,7 @@ from conftest import SEED, analysis_row, job_row, owner_of, set_limit
 from psycopg.types.json import Jsonb
 from test_supervisor import drive, ended, supervisor
 
-from ssp_worker.analyses import SWEEP_FULL
+from ssp_worker.analyses import SWEEP_FULL, WALK_FORWARD_FULL
 
 NETS = np.random.default_rng(5).normal(size=(40, 3)) * 1000
 
@@ -45,22 +45,34 @@ def ledger(connection, owner, strategy, sweep, index, run, daily):
     )
 
 
-def queued_sweep(url, data, count=3):
+def grid_trials(count=3):
+    return [
+        trial_of(
+            index,
+            NETS[:, index].round().tolist(),
+            {"sl_pct": 10 * (index + 1)},
+        )
+        for index in range(count)
+    ]
+
+
+def walked_trials():
+    return [
+        trial_of(0, [10, 20], {"sl_pct": 10}, is_oos=False, window=0),
+        trial_of(1, [30, 40], {"sl_pct": 20}, is_oos=False, window=0),
+        trial_of(2, [5, -15], {"sl_pct": 20}, is_oos=True, window=0),
+    ]
+
+
+def queued_sweep(url, data, trials=None, kind="grid"):
     with psycopg.connect(url, autocommit=True) as connection:
         owner = owner_of(connection)
         sweep, analysis, job = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-        strategy = seed_sweep(connection, owner, sweep)
+        strategy = seed_sweep(connection, owner, sweep, kind)
         output = f"users/{owner}/sweeps/{sweep}/analysis/base"
-        trials = [
-            trial_of(
-                index,
-                NETS[:, index].round().tolist(),
-                {"sl_pct": 10 * (index + 1)},
-            )
-            for index in range(count)
-        ]
+        trials = trials or grid_trials()
         root = data / "users" / str(owner) / "runs"
-        listed = write_sweep(data / output, trials, root)
+        listed = write_sweep(data / output, trials, root, kind)
         runs = {}
         for index, entry in enumerate(listed["trials"]):
             run = uuid.uuid4()
@@ -90,9 +102,9 @@ def rewrite_summary_ids(folder, runs):
     pq.write_table(swapped.replace_schema_metadata({"ssp_schema": "1"}), path)
 
 
-def finished(url, data):
+def finished(url, data, trials=None, kind="grid"):
     set_limit(url, 2)
-    folder, analysis, job, sweep, runs = queued_sweep(url, data)
+    folder, analysis, job, sweep, runs = queued_sweep(url, data, trials, kind)
     rewrite_summary_ids(folder, runs)
     worker = supervisor(url, data)
     worker.prepare()
@@ -135,6 +147,21 @@ def test_its_report_names_the_sweep_and_holds_every_analysis(database, tmp_path)
     manifest = json.loads((folder / "manifest.json").read_text())
     assert "view/summary.parquet" in manifest["inputs"]
     assert len(manifest["inputs"]) == 5
+
+
+def test_a_finished_walk_forward_gets_its_own_analysis(database, tmp_path):
+    folder, analysis, job, _ = finished(
+        database, tmp_path, walked_trials(), "walk_forward"
+    )
+    assert job_row(database, job)["status"] == "done"
+    record = json.loads((folder / "job.json").read_text())
+    assert record["analyses"] == list(WALK_FORWARD_FULL)
+    report = json.loads((folder / "report.json").read_text())
+    assert report["status"] == "complete"
+    assert report["scope"]["kind"] == "walk_forward"
+    assert report["items"]["walk_forward.net_pnl"]["value"] == -10
+    assert "walk_forward_equity" in report["figures"]
+    assert analysis_row(database, analysis)["status"] == "done"
 
 
 def test_a_trial_whose_series_is_gone_fails_the_job_naming_it(database, tmp_path):
