@@ -565,7 +565,8 @@
         {
           "id": "headline metrics",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "98126c5",
           "also": []
         },
         {
