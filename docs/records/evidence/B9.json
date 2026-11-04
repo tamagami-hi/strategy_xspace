@@ -366,6 +366,37 @@
         "ignored": 0
       },
       "note": "A malformed value is 400 per http-api's error table; the test first expected 422 in error."
+    },
+    {
+      "id": "6a237849-1d3b-4e4f-88d3-686d2e0de927",
+      "task": "12 daily lot refresh",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "tables::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:13:28.305Z",
+      "seconds": 50.246,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T03-13-28-305Z-red-12_daily_lot_refresh.log",
+        "sha256": "459f1628ad1f606e337c9afa331b2ae57ad1ba93130637c1c157181712e7321c",
+        "bytes": 3437
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Lookup before the equity rule: an equity day before its first row finds nothing."
     }
   ]
 }
