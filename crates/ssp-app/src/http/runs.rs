@@ -12,6 +12,7 @@ use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs;
 use crate::http::strategies::NAME_CHARS;
+use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
@@ -19,17 +20,19 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::backtest::Accepted;
 use ssp_core::catalogue::build::Query;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::issue::Issue;
 use ssp_core::spec::series::{BarTimeframe, DataMode, check_run};
 use ssp_core::spec::underlying::{check_underlying, listed, reasons};
-use ssp_core::spec::validate::validate;
+use ssp_core::spec::validate::{dte_has_no_expiry, validate};
 use time::Date;
 use uuid::Uuid;
 
 pub const FILL_MODELS: [&str; 4] = ["next_touch", "same_touch", "ltp", "next_bar_open"];
 const NEXT_BAR_OPEN: &str = "next_bar_open";
+const NO_EXPIRY: &str = "W_DTE_NO_EXPIRY";
 
 #[derive(Debug, Deserialize)]
 pub struct NewRunBody {
@@ -44,6 +47,8 @@ pub struct NewRunBody {
     pub capital_paise: Option<i64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: Option<bool>,
+    #[serde(default)]
+    pub accepted_warnings: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -162,6 +167,23 @@ fn backed(state: &AppState, document: &Document, query: &Query) -> Result<(), Ap
     Err(ApiError::not_backtestable(message, details))
 }
 
+fn accepted_in(warnings: &[String]) -> Result<Accepted, ApiError> {
+    if let Some(unknown) = warnings.iter().find(|code| *code != NO_EXPIRY) {
+        let problem = format!("{unknown} is not a warning a run can accept");
+        let refused = vec![detail("accepted_warnings", &problem)];
+        return Err(ApiError::validation("the run is refused", refused));
+    }
+    Ok(Accepted {
+        dte_filter_not_applied: !warnings.is_empty(),
+    })
+}
+
+fn no_expiry() -> ApiError {
+    let message = "an equity has no expiry, so the dte filter cannot apply";
+    let issue = json!({ "path": "/filters/dte", "problem": NO_EXPIRY, "message": message });
+    ApiError::cannot_run("continue without the filter, or stop", vec![issue])
+}
+
 pub async fn create(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -177,6 +199,11 @@ pub async fn create(
         .await?
         .ok_or_else(ApiError::not_found)?;
     let document = document_of(&version.spec.0)?;
+    let accepted = accepted_in(&body.accepted_warnings)?;
+    let not_applied = dte_has_no_expiry(&document);
+    if not_applied && !accepted.dte_filter_not_applied {
+        return Err(no_expiry());
+    }
     let issues = issues_of(&check_run(&document, asked.mode, asked.timeframe));
     if !issues.is_empty() {
         return Err(ApiError::cannot_run(
@@ -219,7 +246,10 @@ pub async fn create(
     let mut transaction = pool.begin().await?;
     let now = crate::http::limits::admission::admit(&mut transaction, &state, &signed).await?;
     let run_id = runs::insert(&mut transaction, &run, now).await?;
-    let target = json!({ "run_id": run_id });
+    let mut target = json!({ "run_id": run_id });
+    if not_applied {
+        target[DTE_FILTER_NOT_APPLIED] = json!(true);
+    }
     let owner = Some(caller.id);
     let job = queue::enqueue(&mut transaction, owner, Kind::BuilderRun, &target, now).await?;
     let position = queue::ahead_of(&mut transaction, job.id).await?;

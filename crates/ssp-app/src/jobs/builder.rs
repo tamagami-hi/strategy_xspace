@@ -12,7 +12,7 @@ use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::input::{AdminRows, FillModel, Progress, RunFields};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use ssp_core::backtest::{self, RunInput, RunSummary};
+use ssp_core::backtest::{self, Accepted, Extras, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
@@ -59,6 +59,14 @@ fn runs_folder(data: &Path, owner: Uuid) -> PathBuf {
 
 fn relative(owner: Uuid, run: Uuid) -> String {
     format!("users/{owner}/runs/{run}")
+}
+
+pub const DTE_FILTER_NOT_APPLIED: &str = "dte_filter_not_applied";
+
+pub fn accepted_of(target: &Value) -> Accepted {
+    Accepted {
+        dte_filter_not_applied: target[DTE_FILTER_NOT_APPLIED] == true,
+    }
 }
 
 pub fn run_of(row: &JobRow) -> Option<Uuid> {
@@ -235,6 +243,7 @@ impl Builder {
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<Progress>);
         let archive = self.archive.clone();
+        let accepted = accepted_of(&job.target.0);
         let strategy = StrategyVersion {
             strategy_id: run.strategy_id.to_string(),
             version: run.strategy_version as u32,
@@ -259,7 +268,11 @@ impl Builder {
             let mut report = |step: &Progress| {
                 progress.send_replace(Some(*step));
             };
-            match backtest::run(&input, &mut report, &stop) {
+            let extras = Extras {
+                accepted,
+                ..Extras::default()
+            };
+            match backtest::run_with(&input, &extras, &mut report, &stop) {
                 Ok(summary) => partial
                     .finish()
                     .map(|folder| (summary, folder))
