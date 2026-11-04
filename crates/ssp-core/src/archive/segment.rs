@@ -5,7 +5,6 @@ use crate::archive::layout::SegmentFile;
 use crate::archive::order::{FrameRef, Merged, merge};
 use crate::archive::source;
 use crate::archive::wire::array;
-use aws_lc_rs::digest::{Context, SHA256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
 use std::time::{Duration, Instant};
@@ -44,7 +43,7 @@ pub struct SegmentScan<H> {
     pub header: Option<H>,
     pub compressed_bytes: u64,
     pub raw_bytes: u64,
-    pub fingerprint: [u8; 32],
+    pub fingerprint: u32,
     pub records: u64,
     pub data_frames: u64,
     pub first_timestamp_ms: Option<u64>,
@@ -66,7 +65,7 @@ impl<H> SegmentScan<H> {
             header: None,
             compressed_bytes: 0,
             raw_bytes: 0,
-            fingerprint: [0; 32],
+            fingerprint: 0,
             records: 0,
             data_frames: 0,
             first_timestamp_ms: None,
@@ -140,13 +139,13 @@ impl<H> SegmentScan<H> {
 
 struct Fingerprinted<'a, R> {
     reader: R,
-    digest: &'a mut Context,
+    crc: &'a mut u32,
 }
 
 impl<R: Read> Read for Fingerprinted<'_, R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         let read = self.reader.read(buffer)?;
-        self.digest.update(&buffer[..read]);
+        *self.crc = crc32c::crc32c_append(*self.crc, &buffer[..read]);
         Ok(read)
     }
 }
@@ -157,10 +156,10 @@ pub fn scan_stream_with<F: Format>(
     format: &F,
     visit: &mut impl FnMut(&FrameEntry, &[u8], &F::Header),
 ) {
-    let mut digest = Context::new(&SHA256);
+    let mut crc = 0;
     let mut framer = Framer::new(Fingerprinted {
         reader,
-        digest: &mut digest,
+        crc: &mut crc,
     });
     loop {
         match framer.next_step() {
@@ -178,7 +177,7 @@ pub fn scan_stream_with<F: Format>(
     }
     scan.raw_bytes = framer.consumed();
     drop(framer);
-    scan.fingerprint = array(digest.finish().as_ref());
+    scan.fingerprint = crc;
     if scan.records == 0 && scan.error.is_none() {
         scan.error = Some(FileError::NoHeader);
     }

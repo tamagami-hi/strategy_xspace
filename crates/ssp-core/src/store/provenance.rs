@@ -45,6 +45,20 @@ pub(super) fn stream(
     })
 }
 
+#[derive(Default)]
+struct RawCrc(u32);
+
+impl Write for RawCrc {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0 = crc32c::crc32c_append(self.0, bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 struct Compressed<'a> {
     file: File,
     hash: &'a mut Context,
@@ -94,13 +108,14 @@ impl Provenance {
         let before = fs::metadata(&path)?;
         let mut compressed_hash = Context::new(&SHA256);
         let mut compressed_bytes = 0;
+        let mut raw_crc = RawCrc::default();
         let raw = stream(
             zstd::stream::read::Decoder::new(Compressed {
                 file: File::open(&path)?,
                 hash: &mut compressed_hash,
                 bytes: &mut compressed_bytes,
             })?,
-            std::io::sink(),
+            &mut raw_crc,
         )?;
         let digest = compressed_hash.finish();
         let mut compressed_sha256 = [0; 32];
@@ -111,7 +126,7 @@ impl Provenance {
             || modified_ns != super::provenance::modified_ns(&after)?
             || compressed_bytes != scan.compressed_bytes
             || raw.bytes != scan.raw_bytes
-            || raw.sha256 != scan.fingerprint
+            || raw_crc.0 != scan.fingerprint
         {
             return Err(ManifestError::Changed(file.relative.clone()));
         }
@@ -136,7 +151,6 @@ impl Provenance {
             && self.relative == scan.relative
             && Some(self.schema_version) == scan.schema_version
             && self.bytes == scan.compressed_bytes
-            && self.raw_sha256 == scan.fingerprint
             && self.valid_frames == scan.valid_frames()
             && self.refused_frames == scan.refused_frames()
     }

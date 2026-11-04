@@ -130,6 +130,24 @@ fn every_file_reports_the_refusals_resets_and_error_the_manifest_names() {
 }
 
 #[test]
+fn a_scan_fingerprints_every_decompressed_byte_with_crc32c() {
+    for day in days() {
+        let files = day_files(day);
+        for (file, segment) in files.segments.iter().zip(&scan_day(&files).segments) {
+            if segment.error.is_none() {
+                let raw = decompressed(&file.path);
+                assert_eq!(
+                    segment.fingerprint,
+                    crc32c::crc32c(&raw),
+                    "{}",
+                    file.relative
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn sequence_resets_show_where_tickvault_restarted() {
     let resets = |date: &str| {
         let files = day_files(day("archive", "NIFTY", date));

@@ -236,7 +236,7 @@ fn explicit_metadata_byte_limits_do_not_become_a_cache_budget_default() {
 fn provenance_refuses_a_changed_raw_fingerprint_or_a_refused_scan() {
     let files = day_files(day("archive", "NIFTY", "2026-10-29"));
     let mut axes = scan_day_axes(&files).scan().segments[0].clone();
-    axes.fingerprint[0] ^= 1;
+    axes.fingerprint ^= 1;
     assert_eq!(
         Provenance::capture(&fixtures().join("archive"), &files.segments[0], &axes)
             .unwrap_err()
