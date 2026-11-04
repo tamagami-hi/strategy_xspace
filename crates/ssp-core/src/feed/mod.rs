@@ -3,6 +3,7 @@ pub mod candles;
 pub mod chain;
 pub mod days;
 pub mod field;
+pub mod instruments;
 mod read_archive;
 mod read_store;
 pub mod series;
