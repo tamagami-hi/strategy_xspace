@@ -287,7 +287,7 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 
 ## 9. Admin
 
-All `admin` only; every state change writes an audit event ([accounts-and-access](accounts-and-access.md) §4). The admin reads users' strategies and results through the user routes above (§1).
+All `admin` only; every state change writes an audit event ([accounts-and-access](accounts-and-access.md) §4). The admin reads users' strategies and results through the user routes above (§1). One read is every signed-in user's: `GET /api/v1/brokerage-plans` answers the same rows as the admin's list, so run setup and a hold-out's spend can offer them (ACC-6); only the admin changes them.
 
 | Method and path | Purpose |
 | --- | --- |

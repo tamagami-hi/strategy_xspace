@@ -33,11 +33,10 @@ export function useVersion(id: string, version: number | undefined) {
   })
 }
 
-export function usePlanChoices(admin: boolean) {
+export function usePlanChoices() {
   return useQuery({
-    queryKey: ['admin', 'plans'],
-    queryFn: () => getJson<Items<PlanRow>>('/api/v1/admin/brokerage-plans'),
-    enabled: admin,
+    queryKey: ['brokerage-plans'],
+    queryFn: () => getJson<Items<PlanRow>>('/api/v1/brokerage-plans'),
   })
 }
 

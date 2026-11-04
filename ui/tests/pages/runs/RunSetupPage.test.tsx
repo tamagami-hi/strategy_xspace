@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Catalogue } from '../../../src/api/types'
 import { CATALOGUE } from '../../builder/catalogue'
 import { changes, json } from '../admin/serve'
-import { CLOSED, renderAt } from '../../support/routed'
+import { CLOSED, renderAt, signedIn } from '../../support/routed'
 
 const SETUP = '/runs/new?strategy=s1&version=1'
 const RANGE = '?from=2026-10-19&to=2026-10-28'
@@ -34,6 +34,21 @@ const NO_DAYS = {
   code: 'no_days',
   instrument: 'options',
   message: 'the archive holds no options day of NIFTY from 2025-01-01 to 2025-01-31',
+}
+
+const PLAN = {
+  id: 7,
+  name: 'the flat plan',
+  instrument_kind: 'index_option',
+  per_order_paise: 2000,
+  pct: null,
+  pct_ppb: null,
+  cap_paise: null,
+  effective_from: '2026-01-01',
+  source: 'entered by e2e-admin',
+  verified: false,
+  verified_ts: null,
+  note: '',
 }
 
 describe('run setup', () => {
@@ -143,7 +158,7 @@ describe('run setup', () => {
     renderAt(SETUP, {
       ...STRATEGY,
       [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
-      'GET /api/v1/admin/brokerage-plans': json({
+      'GET /api/v1/brokerage-plans': json({
         items: [{ id: 4, name: 'flat 20', instrument_kind: 'index_option', effective_from: '2026-01-01' }],
       }),
       'POST /api/v1/runs': json(
@@ -158,5 +173,16 @@ describe('run setup', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('the catalogue cannot back NIFTY over the range asked')
     expect(alert).toHaveTextContent(NO_DAYS.message)
+  })
+
+  it('offers a user who is not the admin the brokerage plans, read from their own route (ACC-6)', async () => {
+    const { sent } = renderAt(SETUP, {
+      ...STRATEGY,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'GET /api/v1/auth/me': signedIn('user'),
+      'GET /api/v1/brokerage-plans': json({ items: [PLAN] }),
+    })
+    expect(await screen.findByRole('option', { name: /the flat plan/ })).toBeInTheDocument()
+    expect(sent.some((each) => each.path.includes('/admin/'))).toBe(false)
   })
 })

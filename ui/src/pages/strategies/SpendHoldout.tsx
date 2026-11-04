@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useMe } from '../../api/queries/admin'
 import { usePlanChoices } from '../../api/queries/runs'
 import { useSpendHoldout } from '../../api/queries/strategies'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
@@ -18,8 +17,7 @@ const FILL_MODELS = [
 
 export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
   const spend = useSpendHoldout(detail.id, holdout.holdout_id)
-  const me = useMe()
-  const plans = usePlanChoices(me.data?.user.role === 'admin')
+  const plans = usePlanChoices()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [chosen, setChosen] = useState(String(version))

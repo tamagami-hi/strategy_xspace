@@ -138,4 +138,10 @@ describe('the hold-out', () => {
     expect(panel.getByRole('link', { name: 'The run it went on' })).toHaveAttribute('href', '/runs/r9')
     expect(panel.queryByRole('button', { name: 'Spend the hold-out' })).not.toBeInTheDocument()
   })
+
+  it('offers the plans to whoever spends it, from the route every user may read (ACC-6)', async () => {
+    const plans = json({ items: [{ id: 7, name: 'the flat plan' }] })
+    const { panel } = await opened({ [`GET ${STRATEGY}/holdout`]: json(LOCKED), 'GET /api/v1/brokerage-plans': plans })
+    expect(await panel.findByRole('option', { name: 'the flat plan' })).toBeInTheDocument()
+  })
 })

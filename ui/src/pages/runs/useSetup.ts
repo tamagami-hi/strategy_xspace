@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useMe } from '../../api/queries/admin'
 import { useCatalogue, usePlanChoices, useStrategy, useVersion, useWarnings } from '../../api/queries/runs'
 import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
@@ -39,8 +38,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
   const asked = useCatalogue(problem === null ? range : null, form.includeUntrusted)
   const found = backing(asked.data, spec)
   const dte = useDteQuestion(search.strategy, version.data?.version, spec)
-  const me = useMe()
-  const plans = usePlanChoices(me.data?.user.role === 'admin')
+  const plans = usePlanChoices()
   const market = useMarketStatus(true)
   const capital = capitalOf(form.capital)
   const reasons = [
