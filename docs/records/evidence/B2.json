@@ -2466,6 +2466,32 @@
         "ignored": 0
       },
       "note": "the job as it stands answers already for a day whose source changed"
+    },
+    {
+      "id": "0bdf1e32-3e20-4c86-b504-ad32d5434bfa",
+      "task": "review 2 rebuild a changed source",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cargo test -p ssp-core --locked --lib store:: && cargo test -p ssp-app --locked --test app store_jobs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:25:09.474Z",
+      "seconds": 34.24,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T08-25-09-474Z-green-review_2_rebuild_a_changed_source.log",
+        "sha256": "57bd5d86a8d145e90490b244ea5d58f8ab0ce98cc8f1d1bba26a1bf35fd15299",
+        "bytes": 13142
+      },
+      "summary": {
+        "passed": 124,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
