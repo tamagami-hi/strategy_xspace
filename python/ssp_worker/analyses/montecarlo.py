@@ -1,0 +1,218 @@
+from dataclasses import dataclass
+
+import numpy as np
+import pyarrow as pa
+from scipy import stats
+
+from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
+from ssp_worker.figures.distribution import interval_distribution
+from ssp_worker.figures.fan import fan_chart
+from ssp_worker.headline import drawdowns
+from ssp_worker.inputs import InputRefused, View
+from ssp_worker.report import item
+from ssp_worker.series import trades_of
+
+NAME = "montecarlo"
+FAN = f"{NAME}_fan"
+DRAWDOWN = f"{NAME}_drawdown"
+PATHS = 10_000
+CHUNK_CELLS = 2_000_000
+FAN_STEPS = 100
+BANDS = (5, 25, 50, 75, 95)
+QUANTILES = (5, 25, 50, 75, 95, 99)
+LEVEL = 0.95
+TOTAL_LOSS = 1.0
+PAISE_PER_RUPEE = 100.0
+RESAMPLED = "resampled"
+RESHUFFLED = "reshuffled"
+SAMPLINGS = {
+    RESAMPLED: "the trades drawn with replacement",
+    RESHUFFLED: "the trades in a random order",
+}
+MEASURES = {
+    "max_drawdown": "paise",
+    "loss_streak": "count",
+    "final_pnl": "paise",
+}
+ASSUMES = "exchangeable, independent trades"
+
+
+@dataclass(frozen=True)
+class Paths:
+    max_drawdown: np.ndarray
+    loss_streak: np.ndarray
+    final_pnl: np.ndarray
+    lowest: np.ndarray
+    steps: np.ndarray
+    fan: dict[int, np.ndarray]
+
+
+def longest_run(losing: np.ndarray) -> np.ndarray:
+    run = np.zeros(len(losing), dtype=np.int64)
+    best = np.zeros(len(losing), dtype=np.int64)
+    for column in losing.T:
+        run = (run + 1) * column
+        best = np.maximum(best, run)
+    return best
+
+
+def draw_rows(
+    size: int, rows: int, rng: np.random.Generator, replace: bool
+) -> np.ndarray:
+    if replace:
+        return rng.integers(0, size, (rows, size))
+    return rng.permuted(np.tile(np.arange(size), (rows, 1)), axis=1)
+
+
+def simulate(
+    nets: np.ndarray, paths: int, rng: np.random.Generator, replace: bool
+) -> Paths:
+    size = len(nets)
+    steps = np.unique(np.linspace(0, size - 1, min(size, FAN_STEPS)).astype(np.int64))
+    rows = max(1, CHUNK_CELLS // size)
+    deepest, streak, final, lowest, sampled = [], [], [], [], []
+    for start in range(0, paths, rows):
+        drawn = nets[draw_rows(size, min(rows, paths - start), rng, replace)]
+        equity = np.cumsum(drawn, axis=1)
+        deepest.append(drawdowns(drawn)[0])
+        streak.append(longest_run(drawn < 0))
+        final.append(equity[:, -1])
+        lowest.append(equity.min(axis=1))
+        sampled.append(equity[:, steps])
+    fan = np.percentile(np.concatenate(sampled), BANDS, axis=0)
+    return Paths(
+        np.concatenate(deepest),
+        np.concatenate(streak).astype(np.float64),
+        np.concatenate(final),
+        np.concatenate(lowest),
+        steps + 1,
+        dict(zip(BANDS, fan)),
+    )
+
+
+def ruin_level(parameters: dict) -> float:
+    level = parameters.get("ruin_level", TOTAL_LOSS)
+    if type(level) not in (int, float) or not 0 < level <= 1:
+        raise InputRefused(f"job.json: {NAME}'s ruin_level must be above 0, at most 1")
+    return float(level)
+
+
+def ruin_of(lowest: np.ndarray, capital: float, level: float) -> tuple[float, list]:
+    ruined = int((lowest <= -level * capital).sum())
+    test = stats.binomtest(ruined, len(lowest))
+    found = test.proportion_ci(confidence_level=LEVEL, method="exact")
+    return ruined / len(lowest), [float(found.low), float(found.high)]
+
+
+def spread_item(values, sampling, measure, size, reps, seed) -> dict:
+    low, median, high = np.percentile(values, (5, 50, 95))
+    params = {"paths": reps, "assumes": ASSUMES, "sampling": SAMPLINGS[sampling]}
+    method = f"Monte Carlo over the trade sequence, {sampling}"
+    unit = MEASURES[measure]
+    ci = [float(low), float(high)]
+    return item(float(median), size, unit, method, params, ci, seed)
+
+
+def quantile_rows(sampling: str, simulated: Paths) -> list[dict]:
+    rows = []
+    for measure in MEASURES:
+        values = np.percentile(getattr(simulated, measure), QUANTILES)
+        for quantile, value in zip(QUANTILES, values):
+            rows.append(
+                {
+                    "sampling": sampling,
+                    "measure": measure,
+                    "percentile": quantile,
+                    "value": float(value),
+                }
+            )
+    return rows
+
+
+def fan_table(simulated: Paths) -> pa.Table:
+    columns = {"trade": simulated.steps.tolist()}
+    return pa.table(columns | {f"p{b}": simulated.fan[b].tolist() for b in BANDS})
+
+
+def figures_of(simulated: Paths, nets: np.ndarray) -> dict:
+    rupees = {band: path / PAISE_PER_RUPEE for band, path in simulated.fan.items()}
+    deepest = simulated.max_drawdown / PAISE_PER_RUPEE
+    seen = float(drawdowns(nets[None, :])[0][0]) / PAISE_PER_RUPEE
+    low, high = np.percentile(deepest, (5, 95))
+    title = "Equity across resampled trade sequences"
+    return {
+        FAN: fan_chart(simulated.steps, rupees, title, "trade", "₹"),
+        DRAWDOWN: interval_distribution(
+            deepest,
+            seen,
+            [float(low), float(high)],
+            "Maximum drawdown across resampled trade sequences",
+            "₹",
+        ),
+    }
+
+
+def items_of(runs: dict, size: int, reps: int, seed: str) -> dict:
+    items = {}
+    for sampling, simulated in runs.items():
+        for measure in MEASURES:
+            if sampling == RESHUFFLED and measure == "final_pnl":
+                continue
+            key = f"{NAME}.{sampling}.{measure}"
+            values = getattr(simulated, measure)
+            items[key] = spread_item(values, sampling, measure, size, reps, seed)
+    return items
+
+
+def ruin_item(view: View, simulated: Paths, parameters: dict, size, reps, seed) -> dict:
+    level = ruin_level(parameters)
+    capital = view.record["capital_paise"]
+    params = {"paths": reps, "ruin_level": level, "assumes": ASSUMES}
+    method = "share of resampled paths whose equity touches capital × (1 − level)"
+    if capital is None:
+        return item(None, size, "probability", method, params, needs="capital")
+    share, ci = ruin_of(simulated.lowest, capital, level)
+    return item(share, size, "probability", method, params, ci, seed)
+
+
+def unknown_items(reason: str, size: int) -> dict:
+    keys = [key for key in ITEMS if key != RUIN]
+    found = {key: item(None, size, "", NAME, {"reason": reason}) for key in keys}
+    return found | {RUIN: item(None, size, "probability", NAME, {"reason": reason})}
+
+
+def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
+    reps = repetitions(parameters, NAME, PATHS)
+    ruin_level(parameters)
+    trades = trades_of(view)
+    size = len(trades.net)
+    if size == 0:
+        return Output(items=unknown_items("no trades", 0))
+    if not trades.known:
+        return Output(items=unknown_items("a trade of unknown P&L", size))
+    runs = {
+        RESAMPLED: simulate(trades.net, reps, seeded.rng, True),
+        RESHUFFLED: simulate(trades.net, reps, seeded.rng, False),
+    }
+    items = items_of(runs, size, reps, seeded.seed)
+    items[RUIN] = ruin_item(view, runs[RESAMPLED], parameters, size, reps, seeded.seed)
+    rows = [
+        row for sampling, run in runs.items() for row in quantile_rows(sampling, run)
+    ]
+    return Output(
+        items=items,
+        tables={NAME: pa.Table.from_pylist(rows), FAN: fan_table(runs[RESAMPLED])},
+        figures=figures_of(runs[RESAMPLED], trades.net),
+    )
+
+
+RUIN = f"{NAME}.ruin"
+ITEMS = (
+    f"{NAME}.{RESAMPLED}.max_drawdown",
+    f"{NAME}.{RESAMPLED}.loss_streak",
+    f"{NAME}.{RESAMPLED}.final_pnl",
+    f"{NAME}.{RESHUFFLED}.max_drawdown",
+    f"{NAME}.{RESHUFFLED}.loss_streak",
+    RUIN,
+)
+ANALYSIS = Analysis(NAME, ITEMS, (NAME, FAN), (FAN, DRAWDOWN), compute)

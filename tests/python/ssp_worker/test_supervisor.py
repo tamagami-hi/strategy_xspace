@@ -26,8 +26,12 @@ from ssp_worker.__main__ import WorkerConfig, run
 from ssp_worker.analyses import FULL
 from ssp_worker.supervisor import Refused, Supervisor
 
-COMPLETE = {"status": "complete", "failed": [], "tables": ["permutation"]}
-COMPLETE |= {"figures": ["permutation"]}
+COMPLETE = {
+    "status": "complete",
+    "failed": [],
+    "tables": ["montecarlo", "montecarlo_fan", "permutation"],
+    "figures": ["montecarlo_drawdown", "montecarlo_fan", "permutation"],
+}
 
 
 def supervisor(database, data, **changed):
