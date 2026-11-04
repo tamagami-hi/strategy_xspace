@@ -1244,6 +1244,40 @@
         "ignored": 0
       },
       "note": "Rule 12, code written with its tests: each new test proven by breaking the code by hand (side order, vix cell, block frame order, encode reserve, stop, second bytes, shape checks, offsets, codec byte, footer order, cursor entry check and reopen)"
+    },
+    {
+      "id": "7a4626e7-403c-40ac-b8e2-401033eb4801",
+      "task": "5 streaming chain transcoder",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_limit_below_one_block",
+        "every_short_foreign",
+        "a_block_of_the_wrong_kind"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:00:00.455Z",
+      "seconds": 5.272,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-00-00-455Z-red-5_streaming_chain_transcoder.log",
+        "sha256": "354984862e7a80c39201f31d7345eabd8d206f10a7fd791e5cf107a422ab5ad6",
+        "bytes": 8281
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Rule 12: the three tests the first break left passing, each proven by breaking its own check by hand"
     }
   ]
 }
