@@ -186,3 +186,37 @@ fn a_day_filter_refusing_a_reentry_preserves_its_budget_and_waiting_trigger_for_
     assert_eq!(gross(&out), [Some(65_000), Some(-228_150), Some(63_700)]);
     assert_eq!(out.trades[1].re_entry_count, 1);
 }
+
+#[test]
+fn a_filter_that_refuses_a_re_entry_on_a_held_day_leaves_the_held_leg_s_stop_working() {
+    let document = reentry(|doc| {
+        let mut held = doc["legs"][0].clone();
+        held["id"] = json!("pe_short");
+        held["instrument"]["side"] = json!("PE");
+        held["reentry"] = Value::Null;
+        doc["legs"] = json!([doc["legs"][0], held]);
+        doc["filters"]["vix"] = json!({ "op": "above", "value_x100": 1500, "at": "entry" });
+    });
+    let out = simulate("held_filter", &document, FIRST, LAST);
+    let next: Vec<_> = fills(&out)
+        .into_iter()
+        .filter(|fill| fill.1 >= ms(NEXT, time!(09:15)) && fill.1 < ms(LAST, time!(09:15)))
+        .collect();
+    assert_eq!(
+        next,
+        [
+            (
+                ms(NEXT, time!(09:15:02)),
+                ms(NEXT, time!(09:15:01)),
+                12_510,
+                FillReason::StopLoss
+            ),
+            (
+                ms(NEXT, time!(11:00:01)),
+                ms(NEXT, time!(11:00)),
+                12_010,
+                FillReason::StopLoss
+            ),
+        ]
+    );
+}

@@ -92,6 +92,16 @@ def scenarios():
         row("15:15:01", 9000),
     ]
     cases["reentry"] = reentry
+    held_filter = deepcopy(reentry)
+    held_filter[1]["rows"][3:] = [
+        row("10:00:00", 10001, vix=1400),
+        row("10:00:01", 10000, vix=1400),
+        row("10:00:02", 10000, bid=9990, vix=1400),
+        {**row("11:00:00", 10000, vix=1400), "pe": [12000, 11990, 12010]},
+        {**row("11:00:01", 10000, vix=1400), "pe": [12000, 11990, 12010]},
+        row("15:29:59", 9500, vix=1400),
+    ]
+    cases["held_filter"] = held_filter
     expiry_rows = [
         row("09:15:00", 11000),
         row("15:30:00", 16000, spot=STRIKE + 10000),

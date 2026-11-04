@@ -170,7 +170,8 @@ impl<'a> Strategy<'a> {
         self.note_first_fills(sim);
         self.evaluate(view, sim, now);
         let acting = self.aside.is_none() && !self.time_exited;
-        if acting {
+        let holding = !sim.positions().is_empty() && !self.time_exited;
+        if acting || holding {
             self.leg_risk(view, sim, now.second);
             self.overall_risk(view, sim, now);
             self.exit_conditions(view, sim, now);
