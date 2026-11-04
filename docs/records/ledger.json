@@ -579,7 +579,8 @@
         {
           "id": "5b hybrid stop modes",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "733d4e0",
           "also": []
         },
         {
