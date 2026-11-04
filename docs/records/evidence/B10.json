@@ -1151,6 +1151,38 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "56f19d83-b181-413f-b384-adc729fd64c3",
+      "task": "8 underlyings over ssp_feed",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--no-fail-fast",
+        "--",
+        "refresh",
+        "tables"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T04:30:58.290Z",
+      "seconds": 5.724,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T04-30-58-290Z-red-8_underlyings_over_ssp_feed.log",
+        "sha256": "a59099bd9138b45821b957365542ac9771f3432e9ff082fe7f732bf6fa154a1c",
+        "bytes": 3593
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "Rule 12: written with its tests, proven by breaking it by hand: allow_untrusted dropped, a range backwards, the registry and the lot sizes left out, so the app's catalogue differs"
     }
   ]
 }
