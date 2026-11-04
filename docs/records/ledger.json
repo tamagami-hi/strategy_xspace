@@ -572,7 +572,8 @@
         {
           "id": "bootstrap intervals",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b91fbbe",
           "also": []
         },
         {
@@ -704,6 +705,12 @@
         {
           "id": "5 trial waves",
           "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "cancel a running analysis",
+          "track": "analytics",
           "status": "planned",
           "also": []
         },
