@@ -586,7 +586,8 @@
         {
           "id": "8 expressions in the run",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0eee3ef",
           "also": []
         },
         {
@@ -606,6 +607,12 @@
           "track": "engine",
           "status": "landed",
           "commit": "733d4e0",
+          "also": []
+        },
+        {
+          "id": "8b expr_at_entry levels",
+          "track": "engine",
+          "status": "planned",
           "also": []
         },
         {
