@@ -1017,7 +1017,8 @@
         {
           "id": "review 3 a key the store lacks reads the archive",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "00a1a8b",
           "also": []
         },
         {

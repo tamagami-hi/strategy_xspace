@@ -759,6 +759,86 @@
         "ignored": 0
       },
       "note": "the run before this one failed only to compile (one Stored literal); this is the assertion's red"
+    },
+    {
+      "id": "60f1f647-323e-4f5c-9d31-ba0ec7b35365",
+      "task": "app 12 brokerage plans for every user",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app brokerage_plans:: 2>&1 | tail -24"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T08:43:13.856Z",
+      "seconds": 149.754,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T08-43-13-856Z-red-app_12_brokerage_plans_for_every_user.log",
+        "sha256": "0f8c31135c417567c4e89cf4f2ec2590701fa81c9661164dc1ac1c296ce27d0e",
+        "bytes": 1430
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "9822554b-62bc-44c0-89fd-536205c0548b",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:43:30.964Z",
+      "seconds": 198.05,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-43-30-964Z-green-2_metrics.json_in_full.log",
+        "sha256": "7d4b8af5f4fada82c3ec913ace10388d099c4693d1df1e70ccdb11a7a1fe9230",
+        "bytes": 68767
+      },
+      "summary": {
+        "passed": 533,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the whole workspace at 3597e74 with the patch and the adjustment's path walk; ssp-app's first full run"
+    },
+    {
+      "id": "223534a1-7e76-4274-b30b-2259ec12e706",
+      "task": "app 12 brokerage plans for every user",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 170 cargo test -p ssp-app --test app -- brokerage_plans:: route_table access:: 2>&1 | tail -12"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T08:46:39.116Z",
+      "seconds": 38.063,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T08-46-39-116Z-green-app_12_brokerage_plans_for_every_user.log",
+        "sha256": "91c25d32e702af51ae1e5fb2cc3d45574d6a1d8e885e7a32111944669b9b1996",
+        "bytes": 912
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
