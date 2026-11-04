@@ -4,10 +4,11 @@ use crate::db::analysis_rows::{self, AnalysisRow, NewAnalysis};
 use crate::db::caller::{self, Caller};
 use crate::db::runs;
 use crate::http::AppState;
+use crate::http::arrow::{Format, format_of, stream_reply};
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::limits::admission::admit;
-use crate::http::results::{checked, json_only};
+use crate::http::results::checked;
 use crate::jobs::analysis::seed as derived_seed;
 use crate::jobs::builder::run_folder;
 use crate::jobs::hold;
@@ -15,11 +16,12 @@ use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::results::json::read_json;
-use ssp_core::results::plain::plain_rows;
+use ssp_core::results::plain::{plain_batches, plain_rows};
 use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -180,9 +182,9 @@ pub async fn table(
     signed: SignedIn,
     Ids((id, name)): Ids<(Uuid, String)>,
     Params(query): Params<TableQuery>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     let mut problems = Vec::new();
-    json_only(query.format.as_deref(), &mut problems);
+    let format = format_of(query.format.as_deref(), &mut problems);
     checked(problems)?;
     let outputs = outputs(&state, &signed, id).await?;
     outputs.lists("tables", &name)?;
@@ -190,11 +192,18 @@ pub async fn table(
         .folder
         .join("tables")
         .join(format!("{name}.parquet"));
+    if format == Format::Arrow {
+        let (schema, batches) = tokio::task::spawn_blocking(move || plain_batches(&path))
+            .await
+            .map_err(ApiError::internal)?
+            .map_err(ApiError::internal)?;
+        return stream_reply(&schema, &batches);
+    }
     let rows = tokio::task::spawn_blocking(move || plain_rows(&path))
         .await
         .map_err(ApiError::internal)?
         .map_err(ApiError::internal)?;
-    Ok(Json(json!({ "name": name, "rows": rows })))
+    Ok(Json(json!({ "name": name, "rows": rows })).into_response())
 }
 
 fn seed_of(body: &AnalysisBody, run: Uuid) -> Result<String, ApiError> {

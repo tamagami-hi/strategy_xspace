@@ -4,6 +4,9 @@ use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller};
 use crate::db::runs;
 use crate::http::AppState;
+use crate::http::arrow::{
+    Column, DAY_COLUMNS, DAY_CURVE_COLUMNS, Format, POINT_COLUMNS, format_of, rows_reply,
+};
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::{
@@ -14,6 +17,7 @@ use crate::http::rows;
 use crate::jobs::builder::run_folder;
 use axum::Json;
 use axum::extract::State;
+use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::METRICS_FILE;
@@ -29,8 +33,6 @@ use ssp_core::results::view::{VIEW_DIR, ViewDay, ViewTrade};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
-const JSON: &str = "json";
-
 pub(crate) struct Opened {
     pub(crate) folder: PathBuf,
     pub(crate) view: Option<Uuid>,
@@ -40,6 +42,11 @@ pub(crate) struct Opened {
 impl Opened {
     pub(crate) fn name(&self) -> Value {
         self.view.map_or(json!(BASE_VIEW), |id| json!(id))
+    }
+
+    fn view_tag(&self) -> (&'static str, String) {
+        let name = self.view.map_or(BASE_VIEW.to_string(), |id| id.to_string());
+        ("view", name)
     }
 
     pub(crate) fn view_file(&self, file: &str) -> PathBuf {
@@ -60,12 +67,6 @@ pub(crate) fn checked(problems: Vec<Detail>) -> Result<(), ApiError> {
     match problems.is_empty() {
         true => Ok(()),
         false => Err(refused(problems)),
-    }
-}
-
-pub(crate) fn json_only(format: Option<&str>, problems: &mut Vec<Detail>) {
-    if format.is_some_and(|format| format != JSON) {
-        problems.push(detail("format", "json; arrow is not served yet"));
     }
 }
 
@@ -147,10 +148,10 @@ pub async fn daily(
     signed: SignedIn,
     Ids(id): Ids<Uuid>,
     Params(query): Params<DailyQuery>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
     let mut problems = Vec::new();
-    json_only(query.format.as_deref(), &mut problems);
+    let format = format_of(query.format.as_deref(), &mut problems);
     let asked = DayAsked {
         dte: query.dte.as_deref(),
         weekday: query.weekday.as_deref(),
@@ -169,7 +170,10 @@ pub async fn daily(
         })
         .map(rows::day)
         .collect();
-    Ok(Json(json!({ "view": opened.name(), "days": kept })))
+    match format {
+        Format::Json => Ok(Json(json!({ "view": opened.name(), "days": kept })).into_response()),
+        Format::Arrow => rows_reply(&DAY_COLUMNS, &kept, &[opened.view_tag()]),
+    }
 }
 
 pub async fn trades(
@@ -284,19 +288,19 @@ pub async fn equity(
     signed: SignedIn,
     Ids(id): Ids<Uuid>,
     Params(query): Params<EquityQuery>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
     let mut problems = Vec::new();
-    json_only(query.format.as_deref(), &mut problems);
+    let format = format_of(query.format.as_deref(), &mut problems);
     let date = query
         .date
         .as_deref()
         .and_then(|text| date_of("date", text, &mut problems));
     checked(problems)?;
-    let (resolution, points) = match (date, opened.view) {
+    let (resolution, points, columns): (_, Vec<Value>, &[Column]) = match (date, opened.view) {
         (None, Some(_)) => {
             let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-            ("day", day_curve(&days))
+            ("day", day_curve(&days), &DAY_CURVE_COLUMNS)
         }
         _ => {
             let stored: Vec<EquityPoint> = untrialled(&opened, EQUITY_FILE)?;
@@ -305,14 +309,21 @@ pub async fn equity(
                 .filter(|point| date.is_none_or(|date| point.date == date))
                 .map(rows::point)
                 .collect();
-            ("downsampled", points)
+            ("downsampled", points, &POINT_COLUMNS)
         }
     };
-    Ok(Json(json!({
-        "view": opened.name(),
-        "resolution": resolution,
-        "points": points,
-    })))
+    match format {
+        Format::Json => Ok(Json(json!({
+            "view": opened.name(),
+            "resolution": resolution,
+            "points": points,
+        }))
+        .into_response()),
+        Format::Arrow => {
+            let tags = [opened.view_tag(), ("resolution", resolution.to_string())];
+            rows_reply(columns, &points, &tags)
+        }
+    }
 }
 
 pub async fn events(

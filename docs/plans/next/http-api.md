@@ -4,7 +4,7 @@
 
 ## 1. Conventions
 
-- **JSON** in and out (`application/json`), UTF-8, field names `snake_case`. Large result tables also offer `?format=arrow` (Arrow IPC stream) for the charts; the dashboard uses it for equity and daily series.
+- **JSON** in and out (`application/json`), UTF-8, field names `snake_case`. Large result tables also offer `?format=arrow` (Arrow IPC stream, `application/vnd.apache.arrow.stream`) for the charts; the dashboard uses it for equity and daily series. Its columns are the JSON rows' fields under the same names and values, a null wherever the JSON has one (an object such as `regime_labels` as its JSON text); what the JSON names beside its rows, `view` and `resolution`, is in the stream's schema metadata. An analysis table streams its Parquet columns as stored. Any other `format` is `400`.
 - **Money** is integer paise in every payload (SIM-5), field names ending `_paise`; **prices** likewise. The dashboard formats rupees. **Times** are Unix ms (`*_ts`) and IST dates (`*_date`, `YYYY-MM-DD`). **Percentages** a person types are decimal strings (`"0.5"`) of at most seven decimal places, parsed exactly (never through a float) to parts per billion, the one internal unit for a percentage (1% = 10,000,000); a string with more places is `400 validation_failed`.
 - **Ids** are UUID strings except `security_id` (an integer, SID-2).
 - **Every route but `GET /health` and `POST /api/v1/auth/login`** needs a valid Access JWT and a session; every state-changing route also needs `X-SSP-CSRF` ([accounts-and-access](accounts-and-access.md) §5). "Who" below is `user` (any signed-in account, on its own resources) or `admin`.

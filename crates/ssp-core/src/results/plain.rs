@@ -1,4 +1,7 @@
 use super::ResultsError;
+use arrow::datatypes::SchemaRef;
+use arrow::record_batch::RecordBatch;
+use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::file::reader::{FileReader, SerializedFileReader};
 use parquet::record::{Field, Row};
 use serde_json::{Map, Value, json};
@@ -38,6 +41,13 @@ pub fn plain_rows(path: &Path) -> Result<Vec<Value>, ResultsError> {
     let reader = SerializedFileReader::new(File::open(path)?)?;
     let rows = reader.get_row_iter(None)?;
     rows.map(|row| Ok(object(&row?))).collect()
+}
+
+pub fn plain_batches(path: &Path) -> Result<(SchemaRef, Vec<RecordBatch>), ResultsError> {
+    let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?)?;
+    let schema = builder.schema().clone();
+    let batches = builder.build()?.collect::<Result<Vec<_>, _>>()?;
+    Ok((schema, batches))
 }
 
 #[cfg(test)]

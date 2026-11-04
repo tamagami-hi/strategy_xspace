@@ -56,6 +56,43 @@ pub async fn get(done: &Done, auth: &Auth, route: &str) -> Reply {
     done.app.call(Method::GET, &path, auth, None).await
 }
 
+pub async fn record_adjustment(
+    done: &Done,
+    adjustment: Uuid,
+    settings: &Settings,
+    metrics: &Value,
+) {
+    let ann = caller_of(&done.app, "ann").await.id;
+    let trial = Uuid::now_v7();
+    sqlx::query(
+        "insert into trial_ledger (id, owner_id, strategy_id, from_date, to_date, data_mode, \
+         source, run_id, adjustment_id, daily_path) select $1, owner_id, strategy_id, date_from, \
+         date_to, data_mode, 'adjustment', id, $2, 'daily.parquet' from runs where id = $3",
+    )
+    .bind(trial)
+    .bind(adjustment)
+    .bind(done.run)
+    .execute(&done.app.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into run_adjustments (id, run_id, owner_id, created_by, settings, settings_hash, \
+         trial_id, metrics) values ($1, $2, $3, $3, $4, '\\x00', $5, $6)",
+    )
+    .bind(adjustment)
+    .bind(done.run)
+    .bind(ann)
+    .bind(serde_json::to_value(settings).unwrap())
+    .bind(trial)
+    .bind(metrics)
+    .execute(&done.app.pool)
+    .await
+    .unwrap();
+}
+
+#[path = "results_arrow.rs"]
+mod arrow_stream;
+
 fn nano(value: Option<i128>) -> Value {
     value.map_or(Value::Null, |value| json!(value.to_string()))
 }
@@ -215,8 +252,6 @@ async fn the_trade_filters_keep_their_trades_page_and_recompute_the_metrics() {
         assert_eq!(reply.status, 400, "{query}: {}", reply.text);
         assert_eq!(reply.body["error"]["details"][0]["path"], path, "{query}");
     }
-    let arrow = get(&done, owner, "daily?format=arrow").await;
-    assert_eq!(arrow.status, 400, "{}", arrow.text);
     done.app.stop().await;
 }
 
@@ -232,33 +267,8 @@ async fn an_adjustment_s_view_is_served_when_named_and_when_it_is_current() {
     let view = done.finished.view(&charges, &settings);
     let adjustment = Uuid::now_v7();
     write_view(&done.folder, &adjustment.to_string(), &view);
-    let ann = caller_of(&done.app, "ann").await.id;
-    let trial = Uuid::now_v7();
-    sqlx::query(
-        "insert into trial_ledger (id, owner_id, strategy_id, from_date, to_date, data_mode, \
-         source, run_id, adjustment_id, daily_path) select $1, owner_id, strategy_id, date_from, \
-         date_to, data_mode, 'adjustment', id, $2, 'daily.parquet' from runs where id = $3",
-    )
-    .bind(trial)
-    .bind(adjustment)
-    .bind(done.run)
-    .execute(&done.app.pool)
-    .await
-    .unwrap();
     let metrics = serde_json::to_value(&view.metrics).unwrap();
-    sqlx::query(
-        "insert into run_adjustments (id, run_id, owner_id, created_by, settings, settings_hash, \
-         trial_id, metrics) values ($1, $2, $3, $3, $4, '\\x00', $5, $6)",
-    )
-    .bind(adjustment)
-    .bind(done.run)
-    .bind(ann)
-    .bind(serde_json::to_value(&settings).unwrap())
-    .bind(trial)
-    .bind(&metrics)
-    .execute(&done.app.pool)
-    .await
-    .unwrap();
+    record_adjustment(&done, adjustment, &settings, &metrics).await;
     let named = format!("daily?adjustment={adjustment}");
     let days = get(&done, owner, &named).await;
     assert_eq!(days.body["view"], json!(adjustment), "{}", days.text);

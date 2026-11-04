@@ -208,13 +208,7 @@ impl TestApp {
         self.jwks.token(email, self.clock.now().unix_timestamp())
     }
 
-    pub async fn call(
-        &self,
-        method: Method,
-        path: &str,
-        auth: &Auth,
-        body: Option<Value>,
-    ) -> Reply {
+    fn signed(&self, method: Method, path: &str, auth: &Auth) -> reqwest::RequestBuilder {
         let mut request = self.http.request(method, self.url(path));
         if let Some(email) = &auth.email {
             request = request.header("cf-access-jwt-assertion", self.token(email));
@@ -228,10 +222,29 @@ impl TestApp {
         if let Some(address) = &auth.address {
             request = request.header("cf-connecting-ip", address);
         }
+        request
+    }
+
+    pub async fn call(
+        &self,
+        method: Method,
+        path: &str,
+        auth: &Auth,
+        body: Option<Value>,
+    ) -> Reply {
+        let mut request = self.signed(method, path, auth);
         if let Some(body) = body {
             request = request.json(&body);
         }
         self.send(request).await
+    }
+
+    pub async fn bytes(&self, path: &str, auth: &Auth) -> (u16, HeaderMap, Vec<u8>) {
+        let response = self.signed(Method::GET, path, auth).send().await.unwrap();
+        let status = response.status().as_u16();
+        let headers = response.headers().clone();
+        let body = response.bytes().await.unwrap().to_vec();
+        (status, headers, body)
     }
 
     pub async fn http_with_jwt(&self, method: Method, path: &str, jwt: &str, auth: &Auth) -> Reply {

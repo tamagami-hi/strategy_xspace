@@ -1,9 +1,12 @@
 use crate::limits::support::{Ready, Work, ready};
+use arrow::ipc::reader::StreamReader;
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::http::arrow::ARROW_TYPE;
 use ssp_app::jobs::analysis::seed;
 use ssp_app::jobs::builder::run_folder;
 use std::fs;
+use std::io::Cursor;
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -91,8 +94,16 @@ async fn an_automatic_analysis_reads_its_status_then_its_outputs() {
         "{}",
         table.text
     );
-    let arrow = get(&ready, &format!("{path}/tables/days?format=parquet")).await;
-    assert_eq!(arrow.status, 400, "{}", arrow.text);
+    let refused = get(&ready, &format!("{path}/tables/days?format=parquet")).await;
+    assert_eq!(refused.status, 400, "{}", refused.text);
+    let streamed = format!("{path}/tables/days?format=arrow");
+    let (status, headers, bytes) = ready.work.app.bytes(&streamed, &ready.work.owner).await;
+    assert_eq!(status, 200);
+    assert_eq!(headers["content-type"], ARROW_TYPE);
+    let reader = StreamReader::try_new(Cursor::new(bytes), None).unwrap();
+    assert!(reader.schema().field_with_name("date").is_ok());
+    let total: usize = reader.map(|batch| batch.unwrap().num_rows()).sum();
+    assert_eq!(total, rows.len());
     ready.work.app.stop().await;
 }
 
