@@ -3,6 +3,7 @@ import { useInstruments } from '../api/queries/replay'
 import type { Instrument, ReplayFill } from '../api/types/replay'
 import { Choose, Text } from '../builder/fields'
 import { type Mark, PriceChart, type PriceChartHandle } from '../charts/PriceChart'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/replay.module.css'
 import { barsShown, chartBar } from './chartData'
 import type { ChartChoice, Drawn } from './useChartFeed'
@@ -33,6 +34,7 @@ function SecurityPicker({
   return (
     <>
       <Text label="Find a security" value={search} onChange={setSearch} />
+      <FailedRead what="The securities" error={found.error} />
       <Choose
         label="Chart of"
         value={chosen ? String(chosen.security_id) : SPOT}

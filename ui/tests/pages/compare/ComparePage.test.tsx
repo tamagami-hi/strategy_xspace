@@ -141,9 +141,9 @@ describe('the compare page', () => {
     )
   })
 
-  it('says the comparison is not served while its route is not on the server', async () => {
+  it('shows the refusal when the server finds nothing to compare', async () => {
     renderAt('/compare?runs=r1,r2', runRoutes())
-    expect(await screen.findByText('Comparing runs is not served yet')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
   })
 
   it('shows a refusal', async () => {

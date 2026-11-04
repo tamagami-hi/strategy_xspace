@@ -304,8 +304,8 @@ describe('the analysis tab', () => {
     expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
   })
 
-  it('says a finished analysis is not served yet while its routes are not on the server', async () => {
+  it('says a finished analysis could not be read when its route refuses it', async () => {
     const { region } = await openAnalysis({ [`GET ${RUN}`]: RUN_WITH([LISTED]) })
-    expect(await within(region).findByText('The analysis is done, but its report is not served yet')).toBeInTheDocument()
+    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis could not be read: not found')
   })
 })

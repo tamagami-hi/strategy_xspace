@@ -6,6 +6,7 @@ import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { paise } from '../../builder/draft'
 import { Choose, Text } from '../../builder/fields'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/builder.module.css'
 import { Confirm } from './Confirm'
 
@@ -41,6 +42,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   })
   return (
     <>
+      <FailedRead what="The brokerage plans" error={plans.error} />
       <div className={styles.row}>
         <Text label="Run name" value={name} onChange={setName} />
         <Choose label="Version" value={chosen} options={versions} onChange={setChosen} />

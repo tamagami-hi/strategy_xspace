@@ -5,6 +5,7 @@ import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
 import { istTime } from '../format/time'
 import { Problems } from '../pages/admin/Problems'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 
 const PAISE_UNIT = 'paise'
@@ -172,6 +173,8 @@ export function AnalysisView({
   if (detail !== undefined) {
     return <Finished detail={detail} />
   }
-  const text = analysis.isPending ? 'Reading the analysis…' : 'The analysis is done, but its report is not served yet'
-  return <p className={styles.note}>{text}</p>
+  if (analysis.error) {
+    return <FailedRead what="The analysis" error={analysis.error} />
+  }
+  return <p className={styles.note}>Reading the analysis…</p>
 }

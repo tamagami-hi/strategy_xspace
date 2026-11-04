@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ACCEPTED_NO_DTE, useCreateRun } from '../../api/queries/runs'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/runs.module.css'
 import { RunFields } from './RunFields'
 import {
@@ -60,6 +61,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         Sweep this version instead
       </Link>
       <RangeSection spec={spec} form={form} onChange={setup.onChange} range={range} found={setup.found} />
+      <FailedRead what="The brokerage plans" error={setup.plansError} />
       <RunFields form={form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} />
       <BaseViewSection spec={spec} />
       {dte && <DteSection question={dte} />}

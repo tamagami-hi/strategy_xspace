@@ -29,7 +29,12 @@ const EMPTY = json({ current_adjustment_id: null, items: [] })
 type Props = Partial<ComponentProps<typeof AdjustmentsPanel>>
 
 function routes(extra: Record<string, Route> = {}) {
-  return serve({ 'GET /api/v1/auth/me': me(), [`GET ${ADJUSTMENTS}`]: EMPTY, ...extra })
+  return serve({
+    'GET /api/v1/auth/me': me(),
+    [`GET ${ADJUSTMENTS}`]: EMPTY,
+    'GET /api/v1/runs/r1/daily?adjustment=base': json({ view: 'base', days: [] }),
+    ...extra,
+  })
 }
 
 function panel(props: Props = {}) {

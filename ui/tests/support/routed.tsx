@@ -33,6 +33,7 @@ export function renderAt(path: string, routes: Record<string, Route>) {
   const sent = serve({
     'GET /api/v1/auth/me': me(),
     'GET /api/v1/market/status': json(CLOSED),
+    'GET /api/v1/brokerage-plans': json({ items: [] }),
     'GET /health': json({ status: 'ok', db: 'ok', version: '0.1.0' }),
     ...routes,
   })

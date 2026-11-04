@@ -1,6 +1,7 @@
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 import { instrument, nano } from './tradeColumns'
 
@@ -16,6 +17,7 @@ export function TradePreview({ run, view, onAll }: { run: string; view: string; 
   return (
     <section aria-label="Trades" className={styles.trades}>
       <h3>Trades</h3>
+      <FailedRead what="The trades" error={trades.error} />
       {page && (
         <p className={styles.sample}>
           The first {page.items.length} of {page.total ?? page.items.length} trades

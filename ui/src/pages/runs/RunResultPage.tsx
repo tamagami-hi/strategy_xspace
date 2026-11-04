@@ -15,6 +15,7 @@ import { SummaryTab } from '../../results/SummaryTab'
 import { type FamilyTrials, Unverified } from '../../results/Tiles'
 import { TradesTab } from '../../results/TradesTab'
 import type { KeptDays } from '../../results/tradeFilters'
+import { FailedRead } from '../../components/FailedRead'
 import { ViewName } from '../../results/ViewName'
 import styles from '../../styles/results.module.css'
 
@@ -66,6 +67,8 @@ function Results({
   return (
     <>
       <ViewName name={viewTitle(view, row ? settingsText(row.settings) : null)} metrics={shown} />
+      <FailedRead what="The metrics" error={metrics.error} />
+      <FailedRead what="The days" error={daily.error} />
       {shown && (
         <>
           <Unverified

@@ -18,7 +18,7 @@ export const SESSION: MarketStatus = {
   closes_ts: CLOSE_TS,
 }
 
-export const CATALOGUE: Catalogue = {
+const CATALOGUE: Catalogue = {
   as_of_ts: 0,
   range: null,
   include_untrusted_days: false,

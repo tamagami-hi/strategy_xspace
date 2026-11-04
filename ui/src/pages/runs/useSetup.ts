@@ -63,6 +63,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
     reasons: [...new Set(reasons)],
     dte,
     plans: plans.data?.items ?? [],
+    plansError: plans.error,
     ready,
     closes: market.data?.session_open && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
     fields: () => (range ? fieldsOf(form, range, capital.paise) : null),

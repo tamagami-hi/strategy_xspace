@@ -3,6 +3,7 @@ import type { DayRow, Metrics } from '../api/types'
 import { CalendarHeatmap } from '../charts/CalendarHeatmap'
 import { EquityChart } from '../charts/EquityChart'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 import { DailyChart, LineChart, underwater } from './Charts'
 import { MetricTable } from './MetricTable'
@@ -40,10 +41,12 @@ export function SummaryTab({
   return (
     <div className={styles.page}>
       {metrics && <Tiles metrics={metrics} basis={{ capitalPaise, days: days ?? null, trials }} />}
-      <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />
-      <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />
+      <FailedRead what="The equity curve" error={equity.error} />
+      <FailedRead what="The fills" error={fills.error} />
+      {!equity.error && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
+      {!fills.error && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
       <div className={styles.charts}>
-        <LineChart label="Underwater" values={underwater(values)} />
+        {!equity.error && <LineChart label="Underwater" values={underwater(values)} />}
         {days && <DailyChart days={days} />}
       </div>
       {days && (

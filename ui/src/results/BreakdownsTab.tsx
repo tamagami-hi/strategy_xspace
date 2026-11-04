@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ApiError } from '../api/client'
 import { useBreakdown } from '../api/queries/results'
 import type { BreakdownBy, BreakdownRow } from '../api/types'
 import { Choose } from '../builder/fields'
@@ -73,14 +72,13 @@ export function BreakdownsTab({ run, view }: { run: string; view: string }) {
   const [by, setBy] = useState<BreakdownBy>('dte')
   const breakdown = useBreakdown(run, view, by)
   const name = KINDS.find(([kind]) => kind === by)?.[1] ?? by
-  const notServed = breakdown.error instanceof ApiError && breakdown.error.status === 404
   return (
     <section aria-label="Breakdowns" className={styles.trades}>
       <h3>Breakdowns</h3>
       <div className={styles.controls}>
         <Choose label="Break down by" value={by} options={KINDS} onChange={setBy} />
       </div>
-      {notServed ? <p className={styles.note}>Breakdowns are not served yet</p> : <Problems error={breakdown.error} />}
+      <Problems error={breakdown.error} />
       {breakdown.data && <Rows name={name} by={by} rows={breakdown.data.rows} />}
     </section>
   )

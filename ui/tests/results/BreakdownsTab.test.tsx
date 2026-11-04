@@ -103,8 +103,8 @@ describe('the breakdowns tab', () => {
     expect(await screen.findByText('No trades to break down in this view')).toBeInTheDocument()
   })
 
-  it('says a breakdown is not served yet when the server has not built it', async () => {
+  it('shows the refusal when the server finds no breakdown', async () => {
     await openBreakdowns()
-    expect(await screen.findByText('Breakdowns are not served yet')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
   })
 })

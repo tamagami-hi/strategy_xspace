@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Problems, field, optional } from './Problems'
@@ -41,6 +42,7 @@ export function AdminRatesPage() {
   return (
     <section className={styles.page} aria-label="Risk-free rate">
       <h2>The RBI repo rate</h2>
+      <FailedRead what="The rates" error={rates.error} />
       <form className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
         <label>
           From

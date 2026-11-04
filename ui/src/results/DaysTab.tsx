@@ -5,6 +5,7 @@ import type { DayRow } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import { vixText } from '../format/numbers'
 import { istTime } from '../format/time'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 import { isGap } from './drawdown'
 import { money } from './tradeColumns'
@@ -58,12 +59,13 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
       <p className={styles.note}>
         {held ? 'While the session is open a day opens without the strategy.' : 'A click opens the day in the replay, with the strategy attached.'}
       </p>
+      <FailedRead what="The underlying" error={trades.error} />
       <VirtualTable
         label="Days"
         columns={COLUMNS}
         rows={days ?? []}
         rowKey={(day) => day.date}
-        onRow={open}
+        onRow={trades.isSuccess ? open : undefined}
         empty={days ? 'No days in this view' : 'Reading the days…'}
       />
     </section>

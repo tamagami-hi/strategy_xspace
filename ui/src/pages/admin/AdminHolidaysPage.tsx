@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Problems, field } from './Problems'
@@ -30,6 +31,7 @@ export function AdminHolidaysPage() {
   return (
     <section className={styles.page} aria-label="Exchange holidays">
       <h2>Exchange holidays</h2>
+      <FailedRead what="The holidays" error={holidays.error} />
       {holidays.isSuccess && rows.length === 0 && (
         <p>No holiday is entered, so the session holds work on every weekday.</p>
       )}

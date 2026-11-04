@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
 import type { SetupSpec } from '../../api/types/runs'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/runs.module.css'
 import { RunFields } from '../runs/RunFields'
 import {
@@ -74,6 +75,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       <ParametersSection plan={plan} />
       <SearchSection form={form} onChange={onChange} trials={trialText(form, plan, days)} />
       <WalkForwardSection form={form} onChange={onChange} />
+      <FailedRead what="The lifetime trial count" error={lifetime.error} />
       <LifetimeWarning trials={lifetime.data} />
       {setup.dte && <DteSection question={setup.dte} />}
       <Reasons reasons={setup.reasons} />

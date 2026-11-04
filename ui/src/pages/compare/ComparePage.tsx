@@ -1,6 +1,5 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ApiError } from '../../api/client'
 import { useCompare } from '../../api/queries/analyses'
 import { useAdjustments, useRun } from '../../api/queries/results'
 import type { ComparedRun, Comparison } from '../../api/types/analyses'
@@ -9,6 +8,7 @@ import { CompareEquity } from '../../charts/CompareEquity'
 import { correlationText, pairsOf } from '../../results/correlation'
 import { settingsText } from '../../results/panelState'
 import { metricOf, valueText } from '../../results/Tiles'
+import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
 import { Problems } from '../admin/Problems'
 
@@ -45,7 +45,7 @@ function ViewChooser({ id, chosen, onChoose }: { id: string; chosen: string | un
   const run = useRun(id)
   const adjustments = useAdjustments(id, true)
   if (!run.data) {
-    return null
+    return <FailedRead what={`Run ${id}`} error={run.error} />
   }
   const rows = adjustments.data?.items ?? []
   return (
@@ -128,7 +128,6 @@ function CorrelationTable({ comparison }: { comparison: Comparison }) {
 function Compared({ ids }: { ids: string[] }) {
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const compare = useCompare(ids, chosen)
-  const notServed = compare.error instanceof ApiError && compare.error.status === 404
   return (
     <>
       <div className={styles.controls}>
@@ -141,7 +140,7 @@ function Compared({ ids }: { ids: string[] }) {
           />
         ))}
       </div>
-      {notServed ? <p className={styles.note}>Comparing runs is not served yet</p> : <Problems error={compare.error} />}
+      <Problems error={compare.error} />
       {compare.data && (
         <>
           <HeadlineTable runs={compare.data.runs} />

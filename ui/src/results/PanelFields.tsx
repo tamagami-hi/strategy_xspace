@@ -2,6 +2,7 @@ import { useDaily } from '../api/queries/results'
 import { useUnderlyings } from '../api/queries/strategies'
 import { DTES, WEEKDAYS } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
+import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 import { type PanelState, regimeChoices } from './panelState'
 
@@ -99,6 +100,9 @@ function RegimeFields({ run, state, update }: FieldProps & { run: string }) {
   const choices = regimeChoices(daily.data?.days ?? [])
   if (daily.isPending) {
     return null
+  }
+  if (daily.error) {
+    return <FailedRead what="The regime labels" error={daily.error} />
   }
   if (choices.length === 0) {
     return <p className={styles.note}>No regime labels in this run's days</p>

@@ -69,3 +69,8 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
+.failed {
+  margin: 0;
+  color: var(--color-problem);
+  font-weight: 600;
+}
