@@ -2045,6 +2045,33 @@
         "sha256": "662d0ffd6a89ed628ff52e27aaddace8a6b04521d2cd84852480a933e92a61ae",
         "bytes": 410
       }
+    },
+    {
+      "id": "9cc249b8-b958-4519-959c-d3a91c854159",
+      "task": "replay 3 attached strategy",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "set -o pipefail; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres timeout 120 cargo test -p ssp-app --test app replays::attached:: 2>&1 | tail -24"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T12:51:43.446Z",
+      "seconds": 23.202,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-04T12-51-43-446Z-red-replay_3_attached_strategy.log",
+        "sha256": "335c938e6e738d2e6636e6e1902e21d0308ee6890d7fddf8a470a42e28f55940",
+        "bytes": 1838
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "the attachment ignored: each test fails on its own assertion"
     }
   ]
 }

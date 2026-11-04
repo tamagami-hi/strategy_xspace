@@ -84,7 +84,15 @@
       "CARGO_TARGET_DIR",
       "CARGO_BUILD_JOBS"
     ],
-    "tmpdir": ".temp/{track}/tmp"
+    "tmpdir": ".temp/{track}/tmp",
+    "landing": {
+      "link": [
+        "ui/node_modules"
+      ],
+      "env": {
+        "CARGO_TARGET_DIR": "{worktree}/target"
+      }
+    }
   },
   "fingerprint": {
     "paths": [

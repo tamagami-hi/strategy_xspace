@@ -240,6 +240,12 @@
           "also": []
         },
         {
+          "id": "review 2 equity charged by what happened",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
           "id": "B4 close",
           "track": "engine",
           "status": "planned",
@@ -628,6 +634,43 @@
         {
           "id": "10b enum parameters",
           "track": "engine",
+          "status": "landed",
+          "commit": "5a34e28",
+          "also": []
+        },
+        {
+          "id": "review 1 risk on a held day",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 2 realised_vol unknown",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 3 level under skip_day",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 4 rising edge",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 5 tests that prove",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 6 days.rs size",
+          "track": "engine",
           "status": "planned",
           "also": []
         },
@@ -770,9 +813,9 @@
         {
           "id": "walk-forward analysis",
           "track": "analytics",
-          "status": "planned",
-          "also": [],
-          "waits": "walk_forward outputs on main: engine's splits and product's job, the stitched series and each window's chosen trial"
+          "status": "landed",
+          "commit": "aececa9",
+          "also": []
         },
         {
           "id": "headline agreement with Rust",
@@ -910,7 +953,8 @@
         {
           "id": "app 10 hold-out lock and spend",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "11dbde9",
           "also": []
         },
         {
@@ -924,6 +968,24 @@
           "track": "product",
           "status": "landed",
           "commit": "faef614",
+          "also": []
+        },
+        {
+          "id": "review 1 metrics.json both ways",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 3 intraday drawdown from the seconds",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "review 4 index figures agree",
+          "track": "engine",
+          "status": "planned",
           "also": []
         },
         {
