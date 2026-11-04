@@ -29,7 +29,6 @@ pub enum Needs {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Metric {
     pub value: Option<Value>,
     pub n: u64,
@@ -53,7 +52,6 @@ pub struct Metric {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Measured<T> {
     pub value: Option<T>,
     pub n: u64,
@@ -71,7 +69,6 @@ impl<T> Measured<T> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Episode {
     #[serde(with = "iso_date::option")]
     pub start: Option<Date>,

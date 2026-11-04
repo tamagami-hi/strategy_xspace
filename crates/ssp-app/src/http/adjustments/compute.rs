@@ -2,6 +2,7 @@ use crate::db::sweeps;
 use crate::http::error::ApiError;
 use crate::jobs::sweep::CHARGED_FILE;
 use crate::jobs::{charged, queue};
+use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
@@ -10,7 +11,7 @@ use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
 use ssp_core::metrics::report::{
-    DTE_NOT_APPLIED, METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES,
+    DTE_NOT_APPLIED, METRICS_FILE, OPTIMISTIC_FILLS, UNVERIFIED_RATES,
 };
 use ssp_core::results::ResultsError;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
@@ -21,7 +22,7 @@ use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
-use ssp_core::results::view::{RateUsed, VIEW_DIR, VIEW_FILE, ViewRecord};
+use ssp_core::results::view::{RateUsed, VIEW_DIR, VIEW_FILE};
 use ssp_core::tables::{BrokeragePlanRow, ChargeRow, InstrumentKind};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -84,9 +85,9 @@ pub(super) async fn context_of(
     folder: &Path,
 ) -> Result<Context, ApiError> {
     let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(ApiError::internal)?;
-    let base: Metrics = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
+    let base: StoredLabels = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
     let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
-    let viewed: ViewRecord = read_json(&view.join(VIEW_FILE)).map_err(ApiError::internal)?;
+    let viewed: StoredRates = read_json(&view.join(VIEW_FILE)).map_err(ApiError::internal)?;
     let summary = rows_of(pool, run, folder).await?;
     let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
     let plan = match &record.brokerage_plan {
@@ -109,6 +110,17 @@ pub(super) async fn context_of(
         carried,
         kind,
     })
+}
+
+#[derive(Deserialize)]
+struct StoredLabels {
+    #[serde(default)]
+    labels: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct StoredRates {
+    risk_free_rates: Vec<RateUsed>,
 }
 
 fn stored_path(folder: &Path) -> Result<Vec<Stretch>, ResultsError> {

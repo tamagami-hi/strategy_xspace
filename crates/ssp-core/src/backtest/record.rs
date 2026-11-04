@@ -10,7 +10,6 @@ pub const ANALYSIS_DIR: &str = "analysis";
 pub const BASE_VIEW: &str = "base";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RunRecord {
     pub strategy: StrategyVersion,
     pub document: serde_json::Value,

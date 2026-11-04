@@ -75,6 +75,7 @@ mod seeds;
 mod server;
 mod sessions;
 mod store_jobs;
+mod stored_metrics;
 mod strategies;
 mod sweep_job;
 mod sweep_trials;

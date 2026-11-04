@@ -39,7 +39,6 @@ pub struct ViewBasis<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Metrics {
     pub gross_pnl: Metric,
     pub net_pnl: Metric,

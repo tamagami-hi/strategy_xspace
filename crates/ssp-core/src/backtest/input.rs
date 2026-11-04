@@ -117,7 +117,6 @@ pub struct Progress {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct LeftOut {
     #[serde(with = "iso_date")]
     pub date: Date,
@@ -136,7 +135,6 @@ impl LeftOut {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RowsUsed {
     pub sessions: BTreeSet<i64>,
     pub charges: BTreeSet<i64>,

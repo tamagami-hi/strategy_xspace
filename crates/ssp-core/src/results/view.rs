@@ -29,7 +29,6 @@ pub struct ViewTrade {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RateUsed {
     pub id: i64,
     #[serde(with = "iso_date")]
@@ -38,14 +37,12 @@ pub struct RateUsed {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct StrategyVersion {
     pub strategy_id: String,
     pub version: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ViewRecord {
     pub settings: Settings,
     pub capital_paise: Option<i64>,

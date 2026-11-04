@@ -16,7 +16,7 @@ use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use ssp_core::metrics::report::{METRICS_FILE, Metrics};
+use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::metrics::trades::trade_metrics;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
@@ -124,11 +124,7 @@ pub(crate) async fn opened(
 
 pub(crate) async fn metrics_of(state: &AppState, opened: &Opened) -> Result<Value, ApiError> {
     match opened.view {
-        None => {
-            let read: Metrics =
-                read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
-            serde_json::to_value(read).map_err(ApiError::internal)
-        }
+        None => read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal),
         Some(adjustment) => runs::adjustment_metrics(state.pool()?, adjustment)
             .await?
             .ok_or_else(ApiError::not_found),

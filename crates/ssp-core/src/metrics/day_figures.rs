@@ -22,7 +22,6 @@ const TAIL_99: f64 = 0.01;
 pub type Periods = BTreeMap<String, i64>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct DrawdownRow {
     #[serde(with = "iso_date::option")]
     pub start: Option<Date>,
