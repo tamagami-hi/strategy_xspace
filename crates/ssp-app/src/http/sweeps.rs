@@ -14,6 +14,7 @@ use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared, still_clea
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
+use crate::jobs::sweep::sweep_folder;
 use crate::jobs::sweep_plan::{GRID, RANDOM, Search, combinations, declared_values, derived_seed};
 use axum::Json;
 use axum::extract::State;
@@ -21,9 +22,11 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::metrics::objective::{Direction, direction_of};
+use ssp_core::results::json::read_json;
 use ssp_core::spec::values::{ParamValue, ParamValues};
 use ssp_core::sweep::error::SweepError;
 use ssp_core::sweep::grid::Declared;
+use ssp_core::validation::report::VALIDATION_FILE;
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
@@ -322,6 +325,17 @@ pub(crate) async fn readable(
     row.ok_or_else(ApiError::not_found)
 }
 
+fn validation_of(state: &AppState, row: &SweepRow) -> Result<Value, ApiError> {
+    let Some(data) = &state.app_data else {
+        return Ok(Value::Null);
+    };
+    let path = sweep_folder(data, row.owner_id, row.id).join(VALIDATION_FILE);
+    if !path.is_file() {
+        return Ok(Value::Null);
+    }
+    read_json(&path).map_err(ApiError::internal)
+}
+
 pub async fn read(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -329,7 +343,9 @@ pub async fn read(
 ) -> Result<Json<Value>, ApiError> {
     let row = readable(&state, &signed, id).await?;
     let best = best_of(&state, &row).await?;
-    Ok(Json(view(&row, best.as_ref())))
+    let mut answer = view(&row, best.as_ref());
+    answer["validation"] = validation_of(&state, &row)?;
+    Ok(Json(answer))
 }
 
 pub async fn cancel(

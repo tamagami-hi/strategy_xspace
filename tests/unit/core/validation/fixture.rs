@@ -1,4 +1,6 @@
+use crate::archive::layout::parse_date;
 use serde_json::Value;
+use time::Date;
 
 const SERIES: &str = include_str!("../../../fixtures/validation/series.json");
 
@@ -23,4 +25,11 @@ pub fn assert_near(found: f64, wanted: f64, tolerance: f64, name: &str) {
         (found - wanted).abs() <= tolerance,
         "{name}: {found} against {wanted}"
     );
+}
+
+pub fn dates() -> Vec<Date> {
+    let days = parsed(SERIES)["dates"].clone();
+    let days = days.as_array().expect("the dates").clone();
+    let day = |one: &Value| parse_date(one.as_str().expect("a date")).expect("an ISO date");
+    days.iter().map(day).collect()
 }

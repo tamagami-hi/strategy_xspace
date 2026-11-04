@@ -79,6 +79,7 @@ mod stored_metrics;
 mod strategies;
 mod sweep_job;
 mod sweep_trials;
+mod sweep_validation;
 mod sweeps;
 mod teardown;
 mod underlyings;

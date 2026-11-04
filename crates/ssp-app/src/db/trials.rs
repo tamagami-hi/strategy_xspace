@@ -1,10 +1,18 @@
-use sqlx::PgConnection;
+use sqlx::{FromRow, PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 pub const FROM_RUN: &str = "run";
 pub const FROM_ADJUSTMENT: &str = "adjustment";
 pub const FROM_TRIAL: &str = "sweep_trial";
+
+#[derive(Debug, Clone, FromRow)]
+pub struct FamilyTrial {
+    pub trials_total: i64,
+    pub run_id: Option<Uuid>,
+    pub adjustment_id: Option<Uuid>,
+    pub daily_path: String,
+}
 
 pub async fn record(
     connection: &mut PgConnection,
@@ -50,5 +58,19 @@ pub async fn family_count(connection: &mut PgConnection, run: Uuid) -> sqlx::Res
     )
     .bind(run)
     .fetch_one(connection)
+    .await
+}
+
+pub async fn family_of(pool: &PgPool, run: Uuid) -> sqlx::Result<Vec<FamilyTrial>> {
+    sqlx::query_as(
+        "select f.trials_total, l.run_id, l.adjustment_id, l.daily_path from runs r \
+         join family_trial_counts f on f.strategy_id = r.strategy_id \
+         and f.from_date = r.date_from and f.to_date = r.date_to and f.data_mode = r.data_mode \
+         join trial_ledger l on l.strategy_id = f.strategy_id and l.from_date = f.from_date \
+         and l.to_date = f.to_date and l.data_mode = f.data_mode \
+         where r.id = $1 order by l.created_at, l.id",
+    )
+    .bind(run)
+    .fetch_all(pool)
     .await
 }

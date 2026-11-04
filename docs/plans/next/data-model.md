@@ -267,7 +267,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
        no equity curve, and events.parquet only when it failed)
     sweeps/<sweep_id>/                        a sweep or a walk-forward; its trials are runs (above)
       summary.parquet                         one row per trial: run_id, parameters and headline metrics
-      analysis/base/                          its analysis, laid out as a run's (view/ holds summary.parquet)
+      validation.json                         analytics-plan §5's R-sweep figures, written when the sweep ends
+      analysis/base/                          its analysis, laid out as a run's (view/ holds summary.parquet,
+                                              validation.json and the CSCV table of each scope)
     analyses/<analysis_id>/                   an analysis a user asked for (a comparison, other parameters), laid out as a run's
     trials/<trial_id>.parquet                 the series of a trial whose run or sweep was deleted (§3, retention)
   tmp/                                        a job's scratch, removed when it ends
@@ -319,6 +321,8 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 **`events.parquet`**, the decision log: `ts`, `date`, `kind` (`condition_true`, `order`, `skip_filter`, `re_entry_armed`, `gap`, `warning`, …), `leg` u16 null, `security_id` u32 null, `detail` (JSON string). It is what the trade list's "why" column reads, and it is capped (`SSP_MAX_EVENTS_PER_RUN`, a target of 1 million rows) with a final `events_truncated` event when cut.
 
 **A trial run's files** are a run's (`fills`, `trades`, `daily`, `path`), so an adjustment applies to a trial exactly as to a run; the sweep's `summary.parquet` holds one row per trial for the heatmaps, and the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
+
+**`validation.json`** (`ssp_schema` 1; [http-api](http-api.md) §5 gives its fields) holds a sweep's or walk-forward's R-sweep figures, one scope for a sweep and one per window. A later release adds keys and keeps these, so the previous one reads it. **`view/cscv.parquet`**, or `cscv.<window>.parquet` for a walk-forward's window, is one row per CSCV combination in `sweep::groups`' order: `in_sample`, `out_of_sample` (`f64`, the chosen trial's Sharpe ratio on each half) and `logit` (`f64`, λ), empty when PBO is unknown; a table per scope so a job holds one scope's rows at a time.
 
 **The per-day market table** (`market/daily/<UNDERLYING>.parquet`, the analytics plan's S table), one row per archived trading day of an index, read by the analyses so the worker never opens the archive. It is written by `registry_check`, not by `transcode`, so it exists whatever the store's budget. Its columns are [analytics-plan](../../engine/next/analytics-plan.md) §1's, which owns them: `date`, `spot_open`, `spot_close`, `vix_open`, `vix_close`, `realised_var_1s` (the unannualised variance of the spot's 1-second log returns inside the session), `atm_iv_open`, `atm_iv_close` (null when unknown). The ATM IVs use the risk-free rate in force (ENG-8), so a day whose rate row is added or corrected is written again.
 

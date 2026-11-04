@@ -14,5 +14,6 @@ pub mod storage;
 pub mod sweep;
 pub mod sweep_end;
 pub mod sweep_plan;
+pub mod sweep_validation;
 pub mod transcode;
 pub mod walk_forward;

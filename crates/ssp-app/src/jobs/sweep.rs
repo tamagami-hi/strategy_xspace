@@ -373,6 +373,7 @@ impl Sweeper {
             .await
             .map_err(text)?;
         write_summary(folder, &rows)?;
+        self.validated(sweep, &rows, folder).await?;
         let done = json!({ "folder": sweep_relative(sweep.owner_id, sweep.id) });
         Ok(Outcome::Done(Some(done)))
     }
