@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "milestone": "B10",
+  "records": [
+    {
+      "id": "77d8aa8a-9978-4559-9d3e-ac6ddbaacafc",
+      "task": "1 feed core: ids, sources, days",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:41:05.342Z",
+      "seconds": 0.317,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-41-05-342Z-red-1_feed_core__ids__sources__days.log",
+        "sha256": "437f07c32a23223a87d37b9eebfd4fce5e95cc7048f56401c9b6b5afd2acbe5c",
+        "bytes": 6174
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 9,
+        "ignored": 0
+      },
+      "note": "Rule 12: core written with its tests, proven by breaking it by hand: IST midnight, an invented id, any origin allowed, a spot field, in_store, the day range, a future's kind, a status"
+    }
+  ]
+}
