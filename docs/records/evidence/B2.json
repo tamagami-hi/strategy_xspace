@@ -2008,6 +2008,37 @@
         "ignored": 0
       },
       "note": "Rule 12: runner written with its tests, proven by breaking it by hand: seeks off the column, reads dropped, a source's report lost, a limit past the ceiling"
+    },
+    {
+      "id": "b2af93f6-2101-46d7-91b9-3e6660c81068",
+      "task": "10 headless codec/layout measurements",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--no-fail-fast",
+        "--",
+        "store"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:32:36.048Z",
+      "seconds": 1.556,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-32-36-048Z-red-10_headless_codec_layout_measurements.log",
+        "sha256": "600ae347ea0d67294273de9ad29665c5ed08e6d266274b935b679d88f8b053c8",
+        "bytes": 4102
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Rule 12: the same breaks with every test binary run"
     }
   ]
 }
