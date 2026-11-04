@@ -201,9 +201,9 @@
         {
           "id": "T8 candle_close",
           "track": "engine",
-          "status": "planned",
-          "also": [],
-          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+          "status": "landed",
+          "commit": "e994b08",
+          "also": []
         },
         {
           "id": "B4 close",
