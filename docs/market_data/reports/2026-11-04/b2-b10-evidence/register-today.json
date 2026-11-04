@@ -1,0 +1,85 @@
+{
+ "archive": "/data/archive",
+ "registry": "/data/store/check-b2/registry",
+ "version": "0.1.0",
+ "indices_found": true,
+ "registered": {
+  "dates": 1,
+  "source_days": 8,
+  "new_keys": 256
+ },
+ "already_registered": 532,
+ "refused": [],
+ "unclassified": [],
+ "ignored": [
+  {
+   "path": "STOCKS/.2026-07-24.bin.zst.no_ohoyh.tmp",
+   "reason": "dotfile"
+  }
+ ],
+ "log": {
+  "file": "/data/store/check-b2/registry/registry.v1.log",
+  "bytes": 2357247,
+  "created_unix_ms": 1793798872007,
+  "truncated_bytes": 0,
+  "records": {
+   "key": 12975,
+   "day": 540,
+   "attribute": 3524
+  }
+ },
+ "rebuild": {
+  "reproduced": true,
+  "source_days": 540,
+  "keys": 12975,
+  "difference": null,
+  "ms": 326700.155
+ },
+ "market": {
+  "data": "/data/store/check-b2/data",
+  "written": {
+   "refused": [],
+   "rows": 6
+  },
+  "files": [
+   {
+    "underlying": "BANKEX",
+    "registered_days": 60,
+    "rows": 60
+   },
+   {
+    "underlying": "BANKNIFTY",
+    "registered_days": 72,
+    "rows": 72
+   },
+   {
+    "underlying": "FINNIFTY",
+    "registered_days": 72,
+    "rows": 72
+   },
+   {
+    "underlying": "MIDCPNIFTY",
+    "registered_days": 60,
+    "rows": 60
+   },
+   {
+    "underlying": "NIFTY",
+    "registered_days": 72,
+    "rows": 72
+   },
+   {
+    "underlying": "SENSEX",
+    "registered_days": 72,
+    "rows": 72
+   }
+  ],
+  "days_without_a_row": 0
+ },
+ "timing": {
+  "register_ms": 5177.712,
+  "rebuild_ms": 326700.155,
+  "wall_ms": 343965.172
+ },
+ "peak_rss_kib": 76992,
+ "catalogue_compact_bytes": 147056
+}

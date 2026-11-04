@@ -1,0 +1,10 @@
+/api/feed/v1/days?source=index:NIFTY&from=2026-10-01&to=2026-11-04
+/api/feed/v1/instruments?q=NIFTY%2025000%20CE&date=2026-11-04
+/api/feed/v1/candles?security_id=408&timeframe=5m&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T11:42:00%2B05:30&source=derived
+/api/feed/v1/seconds?security_id=12864&fields=ltp,bid,ask&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30&format=csv
+/api/feed/v1/seconds?security_id=12864&fields=ltp,bid,ask&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30
+/api/feed/v1/chain?underlying=NIFTY&ts=2026-11-04T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1
+/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B15&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30
+/api/feed/v1/underlyings
+/api/feed/v1/seconds?security_id=408&fields=spot_price&from=2026-11-01&to=2026-11-01T15:30:00%2B05:30
+/api/feed/v1/snapshot?security_id=408&fields=spot_price&ts=2026-11-04T15:29:00%2B05:30

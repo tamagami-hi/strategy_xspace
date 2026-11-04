@@ -1,0 +1,82 @@
+[
+  {
+    "path": "/api/feed/v1/days?source=index:NIFTY&from=2026-10-01&to=2026-11-04",
+    "status": 200,
+    "millis": 46.605867,
+    "bytes": 2153,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/instruments?q=NIFTY%2025000%20CE&date=2026-11-04",
+    "status": 200,
+    "millis": 0.473161,
+    "bytes": 456,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/candles?security_id=408&timeframe=5m&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T11:42:00%2B05:30&source=derived",
+    "status": 200,
+    "millis": 218.061328,
+    "bytes": 5942,
+    "source": "derived",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?security_id=12864&fields=ltp,bid,ask&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30&format=csv",
+    "status": 200,
+    "millis": 84.438459,
+    "bytes": 90115,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?security_id=12864&fields=ltp,bid,ask&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30",
+    "status": 200,
+    "millis": 89.45088399999999,
+    "bytes": 109190,
+    "source": "store",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/chain?underlying=NIFTY&ts=2026-11-04T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1",
+    "status": 200,
+    "millis": 385.672283,
+    "bytes": 11693,
+    "source": "store",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B15&from=2026-11-04T09:15:00%2B05:30&to=2026-11-04T09:30:00%2B05:30",
+    "status": 200,
+    "millis": 934.7478500000001,
+    "bytes": 5491927,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/underlyings",
+    "status": 200,
+    "millis": 18.854137,
+    "bytes": 147225,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?security_id=408&fields=spot_price&from=2026-11-01&to=2026-11-01T15:30:00%2B05:30",
+    "status": 404,
+    "millis": 0.6898489999999999,
+    "bytes": 131,
+    "source": null,
+    "error": "no_data"
+  },
+  {
+    "path": "/api/feed/v1/snapshot?security_id=408&fields=spot_price&ts=2026-11-04T15:29:00%2B05:30",
+    "status": 200,
+    "millis": 182.357554,
+    "bytes": 307,
+    "source": "store",
+    "error": null
+  }
+]

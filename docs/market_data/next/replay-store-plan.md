@@ -134,24 +134,24 @@ These primitives encode one field's rectangular block, not a day or a published 
 
 The Python analytics read this table (regimes, volatility clustering, IV against realised volatility). They never read the archive or the store ([analytics-worker](../../engine/next/analytics-worker.md), the engine's PY-2). A value not captured is null, never `0` (rule 5). The ATM IV uses the admin's risk-free rate in force that day (ENG-8) and time to expiry from the frame's own `timestamp_unix_ms` (ENG-9); it is null on a day with no rate in force, and rewritten for the days a changed rate covers. On an `axis_untrusted` day (row 28) the row keeps the spot and VIX, which do not depend on the strike axis, and its ATM IVs are null.
 
-## 4. Targets, to be measured in phase 2
+## 4. Targets, measured on `beonedge`
 
-Proposals, labelled `-unverified` until measured on `beonedge` with the command recorded (rule 19):
+Proposed before the build, and measured on 2026-11-04 at the chosen encoding, reads warm ([the report](../reports/2026-11-04/b2-store.md) has the commands):
 
-| Operation | Target |
-| --- | --- |
-| seek to any second of a stored day | under 50 ms |
-| replay a stored index day, all ~23,100 s, a no-op strategy, 20 securities | under 0.5 s |
-| `registry_check` of one archived day, every source, with its market row | under 10 s on one capped core |
-| first replay of an index day not yet stored | under 1 s (the decode measured 0.3 s) |
-| cross from one stored day to the next during a replay | no pause a person can see (under 100 ms) |
-| transcode one STOCKS day on one capped core | under 30 s, and never during the F&O session in force on a trading day (PRJ-6) |
+| Operation | Target | Measured |
+| --- | --- | --- |
+| seek to any second of a stored day | under 50 ms | 1.26 ms mean, 1.69 ms worst |
+| replay a stored index day, all ~23,100 s, a no-op strategy, 20 securities | under 0.5 s | 0.289 s |
+| `registry_check` of one archived day, every source, with its market row | under 10 s on one capped core | **12.05 s, missed** |
+| first replay of an index day not yet stored | under 1 s (the decode measured 0.3 s) | 0.641 s |
+| cross from one stored day to the next during a replay | no pause a person can see (under 100 ms) | 14.2 ms |
+| transcode one STOCKS day on one capped core | under 30 s, and never during the F&O session in force on a trading day (PRJ-6) | **55.6 s, missed** |
 
-`ssp-app check store` measures them, one encoding per run, into a cache of its own: every source of each archived day of `--underlying` from `--from` to `--to` transcoded and published, each with its seconds, bytes and `VmHWM`; then, over the first day's chain, the seek (one block and every security at one second, 64 seconds spread over the day), one security over the day, a `StoredDaySource` open and walk of `ltp`, `bid` and `ask` over ten strikes a side, the same open from the archive, and the crossing to the second day. It writes a report as JSON. The caches it fills stay the caller's to remove. No page cache is dropped, so reads are warm unless the operator runs them after a restart.
+`ssp-app check store` measures them, one encoding per run, into a cache of its own: every source of each archived day of `--underlying` from `--from` to `--to` transcoded and published, each with its seconds, bytes and `VmHWM`; then, over the first day's chain, the seek (one block and every security at one second, 64 seconds spread over the day), one security over the day, a `StoredDaySource` open and walk of `ltp`, `bid` and `ask` over ten strikes a side, the same open from the archive, and the crossing to the second day, both straight after a no-op walk (`crossing_ms`) and after holding the first day for 2 s (`crossing_replayed_ms`). It writes a report as JSON. The caches it fills stay the caller's to remove. No page cache is dropped, so reads are warm unless the operator runs them after a restart.
 
 ## 5. Choices left to the build, measured and fixed
 
-Measured on `beonedge` on 2026-11-04 over NIFTY's 2026-11-03 and 2026-11-04 and every source of both days, one capped core, reads warm. `ENCODING` in `crates/ssp-app/src/jobs/transcode.rs` holds the choice.
+Measured on `beonedge` on 2026-11-04 over NIFTY's 2026-11-03 and 2026-11-04 and every source of both days, one capped core, reads warm ([the report](../reports/2026-11-04/b2-store.md)). `ENCODING` in `crates/ssp-app/src/jobs/transcode.rs` holds the choice.
 
 - **Block length *B*: 1,024 s.** 3,600 s stored the same bytes (0.69 GB a day against 0.70, both LZ4), and fewer of its fields fit a pass within 64 MiB, so a STOCKS day took 136.6 s against 56.6, and its seek's worst was 50.5 ms against 24.6.
 - **Codec: zstd level 1.** Half LZ4's bytes (0.35 GB a day against 0.70), no slower to build (55.0 s against 56.6 for STOCKS), and quicker to open, because it reads less (267 ms against 469).

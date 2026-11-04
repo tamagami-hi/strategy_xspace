@@ -1,0 +1,178 @@
+{
+  "capacity": 1024,
+  "codec": "zstd1",
+  "orientation": "second",
+  "limit_bytes": 67108864,
+  "days": [
+    {
+      "date": "2026-11-03",
+      "generation": "81f9a025106959dee66143972d895047c06dd527af533511d1f786bff69ea1fa",
+      "publish_seconds": 3.426253527,
+      "sources": [
+        {
+          "source": "INDICES/BANKEX",
+          "seconds": 3.275355188,
+          "frames": 23080,
+          "securities": 204,
+          "files": 18,
+          "bytes": 4177313,
+          "peak_rss_kib": 56160
+        },
+        {
+          "source": "INDICES/BANKNIFTY",
+          "seconds": 4.360660059,
+          "frames": 23080,
+          "securities": 204,
+          "files": 18,
+          "bytes": 23921474,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "INDICES/FINNIFTY",
+          "seconds": 3.288087628,
+          "frames": 23080,
+          "securities": 196,
+          "files": 18,
+          "bytes": 5551050,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "INDICES/MIDCPNIFTY",
+          "seconds": 3.817573598,
+          "frames": 23080,
+          "securities": 204,
+          "files": 18,
+          "bytes": 11708025,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "INDICES/NIFTY",
+          "seconds": 4.190612508,
+          "frames": 23080,
+          "securities": 188,
+          "files": 18,
+          "bytes": 25944874,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "INDICES/SENSEX",
+          "seconds": 5.152238841,
+          "frames": 23080,
+          "securities": 204,
+          "files": 18,
+          "bytes": 38735996,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "INDICES_FnO",
+          "seconds": 3.6514732370000003,
+          "frames": 23080,
+          "securities": 24,
+          "files": 44,
+          "bytes": 7197952,
+          "peak_rss_kib": 58920
+        },
+        {
+          "source": "STOCKS",
+          "seconds": 53.684177519,
+          "frames": 23080,
+          "securities": 867,
+          "files": 44,
+          "bytes": 249465511,
+          "peak_rss_kib": 92964
+        }
+      ]
+    },
+    {
+      "date": "2026-11-04",
+      "generation": "e22e275ffb2369f4cb5dc237efe873f219380ae2375a84d419baa12a1950da61",
+      "publish_seconds": 3.3927426880000002,
+      "sources": [
+        {
+          "source": "INDICES/BANKEX",
+          "seconds": 3.390345583,
+          "frames": 23089,
+          "securities": 204,
+          "files": 18,
+          "bytes": 5095122,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES/BANKNIFTY",
+          "seconds": 4.420084373,
+          "frames": 23089,
+          "securities": 204,
+          "files": 18,
+          "bytes": 24277455,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES/FINNIFTY",
+          "seconds": 3.624674917,
+          "frames": 23089,
+          "securities": 204,
+          "files": 18,
+          "bytes": 12471552,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES/MIDCPNIFTY",
+          "seconds": 3.7764054,
+          "frames": 23089,
+          "securities": 204,
+          "files": 18,
+          "bytes": 12956368,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES/NIFTY",
+          "seconds": 4.518585687,
+          "frames": 23089,
+          "securities": 200,
+          "files": 18,
+          "bytes": 28055190,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES/SENSEX",
+          "seconds": 5.245469158,
+          "frames": 23089,
+          "securities": 204,
+          "files": 18,
+          "bytes": 44790807,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "INDICES_FnO",
+          "seconds": 3.7074209099999997,
+          "frames": 23089,
+          "securities": 24,
+          "files": 44,
+          "bytes": 7813837,
+          "peak_rss_kib": 92964
+        },
+        {
+          "source": "STOCKS",
+          "seconds": 54.127477467,
+          "frames": 23089,
+          "securities": 867,
+          "files": 44,
+          "bytes": 250225975,
+          "peak_rss_kib": 93768
+        }
+      ]
+    }
+  ],
+  "reads": {
+    "date": "2026-11-03",
+    "source": "INDICES/NIFTY",
+    "seek_mean_ms": 1.1261148437500004,
+    "seek_max_ms": 1.927597,
+    "one_security_day_ms": 27.48685,
+    "stored_open_ms": 261.663339,
+    "stored_walk_ms": 3.757966,
+    "archive_open_ms": 667.6636070000001,
+    "crossing_ms": 308.006114,
+    "peak_rss_kib": 93768
+  }
+}
