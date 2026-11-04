@@ -3,6 +3,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use ssp_core::feed::FeedError;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -87,6 +88,12 @@ impl ApiError {
 
     pub fn forbidden() -> Self {
         Self::new(StatusCode::FORBIDDEN, "forbidden", "the admin's route")
+    }
+
+    pub fn from_feed(error: FeedError) -> Self {
+        let status = StatusCode::from_u16(error.status());
+        let status = status.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        Self::new(status, error.code(), error.to_string())
     }
 
     pub fn not_found() -> Self {

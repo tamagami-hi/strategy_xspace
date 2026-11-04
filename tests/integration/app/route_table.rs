@@ -85,6 +85,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/replays/{id}/stream"),
     ("GET", "/api/v1/market/status"),
     ("GET", "/api/v1/market/underlyings"),
+    ("GET", "/api/v1/market/days"),
+    ("GET", "/api/v1/market/instruments"),
+    ("GET", "/api/v1/market/instruments/{security_id}"),
     ("GET", "/api/v1/jobs"),
     ("GET", "/api/v1/jobs/stream"),
 ];
@@ -104,6 +107,7 @@ pub fn filled(template: &str) -> String {
     template
         .replace("{id}", id)
         .replace("{user_id}", USER)
+        .replace("{security_id}", "1")
         .replace("{version}", "1")
         .replace("{key}", "max_queued_jobs_per_user")
 }

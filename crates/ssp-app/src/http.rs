@@ -6,6 +6,7 @@ pub mod filters;
 pub mod jobs;
 pub mod limits;
 pub mod market;
+pub mod market_data;
 pub mod replays;
 pub mod results;
 pub mod rows;
@@ -212,6 +213,12 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route("/api/v1/market/status", get(jobs::market_status))
         .route("/api/v1/market/underlyings", get(market::underlyings))
+        .route("/api/v1/market/days", get(market_data::days))
+        .route("/api/v1/market/instruments", get(market_data::instruments))
+        .route(
+            "/api/v1/market/instruments/{security_id}",
+            get(market_data::instrument),
+        )
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))
         .route("/api/{*rest}", any(not_found))
