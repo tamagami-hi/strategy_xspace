@@ -5,6 +5,7 @@ mod expressions;
 mod finish;
 pub mod input;
 pub mod matrix;
+mod purge;
 pub mod record;
 pub mod run;
 pub mod session;

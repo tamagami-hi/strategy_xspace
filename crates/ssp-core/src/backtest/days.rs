@@ -73,6 +73,7 @@ struct Runner<'a> {
     expressions: Option<ExpressionDay<'a>>,
     market_rows: &'a [MarketRow],
     warm: Option<Warm<'a>>,
+    entries_end: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -83,6 +84,7 @@ pub struct Wave<'a> {
     pub market_rows: &'a [MarketRow],
     pub threads: usize,
     pub keep_equity: bool,
+    pub entries_end: &'a [Option<u64>],
 }
 
 pub fn simulate(
@@ -100,6 +102,7 @@ pub fn simulate(
         market_rows: extras.market_rows,
         threads: 1,
         keep_equity: true,
+        entries_end: &[],
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))
@@ -166,7 +169,8 @@ pub fn simulate_wave(
         .iter()
         .zip(&settings)
         .zip(&states)
-        .map(|((document, settings), state)| Runner {
+        .enumerate()
+        .map(|(place, ((document, settings), state))| Runner {
             input,
             document,
             in_run: if document.strategy_type == StrategyType::Intraday {
@@ -190,6 +194,7 @@ pub fn simulate_wave(
                 source: &warm_source,
                 dates: &warm_dates,
             }),
+            entries_end: wave.entries_end.get(place).copied().flatten(),
         })
         .collect();
     let total = dates.len() as u32;
@@ -336,6 +341,7 @@ impl Runner<'_> {
             prior_range: prior_range(self.document, &self.day_ranges),
             expressions: self.expressions,
             market_rows: self.market_rows,
+            entries_end: self.entries_end,
         };
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,

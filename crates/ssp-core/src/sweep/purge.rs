@@ -1,4 +1,5 @@
 use super::error::SplitError;
+use crate::spec::document::{Document, StrategyType};
 use std::ops::Range;
 use time::Date;
 
@@ -45,6 +46,18 @@ pub fn purged(days: &[Date], training: &[Range<usize>], spans: &[HoldingSpan]) -
         .filter(|(_, span)| leaves_its_run(span))
         .map(|(place, _)| place)
         .collect()
+}
+
+pub fn longest_possible(document: &Document) -> Option<usize> {
+    match &document.strategy_type {
+        StrategyType::Intraday => Some(0),
+        StrategyType::Btst { .. } => Some(1),
+        StrategyType::Positional {
+            entry_dte,
+            exit_dte,
+            ..
+        } => usize::try_from(entry_dte.literal()? - exit_dte.literal()?).ok(),
+    }
 }
 
 #[cfg(test)]

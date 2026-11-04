@@ -226,8 +226,7 @@ impl Bench {
         };
         let extras = Extras {
             accepted,
-            risk_free_rates: &[],
-            market_rows: &[],
+            ..Extras::default()
         };
         let result = run_with(&input, &extras, &mut |_| {}, &AtomicBool::new(false));
         (folder, result)

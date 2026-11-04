@@ -133,7 +133,7 @@ sweeps        id, owner_id, strategy_id, strategy_version int,
               parameters jsonb,                      -- the strategy's declared parameters (strategy-spec §2) and the values
                                                      -- each may take, as resolved from the version; never a document path
               samples int null, seed numeric(20,0) null,   -- random search only; the seed is stored, never drawn again
-              split jsonb null,                      -- walk-forward: in/out-of-sample windows, anchored or rolling
+              split jsonb null,                      -- walk-forward: in/out-of-sample windows, anchored or rolling, cpcv_groups and embargo_sessions
               objective text,                        -- a metric key marked "objective" in analytics-plan §2
               run_fields jsonb,                      -- data_mode, bar_timeframe, fill_model, capital, brokerage plan, range
               trials_total int, trials_done int, status text, created_at, finished_at,

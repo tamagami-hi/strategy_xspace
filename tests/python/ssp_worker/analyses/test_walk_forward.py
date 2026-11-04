@@ -72,6 +72,28 @@ def test_the_stitched_p_and_l_is_only_the_out_of_sample_windows():
     assert items["walk_forward.net_pnl"]["params"]["windows"] == 2
 
 
+def test_an_intraday_walk_forward_says_it_had_nothing_to_purge():
+    sweep = replace(walked(), embargo=0)
+    params = compute(sweep, NONE, {}).items["walk_forward.net_pnl"]["params"]
+    assert params["embargo_sessions"] == 0
+    assert params["purge"] == "no position outlives a session, so nothing is purged"
+
+
+def test_a_held_walk_forward_names_its_embargo_even_when_a_day_is_unknown():
+    trials = list(walked().trials)
+    days = trials[2].daily
+    column = days.schema.get_field_index("net_pnl")
+    unknown = days.set_column(column, "net_pnl", pa.array([5, None], pa.int64()))
+    trials[2] = replace(trials[2], daily=unknown)
+    sweep = replace(walked(), trials=tuple(trials), embargo=3)
+    params = compute(sweep, NONE, {}).items["walk_forward.net_pnl"]["params"]
+    assert params["reason"] == "a day of unknown P&L"
+    assert params["embargo_sessions"] == 3
+    assert params["purge"] == (
+        "in-sample trades still held at the split are dropped, and an embargo follows"
+    )
+
+
 def test_the_stitched_drawdown_runs_across_the_window_boundary():
     rows = [
         trial_of(0, [9], is_oos=False, window=0),

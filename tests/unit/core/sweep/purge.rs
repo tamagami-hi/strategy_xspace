@@ -83,3 +83,23 @@ fn the_embargo_covers_the_longest_holding_or_is_refused() {
         })
     );
 }
+
+#[test]
+fn a_holding_lasts_no_longer_than_its_strategy_type_lets_it() {
+    let document = |kind: serde_json::Value| {
+        crate::backtest::support::edited(|spec| {
+            spec["strategy_type"] = kind;
+            spec["timing"]["exit_time"] = serde_json::Value::Null;
+        })
+    };
+    let btst = document(serde_json::json!({"type": "btst", "exit_next_day_at": "09:20:00"}));
+    let positional = document(serde_json::json!({
+        "type": "positional", "entry_dte": 4, "exit_dte": 1, "exit_at": "15:15:00",
+    }));
+    assert_eq!(
+        longest_possible(&crate::backtest::support::example()),
+        Some(0)
+    );
+    assert_eq!(longest_possible(&btst), Some(1));
+    assert_eq!(longest_possible(&positional), Some(3));
+}

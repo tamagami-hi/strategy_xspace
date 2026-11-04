@@ -139,6 +139,7 @@ def test_a_finished_sweep_is_analysed_from_the_series_the_ledger_lists(
     assert record["sweep"]["kind"] == "grid"
     assert record["sweep"]["objective"] == "net_pnl"
     assert record["sweep"]["trials_total"] == 3
+    assert record["sweep"]["embargo_sessions"] is None
     assert len(record["sweep"]["trials"]) == 3
     trial = record["sweep"]["trials"][0]
     assert trial["daily"].startswith(str(tmp_path))

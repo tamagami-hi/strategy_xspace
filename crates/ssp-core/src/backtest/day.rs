@@ -42,6 +42,7 @@ pub struct DaySetup<'a> {
     pub prior_range: DayRange,
     pub expressions: Option<ExpressionDay<'a>>,
     pub market_rows: &'a [MarketRow],
+    pub entries_end: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,6 +157,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             session_open: window.open,
             expressions: setup.expressions,
             market_rows: setup.market_rows,
+            entries_end: setup.entries_end,
         };
         let context = Context {
             date,

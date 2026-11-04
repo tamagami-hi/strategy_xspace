@@ -15,14 +15,17 @@ use crate::http::sweeps::{
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
 use crate::jobs::sweep::WALK_FORWARD;
+use crate::jobs::walk_forward::EMBARGO_SESSIONS;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ssp_core::archive::layout::list_chain_days;
-use ssp_core::spec::document::StrategyType;
+use ssp_core::backtest::trials::trial_document;
+use ssp_core::spec::document::Document;
 use ssp_core::spec::values::ParamValues;
+use ssp_core::sweep::purge::longest_possible;
 use ssp_core::sweep::walk_forward::{WalkForwardPlan, Window, windows};
 use ssp_core::validation::cscv::MOST_GROUPS;
 use std::collections::BTreeSet;
@@ -74,13 +77,25 @@ async fn trading_days(state: &AppState, from: Date, to: Date) -> Result<Vec<Date
     Ok(kept.into_iter().collect())
 }
 
-fn windows_of(split: &Split, days: usize) -> Result<Vec<Window>, ApiError> {
+fn embargo_of(document: &Document, picks: &[ParamValues]) -> Result<usize, ApiError> {
+    let mut longest = 0;
+    for pick in picks {
+        let trial = trial_document(document, pick)
+            .map_err(|error| refused("parameters", &error.to_string()))?;
+        let held = longest_possible(&trial)
+            .ok_or_else(|| refused("parameters", "a trial's exit_dte is above its entry_dte"))?;
+        longest = longest.max(held);
+    }
+    Ok(longest)
+}
+
+fn windows_of(split: &Split, embargo: usize, days: usize) -> Result<Vec<Window>, ApiError> {
     let plan = WalkForwardPlan {
         in_sample: split.in_sample_days,
         out_of_sample: split.out_of_sample_days,
         step: split.step_days,
         anchored: split.anchored,
-        embargo: 0,
+        embargo,
     };
     windows(days, plan).map_err(|error| {
         let issue = json!({"path": "/split", "problem": "E_SWEEP", "message": error.to_string()});
@@ -130,17 +145,12 @@ pub async fn create(
     let groups = body.unknown.remove("cpcv_groups");
     checked_body(&body)?;
     let prepared = prepared(&state, &caller, &body.run).await?;
-    if !matches!(prepared.document.strategy_type, StrategyType::Intraday) {
-        return Err(ApiError::unconfigured(
-            "a walk-forward of a strategy that carries a position needs its split purged, which \
-             is not built yet",
-        ));
-    }
     let days = trading_days(&state, prepared.asked.from, prepared.asked.to).await?;
     let groups = groups_of(groups, days.len())?;
     let id = Uuid::now_v7();
     let plan = planned(&state, &body, &prepared, id).await?;
-    let windows = windows_of(&split, days.len())?;
+    let embargo = embargo_of(&prepared.document, &plan.picks)?;
+    let windows = windows_of(&split, embargo, days.len())?;
     let total = windows.len() * (plan.picks.len() + 1);
     let most = most_trials(&state).await?;
     if total > most {
@@ -153,6 +163,7 @@ pub async fn create(
     let seed = plan.seed.map(|seed| seed.to_string());
     let mut kept = serde_json::to_value(&split).map_err(ApiError::internal)?;
     kept["cpcv_groups"] = json!(groups);
+    kept[EMBARGO_SESSIONS] = json!(embargo);
     let sweep = NewSweep {
         id,
         kind: WALK_FORWARD,

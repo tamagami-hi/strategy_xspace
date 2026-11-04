@@ -141,6 +141,7 @@ impl<'a> Stepper<'a> {
             prior_range: attached.prior_range,
             expressions: None,
             market_rows: &attached.market_rows,
+            entries_end: None,
         };
         let vix = attached.vix.clone().unwrap_or_else(|| Arc::clone(day));
         DayRun::open(&setup, Arc::clone(day), VixDay::of(Some(vix)), Start::DAY)

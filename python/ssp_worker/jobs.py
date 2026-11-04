@@ -24,7 +24,7 @@ STRATEGY = """
         and versions.version = runs.strategy_version
     where runs.id = %s
 """
-SWEEP = "select kind, objective, trials_total from sweeps where id = %s"
+SWEEP = "select kind, objective, trials_total, split from sweeps where id = %s"
 TRIALS = """
     select run_id, daily_path from trial_ledger
     where sweep_id = %s and source = 'sweep_trial' order by trial_index
@@ -79,6 +79,7 @@ def sweep_of(connection, sweep: uuid.UUID, data: Path) -> dict | None:
         "kind": found[0],
         "objective": found[1],
         "trials_total": found[2],
+        "embargo_sessions": (found[3] or {}).get("embargo_sessions"),
         "trials": [
             {
                 "run_id": str(run),

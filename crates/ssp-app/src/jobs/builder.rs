@@ -318,6 +318,7 @@ impl Builder {
                 accepted,
                 risk_free_rates: &risk_free_rates,
                 market_rows: &market_rows,
+                ..Extras::default()
             };
             match backtest::run_with(&input, &extras, &mut report, &stop) {
                 Ok(summary) => partial

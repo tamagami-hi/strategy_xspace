@@ -9,7 +9,7 @@ mod risk;
 #[path = "holds/settlement.rs"]
 mod settlement;
 #[path = "holds/support.rs"]
-mod support;
+pub(super) mod support;
 
 use self::support::*;
 use crate::backtest::support::{Bench, fields};

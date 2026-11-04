@@ -1,0 +1,158 @@
+use super::days::{Simulated, Wave, simulate_wave};
+use super::input::{Progress, RunError, RunInput};
+use crate::results::fills::Fill;
+use crate::results::trades::Trade;
+use crate::sim::carry::HOLDING_UNCLOSED;
+use crate::spec::document::Document;
+use crate::sweep::purge::{HoldingSpan, check_embargo, purged};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicBool;
+use time::Date;
+
+const MS_PER_SECOND: i64 = 1000;
+
+pub(super) struct Settled {
+    pub(super) simulated: Simulated,
+    pub(super) label: Option<String>,
+}
+
+struct Spanning {
+    count: usize,
+    first_decision: u64,
+}
+
+fn open_at_the_end(simulated: &Simulated) -> BTreeSet<u32> {
+    let unclosed = simulated
+        .events
+        .iter()
+        .filter(|event| event.kind == HOLDING_UNCLOSED);
+    let last_of = |leg: Option<u16>, security: Option<u32>| {
+        let trades = simulated.trades.iter().rev();
+        trades
+            .filter(|trade| trade.exit_fill_id.is_none())
+            .find(|trade| Some(trade.leg) == leg && Some(trade.security_id) == security)
+    };
+    unclosed
+        .filter_map(|event| last_of(event.leg, event.security_id))
+        .map(|trade| trade.trade_id)
+        .collect()
+}
+
+fn holding(
+    trade: &Trade,
+    fills: &BTreeMap<u32, &Fill>,
+    open: &BTreeSet<u32>,
+    after: Date,
+) -> HoldingSpan {
+    let closed = trade.exit_fill_id.and_then(|id| fills.get(&id));
+    let exit = match open.contains(&trade.trade_id) {
+        true => after,
+        false => closed.map_or(trade.entry_date, |fill| fill.date),
+    };
+    HoldingSpan {
+        entry: trade.entry_date,
+        exit,
+    }
+}
+
+fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<Spanning>, RunError> {
+    let days: Vec<Date> = simulated.days.iter().map(|day| day.date).collect();
+    let Some(after) = days.last().and_then(|last| last.next_day()) else {
+        return Ok(None);
+    };
+    let fills: BTreeMap<u32, &Fill> = simulated
+        .fills
+        .iter()
+        .map(|fill| (fill.fill_id, fill))
+        .collect();
+    let open = open_at_the_end(simulated);
+    let spans: Vec<HoldingSpan> = simulated
+        .trades
+        .iter()
+        .map(|trade| holding(trade, &fills, &open, after))
+        .collect();
+    check_embargo(&days, &spans, embargo)
+        .map_err(|error| RunError::Unsupported(error.to_string()))?;
+    let whole = 0..days.len();
+    let dropped = purged(&days, std::slice::from_ref(&whole), &spans);
+    let decided = dropped
+        .iter()
+        .filter_map(|place| fills.get(&simulated.trades[*place].entry_fill_id))
+        .map(|fill| (fill.decision_ts / MS_PER_SECOND) as u64)
+        .min();
+    Ok(decided.map(|first_decision| Spanning {
+        count: dropped.len(),
+        first_decision,
+    }))
+}
+
+fn label_of(count: usize) -> Option<String> {
+    match count {
+        0 => None,
+        1 => Some("1 trade purged at the split".to_string()),
+        many => Some(format!("{many} trades purged at the split")),
+    }
+}
+
+fn again(
+    input: &RunInput<'_>,
+    wave: &Wave<'_>,
+    results: &mut [Simulated],
+    shortened: &[(usize, u64)],
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<(), RunError> {
+    let documents: Vec<Document> = shortened
+        .iter()
+        .map(|(place, _)| wave.documents[*place].clone())
+        .collect();
+    let entries_end: Vec<Option<u64>> = shortened.iter().map(|(_, end)| Some(*end)).collect();
+    for (place, _) in shortened {
+        results[*place] = Simulated::default();
+    }
+    let shorter = Wave {
+        documents: &documents,
+        entries_end: &entries_end,
+        ..*wave
+    };
+    let rerun = simulate_wave(input, &shorter, progress, stop)?;
+    for ((place, _), simulated) in shortened.iter().zip(rerun) {
+        results[*place] = simulated;
+    }
+    Ok(())
+}
+
+pub(super) fn settled(
+    input: &RunInput<'_>,
+    wave: &Wave<'_>,
+    mut results: Vec<Simulated>,
+    embargo: Option<usize>,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<Vec<Settled>, RunError> {
+    let mut counts = vec![0; results.len()];
+    if let Some(embargo) = embargo {
+        loop {
+            let mut shortened = Vec::new();
+            for (place, simulated) in results.iter().enumerate() {
+                if let Some(found) = spanning(simulated, embargo)? {
+                    counts[place] += found.count;
+                    shortened.push((place, found.first_decision));
+                }
+            }
+            if shortened.is_empty() {
+                break;
+            }
+            again(input, wave, &mut results, &shortened, progress, stop)?;
+        }
+    }
+    let settle = |(simulated, count)| Settled {
+        simulated,
+        label: label_of(count),
+    };
+    Ok(results.into_iter().zip(counts).map(settle).collect())
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/purge.rs"]
+mod tests;

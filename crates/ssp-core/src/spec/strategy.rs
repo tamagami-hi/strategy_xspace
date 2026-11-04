@@ -44,6 +44,7 @@ pub struct DayRules<'a> {
     pub session_open: u64,
     pub expressions: Option<ExpressionDay<'a>>,
     pub market_rows: &'a [MarketRow],
+    pub entries_end: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

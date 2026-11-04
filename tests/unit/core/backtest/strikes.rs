@@ -1,4 +1,4 @@
-use crate::backtest::input::{Accepted, Extras};
+use crate::backtest::input::Extras;
 use crate::backtest::support::{Bench, edited, fields};
 use crate::clock::unix_second;
 use crate::results::events::{EVENTS_FILE, Event};
@@ -92,9 +92,8 @@ fn a_delta_rule_with_a_rate_in_force_opens_its_strike_and_the_run_lists_the_rate
     let document = straddle_by(json!({ "type": "closest_delta", "target": 0.25 }));
     let rates = [RATE];
     let extras = Extras {
-        accepted: Accepted::default(),
         risk_free_rates: &rates,
-        market_rows: &[],
+        ..Extras::default()
     };
     let (folder, summary) = bench.run_with(&document, fields(DAY_1, DAY_1), &extras);
     use FillReason::{Entry, TimeExit};

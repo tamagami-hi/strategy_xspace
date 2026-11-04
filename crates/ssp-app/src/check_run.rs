@@ -15,7 +15,7 @@ use ssp_core::backtest::input::{
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::session::traded_underlying;
-use ssp_core::backtest::{Accepted, Extras, RunInput, RunSummary, run_with};
+use ssp_core::backtest::{Extras, RunInput, RunSummary, run_with};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::metrics::report::Metrics;
@@ -258,9 +258,9 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         tracing::info!("check run: {} of {} days", step.days_done, step.days_total);
     };
     let extras = Extras {
-        accepted: Accepted::default(),
         risk_free_rates: &rows.rates,
         market_rows: &market_rows,
+        ..Extras::default()
     };
     match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {
         Ok(summary) => {

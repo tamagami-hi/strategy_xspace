@@ -1,5 +1,6 @@
 use super::days::{Wave, simulate_wave};
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
+use super::purge::{Settled, settled};
 use super::run::{applied, labelled_view, record, refuse};
 use super::write::write_trial;
 use crate::results::daily::DayStatus;
@@ -96,6 +97,7 @@ pub fn run_trials(
             market_rows: extras.market_rows,
             threads,
             keep_equity: false,
+            entries_end: &[],
         };
         let mut report = |day: &Progress| {
             progress(&TrialProgress {
@@ -106,15 +108,21 @@ pub fn run_trials(
             });
         };
         let results = simulate_wave(input, &wave, &mut report, stop)?;
-        for (index, mut simulated) in results.into_iter().enumerate() {
+        let results = settled(input, &wave, results, extras.embargo, &mut report, stop)?;
+        for (index, one) in results.into_iter().enumerate() {
+            let Settled {
+                mut simulated,
+                label,
+            } = one;
             let document = &wave_documents[index];
-            let base = labelled_view(
+            let mut base = labelled_view(
                 input,
                 document,
                 &held[index],
                 extras.risk_free_rates,
                 &mut simulated,
             )?;
+            base.metrics.labels.extend(label);
             let kept = record(input, document, &simulated)?;
             write_trial(wave_trials[index].folder, &simulated, &kept, &base)?;
             let days_total = simulated.days.len() as u32;

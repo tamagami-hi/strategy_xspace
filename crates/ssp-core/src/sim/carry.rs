@@ -9,6 +9,8 @@ use serde_json::json;
 use time::Date;
 use time::macros::time;
 
+pub const HOLDING_UNCLOSED: &str = "holding_unclosed";
+
 #[derive(Debug)]
 pub struct Carried {
     open: Vec<Position>,
@@ -49,7 +51,7 @@ impl Carried {
             events.push(Event {
                 ts: (second * 1000) as i64,
                 date,
-                kind: "holding_unclosed".to_string(),
+                kind: HOLDING_UNCLOSED.to_string(),
                 leg: Some(position.leg),
                 security_id: Some(position.instrument.security_id),
                 detail: json!({ "unknown": "run_ended_without_exit", "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()) }).to_string(),

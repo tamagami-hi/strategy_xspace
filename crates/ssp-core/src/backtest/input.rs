@@ -86,6 +86,7 @@ pub struct Extras<'a> {
     pub accepted: Accepted,
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub market_rows: &'a [MarketRow],
+    pub embargo: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy)]

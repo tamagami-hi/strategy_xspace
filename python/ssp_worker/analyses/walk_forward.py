@@ -30,6 +30,8 @@ EFFICIENCY_METHOD = (
     "annualised alike"
 )
 UNSTABLE = "unstable when the in-sample P&L is small"
+NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
+PURGED = "in-sample trades still held at the split are dropped, and an embargo follows"
 
 
 @dataclass(frozen=True)
@@ -180,8 +182,15 @@ def scatter_figure(rows: list[dict], objective: str) -> go.Figure:
     )
 
 
-def unknown(reason: str, incomplete: list[int]) -> Output:
-    params = {"reason": reason, "incomplete_windows": incomplete}
+def purge_of(sweep: SweepView) -> dict:
+    if sweep.embargo is None:
+        return {}
+    reading = PURGED if sweep.embargo else NOTHING_TO_PURGE
+    return {"embargo_sessions": sweep.embargo, "purge": reading}
+
+
+def unknown(reason: str, incomplete: list[int], purge: dict) -> Output:
+    params = {"reason": reason, "incomplete_windows": incomplete} | purge
     return Output(
         items={
             NET: item(None, 0, "paise", NET_METHOD, params),
@@ -193,15 +202,16 @@ def unknown(reason: str, incomplete: list[int]) -> Output:
 
 def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     windows, incomplete = windows_of(sweep)
+    purge = purge_of(sweep)
     if not windows:
-        return unknown("no window with a chosen and a tested trial", incomplete)
+        return unknown("no window with a chosen and a tested trial", incomplete, purge)
     if not all(w.tested_days.known and w.chosen_days.known for w in windows):
-        return unknown("a day of unknown P&L", incomplete)
+        return unknown("a day of unknown P&L", incomplete, purge)
     rows = [row_of(window, sweep.objective) for window in windows]
     if incomplete:
         reason = f"windows {incomplete} are incomplete, so the totals are unknown"
         return Output(
-            items=unknown(reason, incomplete).items,
+            items=unknown(reason, incomplete, purge).items,
             tables={NAME: table_of(rows)},
             figures={
                 PARAMETERS: parameters_figure(windows),
@@ -210,7 +220,7 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         )
     dates, nets = stitched(windows)
     ratio, inside, outside = efficiency(windows)
-    params = {"windows": len(windows), "incomplete_windows": incomplete}
+    params = {"windows": len(windows), "incomplete_windows": incomplete} | purge
     return Output(
         items={
             NET: item(float(nets.sum()), len(nets), "paise", NET_METHOD, params),

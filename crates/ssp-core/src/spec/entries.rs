@@ -13,6 +13,7 @@ use crate::view::{Holds, View};
 use serde_json::json;
 
 const NO_RISK_FREE_RATE: &str = "no_risk_free_rate";
+const PURGED: &str = "purged";
 
 fn side_of(action: Action) -> Side {
     match action {
@@ -277,6 +278,9 @@ impl Strategy<'_> {
         reason: FillReason,
         action: Action,
     ) -> bool {
+        if self.rules.entries_end.is_some_and(|end| now.second >= end) {
+            self.aside = Some(PURGED);
+        }
         if self.aside.is_some() || !self.fix_levels(index, now.second) {
             return false;
         }

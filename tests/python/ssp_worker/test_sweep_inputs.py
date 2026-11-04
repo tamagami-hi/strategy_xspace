@@ -126,6 +126,15 @@ def test_the_sweep_s_own_count_of_trials_is_kept_beside_those_in_the_summary(tmp
     assert read_sweep(folder, sweep | {"trials_total": 5}).trials_total == 5
 
 
+def test_the_walk_forward_s_embargo_is_read_from_the_job_and_absent_for_a_sweep(
+    tmp_path,
+):
+    folder = tmp_path / "base"
+    sweep = write_sweep(folder, trials(), tmp_path / "runs")
+    assert read_sweep(folder, sweep).embargo is None
+    assert read_sweep(folder, sweep | {"embargo_sessions": 2}).embargo == 2
+
+
 def test_a_job_that_does_not_say_how_many_trials_there_were_is_refused(tmp_path):
     folder = tmp_path / "base"
     sweep = write_sweep(folder, trials(), tmp_path / "runs")

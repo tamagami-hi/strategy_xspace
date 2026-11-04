@@ -1,0 +1,169 @@
+use crate::limits::support::{Ready, ready};
+use crate::runs::{post_run, run_body};
+use crate::strategy::{create, edited};
+use crate::sweeps::{SWEEPS, grid_body};
+use crate::walk_forward::{finished, post};
+use reqwest::Method;
+use serde_json::{Value, json};
+use ssp_app::jobs::builder::run_folder;
+use ssp_core::results::table::read_table;
+use ssp_core::results::trades::{TRADES_FILE, Trade};
+use std::time::Duration as Wait;
+use time::macros::date;
+use uuid::Uuid;
+
+async fn held_strategy(ready: &Ready, kind: Value, change: impl FnOnce(&mut Value)) -> Uuid {
+    let work = &ready.work;
+    let spec = edited(|spec| {
+        spec["strategy_type"] = kind;
+        spec["timing"]["exit_time"] = Value::Null;
+        spec["timing"]["no_reentry_after"] = Value::Null;
+        change(spec);
+    });
+    let made = create(&work.app, &work.owner, "carried", spec).await;
+    assert_eq!(made.status, 201, "{}", made.text);
+    made.body["id"].as_str().unwrap().parse().unwrap()
+}
+
+async fn btst(ready: &Ready) -> Uuid {
+    let kind = json!({"type": "btst", "exit_next_day_at": "09:16:00"});
+    held_strategy(ready, kind, |_| {}).await
+}
+
+fn split(strategy: Uuid, from: &str, in_sample: u64) -> Value {
+    let mut body = grid_body(strategy);
+    body["date_from"] = json!(from);
+    body["split"] = json!({
+        "in_sample_days": in_sample, "out_of_sample_days": 1, "anchored": false, "step_days": 1,
+    });
+    body
+}
+
+fn trades_of(ready: &Ready, run: Uuid) -> Vec<Trade> {
+    let work = &ready.work;
+    let folder = run_folder(work.app.data_path(), work.owner_id, run);
+    read_table(&folder.join(TRADES_FILE)).unwrap()
+}
+
+async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> Uuid {
+    let work = &ready.work;
+    let posted = post_run(&work.app, &work.owner, run_body(strategy, from, to)).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    tokio::time::timeout(Wait::from_secs(60), async {
+        loop {
+            let status: String = sqlx::query_scalar("select status from runs where id = $1")
+                .bind(run)
+                .fetch_one(&work.app.pool)
+                .await
+                .unwrap();
+            if status == "done" {
+                return;
+            }
+            assert_ne!(status, "failed");
+            tokio::time::sleep(Wait::from_millis(50)).await;
+        }
+    })
+    .await
+    .unwrap();
+    run
+}
+
+#[derive(sqlx::FromRow)]
+struct Row {
+    id: Uuid,
+    is_oos: bool,
+    metrics: sqlx::types::Json<Value>,
+    date_from: String,
+    date_to: String,
+}
+
+async fn rows_of(ready: &Ready, sweep: Uuid) -> Vec<Row> {
+    sqlx::query_as(
+        "select id, is_oos, metrics, date_from::text as date_from, date_to::text as date_to \
+         from runs where sweep_id = $1 order by trial_index",
+    )
+    .bind(sweep)
+    .fetch_all(&ready.work.app.pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_trade_that_reaches_past_the_in_sample_is_purged_and_an_embargo_follows() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let plain = plain_run(&ready, strategy, "2026-10-21", "2026-10-22").await;
+    let entries = |trades: &[Trade]| trades.iter().map(|t| t.entry_date).collect::<Vec<_>>();
+    let spanning = trades_of(&ready, plain);
+    assert!(entries(&spanning).contains(&date!(2026 - 10 - 22)));
+    assert!(spanning.iter().any(|trade| trade.exit_fill_id.is_none()));
+
+    let mut body = split(strategy, "2026-10-21", 2);
+    body["date_to"] = json!("2026-10-26");
+    let reply = post(&ready, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    assert_eq!(reply.body["trials_total"], 7, "{}", reply.text);
+    let sweep: Uuid = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
+    finished(&ready, sweep).await;
+
+    let rows = rows_of(&ready, sweep).await;
+    let (tested, trained): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|row| row.is_oos);
+    assert_eq!((tested.len(), trained.len()), (1, 6));
+    assert_eq!(tested[0].date_from, "2026-10-26", "the 23rd is embargoed");
+    for row in trained {
+        assert_eq!(row.date_to, "2026-10-22");
+        let kept = trades_of(&ready, row.id);
+        assert!(!kept.is_empty());
+        assert!(kept.iter().all(|trade| trade.exit_fill_id.is_some()));
+        assert!(
+            entries(&kept)
+                .iter()
+                .all(|day| *day < date!(2026 - 10 - 22))
+        );
+        assert!(
+            row.metrics.0["net_pnl"]["value"].is_i64(),
+            "{:?}",
+            row.metrics.0
+        );
+        let labels = row.metrics.0["labels"].to_string();
+        assert!(labels.contains("purged at the split"), "{labels}");
+    }
+    let unclosed = trades_of(&ready, tested[0].id);
+    assert!(unclosed.iter().any(|trade| trade.exit_fill_id.is_none()));
+    assert!(tested[0].metrics.0["net_pnl"]["value"].is_null());
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_embargo_is_the_longest_hold_of_any_trial_and_the_sweep_reports_it() {
+    let ready = ready().await;
+    let kind = json!({
+        "type": "positional", "entry_dte": 4, "exit_dte": {"param": "exit_day"},
+        "exit_at": "09:16:00",
+    });
+    let strategy = held_strategy(&ready, kind, |spec| {
+        spec["parameters"]["exit_day"] = json!({
+            "value": 1, "sweep": {"from": 0, "to": 1, "step": 1}
+        });
+    })
+    .await;
+    let reply = post(&ready, split(strategy, "2026-10-19", 1)).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let id = reply.body["sweep_id"].as_str().unwrap();
+    let work = &ready.work;
+    let path = format!("{SWEEPS}/{id}");
+    let read = work.app.call(Method::GET, &path, &work.owner, None).await;
+    assert_eq!(read.body["split"]["embargo_sessions"], 4, "{}", read.text);
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_hold_the_range_cannot_embargo_is_refused_before_any_work() {
+    let ready = ready().await;
+    let strategy = btst(&ready).await;
+    let reply = post(&ready, split(strategy, "2026-10-26", 1)).await;
+    assert_eq!(reply.status, 422, "{}", reply.text);
+    assert_eq!(reply.body["error"]["details"][0]["problem"], "E_SWEEP");
+    ready.work.app.stop().await;
+}

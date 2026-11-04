@@ -1,5 +1,4 @@
 use crate::limits::support::{Ready, ready};
-use crate::strategy::{create, edited};
 use crate::sweeps::{SWEEPS, grid_body};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -17,14 +16,14 @@ fn body(strategy: Uuid) -> Value {
     body
 }
 
-async fn post(ready: &Ready, body: Value) -> crate::app::Reply {
+pub async fn post(ready: &Ready, body: Value) -> crate::app::Reply {
     let work = &ready.work;
     work.app
         .call(Method::POST, WALK, &work.owner, Some(body))
         .await
 }
 
-async fn finished(ready: &Ready, id: Uuid) {
+pub async fn finished(ready: &Ready, id: Uuid) {
     let pool = &ready.work.app.pool;
     let status = || async {
         let status: String = sqlx::query_scalar("select status from sweeps where id = $1")
@@ -122,6 +121,7 @@ async fn a_walk_forward_reads_as_a_sweep_with_its_split_and_a_summary_of_every_t
     assert_eq!(read.body["kind"], "walk_forward", "{}", read.text);
     assert_eq!(read.body["search"], "grid");
     assert_eq!(read.body["split"]["in_sample_days"], 1);
+    assert_eq!(read.body["split"]["embargo_sessions"], 0);
     assert_eq!(read.body["trials_done"], 14);
     assert!(read.body["analysis_id"].is_string(), "{}", read.text);
     let trials = format!("{path}/trials?limit=20");
@@ -178,26 +178,5 @@ async fn cpcv_groups_are_kept_for_the_analysis() {
         .await
         .unwrap();
     assert_eq!(split["cpcv_groups"], 2);
-    ready.work.app.stop().await;
-}
-
-#[tokio::test]
-async fn a_strategy_that_carries_a_position_waits_for_purging() {
-    let ready = ready().await;
-    let work = &ready.work;
-    let spec = edited(|spec| {
-        spec["strategy_type"] = json!({"type": "btst", "exit_next_day_at": "09:20:00"});
-        spec["timing"]["exit_time"] = Value::Null;
-    });
-    let made = create(&work.app, &work.owner, "carried", spec).await;
-    assert_eq!(made.status, 201, "{}", made.text);
-    let strategy: Uuid = made.body["id"].as_str().unwrap().parse().unwrap();
-    let reply = post(&ready, body(strategy)).await;
-    assert_eq!(reply.status, 422, "{}", reply.text);
-    assert_eq!(
-        reply.body["error"]["code"], "unconfigured",
-        "{}",
-        reply.text
-    );
     ready.work.app.stop().await;
 }

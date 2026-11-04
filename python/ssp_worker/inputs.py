@@ -153,6 +153,7 @@ class SweepView:
     hashes: dict
     trials_total: int
     validation: Validation | None = None
+    embargo: int | None = None
 
 
 def read_bytes(path: Path) -> bytes:
@@ -334,5 +335,11 @@ def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
     total = sweep["trials_total"]
     validation = read_validation(folder, hashes)
     return SweepView(
-        sweep["kind"], sweep["objective"], trials, hashes, total, validation
+        sweep["kind"],
+        sweep["objective"],
+        trials,
+        hashes,
+        total,
+        validation,
+        sweep.get("embargo_sessions"),
     )

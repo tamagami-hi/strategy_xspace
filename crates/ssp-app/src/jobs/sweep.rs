@@ -42,6 +42,11 @@ pub(crate) struct Pending {
     pub(crate) values: ParamValues,
 }
 
+pub(crate) struct Wave {
+    pub(crate) pending: Vec<Pending>,
+    pub(crate) embargo: Option<usize>,
+}
+
 struct Finished {
     id: Uuid,
     folder: Result<Unrecorded, String>,
@@ -127,8 +132,9 @@ impl Sweeper {
         document: &Arc<Document>,
         tables: &Arc<Tables>,
         fields: RunFields,
-        pending: Vec<Pending>,
+        wave: Wave,
     ) -> Result<(), String> {
+        let Wave { pending, embargo } = wave;
         let builder = &self.builder;
         let query = Query {
             from: Some(fields.date_from),
@@ -196,6 +202,7 @@ impl Sweeper {
                 accepted,
                 risk_free_rates: &tables.risk_free_rates,
                 market_rows: &tables.market_rows,
+                embargo,
             };
             let mut report = |step: &TrialProgress| {
                 progress.send_replace(Some(*step));
@@ -313,7 +320,11 @@ impl Sweeper {
             })
             .collect();
         if !pending.is_empty() {
-            self.wave(&job, &sweep, &document, &tables, fields, pending)
+            let wave = Wave {
+                pending,
+                embargo: None,
+            };
+            self.wave(&job, &sweep, &document, &tables, fields, wave)
                 .await?;
         }
         self.ended(&sweep, &folder, carries_positions).await
