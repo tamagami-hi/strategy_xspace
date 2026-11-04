@@ -160,13 +160,13 @@ def test_a_refused_input_fails_the_job_and_the_analysis_naming_it(database, tmp_
 
 def test_a_kind_or_a_scope_not_built_fails_the_job_naming_it(database, tmp_path):
     set_limit(database, 2)
-    queued = queue_analysis(database, tmp_path, kind="regimes")
+    queued = queue_analysis(database, tmp_path, kind="guess")
     worker = supervisor(database, tmp_path)
     worker.prepare()
     drive(worker, ended(database, queued.job))
     row = job_row(database, queued.job)
     assert row["status"] == "failed"
-    assert row["error"] == "input refused: job.json names analyses not built: regimes"
+    assert row["error"] == "input refused: job.json names analyses not built: guess"
 
 
 FAKE = """#!/bin/sh

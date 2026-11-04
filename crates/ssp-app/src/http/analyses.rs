@@ -2,15 +2,14 @@ use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::analysis_rows::{self, AnalysisRow, NewAnalysis};
 use crate::db::caller::{self, Caller};
-use crate::db::runs;
 use crate::http::AppState;
+use crate::http::analysis_subject::{Subject, subject_of};
 use crate::http::arrow::{Format, format_of, stream_reply};
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::limits::admission::admit;
 use crate::http::results::checked;
 use crate::jobs::analysis::seed as derived_seed;
-use crate::jobs::builder::run_folder;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
@@ -19,14 +18,14 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::results::json::read_json;
 use ssp_core::results::plain::{plain_batches, plain_rows};
 use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-const KINDS: [&str; 4] = ["full", "validation", "monte_carlo", "regimes"];
+const RUN_KINDS: [&str; 4] = ["full", "validation", "monte_carlo", "regimes"];
+const SWEEP_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
 const REPORT: &str = "report.json";
 const MANIFEST: &str = "manifest.json";
@@ -34,9 +33,9 @@ const MANIFEST: &str = "manifest.json";
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnalysisBody {
-    subject_kind: String,
-    subject_ids: Vec<Uuid>,
-    adjustment_id: Option<Uuid>,
+    pub(super) subject_kind: String,
+    pub(super) subject_ids: Vec<Uuid>,
+    pub(super) adjustment_id: Option<Uuid>,
     kind: String,
     #[serde(default)]
     parameters: Option<Value>,
@@ -48,7 +47,7 @@ pub struct TableQuery {
     format: Option<String>,
 }
 
-fn refused(path: &str, problem: &str) -> ApiError {
+pub(super) fn refused(path: &str, problem: &str) -> ApiError {
     ApiError::validation("the analysis is refused", vec![detail(path, problem)])
 }
 
@@ -75,16 +74,16 @@ async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Analy
     if row.owner_id == caller.id {
         return Ok(row);
     }
-    let subject = row
-        .subject_ids
-        .first()
-        .filter(|_| row.subject_kind == "run");
-    let Some(run) = subject else {
+    let Some(subject) = row.subject_ids.first().copied() else {
         return Err(ApiError::not_found());
     };
-    caller::run(pool, &caller, *run, state.clock.now())
-        .await?
-        .ok_or_else(ApiError::not_found)?;
+    let now = state.clock.now();
+    let found = match row.subject_kind.as_str() {
+        "run" => caller::run(pool, &caller, subject, now).await?,
+        "sweep" => caller::sweep(pool, &caller, subject, now).await?,
+        _ => None,
+    };
+    found.ok_or_else(ApiError::not_found)?;
     Ok(row)
 }
 
@@ -206,8 +205,8 @@ pub async fn table(
     Ok(Json(json!({ "name": name, "rows": rows })).into_response())
 }
 
-fn seed_of(body: &AnalysisBody, run: Uuid) -> Result<String, ApiError> {
-    let derived = || derived_seed(run, body.adjustment_id, &body.kind).to_string();
+fn seed_of(body: &AnalysisBody, subject: Uuid) -> Result<String, ApiError> {
+    let derived = || derived_seed(subject, body.adjustment_id, &body.kind).to_string();
     match &body.seed {
         None => Ok(derived()),
         Some(text) => match text.parse::<u64>() {
@@ -226,55 +225,20 @@ fn parameters_of(body: &AnalysisBody) -> Result<Value, ApiError> {
 }
 
 fn checked_body(body: &AnalysisBody) -> Result<(), ApiError> {
-    if !KINDS.contains(&body.kind.as_str()) {
-        return Err(refused("kind", "full, validation, monte_carlo or regimes"));
-    }
-    if body.subject_kind == "run" {
-        return Ok(());
-    }
-    let kind = &body.subject_kind;
-    Err(ApiError::unconfigured(format!(
-        "a {kind} analysis has no view the worker reads yet"
-    )))
-}
-
-struct Subject {
-    run: Uuid,
-    output_path: String,
-}
-
-async fn run_subject(
-    state: &AppState,
-    signed: &SignedIn,
-    body: &AnalysisBody,
-) -> Result<Subject, ApiError> {
-    let [run] = body.subject_ids[..] else {
-        return Err(refused("subject_ids", "one run"));
-    };
-    let pool = state.pool()?;
-    let caller = Caller::of(signed);
-    if !caller::owns_run(pool, &caller, run).await? {
-        return Err(ApiError::not_found());
-    }
-    let found = runs::by_id(pool, run)
-        .await?
-        .ok_or_else(ApiError::not_found)?;
-    if found.status != "done" {
-        let status = &found.status;
-        let message = format!("a run is analysed once it is done; it is {status}");
-        return Err(ApiError::conflict(message));
-    }
-    let view = match body.adjustment_id {
-        None => BASE_VIEW.to_string(),
-        Some(adjustment) if runs::has_adjustment(pool, run, adjustment).await? => {
-            adjustment.to_string()
+    let kinds: &[&str] = match body.subject_kind.as_str() {
+        "run" => &RUN_KINDS,
+        "sweep" => &SWEEP_KINDS,
+        "compare" => {
+            return Err(ApiError::unconfigured(
+                "a compare analysis has no view the worker reads yet",
+            ));
         }
-        Some(_) => return Err(ApiError::not_found()),
+        _ => return Err(refused("subject_kind", "run, sweep or compare")),
     };
-    let folder = run_folder(Path::new(""), found.owner_id, run);
-    let relative = folder.join(ANALYSIS_DIR).join(view);
-    let output_path = relative.to_string_lossy().into_owned();
-    Ok(Subject { run, output_path })
+    if !kinds.contains(&body.kind.as_str()) {
+        return Err(refused("kind", &kinds.join(", ")));
+    }
+    Ok(())
 }
 
 pub async fn create(
@@ -284,8 +248,11 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     checked_body(&body)?;
     let parameters = parameters_of(&body)?;
-    let Subject { run, output_path } = run_subject(&state, &signed, &body).await?;
-    let seed = seed_of(&body, run)?;
+    let Subject {
+        id: subject,
+        output_path,
+    } = subject_of(&state, &signed, &body).await?;
+    let seed = seed_of(&body, subject)?;
     let id = Uuid::now_v7();
     let owner = signed.user.id;
     let mut transaction = state.pool()?.begin().await?;

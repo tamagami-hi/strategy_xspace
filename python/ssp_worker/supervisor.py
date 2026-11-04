@@ -15,7 +15,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
-from ssp_worker.analyses import FULL, SWEEP_FULL, WALK_FORWARD_FULL
+from ssp_worker.analyses import RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS
 from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
 from ssp_worker.report import OutputRefused, checked, stored_bytes, write_json
 
@@ -97,11 +97,10 @@ def market_table(data: Path, underlying: dict | None) -> dict | None:
 
 
 def analyses_of(row: dict, sweep: dict | None) -> list[str]:
-    if row["kind"] != "full":
-        return [row["kind"]]
-    if sweep is None:
-        return list(FULL)
-    return list(WALK_FORWARD_FULL if sweep["kind"] == WALK_FORWARD else SWEEP_FULL)
+    kinds = RUN_KINDS
+    if sweep is not None:
+        kinds = WALK_FORWARD_KINDS if sweep["kind"] == WALK_FORWARD else SWEEP_KINDS
+    return list(kinds.get(row["kind"], (row["kind"],)))
 
 
 def job_record(

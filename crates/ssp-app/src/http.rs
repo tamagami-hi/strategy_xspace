@@ -1,5 +1,6 @@
 pub mod adjustments;
 pub mod analyses;
+mod analysis_subject;
 pub mod arrow;
 pub mod breakdown;
 pub mod compare;

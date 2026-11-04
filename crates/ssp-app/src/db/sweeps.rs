@@ -70,7 +70,8 @@ macro_rules! sweep_select {
          (select coalesce(sum(f.trials_total), 0)::bigint from family_trial_counts f \
           where f.strategy_id = w.strategy_id) as lifetime_trials, \
          (select a.id from analyses a where a.subject_kind = 'sweep' \
-          and w.id = any(a.subject_ids) order by a.created_at desc limit 1) as analysis_id, \
+          and w.id = any(a.subject_ids) order by a.created_at desc, a.id desc limit 1) \
+         as analysis_id, \
          w.created_at, w.finished_at from sweeps w join strategies s on s.id = w.strategy_id"
     };
 }
