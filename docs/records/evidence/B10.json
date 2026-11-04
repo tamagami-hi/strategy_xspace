@@ -1936,6 +1936,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "6dfe328f-92a7-4886-abd4-4c4fbb6111d6",
+      "task": "review 3 a key the store lacks reads the archive",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "feed::series::tests::a_key"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T08:42:01.172Z",
+      "seconds": 57.875,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T08-42-01-172Z-red-review_3_a_key_the_store_lacks_reads_the_archive.log",
+        "sha256": "b64094b917c8d9ee997a382cef9d92080215f9b70f8a6a89ee82407cc9b1005f",
+        "bytes": 5695
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the stored day answers no rows for a key it cannot name, as meta.source store"
     }
   ]
 }
