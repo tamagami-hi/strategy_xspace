@@ -36,6 +36,33 @@
         "ignored": 0
       },
       "note": "Migration present, code stubbed: admission and usage still read runs only, nothing records analysis bytes."
+    },
+    {
+      "id": "8fdb00f1-f9ca-4a86-a079-a8072c83b79e",
+      "task": "8b3 analysis and sweep byte accounting",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run pytest ../tests/python/ssp_worker/test_storage.py -q --no-header; cd .. && cargo test -p ssp-app --locked --lib jobs::storage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T02:50:37.816Z",
+      "seconds": 21.506,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T02-50-37-816Z-red-8b3_analysis_and_sweep_byte_accounting.log",
+        "sha256": "ae39996c8c2af677c603321d21da1e708003bf3af0445367588e8c92dfeb0299",
+        "bytes": 17730
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "Worker and unit tests on stubs: stored_bytes returns 0, bytes_under returns Ok(0), finish ignores stored."
     }
   ]
 }
