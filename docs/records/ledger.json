@@ -678,49 +678,57 @@
         {
           "id": "regime models",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "045a89a",
           "also": []
         },
         {
           "id": "BOCPD and breaks",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "cc8b69f",
           "also": []
         },
         {
           "id": "conditional performance",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "6c2ce45",
           "also": []
         },
         {
           "id": "IV against realised and IV rank",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "044c7d5",
           "also": []
         },
         {
           "id": "sizing",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e747516",
           "also": []
         },
         {
           "id": "run figures",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "64c7846",
           "also": []
         },
         {
           "id": "Ledoit-Wolf test",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ee71ac8",
           "also": []
         },
         {
           "id": "data snooping tests",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ac272ae",
           "also": []
         },
         {
@@ -747,7 +755,8 @@
         {
           "id": "budgets and worker plan",
           "track": "analytics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0b0f5e7",
           "also": []
         },
         {
@@ -1256,6 +1265,14 @@
     {
       "commit": "d3d0a88",
       "note": "ANA-8: ruin_level is an optional top-level key of the strategy document, so strategy_versions.spec->'ruin_level': a number above 0 and at most 1, or {\"param\":...}; absent or null means equity reaching zero. Part of B5 task 10, landed early for analytics and dashboard."
+    },
+    {
+      "commit": "88142ea",
+      "note": "headline metrics: refuse a non-positive spread, as Rust does"
+    },
+    {
+      "commit": "f31d027",
+      "note": "volatility clustering: the test no longer depends on the BLAS thread count"
     }
   ]
 }
