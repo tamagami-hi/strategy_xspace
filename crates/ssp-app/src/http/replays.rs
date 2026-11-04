@@ -139,7 +139,7 @@ pub async fn open(
     let underlying = Underlying::from_name(&body.underlying).ok_or_else(ApiError::not_found)?;
     let most = most_replays(&state).await?;
     let attached = match &body.strategy {
-        Some(asked) => Some(attached_of(&state, &signed, asked, underlying).await?),
+        Some(asked) => Some(attached_of(&state, &signed, asked, underlying, date).await?),
         None => None,
     };
     let cache = state.cache_dir.clone();

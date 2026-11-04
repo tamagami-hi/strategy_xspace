@@ -251,3 +251,27 @@ async fn a_breakout_on_the_days_before_reads_their_range_and_the_first_day_has_n
     assert!(!unknown(&later), "{later:?}");
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_strategy_stays_out_of_a_locked_hold_out_and_a_bare_replay_may_watch_it() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let path = format!("/api/v1/strategies/{}/holdout", work.strategy);
+    let body = json!({"from_date": DAY, "to_date": DAY});
+    let locked = work
+        .app
+        .call(Method::POST, &path, &work.owner, Some(body))
+        .await;
+    assert_eq!(locked.status, 201, "{}", locked.text);
+    let reply = post(&work.app, &work.owner, attached(work.strategy)).await;
+    assert_eq!(reply.status, 409, "{}", reply.text);
+    assert_eq!(
+        reply.body["error"]["code"], "holdout_locked",
+        "{}",
+        reply.text
+    );
+    let bare = json!({"date": DAY, "underlying": "NIFTY"});
+    let watched = post(&work.app, &work.owner, bare).await;
+    assert_eq!(watched.status, 201, "{}", watched.text);
+    ready.work.app.stop().await;
+}

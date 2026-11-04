@@ -165,7 +165,7 @@ analyses      id, owner_id, subject_kind text check (subject_kind in ('run','swe
               results_bytes bigint null              -- what its folder holds beside `view/`, written when it ends
 ```
 
-**What counts as a trial:** a finished run (its base view's daily series), each sweep and walk-forward trial run, and each adjustment whose settings are new for its run (its view's daily series): choosing a VIX threshold after seeing the results is a search like a sweep (ANA-6). Applying settings a run already has records nothing new. Each trial is counted in its family: the strategy with the run's `date_from`, `date_to` and `data_mode`.
+**What counts as a trial:** a finished run (its base view's daily series), each sweep and walk-forward trial run, and each adjustment whose settings are new for its run (its view's daily series): choosing a VIX threshold after seeing the results is a search like a sweep (ANA-6). Applying settings a run already has records nothing new. Each trial is counted in its family: the strategy with the run's `date_from`, `date_to` and `data_mode`. A replay is not a trial and is not counted (VAL-4).
 
 **The hold-out** (VAL-3). The owner locks the most recent part of a strategy's range (`POST /strategies/{id}/holdout`, [http-api](http-api.md) §5). While it is locked and unspent, a run, sweep or walk-forward of that strategy (any version) whose range touches it is refused (`409 holdout_locked`), and no file or analysis reads its days. Spending it (`POST /holdouts/{id}/spend`) runs one final configuration over it once, as a run with `holdout_spent = true`; a second spend is `409 conflict`. It cannot be unlocked unspent, only spent.
 

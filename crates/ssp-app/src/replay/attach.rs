@@ -2,7 +2,7 @@ use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::catalogue::Sources;
 use crate::db::caller::{self, Caller};
-use crate::db::{strategies, tables};
+use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::jobs::hold;
@@ -77,6 +77,7 @@ pub(crate) async fn attached_of(
     signed: &SignedIn,
     asked: &AttachBody,
     underlying: Underlying,
+    date: Date,
 ) -> Result<Attached, ApiError> {
     let pool = state.pool()?;
     let now = state.clock.now();
@@ -87,6 +88,11 @@ pub(crate) async fn attached_of(
     let caller = Caller::of(signed);
     if !caller::owns_strategy(pool, &caller, asked.strategy_id).await? {
         return Err(ApiError::not_found());
+    }
+    if let Some((from, to)) =
+        runs::holdout_touching(pool, asked.strategy_id, date, date, None).await?
+    {
+        return Err(ApiError::holdout_locked(from, to));
     }
     let version = strategies::version(pool, asked.strategy_id, asked.strategy_version).await?;
     let version = version.ok_or_else(ApiError::not_found)?;
