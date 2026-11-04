@@ -76,6 +76,11 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v1/runs/{id}/shares"),
     ("DELETE", "/api/v1/runs/{id}/shares/{user_id}"),
     ("GET", "/api/v1/shared"),
+    ("POST", "/api/v1/replays"),
+    ("GET", "/api/v1/replays/{id}"),
+    ("DELETE", "/api/v1/replays/{id}"),
+    ("POST", "/api/v1/replays/{id}/control"),
+    ("GET", "/api/v1/replays/{id}/stream"),
     ("GET", "/api/v1/market/status"),
     ("GET", "/api/v1/market/underlyings"),
     ("GET", "/api/v1/jobs"),
@@ -83,7 +88,7 @@ pub const ROUTES: &[(&str, &str)] = &[
 ];
 
 pub fn filled(template: &str) -> String {
-    let id = if template.starts_with("/api/v1/runs") {
+    let id = if template.starts_with("/api/v1/runs") || template.starts_with("/api/v1/replays") {
         RUN
     } else if template.starts_with("/api/v1/strategies") {
         STRATEGY

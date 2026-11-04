@@ -15,6 +15,7 @@ pub mod http;
 pub mod jobs;
 pub mod register;
 pub mod register_report;
+pub mod replay;
 
 use auth::gate::AccessGate;
 use auth::seed::{Seeded, seed_admin};
@@ -170,6 +171,7 @@ pub async fn run_with(
         app_data: config.app_data_dir.clone(),
         lot_refresh_configured: config.lot_master_url.is_some(),
         cache_dir: config.cache_dir.clone(),
+        replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
     };
     let app = http::router(state, &config.ui_dir);

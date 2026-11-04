@@ -53,6 +53,7 @@ mod queue;
 mod register;
 mod register_market;
 mod register_matrix;
+mod replays;
 mod results;
 mod route_table;
 mod runs;

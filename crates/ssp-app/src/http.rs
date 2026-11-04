@@ -6,6 +6,7 @@ pub mod filters;
 pub mod jobs;
 pub mod limits;
 pub mod market;
+pub mod replays;
 pub mod results;
 pub mod rows;
 pub mod runs;
@@ -20,6 +21,7 @@ use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use crate::jobs::transcode;
+use crate::replay::Replays;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::routing::{any, delete, get, patch, post};
 use axum::{Json, Router, middleware};
@@ -45,6 +47,7 @@ pub struct AppState {
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
     pub cache_dir: Option<PathBuf>,
+    pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,
 }
 
@@ -127,6 +130,13 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             delete(shares::withdraw),
         )
         .route("/api/v1/shared", get(shares::shared_with_me))
+        .route("/api/v1/replays", post(replays::open))
+        .route(
+            "/api/v1/replays/{id}",
+            get(replays::read).delete(replays::close),
+        )
+        .route("/api/v1/replays/{id}/control", post(replays::control))
+        .route("/api/v1/replays/{id}/stream", get(replays::stream))
         .route(
             "/api/v1/admin/risk-free-rates",
             get(rates::list_rates).post(rates::enter_rate),
