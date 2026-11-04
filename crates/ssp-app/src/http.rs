@@ -15,9 +15,12 @@ pub mod replays;
 pub mod results;
 pub mod rows;
 pub mod run_delete;
+pub mod run_setup;
 pub mod runs;
 pub mod shares;
 pub mod strategies;
+pub mod sweep_delete;
+pub mod sweeps;
 
 use crate::admin;
 use crate::admin::{charges, lots, plans, rates, sessions};
@@ -133,6 +136,12 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
         .route("/api/v1/runs/compare", post(compare::compare))
         .route("/api/v1/brokerage-plans", get(plans::choices))
+        .route("/api/v1/sweeps", post(sweeps::create).get(sweeps::list))
+        .route(
+            "/api/v1/sweeps/{id}",
+            get(sweeps::read).delete(sweep_delete::delete),
+        )
+        .route("/api/v1/sweeps/{id}/cancel", post(sweeps::cancel))
         .route("/api/v1/analyses", post(analyses::create))
         .route("/api/v1/analyses/{id}", get(analyses::read))
         .route("/api/v1/analyses/{id}/report", get(analyses::report))

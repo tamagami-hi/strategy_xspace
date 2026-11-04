@@ -19,6 +19,8 @@ pub mod sessions;
 pub mod settings;
 pub mod shares;
 pub mod strategies;
+pub mod sweep_delete;
+pub mod sweeps;
 pub mod tables;
 pub mod trials;
 pub mod usage;

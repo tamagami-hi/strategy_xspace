@@ -11,4 +11,6 @@ pub mod queue;
 pub mod registry;
 pub mod runner;
 pub mod storage;
+pub mod sweep;
+pub mod sweep_plan;
 pub mod transcode;

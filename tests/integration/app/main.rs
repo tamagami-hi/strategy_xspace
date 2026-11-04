@@ -73,6 +73,7 @@ mod server;
 mod sessions;
 mod store_jobs;
 mod strategies;
+mod sweeps;
 mod teardown;
 mod underlyings;
 mod worker_files;

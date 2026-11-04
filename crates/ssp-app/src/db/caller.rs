@@ -96,6 +96,32 @@ pub async fn run(
     Ok(Some(ReadAs::Admin))
 }
 
+pub async fn sweep(
+    pool: &PgPool,
+    caller: &Caller,
+    id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<ReadAs>> {
+    let found: Option<(Uuid, String)> = sqlx::query_as(
+        "select s.owner_id, u.username from sweeps s join users u on u.id = s.owner_id \
+         where s.id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    let Some((owner_id, owner_username)) = found else {
+        return Ok(None);
+    };
+    if owner_id == caller.id {
+        return Ok(Some(ReadAs::Owner));
+    }
+    if !caller.admin {
+        return Ok(None);
+    }
+    opened(pool, caller, "sweep", id, &owner_username, now).await?;
+    Ok(Some(ReadAs::Admin))
+}
+
 pub async fn owns_strategy(pool: &PgPool, caller: &Caller, id: Uuid) -> sqlx::Result<bool> {
     sqlx::query_scalar("select exists (select 1 from strategies where id = $1 and owner_id = $2)")
         .bind(id)

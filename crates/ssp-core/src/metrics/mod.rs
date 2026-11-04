@@ -4,6 +4,7 @@ pub mod day_figures;
 pub mod days;
 pub mod drawdown;
 pub mod intraday;
+pub mod objective;
 pub mod on_capital;
 pub mod report;
 pub mod stats;

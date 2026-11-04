@@ -31,7 +31,7 @@ fn kept_copy(data: &Path, from: &str, to: &str) -> io::Result<bool> {
     }
 }
 
-async fn keep_series(
+pub(crate) async fn keep_series(
     connection: &mut PgConnection,
     data: &Path,
     owner: Uuid,
@@ -48,8 +48,11 @@ async fn keep_series(
     Ok(())
 }
 
-fn remove_folder(data: &Path, owner: Uuid, id: Uuid) -> io::Result<()> {
-    let folder = run_folder(data, owner, id);
+pub(crate) fn remove_folder(data: &Path, owner: Uuid, id: Uuid) -> io::Result<()> {
+    removed(data, owner, id, &run_folder(data, owner, id))
+}
+
+pub(crate) fn removed(data: &Path, owner: Uuid, id: Uuid, folder: &Path) -> io::Result<()> {
     if !folder.exists() {
         return Ok(());
     }
