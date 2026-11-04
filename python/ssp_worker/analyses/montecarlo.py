@@ -91,7 +91,9 @@ def simulate(
 
 
 def ruin_level(parameters: dict) -> float:
-    level = parameters.get("ruin_level", TOTAL_LOSS)
+    level = parameters.get("ruin_level")
+    if level is None:
+        return TOTAL_LOSS
     if type(level) not in (int, float) or not 0 < level <= 1:
         raise InputRefused(f"job.json: {NAME}'s ruin_level must be above 0, at most 1")
     return float(level)

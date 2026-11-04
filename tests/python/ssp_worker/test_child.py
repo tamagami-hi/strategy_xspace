@@ -175,3 +175,31 @@ def test_a_listed_market_table_that_is_missing_is_refused_naming_it(folder, tmp_
     job = write_job(folder, market={"name": "NIFTY", "path": path})
     with pytest.raises(InputRefused, match="NIFTY.parquet is missing"):
         run(folder, job)
+
+
+def ruin_of(folder, **changed):
+    job = write_job(
+        folder,
+        analyses=("montecarlo",),
+        parameters={"montecarlo": {"reps": 50, "ruin_level": 0.9}},
+        **changed,
+    )
+    run(folder, job)
+    return report_of(folder)["items"]["montecarlo.ruin"]
+
+
+def test_the_strategy_s_ruin_level_in_job_json_is_the_level_measured_and_named(folder):
+    assert ruin_of(folder, ruin_level=0.25)["params"]["ruin_level"] == 0.25
+
+
+@pytest.mark.parametrize("changed", [{}, {"ruin_level": None}])
+def test_with_no_level_set_ruin_is_equity_reaching_zero_and_a_request_cannot_change_it(
+    folder, changed
+):
+    assert ruin_of(folder, **changed)["params"]["ruin_level"] == 1.0
+
+
+@pytest.mark.parametrize("level", [0, 1.5, "0.5"])
+def test_a_level_outside_zero_to_one_refuses_the_job(folder, level):
+    with pytest.raises(InputRefused, match="ruin_level"):
+        ruin_of(folder, ruin_level=level)

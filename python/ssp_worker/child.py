@@ -80,6 +80,7 @@ def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
         started = time.monotonic()
         try:
             parameters = job.get("parameters", {}).get(name, {})
+            parameters = parameters | {"ruin_level": job.get("ruin_level")}
             output = analysis.compute(
                 view, Seeded(job["seed"], draws(seed, name)), parameters
             )
