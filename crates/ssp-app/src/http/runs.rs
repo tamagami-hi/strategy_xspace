@@ -30,7 +30,6 @@ use uuid::Uuid;
 
 pub const FILL_MODELS: [&str; 4] = ["next_touch", "same_touch", "ltp", "next_bar_open"];
 const NEXT_BAR_OPEN: &str = "next_bar_open";
-const NEXT_TOUCH: &str = "next_touch";
 
 #[derive(Debug, Deserialize)]
 pub struct NewRunBody {
@@ -189,12 +188,6 @@ pub async fn create(
         return Err(ApiError::unconfigured(format!(
             "an {} run needs broker candles, which tickvault does not write yet (BAR-4)",
             asked.mode.name()
-        )));
-    }
-    if body.fill_model != NEXT_TOUCH {
-        return Err(ApiError::unconfigured(format!(
-            "the {} fill model is built in B4",
-            body.fill_model
         )));
     }
     if let Some((from, to)) =

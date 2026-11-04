@@ -71,6 +71,22 @@ describe('run setup', () => {
     ])
   })
 
+  it.each([
+    ["the same second's bid or ask, optimistic", 'same_touch'],
+    ["the second's last traded price, the most optimistic", 'ltp'],
+  ])('starts the run under the fill model chosen: %s', async (label, model) => {
+    const { sent, router } = renderAt(SETUP, {
+      ...STRATEGY,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+    })
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('radio', { name: label }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(changes(sent)[0].body).toMatchObject({ fill_model: model })
+  })
+
   it('turns Start off with the reasons for a range the catalogue cannot back', async () => {
     const empty = narrowed((catalogue) => {
       const options = catalogue.underlyings[1].instruments[1]
@@ -115,7 +131,7 @@ describe('run setup', () => {
     expect(await screen.findByText('The market is open: the run starts after the close, 15:40')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'ohlc: no candle data yet' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'hybrid: no candle data yet' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'ltp: built in B4' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'next_bar_open: no candle data yet' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
   })
 

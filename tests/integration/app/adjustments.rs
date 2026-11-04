@@ -11,7 +11,7 @@ use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
-use ssp_core::metrics::report::{METRICS_FILE, Metrics, UNVERIFIED_RATES};
+use ssp_core::metrics::report::{METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
@@ -36,6 +36,10 @@ fn examples() -> PathBuf {
 }
 
 async fn finished() -> Finished {
+    finished_with("next_touch").await
+}
+
+async fn finished_with(fill_model: &str) -> Finished {
     let archive = examples();
     let root = archive.to_str().unwrap();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await;
@@ -43,7 +47,9 @@ async fn finished() -> Finished {
     let ann = app.user(&admin, "ann").await;
     let created = create(&app, &ann, "example A", example_a()).await;
     let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
-    let reply = post_run(&app, &ann, run_body(strategy, "2026-10-26", "2026-10-28")).await;
+    let mut body = run_body(strategy, "2026-10-26", "2026-10-28");
+    body["fill_model"] = json!(fill_model);
+    let reply = post_run(&app, &ann, body).await;
     assert_eq!(reply.status, 202, "{}", reply.text);
     let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
     let deadline = tokio::time::Instant::now() + Wait::from_secs(30);
@@ -291,5 +297,39 @@ async fn only_the_owner_applies_and_a_bad_setting_is_refused_naming_it() {
         .unwrap();
     let waiting = apply(&done, &done.ann, json!({"slippage_pct": "1"})).await;
     assert_eq!(waiting.status, 409, "{}", waiting.text);
+    done.app.stop().await;
+}
+
+fn labels(metrics: &Value) -> Vec<&str> {
+    let labels = metrics["labels"].as_array().unwrap();
+    labels.iter().map(|label| label.as_str().unwrap()).collect()
+}
+
+#[tokio::test]
+async fn an_optimistic_fill_model_runs_and_its_label_stays_on_each_adjustment() {
+    for fill_model in ["same_touch", "ltp"] {
+        let done = finished_with(fill_model).await;
+        let base: Metrics = read_json(&done.folder.join(METRICS_FILE)).unwrap();
+        assert!(base.labels.iter().any(|label| label == OPTIMISTIC_FILLS));
+        let settings = json!({"slippage_pct_ppb": 1_000});
+        let first = apply(&done, &done.ann, settings.clone()).await;
+        assert_eq!(first.status, 201, "{}", first.text);
+        assert!(
+            labels(&first.body["metrics"]).contains(&OPTIMISTIC_FILLS),
+            "{fill_model}"
+        );
+        let again = apply(&done, &done.ann, settings).await;
+        assert_eq!(again.status, 200, "{}", again.text);
+        assert!(labels(&again.body["metrics"]).contains(&OPTIMISTIC_FILLS));
+        done.app.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn an_adjustment_of_a_next_touch_run_is_not_labelled_optimistic() {
+    let done = finished().await;
+    let reply = apply(&done, &done.ann, json!({"slippage_pct_ppb": 1_000})).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    assert!(!labels(&reply.body["metrics"]).contains(&OPTIMISTIC_FILLS));
     done.app.stop().await;
 }

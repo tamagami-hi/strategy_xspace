@@ -5,11 +5,17 @@ import { useMe } from '../../api/queries/admin'
 import { useCreateRun, usePlanChoices, useStrategy, useVersion } from '../../api/queries/runs'
 import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
-import type { Catalogue, NewRun, Problem } from '../../api/types'
+import type { Catalogue, FillModel, NewRun, Problem } from '../../api/types'
 import { paise } from '../../builder/draft'
 import { istTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
 import { filtersText, slippageText } from './baseView'
+
+const FILL_MODELS: [FillModel, string][] = [
+  ['next_touch', "next second's bid or ask"],
+  ['same_touch', "the same second's bid or ask, optimistic"],
+  ['ltp', "the second's last traded price, the most optimistic"],
+]
 
 export function optionsOf(catalogue: Catalogue | undefined, underlying: string | undefined) {
   const entry = catalogue?.underlyings.find((each) => each.name === underlying)
@@ -50,6 +56,7 @@ export function RunSetupPage() {
   const [capital, setCapital] = useState('')
   const [plan, setPlan] = useState('')
   const [untrusted, setUntrusted] = useState(false)
+  const [fillModel, setFillModel] = useState<FillModel>('next_touch')
   if (!spec || !strategy.data || version.data === undefined) {
     return <p className={styles.note}>Reading the strategy…</p>
   }
@@ -67,7 +74,7 @@ export function RunSetupPage() {
       date_to: range.to,
       data_mode: 'per_second',
       bar_timeframe: null,
-      fill_model: 'next_touch',
+      fill_model: fillModel,
       capital_paise: typeof capitalPaise === 'number' ? capitalPaise : null,
       brokerage_plan_id: plan === '' ? null : Number(plan),
       include_untrusted_days: untrusted,
@@ -127,16 +134,16 @@ export function RunSetupPage() {
           ))}
         </div>
         <div role="radiogroup" aria-label="Fill model" className={styles.row}>
-          <label>
-            <input type="radio" name="fill_model" checked readOnly />
-            next second's bid or ask
-          </label>
-          {['same_touch', 'ltp', 'next_bar_open'].map((model) => (
+          {FILL_MODELS.map(([model, label]) => (
             <label key={model}>
-              <input type="radio" name="fill_model" disabled />
-              {model}: built in B4
+              <input type="radio" name="fill_model" checked={fillModel === model} onChange={() => setFillModel(model)} />
+              {label}
             </label>
           ))}
+          <label>
+            <input type="radio" name="fill_model" disabled />
+            next_bar_open: no candle data yet
+          </label>
         </div>
         <label>
           Capital, ₹

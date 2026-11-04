@@ -6,7 +6,7 @@ use ssp_core::backtest::record::{ANALYSIS_DIR, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
-use ssp_core::metrics::report::{METRICS_FILE, Metrics, UNVERIFIED_RATES};
+use ssp_core::metrics::report::{METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::folder::PartialFolder;
@@ -25,6 +25,7 @@ pub(super) struct Context {
     charges: Vec<ChargeRow>,
     plan: Option<(String, Vec<BrokeragePlanRow>)>,
     unverified: bool,
+    optimistic: bool,
 }
 
 pub(super) struct Written {
@@ -70,11 +71,13 @@ pub(super) async fn context_of(
         }
     };
     let unverified = base.labels.iter().any(|label| label == UNVERIFIED_RATES);
+    let optimistic = base.labels.iter().any(|label| label == OPTIMISTIC_FILLS);
     Ok(Context {
         record,
         charges,
         plan,
         unverified,
+        optimistic,
     })
 }
 
@@ -112,7 +115,10 @@ pub(super) fn computed(
         trades: &trades,
         days: &days,
     };
-    let adjusted = adjust(&stored, settings, &run);
+    let mut adjusted = adjust(&stored, settings, &run);
+    if context.optimistic {
+        adjusted.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
     let partial =
         PartialFolder::create(&folder.join(ANALYSIS_DIR), &id.to_string()).map_err(|e| text(&e))?;
     let mut written = Written {

@@ -212,13 +212,34 @@ async fn the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made() {
         let refused = post_run(&app, &admin, asked(mode, json!(timeframe))).await;
         assert_eq!(code(&refused), (422, Some("unconfigured")), "{mode}");
     }
-    for fill_model in ["same_touch", "ltp"] {
-        let mut body = asked("per_second", Value::Null);
-        body["fill_model"] = json!(fill_model);
-        let refused = post_run(&app, &admin, body).await;
-        assert_eq!(code(&refused), (422, Some("unconfigured")), "{fill_model}");
-    }
     assert_eq!(builder_jobs(&app).await, 0);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn same_touch_and_ltp_are_queued_and_next_bar_open_stays_an_ohlc_model() {
+    let app = started().await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, "straddle", "NIFTY").await;
+    let with_model = |fill_model: &str| {
+        let mut body = run_body(strategy, "2026-09-01", "2026-10-29");
+        body["fill_model"] = json!(fill_model);
+        body
+    };
+    for fill_model in ["same_touch", "ltp"] {
+        let accepted = post_run(&app, &admin, with_model(fill_model)).await;
+        assert_eq!(accepted.status, 202, "{fill_model}: {}", accepted.text);
+        let run: Uuid = accepted.body["run_id"].as_str().unwrap().parse().unwrap();
+        let stored: String = sqlx::query_scalar("select fill_model from runs where id = $1")
+            .bind(run)
+            .fetch_one(&app.pool)
+            .await
+            .unwrap();
+        assert_eq!(stored, fill_model);
+    }
+    let refused = post_run(&app, &admin, with_model("next_bar_open")).await;
+    assert_eq!(code(&refused), (400, Some("validation_failed")));
+    assert_eq!(builder_jobs(&app).await, 2);
     app.stop().await;
 }
 

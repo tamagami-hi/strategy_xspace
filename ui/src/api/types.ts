@@ -166,6 +166,7 @@ export interface StrategyVersion {
     slippage: { pct_of_premium: number | null }
   }
 }
+export type FillModel = 'next_touch' | 'same_touch' | 'ltp'
 export interface NewRun {
   strategy_id: string
   strategy_version: number
@@ -174,7 +175,7 @@ export interface NewRun {
   date_to: string
   data_mode: 'per_second'
   bar_timeframe: null
-  fill_model: 'next_touch'
+  fill_model: FillModel
   capital_paise: number | null
   brokerage_plan_id: number | null
   include_untrusted_days: boolean
