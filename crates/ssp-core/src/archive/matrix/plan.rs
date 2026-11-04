@@ -220,7 +220,12 @@ impl MatrixDay {
     }
 }
 
-fn price_of(matrix: &MatrixFrame<'_>, leg: Leg, field: PriceField, row: usize) -> Option<i64> {
+pub(crate) fn price_of(
+    matrix: &MatrixFrame<'_>,
+    leg: Leg,
+    field: PriceField,
+    row: usize,
+) -> Option<i64> {
     let scalar = |price| matrix.price(leg, price, row);
     match field {
         PriceField::Ltp => scalar(MatrixPrice::Ltp),
@@ -233,7 +238,7 @@ fn price_of(matrix: &MatrixFrame<'_>, leg: Leg, field: PriceField, row: usize) -
     }
 }
 
-fn quantity_of(
+pub(crate) fn quantity_of(
     matrix: &MatrixFrame<'_>,
     leg: Leg,
     field: QuantityField,

@@ -103,6 +103,10 @@ impl StoredSource {
         &self.grid
     }
 
+    pub fn limit(&self) -> usize {
+        self.limit
+    }
+
     pub fn column(&self, field: &str) -> Result<ColumnFile<File>, ReadError> {
         let path = self.place.file(&format!("{field}.col"))?;
         let file = File::open(path).map_err(ManifestError::from)?;

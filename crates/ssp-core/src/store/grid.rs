@@ -153,6 +153,13 @@ impl SourceGrid {
         &self.ids
     }
 
+    pub fn captured(&self) -> Vec<(u32, u64)> {
+        self.captures
+            .iter()
+            .map(|capture| (capture.second, capture.timestamp_ms))
+            .collect()
+    }
+
     pub fn bounds(&self) -> Option<(u32, u32)> {
         Some((self.captures.first()?.second, self.captures.last()?.second))
     }

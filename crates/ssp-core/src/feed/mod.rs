@@ -1,6 +1,9 @@
 pub mod address;
 pub mod days;
 pub mod field;
+mod read_archive;
+mod read_store;
+pub mod series;
 pub mod time;
 
 use crate::registry::table::Registry;

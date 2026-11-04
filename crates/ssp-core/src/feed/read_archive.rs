@@ -1,0 +1,226 @@
+use super::address::Origin;
+use super::field::Field;
+use super::series::{Asked, Level, Range, Read, Row, Selector, Value, gaps_of};
+use super::{Feed, FeedError};
+use crate::archive::chain::axes::scan_day_axes;
+use crate::archive::chain::columns::{Column, Side};
+use crate::archive::chain::frame::ChainFrame;
+use crate::archive::chain::scan::ChainFormat;
+use crate::archive::cursor::Cursor;
+use crate::archive::error::DayError;
+use crate::archive::layout::{MatrixKind, Underlying, chain_day_files, matrix_day_files};
+use crate::archive::matrix::columns::{BookSide, DEPTH_LEVELS, Leg};
+use crate::archive::matrix::frame::MatrixFrame;
+use crate::archive::matrix::header::MatrixHeader;
+use crate::archive::matrix::plan::{price_of, quantity_of};
+use crate::archive::matrix::scan::{MatrixFormat, scan_matrix_day};
+use crate::archive::order::FrameRef;
+use time::Date;
+
+fn no_data(origin: Origin, date: Date) -> FeedError {
+    FeedError::NoData(format!("{} has no archived {date}", origin.name()))
+}
+
+fn refused(error: impl std::fmt::Display) -> FeedError {
+    FeedError::Internal(error.to_string())
+}
+
+fn day_refused(error: &DayError) -> FeedError {
+    refused(error)
+}
+
+fn within<'a>(kept: &'a [FrameRef], range: &Range) -> &'a [FrameRef] {
+    let first = kept.partition_point(|frame| frame.timestamp_ms < range.from_ms);
+    let last = kept.partition_point(|frame| frame.timestamp_ms <= range.to_ms);
+    &kept[first..last]
+}
+
+pub(super) fn read_archive(
+    feed: &Feed,
+    origin: Origin,
+    date: Date,
+    group: &[&Asked],
+    range: Range,
+) -> Result<Read, FeedError> {
+    match origin {
+        Origin::Chain(underlying) => read_chain(feed, origin, underlying, date, group, range),
+        Origin::Matrix(kind) => read_matrix(feed, origin, kind, date, group, range),
+    }
+}
+
+fn read_chain(
+    feed: &Feed,
+    origin: Origin,
+    underlying: Underlying,
+    date: Date,
+    group: &[&Asked],
+    range: Range,
+) -> Result<Read, FeedError> {
+    let files = chain_day_files(&feed.archive, underlying, date)
+        .map_err(refused)?
+        .ok_or_else(|| no_data(origin, date))?;
+    let axes = scan_day_axes(&files);
+    let scan = axes.scan();
+    if let Some(error) = &scan.error {
+        return Err(day_refused(error));
+    }
+    let selectors: Vec<Selector> = group
+        .iter()
+        .map(|one| Selector::of(&one.instrument.key, origin))
+        .collect();
+    let mut cursors: Vec<Cursor<'_, ChainFormat>> = files
+        .segments
+        .iter()
+        .zip(&scan.segments)
+        .map(|(file, planned)| Cursor::new(file, planned, ChainFormat { underlying, date }))
+        .collect();
+    let kept = within(&scan.kept, &range);
+    let mut read = Read {
+        gaps: gaps_of(kept.iter().map(FrameRef::second)),
+        axis_untrusted: scan.axis_untrusted(),
+        ..Read::default()
+    };
+    let expiry = scan.expiry_date();
+    for frame in kept {
+        let located = cursors[frame.segment]
+            .frame(frame.entry)
+            .map_err(|error| day_refused(&error))?;
+        let chain = ChainFrame::validated(located.payload, located.header, located.entry.width);
+        for (at, (one, selector)) in group.iter().zip(&selectors).enumerate() {
+            let values = match selector {
+                Selector::Spot => Some(vec![chain.spot().map(Value::Price)]),
+                Selector::Vix => Some(vec![chain.vix().map(Value::Price)]),
+                Selector::Option {
+                    expiry: wanted,
+                    strike_paise,
+                    side,
+                } if Some(*wanted) == expiry => chain
+                    .strikes()
+                    .position(|strike| strike == *strike_paise)
+                    .map(|position| chain_cells(&chain, &one.fields, *side, position)),
+                _ => None,
+            };
+            if let Some(values) = values {
+                read.rows.push(Row {
+                    timestamp_ms: frame.timestamp_ms,
+                    instrument: at,
+                    values,
+                });
+            }
+        }
+    }
+    Ok(read)
+}
+
+fn chain_cells(
+    frame: &ChainFrame<'_>,
+    fields: &[Field],
+    side: Side,
+    position: usize,
+) -> Vec<Option<Value>> {
+    fields
+        .iter()
+        .map(|field| match field {
+            Field::Column(Column::Price(price)) => {
+                frame.price(side, *price, position).map(Value::Price)
+            }
+            Field::Column(Column::Quantity(quantity)) => {
+                Some(Value::Quantity(frame.quantity(side, *quantity, position)))
+            }
+            Field::SpotPrice | Field::Vix | Field::Depth => None,
+        })
+        .collect()
+}
+
+fn read_matrix(
+    feed: &Feed,
+    origin: Origin,
+    kind: MatrixKind,
+    date: Date,
+    group: &[&Asked],
+    range: Range,
+) -> Result<Read, FeedError> {
+    let files = matrix_day_files(&feed.archive, kind, date)
+        .map_err(refused)?
+        .ok_or_else(|| no_data(origin, date))?;
+    let scan = scan_matrix_day(&files);
+    if let Some(error) = &scan.error {
+        return Err(day_refused(error));
+    }
+    let selectors: Vec<Selector> = group
+        .iter()
+        .map(|one| Selector::of(&one.instrument.key, origin))
+        .collect();
+    let mut cursors: Vec<Cursor<'_, MatrixFormat>> = files
+        .segments
+        .iter()
+        .zip(&scan.segments)
+        .map(|(file, planned)| Cursor::new(file, planned, MatrixFormat { kind, date }))
+        .collect();
+    let kept = within(&scan.kept, &range);
+    let mut read = Read {
+        gaps: gaps_of(kept.iter().map(FrameRef::second)),
+        ..Read::default()
+    };
+    for frame in kept {
+        let located = cursors[frame.segment]
+            .frame(frame.entry)
+            .map_err(|error| day_refused(&error))?;
+        let matrix = MatrixFrame::validated(located.payload, located.header);
+        for (at, (one, selector)) in group.iter().zip(&selectors).enumerate() {
+            if let Some((row, leg)) = place(located.header, selector) {
+                read.rows.push(Row {
+                    timestamp_ms: frame.timestamp_ms,
+                    instrument: at,
+                    values: one
+                        .fields
+                        .iter()
+                        .map(|field| matrix_cell(&matrix, *field, leg, row))
+                        .collect(),
+                });
+            }
+        }
+    }
+    Ok(read)
+}
+
+fn place(header: &MatrixHeader, selector: &Selector) -> Option<(usize, Leg)> {
+    let Selector::Leg { symbol, expiry } = selector else {
+        return None;
+    };
+    let row = header.rows.iter().position(|row| row.symbol == *symbol)?;
+    let Some(expiry) = expiry else {
+        return Some((row, Leg::Spot));
+    };
+    let slot = header.rows[row]
+        .futures
+        .iter()
+        .position(|future| future.expiry == *expiry)?;
+    Some((row, Leg::ALL[slot + 1]))
+}
+
+fn matrix_cell(frame: &MatrixFrame<'_>, field: Field, leg: Leg, row: usize) -> Option<Value> {
+    match field {
+        Field::Column(Column::Price(price)) => price_of(frame, leg, price, row).map(Value::Price),
+        Field::Column(Column::Quantity(quantity)) => {
+            quantity_of(frame, leg, quantity, row).map(Value::Quantity)
+        }
+        Field::Depth => Some(Value::Depth(
+            (0..DEPTH_LEVELS)
+                .map(|level| Level {
+                    bid_price: frame.depth_price(leg, BookSide::Bid, level, row),
+                    bid_qty: frame.depth_quantity(leg, BookSide::Bid, level, row),
+                    bid_orders: frame
+                        .depth_orders(leg, BookSide::Bid, level, row)
+                        .map(u64::from),
+                    ask_price: frame.depth_price(leg, BookSide::Ask, level, row),
+                    ask_qty: frame.depth_quantity(leg, BookSide::Ask, level, row),
+                    ask_orders: frame
+                        .depth_orders(leg, BookSide::Ask, level, row)
+                        .map(u64::from),
+                })
+                .collect(),
+        )),
+        Field::SpotPrice | Field::Vix => None,
+    }
+}
