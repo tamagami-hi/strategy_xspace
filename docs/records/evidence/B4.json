@@ -1198,6 +1198,35 @@
         "ignored": 0
       },
       "note": "run-level candle_close tests against the parsing-only interpreter: every stop, re-cost, momentum and overall candle check is inert"
+    },
+    {
+      "id": "0d302f4d-f015-4d75-bea0-23a9a260b9f2",
+      "task": "T8 candle_close",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T02:51:40.694Z",
+      "seconds": 4.385,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B4/2026-11-04T02-51-40-694Z-green-T8_candle_close.log",
+        "sha256": "08eb5a60018697ec1adf2fae342e066cba01c82dd1d33147f1037c453664c40d",
+        "bytes": 72858
+      },
+      "summary": {
+        "passed": 767,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
