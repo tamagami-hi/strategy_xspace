@@ -372,7 +372,8 @@
         {
           "id": "5 streaming chain transcoder",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "cc45cb8",
           "also": []
         },
         {
