@@ -11,16 +11,18 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:47450',
+    baseURL: 'http://127.0.0.1:31450',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'sh tests/e2e/serve.sh',
-    url: 'http://127.0.0.1:47450/health',
+    url: 'http://127.0.0.1:31451/health',
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
     env: {
-      SSP_HTTP_ADDR: '127.0.0.1:47450',
+      SSP_HTTP_ADDR: '127.0.0.1:31450',
+      SSP_SECOND_HTTP_ADDR: '127.0.0.1:31451',
+      SSP_SECOND_ACCESS_EMAIL: 'second@strategyspace.test',
       SSP_HOME: repository,
       SSP_ARCHIVE_DIR: `${repository}tests/fixtures/examples`,
       SSP_REQUIRE_ACCESS: 'false',

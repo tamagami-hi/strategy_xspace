@@ -1,0 +1,176 @@
+import { expect, test } from '@playwright/test'
+import { ADMIN, SECOND_EMAIL, buildAndRun, closeTheSessionToday, secondPage, signIn, signedInAsAdmin } from './support'
+
+test.describe.configure({ mode: 'serial' })
+
+const SECOND = { username: 'e2e-second', password: '', chosen: 'a quite different phrase of their own' }
+let runPath = ''
+
+test('an admin creates a user, who must change the password at first sign-in', async ({ page, browser }) => {
+  await signedInAsAdmin(page)
+  await page.getByRole('link', { name: 'Admin' }).click()
+  const form = page.getByRole('form', { name: 'Create a user' })
+  await form.getByLabel('Username').fill(SECOND.username)
+  await form.getByLabel('Google email').fill(SECOND_EMAIL)
+  await form.getByRole('button', { name: 'Create the user' }).click()
+  await page.getByRole('alertdialog').getByRole('button').first().click()
+  SECOND.password = (await page.locator('code').textContent()) ?? ''
+  expect(SECOND.password).not.toBe('')
+
+  const second = await secondPage(browser)
+  await signIn(second, SECOND)
+  await expect(second).toHaveURL(/\/change-password$/)
+  await second.getByLabel('Current password').fill(SECOND.password)
+  await second.getByLabel('New password', { exact: true }).fill(SECOND.chosen)
+  await second.getByLabel('New password again').fill(SECOND.chosen)
+  await second.getByRole('button', { name: /change/i }).click()
+  await expect(second).not.toHaveURL(/\/change-password$/)
+  await expect(second.getByRole('navigation', { name: 'Pages' })).toBeVisible()
+  await second.context().close()
+})
+
+test('the admin enters a risk-free rate and the reminder goes', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await expect(page.getByText(/repo rate/)).toBeVisible()
+  await page.getByRole('link', { name: 'Admin' }).click()
+  await page.getByRole('link', { name: 'Rates' }).click()
+  const form = page.getByRole('form', { name: 'Enter a rate' })
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+  await form.getByLabel(/from/i).fill(today)
+  await form.getByLabel(/rate/i).first().fill('5.50')
+  await form.getByRole('button', { name: 'Enter the rate' }).click()
+  await page.getByRole('alertdialog').getByRole('button').first().click()
+  await expect(page.getByRole('cell', { name: '5.50' }).first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'The RBI repo rate' })).toBeVisible()
+  await expect(page.getByText('Update the repo rate')).toHaveCount(0)
+  await expect(page.getByText('Enter the repo rate')).toHaveCount(0)
+})
+
+for (const [path, name] of [
+  ['/admin/users', 'Users'],
+  ['/admin/usage', 'Usage'],
+  ['/admin/jobs', 'All jobs'],
+  ['/admin/storage', 'Storage'],
+  ['/admin/costs', 'Costs'],
+  ['/admin/holidays', 'Holidays'],
+  ['/admin/events', 'Events'],
+  ['/admin/settings', 'Settings'],
+  ['/admin/market', 'Market'],
+  ['/admin/audit', 'Audit'],
+] as const) {
+  test(`${path} opens on the real server with nothing refused`, async ({ page }) => {
+    await signedInAsAdmin(page)
+    await page.goto(path)
+    await expect(page.getByRole('navigation', { name: 'Admin pages' }).getByRole('link', { name })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+}
+
+test('build, run and read every tab of the result', async ({ page }) => {
+  test.setTimeout(120_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await buildAndRun(page, 'the pages straddle')
+  runPath = new URL(page.url()).pathname
+
+  await expect(page.getByRole('group', { name: 'Net P&L' })).toContainText('excl. brokerage')
+  await expect(page.getByRole('group', { name: 'Trades' }).locator('strong')).not.toHaveText('0')
+
+  await page.getByRole('tab', { name: 'Trades' }).click()
+  const trades = page.getByRole('region', { name: 'Trades' })
+  await expect(trades.getByRole('cell', { name: 'time_exit' }).first()).toBeVisible()
+  await expect(trades.getByText(/^All \d+ trades? of this view/)).toBeVisible()
+  await trades.getByRole('group', { name: 'DTE' }).getByLabel('0', { exact: true }).check()
+  await expect(trades.getByText(/^The filter keeps \d+ trades?/)).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Days' }).click()
+  await expect(page.getByRole('cell', { name: '2026-10-19' }).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'Events' }).click()
+  await expect(page.getByRole('region', { name: 'Events' }).getByRole('row').nth(1)).toBeVisible()
+  await page.getByRole('tab', { name: 'Analysis' }).click()
+  await expect(page.getByRole('region', { name: 'Analysis' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Runs', exact: true }).click()
+  await expect(page.getByRole('link', { name: /the pages straddle/ }).first()).toBeVisible()
+  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await page.getByRole('link', { name: 'the pages straddle' }).first().click()
+  await expect(page.getByRole('heading', { name: 'the pages straddle' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit as version 2' })).toBeVisible()
+})
+
+test('share the run with a second user, who reads it and can change nothing', async ({ page, browser }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  await page.goto(runPath)
+  await page.getByRole('button', { name: 'Share' }).click()
+  const share = page.getByRole('region', { name: 'Share' })
+  await share.getByLabel('Username').fill(SECOND.username)
+  await share.getByRole('button', { name: 'Share with them' }).click()
+  await expect(share.getByRole('list', { name: 'Shared with' })).toContainText(SECOND.username)
+
+  const second = await secondPage(browser)
+  await signIn(second, { username: SECOND.username, password: SECOND.chosen })
+  await second.getByRole('link', { name: 'Shared with me' }).click()
+  await second.getByRole('link', { name: /the pages straddle/ }).first().click()
+  await expect(second.getByText(new RegExp(ADMIN.username)).first()).toBeVisible()
+  await expect(second.getByRole('group', { name: 'Net P&L' })).toBeVisible()
+  await expect(second.getByRole('button', { name: 'Apply' })).toHaveCount(0)
+  await expect(second.getByRole('button', { name: 'Share' })).toHaveCount(0)
+  await second.getByRole('button', { name: 'Sign out' }).click()
+  await expect(second).toHaveURL(/\/login$/)
+  await second.context().close()
+})
+
+test('with the session open, Start says the run waits and no strategy can be attached', async ({ page }) => {
+  const closes = Date.now() + 3_600_000
+  await page.route('**/api/v1/market/status', (route) =>
+    route.fulfill({
+      json: {
+        trading_day: true,
+        session_open: true,
+        opens_ts: Date.now() - 3_600_000,
+        closes_ts: closes,
+        held_jobs: 0,
+        queued_work_starts_ts: closes,
+        holidays_entered: true,
+      },
+    }),
+  )
+  await signedInAsAdmin(page)
+  await expect(page.getByText(/Backtesting resumes at the close/)).toBeVisible()
+  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await page.getByRole('link', { name: /Set up a run of/ }).first().click()
+  await expect(page.getByText(/The market is open: the run starts after the close/)).toBeVisible()
+  await page.getByRole('link', { name: 'Replay' }).click()
+  const picker = page.getByRole('group', { name: 'Strategy' })
+  await expect(picker.getByRole('combobox').first()).toBeDisabled()
+  await expect(picker).toContainText(/opens again|the close|after/i)
+})
+
+test('replay: a day opens, plays at 60x, and the clock changes at most three times a second', async ({ page }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  await page.goto('/replay?date=2026-10-28&underlying=NIFTY')
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  const clock = page.getByRole('timer', { name: 'Replay clock' })
+  await expect(clock).toBeVisible()
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
+  await page.evaluate(() => {
+    const node = document.querySelector('[aria-label="Replay clock"]')
+    const stamps: number[] = []
+    new MutationObserver(() => stamps.push(performance.now())).observe(node as Node, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    })
+    Object.assign(window, { clockChanges: stamps })
+  })
+  await page.getByRole('button', { name: 'Play' }).click()
+  await page.waitForTimeout(6_000)
+  const stamps = await page.evaluate(() => (window as unknown as { clockChanges: number[] }).clockChanges)
+  expect(stamps.length).toBeGreaterThan(5)
+  const busiest = Math.max(...stamps.map((from) => stamps.filter((at) => at >= from && at < from + 1_000).length))
+  expect(busiest).toBeLessThanOrEqual(3)
+})

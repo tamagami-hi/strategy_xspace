@@ -1,35 +1,5 @@
-import { type Page, expect, test } from '@playwright/test'
-
-const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
-
-async function signIn(page: Page) {
-  await page.goto('/')
-  await expect(page).toHaveURL(/\/login$/)
-  await page.getByLabel('Username').fill(ADMIN.username)
-  await page.getByLabel('Password').fill(ADMIN.password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
-}
-
-async function closeTheSessionToday(page: Page) {
-  const status = await (await page.request.get('/api/v1/market/status')).json()
-  if (!status.session_open) {
-    return
-  }
-  const me = await (await page.request.get('/api/v1/auth/me')).json()
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
-  for (const exchange of ['NSE', 'BSE']) {
-    const added = await page.request.post('/api/v1/admin/holidays', {
-      headers: { 'X-SSP-CSRF': me.csrf_token },
-      data: { date: today, exchange, description: 'the end-to-end run', source: 'e2e' },
-    })
-    expect(added.status()).toBe(201)
-  }
-}
-
-async function tile(page: Page, name: string) {
-  return (await page.getByRole('group', { name }).locator('strong').textContent()) ?? ''
-}
+import { expect, test } from '@playwright/test'
+import { closeTheSessionToday, signedInAsAdmin as signIn, tile } from './support'
 
 test('sign in, build the straddle, run it, read its trades, and adjust it with no new run', async ({ page }) => {
   test.setTimeout(120_000)
@@ -51,7 +21,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await page.getByRole('button', { name: 'Start' }).click()
 
   await expect(page).toHaveURL(/\/jobs$/)
-  await expect(page.getByRole('row', { name: 'Run done' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('row', { name: /^Run .*\bdone\b/ })).toBeVisible({ timeout: 60_000 })
   const runs = await page.getByRole('row', { name: /^Run / }).count()
   await page.getByRole('link', { name: 'Results' }).click()
 

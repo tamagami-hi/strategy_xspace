@@ -3,15 +3,36 @@ set -u
 name="ssp_test_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 data="$SSP_HOME/target/e2e-data/$name"
 psql "$SSP_TEST_DATABASE_URL" -qc "create database $name" || exit 1
+first=
+second=
 cleanup() {
   psql "$SSP_TEST_DATABASE_URL" -qc "drop database if exists $name with (force)"
   rm -rf "$data"
 }
 trap cleanup EXIT
-child=
-trap '[ -n "$child" ] && kill -TERM "$child" 2>/dev/null' TERM INT
+trap '[ -n "$first" ] && kill -TERM "$first" 2>/dev/null; [ -n "$second" ] && kill -TERM "$second" 2>/dev/null' TERM INT
 mkdir -p "$data"
-SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name" SSP_APP_DATA_DIR="$data" "$SSP_HOME/target/debug/ssp-app" &
-child=$!
-wait "$child"
-wait "$child"
+export SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name"
+export SSP_APP_DATA_DIR="$data"
+"$SSP_HOME/target/debug/ssp-app" &
+first=$!
+until curl -sf "http://$SSP_HTTP_ADDR/health" >/dev/null; do
+  kill -0 "$first" 2>/dev/null || exit 1
+  sleep 0.2
+done
+today=$(TZ=Asia/Kolkata date +%F)
+for exchange in NSE BSE; do
+  psql "$SSP_DATABASE_URL" -qc "insert into exchange_holidays (date, exchange, description, source, entered_by, entered_at)
+    select '$today', '$exchange', 'the end-to-end run', 'e2e', id, now() from users where username = '$SSP_ADMIN_USERNAME'"
+done
+registered="select count(*) from jobs where kind = 'registry_check' and status = 'done'"
+until [ "$(psql "$SSP_DATABASE_URL" -Atc "$registered")" != "0" ]; do
+  kill -0 "$first" 2>/dev/null || exit 1
+  sleep 0.2
+done
+SSP_HTTP_ADDR="$SSP_SECOND_HTTP_ADDR" SSP_DEV_ACCESS_EMAIL="$SSP_SECOND_ACCESS_EMAIL" "$SSP_HOME/target/debug/ssp-app" &
+second=$!
+wait "$first"
+wait "$first"
+kill -TERM "$second" 2>/dev/null
+wait "$second"
