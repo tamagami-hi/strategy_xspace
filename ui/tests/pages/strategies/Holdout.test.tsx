@@ -4,7 +4,7 @@ import { fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { straddle, toDocument } from '../../../src/builder/draft'
 import { CATALOGUE } from '../../builder/catalogue'
-import { renderAt } from '../../support/routed'
+import { renderAt, signedIn } from '../../support/routed'
 import { changes, json } from '../admin/serve'
 
 const STRATEGY = '/api/v1/strategies/s1'
@@ -37,7 +37,7 @@ const ROUTES = {
 }
 
 async function opened(routes = {}) {
-  const rendered = renderAt('/strategies/s1', { ...ROUTES, ...routes })
+  const rendered = renderAt('/strategies/s1', { 'GET /api/v1/auth/me': signedIn('user'), ...ROUTES, ...routes })
   const panel = await screen.findByRole('group', { name: 'Hold-out' })
   await within(panel).findByRole('button', { name: /hold-out/ })
   return { ...rendered, panel: within(panel) }

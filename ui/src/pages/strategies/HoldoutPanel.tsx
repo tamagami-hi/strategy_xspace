@@ -46,16 +46,26 @@ function Spent({ holdout }: { holdout: Holdout }) {
   )
 }
 
-function Locked({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
+function Locked({
+  detail,
+  holdout,
+  version,
+  canChange,
+}: {
+  detail: StrategyFull
+  holdout: Holdout
+  version: number
+  canChange: boolean
+}) {
   return (
     <>
       <p>{`Locked: ${holdout.from_date} to ${holdout.to_date}. No run, sweep or analysis of this strategy may touch them.`}</p>
-      <SpendHoldout detail={detail} holdout={holdout} version={version} />
+      {canChange && <SpendHoldout detail={detail} holdout={holdout} version={version} />}
     </>
   )
 }
 
-function Body({ detail, version }: { detail: StrategyFull; version: number }) {
+function Body({ detail, version, canChange }: { detail: StrategyFull; version: number; canChange: boolean }) {
   const holdout = useHoldout(detail.id)
   if (holdout.isPending) {
     return <p className={styles.note}>Reading the hold-out…</p>
@@ -64,20 +74,28 @@ function Body({ detail, version }: { detail: StrategyFull; version: number }) {
     return <Refusal error={holdout.error} />
   }
   if (holdout.data === null) {
-    return <Lock id={detail.id} />
+    return canChange ? <Lock id={detail.id} /> : <p className={styles.note}>No hold-out is locked.</p>
   }
   return holdout.data.spent_ts === null ? (
-    <Locked detail={detail} holdout={holdout.data} version={version} />
+    <Locked detail={detail} holdout={holdout.data} version={version} canChange={canChange} />
   ) : (
     <Spent holdout={holdout.data} />
   )
 }
 
-export function HoldoutPanel({ detail, version }: { detail: StrategyFull; version: number }) {
+export function HoldoutPanel({
+  detail,
+  version,
+  canChange,
+}: {
+  detail: StrategyFull
+  version: number
+  canChange: boolean
+}) {
   return (
     <fieldset className={styles.section}>
       <legend>Hold-out</legend>
-      <Body detail={detail} version={version} />
+      <Body detail={detail} version={version} canChange={canChange} />
     </fieldset>
   )
 }

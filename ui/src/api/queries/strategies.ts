@@ -25,11 +25,33 @@ export function useUnderlyings(range?: Range) {
   })
 }
 
-export function useStrategies(archived = false) {
+export function useStrategies(archived = false, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...strategiesKey, 'list', archived],
     queryFn: () => getJson<Page<StrategyRow>>(`/api/v1/strategies?${archived ? 'archived=true&' : ''}limit=500`),
   })
+}
+
+export type StrategyAccess = 'owner' | 'admin' | 'checking'
+
+export function useStrategyAccess(id: string): StrategyAccess {
+  const me = useMe()
+  const admin = me.data?.user.role === 'admin'
+  const own = useStrategies(true, admin)
+  if (!me.data) {
+    return 'checking'
+  }
+  if (!admin) {
+    return 'owner'
+  }
+  if (own.isError) {
+    return 'admin'
+  }
+  if (!own.data) {
+    return 'checking'
+  }
+  return own.data.items.some((row) => row.id === id) ? 'owner' : 'admin'
 }
 
 export function useStrategyDetail(id: string) {

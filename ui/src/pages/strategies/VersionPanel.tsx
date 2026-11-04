@@ -8,7 +8,15 @@ import { type Draft, toDocument } from '../../builder/draft'
 import { readDocument } from '../../builder/fromDocument'
 import styles from '../../styles/builder.module.css'
 
-export function VersionPanel({ detail, stored }: { detail: StrategyFull; stored: StoredVersion }) {
+export function VersionPanel({
+  detail,
+  stored,
+  canEdit,
+}: {
+  detail: StrategyFull
+  stored: StoredVersion
+  canEdit: boolean
+}) {
   const read = useMemo(() => readDocument(stored.spec), [stored.spec])
   const [draft, setDraft] = useState<Draft | null>(null)
   const validate = useValidate()
@@ -37,7 +45,7 @@ export function VersionPanel({ detail, stored }: { detail: StrategyFull; stored:
         <button type="button" onClick={() => validate.mutate(spec)} disabled={validate.isPending}>
           Validate
         </button>
-        {whole && draft === null && (
+        {canEdit && whole && draft === null && (
           <button type="button" onClick={() => setDraft(read.draft)}>
             Edit as version {detail.latest_version + 1}
           </button>

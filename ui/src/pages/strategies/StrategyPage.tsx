@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { useStoredVersion, useStrategyDetail } from '../../api/queries/strategies'
+import { useStoredVersion, useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { istDateTime } from '../../format/time'
@@ -27,7 +27,7 @@ function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
   )
 }
 
-function Heading({ detail, shown }: { detail: StrategyFull; shown: number }) {
+function Heading({ detail, shown, owner }: { detail: StrategyFull; shown: number; owner: boolean }) {
   const search = { strategy: detail.id, version: shown }
   return (
     <>
@@ -40,14 +40,16 @@ function Heading({ detail, shown }: { detail: StrategyFull; shown: number }) {
         </p>
       )}
       <Versions detail={detail} shown={shown} />
-      <div className={styles.actions}>
-        <Link to="/runs/new" search={search}>
-          Set up a run
-        </Link>
-        <Link to="/sweeps/new" search={search}>
-          Set up a sweep
-        </Link>
-      </div>
+      {owner && (
+        <div className={styles.actions}>
+          <Link to="/runs/new" search={search}>
+            Set up a run
+          </Link>
+          <Link to="/sweeps/new" search={search}>
+            Set up a sweep
+          </Link>
+        </div>
+      )}
       <h3>Version {shown}</h3>
     </>
   )
@@ -55,15 +57,18 @@ function Heading({ detail, shown }: { detail: StrategyFull; shown: number }) {
 
 function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const stored = useStoredVersion(detail.id, shown)
+  const access = useStrategyAccess(detail.id)
+  const owner = access === 'owner'
   return (
     <>
-      <Heading detail={detail} shown={shown} />
+      <Heading detail={detail} shown={shown} owner={owner} />
+      {access === 'admin' && <p className={styles.note}>Opened as the admin, read-only: this is another user's strategy</p>}
       {stored.isPending && <p className={styles.note}>Reading the version…</p>}
       <Refusal error={stored.error} />
-      {stored.data && <VersionPanel key={shown} detail={detail} stored={stored.data} />}
-      <GiveCopy key={`copy ${shown}`} detail={detail} version={shown} />
-      <HoldoutPanel key={`holdout ${shown}`} detail={detail} version={shown} />
-      <KeepOrDelete detail={detail} />
+      {stored.data && <VersionPanel key={shown} detail={detail} stored={stored.data} canEdit={owner} />}
+      {owner && <GiveCopy key={`copy ${shown}`} detail={detail} version={shown} />}
+      <HoldoutPanel key={`holdout ${shown}`} detail={detail} version={shown} canChange={owner} />
+      {owner && <KeepOrDelete detail={detail} />}
     </>
   )
 }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { straddle, toDocument } from '../../../src/builder/draft'
 import { CATALOGUE } from '../../builder/catalogue'
-import { renderAt } from '../../support/routed'
+import { renderAt, signedIn } from '../../support/routed'
 import { changes, json } from '../admin/serve'
 
 const STRATEGY = '/api/v1/strategies/s1'
@@ -29,6 +29,7 @@ function stored(version: number, spec: unknown = DOCUMENT) {
 }
 
 const ROUTES = {
+  'GET /api/v1/auth/me': signedIn('user'),
   'GET /api/v1/market/underlyings': json(CATALOGUE),
   [`GET ${STRATEGY}`]: json(DETAIL),
   [`GET ${STRATEGY}/versions/2`]: stored(2),
@@ -225,5 +226,46 @@ describe('giving a copy and keeping the strategy', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('a run cites this strategy: archive it instead')
+  })
+})
+
+describe("an admin on a strategy", () => {
+  const OWN_LIST = 'GET /api/v1/strategies?archived=true&limit=500'
+  const CONTROLS = ['Give a copy', 'Archive', 'Delete', 'Edit as version 3', 'Lock a hold-out']
+  const asAdmin = (own: unknown[]) => ({
+    'GET /api/v1/auth/me': signedIn('admin'),
+    [OWN_LIST]: json({ items: own, next_cursor: null, total: own.length }),
+    [`GET ${STRATEGY}/holdout`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+  })
+
+  it("keeps the admin to reading another user's strategy, and says so", async () => {
+    await opened(asAdmin([]))
+    expect(await screen.findByText("Opened as the admin, read-only: this is another user's strategy")).toBeInTheDocument()
+    for (const name of CONTROLS) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByRole('link', { name: 'Set up a run' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set up a sweep' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('The document as JSON')).toBeInTheDocument()
+  })
+
+  it('leaves every control on the admin own strategy', async () => {
+    await opened(asAdmin([{ id: 's1' }]))
+    expect(await screen.findByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit as version 3' })).toBeInTheDocument()
+    expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
+  })
+
+  it('holds the controls back until it knows whose the strategy is', async () => {
+    const { sent } = await opened({ ...asAdmin([]), [OWN_LIST]: () => new Promise(() => {}) as never })
+    expect(sent.some((each) => each.path.includes('archived=true'))).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
+  })
+
+  it('never asks the list for a user, who can only reach their own', async () => {
+    const { sent } = await opened()
+    expect(await screen.findByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    expect(sent.some((each) => each.path.includes('archived=true'))).toBe(false)
   })
 })
