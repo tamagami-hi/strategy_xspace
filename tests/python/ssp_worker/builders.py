@@ -1,7 +1,9 @@
+import base64
 import json
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -202,6 +204,52 @@ def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
         "trials_total": len(listed),
         "trials": listed,
     }
+
+
+def known_pbo(pbo, groups, combinations, trials=5):
+    found = {"pbo": pbo, "threshold": 0.05, "groups": groups}
+    return {
+        "trials_total": trials,
+        "trials_left_out": 0,
+        "value": found | {"combinations": combinations},
+        "unknown": None,
+    }
+
+
+def unknown_pbo(reason, trials=5, left_out=0):
+    return {
+        "trials_total": trials,
+        "trials_left_out": left_out,
+        "value": None,
+        "unknown": reason,
+    }
+
+
+def write_validation(folder, scopes):
+    record = {
+        "sharpe_basis": "pnl_no_risk_free_deduction",
+        "objective": "net_pnl",
+        "scopes": [{"window": window, "pbo": pbo} for window, pbo in scopes],
+        "ssp_schema": 1,
+    }
+    (folder / "view" / "validation.json").write_text(json.dumps(record))
+
+
+def write_cscv(folder, rows, window=None):
+    fields = [
+        pa.field(name, pa.float64(), nullable=False)
+        for name in ("in_sample", "out_of_sample", "logit")
+    ]
+    columns = [pa.array(column, pa.float64()) for column in zip(*rows)]
+    empty = [pa.array([], pa.float64()) for _ in fields]
+    table = pa.Table.from_arrays(columns or empty, schema=pa.schema(fields))
+    name = "cscv.parquet" if window is None else f"cscv.{window}.parquet"
+    pq.write_table(marked(table), folder / "view" / name)
+
+
+def typed_values(array):
+    assert array["dtype"] == "f8", array
+    return np.frombuffer(base64.b64decode(array["bdata"]), "<f8").tolist()
 
 
 def write_view(folder, view):

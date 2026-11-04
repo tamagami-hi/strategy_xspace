@@ -10,6 +10,7 @@ from ssp_worker.analyses import (
     distribution,
     montecarlo,
     options,
+    pbo,
     permutation,
     regimes,
     sizing,
@@ -37,8 +38,8 @@ BUILT = (
     sizing.ANALYSIS,
     charts.ANALYSIS,
 )
-SWEEP_BUILT = (snooped.ANALYSIS, best_two.ANALYSIS, sweep_charts.ANALYSIS)
-WALK_FORWARD_BUILT = (walk_forward.ANALYSIS,)
+SWEEP_BUILT = (snooped.ANALYSIS, best_two.ANALYSIS, sweep_charts.ANALYSIS, pbo.ANALYSIS)
+WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS)
 ANALYSES = {
     analysis.name: analysis for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT
 }

@@ -15,8 +15,8 @@ def vertical(where: float, color: str, dash: str = "solid") -> dict:
     }
 
 
-def histogram(values, title, axis, counted, shapes, annotations):
-    counts, edges = np.histogram(values, bins=BINS)
+def histogram(values, title, axis, counted, shapes, annotations, bins=BINS):
+    counts, edges = np.histogram(values, bins=bins)
     centres = (edges[:-1] + edges[1:]) / 2
     return go.Figure(
         go.Bar(
@@ -38,9 +38,13 @@ def histogram(values, title, axis, counted, shapes, annotations):
     )
 
 
+def line_label(where: float, text: str) -> dict:
+    label = {"x": where, "y": 1, "yref": "paper", "yanchor": "bottom"}
+    return label | {"text": text, "showarrow": False}
+
+
 def observed_label(observed: float) -> dict:
-    label = {"x": observed, "y": 1, "yref": "paper", "yanchor": "bottom"}
-    return label | {"text": "observed", "showarrow": False}
+    return line_label(observed, "observed")
 
 
 def null_distribution(null: np.ndarray, observed: float, title: str, axis: str):
@@ -56,3 +60,11 @@ def interval_distribution(
     shapes += [vertical(bound, INTERVAL, "dash") for bound in ci]
     annotations = [observed_label(observed)]
     return histogram(values, title, axis, "resamples", shapes, annotations)
+
+
+def logit_distribution(logits: np.ndarray, title: str, axis: str):
+    shapes = [vertical(0.0, OBSERVED)]
+    annotations = [line_label(0.0, "overfit at or below zero")]
+    return histogram(
+        logits, title, axis, "combinations", shapes, annotations, bins="auto"
+    )

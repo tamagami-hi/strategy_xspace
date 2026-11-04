@@ -91,6 +91,14 @@ SUMMARY = (
     ("parameters", pa.string()),
     ("metrics", pa.string()),
 )
+CSCV = (
+    ("in_sample", pa.float64()),
+    ("out_of_sample", pa.float64()),
+    ("logit", pa.float64()),
+)
+VALIDATION = "validation.json"
+PBO_KEYS = {"trials_total", "trials_left_out", "value", "unknown"}
+OVERFITTING_KEYS = {"pbo", "threshold", "groups", "combinations"}
 VIEW_RECORD = (
     "settings",
     "capital_paise",
@@ -131,12 +139,20 @@ class Trial:
 
 
 @dataclass(frozen=True)
+class Validation:
+    view: Path
+    sharpe_basis: str
+    scopes: tuple[dict, ...]
+
+
+@dataclass(frozen=True)
 class SweepView:
     kind: str
     objective: str
     trials: tuple[Trial, ...]
     hashes: dict
     trials_total: int
+    validation: Validation | None = None
 
 
 def read_bytes(path: Path) -> bytes:
@@ -254,6 +270,56 @@ def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
     )
 
 
+def checked_scope(path: Path, scope) -> dict:
+    pbo = scope.get("pbo") if isinstance(scope, dict) else None
+    if not isinstance(pbo, dict) or not PBO_KEYS <= set(pbo):
+        raise InputRefused(f"{path}: a scope has no pbo figure")
+    window = scope.get("window")
+    if window is not None and type(window) is not int:
+        raise InputRefused(f"{path}: a scope's window is {window!r}")
+    value = pbo["value"]
+    if pbo["unknown"] is None and not (
+        isinstance(value, dict) and OVERFITTING_KEYS <= set(value)
+    ):
+        raise InputRefused(f"{path}: a scope's pbo has neither its figure nor a reason")
+    return scope
+
+
+def cscv_file(window: int | None) -> str:
+    return "cscv.parquet" if window is None else f"cscv.{window}.parquet"
+
+
+def read_validation(folder: Path, hashes: dict) -> Validation | None:
+    view = folder / "view"
+    path = view / VALIDATION
+    if not path.is_file():
+        return None
+    data = read_bytes(path)
+    hashes[f"view/{VALIDATION}"] = hashlib.sha256(data).hexdigest()
+    record = parse_json(path, data)
+    scopes = record.get("scopes")
+    if not isinstance(scopes, list):
+        raise InputRefused(f"{path} lists no scopes")
+    checked = tuple(checked_scope(path, scope) for scope in scopes)
+    for scope in checked:
+        if scope["pbo"]["unknown"] is None:
+            name = cscv_file(scope.get("window"))
+            found = hashlib.sha256(read_bytes(view / name)).hexdigest()
+            hashes[f"view/{name}"] = found
+    return Validation(view, record.get("sharpe_basis"), checked)
+
+
+def read_cscv(validation: Validation, scope: dict) -> pa.Table:
+    path = validation.view / cscv_file(scope.get("window"))
+    table = read_table(path, CSCV)
+    combinations = scope["pbo"]["value"]["combinations"]
+    if table.num_rows != combinations:
+        raise InputRefused(
+            f"{path} holds {table.num_rows} combinations, not {combinations}"
+        )
+    return table
+
+
 def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
     if not isinstance(sweep, dict) or not isinstance(sweep.get("trials"), list):
         raise InputRefused(f"job.json's sweep names no trials: {sweep}")
@@ -266,4 +332,7 @@ def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
     paths = {trial["run_id"]: trial for trial in sweep["trials"]}
     trials = tuple(trial_of(row, paths, hashes) for row in rows)
     total = sweep["trials_total"]
-    return SweepView(sweep["kind"], sweep["objective"], trials, hashes, total)
+    validation = read_validation(folder, hashes)
+    return SweepView(
+        sweep["kind"], sweep["objective"], trials, hashes, total, validation
+    )

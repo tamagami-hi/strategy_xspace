@@ -5,7 +5,15 @@ import numpy as np
 import psycopg
 import pyarrow as pa
 import pyarrow.parquet as pq
-from builders import session_dates, trial_of, write_sweep
+from builders import (
+    known_pbo,
+    session_dates,
+    trial_of,
+    typed_values,
+    write_cscv,
+    write_sweep,
+    write_validation,
+)
 from conftest import SEED, analysis_row, job_row, owner_of, set_limit
 from psycopg.types.json import Jsonb
 from test_supervisor import drive, ended, supervisor
@@ -157,6 +165,51 @@ def test_its_report_names_the_sweep_and_holds_every_analysis(database, tmp_path)
     manifest = json.loads((folder / "manifest.json").read_text())
     assert "view/summary.parquet" in manifest["inputs"]
     assert len(manifest["inputs"]) == 8
+
+
+def driven_with_tables(url, data, rows):
+    set_limit(url, 2)
+    folder, _, job, _, runs = queued_sweep(url, data)
+    rewrite_summary_ids(folder, runs)
+    write_validation(folder, [(None, known_pbo(0.5, 2, 2))])
+    write_cscv(folder, rows)
+    worker = supervisor(url, data)
+    worker.prepare()
+    drive(worker, ended(url, job))
+    return folder, job
+
+
+def test_a_finished_sweep_draws_pbo_from_the_tables_in_its_view(database, tmp_path):
+    rows = [(1.0, -0.5, -1.0), (0.5, 0.25, 1.0)]
+    folder, job = driven_with_tables(database, tmp_path, rows)
+    assert job_row(database, job)["status"] == "done"
+    report = json.loads((folder / "report.json").read_text())
+    assert report["status"] == "complete"
+    found = report["items"].get("pbo.probability")
+    assert found is not None and found["value"] == 0.5
+    assert {"pbo_logit_histogram", "pbo_scatter"} <= set(report["figures"])
+    drawn = json.loads((folder / "figures" / "pbo_scatter.json").read_text())
+    assert typed_values(drawn["data"][0]["x"]) == [1.0, 0.5]
+    assert typed_values(drawn["data"][0]["y"]) == [-0.5, 0.25]
+
+
+def test_a_table_that_disagrees_with_validation_json_fails_the_job(database, tmp_path):
+    _, job = driven_with_tables(database, tmp_path, [(1.0, -0.5, -1.0)])
+    row = job_row(database, job)
+    assert row["status"] == "failed"
+    assert "cscv.parquet holds 1 combinations, not 2" in row["error"]
+
+
+def test_a_sweep_from_before_validation_json_is_analysed_and_says_so(
+    database, tmp_path
+):
+    folder, _, job, _ = finished(database, tmp_path)
+    assert job_row(database, job)["status"] == "done"
+    report = json.loads((folder / "report.json").read_text())
+    assert report["status"] == "complete"
+    found = report["items"].get("pbo.probability")
+    assert found is not None and found["needs"] == "validation.json"
+    assert not {"pbo_logit_histogram", "pbo_scatter"} & set(report["figures"])
 
 
 def test_a_finished_walk_forward_gets_its_own_analysis(database, tmp_path):
