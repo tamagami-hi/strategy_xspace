@@ -7,7 +7,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.analyses.montecarlo import LEVEL, PATHS, ruin_level
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.inputs import View
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 from ssp_worker.series import days_of, excess_returns, trades_of
 
 NAME = "sizing"
@@ -28,6 +28,11 @@ DISCRETE_METHOD = "Kelly's fraction p − q/b from the trades' wins and losses"
 CONTINUOUS_METHOD = "Kelly's (μ − r)/σ² on the daily returns on capital"
 EMPIRICAL_METHOD = "the multiple of the run's size that maximises mean ln(1 + s·x)"
 OPTIMAL_METHOD = "Vince's optimal f on the trades, against the largest loss"
+NO_TRADES = "no trades"
+NO_LOSS = "no losing trade"
+NO_WIN = "no winning trade"
+NO_NET_GAIN = "the trades do not net above zero"
+NO_LOSING_DAY = "no losing day"
 FRACTION = "fraction"
 MULTIPLE = "multiple of the run's size"
 
@@ -39,6 +44,18 @@ def discrete_kelly(nets: np.ndarray) -> float | None:
     chance = len(wins) / (len(wins) + len(losses))
     odds = wins.mean() / abs(losses.mean())
     return chance - (1 - chance) / odds
+
+
+def why_no_discrete(nets: np.ndarray) -> str:
+    if len(nets) == 0:
+        return NO_TRADES
+    return NO_LOSS if (nets > 0).any() else NO_WIN
+
+
+def why_no_optimal_f(nets: np.ndarray) -> str:
+    if len(nets) == 0:
+        return NO_TRADES
+    return NO_NET_GAIN if (nets < 0).any() else NO_LOSS
 
 
 def continuous_kelly(returns: np.ndarray, rate: float) -> float | None:
@@ -157,19 +174,25 @@ def trade_items(view: View) -> dict:
             OPTIMAL_F: item(None, size, FRACTION, OPTIMAL_METHOD, params),
         }
     found = optimal_f(trades.net)
+    discrete = discrete_kelly(trades.net)
+    share = None if found is None else found[0]
     best = {}
     if found is not None:
         best = {"geometric_mean": found[1], "largest_loss_paise": found[2]}
     return {
         DISCRETE: item(
-            discrete_kelly(trades.net), size, FRACTION, DISCRETE_METHOD, params
+            discrete,
+            size,
+            FRACTION,
+            DISCRETE_METHOD,
+            explained(params, discrete, why_no_discrete(trades.net)),
         ),
         OPTIMAL_F: item(
-            None if found is None else found[0],
+            share,
             size,
             FRACTION,
             OPTIMAL_METHOD,
-            params | best,
+            explained(params | best, share, why_no_optimal_f(trades.net)),
         ),
     }
 
@@ -209,7 +232,13 @@ def capital_items(view: View, seeded: Seeded, parameters: dict):
         fractions = {"half": kelly / 2, "quarter": kelly / 4}
     items = {
         CONTINUOUS: item(continuous, size, MULTIPLE, CONTINUOUS_METHOD, params),
-        EMPIRICAL: item(kelly, size, MULTIPLE, EMPIRICAL_METHOD, params | fractions),
+        EMPIRICAL: item(
+            kelly,
+            size,
+            MULTIPLE,
+            EMPIRICAL_METHOD,
+            explained(params | fractions, kelly, NO_LOSING_DAY),
+        ),
     }
     ceiling = ceiling_of(returns)
     if not kelly or ceiling is None:

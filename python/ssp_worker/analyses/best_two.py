@@ -70,6 +70,8 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         return Output(items={BEST_TWO: found})
     series, deducted = shared
     size = len(series[0])
+    if size == 0:
+        return unknown("the best two trials share no day", size, counts)
     if np.array_equal(*series):
         return unknown("the best two trials made the same days", size, counts)
     found = compare(series[0], series[1], reps, seeded.rng)

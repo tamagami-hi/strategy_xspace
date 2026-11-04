@@ -187,3 +187,206 @@ def test_a_chosen_trial_with_no_known_day_leaves_its_window_incomplete(tmp_path)
     found = report["items"]["walk_forward.net_pnl"]
     assert found["value"] is None
     assert found["params"]["incomplete_windows"] == [0]
+
+
+def said(report: dict) -> list[str]:
+    return [
+        key
+        for key, found in report["items"].items()
+        if found["value"] is None
+        and "error" not in found
+        and "needs" not in found
+        and "reason" not in found["params"]
+    ]
+
+
+WIDE = SMALL | {
+    "every day won": [100_000 + day for day in range(30)],
+    "both sides": [500_000, -200_000, 300_000, -700_000, 100_000, 90_000] * 5,
+}
+
+
+@pytest.mark.parametrize("held", [ALONE, HELD], ids=["alone", "market and capital"])
+@pytest.mark.parametrize("nets", WIDE.values(), ids=WIDE)
+def test_every_null_item_of_a_run_says_why(tmp_path, nets, held):
+    view = small_view(nets, held["market"], held["capital"])
+    assert said(analysed(tmp_path / "analysis", view, held["market"])) == []
+
+
+def test_a_gap_alone_leaves_every_null_item_saying_why(tmp_path):
+    market = fixed_market()
+    when = market[-1]["date"]
+    rows = [day_row(when, 0, status="no_data", kept=False)]
+    view = view_of(rows, capital=HELD["capital"], rates=RATES)
+    assert said(analysed(tmp_path / "analysis", view, market)) == []
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"atm_iv_open": None, "atm_iv_close": None},
+        {"vix_open": None, "vix_close": None},
+        {"realised_var_1s": 1e-6},
+        {"atm_iv_close": 0.2, "vix_close": 1500},
+    ],
+    ids=["no IV", "no VIX", "a flat variance", "flat IV and VIX"],
+)
+def test_a_market_table_short_of_a_column_says_why(tmp_path, changed):
+    market = [row | changed for row in fixed_market()]
+    view = small_view([500_000, -200_000], market, HELD["capital"])
+    assert said(analysed(tmp_path / "analysis", view, market)) == []
+
+
+def test_a_short_market_table_says_why(tmp_path):
+    market = fixed_market()[:5]
+    view = small_view([500_000, -200_000], market, HELD["capital"])
+    assert said(analysed(tmp_path / "analysis", view, market)) == []
+
+
+def only(name, view, market=None):
+    return lambda folder: analysed(folder, view, market, (name,))["items"]
+
+
+def reason_of(found: dict) -> str | None:
+    return found["params"].get("reason")
+
+
+@pytest.mark.parametrize(
+    "nets, reason",
+    [
+        ([0, 0], "no trades"),
+        ([500, 300], "no losing trade"),
+        ([-500, -300], "no winning trade"),
+    ],
+    ids=["no trades", "wins only", "losses only"],
+)
+def test_the_discrete_kelly_says_which_side_is_missing(tmp_path, nets, reason):
+    found = only("sizing", daily_view(nets))(tmp_path / "a")["sizing.kelly_discrete"]
+    assert found["value"] is None
+    assert reason_of(found) == reason
+
+
+@pytest.mark.parametrize(
+    "nets, reason",
+    [
+        ([0, 0], "no trades"),
+        ([500, 300], "no losing trade"),
+        ([500, -900], "the trades do not net above zero"),
+    ],
+    ids=["no trades", "wins only", "a net loss"],
+)
+def test_optimal_f_says_why_it_has_no_answer(tmp_path, nets, reason):
+    found = only("sizing", daily_view(nets))(tmp_path / "a")["sizing.optimal_f"]
+    assert found["value"] is None
+    assert reason_of(found) == reason
+
+
+def test_a_known_kelly_and_optimal_f_give_no_reason(tmp_path):
+    items = only("sizing", daily_view([500, -200, 400]))(tmp_path / "a")
+    for key in ("sizing.kelly_discrete", "sizing.optimal_f"):
+        assert items[key]["value"] is not None
+        assert reason_of(items[key]) is None
+
+
+def test_with_no_losing_day_the_empirical_kelly_says_so(tmp_path):
+    nets = [100_000 + day for day in range(30)]
+    view = daily_view(nets, capital=HELD["capital"], rates=RATES)
+    found = only("sizing", view)(tmp_path / "a")["sizing.kelly_empirical"]
+    assert found["value"] is None
+    assert reason_of(found) == "no losing day"
+
+
+def test_a_tercile_with_no_day_says_so_and_a_tercile_with_one_does_not(tmp_path):
+    market = fixed_market()
+    view = small_view([500_000], market, HELD["capital"])
+    items = analysed(tmp_path / "a", view, market, ("conditioning",))["items"]
+    terciles = {key: items[f"conditioning.{key}"] for key in ("low", "mid", "high")}
+    empty = {key for key, found in terciles.items() if found["value"] is None}
+    assert len(empty) == 2
+    for key, found in terciles.items():
+        reason = f"no day in the {key} tercile" if key in empty else None
+        assert reason_of(found) == reason
+
+
+def test_with_no_forecast_history_no_tercile_blames_its_own_tercile(tmp_path):
+    market = fixed_market()[:5]
+    view = small_view([500_000], market, HELD["capital"])
+    items = analysed(tmp_path / "a", view, market, ("conditioning",))["items"]
+    for key in ("low", "mid", "high"):
+        assert reason_of(items[f"conditioning.{key}"]) == (
+            "fewer than 20 forecasts before any day"
+        )
+
+
+def test_a_walk_forward_with_no_in_sample_gain_says_why_it_has_no_efficiency(tmp_path):
+    folder, sweep = swept(tmp_path, walked([-500], [300]), "walk_forward")
+    job = write_job(folder, analyses=("walk_forward",), scope=SWEEP_SCOPE, sweep=sweep)
+    found = run(folder, job)["items"]["walk_forward.efficiency"]
+    assert found["value"] is None
+    assert reason_of(found) == "the in-sample mean is not above zero"
+
+
+def test_a_known_efficiency_gives_no_reason(tmp_path):
+    folder, sweep = swept(tmp_path, walked([500], [300]), "walk_forward")
+    job = write_job(folder, analyses=("walk_forward",), scope=SWEEP_SCOPE, sweep=sweep)
+    found = run(folder, job)["items"]["walk_forward.efficiency"]
+    assert found["value"] == 0.6
+    assert reason_of(found) is None
+
+
+def apart():
+    return [
+        trial_of(0, [500], {"sl": 10}, start=DAYS[0]),
+        trial_of(1, [-300], {"sl": 20}, start=DAYS[2]),
+    ]
+
+
+def test_the_best_two_trials_with_no_day_in_common_say_they_share_none(tmp_path):
+    folder, sweep = swept(tmp_path, apart())
+    job = write_job(
+        folder, analyses=("sharpe_difference",), scope=SWEEP_SCOPE, sweep=sweep
+    )
+    found = run(folder, job)["items"]["sharpe_difference.best_two"]
+    assert (found["value"], found["n"]) == (None, 0)
+    assert reason_of(found) == "the best two trials share no day"
+
+
+def test_two_runs_with_no_day_in_common_say_they_share_none(tmp_path):
+    folder, sweep = swept(tmp_path, apart())
+    compare = {"runs": sweep["trials"]}
+    job = write_job(folder, analyses=COMPARE_FULL, scope=COMPARE_SCOPE, compare=compare)
+    found = run(folder, job)["items"]["compared_sharpe.difference"]
+    assert (found["value"], found["n"]) == (None, 0)
+    assert reason_of(found) == "the two runs share no day"
+
+
+def test_runs_that_truly_match_still_say_they_made_the_same_days(tmp_path):
+    folder, sweep = swept(tmp_path, two_trials([0, 0], [0, 0]))
+    compare = {"runs": sweep["trials"]}
+    job = write_job(folder, analyses=COMPARE_FULL, scope=COMPARE_SCOPE, compare=compare)
+    found = run(folder, job)["items"]["compared_sharpe.difference"]
+    assert reason_of(found) == "the two runs made the same days"
+
+
+def test_a_ratio_that_needs_capital_says_only_that(tmp_path):
+    nets = [100_000 + day for day in range(30)]
+    items = only("bootstrap", daily_view(nets))(tmp_path / "a")
+    assert items["bootstrap.sortino"]["needs"] == "capital"
+    assert reason_of(items["bootstrap.sortino"]) is None
+
+
+@pytest.mark.parametrize(
+    "metric, reason",
+    [
+        ("avg_loss", "no losing trade"),
+        ("profit_factor", "no losing trade"),
+        ("calmar", "no drawdown"),
+        ("sortino", "no day below the risk-free rate"),
+    ],
+)
+def test_a_bootstrap_metric_with_no_value_says_why(tmp_path, metric, reason):
+    nets = [100_000 + day for day in range(30)]
+    view = daily_view(nets, capital=HELD["capital"], rates=RATES)
+    found = only("bootstrap", view)(tmp_path / "a")[f"bootstrap.{metric}"]
+    assert found["value"] is None
+    assert reason_of(found) == reason

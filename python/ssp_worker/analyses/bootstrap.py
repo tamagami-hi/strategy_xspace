@@ -7,7 +7,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.headline import Frame, frame_of, measures, observed
 from ssp_worker.inputs import View
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 
 NAME = "bootstrap"
 REPS = 10_000
@@ -40,6 +40,17 @@ METRICS = {
     "psr_0": "ratio",
     "min_trl": "days",
 }
+UNDEFINED = {
+    "win_rate": "no trades",
+    "expectancy_trade": "no trades",
+    "avg_win": "no winning trade",
+    "avg_loss": "no losing trade",
+    "profit_factor": "no losing trade",
+    "calmar": "no drawdown",
+    "sortino": "no day below the risk-free rate",
+    "min_trl": "the Sharpe ratio is not above zero",
+}
+OTHERWISE = "undefined on these days"
 BY_TRADE = {"win_rate", "avg_win", "avg_loss", "profit_factor", "expectancy_trade"}
 NEEDS_CAPITAL = {"sharpe", "sortino", "psr_0", "min_trl"}
 SCENARIOS = {"max_drawdown", "max_drawdown_trading_days"}
@@ -131,6 +142,12 @@ def label_of(frame: Frame) -> dict:
     return {"label": "Sharpe of P&L: no risk-free rate deducted"}
 
 
+def why_none(metric: str, frame: Frame, found: dict, params: dict) -> dict:
+    if needs_of(metric, frame) is not None:
+        return params
+    return explained(params, found[metric], UNDEFINED.get(metric, OTHERWISE))
+
+
 def bare_items(frame: Frame, found: dict, reason: str) -> dict:
     return {
         f"{NAME}.{metric}": item(
@@ -185,7 +202,7 @@ def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int
             sample_of(metric, found),
             unit_of(metric, found["pi"]),
             METHOD,
-            params=params,
+            params=why_none(metric, frame, found, params),
             ci=ci,
             seed=seeded.seed,
             needs=needs_of(metric, frame),

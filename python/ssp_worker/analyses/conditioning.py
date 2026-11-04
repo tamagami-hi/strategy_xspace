@@ -6,7 +6,7 @@ from ssp_worker.figures.bars import bars
 from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import View
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 from ssp_worker.series import Days, Market, days_of, market_of
 from ssp_worker.volatility import (
     FEWEST_HISTORY,
@@ -37,6 +37,8 @@ TARGET_METHOD = (
 )
 RAW_METHOD = "net P&L of the same days at the run's own size"
 HAR_METHOD = "correlation of the HAR-RV forecast with the day's realised variance"
+NO_HISTORY = f"fewer than {FEWEST_HISTORY} forecasts before any day"
+NO_VARIATION = "the forecast or the realised variance does not vary"
 BOUNDARY = (
     f"nearest-rank terciles of the forecasts before the day, at least {FEWEST_HISTORY}"
 )
@@ -97,6 +99,7 @@ def har_outputs(found: dict | None, sessions: float | None):
         return item(None, 0, "correlation", HAR_METHOD, params), {}, {}
     convention = "√(A × variance)" if sessions is not None else "√variance, a day"
     params = {"annualised": convention, "refit_sessions": REFIT_SESSIONS}
+    params = explained(params, found["correlation"], NO_VARIATION)
     series = {"forecast": found["forecast"], "realised": found["realised"]}
     table = {"date": found["dates"]}
     table |= {name: values.tolist() for name, values in series.items()}
@@ -135,13 +138,18 @@ def unknown_day(size: int) -> Output:
 
 
 def tercile_items(rows: list[dict]) -> dict:
+    labelled = any(row["days"] for row in rows)
     return {
         f"{NAME}.{row['label']}": item(
             row["mean_net_pnl"],
             row["days"],
             "paise per day",
             TERCILE_METHOD,
-            {"active_days": row["active_days"], "boundaries": BOUNDARY},
+            explained(
+                {"active_days": row["active_days"], "boundaries": BOUNDARY},
+                row["mean_net_pnl"],
+                f"no day in the {row['label']} tercile" if labelled else NO_HISTORY,
+            ),
         )
         for row in rows
     }
@@ -151,7 +159,7 @@ def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray):
     sized = np.isfinite(sizes)
     count = int(sized.sum())
     if count == 0:
-        params = {"reason": f"fewer than {FEWEST_HISTORY} forecasts before any day"}
+        params = {"reason": NO_HISTORY}
         return (
             item(None, 0, "paise", RAW_METHOD, params),
             item(None, 0, "paise", TARGET_METHOD, params),

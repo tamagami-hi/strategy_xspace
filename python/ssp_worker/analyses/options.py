@@ -4,7 +4,7 @@ import pyarrow as pa
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 from ssp_worker.series import Market, market_of
 
 NAME = "options"
@@ -38,6 +38,10 @@ PERCENTILE_METHOD = (
     f"{FEWEST_HISTORY}"
 )
 DTE_PATTERN = "the nearest expiry's ATM IV carries a DTE pattern; India VIX does not"
+NO_HISTORY = f"no known value has {FEWEST_HISTORY} known sessions before it"
+NO_RANK = f"{NO_HISTORY}, or they do not vary"
+NO_PAIR = "no day has both the ATM IV and the realised variance"
+NO_LAG = f"no day has the ATM IV and {LOOKBACK} sessions of realised variance before it"
 
 
 def ranks(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -77,14 +81,21 @@ def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
     premium = market.iv_open**2 - sessions * market.realised_var
     params = {"annualised": CONVENTION, "sessions_per_year": sessions}
     found = {}
-    for key, values, method in (
-        (SPREAD, spread, SPREAD_METHOD),
-        (PREMIUM, premium, PREMIUM_METHOD),
+    for key, values, method, reason in (
+        (SPREAD, spread, SPREAD_METHOD, NO_LAG),
+        (PREMIUM, premium, PREMIUM_METHOD, NO_PAIR),
     ):
         known = values[np.isfinite(values)]
         value = float(known.mean()) if len(known) else None
-        found[key] = item(value, len(known), "annualised", method, params)
+        said = explained(params, value, reason)
+        found[key] = item(value, len(known), "annualised", method, said)
     return found, lagged
+
+
+def latest(values: np.ndarray, method: str, params: dict, reason: str) -> dict:
+    value = last_known(values)
+    size = int(np.isfinite(values).sum())
+    return item(value, size, "ratio", method, explained(params, value, reason))
 
 
 def rank_items(market: Market) -> tuple[dict, dict]:
@@ -93,34 +104,10 @@ def rank_items(market: Market) -> tuple[dict, dict]:
     params = {"window_sessions": RANK_WINDOW}
     iv_params = params | {"reading": DTE_PATTERN}
     found = {
-        VIX_RANK: item(
-            last_known(vix_rank),
-            int(np.isfinite(vix_rank).sum()),
-            "ratio",
-            RANK_METHOD,
-            params,
-        ),
-        VIX_PERCENTILE: item(
-            last_known(vix_percentile),
-            int(np.isfinite(vix_percentile).sum()),
-            "ratio",
-            PERCENTILE_METHOD,
-            params,
-        ),
-        IV_RANK: item(
-            last_known(iv_rank),
-            int(np.isfinite(iv_rank).sum()),
-            "ratio",
-            RANK_METHOD,
-            iv_params,
-        ),
-        IV_PERCENTILE: item(
-            last_known(iv_percentile),
-            int(np.isfinite(iv_percentile).sum()),
-            "ratio",
-            PERCENTILE_METHOD,
-            iv_params,
-        ),
+        VIX_RANK: latest(vix_rank, RANK_METHOD, params, NO_RANK),
+        VIX_PERCENTILE: latest(vix_percentile, PERCENTILE_METHOD, params, NO_HISTORY),
+        IV_RANK: latest(iv_rank, RANK_METHOD, iv_params, NO_RANK),
+        IV_PERCENTILE: latest(iv_percentile, PERCENTILE_METHOD, iv_params, NO_HISTORY),
     }
     columns = {
         "vix_rank": vix_rank,

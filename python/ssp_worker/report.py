@@ -37,6 +37,10 @@ def item(value, n, unit, method, params=None, ci=None, seed=None, needs=None) ->
     return found if needs is None else found | {"needs": needs}
 
 
+def explained(params: dict, value, reason: str) -> dict:
+    return params if known(value) is not None else params | {"reason": reason}
+
+
 def failed(error: BaseException) -> dict:
     return {"value": None, "error": f"{type(error).__name__}: {error}"}
 

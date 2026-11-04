@@ -19,7 +19,7 @@ from ssp_worker.regimes import (
     hmm_path,
     markov_path,
 )
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 from ssp_worker.series import Market, days_of, market_of
 from ssp_worker.volatility import (
     FEWEST_RETURNS,
@@ -43,6 +43,7 @@ METHODS = {
     ),
 }
 LEGEND = "turbulent days shaded: predicted, not smoothed"
+NO_LABEL = "no day of the run has a label"
 UNIT = "share of the run's labelled days that were turbulent"
 
 
@@ -105,7 +106,8 @@ def outputs_of(name: str, path: Path, view: View, seed: str | None) -> Output:
         "fitted_through": path.fitted_through.isoformat(),
     }
     share = marked.count(TURBULENT) / len(marked) if marked else None
-    found = item(share, len(marked), UNIT, METHODS[name], params, seed=seed)
+    said = explained(params, share, NO_LABEL)
+    found = item(share, len(marked), UNIT, METHODS[name], said, seed=seed)
     tables = {name: path_table(path)}
     if not marked:
         return Output(items={key_of(name): found}, tables=tables)

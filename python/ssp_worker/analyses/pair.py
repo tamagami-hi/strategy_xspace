@@ -38,6 +38,8 @@ def compute(subject: CompareView, seeded: Seeded, parameters: dict) -> Output:
     size = len(series[0])
     held = [len(days_from(run.daily).dates) for run in subject.runs]
     params["days_not_shared"] = [days - size for days in held]
+    if size == 0:
+        return unknown("the two runs share no day", size, params)
     if np.array_equal(*series):
         return unknown("the two runs made the same days", size, params)
     found = compare(series[0], series[1], reps, seeded.rng)

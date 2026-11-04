@@ -11,7 +11,7 @@ from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused, SweepView, Trial
-from ssp_worker.report import item
+from ssp_worker.report import explained, item
 from ssp_worker.series import Days, days_from
 from ssp_worker.trials import ranked, score_of
 
@@ -31,6 +31,7 @@ EFFICIENCY_METHOD = (
 )
 DROPPED = "trades_dropped"
 UNSTABLE = "unstable when the in-sample P&L is small"
+NO_GAIN = "the in-sample mean is not above zero"
 NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
 PURGED = (
     "everything entered at or after the first spanning trade's decision is held out, "
@@ -253,12 +254,16 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
                 len(nets),
                 "ratio",
                 EFFICIENCY_METHOD,
-                params
-                | {
-                    "in_sample_mean": inside,
-                    "out_of_sample_mean": outside,
-                    "reading": UNSTABLE,
-                },
+                explained(
+                    params
+                    | {
+                        "in_sample_mean": inside,
+                        "out_of_sample_mean": outside,
+                        "reading": UNSTABLE,
+                    },
+                    ratio,
+                    NO_GAIN,
+                ),
             ),
         },
         tables={NAME: table_of(rows)},

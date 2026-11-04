@@ -8,7 +8,11 @@ from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import (
     ITEMS,
     LOOKBACK,
+    PREMIUM,
     RANK_WINDOW,
+    SPREAD,
+    VIX_PERCENTILE,
+    VIX_RANK,
     compute,
     ranks,
     realised_before,
@@ -140,3 +144,32 @@ def test_with_no_sessions_per_year_the_ranks_stand_and_the_premium_says_why():
     assert output.items["options.vix_rank"]["value"] is not None
     found = output.items["options.variance_premium"]
     assert found["params"]["reason"] == "the run has no sessions per year"
+
+
+def test_a_table_too_short_for_the_lag_blames_the_lag_not_a_missing_pair():
+    found = compute(view_over(MARKET[:LOOKBACK]), NONE, {}).items
+    assert found[PREMIUM]["value"] is not None
+    assert found[SPREAD]["value"] is None
+    assert found[SPREAD]["params"].get("reason") == (
+        f"no day has the ATM IV and {LOOKBACK} sessions of realised variance before it"
+    )
+
+
+def test_no_iv_at_all_says_no_day_has_the_pair():
+    rows = [row | {"atm_iv_open": None} for row in MARKET]
+    found = compute(view_over(rows), NONE, {}).items
+    assert found[PREMIUM]["value"] is None
+    assert found[PREMIUM]["params"].get("reason") == (
+        "no day has both the ATM IV and the realised variance"
+    )
+
+
+def test_a_rank_with_no_history_counts_known_values_only():
+    rows = [row | {"vix_close": None} for row in MARKET]
+    found = compute(view_over(rows), NONE, {}).items
+    assert found[VIX_PERCENTILE]["params"].get("reason") == (
+        "no known value has 20 known sessions before it"
+    )
+    assert found[VIX_RANK]["params"].get("reason") == (
+        "no known value has 20 known sessions before it, or they do not vary"
+    )
