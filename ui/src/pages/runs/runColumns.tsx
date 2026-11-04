@@ -1,0 +1,74 @@
+import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import type { Metric, Metrics } from '../../api/types'
+import type { RunSummary } from '../../api/types/runs'
+import type { Column } from '../../components/VirtualTable'
+import { valueText } from '../../results/Tiles'
+import styles from '../../styles/runs.module.css'
+
+const EXCL_BROKERAGE = 'excl. brokerage'
+
+export interface Headlined {
+  metrics: Metrics | null
+}
+
+export function MetricCell({ metric, basis, label }: { metric: Metric | undefined; basis: string; label?: string }): ReactNode {
+  if (metric === undefined) {
+    return null
+  }
+  if (basis === '') {
+    return valueText(metric)
+  }
+  return (
+    <>
+      {valueText(metric)}
+      <span className={styles.basis}>
+        {label && ` ${label},`} {metric.n} {basis}
+      </span>
+    </>
+  )
+}
+
+function netLabel(metrics: Metrics) {
+  return metrics.labels.includes(EXCL_BROKERAGE) ? EXCL_BROKERAGE : undefined
+}
+
+export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
+  return [
+    {
+      key: 'net',
+      header: 'Net P&L',
+      cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} />,
+    },
+    { key: 'trades', header: 'Trades', cell: ({ metrics }) => <MetricCell metric={metrics?.trades} basis="" /> },
+    { key: 'win', header: 'Win rate', cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis="trades" /> },
+    {
+      key: 'drawdown',
+      header: 'Maximum drawdown',
+      cell: ({ metrics }) => <MetricCell metric={metrics?.max_drawdown} basis="days" />,
+    },
+    {
+      key: 'labels',
+      header: 'Notes',
+      cell: ({ metrics }) => metrics?.labels.filter((label) => label !== EXCL_BROKERAGE).join('; '),
+    },
+  ]
+}
+
+export const RUN_NAME: Column<RunSummary> = {
+  key: 'name',
+  header: 'Run',
+  cell: (run) => (
+    <Link to="/runs/$id" params={{ id: run.id }}>
+      {run.name}
+    </Link>
+  ),
+}
+export const RUN_STATUS: Column<RunSummary>[] = [
+  { key: 'status', header: 'Status', cell: (run) => run.status },
+  {
+    key: 'days',
+    header: 'Days done',
+    cell: (run) => (run.days_total === null ? '' : `${run.days_done ?? 0} of ${run.days_total}`),
+  },
+]

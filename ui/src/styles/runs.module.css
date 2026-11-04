@@ -1,0 +1,41 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.page h2,
+.page h3 {
+  margin: 0;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.basis {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.problem {
+  margin: 0;
+  color: var(--color-problem);
+  font-weight: 600;
+}

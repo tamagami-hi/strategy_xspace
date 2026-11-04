@@ -1,8 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { useCancelRun, useJobs } from '../../api/queries/runs'
-import type { Job } from '../../api/types'
-import { istTime } from '../../format/time'
-import styles from '../../styles/admin.module.css'
+import { cancelPath, useCancelJob, useJobs } from '../../api/queries/runs'
+import type { JobRow } from '../../api/types/runs'
+import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { istDateTime, istTime } from '../../format/time'
+import styles from '../../styles/runs.module.css'
+import { Problems } from '../admin/Problems'
+
+const SECONDS_PER_MINUTE = 60
+const MINUTES_PER_HOUR = 60
+const MS_PER_SECOND = 1_000
 
 const KINDS: Record<string, string> = {
   builder_run: 'Run',
@@ -11,14 +17,23 @@ const KINDS: Record<string, string> = {
   sweep: 'Sweep',
   walk_forward: 'Walk-forward',
   transcode: 'Transcode',
+  lot_refresh: 'Lot refresh',
+}
+
+const REASONS: Record<string, string> = {
+  requeued_at_open: 'requeued at the open',
+  awaiting_registration: "waits for the day's registration",
 }
 
 export function kindName(kind: string) {
   return KINDS[kind] ?? kind
 }
 
-export function progressText(job: Job) {
+export function progressText(job: JobRow) {
   const progress = job.progress
+  if (progress?.trials_total !== undefined) {
+    return `${progress.trials_done ?? 0} of ${progress.trials_total} trials`
+  }
   if (!progress || progress.days_total === undefined) {
     return ''
   }
@@ -28,27 +43,85 @@ export function progressText(job: Job) {
   return `${progress.days_done ?? 0} of ${progress.days_total} days`
 }
 
-export function noteOf(job: Job) {
-  if (job.status === 'queued' && job.starts_after_ts !== null) {
-    return `starts after ${istTime(job.starts_after_ts)}`
+export function noteOf(job: JobRow) {
+  if (job.status !== 'queued') {
+    return job.error ?? ''
   }
-  if (job.reason === 'requeued_at_open') {
-    return 'requeued at the open'
-  }
-  if (job.reason === 'awaiting_registration') {
-    return "waits for the day's registration"
-  }
-  return job.error ?? ''
+  const why = job.reason === null ? undefined : REASONS[job.reason]
+  const held = job.starts_after_ts === null ? undefined : `starts after ${istTime(job.starts_after_ts)}`
+  return [why, held].filter((part) => part !== undefined).join(', ') || (job.error ?? '')
 }
 
-function cancellable(job: Job) {
-  return job.kind === 'builder_run' && (job.status === 'queued' || job.status === 'running') && job.target.run_id
+function spanText(ms: number) {
+  const seconds = Math.round(ms / MS_PER_SECOND)
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR)
+  const twoDigits = (value: number) => String(value).padStart(2, '0')
+  if (hours > 0) {
+    return `${hours} h ${twoDigits(minutes % MINUTES_PER_HOUR)} min`
+  }
+  return minutes > 0 ? `${minutes} min ${twoDigits(seconds % SECONDS_PER_MINUTE)} s` : `${seconds} s`
 }
+
+export function durationText(job: JobRow, now: number) {
+  const end = job.finished_ts ?? (job.status === 'running' ? now : null)
+  return job.started_ts == null || end === null ? '' : spanText(end - job.started_ts)
+}
+
+function Subject({ job }: { job: JobRow }) {
+  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
+  if (run) {
+    return (
+      <Link to="/runs/$id" params={{ id: run }}>
+        {job.status === 'done' ? 'Results' : 'The run'}
+      </Link>
+    )
+  }
+  if (sweep) {
+    return (
+      <Link to="/sweeps/$id" params={{ id: sweep }}>
+        The sweep
+      </Link>
+    )
+  }
+  return analysis ? (
+    <Link to="/analyses/$id" params={{ id: analysis }}>
+      The analysis
+    </Link>
+  ) : null
+}
+
+export const JOB_SUMMARY: Column<JobRow>[] = [
+  { key: 'kind', header: 'Kind', cell: (job) => kindName(job.kind) },
+  { key: 'of', header: 'Of', cell: (job) => <Subject job={job} /> },
+  { key: 'status', header: 'Status', cell: (job) => job.status },
+  { key: 'progress', header: 'Progress', cell: progressText },
+]
+export const JOB_NOTE: Column<JobRow> = { key: 'note', header: 'Note', cell: noteOf }
 
 export function JobsPage() {
   const jobs = useJobs()
-  const cancel = useCancelRun()
-  const rows = jobs.data?.items ?? []
+  const cancel = useCancelJob()
+  const columns: Column<JobRow>[] = [
+    ...JOB_SUMMARY,
+    { key: 'start', header: 'Start', cell: (job) => (job.started_ts == null ? '' : istDateTime(job.started_ts)) },
+    { key: 'duration', header: 'Duration', cell: (job) => durationText(job, Date.now()) },
+    JOB_NOTE,
+    {
+      key: 'cancel',
+      header: '',
+      cell: (job) => {
+        const path = cancelPath(job)
+        return (
+          path && (
+            <button type="button" onClick={() => cancel.mutate(path)}>
+              Cancel
+            </button>
+          )
+        )
+      },
+    },
+  ]
   return (
     <section className={styles.page} aria-label="Jobs">
       <h2>Your jobs</h2>
@@ -57,44 +130,14 @@ export function JobsPage() {
           {jobs.error.message}
         </p>
       )}
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Kind</th>
-            <th>Of</th>
-            <th>Status</th>
-            <th>Progress</th>
-            <th>Note</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((job) => (
-            <tr key={job.job_id} aria-label={`${kindName(job.kind)} ${job.status}`}>
-              <td>{kindName(job.kind)}</td>
-              <td>
-                {job.kind === 'builder_run' && job.target.run_id ? (
-                  <Link to="/runs/$id" params={{ id: job.target.run_id }}>
-                    {job.status === 'done' ? 'Results' : 'The run'}
-                  </Link>
-                ) : (
-                  ''
-                )}
-              </td>
-              <td>{job.status}</td>
-              <td>{progressText(job)}</td>
-              <td>{noteOf(job)}</td>
-              <td>
-                {cancellable(job) && (
-                  <button type="button" onClick={() => cancel.mutate(job.target.run_id ?? '')}>
-                    Cancel
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Problems error={cancel.error} />
+      <VirtualTable
+        label="Jobs"
+        columns={columns}
+        rows={jobs.data?.items ?? []}
+        rowKey={(job) => job.job_id}
+        empty="No job yet"
+      />
     </section>
   )
 }

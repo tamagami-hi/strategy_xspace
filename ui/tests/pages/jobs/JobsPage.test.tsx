@@ -1,60 +1,75 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { Job } from '../../../src/api/types'
-import { noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
+import { durationText, noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
 import { changes, json } from '../admin/serve'
+import { CLOSE_1540, JOBS_PATH, job, page } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
 
-const CLOSE = Date.UTC(2026, 9, 30, 10, 10)
-
-function job(id: string, patch: Partial<Job>): Job {
-  return {
-    job_id: id,
-    kind: 'builder_run',
-    target: { run_id: `run-${id}` },
-    status: 'queued',
-    progress: null,
-    reason: null,
-    starts_after_ts: null,
-    error: null,
-    ...patch,
-  }
-}
+const START = Date.UTC(2026, 9, 30, 4, 0, 0)
 
 const JOBS = [
-  job('1', { starts_after_ts: CLOSE }),
-  job('2', { status: 'running', progress: { days_done: 3, days_total: 7 } }),
+  job('1', { starts_after_ts: CLOSE_1540 }),
+  job('2', { status: 'running', progress: { days_done: 3, days_total: 7 }, started_ts: START }),
   job('3', { reason: 'requeued_at_open' }),
-  job('4', { status: 'done', progress: { days_total: 7, days_traded: 6 } }),
+  job('4', {
+    status: 'done',
+    progress: { days_total: 7, days_traded: 6 },
+    started_ts: START,
+    finished_ts: START + 125_000,
+  }),
   job('5', { kind: 'analysis', target: {} }),
   job('6', { status: 'failed', error: 'the run was stopped' }),
 ]
 
+function cellsOf(rows: HTMLElement[]) {
+  return rows.map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent)).filter((cells) => cells.length > 0)
+}
+
 describe('the jobs list', () => {
-  it('shows each job with its progress, a held one with when it starts and one stopped at the open', async () => {
-    renderAt('/jobs', { 'GET /api/v1/jobs?limit=100': json({ items: JOBS, next_cursor: null, total: 6 }) })
-    await screen.findByRole('row', { name: 'Run running' })
-    const rows = screen.getAllByRole('row')
-    const cells = rows.map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent))
-    expect(cells.filter((each) => each.length > 0)).toEqual([
-      ['Run', 'The run', 'queued', '', 'starts after 15:40', 'Cancel'],
-      ['Run', 'The run', 'running', '3 of 7 days', '', 'Cancel'],
-      ['Run', 'The run', 'queued', '', 'requeued at the open', 'Cancel'],
-      ['Run', 'Results', 'done', '6 of 7 days traded', '', ''],
-      ['Analysis', '', 'queued', '', '', ''],
-      ['Run', 'The run', 'failed', '', 'the run was stopped', ''],
+  it('shows each job, newest first, with its progress, start and duration, a held one with when it starts and one stopped at the open', async () => {
+    renderAt('/jobs', { [JOBS_PATH]: json(page(JOBS)) })
+    await screen.findByRole('cell', { name: '3 of 7 days' })
+    const started = '2026-10-30 09:30'
+    const [running] = cellsOf(screen.getAllByRole('row')).filter((cells) => cells[3] === '3 of 7 days')
+    expect(running.slice(0, 5)).toEqual(['Run', 'The run', 'running', '3 of 7 days', started])
+    expect(running[7]).toBe('Cancel')
+    expect(cellsOf(screen.getAllByRole('row')).filter((cells) => cells !== running && cells[2] !== 'running')).toEqual([
+      ['Run', 'The run', 'failed', '', '', '', 'the run was stopped', ''],
+      ['Analysis', '', 'queued', '', '', '', '', ''],
+      ['Run', 'Results', 'done', '6 of 7 days traded', started, '2 min 05 s', '', ''],
+      ['Run', 'The run', 'queued', '', '', '', 'requeued at the open', 'Cancel'],
+      ['Run', 'The run', 'queued', '', '', '', 'starts after 15:40', 'Cancel'],
     ])
   })
 
-  it('links each run to its result', async () => {
-    renderAt('/jobs', { 'GET /api/v1/jobs?limit=100': json({ items: JOBS, next_cursor: null, total: 6 }) })
+  it('reads every page of the jobs, so a newer job past the first page still shows', async () => {
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(page([job('1', {})], 'next')),
+      [`${JOBS_PATH}&cursor=next`]: json(page([job('2', { status: 'running' })])),
+    })
+    await screen.findByRole('cell', { name: 'running' })
+    expect(cellsOf(screen.getAllByRole('row')).map((cells) => cells[2])).toEqual(['running', 'queued'])
+  })
+
+  it('links each job to what it works on', async () => {
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(
+        page([
+          ...JOBS,
+          job('7', { kind: 'sweep', target: { sweep_id: 'w1' }, status: 'done' }),
+          job('8', { kind: 'analysis', target: { analysis_id: 'a1' }, status: 'done' }),
+        ]),
+      ),
+    })
     expect(await screen.findByRole('link', { name: 'Results' })).toHaveAttribute('href', '/runs/run-4')
+    expect(screen.getByRole('link', { name: 'The sweep' })).toHaveAttribute('href', '/sweeps/w1')
+    expect(screen.getByRole('link', { name: 'The analysis' })).toHaveAttribute('href', '/analyses/a1')
   })
 
   it('cancels a queued run through its run', async () => {
     const { sent } = renderAt('/jobs', {
-      'GET /api/v1/jobs?limit=100': json({ items: [JOBS[0]], next_cursor: null, total: 1 }),
+      [JOBS_PATH]: json(page([JOBS[0]])),
       'POST /api/v1/runs/run-1/cancel': json({ run_id: 'run-1', cancelled: true }, 202),
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
@@ -63,8 +78,63 @@ describe('the jobs list', () => {
     ])
   })
 
+  it.each(['sweep', 'walk_forward'])('cancels a %s through its sweep, and it may be claimed', async (kind) => {
+    const { sent } = renderAt('/jobs', {
+      [JOBS_PATH]: json(page([job('1', { kind, target: { sweep_id: 'w1' }, status: 'claimed' })])),
+      'POST /api/v1/sweeps/w1/cancel': json({ sweep_id: 'w1', cancelled: false }, 202),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(changes(sent)).toEqual([
+      { method: 'POST', path: '/api/v1/sweeps/w1/cancel', csrf: 'the-csrf', body: undefined },
+    ])
+  })
+
+  it('offers no cancel for a kind with no route of the user', async () => {
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(
+        page([
+          job('1', { kind: 'analysis', target: { analysis_id: 'a1' } }),
+          job('2', { kind: 'transcode', target: { dates: [] } }),
+          job('3', { kind: 'registry_check', target: {} }),
+        ]),
+      ),
+    })
+    await screen.findByRole('cell', { name: 'Registry check' })
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+  })
+
+  it('shows why a cancel was refused', async () => {
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(page([JOBS[0]])),
+      'POST /api/v1/runs/run-1/cancel': json({ error: { code: 'conflict', message: 'the run has already finished' } }, 409),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('the run has already finished')
+  })
+
   it('says a run waits for registration and shows no progress before its first day', () => {
     expect(noteOf(job('7', { reason: 'awaiting_registration' }))).toBe("waits for the day's registration")
     expect(progressText(job('8', { status: 'running', progress: {} }))).toBe('')
+  })
+
+  it('says both why a job came back and when it starts, while the session holds it', () => {
+    const held = job('9', { reason: 'requeued_at_open', starts_after_ts: CLOSE_1540 })
+    expect(noteOf(held)).toBe('requeued at the open, starts after 15:40')
+  })
+
+  it('drops a reason once the job has moved on from it', () => {
+    expect(noteOf(job('10', { status: 'done', reason: 'requeued_at_open' }))).toBe('')
+  })
+
+  it('counts a sweep in trials', () => {
+    expect(progressText(job('11', { status: 'running', progress: { trials_done: 12, trials_total: 40 } }))).toBe('12 of 40 trials')
+  })
+
+  it('counts a running job up to now, and leaves unknown times blank', () => {
+    const running = job('12', { status: 'running', started_ts: START })
+    expect(durationText(running, START + 3_725_000)).toBe('1 h 02 min')
+    expect(durationText(running, START + 42_000)).toBe('42 s')
+    expect(durationText(job('13', { status: 'running' }), START)).toBe('')
+    expect(durationText(job('14', { status: 'done', started_ts: START }), START)).toBe('')
   })
 })
