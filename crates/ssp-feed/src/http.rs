@@ -2,7 +2,8 @@ use crate::envelope::{Failure, Meta, RequestId, answer};
 use crate::gate::Gate;
 use crate::limits::Limits;
 use crate::refresh::Listing;
-use crate::routes;
+use crate::stream::{Consumer, Streams, stream};
+use crate::{routes, routes_candles, routes_chain, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -42,6 +43,7 @@ pub struct FeedState {
     pub feed: Arc<RwLock<Option<Arc<Feed>>>>,
     pub tables: Arc<RwLock<Arc<Tables>>>,
     pub listing: Arc<RwLock<Option<Arc<Listing>>>>,
+    pub streams: Arc<Streams>,
 }
 
 impl FeedState {
@@ -72,18 +74,19 @@ impl FeedState {
 pub fn router(state: FeedState) -> Router {
     let finished = Router::new()
         .route("/seconds", get(routes::seconds))
-        .route("/candles", get(routes::candles))
-        .route("/chain", get(routes::chain))
+        .route("/candles", get(routes_candles::candles))
+        .route("/chain", get(routes_chain::chain))
         .route("/snapshot", get(routes::snapshot))
         .layer(middleware::from_fn(tagged));
     let listings = Router::new()
         .route("/days", get(days))
-        .route("/underlyings", get(routes::underlyings))
-        .route("/instruments", get(routes::instruments))
-        .route("/instruments/{address}", get(routes::instrument))
+        .route("/underlyings", get(routes_listings::underlyings))
+        .route("/instruments", get(routes_listings::instruments))
+        .route("/instruments/{address}", get(routes_listings::instrument))
         .layer(middleware::from_fn(listed));
     let api = finished
         .merge(listings)
+        .route("/stream", get(stream))
         .layer(middleware::from_fn_with_state(state.clone(), guarded));
     Router::new()
         .route("/health", get(health))
@@ -114,6 +117,7 @@ async fn guarded(State(state): State<FeedState>, mut request: Request, next: Nex
         return Failure::rate_limited(&id).into_response();
     };
     request.extensions_mut().insert(id);
+    request.extensions_mut().insert(Consumer(name));
     next.run(request).await
 }
 

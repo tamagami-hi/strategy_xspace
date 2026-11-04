@@ -126,6 +126,64 @@ fn the_store_answers_the_same_chain_as_the_archive() {
 }
 
 #[test]
+fn a_walk_answers_every_frame_of_its_range_the_same_from_either_side_and_can_stop() {
+    let date = date!(2026 - 10 - 29);
+    let cache = tempfile::tempdir().unwrap();
+    let encoding = Encoding {
+        capacity: 1024,
+        orientation: Orientation::SecurityMajor,
+        codec: Codec::Lz4,
+    };
+    let archive = fixtures().join("archive");
+    publish(cache.path(), &archive, date, encoding, BIG).unwrap();
+    let store = StoreAccess {
+        cache: cache.path().to_path_buf(),
+        limit: BIG,
+        allow_untrusted: true,
+    };
+    let day = day_of(date);
+    let walk = ChainWalk {
+        underlying: nifty(),
+        strikes: Strikes::Atm(1),
+        range: Range {
+            from_ms: day.timestamp_ms(1),
+            to_ms: day.timestamp_ms(day.len() - 1),
+            allow_untrusted: false,
+        },
+    };
+    let collect = |feed: &Feed| {
+        let mut seen = Vec::new();
+        feed.walk_chain(&walk, &mut |chain| {
+            seen.push(chain);
+            ControlFlow::Continue(())
+        })
+        .unwrap();
+        seen
+    };
+    let from_archive = collect(&feed(None));
+    let from_store = collect(&feed(Some(store)));
+    assert_eq!(from_archive.len(), day.len() - 1);
+    assert_eq!(from_archive[0].ts_ms, day.timestamp_ms(1));
+    assert!(from_store.iter().all(|chain| chain.stored));
+    let unstored: Vec<ChainAnswer> = from_store
+        .into_iter()
+        .map(|chain| ChainAnswer {
+            stored: false,
+            ..chain
+        })
+        .collect();
+    assert_eq!(unstored, from_archive);
+    let mut count = 0;
+    feed(None)
+        .walk_chain(&walk, &mut |_| {
+            count += 1;
+            ControlFlow::Break(())
+        })
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[test]
 fn atm_keeps_n_strikes_each_side_of_the_money_within_the_axis() {
     let date = date!(2026 - 10 - 29);
     let day = day_of(date);
@@ -190,7 +248,7 @@ fn a_quote_inside_its_bounds_gets_its_iv_and_delta_from_the_rate_in_force() {
         &asked,
         &[rate(date)],
         &[session(date)],
-        false,
+        (false, true),
     )
     .unwrap();
     let call = answered.strikes[0].call.greeks.unwrap();

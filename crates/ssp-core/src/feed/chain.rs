@@ -1,5 +1,6 @@
 use super::address::Origin;
-use super::read_archive::chain_frame_day;
+use super::read_archive::walk_chain_frames;
+use super::series::{Range, date_of};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::{Column, Side, WIRE_ORDER};
 use crate::archive::chain::day::DayColumns;
@@ -9,6 +10,7 @@ use crate::greeks::{Greeks, frame_pricing};
 use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::{Snapshot, View};
+use std::ops::ControlFlow;
 use std::sync::Arc;
 use time::Date;
 
@@ -38,6 +40,13 @@ pub struct ChainQuery {
     pub strikes: Strikes,
     pub greeks: bool,
     pub allow_untrusted: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainWalk {
+    pub underlying: Underlying,
+    pub strikes: Strikes,
+    pub range: Range,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -83,15 +92,13 @@ fn cell(chain: &Snapshot<'_>, side: Side, position: usize, greeks: Option<Greeks
     }
 }
 
-fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Result<std::ops::Range<usize>, FeedError> {
+fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Option<std::ops::Range<usize>> {
     let width = chain.strikes().len();
     match strikes {
-        Strikes::All => Ok(0..width),
+        Strikes::All => Some(0..width),
         Strikes::Atm(count) => {
-            let atm = chain
-                .atm()
-                .ok_or_else(|| FeedError::NoData("no spot to find the money by".to_string()))?;
-            Ok(atm.saturating_sub(count)..(atm + count + 1).min(width))
+            let atm = chain.atm()?;
+            Some(atm.saturating_sub(count)..(atm + count + 1).min(width))
         }
     }
 }
@@ -102,7 +109,7 @@ fn answer(
     query: &ChainQuery,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
-    stored: bool,
+    (stored, strict): (bool, bool),
 ) -> Result<ChainAnswer, FeedError> {
     let axis_untrusted = day.axis_untrusted();
     let second = day.second(0);
@@ -120,7 +127,16 @@ fn answer(
             .as_ref()
             .and_then(|pricing| pricing.greeks(&chain, side, position).ok())
     };
-    let strikes = window(&chain, query.strikes)?
+    let positions = match (window(&chain, query.strikes), strict) {
+        (Some(positions), _) => positions,
+        (None, false) => 0..0,
+        (None, true) => {
+            return Err(FeedError::NoData(
+                "no spot to find the money by".to_string(),
+            ));
+        }
+    };
+    let strikes = positions
         .map(|position| ChainRow {
             strike_paise: chain.strikes()[position],
             call: cell(&chain, Side::Call, position, greeks(Side::Call, position)),
@@ -154,7 +170,7 @@ impl Feed {
                 "{date} needs allow_untrusted=1"
             )));
         }
-        answer(day, &self.registry, query, rates, sessions, stored)
+        answer(day, &self.registry, query, rates, sessions, (stored, true))
     }
 
     fn frame_day(&self, query: &ChainQuery, date: Date) -> Result<(DayColumns, bool), FeedError> {
@@ -170,8 +186,79 @@ impl Feed {
                 .map_err(|error| FeedError::Internal(error.to_string()))?;
             return Ok((day, true));
         }
-        let day = chain_frame_day(self, query.underlying, date, query.ts_ms, &WIRE_ORDER)?;
+        let ts_ms = query.ts_ms;
+        let mut found = None;
+        walk_chain_frames(
+            self,
+            query.underlying,
+            date,
+            |kept| {
+                let after = kept.partition_point(|frame| frame.timestamp_ms <= ts_ms);
+                after.saturating_sub(1)..after
+            },
+            &WIRE_ORDER,
+            &mut |day| {
+                found = Some(day);
+                ControlFlow::Break(())
+            },
+        )?;
+        let day = found.ok_or_else(|| FeedError::NoData("no frame by then".to_string()))?;
         Ok((day, false))
+    }
+
+    pub fn walk_chain(
+        &self,
+        walk: &ChainWalk,
+        step: &mut dyn FnMut(ChainAnswer) -> ControlFlow<()>,
+    ) -> Result<(), FeedError> {
+        let date = date_of(&walk.range)?;
+        let query = ChainQuery {
+            underlying: walk.underlying,
+            ts_ms: walk.range.to_ms,
+            strikes: walk.strikes,
+            greeks: false,
+            allow_untrusted: walk.range.allow_untrusted,
+        };
+        let mut failed = None;
+        let stored = self.stored_source(Origin::Chain(walk.underlying), date);
+        let is_stored = stored.is_some();
+        let mut visit = |day: DayColumns| match answer(
+            day,
+            &self.registry,
+            &query,
+            &[],
+            &[],
+            (is_stored, false),
+        ) {
+            Ok(chain) => step(chain),
+            Err(error) => {
+                failed = Some(error);
+                ControlFlow::Break(())
+            }
+        };
+        let (from_ms, to_ms) = (walk.range.from_ms, walk.range.to_ms);
+        match &stored {
+            Some(source) => {
+                let captured = source.grid().captured();
+                let first = captured.partition_point(|(_, at)| *at < from_ms);
+                let last = captured.partition_point(|(_, at)| *at <= to_ms);
+                source
+                    .walk_chain(first..last, &WIRE_ORDER, &mut visit)
+                    .map_err(|error| FeedError::Internal(error.to_string()))?;
+            }
+            None => walk_chain_frames(
+                self,
+                walk.underlying,
+                date,
+                |kept| {
+                    kept.partition_point(|frame| frame.timestamp_ms < from_ms)
+                        ..kept.partition_point(|frame| frame.timestamp_ms <= to_ms)
+                },
+                &WIRE_ORDER,
+                &mut visit,
+            )?,
+        }
+        failed.map_or(Ok(()), Err)
     }
 }
 

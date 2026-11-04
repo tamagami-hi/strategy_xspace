@@ -156,6 +156,23 @@ impl Feed {
         StoredSource::open(place, &source, date, store.limit).ok()
     }
 
+    pub fn check_range(&self, origins: &[Origin], range: Range) -> Result<(), FeedError> {
+        let date = date_of(&range)?;
+        for origin in origins {
+            let days = self.days(*origin, date, date)?;
+            let day = days.first().ok_or_else(|| {
+                FeedError::NoData(format!("{} has no archived {date}", origin.name()))
+            })?;
+            if day.axis_untrusted && !range.allow_untrusted {
+                return Err(FeedError::AxisUntrusted(format!(
+                    "{date} {} needs allow_untrusted=1",
+                    origin.name()
+                )));
+            }
+        }
+        Ok(())
+    }
+
     pub fn read(&self, asked: &[Asked], range: Range) -> Result<Read, FeedError> {
         let date = date_of(&range)?;
         let mut origins: BTreeMap<String, (Origin, Vec<usize>)> = BTreeMap::new();

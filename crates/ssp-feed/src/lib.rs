@@ -6,6 +6,10 @@ pub mod http;
 pub mod limits;
 pub mod refresh;
 pub mod routes;
+pub mod routes_candles;
+pub mod routes_chain;
+pub mod routes_listings;
+pub mod stream;
 #[path = "../../ssp-app/src/db/tables.rs"]
 pub mod tables;
 
@@ -21,6 +25,7 @@ use std::future::Future;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
+use stream::{STREAM_TARGETS, Streams};
 use tokio::net::TcpListener;
 
 const STORE_READ_BYTES: usize = 64 << 20;
@@ -71,10 +76,15 @@ pub async fn run(
         feed: Arc::new(RwLock::new(feed_of(&config)?)),
         tables: Arc::default(),
         listing: Arc::default(),
+        streams: Streams::new(STREAM_TARGETS),
     };
+    let streams = Arc::clone(&state.streams);
     let refreshing = tokio::spawn(refresh::keep_fresh(state.clone(), config.clone()));
     let served = axum::serve(listener, http::router(state))
-        .with_graceful_shutdown(shutdown)
+        .with_graceful_shutdown(async move {
+            shutdown.await;
+            streams.close();
+        })
         .await;
     refreshing.abort();
     Ok(served?)

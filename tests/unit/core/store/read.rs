@@ -1,5 +1,6 @@
 use super::*;
-use crate::archive::chain::columns::{QuantityField, WIRE_ORDER};
+use crate::archive::chain::columns::{PriceField, QuantityField, Side, WIRE_ORDER};
+use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::layout::Underlying;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
@@ -77,7 +78,7 @@ fn assert_same_chain(store: &DayColumns, archive: &DayColumns, columns: &[Column
         assert_eq!(store.vix(frame), archive.vix(frame));
         assert_eq!(store.strikes(frame), archive.strikes(frame));
         for position in 0..archive.width(frame) {
-            for side in SIDES {
+            for side in [Side::Call, Side::Put] {
                 for column in columns {
                     match *column {
                         Column::Price(field) => assert_eq!(

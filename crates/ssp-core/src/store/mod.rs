@@ -15,6 +15,7 @@ mod provenance;
 pub mod publication;
 mod publication_files;
 pub mod read;
+pub mod read_chain;
 mod source_grid;
 pub mod transcode;
 pub mod transcode_day;

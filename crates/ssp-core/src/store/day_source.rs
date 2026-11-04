@@ -1,6 +1,7 @@
 use super::manifest::ManifestError;
 use super::publication::Catalog;
-use super::read::{ReadError, StoredChainPlan, StoredMatrixPlan, StoredSource};
+use super::read::{ReadError, StoredMatrixPlan, StoredSource};
+use super::read_chain::StoredChainPlan;
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::plan::{DayPlan, files_of_day, plan_day};

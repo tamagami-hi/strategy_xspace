@@ -104,7 +104,7 @@ Errors:
 | `GET /api/feed/v1/seconds` | `security_id` or `key` (at most 50), `fields=ltp,bid,ask,bid_qty,ask_qty,volume,oi,…` (**required**, no default), `from`, `to`, `origin`, `format`, `cursor` | Archived per-second rows `{"ts","security_id"?,"key",fields…}` at or before `to`, under `data.rows` beside `data.gaps`, the seconds without a frame (`from_ts`, `to_ts`); CSV and Arrow carry the rows alone. **Only on request** (FEED-1), one archived trading day per request (§6). |
 | `GET /api/feed/v1/chain` | `underlying`, `ts` (the second; the latest captured at or before it), `strikes=all\|atm±N` | The archived option chain at that second: `{"ts","spot_paise","vix_x100","expiry","forward_paise","strikes":[{"strike_paise","ce":{…},"pe":{…}}]}`. With `greeks=1`, IV/delta use `greeks` and the admin's rate in force that day (ENG-7/ENG-8), read through `ssp_feed` and reloaded every minute. With no rate in force they are absent. |
 | `GET /api/feed/v1/snapshot` | `security_id` or `key` (at most 200), `fields` (**required**), `ts`, `origin` | Latest archived values at or before `ts` that day, each `{"value","value_ts"}` so stale remains visible. |
-| `GET /api/feed/v1/stream` | either `security_id` or `key` (at most 50) with `fields` (**required**), or `underlying` with `strikes=all\|atm±N`; `from`, `to` (an archived day) | Ordered server-sent events from that finished archived range (§5), never ongoing capture. B10 fixes its delivery implementation before coding; DATA's B4 clock control is not this service. |
+| `GET /api/feed/v1/stream` | either `security_id` or `key` (at most 50) with `fields` (**required**), or `underlying` with `strikes=all\|atm±N`; `from`, `to` (an archived day) | Ordered server-sent events from that finished archived range (§5), never ongoing capture. DATA's B4 clock control is not this service. |
 
 `fields` for seconds, snapshots and streams are the archive's own column names ([tickvault-archive](../reference/tickvault-archive.md)), per instrument kind and source:
 
@@ -121,7 +121,15 @@ Errors:
 
 The old ongoing-capture section and its tailer, latency target and raw/archive handover are withdrawn by row 32. No capture folder is mounted, no growing file is watched and no write latency is claimed. An archived day can be served before its transcode exists; the archive is the truth, and the store remains rebuildable. `registry_check` assigns keys in archive order after the close.
 
-The planned SSE route reads a finished archived range in timestamp order, retaining explicit gaps, per-frame source identities and `Last-Event-ID` resume without loss or duplication. Slow consumers remain bounded and receive `too_slow`; the archived reader never waits for them. The stream ends at the requested archived range, not at a future wall-clock market close. B10 fixes the exact archived delivery details before implementation; this DATA close builds none of that service and changes no source, fixture or environment-example file.
+The SSE route reads a finished archived range, one trading day at most, in timestamp order, with a reader of its own per stream, so a slow consumer delays nobody else.
+
+- **`frame`:** `id` is the frame's `timestamp_unix_ms`; `data` is `{"ts","rows":[…]}` for securities, each row as `seconds` answers it (rows of one timestamp share one event), or the chain route's object for an `underlying`. With `atm±N`, a frame with no spot carries an empty `strikes`.
+- **`gap`:** `data` is `{"from_ts","to_ts"}`, sent before the next frame for the seconds missing since the last one. It has no id.
+- **`end`:** `data` is `{"reason":"range"}` when the range is delivered, or `"shutdown"`.
+- **`error`:** `data` is `{"code","message"}`, the last event: `too_slow`, or a refusal met while reading.
+- **Resume:** `Last-Event-ID` skips every frame at or before that `id`, so nothing is lost or repeated.
+- **Bounded:** each stream buffers 1,024 events. A reader that finds the buffer still full after 5 seconds stops and the consumer gets `too_slow` after what it had buffered. Reading stops there: the reader never waits longer, and holds a window of an hour's rows at most.
+- A request that cannot stream is refused before the stream opens, with the usual statuses: no archived day (`no_data`), an untrusted day (`axis_untrusted`), more than one day (`span_too_large`). The stream ends at the requested range, not at a wall-clock close.
 
 ## 6. Limits and paging
 

@@ -1,0 +1,110 @@
+use crate::envelope::{Meta, RequestId};
+use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
+use crate::http::{FeedState, blocking};
+use crate::routes::{addresses, page, resolved, respond, untrusted_allowed};
+use axum::Extension;
+use axum::extract::{Query, State};
+use axum::http::HeaderMap;
+use axum::response::Response;
+use serde::Deserialize;
+use ssp_core::feed::FeedError;
+use ssp_core::feed::address::{Instrument, Origin};
+use ssp_core::feed::candles::{CandleFrame, CandleQuery, Candles};
+use ssp_core::feed::time::parse_instant;
+
+const CANDLE_SECURITIES: usize = 20;
+
+#[derive(Debug, Deserialize)]
+pub struct CandlesParams {
+    security_id: Option<String>,
+    key: Option<String>,
+    timeframe: String,
+    from: String,
+    to: String,
+    source: Option<String>,
+    origin: Option<String>,
+    format: Option<String>,
+    allow_untrusted: Option<String>,
+    cursor: Option<String>,
+}
+
+fn candle_table(candles: &Candles, instruments: &[(Instrument, Origin)]) -> Table {
+    let columns = [
+        ("ts_close", ColumnKind::Unsigned),
+        ("open_paise", ColumnKind::Signed),
+        ("high_paise", ColumnKind::Signed),
+        ("low_paise", ColumnKind::Signed),
+        ("close_paise", ColumnKind::Signed),
+        ("volume", ColumnKind::Unsigned),
+        ("gapped", ColumnKind::Unsigned),
+        ("partial", ColumnKind::Unsigned),
+    ]
+    .map(|(name, kind)| (name.to_string(), kind))
+    .to_vec();
+    let rows = candles
+        .rows
+        .iter()
+        .map(|candle| {
+            let (instrument, _) = &instruments[candle.instrument];
+            let bar = candle.bar;
+            TableRow {
+                ts_ms: bar.start * 1000,
+                security_id: instrument.security_id,
+                key: instrument.key.spelling(),
+                cells: vec![
+                    Cell::Unsigned(bar.end * 1000),
+                    Cell::Signed(bar.open),
+                    Cell::Signed(bar.high),
+                    Cell::Signed(bar.low),
+                    Cell::Signed(bar.close),
+                    bar.volume.map_or(Cell::Absent, Cell::Unsigned),
+                    Cell::Unsigned(u64::from(bar.gapped)),
+                    Cell::Unsigned(u64::from(bar.partial)),
+                ],
+            }
+        })
+        .collect();
+    Table {
+        time_column: "ts_open",
+        columns,
+        rows,
+    }
+}
+
+pub async fn candles(
+    State(state): State<FeedState>,
+    Extension(id): Extension<RequestId>,
+    headers: HeaderMap,
+    Query(query): Query<CandlesParams>,
+) -> Response {
+    let answered = async {
+        if query.source.as_deref().unwrap_or("candles") != "derived" {
+            return Err(FeedError::Unconfigured("no candle data".to_string()));
+        }
+        let format = Format::of(query.format.as_deref(), &headers)?;
+        let given = addresses(query.security_id.as_deref(), query.key.as_deref());
+        let instruments = resolved(&state, &given, query.origin.as_deref(), CANDLE_SECURITIES)?;
+        let asked = CandleQuery {
+            frame: CandleFrame::parse(&query.timeframe)?,
+            from_ms: parse_instant(&query.from)?,
+            to_ms: parse_instant(&query.to)?,
+            allow_untrusted: untrusted_allowed(query.allow_untrusted.as_deref()),
+        };
+        let (feed, tables) = (state.feed()?, state.tables());
+        let (candles, instruments) = blocking(move || {
+            let candles = feed.candles(&instruments, asked, &tables.sessions)?;
+            Ok((candles, instruments))
+        })
+        .await?;
+        let mut table = candle_table(&candles, &instruments);
+        let mut meta = Meta::new("derived", &id);
+        meta.axis_untrusted = candles.axis_untrusted;
+        meta.as_of_ts = Some(asked.to_ms);
+        let (rows, next) = page(table.rows, query.cursor.as_deref(), format.row_limit())?;
+        table.rows = rows;
+        meta.truncated_at = next.is_some().then_some("limit");
+        meta.next_cursor = next;
+        table.response(format, &meta)
+    };
+    respond(&id, answered.await)
+}
