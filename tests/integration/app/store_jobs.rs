@@ -1,9 +1,10 @@
 use crate::app::{Auth, Reply, TestApp};
-use crate::archive::fixtures;
+use crate::archive::{archive_copy, fixtures};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::queue::{self, Kind};
-use std::time::Duration as Wait;
+use std::fs::File;
+use std::time::{Duration as Wait, SystemTime};
 use tempfile::TempDir;
 use time::macros::datetime;
 
@@ -134,6 +135,44 @@ async fn a_requested_range_builds_its_days_skips_those_stored_and_is_audited() {
     .unwrap();
     assert_eq!(audited, 1);
     work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stored_day_whose_source_changed_is_rebuilt_and_then_counts_as_stored() {
+    let (cache, archive) = (tempfile::tempdir().unwrap(), archive_copy());
+    let changes = [
+        ("SSP_ARCHIVE_DIR", Some(archive.path().to_str().unwrap())),
+        ("SSP_CACHE_DIR", Some(cache.path().to_str().unwrap())),
+        ("SSP_CACHE_BUDGET_GIB", Some("1")),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    let file = archive.path().join("INDICES/NIFTY/2026-10-29.bin.zst");
+    File::options()
+        .write(true)
+        .open(file)
+        .unwrap()
+        .set_modified(SystemTime::now())
+        .unwrap();
+    let before = dates(&storage(&app, &admin).await);
+    let asked = ask(&app, &admin, "2026-10-29", "2026-10-29").await;
+    assert_eq!(asked.status, 202, "{}", asked.text);
+    settled(&app).await;
+    let found = transcodes(&app).await;
+    let (_, status, progress) = found.last().unwrap();
+    assert_eq!(status, "done", "{found:?}");
+    let progress = progress.as_ref().unwrap();
+    assert_eq!(progress["built"], json!(["2026-10-29"]), "{progress}");
+    assert_eq!(progress["already"], json!([]), "{progress}");
+    assert_eq!(dates(&storage(&app, &admin).await), before);
+    let again = ask(&app, &admin, "2026-10-29", "2026-10-29").await;
+    assert_eq!(again.status, 202, "{}", again.text);
+    settled(&app).await;
+    let found = transcodes(&app).await;
+    let progress = found.last().unwrap().2.as_ref().unwrap();
+    assert_eq!(progress["already"], json!(["2026-10-29"]), "{progress}");
+    app.stop().await;
 }
 
 #[tokio::test]

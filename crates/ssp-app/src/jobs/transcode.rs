@@ -14,7 +14,6 @@ use ssp_core::store::manifest::ManifestError;
 use ssp_core::store::publication::{Build, Catalog, Expected};
 use ssp_core::store::transcode::{Job, TranscodeError};
 use ssp_core::store::transcode_day::transcode_day;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -85,7 +84,12 @@ pub fn evict(cache: &Path, dates: &[Date]) -> Result<Enforced, ManifestError> {
     Catalog::open(cache, LIMIT_BYTES)?.evict(dates)
 }
 
-fn build_day(work: &Work, date: Date, stop: &AtomicBool) -> Result<(), TranscodeError> {
+fn build_day(
+    work: &Work,
+    date: Date,
+    expected: Expected,
+    stop: &AtomicBool,
+) -> Result<(), TranscodeError> {
     let id = format!("{}{}", work.job.simple(), date.to_string().replace('-', ""));
     let build = Build::begin(&work.cache, &work.archive, date, &id, LIMIT_BYTES)?;
     let stopped = || stop.load(Ordering::Relaxed);
@@ -95,22 +99,20 @@ fn build_day(work: &Work, date: Date, stop: &AtomicBool) -> Result<(), Transcode
         limit: LIMIT_BYTES,
         stop: &stopped,
     };
-    transcode_day(&job, &work.registry, work.built_at_ms, Expected::Absent)?;
+    transcode_day(&job, &work.registry, work.built_at_ms, expected)?;
     Ok(())
 }
 
 fn build_days(work: &Work, stop: &AtomicBool) -> Result<Value, String> {
     let catalog = Catalog::open(&work.cache, LIMIT_BYTES).map_err(text)?;
     catalog.discard_abandoned().map_err(text)?;
-    let days = catalog.days().map_err(text)?;
-    let stored: BTreeSet<Date> = days.iter().map(|day| day.date).collect();
     let (mut built, mut already, mut refused, mut evicted) = (vec![], vec![], vec![], vec![]);
     for date in &work.dates {
-        if stored.contains(date) {
+        let Some(expected) = catalog.due(*date, &work.archive).map_err(text)? else {
             already.push(date.to_string());
             continue;
-        }
-        match build_day(work, *date, stop) {
+        };
+        match build_day(work, *date, expected, stop) {
             Ok(()) => built.push(date.to_string()),
             Err(TranscodeError::Stopped) => return Err(STOPPED.to_string()),
             Err(error) => {
