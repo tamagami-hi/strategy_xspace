@@ -406,7 +406,8 @@
         {
           "id": "8 archive fallback/day-source adapter",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d5e0218",
           "also": []
         },
         {
