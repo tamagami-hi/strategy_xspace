@@ -2,16 +2,15 @@
   "schema": 1,
   "track": "engine",
   "current": {
-    "task": "T7b2 future/equity legs run",
+    "task": "T7b3 matrix day DTE and the equity filter",
     "from": "claude/engine",
     "track": "engine",
-    "at": "2026-11-04T03:07:28.817Z",
+    "at": "2026-11-04T06:56:57.719Z",
     "lines": [
-      "2026-11-04 engine session. Stash check: stash@{0} (0b1ebfd) is byte-identical to 7e7c5de on all 14 of its files; every line is on main, the one later change being bf03d30's settle_expiry signature. Nothing to bring in; never dropped.",
-      "T8 landed e994b08: check_on candle_close in leg risk, overall MTM, momentum and re_cost (spec/watch.rs). Strategy::step takes &mut View. Bars ending at or before a fill never count; a held leg keeps bars closed after its last step for the next session's first second.",
-      "T7b2 landed 81faa81: future expiry settlement on the underlying, BTST future holds, lot_disagreement events, option + index future in one document (Booked.kind, kind_of from trades).",
-      "Still refused: every equity leg (row 36); a positional future, or a DTE filter with no chain in the run (row 37).",
-      "Product must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document), else a future run's adjustments charge futures as options. adjust now reads option fills from trades, so Run.kind is the non-option kind."
+      "SPEC-6 for product's 12b: the warning's code is W_DTE_NO_EXPIRY, path /filters/dte, landed at e9fbee2. spec::validate returns it on save; a run answers RunError::Invalid with that one issue until the caller accepts.",
+      "To accept, the run's runner calls the backtest entry that takes Accepted { dte_filter_not_applied: true } (see backtest::run_with in crates/ssp-core/src/backtest/run.rs at main); the POST /runs request has to carry that choice and the runs row keep it, so the job can pass it. The label is metrics::report::DTE_NOT_APPLIED; carry it to adjustments like UNVERIFIED_RATES, and drop dte from an adjustment of such a run.",
+      "ENG-10 landed at e9fbee2: daily.dte_nearest is filled on matrix days; the DTE filter and positional legs run on futures.",
+      "Product still must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document)."
     ]
   },
   "history": [
@@ -20,6 +19,19 @@
       "from": "claude/engine",
       "track": "engine",
       "at": "2026-11-04T03:06:05.690Z",
+      "lines": [
+        "2026-11-04 engine session. Stash check: stash@{0} (0b1ebfd) is byte-identical to 7e7c5de on all 14 of its files; every line is on main, the one later change being bf03d30's settle_expiry signature. Nothing to bring in; never dropped.",
+        "T8 landed e994b08: check_on candle_close in leg risk, overall MTM, momentum and re_cost (spec/watch.rs). Strategy::step takes &mut View. Bars ending at or before a fill never count; a held leg keeps bars closed after its last step for the next session's first second.",
+        "T7b2 landed 81faa81: future expiry settlement on the underlying, BTST future holds, lot_disagreement events, option + index future in one document (Booked.kind, kind_of from trades).",
+        "Still refused: every equity leg (row 36); a positional future, or a DTE filter with no chain in the run (row 37).",
+        "Product must change: ssp-app's two Run { kind: IndexOption } (check_run.rs, http/adjustments/compute.rs) should pass backtest::matrix::kind(document), else a future run's adjustments charge futures as options. adjust now reads option fills from trades, so Run.kind is the non-option kind."
+      ]
+    },
+    {
+      "task": "T7b2 future/equity legs run",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-04T03:07:28.817Z",
       "lines": [
         "2026-11-04 engine session. Stash check: stash@{0} (0b1ebfd) is byte-identical to 7e7c5de on all 14 of its files; every line is on main, the one later change being bf03d30's settle_expiry signature. Nothing to bring in; never dropped.",
         "T8 landed e994b08: check_on candle_close in leg risk, overall MTM, momentum and re_cost (spec/watch.rs). Strategy::step takes &mut View. Bars ending at or before a fill never count; a held leg keeps bars closed after its last step for the next session's first second.",

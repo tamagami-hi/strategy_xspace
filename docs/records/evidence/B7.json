@@ -297,6 +297,83 @@
         "ignored": 0
       },
       "note": "stubs compile; every walk-forward, purge and group test fails on its assertion; the 32 passing are task 3's"
+    },
+    {
+      "id": "777ae7bb-3398-4d4b-9785-856ee3bea973",
+      "task": "4 walk-forward and CPCV splits",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T06:58:13.098Z",
+      "seconds": 0.311,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T06-58-13-098Z-green-4_walk-forward_and_CPCV_splits.log",
+        "sha256": "7075f14290e48c0f1eed7b1d5a7a6c2d902d77f09e16ca6f3cf4ec485ebab8ef",
+        "bytes": 12947
+      },
+      "summary": {
+        "passed": 167,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "scratch crate, all of stats and sweep: walk-forward against skfolio WalkForward, CPCV train, test and path ids against skfolio CombinatorialPurgedCV"
+    },
+    {
+      "id": "27a604da-3e5b-4939-a25d-ca05dd4e7ee5",
+      "task": "4 walk-forward and CPCV splits",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T06:58:43.392Z",
+      "seconds": 0.132,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T06-58-43-392Z-clippy-4_walk-forward_and_CPCV_splits.log",
+        "sha256": "8c233a54790c4800d3dd585436af679aa838da259bfdb129412e2d51cdb75cdc",
+        "bytes": 72
+      }
+    },
+    {
+      "id": "26e13ec3-2d00-4254-adb7-e0c6a7bd7aee",
+      "task": "4 walk-forward and CPCV splits",
+      "track": "engine",
+      "agent": "claude/engine-b7",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        ".temp/engine/b7/stats-crate/Cargo.toml",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T06:59:13.621Z",
+      "seconds": 0.108,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T06-59-13-621Z-fmt-4_walk-forward_and_CPCV_splits.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
