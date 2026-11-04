@@ -5,6 +5,8 @@ use super::report::{Best, Figure, Overfitting, ScopeFigures, Unknown};
 use crate::metrics::days::{SeriesDay, series};
 use crate::metrics::objective::Direction;
 use crate::results::view::ViewDay;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use time::Date;
 
 pub type Series = Option<Vec<(Date, i64)>>;
@@ -23,7 +25,7 @@ pub struct ScopeTrial {
     pub coordinates: Option<Vec<usize>>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Scope {
     pub window: Option<i32>,
     pub trials: Vec<ScopeTrial>,
@@ -32,6 +34,7 @@ pub struct Scope {
     pub direction: Direction,
     pub groups: usize,
     pub steps: Vec<usize>,
+    pub stop: Arc<AtomicBool>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

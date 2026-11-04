@@ -24,6 +24,7 @@ use ssp_core::archive::layout::list_chain_days;
 use ssp_core::spec::document::StrategyType;
 use ssp_core::spec::values::ParamValues;
 use ssp_core::sweep::walk_forward::{WalkForwardPlan, Window, windows};
+use ssp_core::validation::cscv::MOST_GROUPS;
 use std::collections::BTreeSet;
 use time::Date;
 use uuid::Uuid;
@@ -54,10 +55,11 @@ fn groups_of(asked: Option<Value>, days: usize) -> Result<Option<u64>, ApiError>
     let groups = groups
         .as_u64()
         .filter(|groups| groups % 2 == 0 && *groups >= 2);
-    let groups = groups.filter(|groups| *groups as usize <= days);
+    let groups = groups.filter(|groups| *groups as usize <= days.min(MOST_GROUPS));
+    let problem = format!("an even number no larger than the days or {MOST_GROUPS}");
     groups
         .map(Some)
-        .ok_or_else(|| refused("cpcv_groups", "an even number no larger than the days"))
+        .ok_or_else(|| refused("cpcv_groups", &problem))
 }
 
 async fn trading_days(state: &AppState, from: Date, to: Date) -> Result<Vec<Date>, ApiError> {
@@ -191,3 +193,7 @@ pub async fn create(
     });
     Ok((StatusCode::ACCEPTED, Json(answer)))
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/walk_forward.rs"]
+mod tests;

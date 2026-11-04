@@ -43,6 +43,7 @@ pub(super) fn scope_of(rows: &[Vec<f64>], swept: usize) -> Scope {
         direction: Direction::Maximise,
         groups: GROUPS,
         steps: vec![3, 4],
+        stop: Arc::default(),
     }
 }
 
@@ -284,6 +285,7 @@ fn a_scope_with_no_trial_is_unknown_throughout() {
         direction: Direction::Maximise,
         groups: GROUPS,
         steps: Vec::new(),
+        stop: Arc::default(),
     })
     .figures;
     assert_eq!(found.window, Some(2));

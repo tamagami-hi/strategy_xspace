@@ -2,8 +2,10 @@ use crate::metrics::stats::moments::mean;
 use crate::sweep::error::SplitError;
 use crate::sweep::groups::{day_groups, symmetric_splits};
 use std::ops::Range;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const PAPER_GROUPS: usize = 16;
+pub const MOST_GROUPS: usize = 20;
 pub const PBO_THRESHOLD: f64 = 0.05;
 const MOST_SPLITS: usize = 184_756;
 
@@ -29,6 +31,8 @@ pub enum CscvError {
     TooFewTrials,
     #[error("the trials do not share their sessions")]
     Ragged,
+    #[error("the job stopped")]
+    Stopped,
     #[error("a half of the sessions holds fewer than two")]
     ShortHalf,
     #[error("a trial earned one amount other than zero on every session of a half")]
@@ -125,6 +129,14 @@ fn selected(trials: &[Trial], test: &[usize], groups: usize) -> Result<Selection
 }
 
 pub fn cscv(series: &[Vec<f64>], groups: usize) -> Result<Cscv, CscvError> {
+    cscv_until(series, groups, &AtomicBool::new(false))
+}
+
+pub fn cscv_until(
+    series: &[Vec<f64>],
+    groups: usize,
+    stop: &AtomicBool,
+) -> Result<Cscv, CscvError> {
     if series.len() < 2 {
         return Err(CscvError::TooFewTrials);
     }
@@ -135,8 +147,13 @@ pub fn cscv(series: &[Vec<f64>], groups: usize) -> Result<Cscv, CscvError> {
     let splits = symmetric_splits(groups, MOST_SPLITS)?;
     let blocks = day_groups(days, groups)?;
     let trials: Vec<Trial> = series.iter().map(|one| Trial::of(one, &blocks)).collect();
-    let selections = splits.iter().map(|test| selected(&trials, test, groups));
-    let selections = selections.collect::<Result<Vec<Selection>, CscvError>>()?;
+    let mut selections = Vec::with_capacity(splits.len());
+    for test in &splits {
+        if stop.load(Ordering::Relaxed) {
+            return Err(CscvError::Stopped);
+        }
+        selections.push(selected(&trials, test, groups)?);
+    }
     let overfit = selections.iter().filter(|one| one.logit <= 0.0).count();
     Ok(Cscv {
         groups,

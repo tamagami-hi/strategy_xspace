@@ -1,6 +1,7 @@
 use crate::db::sweeps::{SweepRow, TrialRow};
 use crate::db::trials::{self, FamilyTrial};
 use crate::jobs::builder::text;
+use crate::jobs::runner::StopOnDrop;
 use crate::jobs::sweep::{Sweeper, WALK_FORWARD};
 use serde_json::Value;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
@@ -13,7 +14,11 @@ use ssp_core::validation::figures::{Scope, ScopeTrial, Series, figures, series_o
 use ssp_core::validation::report::{SHARPE_OF_PNL, VALIDATION_FILE, ValidationReport, cscv_file};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use uuid::Uuid;
+
+const STOPPED: &str = "the sweep stopped before its figures were written";
 
 type Declared = Vec<(String, Vec<Value>)>;
 
@@ -32,6 +37,7 @@ struct Planned {
 }
 
 struct Plan {
+    stop: Arc<AtomicBool>,
     objective: String,
     direction: Direction,
     groups: usize,
@@ -141,6 +147,7 @@ fn scope_of(data: &Path, plan: &Plan, scope: Planned) -> Scope {
         direction: plan.direction,
         groups: plan.groups,
         steps: plan.steps.clone(),
+        stop: plan.stop.clone(),
     }
 }
 
@@ -151,6 +158,9 @@ fn written(data: &Path, folder: &Path, mut plan: Plan) -> Result<(), String> {
     for scope in std::mem::take(&mut plan.scopes) {
         let scope = scope_of(data, &plan, scope);
         let found = figures(&scope);
+        if plan.stop.load(Ordering::Relaxed) {
+            return Err(STOPPED.to_string());
+        }
         let file = view.join(cscv_file(scope.window));
         write_table(&file, &found.selections).map_err(text)?;
         scopes.push(found.figures);
@@ -182,7 +192,10 @@ impl Sweeper {
             let family = trials::family_of(pool, first.id).await.map_err(text)?;
             scopes.push(planned(window, &held, &family, &sweep.objective, &declared));
         }
+        let stop = Arc::new(AtomicBool::new(false));
+        let _stop_on_drop = StopOnDrop(stop.clone());
         let plan = Plan {
+            stop,
             objective: sweep.objective.clone(),
             direction,
             groups: groups_of(sweep),

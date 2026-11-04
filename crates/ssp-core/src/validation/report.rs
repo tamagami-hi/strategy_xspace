@@ -15,6 +15,7 @@ pub const SHARPE_OF_PNL: &str = "pnl_no_risk_free_deduction";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Unknown {
+    Stopped,
     TrialLeftOut,
     ObjectiveUnknown,
     ConstantSeries,

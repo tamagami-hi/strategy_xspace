@@ -2,6 +2,7 @@ use super::super::fixture::dates;
 use super::super::report::Unknown;
 use super::tests::{SWEPT, scope};
 use super::*;
+use std::sync::atomic::Ordering;
 
 #[test]
 fn a_family_counted_above_its_series_leaves_the_family_s_figures_unknown() {
@@ -16,6 +17,15 @@ fn a_family_counted_above_its_series_leaves_the_family_s_figures_unknown() {
     assert_eq!(found.adjusted_p_values.unknown, Some(Unknown::TrialLeftOut));
     assert_eq!(found.backtest_length.unknown, Some(Unknown::TrialLeftOut));
     assert!(found.pbo.value.is_some());
+}
+
+#[test]
+fn a_stopped_job_stops_its_combinations() {
+    let scope = scope();
+    scope.stop.store(true, Ordering::Relaxed);
+    let found = figures(&scope);
+    assert_eq!(found.figures.pbo.unknown, Some(Unknown::Stopped));
+    assert!(found.selections.is_empty());
 }
 
 #[test]

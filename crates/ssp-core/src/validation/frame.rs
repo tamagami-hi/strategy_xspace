@@ -1,5 +1,5 @@
 use super::adjusted::{benjamini_hochberg, benjamini_yekutieli, holm};
-use super::cscv::{Cscv, CscvError, cscv};
+use super::cscv::{Cscv, CscvError, cscv_until};
 use super::deflated::{
     DSR_THRESHOLD, average_correlation, deflated, effective_trials, min_backtest_years,
     sharpe_variance,
@@ -263,7 +263,9 @@ impl<'a> Frame<'a> {
 
     pub(super) fn cscv(&self) -> Result<Cscv, Unknown> {
         let rows = self.sweep_rows()?;
-        cscv(rows, self.scope.groups).map_err(|error| match error {
+        let stop = self.scope.stop.as_ref();
+        cscv_until(rows, self.scope.groups, stop).map_err(|error| match error {
+            CscvError::Stopped => Unknown::Stopped,
             CscvError::TooFewTrials => Unknown::TooFewTrials,
             CscvError::ConstantHalf | CscvError::Ragged => Unknown::ConstantSeries,
             CscvError::ShortHalf => Unknown::TooFewSessions,

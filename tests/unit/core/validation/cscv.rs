@@ -151,6 +151,25 @@ fn more_splits_than_a_job_can_rank_are_refused() {
 }
 
 #[test]
+fn a_stop_ends_a_long_run_at_its_next_split() {
+    let trials = vec![varied(1.0, 1.0), varied(0.0, 1.0)];
+    let stopped = AtomicBool::new(true);
+    assert_eq!(cscv_until(&trials, 2, &stopped), Err(CscvError::Stopped));
+    let running = AtomicBool::new(false);
+    assert_eq!(cscv_until(&trials, 2, &running), cscv(&trials, 2));
+}
+
+#[test]
+fn twenty_groups_are_the_most_a_request_may_ask_for() {
+    assert_eq!(MOST_GROUPS, 20);
+    assert_eq!(
+        symmetric_splits(MOST_GROUPS, MOST_SPLITS).map(|all| all.len()),
+        Ok(MOST_SPLITS)
+    );
+    assert!(symmetric_splits(MOST_GROUPS + 2, MOST_SPLITS).is_err());
+}
+
+#[test]
 fn one_trial_cannot_be_ranked() {
     assert_eq!(cscv(&[varied(1.0, 1.0)], 2), Err(CscvError::TooFewTrials));
     assert_eq!(cscv(&[], 2), Err(CscvError::TooFewTrials));
