@@ -7,12 +7,11 @@ import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { queuedText } from './AnalysisView'
 
-const KINDS = [
+const SUITE_KINDS = [
   ['full', 'full'],
   ['validation', 'validation'],
-  ['monte_carlo', 'monte_carlo'],
-  ['regimes', 'regimes'],
 ] as const
+const RUN_KINDS = [...SUITE_KINDS, ['monte_carlo', 'monte_carlo'], ['regimes', 'regimes']] as const
 
 const WHOLE = /^\d+$/
 const MAX_SEED = 2n ** 64n - 1n
@@ -33,8 +32,16 @@ function parametersOf(text: string): Record<string, unknown> | null {
   }
 }
 
-export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: string | null }) {
-  const [kind, setKind] = useState<(typeof KINDS)[number][0]>('full')
+interface Request {
+  subject: Pick<NewAnalysis, 'subject_kind' | 'subject_ids' | 'adjustment_id'>
+  kinds: readonly (readonly [string, string])[]
+  legend: string
+  action: string
+  note: string
+}
+
+function RequestForm({ subject, kinds, legend, action, note }: Request) {
+  const [kind, setKind] = useState('full')
   const [seed, setSeed] = useState('')
   const [parameters, setParameters] = useState('')
   const [typed, setTyped] = useState<string | null>(null)
@@ -51,28 +58,20 @@ export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: 
       return
     }
     setTyped(null)
-    const analysis: NewAnalysis = {
-      subject_kind: 'run',
-      subject_ids: [run],
-      kind,
-      parameters: read,
-      ...(adjustment === null ? {} : { adjustment_id: adjustment }),
-      ...(asked === '' ? {} : { seed: asked }),
-    }
-    request.mutate(analysis)
+    request.mutate({ ...subject, kind, parameters: read, ...(asked === '' ? {} : { seed: asked }) })
   }
   return (
     <fieldset className={styles.panel}>
-      <legend>Another analysis</legend>
+      <legend>{legend}</legend>
       <div className={styles.controls}>
-        <Choose label="Kind" value={kind} options={KINDS} onChange={setKind} />
+        <Choose label="Kind" value={kind} options={kinds} onChange={setKind} />
         <Text label="Seed" value={seed} onChange={setSeed} />
         <Text label="Parameters, as JSON" value={parameters} onChange={setParameters} />
         <button type="button" disabled={request.isPending} onClick={submit}>
-          Request the analysis
+          {action}
         </button>
       </div>
-      <p className={styles.note}>An empty seed is derived from the run and stored; an empty parameters field asks for none.</p>
+      <p className={styles.note}>{note}</p>
       {typed && (
         <p role="alert" className={styles.problem}>
           {typed}
@@ -88,5 +87,29 @@ export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: 
       )}
       <Problems error={request.error} />
     </fieldset>
+  )
+}
+
+export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: string | null }) {
+  return (
+    <RequestForm
+      subject={{ subject_kind: 'run', subject_ids: [run], ...(adjustment === null ? {} : { adjustment_id: adjustment }) }}
+      kinds={RUN_KINDS}
+      legend="Another analysis"
+      action="Request the analysis"
+      note="An empty seed is derived from the run and stored; an empty parameters field asks for none."
+    />
+  )
+}
+
+export function AnalyseSweepAgain({ sweep }: { sweep: string }) {
+  return (
+    <RequestForm
+      subject={{ subject_kind: 'sweep', subject_ids: [sweep] }}
+      kinds={SUITE_KINDS}
+      legend="Analyse again"
+      action="Analyse again"
+      note="An empty seed is derived from the sweep and stored; an empty parameters field asks for none. It replaces the sweep's earlier outputs."
+    />
   )
 }

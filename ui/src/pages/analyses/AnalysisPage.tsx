@@ -4,22 +4,41 @@ import type { AnalysisDetail } from '../../api/types/analyses'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 
-function Subject({ detail }: { detail: AnalysisDetail }) {
-  const sweep = detail.subject_kind === 'sweep'
+function RunLink({ id }: { id: string }) {
+  return (
+    <Link to="/runs/$id" params={{ id }}>
+      {id}
+    </Link>
+  )
+}
+
+function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail: AnalysisDetail }) {
+  if (kind === 'compare') {
+    return (
+      <p className={styles.note}>
+        Runs <RunLink id={ids[0]} /> and <RunLink id={ids[1]} />
+      </p>
+    )
+  }
   return (
     <p className={styles.note}>
-      {sweep ? 'Sweep ' : 'Run '}
-      {detail.subject_ids.map((id) => (
-        <Link key={id} to={sweep ? '/sweeps/$id' : '/runs/$id'} params={{ id }}>
-          {id}
-        </Link>
-      ))}
+      {kind === 'sweep' ? 'Sweep ' : 'Run '}
+      {ids.map((id) =>
+        kind === 'sweep' ? (
+          <Link key={id} to="/sweeps/$id" params={{ id }}>
+            {id}
+          </Link>
+        ) : (
+          <RunLink key={id} id={id} />
+        ),
+      )}
     </p>
   )
 }
 
-function viewText({ adjustment_id: adjustment, seed }: AnalysisDetail) {
-  const view = adjustment === null ? 'Of the base view' : 'Of an adjustment'
+function viewText({ subject_kind: kind, adjustment_id: adjustment, seed }: AnalysisDetail) {
+  const base = kind === 'compare' ? "Of each run's base view" : 'Of the base view'
+  const view = adjustment === null ? base : 'Of an adjustment'
   return seed === null ? view : `${view}, seed ${seed}`
 }
 

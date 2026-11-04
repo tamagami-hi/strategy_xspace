@@ -45,7 +45,11 @@ function Report({ id, walkForward }: { id: string; walkForward: boolean }) {
   }
   const { status, starts_after_ts: starts, summary, figures } = analysis.data
   if (status === 'failed') {
-    return <p className={styles.problem}>The analysis failed</p>
+    return (
+      <p role="alert" className={styles.problem}>
+        {summary?.error ?? 'The analysis failed'}
+      </p>
+    )
   }
   if (status !== 'done') {
     return <p className={styles.note}>{starts === null ? QUEUED : `${QUEUED}, starts after ${istTime(starts)}`}</p>

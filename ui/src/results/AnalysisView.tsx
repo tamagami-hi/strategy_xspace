@@ -4,6 +4,7 @@ import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
 import { istTime } from '../format/time'
+import { UNKNOWN } from '../format/unknown'
 import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
@@ -16,19 +17,25 @@ export function queuedText(startsTs: number | null) {
   return startsTs === null ? 'analysis queued' : `analysis queued, starts after ${istTime(startsTs)}`
 }
 
+function significant(value: number) {
+  return String(Number(value.toPrecision(SIGNIFICANT_DIGITS)))
+}
+
 function scaled(unit = '') {
   if (unit.startsWith(PAISE_UNIT)) {
     return { show: formatRupees, suffix: unit.slice(PAISE_UNIT.length) }
   }
-  return {
-    show: (value: number) => String(Number(value.toPrecision(SIGNIFICANT_DIGITS))),
-    suffix: unit === '' ? '' : ` ${unit}`,
-  }
+  return { show: significant, suffix: unit === '' ? '' : ` ${unit}` }
+}
+
+function unknownText({ error, params }: AnalysisItem) {
+  const reason = error ?? params?.reason
+  return typeof reason === 'string' ? `${UNKNOWN}: ${reason}` : UNKNOWN
 }
 
 function valueOf(item: AnalysisItem) {
   if (item.value === null) {
-    return item.needs ? `needs ${item.needs}` : (item.error ?? '')
+    return item.needs ? `needs ${item.needs}` : unknownText(item)
   }
   const { show, suffix } = scaled(item.unit)
   return `${show(item.value)}${suffix}`
@@ -50,8 +57,17 @@ function ruinText(level: unknown) {
   return level === WHOLE_CAPITAL ? 'ruin at equity reaching zero' : `ruin at a loss of ${percentOfFraction(level)}% of capital`
 }
 
+function pValueText(value: unknown) {
+  return typeof value === 'number' ? `p-value ${significant(value)}` : ''
+}
+
+function said(text: unknown) {
+  return typeof text === 'string' ? text : ''
+}
+
 function methodOf({ method, params }: AnalysisItem) {
-  return [method, ruinText(params?.ruin_level)].filter(Boolean).join('; ')
+  const notes = [ruinText(params?.ruin_level), pValueText(params?.p_value), said(params?.reading), said(params?.label)]
+  return [method, ...notes].filter(Boolean).join('; ')
 }
 
 function partialText({ failed, missing }: AnalysisReport) {

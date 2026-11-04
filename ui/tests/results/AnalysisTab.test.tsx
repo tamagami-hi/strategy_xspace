@@ -98,6 +98,14 @@ describe('the analysis tab', () => {
       expect((await cells({ params: { paths: 1000, ruin_level: 1 } }))[4]).toBe(`${METHOD}; ruin at equity reaching zero`)
     })
 
+    it('says a number is unknown, with its reason, not a blank', async () => {
+      expect((await cells({ value: null, params: { reason: 'a day of unknown P&L' } }))[1]).toBe('unknown: a day of unknown P&L')
+    })
+
+    it('says a number is unknown when no reason came with it', async () => {
+      expect((await cells({ value: null, params: {} }))[1]).toBe('unknown')
+    })
+
     it('says "needs capital" when the run has none, not a blank', async () => {
       expect((await cells({ value: null, needs: 'capital', params: { ruin_level: 1 } }))[1]).toBe('needs capital')
     })

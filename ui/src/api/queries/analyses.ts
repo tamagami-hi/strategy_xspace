@@ -35,9 +35,11 @@ export function useRequestAnalysis() {
   return useMutation({
     mutationFn: async (analysis: NewAnalysis) =>
       sendJson<AnalysisCreated>('POST', '/api/v1/analyses', await token(), analysis),
-    onSuccess: (_created, analysis) =>
+    onSuccess: (_created, { subject_kind: kind, subject_ids: subjects }) =>
       Promise.all(
-        analysis.subject_ids.map((subject) => client.invalidateQueries({ queryKey: ['runs', subject], exact: true })),
+        subjects.map((subject) =>
+          client.invalidateQueries({ queryKey: [kind === 'sweep' ? 'sweeps' : 'runs', subject], exact: true }),
+        ),
       ),
   })
 }

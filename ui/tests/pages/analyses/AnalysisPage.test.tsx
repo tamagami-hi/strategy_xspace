@@ -60,6 +60,17 @@ describe('the analysis page', () => {
     expect(await screen.findByRole('link', { name: 's1' })).toHaveAttribute('href', '/sweeps/s1')
   })
 
+  it("links a comparison's two runs, each on its own, under its base view", async () => {
+    renderAt('/analyses/an1', {
+      ...ROUTES,
+      [`GET ${ANALYSIS}`]: json({ ...BASE, kind: 'full', subject_kind: 'compare', subject_ids: ['r1', 'r2'], adjustment_id: null, figures: [], tables: [] }),
+    })
+    expect(await screen.findByRole('link', { name: 'r1' })).toHaveAttribute('href', '/runs/r1')
+    expect(screen.getByRole('link', { name: 'r2' })).toHaveAttribute('href', '/runs/r2')
+    expect(screen.getByRole('link', { name: 'r1' }).closest('p')).toHaveTextContent('Runs r1 and r2')
+    expect(screen.getByText("Of each run's base view, seed 42")).toBeInTheDocument()
+  })
+
   it('says when the analysis cannot be read', async () => {
     renderAt('/analyses/an1', {
       'GET /api/v1/auth/me': signedIn(),

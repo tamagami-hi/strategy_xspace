@@ -11,8 +11,10 @@ import { metricOf, valueText } from '../../results/Tiles'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
 import { Problems } from '../admin/Problems'
+import { CompareSharpe } from './CompareSharpe'
 
 const MAX_RUNS = 6
+const PAIR = 2
 
 const HEADLINE = [
   ['net_pnl', 'Net P&L'],
@@ -148,6 +150,7 @@ function Compared({ ids }: { ids: string[] }) {
           <CorrelationTable comparison={compare.data} />
         </>
       )}
+      {ids.length === PAIR && <CompareSharpe first={ids[0]} second={ids[1]} />}
     </>
   )
 }

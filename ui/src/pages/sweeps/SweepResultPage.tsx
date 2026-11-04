@@ -1,7 +1,9 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { ACTIVE } from '../../api/queries/runs'
+import { useStrategyAccess } from '../../api/queries/strategies'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
 import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { IsItReal } from './IsItReal'
@@ -11,6 +13,8 @@ import { SweepAnalysis } from './SweepAnalysis'
 import { parametersText } from './trialText'
 import { TrialTable } from './TrialTable'
 import { WindowsSection } from './WindowsSection'
+
+const DONE = 'done'
 
 function kindText(sweep: Sweep) {
   const search = sweep.search === 'random' ? 'random search' : 'grid search'
@@ -66,6 +70,11 @@ function Trials({ sweep }: { sweep: Sweep }) {
   )
 }
 
+function AnalyseAgain({ sweep }: { sweep: Sweep }) {
+  const access = useStrategyAccess(sweep.strategy.id)
+  return access === 'owner' && sweep.status === DONE ? <AnalyseSweepAgain sweep={sweep.id} /> : null
+}
+
 export function SweepResultPage() {
   const { id } = useParams({ from: '/signed/sweeps/$id' })
   const sweep = useSweep(id)
@@ -95,6 +104,7 @@ export function SweepResultPage() {
       <IsItReal sweep={detail} />
       <SurfaceSection sweep={detail} />
       <SweepAnalysis id={detail.analysis_id} walkForward={detail.kind === 'walk_forward'} />
+      <AnalyseAgain sweep={detail} />
     </section>
   )
 }
