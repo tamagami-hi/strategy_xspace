@@ -943,6 +943,54 @@
         "ignored": 0
       },
       "note": "the absent-file branch broken by hand; the test added for existing code must fail on its assertion (rule 12)"
+    },
+    {
+      "id": "98403a4e-8043-455b-8939-daa0b8939d64",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:53:43.761Z",
+      "seconds": 51.868,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-53-43-761Z-clippy-2_metrics.json_in_full.log",
+        "sha256": "341274170bbf29d2237fa58d23a688abb7e31da31d48e98bf332953461755633",
+        "bytes": 8181
+      }
+    },
+    {
+      "id": "c6222a2f-c7c2-4015-9349-38da8e3851ec",
+      "task": "2 metrics.json in full",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T08:55:05.722Z",
+      "seconds": 1.728,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B7/2026-11-04T08-55-05-722Z-fmt-2_metrics.json_in_full.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
