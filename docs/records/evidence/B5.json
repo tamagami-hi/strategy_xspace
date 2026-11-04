@@ -134,6 +134,111 @@
         "ignored": 0
       },
       "note": "indicator math cut off at its dispatch: the TA-Lib oracle, hand-worked, chain and gap tests fail on their assertions while expressions still compile"
+    },
+    {
+      "id": "afec841b-562f-4d98-ac03-7134313656b5",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:41:20.479Z",
+      "seconds": 0.383,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-41-20-479Z-green-2_indicators_and_oracle.log",
+        "sha256": "edea6a7c31a0af9746de6abf4f27b39340e3d984816ceffd233857030e32a8c5",
+        "bytes": 15122
+      },
+      "summary": {
+        "passed": 174,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "whole expr module: TA-Lib oracle, hand-worked indicators, gaps, type check and clocks. Includes the fix after task 1's green: a scalar no longer counts as a new sample for a cross. Hand mutation pass on a green baseline: 38 of 41 killed, 3 equivalent (NaN and infinity already read as unknown)."
+    },
+    {
+      "id": "ce38be8e-6b34-4036-aa88-3a08553be8de",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:41:50.947Z",
+      "seconds": 0.5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-41-50-947Z-clippy-2_indicators_and_oracle.log",
+        "sha256": "28c9876b30e7172d6e971c3a276b4d1df12434558f3dc1976a658b8dd65670db",
+        "bytes": 198
+      }
+    },
+    {
+      "id": "9c4274b5-ec26-4aee-bc63-1cb75b7c8864",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:42:21.494Z",
+      "seconds": 0.14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-42-21-494Z-fmt-2_indicators_and_oracle.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "2a407276-5c18-4bf0-96ff-9e6c3791fd82",
+      "task": "2 indicators and oracle",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        ".temp/engine/b5/expr-crate/Cargo.toml"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T03:43:01.655Z",
+      "seconds": 0.129,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T03-43-01-655Z-green-2_indicators_and_oracle.log",
+        "sha256": "6993bf5cdf5dac65afda16eff12aea39ba1a2db3a3f8efb338ba5c3978a5aaf6",
+        "bytes": 15122
+      },
+      "summary": {
+        "passed": 174,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "whole expr module: TA-Lib oracle, hand-worked indicators, gaps, type check and clocks. Includes the fix after task 1's green: a scalar no longer counts as a new sample for a cross. Hand mutation pass on a green baseline: 38 of 41 killed, 3 equivalent (NaN and infinity already read as unknown)."
     }
   ]
 }

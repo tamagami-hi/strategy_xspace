@@ -32,6 +32,86 @@
         "ignored": 0
       },
       "note": "Rule 12: core written with its tests, proven by breaking it by hand: IST midnight, an invented id, any origin allowed, a spot field, in_store, the day range, a future's kind, a status"
+    },
+    {
+      "id": "fda6f85e-8140-41cc-968b-791ed9c947dc",
+      "task": "1 feed core: ids, sources, days",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::",
+        "registry::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:41:06.413Z",
+      "seconds": 15.937,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-41-06-413Z-green-1_feed_core__ids__sources__days.log",
+        "sha256": "2d2b602a9fb3f09134c9e15eaf572fdb39e9949a9f556024348f96483d9cd576",
+        "bytes": 12019
+      },
+      "summary": {
+        "passed": 126,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "fd8198d7-05a5-4a94-a9ba-9d06f01bf567",
+      "task": "1 feed core: ids, sources, days",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-core",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:41:52.386Z",
+      "seconds": 25.088,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-41-52-386Z-clippy-1_feed_core__ids__sources__days.log",
+        "sha256": "af5ae988db53081c17d0a8b3c5f2ce49d5bcaa134d8caf9a749a27b239238ea9",
+        "bytes": 3466
+      }
+    },
+    {
+      "id": "867b50e5-dd45-4665-b480-9f16319d14f9",
+      "task": "1 feed core: ids, sources, days",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:42:47.521Z",
+      "seconds": 1.262,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-42-47-521Z-fmt-1_feed_core__ids__sources__days.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
