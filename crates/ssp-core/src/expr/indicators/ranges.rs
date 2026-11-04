@@ -169,20 +169,23 @@ impl RealisedVol {
     }
 
     pub(crate) fn push(&mut self, sample: Option<f64>, second: u64) -> Option<f64> {
-        let Some(sample) = sample else {
-            return self.deviation;
-        };
+        let sample = sample?;
         let Some((at, before)) = self.last else {
             self.last = Some((second, sample));
             return self.deviation;
         };
         if second >= at + self.every {
+            let is_one_step = second < at + 2 * self.every;
             let is_positive = sample > 0.0 && before > 0.0;
             self.returns
-                .push(is_positive.then(|| (sample / before).ln()));
+                .push((is_one_step && is_positive).then(|| (sample / before).ln()));
             self.last = Some((second, sample));
             self.deviation = self.returns.deviation((self.period - 1) as f64);
         }
         self.deviation
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/core/expr/realised_vol.rs"]
+mod realised_vol_tests;
