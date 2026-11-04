@@ -1443,6 +1443,32 @@
         "failed": 0,
         "ignored": 0
       }
+    },
+    {
+      "id": "5c75bb58-6b85-437e-ad7b-b055e1076e74",
+      "task": "9 regime filters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T09:31:11.552Z",
+      "seconds": 25.358,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T09-31-11-552Z-clippy-9_regime_filters.log",
+        "sha256": "19197ed5ef5879c15025cd82a40de29dddc726c6f32a6970e32f7292762fa493",
+        "bytes": 7137
+      }
     }
   ]
 }
