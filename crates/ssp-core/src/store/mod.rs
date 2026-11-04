@@ -1,5 +1,6 @@
 pub mod block;
 pub mod budget;
+pub mod catalog;
 pub mod codec;
 pub mod column;
 pub mod day_source;
