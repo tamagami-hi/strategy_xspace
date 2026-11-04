@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "date": "2026-10-31",
+  "name": "a7-run",
+  "group": "platform",
+  "narrative": "docs/reports/2026-10-31/a7-run.md",
+  "cites": {
+    "evidence": [],
+    "decisions": [],
+    "questions": []
+  },
+  "bundled": []
+}
