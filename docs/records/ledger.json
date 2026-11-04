@@ -329,7 +329,8 @@
         {
           "id": "12 daily lot refresh",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5d720b6",
           "also": []
         },
         {
