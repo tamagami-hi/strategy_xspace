@@ -233,6 +233,19 @@ fn wall_time(elapsed: Duration) -> Wait {
     Wait::try_from(elapsed).unwrap_or_default()
 }
 
+struct Forget {
+    id: Uuid,
+    replays: Weak<Replays>,
+}
+
+impl Drop for Forget {
+    fn drop(&mut self) {
+        if let Some(replays) = self.replays.upgrade() {
+            replays.forget(self.id);
+        }
+    }
+}
+
 pub fn run(thread: Thread) {
     let Thread {
         id,
@@ -246,6 +259,7 @@ pub fn run(thread: Thread) {
         events,
         replays,
     } = thread;
+    let _forget = Forget { id, replays };
     let Ok(replay) = Replay::new(View::new(Arc::clone(&day), &registry)) else {
         return;
     };
@@ -314,8 +328,5 @@ pub fn run(thread: Thread) {
         if !session.replay.is_playing() && now - used >= IDLE_AFTER {
             break;
         }
-    }
-    if let Some(replays) = replays.upgrade() {
-        replays.forget(id);
     }
 }

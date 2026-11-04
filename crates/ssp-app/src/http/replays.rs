@@ -25,6 +25,7 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
+use ssp_core::clock::ClockError;
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
@@ -101,6 +102,15 @@ fn session_of(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Arc<Handl
     handle.ok_or_else(ApiError::not_found)
 }
 
+pub(crate) fn day_refused(error: &ClockError) -> ApiError {
+    match error {
+        ClockError::OverBudget { bytes, budget } => ApiError::too_large(format!(
+            "the day needs {bytes} bytes, more than a replay's {budget}"
+        )),
+        other => ApiError::internal(other),
+    }
+}
+
 type DayOpened = (Option<DayColumns>, Option<Attached>);
 
 fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpened, ApiError> {
@@ -113,7 +123,7 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
     );
     let (sources, cache) = (opening.sources, opening.cache.clone());
     let day = open_day(sources, cache, opening.underlying, opening.date, columns);
-    let day = day.map_err(ApiError::internal)?;
+    let day = day.map_err(|error| day_refused(&error))?;
     let day = day.filter(|day| !day.is_empty());
     let Some(mut attached) = attached else {
         return Ok((day, None));
@@ -174,6 +184,9 @@ pub async fn open(
         clock: state.clock.clone(),
         attached,
     });
+    let opened = opened.map_err(|_| {
+        ApiError::limit_reached("the replays open hold all the memory set aside for them")
+    })?;
     let mut answer = json!({ "replay_id": opened.handle.id, "grid": opened.grid });
     if let Some(closed) = opened.closed.first() {
         answer["closed_replay_id"] = json!(closed);
@@ -292,3 +305,7 @@ pub async fn stream(
     let alive = KeepAlive::new().interval(PING_EVERY).event(ping);
     Ok(Sse::new(stream).keep_alive(alive).into_response())
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/replays.rs"]
+mod tests;

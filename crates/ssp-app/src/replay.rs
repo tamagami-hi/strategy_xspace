@@ -5,6 +5,7 @@ pub mod session;
 
 use crate::catalogue::Sources;
 use crate::clock::Clock;
+use crate::config::resources::MOST_REPLAYS;
 use crate::replay::attached::Attached;
 use crate::replay::grid::grid_view;
 use crate::replay::session::{Published, Thread, run};
@@ -89,6 +90,9 @@ impl Handle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Full;
+
 pub struct NewSession {
     pub owner: Uuid,
     pub most: usize,
@@ -157,24 +161,26 @@ impl Replays {
         }
     }
 
-    fn forget(&self, id: Uuid) {
+    pub(crate) fn forget(&self, id: Uuid) {
         self.held().remove(&id);
     }
 
-    fn close_older(&self, owner: Uuid, most: usize) -> Vec<Uuid> {
-        let mut mine: Vec<Uuid> = {
-            let held = self.held();
-            let owned = held.values().filter(|handle| handle.owner == owner);
-            owned.map(|handle| handle.id).collect()
-        };
+    fn admitted(&self, handle: &Arc<Handle>, most: usize) -> Result<Vec<Arc<Handle>>, Full> {
+        let mut held = self.held();
+        let owned = held.values().filter(|one| one.owner == handle.owner);
+        let mut mine: Vec<Uuid> = owned.map(|one| one.id).collect();
         mine.sort_unstable();
         let extra = (mine.len() + 1).saturating_sub(most);
         mine.truncate(extra);
-        mine.iter().for_each(|id| self.close(*id));
-        mine
+        if held.len() + 1 - mine.len() > MOST_REPLAYS {
+            return Err(Full);
+        }
+        let closing = mine.iter().filter_map(|id| held.remove(id)).collect();
+        held.insert(handle.id, handle.clone());
+        Ok(closing)
     }
 
-    pub fn open(self: &Arc<Self>, asked: NewSession) -> Opened {
+    pub fn open(self: &Arc<Self>, asked: NewSession) -> Result<Opened, Full> {
         let NewSession {
             owner,
             most,
@@ -184,7 +190,6 @@ impl Replays {
             clock,
             attached,
         } = asked;
-        let closed = self.close_older(owner, most);
         let id = Uuid::now_v7();
         let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
         let grid = grid_view(&seconds);
@@ -212,12 +217,14 @@ impl Replays {
             events,
             replays: Arc::downgrade(self) as Weak<Replays>,
         };
-        self.held().insert(id, handle.clone());
+        let closing = self.admitted(&handle, most)?;
+        closing.iter().for_each(|older| older.close());
         std::thread::spawn(move || run(thread));
-        Opened {
+        let closed = closing.iter().map(|older| older.id).collect();
+        Ok(Opened {
             handle,
             grid,
             closed,
-        }
+        })
     }
 }

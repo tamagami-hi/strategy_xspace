@@ -8,6 +8,7 @@ const WORKER_MEMORY_MIB: i64 = 2048;
 const ANALYSIS_MEMORY_MIB: i64 = 1024;
 
 pub const REPLAYS_PER_USER: i64 = 1;
+pub const MOST_REPLAYS: usize = (REPLAY_USERS * REPLAYS_PER_USER) as usize;
 
 pub fn maximum(key: &str) -> Option<i64> {
     match key {
