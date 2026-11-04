@@ -317,9 +317,9 @@
         {
           "id": "11 B2's ssp-app part",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "B2"
+          "status": "landed",
+          "commit": "762ec13",
+          "also": []
         },
         {
           "id": "8b1 run and adjustment admission",
