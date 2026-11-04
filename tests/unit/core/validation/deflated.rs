@@ -144,7 +144,18 @@ fn a_backtest_length_needs_a_positive_sharpe_to_avoid() {
 }
 
 #[test]
-fn a_flat_trial_or_a_lone_one_has_no_correlation() {
+fn flat_trials_are_left_out_of_the_average_correlation_and_change_nothing_in_it() {
+    let mut trials = series();
+    let wanted = average_correlation(&trials).expect("known");
+    let days = trials[0].len();
+    trials.insert(3, vec![0.0; days]);
+    trials.push(vec![0.0; days]);
+    let found = average_correlation(&trials).expect("known");
+    assert_near(found, wanted, TOLERANCE, "average correlation");
+}
+
+#[test]
+fn fewer_than_two_trials_that_vary_have_no_correlation() {
     assert_eq!(average_correlation(&[vec![1.0, 2.0, 4.0]]), None);
     let flat = vec![vec![1.0, 2.0, 4.0], vec![3.0, 3.0, 3.0]];
     assert_eq!(average_correlation(&flat), None);

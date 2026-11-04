@@ -25,22 +25,19 @@ pub fn sharpe_variance(sharpes: &[f64]) -> Option<f64> {
 
 pub fn average_correlation(series: &[Vec<f64>]) -> Option<f64> {
     let days = series.first()?.len();
-    if series.len() < 2 {
+    if series.iter().any(|one| one.len() != days) {
         return None;
     }
     let mut together = vec![0.0; days];
-    for one in series {
-        let scaled = unit_length(one)?;
-        if scaled.len() != days {
-            return None;
-        }
+    let mut count = 0.0;
+    for scaled in series.iter().filter_map(|one| unit_length(one)) {
+        count += 1.0;
         for (total, value) in together.iter_mut().zip(scaled) {
             *total += value;
         }
     }
-    let count = series.len() as f64;
     let squares: f64 = together.iter().map(|total| total * total).sum();
-    Some((squares - count) / (count * (count - 1.0)))
+    (count >= 2.0).then(|| (squares - count) / (count * (count - 1.0)))
 }
 
 fn unit_length(values: &[f64]) -> Option<Vec<f64>> {
