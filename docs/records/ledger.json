@@ -365,9 +365,9 @@
         {
           "id": "4 manifest and atomic publication",
           "track": "data",
-          "status": "planned",
-          "also": [],
-          "waits": "stopped per operator after provider rate limit; unfinished changes retained"
+          "status": "landed",
+          "commit": "dde347d",
+          "also": []
         },
         {
           "id": "5 streaming chain transcoder",
