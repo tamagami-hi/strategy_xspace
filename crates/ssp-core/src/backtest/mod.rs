@@ -46,6 +46,9 @@ mod legs;
 #[path = "../../../../tests/unit/core/backtest/models.rs"]
 mod models;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/overall.rs"]
+mod overall;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/resolution.rs"]
 mod resolution;
 #[cfg(test)]

@@ -1,4 +1,4 @@
-use super::document::{CheckOn, HybridStopLoss, OverallLevel, OverallRisk};
+use super::document::{CheckOn, HybridMode, HybridStopLoss, OverallLevel, OverallRisk};
 use super::levels::{ONE, watched};
 use super::strategy::{Moment, Strategy};
 use super::values::Percent;
@@ -33,6 +33,7 @@ pub(super) struct Marked {
 pub(super) struct OverallGuard {
     best: i64,
     hard: bool,
+    lowest: Option<i128>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +53,27 @@ fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i
             premium.map(|premium| sign * premium * i128::from(ppb))
         }
     }
+}
+
+fn cut_loss(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<&'static str> {
+    if now >= i128::from(hybrid.hard_sl.literal()?) {
+        return Some("hard");
+    }
+    let Percent(ppb) = hybrid.activation_decay_percent.literal()?;
+    let past = (now - entered)
+        .checked_mul(ONE)?
+        .checked_sub(entered.checked_mul(i128::from(ppb))?)?;
+    if entered == 0 || past < 0 {
+        return None;
+    }
+    let scaling = i128::from(hybrid.scaling_factor.as_ref()?.literal()?);
+    let base = i128::from(hybrid.base_sl.literal()?);
+    let lowered = past.checked_mul(100)?.checked_mul(scaling)?;
+    let stop = base
+        .checked_mul(entered)?
+        .checked_mul(ONE)?
+        .checked_sub(lowered)?;
+    (now.checked_mul(entered)?.checked_mul(ONE)? >= stop).then_some("base")
 }
 
 impl OverallGuard {
@@ -83,22 +105,38 @@ impl OverallGuard {
         Some((highest, Some(highest) != initial))
     }
 
-    fn hybrid(&self, hybrid: &HybridStopLoss, premium: OpenPremium) -> Option<OverallExit> {
+    fn protect_profit(&self, hybrid: &HybridStopLoss, now: i128) -> Option<&'static str> {
         let (stop, level) = if self.hard {
             ("hard", hybrid.hard_sl.literal()?)
         } else {
             ("base", hybrid.base_sl.literal()?)
         };
-        let now = premium.now.abs();
-        (now >= i128::from(level)).then(|| OverallExit {
-            kind: "hybrid_stop",
-            reason: FillReason::OverallSl,
-            detail: json!({ "stop": stop, "premium_paise": i64::try_from(now).ok() }),
-        })
+        (now >= i128::from(level)).then_some(stop)
     }
 
-    fn activate(&mut self, hybrid: &HybridStopLoss, premium: OpenPremium) {
+    fn trail(&self, hybrid: &HybridStopLoss, now: i128) -> Option<&'static str> {
+        let distance = hybrid.trail_distance_paise.as_ref()?.literal()?;
+        let lowest = self.lowest.filter(|_| hybrid.trail_down_with_profit)?;
+        (now >= lowest.checked_add(i128::from(distance))?).then_some("trail")
+    }
+
+    fn hybrid(&self, hybrid: &HybridStopLoss, premium: OpenPremium) -> Option<OverallExit> {
         let (entered, now) = (premium.entered.abs(), premium.now.abs());
+        let stop = match hybrid.mode {
+            HybridMode::ProtectProfit => self.protect_profit(hybrid, now),
+            HybridMode::CutLoss => cut_loss(hybrid, entered, now),
+        };
+        stop.or_else(|| self.trail(hybrid, now))
+            .map(|stop| OverallExit {
+                kind: "hybrid_stop",
+                reason: FillReason::OverallSl,
+                detail: json!({ "stop": stop, "premium_paise": i64::try_from(now).ok() }),
+            })
+    }
+
+    fn follow(&mut self, hybrid: &HybridStopLoss, premium: OpenPremium) {
+        let (entered, now) = (premium.entered.abs(), premium.now.abs());
+        self.lowest = Some(self.lowest.map_or(now, |lowest| lowest.min(now)));
         let Some(Percent(ppb)) = hybrid.activation_decay_percent.literal() else {
             return;
         };
@@ -170,7 +208,7 @@ impl OverallGuard {
         }
         self.best = self.best.max(mtm);
         if let Some(hybrid) = hybrid {
-            self.activate(hybrid, marked.premium);
+            self.follow(hybrid, marked.premium);
         }
         Self::limit(risk, mtm)
     }

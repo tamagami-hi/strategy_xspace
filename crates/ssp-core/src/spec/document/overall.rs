@@ -43,11 +43,16 @@ pub struct HybridStopLoss {
     pub activation_decay_percent: ParamOr<Percent>,
     pub base_sl: ParamOr<i64>,
     pub hard_sl: ParamOr<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scaling_factor: Option<ParamOr<i64>>,
     pub trail_down_with_profit: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trail_distance_paise: Option<ParamOr<i64>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HybridMode {
-    DecayBased,
+    ProtectProfit,
+    CutLoss,
 }

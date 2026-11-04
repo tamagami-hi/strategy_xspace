@@ -1,7 +1,7 @@
 use super::decimal::{PPB_OF_ONE, PPB_PER_PERCENT};
 use super::document::{
-    Document, EntryTime, Instrument, Leg, LegLevel, LegRisk, LockAndTrail, MAX_LEGS, Momentum,
-    OverallLevel, OverallRisk, StrikeRule, TrailStep, Underlying,
+    Document, EntryTime, HybridMode, Instrument, Leg, LegLevel, LegRisk, LockAndTrail, MAX_LEGS,
+    Momentum, OverallLevel, OverallRisk, StrikeRule, TrailStep, Underlying,
 };
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
@@ -275,9 +275,13 @@ fn overall_risk(risk: &OverallRisk, at: &Pointer, error: &mut impl FnMut(Code, P
             let message = "activation_decay_percent is above 0 and at most 100";
             error(Code::Type, at.key("activation_decay_percent"), message);
         }
-        if hybrid.trail_down_with_profit {
-            let message = "how far the hard stop trails waits on the operator (question 39)";
-            error(Code::Type, at.key("trail_down_with_profit"), message);
+        if hybrid.mode == HybridMode::CutLoss && hybrid.scaling_factor.is_none() {
+            let message = "cut_loss needs scaling_factor, the paise of premium per point of rise";
+            error(Code::Type, at.key("scaling_factor"), message);
+        }
+        if hybrid.trail_down_with_profit && hybrid.trail_distance_paise.is_none() {
+            let message = "trailing needs trail_distance_paise, how far above the premium";
+            error(Code::Type, at.key("trail_distance_paise"), message);
         }
     }
 }

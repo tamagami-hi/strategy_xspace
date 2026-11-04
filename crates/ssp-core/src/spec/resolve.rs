@@ -208,6 +208,8 @@ fn resolve_overall(risk: &OverallRisk, values: &ParamValues) -> Option<OverallRi
                 activation_decay_percent: fixed(&hybrid.activation_decay_percent, values, percent)?,
                 base_sl: fixed(&hybrid.base_sl, values, paise)?,
                 hard_sl: fixed(&hybrid.hard_sl, values, paise)?,
+                scaling_factor: optional(&hybrid.scaling_factor, values, paise)?,
+                trail_distance_paise: optional(&hybrid.trail_distance_paise, values, paise)?,
                 ..hybrid.clone()
             }),
         },

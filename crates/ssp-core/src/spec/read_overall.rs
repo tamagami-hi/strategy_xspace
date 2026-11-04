@@ -106,22 +106,32 @@ fn hybrid_stop_loss(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<
         "activation_decay_percent",
         "base_sl",
         "hard_sl",
+        "scaling_factor",
         "trail_down_with_profit",
+        "trail_distance_paise",
     ];
     let fields = reader.object(json, path, &keys, &[])?;
     let mode = reader.field(&fields, "mode", |reader, value, path| {
-        reader.choice(value, path, &[("decay_based", HybridMode::DecayBased)])
+        let modes = [
+            ("protect_profit", HybridMode::ProtectProfit),
+            ("cut_loss", HybridMode::CutLoss),
+        ];
+        reader.choice(value, path, &modes)
     });
     let activation = reader.field(&fields, "activation_decay_percent", percent);
     let base = reader.field(&fields, "base_sl", positive_paise);
     let hard = reader.field(&fields, "hard_sl", positive_paise);
+    let scaling = reader.optional(&fields, "scaling_factor", positive_paise);
     let trail = reader.field(&fields, "trail_down_with_profit", Reader::boolean);
+    let distance = reader.optional(&fields, "trail_distance_paise", positive_paise);
     Some(HybridStopLoss {
         mode: mode?,
         activation_decay_percent: activation?,
         base_sl: base?,
         hard_sl: hard?,
+        scaling_factor: scaling?,
         trail_down_with_profit: trail?,
+        trail_distance_paise: distance?,
     })
 }
 

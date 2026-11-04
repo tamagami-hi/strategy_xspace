@@ -1,3 +1,6 @@
+#[path = "hybrid_stop.rs"]
+mod hybrid_stop;
+
 use crate::backtest::support::{Bench, edited, fields};
 use crate::clock::unix_second;
 use crate::results::events::{EVENTS_FILE, Event};
@@ -300,7 +303,7 @@ fn after_an_overall_exit_a_stopped_leg_s_waiting_re_entry_never_fires() {
 fn hybrid(base: i64, hard: i64) -> Document {
     straddle(json!({
         "hybrid_stop_loss": {
-            "mode": "decay_based", "activation_decay_percent": 1,
+            "mode": "protect_profit", "activation_decay_percent": 1,
             "base_sl": base, "hard_sl": hard, "trail_down_with_profit": false
         }
     }))

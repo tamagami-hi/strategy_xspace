@@ -29,7 +29,7 @@ fn issue(validation: &Validation, code: &str, path: &str) -> bool {
 
 fn hybrid() -> Value {
     json!({
-        "mode": "decay_based", "activation_decay_percent": 40,
+        "mode": "protect_profit", "activation_decay_percent": 40,
         "base_sl": 900_000, "hard_sl": 980_000, "trail_down_with_profit": false
     })
 }
@@ -87,11 +87,13 @@ fn every_overall_rule_reads_with_its_own_fields() {
     assert_eq!(
         risk.hybrid_stop_loss,
         Some(HybridStopLoss {
-            mode: HybridMode::DecayBased,
+            mode: HybridMode::ProtectProfit,
             activation_decay_percent: percent(400_000_000),
             base_sl: ParamOr::Literal(900_000),
             hard_sl: ParamOr::Literal(980_000),
+            scaling_factor: None,
             trail_down_with_profit: false,
+            trail_distance_paise: None,
         })
     );
 }
@@ -183,18 +185,53 @@ fn a_hybrid_stop_keeps_its_percent_in_range_and_waits_on_its_trail_down() {
         "E_TYPE",
         "/overall_risk/hybrid_stop_loss/mode"
     ));
-    let trailing = with_overall(|risk| {
-        risk["hybrid_stop_loss"] = hybrid();
-        risk["hybrid_stop_loss"]["trail_down_with_profit"] = json!(true);
-    });
     let at = "/overall_risk/hybrid_stop_loss/trail_down_with_profit";
-    assert!(issue(&trailing, "E_TYPE", at));
-    assert!(trailing.document.is_none());
     let word = with_overall(|risk| {
         risk["hybrid_stop_loss"] = hybrid();
         risk["hybrid_stop_loss"]["trail_down_with_profit"] = json!("no");
     });
     assert!(issue(&word, "E_TYPE", at));
+}
+
+#[test]
+fn a_setting_a_hybrid_mode_needs_and_the_strategy_leaves_out_is_refused_at_its_key() {
+    let cut = with_overall(|risk| {
+        risk["hybrid_stop_loss"] = hybrid();
+        risk["hybrid_stop_loss"]["mode"] = json!("cut_loss");
+    });
+    let at = "/overall_risk/hybrid_stop_loss/scaling_factor";
+    assert!(issue(&cut, "E_TYPE", at));
+    let trailing = with_overall(|risk| {
+        risk["hybrid_stop_loss"] = hybrid();
+        risk["hybrid_stop_loss"]["trail_down_with_profit"] = json!(true);
+    });
+    let at = "/overall_risk/hybrid_stop_loss/trail_distance_paise";
+    assert!(issue(&trailing, "E_TYPE", at));
+}
+
+#[test]
+fn both_hybrid_modes_read_with_their_settings_and_the_old_name_does_not() {
+    let both = with_overall(|risk| {
+        risk["hybrid_stop_loss"] = hybrid();
+        risk["hybrid_stop_loss"]["mode"] = json!("cut_loss");
+        risk["hybrid_stop_loss"]["scaling_factor"] = json!(10_000);
+        risk["hybrid_stop_loss"]["trail_down_with_profit"] = json!(true);
+        risk["hybrid_stop_loss"]["trail_distance_paise"] = json!(30_000);
+    });
+    assert!(both.valid(), "{:?}", both.issues);
+    let read = both.document.unwrap().overall_risk.unwrap();
+    let hybrid_read = read.hybrid_stop_loss.unwrap();
+    assert_eq!(hybrid_read.mode, HybridMode::CutLoss);
+    assert_eq!(hybrid_read.scaling_factor, Some(ParamOr::Literal(10_000)));
+    assert_eq!(
+        hybrid_read.trail_distance_paise,
+        Some(ParamOr::Literal(30_000))
+    );
+    let old = with_overall(|risk| {
+        risk["hybrid_stop_loss"] = hybrid();
+        risk["hybrid_stop_loss"]["mode"] = json!("decay_based");
+    });
+    assert!(issue(&old, "E_TYPE", "/overall_risk/hybrid_stop_loss/mode"));
 }
 
 #[test]
