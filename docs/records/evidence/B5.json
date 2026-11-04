@@ -764,6 +764,28 @@
         "sha256": "4819a9f5210a1e9ac70b287cb831c54956bb38946de67924c8f81d1baabedabe",
         "bytes": 3468
       }
+    },
+    {
+      "id": "4db52795-88ff-44c0-87b2-79a082a413a7",
+      "task": "5b hybrid stop modes",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:38:44.715Z",
+      "seconds": 1.117,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-38-44-715Z-fmt-5b_hybrid_stop_modes.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
