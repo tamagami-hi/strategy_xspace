@@ -102,6 +102,7 @@ impl Strategy<'_> {
             named_vix,
         };
         if let Some(entry) = entry {
+            day.held_before = day.holds;
             day.holds = reading.step(entry).is_true();
         }
         day.exit = None;
@@ -171,7 +172,6 @@ impl Strategy<'_> {
             }
         }
         let day = self.condition_day;
-        self.condition_day.held_before = day.holds;
         let allowed = max_entries.literal().is_some_and(|most| day.entries < most);
         if t > end || !day.holds || day.held_before || !allowed || !self.flat(sim) {
             return;

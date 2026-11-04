@@ -53,12 +53,27 @@ fn a_condition_enters_every_leg_at_the_first_second_it_holds_in_the_range() {
 }
 
 #[test]
-fn a_level_already_true_at_the_range_s_start_enters_at_its_first_captured_second() {
+fn a_level_already_true_before_the_range_has_no_rising_edge_in_it() {
     let rows = run(&condition(WINDOW, "time >= 09:20:00", 1, &[], |_| {}));
+    assert!(rows.is_empty(), "{rows:?}");
+}
+
+#[test]
+fn a_level_that_falls_and_rises_again_enters_on_the_rise() {
+    let level = "time < 09:40:00 or time >= 11:42:16";
+    let rows = run(&condition(WINDOW, level, 1, &[], |_| {}));
     assert_eq!(
         decided(&rows, FillReason::Entry),
-        both(time!(09:45), time!(09:45:01))
+        both(time!(11:42:16), time!(11:42:17))
     );
+}
+
+#[test]
+fn a_level_true_at_the_day_s_first_second_has_risen_there() {
+    let window = ["09:15:00", "14:20:00"];
+    let rows = run(&condition(window, "time >= 09:15:00", 1, &[], |_| {}));
+    let entries = decided(&rows, FillReason::Entry);
+    assert_eq!(entries[0].0, ms(time!(09:15)));
 }
 
 #[test]

@@ -261,7 +261,8 @@ fn a_condition_on_a_future_reads_the_day_s_matrix_at_the_first_captured_second()
     let clock = |at: time::Time| ParamOr::Literal(Clock(at));
     document.timing.entry = EntryTime::Between([clock(time!(09:15:01)), clock(time!(09:15:03))]);
     document.entry = Entry::Condition {
-        expr: "future(\"current\").ltp > 0 and future(\"current\").oi >= 0".to_string(),
+        expr: "future(\"current\").ltp > 0 and future(\"current\").oi >= 0 and time >= 09:15:02"
+            .to_string(),
         max_entries: ParamOr::Literal(1),
     };
     let (folder, result) = bench.run(&document, FIRST);

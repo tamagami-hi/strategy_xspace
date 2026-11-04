@@ -16,7 +16,8 @@ const THIRD: Date = date!(2026 - 10 - 21);
 const WINDOW: [&str; 2] = ["09:20:00", "14:20:00"];
 
 fn simple(expr: &str) -> Document {
-    condition(WINDOW, expr, 1, &[], |_| {})
+    let rising = format!("({expr}) and time >= 09:20:00");
+    condition(WINDOW, &rising, 1, &[], |_| {})
 }
 
 fn over(document: &Document, from: Date, to: Date) -> Vec<Row> {
@@ -55,9 +56,11 @@ fn a_run_s_first_day_is_warmed_by_the_archive_before_it() {
 
 #[test]
 fn each_day_s_last_bar_is_fed_at_its_close_and_carries_to_the_next_day() {
-    let daily = simple("sma(bar(spot, \"1d\").close, 2) > 0");
+    let window = ["09:15:00", "14:20:00"];
+    let level = "sma(bar(spot, \"1d\").close, 2) > 0 and spot > 0";
+    let daily = condition(window, level, 1, &[], |_| {});
     assert!(over(&daily, FIRST, FIRST).is_empty());
-    let at = ms(THIRD, time!(09:20));
+    let at = ms(THIRD, time!(09:15));
     assert_eq!(entry_of(&over(&daily, FIRST, THIRD)), [at, at]);
 }
 
