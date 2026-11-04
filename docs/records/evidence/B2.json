@@ -1385,6 +1385,39 @@
         "sha256": "edd0dbe86914f8e189780627eabc0cbab7e222975f726684678627e393db0deb",
         "bytes": 183
       }
+    },
+    {
+      "id": "4750d9a0-e7ab-4075-8256-4f6dc8188bb6",
+      "task": "6 streaming matrix transcoder",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::transcode_matrix",
+        "store::transcode_day"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:04:49.753Z",
+      "seconds": 7.857,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-04-49-753Z-red-6_streaming_matrix_transcoder.log",
+        "sha256": "7438e0dbe08ddda6b0e8fa75a4b1c82d182736a850a53abc316be293ea78fad9",
+        "bytes": 4002
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "Rule 12: code written with its tests, each new test proven by breaking the code by hand: future slots reversed, a field's name, an unclassified index admitted, the expected generation ignored"
     }
   ]
 }

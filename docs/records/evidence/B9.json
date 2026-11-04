@@ -335,6 +335,37 @@
         "ignored": 0
       },
       "note": "A malformed value is 400 per http-api's error table; the test first expected 422 in error."
+    },
+    {
+      "id": "5ee47d90-4f8e-4dc9-8be9-4af4e2a46af1",
+      "task": "8b job admission and quotas",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--",
+        "--test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T03:02:15Z",
+      "seconds": 44,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/b9/t8b3/8b-green.log",
+        "sha256": "d358dc0fd31b0838660f4d9ddf9217947924b896c530fa1a74308493e767b7ab",
+        "bytes": 36930
+      },
+      "summary": {
+        "passed": 409,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "A malformed value is 400 per http-api's error table; the test first expected 422 in error."
     }
   ]
 }

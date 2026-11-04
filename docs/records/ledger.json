@@ -166,9 +166,9 @@
         {
           "id": "T7b2 future/equity legs run",
           "track": "engine",
-          "status": "planned",
-          "also": [],
-          "waits": "Remaining mixed/equity/matrix-DTE execution; questions 36/37; future holding, expiry and archive-lot comparison remain guarded for T7c"
+          "status": "landed",
+          "commit": "81faa81",
+          "also": []
         },
         {
           "id": "SIM-6/SIM-7 answers",
