@@ -8,7 +8,9 @@ use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
 use crate::jobs::transcode::parse_date;
-use crate::replay::attach::{AttachBody, Opening, attached_of, columns_of, prior_of, vix_of};
+use crate::replay::attach::{
+    AttachBody, Opening, attached_of, columns_of, prior_of, trusted, vix_of,
+};
 use crate::replay::attached::Attached;
 use crate::replay::grid::MILLIS;
 use crate::replay::session::Published;
@@ -101,6 +103,9 @@ fn session_of(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Arc<Handl
 type DayOpened = (Option<DayColumns>, Option<Attached>);
 
 fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpened, ApiError> {
+    if attached.is_some() {
+        trusted(opening)?;
+    }
     let columns = attached.as_ref().map_or_else(
         || vec![Column::Price(PriceField::Ltp)],
         |attached| columns_of(&attached.document),

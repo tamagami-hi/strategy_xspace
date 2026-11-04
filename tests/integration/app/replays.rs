@@ -13,6 +13,7 @@ use time::{Date, Duration, OffsetDateTime};
 mod attached;
 mod chain;
 mod stream;
+mod untrusted;
 
 pub const REPLAYS: &str = "/api/v1/replays";
 const DAY: &str = "2026-08-27";

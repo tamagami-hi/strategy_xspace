@@ -10,12 +10,14 @@ use crate::jobs::market::market_rows;
 use crate::replay::attached::{Attached, range_of};
 use crate::replay::open_day;
 use serde::Deserialize;
+use serde_json::json;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::days::column_of;
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
+use ssp_core::calendar::days::IndexDay;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{DayRange, prior_range};
@@ -154,6 +156,24 @@ fn range_days(document: &Document) -> Option<usize> {
     }
 }
 
+fn day_untrusted(sources: &Sources, underlying: Underlying, date: Date) -> Result<bool, ApiError> {
+    let listing = list_chain_days(&sources.archive, Some(underlying));
+    let listing = listing.map_err(ApiError::internal)?;
+    let found = listing.days.into_iter().find(|day| day.date == date);
+    Ok(found
+        .map(IndexDay::read)
+        .is_some_and(|day| day.axis_untrusted()))
+}
+
+pub(crate) fn trusted(opening: &Opening<'_>) -> Result<(), ApiError> {
+    if !day_untrusted(opening.sources, opening.underlying, opening.date)? {
+        return Ok(());
+    }
+    let message = "a schema-1 day's strike axis is untrusted (row 28)";
+    let reason = json!({"code": "untrusted_day", "message": message});
+    Err(ApiError::not_backtestable(message, vec![reason]))
+}
+
 fn dates_before(sources: &Sources, underlying: Underlying, date: Date, most: usize) -> Vec<Date> {
     let listing = list_chain_days(&sources.archive, Some(underlying));
     let dates = listing.map(|listing| listing.days.iter().map(|day| day.date).collect());
@@ -185,7 +205,9 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
     let mut past = Vec::with_capacity(dates.len());
     for date in dates {
         let columns = columns_of(&attached.document);
-        let range = match opened_day(opening, date, columns) {
+        let untrusted = day_untrusted(opening.sources, opening.underlying, date)?;
+        let day = opened_day(opening, date, columns).filter(|_| !untrusted);
+        let range = match day {
             None => None,
             Some(day) => {
                 let day = Arc::new(day);
