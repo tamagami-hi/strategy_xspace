@@ -3,6 +3,7 @@ use super::day::{DayRun, DaySetup, Start};
 use super::expressions::{Warm, expression_states, named_sources, session_close};
 use super::input::{Extras, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::session::{RunDays, run_days, traded_underlying};
+use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
@@ -102,29 +103,6 @@ pub fn simulate(
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))
-}
-
-fn each<'a>(
-    runners: &mut [Runner<'a>],
-    threads: usize,
-    work: impl Fn(&mut Runner<'a>) -> Result<(), RunError> + Sync,
-) -> Result<(), RunError> {
-    if threads <= 1 || runners.len() <= 1 {
-        return runners.iter_mut().try_for_each(work);
-    }
-    let size = runners.len().div_ceil(threads);
-    std::thread::scope(|scope| {
-        let work = &work;
-        let handles: Vec<_> = runners
-            .chunks_mut(size)
-            .map(|chunk| scope.spawn(move || chunk.iter_mut().try_for_each(work)))
-            .collect();
-        handles.into_iter().try_for_each(|handle| {
-            handle
-                .join()
-                .unwrap_or_else(|_| Err(RunError::Unsupported("a trial's thread panicked".into())))
-        })
-    })
 }
 
 pub fn simulate_wave(

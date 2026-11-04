@@ -12,6 +12,7 @@ mod state;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]
 pub(crate) mod support;
+mod threads;
 pub mod trials;
 pub mod vix;
 pub mod write;
