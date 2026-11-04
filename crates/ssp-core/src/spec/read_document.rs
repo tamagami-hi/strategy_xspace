@@ -10,9 +10,10 @@ use super::read_filters::filters;
 use super::read_legs::{leg_settings, legs};
 use super::read_overall::overall_risk;
 use super::read_params::parameters;
+use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 
-pub const DOCUMENT_KEYS: [&str; 18] = [
+pub const DOCUMENT_KEYS: [&str; 19] = [
     "schema_version",
     "name",
     "description",
@@ -31,6 +32,7 @@ pub const DOCUMENT_KEYS: [&str; 18] = [
     "overall_risk",
     "entry",
     "slippage",
+    "ruin_level",
 ];
 pub const DOCUMENT_UNBUILT: [Unbuilt; 3] = [
     unbuilt("lazy_legs", Empty::List, "B5"),
@@ -80,6 +82,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let overall_risk = reader.field(&fields, "overall_risk", overall_risk);
     let entry = reader.field(&fields, "entry", entry);
     let slippage = reader.field(&fields, "slippage", slippage);
+    let ruin_level = reader.optional(&fields, "ruin_level", ratio);
     Some(Document {
         schema_version: schema_version?,
         name: name?,
@@ -99,6 +102,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         overall_risk: overall_risk?,
         entry: entry?,
         slippage: slippage?,
+        ruin_level: ruin_level?,
     })
 }
 
@@ -251,3 +255,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/holding.rs"]
 mod holding_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/ruin_level.rs"]
+mod ruin_tests;

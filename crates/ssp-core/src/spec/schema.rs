@@ -7,8 +7,9 @@ use super::read_legs::LEG_UNBUILT;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-pub const OPTIONAL_KEYS: [&str; 7] = [
+pub const OPTIONAL_KEYS: [&str; 8] = [
     "origin",
+    "ruin_level",
     "trailing",
     "timed_trailing",
     "lock_and_trail",

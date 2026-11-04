@@ -1,4 +1,4 @@
-use super::values::{Clock, ParamOr, ParamValue, Percent};
+use super::values::{Clock, ParamOr, ParamValue, Percent, Ratio};
 use crate::results::settings::{DayOfWeek, VixFilter, optional_dates};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -43,6 +43,8 @@ pub struct Document {
     pub overall_risk: Option<OverallRisk>,
     pub entry: Entry,
     pub slippage: Slippage,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ruin_level: Option<ParamOr<Ratio>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

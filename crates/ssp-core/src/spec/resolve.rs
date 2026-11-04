@@ -88,6 +88,7 @@ pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
         None => None,
         Some(risk) => Some(resolve_overall(risk, values)?),
     };
+    resolved.ruin_level = optional(&document.ruin_level, values, ratio)?;
     resolved.slippage.pct_of_premium =
         optional(&document.slippage.pct_of_premium, values, percent)?;
     Some(resolved)

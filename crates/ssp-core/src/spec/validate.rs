@@ -89,6 +89,14 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
     if let Some(risk) = &document.overall_risk {
         overall_risk(risk, &root.key("overall_risk"), &mut error);
     }
+    let ruin = document.ruin_level.as_ref().and_then(literal);
+    if ruin.is_some_and(|Ratio(ppb)| ppb <= 0 || ppb > PPB_OF_ONE) {
+        error(
+            Code::Type,
+            root.key("ruin_level"),
+            "a ruin level is a fraction of the capital, above 0 and at most 1",
+        );
+    }
     if dte_has_no_expiry(document) {
         error(
             Code::DteNoExpiry,

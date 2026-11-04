@@ -29,7 +29,8 @@ fn the_document_s_schema_lists_every_key_the_reader_knows_and_refuses_others() {
         .iter()
         .map(|key| key.as_str().unwrap().to_string())
         .collect();
-    let known: BTreeSet<String> = DOCUMENT_KEYS.iter().map(|key| key.to_string()).collect();
+    let mut known: BTreeSet<String> = DOCUMENT_KEYS.iter().map(|key| key.to_string()).collect();
+    known.remove("ruin_level");
     assert_eq!(required, known);
     assert_eq!(schema["properties"]["lazy_legs"]["maxItems"], 0);
 }

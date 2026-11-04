@@ -107,7 +107,7 @@ pub fn strike(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Strike
     }
 }
 
-fn ratio(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<Ratio>> {
+pub(super) fn ratio(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<Ratio>> {
     reader.param_or(json, path, UseKind::Ratio, Reader::ratio)
 }
 
