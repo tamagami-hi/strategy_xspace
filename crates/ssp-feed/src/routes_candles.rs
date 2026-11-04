@@ -78,8 +78,16 @@ pub async fn candles(
     Query(query): Query<CandlesParams>,
 ) -> Response {
     let answered = async {
-        if query.source.as_deref().unwrap_or("candles") != "derived" {
-            return Err(FeedError::Unconfigured("no candle data".to_string()));
+        match query.source.as_deref() {
+            Some("derived") => {}
+            None | Some("candles") => {
+                return Err(FeedError::Unconfigured("no candle data".to_string()));
+            }
+            Some(other) => {
+                return Err(FeedError::BadRequest(format!(
+                    "{other} is neither candles nor derived"
+                )));
+            }
         }
         let format = Format::of(query.format.as_deref(), &headers)?;
         let given = addresses(query.security_id.as_deref(), query.key.as_deref());

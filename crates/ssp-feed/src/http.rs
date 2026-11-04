@@ -1,4 +1,5 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
+use crate::format::Format;
 use crate::gate::Gate;
 use crate::limits::Limits;
 use crate::refresh::Listing;
@@ -136,8 +137,9 @@ async fn guarded(State(state): State<FeedState>, mut request: Request, next: Nex
 }
 
 fn tag_of(request: &Request) -> String {
-    let uri = request.uri().to_string();
-    let hash: String = digest(&SHA256, uri.as_bytes())
+    let chosen = Format::of(None, request.headers());
+    let asked = format!("{} {chosen:?}", request.uri());
+    let hash: String = digest(&SHA256, asked.as_bytes())
         .as_ref()
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -162,6 +164,7 @@ async fn tagged(request: Request, next: Next) -> Response {
             header::CACHE_CONTROL,
             HeaderValue::from_static(FINISHED_DAY),
         );
+        headers.insert(header::VARY, HeaderValue::from_static("accept"));
         if let Ok(value) = HeaderValue::from_str(&tag) {
             headers.insert(header::ETAG, value);
         }

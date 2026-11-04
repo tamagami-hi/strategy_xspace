@@ -40,6 +40,16 @@ fn free_text_matches_each_word_against_the_key() {
 }
 
 #[test]
+fn a_number_past_any_strike_matches_nothing() {
+    let feed = feed();
+    let asked = InstrumentQuery {
+        q: Some(i64::MAX.to_string()),
+        ..query()
+    };
+    assert!(feed.instruments(&asked).rows.is_empty());
+}
+
+#[test]
 fn each_filter_narrows_the_list_to_what_it_names() {
     let feed = feed();
     let of = |asked: InstrumentQuery| feed.instruments(&asked).rows;

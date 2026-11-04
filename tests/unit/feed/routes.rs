@@ -1,5 +1,5 @@
 use super::*;
-use crate::format::NEXT_CURSOR;
+use crate::format::{ARROW_TYPE, NEXT_CURSOR};
 use crate::gate::Gate;
 use crate::http::tests::{fetch, open, state};
 use crate::http::{Tables, router};
@@ -215,6 +215,34 @@ async fn a_finished_day_is_tagged_and_the_tag_answers_304_without_a_body() {
     assert_eq!(headers[header::CACHE_CONTROL], "private, max-age=60");
 }
 
+async fn asking_arrow(path: &str, tag: &str) -> (StatusCode, http::HeaderMap) {
+    let request = http::Request::get(path)
+        .header(header::ACCEPT, ARROW_TYPE)
+        .header(header::IF_NONE_MATCH, tag)
+        .body(Body::empty())
+        .unwrap();
+    let response = router(open()).oneshot(request).await.unwrap();
+    (response.status(), response.headers().clone())
+}
+
+#[tokio::test]
+async fn the_tag_and_vary_keep_the_json_and_the_arrow_of_one_url_apart() {
+    let path = v1(&format!(
+        "seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}"
+    ));
+    let (_, headers, _) = raw(open(), &path, None).await;
+    assert_eq!(headers[header::VARY], "accept");
+    let json_tag = headers[header::ETAG].to_str().unwrap().to_string();
+    let (status, headers) = asking_arrow(&path, &json_tag).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], ARROW_TYPE);
+    let arrow_tag = headers[header::ETAG].to_str().unwrap().to_string();
+    assert_ne!(arrow_tag, json_tag);
+    let (status, headers) = asking_arrow(&path, &arrow_tag).await;
+    assert_eq!(status, StatusCode::NOT_MODIFIED);
+    assert_eq!(headers[header::VARY], "accept");
+}
+
 #[tokio::test]
 async fn a_snapshot_answers_each_field_with_its_own_time() {
     let path = v1(&format!(
@@ -266,6 +294,9 @@ async fn candles_are_unconfigured_until_tickvault_writes_them_and_derived_says_s
     assert!(bar.get("volume").is_none());
     let (_, body) = fetch(open(), &format!("{path}&source=derived")).await;
     assert_eq!(body["error"]["code"], "unconfigured");
+    let (status, body) = fetch(with_session(open()), &format!("{path}&source=derive")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
 }
 
 #[tokio::test]

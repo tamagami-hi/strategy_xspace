@@ -98,7 +98,8 @@ fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Option<std::ops::Range<usiz
         Strikes::All => Some(0..width),
         Strikes::Atm(count) => {
             let atm = chain.atm()?;
-            Some(atm.saturating_sub(count)..(atm + count + 1).min(width))
+            let past_atm = atm.saturating_add(count).saturating_add(1);
+            Some(atm.saturating_sub(count)..past_atm.min(width))
         }
     }
 }

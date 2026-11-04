@@ -83,7 +83,9 @@ fn word_fits(key: &Key, word: &str) -> bool {
         return key.expiry() == Some(date);
     }
     word.parse::<i64>()
-        .is_ok_and(|rupees| key.strike_paise() == rupees * PAISE_PER_RUPEE)
+        .ok()
+        .and_then(|rupees| rupees.checked_mul(PAISE_PER_RUPEE))
+        .is_some_and(|paise| key.strike_paise() == paise)
 }
 
 impl InstrumentQuery {

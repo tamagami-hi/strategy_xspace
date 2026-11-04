@@ -202,6 +202,9 @@ fn atm_keeps_n_strikes_each_side_of_the_money_within_the_axis() {
     asked.strikes = Strikes::Atm(10_000);
     let wide = feed(None).chain(&asked, &[], &[]).unwrap();
     assert_eq!(wide.strikes.len(), day.width(0));
+    asked.strikes = Strikes::Atm(usize::MAX);
+    let widest = feed(None).chain(&asked, &[], &[]).unwrap();
+    assert_eq!(widest.strikes.len(), day.width(0));
 }
 
 #[test]
