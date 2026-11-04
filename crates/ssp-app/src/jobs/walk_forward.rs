@@ -1,4 +1,5 @@
 use crate::db::runs;
+use crate::db::sweep_best;
 use crate::db::sweeps::{self, SweepRow, TrialRow};
 use crate::jobs::builder::{Tables, fields_of, text};
 use crate::jobs::queue::JobRow;
@@ -57,7 +58,7 @@ impl Sweeper {
         let pool = &self.builder.pool;
         let maximise = direction_of(&sweep.objective) != Some(Direction::Minimise);
         let objective = &sweep.objective;
-        let best = sweeps::best_in_window(pool, sweep.id, window, objective, maximise)
+        let best = sweep_best::best_in_window(pool, sweep.id, window, objective, maximise)
             .await
             .map_err(text)?;
         let best = best.ok_or(format!(

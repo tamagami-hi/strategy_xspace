@@ -1,15 +1,13 @@
 use crate::db::runs::{self, RunRow};
-use crate::db::sweeps::{self, SweepRow, TrialRow};
+use crate::db::sweeps::{self, SweepRow};
 use crate::db::{strategies, trials};
 use crate::jobs::builder::{
     AWAITING_REGISTRATION, Builder, Tables, accepted_of, fields_of, relative, runs_folder, text,
 };
-use crate::jobs::charged::{
-    BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS, brokerage_used, charges_used, lots_used,
-};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
+use crate::jobs::sweep_files::{Unrecorded, counted, keep_rows, report_of, write_summary};
 use crate::jobs::sweep_plan::{Search, combinations, declared_values};
 use serde_json::{Value, json};
 use ssp_core::backtest::input::{AdminRows, RunFields};
@@ -18,27 +16,22 @@ use ssp_core::backtest::trials::{Trial, TrialProgress, run_trials};
 use ssp_core::backtest::{Extras, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::costs::brokerage::Plan;
-use ssp_core::metrics::report::UNVERIFIED_RATES;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
-use ssp_core::results::json::write_json;
-use ssp_core::results::summary::{SUMMARY_FILE, TrialSummary};
-use ssp_core::results::table::write_table;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::Document;
 use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamValues;
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
-pub const CHARGED_FILE: &str = "charged.json";
 pub const WALK_FORWARD: &str = "walk_forward";
 const TRIAL_THREADS: usize = 2;
+const FINISHED_HELD: usize = 64;
 
 pub struct Sweeper {
     pub builder: Arc<Builder>,
@@ -51,8 +44,8 @@ pub(crate) struct Pending {
 
 struct Finished {
     id: Uuid,
-    folder: Result<PathBuf, String>,
-    report: Value,
+    folder: Result<Unrecorded, String>,
+    report: Result<Value, String>,
 }
 
 pub fn sweep_folder(data: &Path, owner: Uuid, sweep: Uuid) -> PathBuf {
@@ -79,15 +72,6 @@ pub fn handler(sweeper: Arc<Sweeper>) -> Handler {
     })
 }
 
-fn report_of(summary: &RunSummary) -> Result<Value, String> {
-    let labels = &summary.metrics.labels;
-    Ok(json!({
-        "metrics": serde_json::to_value(&summary.metrics).map_err(text)?,
-        "days_total": summary.days_total,
-        "cost_rows_unverified": labels.iter().any(|label| label == UNVERIFIED_RATES),
-    }))
-}
-
 fn cleared(parent: &Path, id: Uuid) -> Result<PartialFolder, String> {
     for leftover in [
         parent.join(format!(".{id}.partial")),
@@ -100,54 +84,12 @@ fn cleared(parent: &Path, id: Uuid) -> Result<PartialFolder, String> {
     PartialFolder::create(parent, &id.to_string()).map_err(text)
 }
 
-fn keep_rows(folder: &Path, tables: &Tables) -> Result<(), String> {
-    let path = folder.join(CHARGED_FILE);
-    if path.exists() {
-        return Ok(());
-    }
-    fs::create_dir_all(folder).map_err(text)?;
-    let brokerage = tables.plan.as_ref().map(|(_, rows)| rows.as_slice());
-    let brokerage = brokerage.unwrap_or_default();
-    let every = |ids: &mut dyn Iterator<Item = i64>| ids.collect::<BTreeSet<i64>>();
-    let rows = json!({
-        CHARGE_ROWS: charges_used(&tables.charges, &every(&mut tables.charges.iter().map(|row| row.id)))?,
-        BROKERAGE_ROWS: brokerage_used(brokerage, &every(&mut brokerage.iter().map(|row| row.id)))?,
-        LOT_SIZE_ROWS: lots_used(&tables.lot_sizes, &every(&mut tables.lot_sizes.iter().map(|row| row.id)))?,
-    });
-    write_json(&path, &rows).map_err(text)
-}
-
-fn summary_rows(rows: &[TrialRow]) -> Vec<TrialSummary> {
-    let done = rows.iter().filter(|row| row.status == "done");
-    let line = |row: &TrialRow| {
-        let json_of = |value: Option<&Value>| value.unwrap_or(&Value::Null).to_string();
-        TrialSummary {
-            run_id: row.id.to_string(),
-            trial_index: row.trial_index,
-            is_oos: row.is_oos,
-            window_index: row.window_index,
-            parameters: json_of(row.parameters.as_ref().map(|parameters| &parameters.0)),
-            metrics: json_of(row.metrics.as_ref().map(|metrics| &metrics.0)),
-        }
-    };
-    done.map(line).collect()
-}
-
-fn write_summary(folder: &Path, rows: &[TrialRow]) -> Result<(), String> {
-    let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
-    fs::create_dir_all(&view).map_err(text)?;
-    let lines = summary_rows(rows);
-    write_table(&folder.join(SUMMARY_FILE), &lines).map_err(text)?;
-    write_table(&view.join(SUMMARY_FILE), &lines).map_err(text)
-}
-
 impl Sweeper {
     async fn record(&self, sweep: &SweepRow, finished: Finished) -> Result<(), String> {
         let Finished { id, folder, report } = finished;
         let folder = folder?;
-        let bytes = storage::bytes_under(&folder).map_err(text)?;
-        let mut report = report;
-        report["results_bytes"] = json!(bytes);
+        let bytes = storage::bytes_under(folder.path()).map_err(text)?;
+        let report = counted(report, bytes)?;
         let trial = relative(sweep.owner_id, id);
         let daily = format!("{trial}/{ANALYSIS_DIR}/{BASE_VIEW}/{VIEW_DIR}/{DAILY_FILE}");
         let now = self.builder.clock.now();
@@ -161,7 +103,9 @@ impl Sweeper {
         sweeps::count_trial(&mut transaction, sweep.id)
             .await
             .map_err(text)?;
-        transaction.commit().await.map_err(text)
+        transaction.commit().await.map_err(text)?;
+        folder.keep();
+        Ok(())
     }
 
     async fn report(&self, job: &JobRow, sweep: &SweepRow, before: usize, step: &TrialProgress) {
@@ -202,7 +146,7 @@ impl Sweeper {
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<TrialProgress>);
-        let (finished, mut heard) = mpsc::unbounded_channel::<Finished>();
+        let (finished, mut heard) = mpsc::channel::<Finished>(FINISHED_HELD);
         let parent = runs_folder(&builder.app_data, sweep.owner_id);
         let archive = builder.archive.clone();
         let accepted = accepted_of(&job.target.0);
@@ -257,12 +201,18 @@ impl Sweeper {
                 progress.send_replace(Some(*step));
             };
             let mut done = |index: usize, summary: &RunSummary| {
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
                 let kept = partials[index].take().map(PartialFolder::finish);
                 let folder = kept.ok_or("the trial finished twice".to_string());
-                let folder = folder.and_then(|kept| kept.map_err(text));
-                let report = report_of(summary).unwrap_or(Value::Null);
+                let folder = folder.and_then(|kept| kept.map(Unrecorded::new).map_err(text));
+                let report = report_of(summary);
                 let id = pending[index].id;
-                if finished.send(Finished { id, folder, report }).is_err() {
+                if finished
+                    .blocking_send(Finished { id, folder, report })
+                    .is_err()
+                {
                     tracing::debug!("sweep: trial {id} ended after its job stopped");
                 }
             };

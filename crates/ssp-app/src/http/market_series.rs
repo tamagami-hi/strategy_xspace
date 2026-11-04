@@ -18,11 +18,11 @@ use ssp_core::feed::address::{Instrument, Origin};
 use ssp_core::feed::candles::{CandleFrame, CandleQuery};
 use ssp_core::feed::chain::{Cell, ChainAnswer, ChainQuery, Strikes};
 use ssp_core::feed::field::Field;
-use ssp_core::feed::series::{Asked, Range, Value as FeedValue};
+use ssp_core::feed::series::{Asked, Level, Range, Value as FeedValue};
 use ssp_core::registry::key::{Index, Key};
 use ssp_core::tables::{RiskFreeRateRow, rate_in_force};
 use time::macros::format_description;
-use time::{Date, Time};
+use time::{Date, OffsetDateTime, Time};
 
 const DAY_MILLIS: u64 = 86_400_000;
 const DERIVED: &str = "derived";
@@ -123,11 +123,21 @@ pub(crate) fn chain_view(
     })
 }
 
+fn date_of_ms(ts_ms: u64) -> Result<Date, ApiError> {
+    let second = i64::try_from(ts_ms / MILLIS).ok();
+    let at = second.and_then(|second| OffsetDateTime::from_unix_timestamp(second).ok());
+    let at = at.ok_or_else(|| {
+        ApiError::validation("the chain is refused", vec![detail("ts", "not a time")])
+    })?;
+    Ok(at.to_offset(ssp_core::archive::chain::header::IST).date())
+}
+
 pub(crate) async fn chain_at(
     state: &AppState,
     underlying: Underlying,
     ts_ms: u64,
 ) -> Result<Value, ApiError> {
+    date_of_ms(ts_ms)?;
     let pool = state.pool()?;
     let rates = tables::risk_free_rates(pool)
         .await
@@ -145,10 +155,7 @@ pub(crate) async fn chain_at(
         let chain = feed
             .chain(&query, &rates, &sessions)
             .map_err(ApiError::from_feed)?;
-        let date = time::OffsetDateTime::from_unix_timestamp((ts_ms / MILLIS) as i64)
-            .map_err(ApiError::internal)?
-            .to_offset(ssp_core::archive::chain::header::IST)
-            .date();
+        let date = date_of_ms(ts_ms)?;
         Ok(chain_view(&feed, underlying, &chain, &rates, date))
     })
     .await
@@ -181,8 +188,20 @@ fn value_of(value: Option<&FeedValue>) -> Value {
     match value {
         Some(FeedValue::Price(price)) => json!(price),
         Some(FeedValue::Quantity(quantity)) => json!(quantity),
-        Some(FeedValue::Depth(_)) | None => Value::Null,
+        Some(FeedValue::Depth(levels)) => Value::Array(levels.iter().map(depth_level).collect()),
+        None => Value::Null,
     }
+}
+
+fn depth_level(level: &Level) -> Value {
+    json!({
+        "bid_paise": level.bid_price,
+        "bid_qty": level.bid_qty,
+        "bid_orders": level.bid_orders,
+        "ask_paise": level.ask_price,
+        "ask_qty": level.ask_qty,
+        "ask_orders": level.ask_orders,
+    })
 }
 
 fn resolved(feed: &Feed, id: u32, origin: Option<&str>) -> Result<(Instrument, Origin), ApiError> {
@@ -287,3 +306,7 @@ pub async fn bars(
         .collect();
     Ok(Json(json!({ "source": source, "bars": bars })))
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/market_series.rs"]
+mod tests;

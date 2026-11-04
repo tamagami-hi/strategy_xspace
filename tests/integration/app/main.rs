@@ -77,6 +77,7 @@ mod sessions;
 mod store_jobs;
 mod stored_metrics;
 mod strategies;
+mod sweep_ends;
 mod sweep_job;
 mod sweep_trials;
 mod sweep_validation;

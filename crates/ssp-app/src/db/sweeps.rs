@@ -210,47 +210,6 @@ pub async fn trials(pool: &PgPool, sweep: Uuid) -> sqlx::Result<Vec<TrialRow>> {
     .await
 }
 
-pub async fn best_trial(
-    pool: &PgPool,
-    sweep: Uuid,
-    objective: &str,
-    maximise: bool,
-) -> sqlx::Result<Option<TrialRow>> {
-    sqlx::query_as(concat!(
-        trial_select!(),
-        "where sweep_id = $1 and status = 'done' and is_oos is not true \
-         and metrics->$2->>'value' is not null order by \
-         case when $3 then (metrics->$2->>'value')::numeric end desc, \
-         case when not $3 then (metrics->$2->>'value')::numeric end asc, trial_index limit 1"
-    ))
-    .bind(sweep)
-    .bind(objective)
-    .bind(maximise)
-    .fetch_optional(pool)
-    .await
-}
-
-pub async fn best_in_window(
-    pool: &PgPool,
-    sweep: Uuid,
-    window: i32,
-    objective: &str,
-    maximise: bool,
-) -> sqlx::Result<Option<Uuid>> {
-    sqlx::query_scalar(
-        "select id from runs where sweep_id = $1 and window_index = $2 and status = 'done' \
-         and is_oos is not true and metrics->$3->>'value' is not null order by \
-         case when $4 then (metrics->$3->>'value')::numeric end desc, \
-         case when not $4 then (metrics->$3->>'value')::numeric end asc, trial_index limit 1",
-    )
-    .bind(sweep)
-    .bind(window)
-    .bind(objective)
-    .bind(maximise)
-    .fetch_optional(pool)
-    .await
-}
-
 pub async fn set_parameters(pool: &PgPool, trial: Uuid, parameters: &Value) -> sqlx::Result<()> {
     sqlx::query("update runs set parameters = $2 where id = $1")
         .bind(trial)

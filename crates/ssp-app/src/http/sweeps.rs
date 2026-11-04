@@ -5,6 +5,7 @@ use crate::db::caller::{self, Caller};
 use crate::db::page::{Page, PageQuery};
 use crate::db::runs::Cancelled;
 use crate::db::settings;
+use crate::db::sweep_best;
 use crate::db::sweeps::{self, NewSweep, NewTrial, SweepRow, TrialRow};
 use crate::http::AppState;
 use crate::http::error::ApiError;
@@ -27,7 +28,7 @@ use ssp_core::spec::values::{ParamValue, ParamValues};
 use ssp_core::sweep::error::SweepError;
 use ssp_core::sweep::grid::Declared;
 use ssp_core::validation::report::VALIDATION_FILE;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -278,12 +279,16 @@ fn view(row: &SweepRow, best: Option<&TrialRow>) -> Value {
     })
 }
 
+fn maximises(row: &SweepRow) -> bool {
+    direction_of(&row.objective) != Some(Direction::Minimise)
+}
+
 pub(crate) async fn best_of(
     state: &AppState,
     row: &SweepRow,
 ) -> Result<Option<TrialRow>, ApiError> {
-    let maximise = direction_of(&row.objective) != Some(Direction::Minimise);
-    let found = sweeps::best_trial(state.pool()?, row.id, &row.objective, maximise).await?;
+    let found =
+        sweep_best::best_trial(state.pool()?, row.id, &row.objective, maximises(row)).await?;
     Ok(found)
 }
 
@@ -299,11 +304,15 @@ pub async fn list(
     let request = page_request(&page)?;
     let owner = signed.user.id;
     let rows = sweeps::list(state.pool()?, owner, query.strategy_id, &request).await?;
-    let mut items = Vec::with_capacity(rows.items.len());
-    for row in &rows.items {
-        let best = best_of(&state, row).await?;
-        items.push(view(row, best.as_ref()));
-    }
+    let asked: Vec<(Uuid, String, bool)> = rows
+        .items
+        .iter()
+        .map(|row| (row.id, row.objective.clone(), maximises(row)))
+        .collect();
+    let found = sweep_best::best_trials(state.pool()?, &asked).await?;
+    let best: HashMap<Uuid, TrialRow> = found.into_iter().collect();
+    let show = |row: &SweepRow| view(row, best.get(&row.id));
+    let items: Vec<Value> = rows.items.iter().map(show).collect();
     Ok(Json(Page {
         items,
         next_cursor: rows.next_cursor,

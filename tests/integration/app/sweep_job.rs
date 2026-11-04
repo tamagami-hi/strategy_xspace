@@ -10,7 +10,7 @@ use std::time::Duration as Wait;
 use time::Duration;
 use uuid::Uuid;
 
-async fn status_of(ready: &Ready, id: Uuid) -> String {
+pub async fn status_of(ready: &Ready, id: Uuid) -> String {
     sqlx::query_scalar("select status from sweeps where id = $1")
         .bind(id)
         .fetch_one(&ready.work.app.pool)
@@ -18,7 +18,7 @@ async fn status_of(ready: &Ready, id: Uuid) -> String {
         .unwrap()
 }
 
-async fn swept(ready: &Ready) -> Uuid {
+pub async fn swept(ready: &Ready) -> Uuid {
     let work = &ready.work;
     let reply = post(&work.app, &work.owner, grid_body(work.strategy)).await;
     assert_eq!(reply.status, 202, "{}", reply.text);

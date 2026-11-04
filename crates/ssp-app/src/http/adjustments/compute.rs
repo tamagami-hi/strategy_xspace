@@ -1,6 +1,6 @@
 use crate::db::sweeps;
 use crate::http::error::ApiError;
-use crate::jobs::sweep::CHARGED_FILE;
+use crate::jobs::sweep_files::CHARGED_FILE;
 use crate::jobs::{charged, queue};
 use serde::Deserialize;
 use serde_json::Value;
