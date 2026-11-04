@@ -63,6 +63,33 @@
         "ignored": 0
       },
       "note": "Worker and unit tests on stubs: stored_bytes returns 0, bytes_under returns Ok(0), finish ignores stored."
+    },
+    {
+      "id": "3a63906f-9a2b-43c4-902d-93a0a04fe700",
+      "task": "8b3 analysis and sweep byte accounting",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -e; (cd python && uv run ruff check && uv run ruff format --check ../tests/python ssp_worker; uv run pytest ../tests/python -q --no-header | tail -4); cargo test -p ssp-app --locked -- --test-threads=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T02:52:38.180Z",
+      "seconds": 98.921,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B9/2026-11-04T02-52-38-180Z-green-8b3_analysis_and_sweep_byte_accounting.log",
+        "sha256": "f5f23d195d4763e56220be056d17a1b929944fb951d6b7876453067a46bc4730",
+        "bytes": 37266
+      },
+      "summary": {
+        "passed": 405,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "All of ssp-app and the whole worker suite, with ruff."
     }
   ]
 }
