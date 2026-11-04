@@ -32,7 +32,7 @@ fn checked(
         ));
     }
     if key == settings::DEFAULT_QUOTA {
-        if value.is_null() || value.as_i64().is_some_and(|bytes| bytes >= 0) {
+        if settings::quota_bytes(&value).is_some() {
             return Ok(value);
         }
         return Err(invalid(

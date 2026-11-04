@@ -10,6 +10,7 @@ fn user(active: bool) -> UserRow {
         password_hash: "the-users-hash".to_string(),
         must_change_password: false,
         active,
+        storage_quota_bytes: None,
         created_at: OffsetDateTime::UNIX_EPOCH,
         last_login_at: None,
     }

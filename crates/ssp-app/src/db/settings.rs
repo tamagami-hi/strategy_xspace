@@ -30,6 +30,13 @@ pub const KEYS: [&str; 8] = [
     MAX_TRIALS,
 ];
 
+pub fn quota_bytes(value: &Value) -> Option<Option<i64>> {
+    if value.is_null() {
+        return Some(None);
+    }
+    value.as_i64().filter(|bytes| *bytes >= 0).map(Some)
+}
+
 #[derive(Debug, FromRow)]
 pub struct SettingRow {
     pub key: String,

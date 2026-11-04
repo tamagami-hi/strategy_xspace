@@ -175,6 +175,66 @@ async fn a_reset_password_is_shown_once_revokes_the_sessions_and_must_be_changed
 }
 
 #[tokio::test]
+async fn a_personal_quota_is_set_kept_cleared_and_audited_once_per_change() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    app.create_user(&admin, "bob", "bob@example.com").await;
+    let bob = id_of(&app, "bob").await;
+    let set = patch(&app, &admin, bob, json!({"storage_quota_bytes": 5_000})).await;
+    assert_eq!(set.status, 200, "{}", set.text);
+    assert_eq!(set.body["storage_quota_bytes"], 5_000);
+    let kept = patch(&app, &admin, bob, json!({"active": true})).await;
+    assert_eq!(kept.body["storage_quota_bytes"], 5_000);
+    let same = patch(&app, &admin, bob, json!({"storage_quota_bytes": 5_000})).await;
+    assert_eq!(same.status, 200, "{}", same.text);
+    let cleared = patch(&app, &admin, bob, json!({"storage_quota_bytes": null})).await;
+    assert_eq!(cleared.status, 200, "{}", cleared.text);
+    assert!(cleared.body["storage_quota_bytes"].is_null());
+    let listed = app
+        .call(Method::GET, "/api/v1/admin/users", &admin, None)
+        .await;
+    let row = listed.body["items"].as_array().unwrap();
+    let row = row.iter().find(|row| row["username"] == "bob").unwrap();
+    assert!(row["storage_quota_bytes"].is_null());
+    let id = bob.to_string();
+    assert_eq!(
+        audited(&app, "user_quota_changed").await,
+        [
+            (
+                ADMIN_USERNAME.to_string(),
+                id.clone(),
+                Some(json!({"storage_quota_bytes": 5_000, "was": null})),
+            ),
+            (
+                ADMIN_USERNAME.to_string(),
+                id,
+                Some(json!({"storage_quota_bytes": null, "was": 5_000})),
+            ),
+        ]
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_quota_that_is_no_whole_byte_count_is_refused_and_changes_nothing() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    app.create_user(&admin, "bob", "bob@example.com").await;
+    let bob = id_of(&app, "bob").await;
+    for bad in [json!(-1), json!(1.5), json!("1"), json!(u64::MAX)] {
+        let body = json!({"storage_quota_bytes": bad});
+        let refused = patch(&app, &admin, bob, body).await;
+        assert_eq!(code(&refused), (400, Some("validation_failed")), "{bad}");
+        assert_eq!(
+            refused.body["error"]["details"][0]["path"],
+            "storage_quota_bytes"
+        );
+    }
+    assert!(audited(&app, "user_quota_changed").await.is_empty());
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn the_admins_own_account_changes_only_on_the_console() {
     let app = TestApp::start().await;
     let admin = app.admin().await;

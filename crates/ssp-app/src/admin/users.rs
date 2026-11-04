@@ -5,6 +5,7 @@ use crate::auth::session::{Admin, SignedIn};
 use crate::db::audit;
 use crate::db::page::{Page, PageQuery, PageRequest};
 use crate::db::sessions;
+use crate::db::settings::quota_bytes;
 use crate::db::users::{self, InsertError, NewUser, USER, UserRow};
 use crate::http::AppState;
 use crate::http::error::ApiError;
@@ -12,7 +13,7 @@ use crate::http::extract::{Body, Ids, Params};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use time::OffsetDateTime;
@@ -24,10 +25,16 @@ pub struct NewAccount {
     pub email: String,
 }
 
+fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, D::Error> {
+    Value::deserialize(deserializer).map(Some)
+}
+
 #[derive(Debug, Deserialize)]
 pub struct AccountChange {
     pub active: Option<bool>,
     pub email: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pub storage_quota_bytes: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -38,6 +45,7 @@ pub struct AccountView {
     pub role: String,
     pub active: bool,
     pub must_change_password: bool,
+    pub storage_quota_bytes: Option<i64>,
     pub created_ts: i64,
     pub last_login_ts: Option<i64>,
 }
@@ -53,6 +61,7 @@ impl AccountView {
             role: user.role,
             active: user.active,
             must_change_password: user.must_change_password,
+            storage_quota_bytes: user.storage_quota_bytes,
         }
     }
 }
@@ -172,6 +181,16 @@ async fn reread(state: &AppState, id: Uuid) -> Result<AccountView, ApiError> {
     Ok(AccountView::of(user))
 }
 
+fn asked_quota(value: &Value) -> Result<Option<i64>, ApiError> {
+    quota_bytes(value).ok_or_else(|| {
+        let problem = detail(
+            "storage_quota_bytes",
+            "null for the default, or a whole byte count from 0 through int64",
+        );
+        ApiError::validation("the change is refused", vec![problem])
+    })
+}
+
 pub async fn change(
     State(state): State<AppState>,
     Admin(admin): Admin,
@@ -182,8 +201,13 @@ pub async fn change(
         .email
         .as_deref()
         .map(|email| email.trim().to_lowercase());
-    if change.active.is_none() && email.is_none() {
-        let problem = detail("active", "send active, email or both");
+    let quota = change
+        .storage_quota_bytes
+        .as_ref()
+        .map(asked_quota)
+        .transpose()?;
+    if change.active.is_none() && email.is_none() && quota.is_none() {
+        let problem = detail("active", "send active, email or storage_quota_bytes");
         return Err(ApiError::validation("the change is refused", vec![problem]));
     }
     if email.as_deref().is_some_and(|email| !valid_email(email)) {
@@ -217,6 +241,19 @@ pub async fn change(
             &mut transaction,
             &admin,
             "user_email_changed",
+            id,
+            Some(moved),
+            now,
+        )
+        .await?;
+    }
+    if let Some(quota) = quota.filter(|quota| *quota != user.storage_quota_bytes) {
+        users::set_quota(&mut transaction, id, quota, now).await?;
+        let moved = json!({ "storage_quota_bytes": quota, "was": user.storage_quota_bytes });
+        record(
+            &mut transaction,
+            &admin,
+            "user_quota_changed",
             id,
             Some(moved),
             now,

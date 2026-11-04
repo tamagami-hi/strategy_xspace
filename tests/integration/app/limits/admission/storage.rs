@@ -165,3 +165,26 @@ async fn an_analysis_cancelled_in_the_queue_records_what_an_earlier_attempt_left
     assert_eq!(recorded, ("cancelled".to_string(), Some(17)));
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_quota_set_on_the_account_refuses_the_next_job_and_clearing_it_admits_again() {
+    let work = queued().await;
+    assert_eq!(create(&work, &work.owner).await.status, 202);
+    usage(&work, 10).await;
+    let account = format!("/api/v1/admin/users/{}", work.owner_id);
+    let body = json!({"storage_quota_bytes": 9});
+    let set = work
+        .app
+        .call(Method::PATCH, &account, &work.admin, Some(body))
+        .await;
+    assert_eq!(set.status, 200, "{}", set.text);
+    error(&create(&work, &work.owner).await, 409, "limit_reached");
+    let body = json!({"storage_quota_bytes": null});
+    let cleared = work
+        .app
+        .call(Method::PATCH, &account, &work.admin, Some(body))
+        .await;
+    assert_eq!(cleared.status, 200, "{}", cleared.text);
+    assert_eq!(create(&work, &work.owner).await.status, 202);
+    work.app.stop().await;
+}

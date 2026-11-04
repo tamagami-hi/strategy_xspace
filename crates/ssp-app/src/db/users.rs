@@ -15,6 +15,7 @@ pub struct UserRow {
     pub password_hash: String,
     pub must_change_password: bool,
     pub active: bool,
+    pub storage_quota_bytes: Option<i64>,
     pub created_at: OffsetDateTime,
     pub last_login_at: Option<OffsetDateTime>,
 }
@@ -44,8 +45,8 @@ pub enum InsertError {
 
 macro_rules! user_columns {
     () => {
-        "id, username, email, role, password_hash, must_change_password, active, created_at, \
-         last_login_at"
+        "id, username, email, role, password_hash, must_change_password, active, \
+         storage_quota_bytes, created_at, last_login_at"
     };
 }
 
@@ -122,6 +123,21 @@ pub async fn set_email(
     sqlx::query("update users set email = $2, updated_at = $3 where id = $1")
         .bind(id)
         .bind(email)
+        .bind(at)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+pub async fn set_quota(
+    connection: &mut PgConnection,
+    id: Uuid,
+    quota: Option<i64>,
+    at: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query("update users set storage_quota_bytes = $2, updated_at = $3 where id = $1")
+        .bind(id)
+        .bind(quota)
         .bind(at)
         .execute(connection)
         .await?;
