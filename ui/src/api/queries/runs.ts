@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
 import type { Catalogue, Items, Page, PlanRow, RunCreated, StrategyDetail, Validated } from '../types'
 import type { JobRow, JobTarget, MarketDay, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
-import { useMe } from './admin'
+import { useToken } from './admin'
 import type { Range } from './strategies'
 
 export const jobsKey = ['jobs']
@@ -57,20 +57,19 @@ export function useMarketDays(source: string) {
 }
 
 export function useWarnings(key: unknown[], spec: SetupSpec | undefined, enabled: boolean) {
-  const me = useMe()
-  const csrf = me.data?.csrf_token
+  const token = useToken()
   return useQuery({
     queryKey: ['strategies', 'warnings', ...key],
-    queryFn: () => sendJson<Validated>('POST', '/api/v1/strategies/validate', csrf ?? '', { spec }),
-    enabled: enabled && csrf !== undefined,
+    queryFn: async () => sendJson<Validated>('POST', '/api/v1/strategies/validate', await token(), { spec }),
+    enabled,
   })
 }
 
 export function useCreateRun() {
-  const me = useMe()
+  const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (run: RunBody) => sendJson<RunCreated>('POST', '/api/v1/runs', me.data?.csrf_token ?? '', run),
+    mutationFn: async (run: RunBody) => sendJson<RunCreated>('POST', '/api/v1/runs', await token(), run),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: jobsKey }),
@@ -119,10 +118,10 @@ export function cancelPath(job: JobRow) {
 }
 
 export function useCancelJob() {
-  const me = useMe()
+  const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (path: string) => sendJson<unknown>('POST', path, me.data?.csrf_token ?? ''),
+    mutationFn: async (path: string) => sendJson<unknown>('POST', path, await token()),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: jobsKey }),

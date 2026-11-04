@@ -9,6 +9,10 @@ export const EXPRESSION_PAUSE_MS = 400
 function useCheckAsTyped(text: string, spec: unknown) {
   const check = useValidate()
   const checked = useRef(text)
+  const latest = useRef(spec)
+  useEffect(() => {
+    latest.current = spec
+  })
   useEffect(() => {
     if (text === checked.current) {
       return undefined
@@ -20,7 +24,7 @@ function useCheckAsTyped(text: string, spec: unknown) {
     }
     const timer = setTimeout(() => {
       checked.current = text
-      check.mutate(spec)
+      check.mutate(latest.current)
     }, EXPRESSION_PAUSE_MS)
     return () => clearTimeout(timer)
   }, [text])

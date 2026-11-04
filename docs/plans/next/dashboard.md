@@ -37,7 +37,7 @@ There is no code editor: no user writes code (ENG-2). The builder's expression c
 /                              HomePage
 /strategies                    StrategyListPage
 /strategies/new                StrategyEditorPage (the builder)
-/strategies/:id[/v/:version]   StrategyEditorPage
+/strategies/:id[/v/:version]   StrategyPage
 /runs                          RunListPage
 /runs/new?strategy=            RunSetupPage
 /runs/:id                      RunResultPage  (tabs: summary, trades, days, breakdowns, analysis, events)

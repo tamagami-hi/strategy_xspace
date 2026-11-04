@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, getJson, sendJson } from '../client'
 import type { Catalogue, Page, Validated } from '../types'
 import type { Holdout, HoldoutSpend, StoredVersion, StrategyFull, StrategyRow } from '../types/strategies'
-import { useMe, useSend } from './admin'
+import { useMe, useSend, useToken } from './admin'
 
 export const strategiesKey = ['strategies']
 
@@ -70,19 +70,19 @@ export function useStoredVersion(id: string, version: number | undefined) {
 }
 
 export function useValidate() {
-  const me = useMe()
+  const token = useToken()
   return useMutation({
-    mutationFn: (spec: unknown) =>
-      sendJson<Validated>('POST', '/api/v1/strategies/validate', me.data?.csrf_token ?? '', { spec }),
+    mutationFn: async (spec: unknown) =>
+      sendJson<Validated>('POST', '/api/v1/strategies/validate', await token(), { spec }),
   })
 }
 
 export function useCreateStrategy() {
-  const me = useMe()
+  const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (strategy: NewStrategy) =>
-      sendJson<{ id: string; version: number }>('POST', '/api/v1/strategies', me.data?.csrf_token ?? '', strategy),
+    mutationFn: async (strategy: NewStrategy) =>
+      sendJson<{ id: string; version: number }>('POST', '/api/v1/strategies', await token(), strategy),
     onSuccess: () => client.invalidateQueries({ queryKey: strategiesKey }),
   })
 }

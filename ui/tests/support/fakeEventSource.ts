@@ -24,6 +24,10 @@ export class FakeEventSource {
     this.dispatch(kind, { data: JSON.stringify(data) })
   }
 
+  sendText(kind: string, data: string) {
+    this.dispatch(kind, { data })
+  }
+
   fail() {
     this.dispatch('error', {})
   }

@@ -15,7 +15,7 @@ import type {
   Settings,
   TradesPage,
 } from '../types'
-import { useMe } from './admin'
+import { useMe, useToken } from './admin'
 import { jobsKey } from './runs'
 
 const RUN_POLL_MS = 2_000
@@ -194,11 +194,11 @@ export function useAdjustments(id: string, done: boolean) {
 }
 
 export function useApply(id: string) {
-  const me = useMe()
+  const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (settings: SettingsBody) =>
-      sendJson<Applied>('POST', `/api/v1/runs/${id}/adjustments`, me.data?.csrf_token ?? '', { settings }),
+    mutationFn: async (settings: SettingsBody) =>
+      sendJson<Applied>('POST', `/api/v1/runs/${id}/adjustments`, await token(), { settings }),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ['runs', id, 'adjustments'] }),

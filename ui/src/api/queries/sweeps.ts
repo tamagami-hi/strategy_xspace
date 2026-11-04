@@ -3,7 +3,7 @@ import type { Figure } from '../../charts/PlotlyFigure'
 import { getJson, sendJson } from '../client'
 import type { Page } from '../types'
 import type { Analysis, Axes, Surface, Sweep, SweepBody, SweepCreated, Trial } from '../types/sweeps'
-import { useMe } from './admin'
+import { useToken } from './admin'
 import { ACTIVE, everyItem, jobsKey } from './runs'
 
 const SWEEP_POLL_MS = 2_000
@@ -22,12 +22,12 @@ export function useLifetimeTrials(strategy: string) {
 }
 
 export function useCreateSweep() {
-  const me = useMe()
+  const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (sweep: SweepBody) => {
+    mutationFn: async (sweep: SweepBody) => {
       const path = sweep.split ? '/api/v1/sweeps/walk-forward' : '/api/v1/sweeps'
-      return sendJson<SweepCreated>('POST', path, me.data?.csrf_token ?? '', sweep)
+      return sendJson<SweepCreated>('POST', path, await token(), sweep)
     },
     onSuccess: () => client.invalidateQueries({ queryKey: jobsKey }),
   })

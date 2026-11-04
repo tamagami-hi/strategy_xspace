@@ -38,4 +38,16 @@ describe('openStream', () => {
     expect(said).toHaveBeenCalledWith({ error: { code: 'market_open' } })
     expect(failed).not.toHaveBeenCalled()
   })
+
+  it('treats a frame it cannot read as a failure, and keeps listening', () => {
+    const job = vi.fn()
+    const failed = vi.fn()
+    openStream('/api/v1/jobs/stream', { job }, failed)
+    const [source] = FakeEventSource.opened
+    expect(() => source.sendText('job', '{not json')).not.toThrow()
+    expect(job).not.toHaveBeenCalled()
+    expect(failed).toHaveBeenCalledOnce()
+    source.send('job', { job_id: 'j2' })
+    expect(job).toHaveBeenCalledWith({ job_id: 'j2' })
+  })
 })

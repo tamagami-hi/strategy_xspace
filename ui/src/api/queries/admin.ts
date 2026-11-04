@@ -19,8 +19,15 @@ export const marketKey = ['admin', 'market']
 export const storageKey = ['admin', 'storage']
 const SIGN_INS_SHOWN = 20
 export type Pages<Row> = InfiniteData<Page<Row>, string | null>
+function readMe() {
+  return getJson<Me>('/api/v1/auth/me')
+}
 export function useMe() {
-  return useQuery({ queryKey: meKey, queryFn: () => getJson<Me>('/api/v1/auth/me') })
+  return useQuery({ queryKey: meKey, queryFn: readMe })
+}
+export function useToken() {
+  const client = useQueryClient()
+  return async () => (await client.ensureQueryData({ queryKey: meKey, queryFn: readMe })).csrf_token
 }
 export function useAccounts() {
   return useQuery({ queryKey: usersKey, queryFn: () => getJson<Page<AdminAccount>>('/api/v1/admin/users?limit=500') })
@@ -75,18 +82,18 @@ export function useSend<Input, Output>(
   refresh: string[][],
 ) {
   const client = useQueryClient()
-  const me = useMe()
+  const token = useToken()
   return useMutation({
-    mutationFn: (input: Input) => sendJson<Output>(method, path(input), me.data?.csrf_token ?? '', body(input)),
+    mutationFn: async (input: Input) => sendJson<Output>(method, path(input), await token(), body(input)),
     onSuccess: () => Promise.all(refresh.map((queryKey) => client.invalidateQueries({ queryKey }))),
   })
 }
 export function useLotImport() {
   const client = useQueryClient()
-  const me = useMe()
+  const token = useToken()
   return useMutation({
-    mutationFn: (file: File) =>
-      sendFile<LotsImported>('/api/v1/admin/lot-sizes/import', me.data?.csrf_token ?? '', file),
+    mutationFn: async (file: File) =>
+      sendFile<LotsImported>('/api/v1/admin/lot-sizes/import', await token(), file),
     onSuccess: () => client.invalidateQueries({ queryKey: lotsKey }),
   })
 }
