@@ -3,6 +3,22 @@ use super::read_filters::MAX_DTE;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
+const CHOICES: [&str; 14] = [
+    "Action",
+    "BreakevenMode",
+    "BreakoutKind",
+    "BreakoutSide",
+    "Direction",
+    "FutureSlot",
+    "HybridMode",
+    "MomentumMove",
+    "OnUnresolvedLeg",
+    "OptionSide",
+    "ReentryOn",
+    "Selection",
+    "SelectionPrice",
+    "SquareOff",
+];
 pub const OPTIONAL_KEYS: [&str; 16] = [
     "origin",
     "ruin_level",
@@ -25,11 +41,27 @@ pub const OPTIONAL_KEYS: [&str; 16] = [
 pub fn schema() -> Value {
     let mut schema = schemars::schema_for!(Document).to_value();
     require_present(&mut schema);
+    allow_parameters(&mut schema);
     let required = &mut schema["$defs"]["OverallRisk"]["required"];
     if let Some(keys) = required.as_array_mut() {
         keys.retain(|key| key != "target");
     }
     schema
+}
+
+fn allow_parameters(schema: &mut Value) {
+    let param = json!({
+        "type": "object",
+        "properties": { "param": { "type": "string" } },
+        "required": ["param"],
+        "additionalProperties": false
+    });
+    for name in CHOICES {
+        let definition = &mut schema["$defs"][name];
+        if !definition.is_null() {
+            *definition = json!({ "anyOf": [definition.take(), param] });
+        }
+    }
 }
 
 pub fn holding_ranges(schema: &mut Schema) {

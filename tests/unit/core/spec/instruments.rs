@@ -190,7 +190,7 @@ fn the_instrument_schema_lists_all_three_types_and_the_exact_future_slots() {
         assert_eq!(variant["required"], json!(expected));
     }
     assert_eq!(
-        schema["$defs"]["FutureSlot"]["enum"],
+        schema["$defs"]["FutureSlot"]["anyOf"][0]["enum"],
         json!(["current", "mid", "far"])
     );
     let strike = &schema["$defs"]["Leg"]["properties"]["strike"];

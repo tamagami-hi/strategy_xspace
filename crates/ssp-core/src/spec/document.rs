@@ -1,8 +1,10 @@
+use super::json::Json;
 use super::values::{Clock, ParamOr, ParamValue, Percent, Ratio};
 use crate::results::settings::{DayOfWeek, VixFilter, optional_dates};
 use schemars::JsonSchema;
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use time::Date;
 
 mod entry;
@@ -52,6 +54,8 @@ pub struct Document {
     pub slippage: Slippage,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ruin_level: Option<ParamOr<Ratio>>,
+    #[serde(skip)]
+    pub enum_source: Option<Arc<Json>>,
 }
 
 impl Document {

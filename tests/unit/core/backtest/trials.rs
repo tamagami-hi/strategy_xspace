@@ -1,6 +1,7 @@
 use super::*;
 use crate::backtest::support::{Bench, example, fields};
 use crate::results::fills::{FILLS_FILE, Fill};
+use crate::results::table::read_table;
 use crate::results::trades::Trade;
 use crate::spec::values::ParamValue;
 use std::collections::BTreeMap;
@@ -166,4 +167,21 @@ fn a_wave_holds_what_fits_the_budget_and_never_less_than_one_trial() {
     assert_eq!(wave_size(&document, 1, 3), 3);
     assert_eq!(wave_size(&document, usize::MAX, 3), 1);
     assert!(size_of::<Fill>() + size_of::<Trade>() < STATE_ROW_BYTES);
+}
+
+#[test]
+fn a_trial_s_enum_value_reaches_the_run() {
+    let mut json = crate::spec::support::example_a();
+    json["legs"][0]["action"] = serde_json::json!({ "param": "side" });
+    json["parameters"]["side"] = serde_json::json!({ "value": "sell", "sweep": null });
+    let given = crate::backtest::support::read_only(&json);
+    let values = BTreeMap::from([("side".to_string(), ParamValue::Text("buy".to_string()))]);
+    let trial = trial_document(&given, &values).unwrap();
+    let bench = Bench::examples();
+    let day = date!(2026 - 10 - 26);
+    let (folder, summary) = bench.run(&trial, fields(day, day));
+    summary.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let first = fills.iter().find(|fill| fill.leg == 0).unwrap();
+    assert_eq!(first.side, crate::results::fills::Side::Buy);
 }

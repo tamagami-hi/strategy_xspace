@@ -15,6 +15,7 @@ pub mod levels;
 mod overall;
 pub mod params;
 pub mod read;
+pub mod read_choice;
 pub mod read_document;
 mod read_entry;
 pub mod read_filters;

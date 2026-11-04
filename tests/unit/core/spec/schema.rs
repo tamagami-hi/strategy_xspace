@@ -70,7 +70,7 @@ fn a_leg_s_schema_lists_its_keys_with_its_lazy_events() {
 fn values_are_described_as_the_reader_reads_them() {
     let schema = schema();
     assert_eq!(
-        definition(&schema, "Selection")["enum"]
+        definition(&schema, "Selection")["anyOf"][0]["enum"]
             .as_array()
             .unwrap()
             .len(),

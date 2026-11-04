@@ -13,6 +13,7 @@ use super::read_overall::overall_risk;
 use super::read_params::parameters;
 use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
+use std::sync::Arc;
 
 pub const DOCUMENT_KEYS: [&str; 22] = [
     "schema_version",
@@ -41,6 +42,10 @@ pub const DOCUMENT_KEYS: [&str; 22] = [
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
     let fields = reader.object(json, &root, &DOCUMENT_KEYS, &[])?;
+    let parameters = reader.field(&fields, "parameters", parameters);
+    if let Some(parameters) = &parameters {
+        reader.declare(parameters);
+    }
     let schema_version = reader.field(&fields, "schema_version", schema_version);
     let name = reader.field(&fields, "name", Reader::string);
     let description = reader.field(&fields, "description", Reader::string);
@@ -68,7 +73,6 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
             ],
         )
     });
-    let parameters = reader.field(&fields, "parameters", parameters);
     let timing = reader.field(&fields, "timing", timing);
     let filters = reader.field(&fields, "filters", filters);
     let lazy_legs = reader.optional(&fields, "lazy_legs", legs);
@@ -103,6 +107,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         exit_conditions: exit_conditions?.unwrap_or_default(),
         slippage: slippage?,
         ruin_level: ruin_level?,
+        enum_source: (!reader.choices.is_empty()).then(|| Arc::new(json.clone())),
     })
 }
 

@@ -27,7 +27,9 @@ pub fn strike(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Strike
     match reader.tag(json, path)? {
         "strike_type" => {
             let fields = reader.object(json, path, &["type", "selection"], &[])?;
-            let text = reader.field(&fields, "selection", Reader::string)?;
+            let text = reader.field(&fields, "selection", |reader, value, path| {
+                reader.chosen(value, path, &Selection::all())
+            })?;
             let selection = Selection::from_text(&text);
             if selection.is_none() {
                 let message = format!("{text} is not ATM, ITM1 to ITM20 or OTM1 to OTM20");

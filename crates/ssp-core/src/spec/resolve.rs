@@ -4,6 +4,8 @@ use super::document::{
     StrikeRule, TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
+use super::read::Reader;
+use super::read_document::document as read_document;
 use super::read_filters::MAX_DTE;
 use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent, Ratio, Span};
 
@@ -55,6 +57,19 @@ fn optional<T: Copy>(
 }
 
 pub fn resolve(document: &Document, values: &ParamValues) -> Option<Document> {
+    let Some(source) = &document.enum_source else {
+        return fix_numbers(document, values);
+    };
+    let mut reader = Reader::with_values(values);
+    let read = read_document(&mut reader, source)?;
+    reader
+        .issues
+        .is_empty()
+        .then(|| fix_numbers(&read, values))
+        .flatten()
+}
+
+fn fix_numbers(document: &Document, values: &ParamValues) -> Option<Document> {
     let mut resolved = document.clone();
     for (name, value) in values {
         if let Some(parameter) = resolved.parameters.get_mut(name) {

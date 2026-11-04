@@ -1,7 +1,8 @@
 use super::decimal::{DecimalError, percent_ppb, ratio_ppb, span_seconds, time_of_day, whole};
 use super::issue::{Code, Issue, Pointer};
 use super::json::Json;
-use super::values::{Clock, ParamOr, Percent, Ratio, Span};
+use super::read_choice::ChoiceUse;
+use super::values::{Clock, ParamOr, ParamValues, Percent, Ratio, Span};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,6 +12,7 @@ pub enum UseKind {
     Integer { min: i64, max: i64 },
     Clock,
     Span,
+    Choice,
 }
 
 impl UseKind {
@@ -21,6 +23,7 @@ impl UseKind {
             Self::Integer { .. } => "a whole number",
             Self::Clock => "a time of day",
             Self::Span => "a duration",
+            Self::Choice => "one of the field's values",
         }
     }
 
@@ -79,6 +82,8 @@ impl<'a> Fields<'a> {
 pub struct Reader {
     pub issues: Vec<Issue>,
     pub uses: Vec<ParamUse>,
+    pub choices: Vec<ChoiceUse>,
+    pub(super) values: ParamValues,
 }
 
 impl Reader {
@@ -231,22 +236,6 @@ impl Reader {
                 None
             }
         }
-    }
-
-    pub fn choice<T: Copy>(
-        &mut self,
-        json: &Json,
-        path: &Pointer,
-        options: &[(&str, T)],
-    ) -> Option<T> {
-        let text = self.string(json, path)?;
-        let found = options.iter().find(|(name, _)| *name == text);
-        if found.is_none() {
-            let names: Vec<&str> = options.iter().map(|(name, _)| *name).collect();
-            let message = format!("{text} is not one of {}", names.join(", "));
-            self.error(Code::Type, path, message);
-        }
-        found.map(|(_, value)| *value)
     }
 
     pub fn list<'a>(&mut self, json: &'a Json, path: &Pointer) -> Option<&'a [Json]> {

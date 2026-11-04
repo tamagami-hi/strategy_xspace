@@ -47,6 +47,7 @@ pub fn fits(kind: UseKind, value: &ParamValue) -> bool {
         UseKind::Integer { min, max } => integer_of(value, min, max).is_some(),
         UseKind::Clock => clock_of(value).is_some(),
         UseKind::Span => span_of(value).is_some(),
+        UseKind::Choice => matches!(value, ParamValue::Text(_)),
     }
 }
 
@@ -74,6 +75,7 @@ pub fn check_params(reader: &mut Reader, parameters: &BTreeMap<String, Parameter
             continue;
         }
         check_values(reader, &at, parameter, &kinds);
+        check_choices(reader, &at, name, parameter);
         if let Some(sweep) = &parameter.sweep {
             check_sweep(reader, &at.key("sweep"), sweep, kinds.first().copied());
         }
@@ -99,6 +101,29 @@ fn check_values(reader: &mut Reader, at: &Pointer, parameter: &Parameter, kinds:
     }
 }
 
+fn check_choices(reader: &mut Reader, at: &Pointer, name: &str, parameter: &Parameter) {
+    let Some(Sweep::Values { values }) = &parameter.sweep else {
+        return;
+    };
+    let listed = |options: &[String], value: &ParamValue| matches!(value, ParamValue::Text(text) if options.contains(text));
+    let path = at.key("sweep").key("values");
+    let refused: Vec<usize> = reader
+        .choices
+        .iter()
+        .filter(|used| used.name == name)
+        .flat_map(|used| {
+            let values = values.iter().enumerate();
+            values
+                .filter(|(_, value)| !listed(&used.options, value))
+                .map(|(index, _)| index)
+        })
+        .collect();
+    for index in refused {
+        let message = "the value is not one of the field's values";
+        reader.error(Code::ParamType, &path.index(index), message);
+    }
+}
+
 fn check_sweep(reader: &mut Reader, at: &Pointer, sweep: &Sweep, kind: Option<UseKind>) {
     match sweep {
         Sweep::Values { values } if values.is_empty() => {
@@ -112,7 +137,7 @@ fn check_sweep(reader: &mut Reader, at: &Pointer, sweep: &Sweep, kind: Option<Us
         Sweep::Range { from, to, step } => {
             let scaled = |value: &ParamValue| match kind {
                 Some(UseKind::Integer { .. }) => integer_of(value, i64::MIN, i64::MAX),
-                Some(UseKind::Clock | UseKind::Span) => None,
+                Some(UseKind::Clock | UseKind::Span | UseKind::Choice) => None,
                 Some(UseKind::Ratio) => ratio_of(value).map(|ratio| ratio.0),
                 Some(UseKind::Percent) | None => percent_of(value).map(|percent| percent.0),
             };
@@ -144,3 +169,7 @@ fn check_sweep(reader: &mut Reader, at: &Pointer, sweep: &Sweep, kind: Option<Us
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/params.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/enum_params.rs"]
+mod enum_tests;
