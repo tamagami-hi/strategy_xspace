@@ -202,6 +202,38 @@
         "ignored": 0
       },
       "note": "Rule 12: reader written with its tests, proven by breaking it by hand: rows past to on both sides, VIX read as spot, absent read as present, the untrusted refusal, a snapshot losing a known value, gaps, the one-day span"
+    },
+    {
+      "id": "46ec7f0c-0357-47bd-b1d1-bced514b72e9",
+      "task": "2 seconds and snapshot",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "feed::",
+        "store::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:48:32.312Z",
+      "seconds": 10.282,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T03-48-32-312Z-green-2_seconds_and_snapshot.log",
+        "sha256": "99188b6a1d04d210a636a4e4fb53e8789a4baf9c5edbff04d23d24cc8e8aba84",
+        "bytes": 13390
+      },
+      "summary": {
+        "passed": 132,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
