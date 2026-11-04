@@ -786,6 +786,37 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "73dd5fe7-2d5b-48ee-9c0c-1cb057672e4d",
+      "task": "6 re-entries and lazy legs",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "reentry_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T07:51:35.916Z",
+      "seconds": 1.191,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T07-51-35-916Z-red-6_re-entries_and_lazy_legs.log",
+        "sha256": "edb26fa06f3a44c10303d51901b5fcd42f9142c8b3b82e692f6803f418c2cf6a",
+        "bytes": 8501
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 12,
+        "ignored": 0
+      },
+      "note": "reader and validation tests written before any of their code: JSON-level, so they compile and fail on their assertions"
     }
   ]
 }
