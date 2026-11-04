@@ -1561,6 +1561,38 @@
         "ignored": 0
       },
       "note": "Rule 12: reader written with its tests, proven by breaking it by hand: vix cell, side order, a matrix row's axis, repeated columns, an unknown quantity taken as zero, artifact length, source stat and segment set"
+    },
+    {
+      "id": "35786fa0-8e76-469d-8ac1-1ef9f79b7eac",
+      "task": "7 mmap day readers",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "store::",
+        "archive::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T03:12:28.992Z",
+      "seconds": 5.441,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B2/2026-11-04T03-12-28-992Z-green-7_mmap_day_readers.log",
+        "sha256": "04f090b5cc4200fa2cd7187657561df3e18fd18a0e641de755a016cf516796bf",
+        "bytes": 23879
+      },
+      "summary": {
+        "passed": 243,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   ]
 }
