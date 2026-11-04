@@ -36,6 +36,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         sources: None,
         app_data: None,
         lot_refresh_configured: false,
+        cache_dir: None,
         limits: Arc::new(limits::Limits::default()),
     }
 }
@@ -55,7 +56,13 @@ async fn health_says_unconfigured_and_the_version() {
     let body: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(
         body,
-        json!({"status": "unconfigured", "version": env!("CARGO_PKG_VERSION"), "db": "unconfigured"})
+        json!({
+            "status": "unconfigured",
+            "version": env!("CARGO_PKG_VERSION"),
+            "db": "unconfigured",
+            "archive_days": null,
+            "store_days": null,
+        })
     );
 }
 

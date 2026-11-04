@@ -2,7 +2,7 @@ use crate::auth::login::unix_ms;
 use crate::db::tables;
 use sqlx::PgPool;
 use ssp_core::archive::layout::INDICES;
-use ssp_core::calendar::days::{IndexDay, index_days};
+use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
@@ -67,6 +67,15 @@ impl Catalogues {
         };
         *self.current.write().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(read));
         Ok(())
+    }
+
+    pub fn archive_days(&self) -> Option<usize> {
+        let read = self
+            .current
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        Some(trading_dates(&read.days).len())
     }
 
     pub fn registry(&self) -> Option<Registry> {

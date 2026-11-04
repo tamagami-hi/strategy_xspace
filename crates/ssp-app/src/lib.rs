@@ -27,12 +27,13 @@ use jobs::lot_refresh::{self, LotRefresh};
 use jobs::queue::{self, Kind};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
+use jobs::transcode::{self, Transcoder};
 use serde_json::json;
 use sqlx::PgPool;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -91,6 +92,9 @@ pub async fn run_with(
                 Seeded::Existing { .. } => {}
             }
             db::settings::seed_limits(&pool, &config.limits).await?;
+            if let Some(gib) = config.cache_budget_gib {
+                db::settings::seed_cache_budget(&pool, gib).await?;
+            }
             db::settings::seed_admin_settings(
                 &pool,
                 config.replays_per_user,
@@ -130,7 +134,17 @@ pub async fn run_with(
     let jobs = match (&pool, &sources, &config.app_data_dir) {
         (Some(pool), Some(sources), Some(app_data)) => {
             let refresh = config.lot_master_url.clone();
-            Some(start_jobs(pool, &runtime, &catalogues, sources, app_data, refresh).await?)
+            let cache = config.cache_dir.clone();
+            let started = start_jobs(
+                pool,
+                &runtime,
+                &catalogues,
+                sources,
+                app_data,
+                refresh,
+                cache,
+            );
+            Some(started.await?)
         }
         (Some(_), _, _) => {
             tracing::warn!("jobs: no runner, since SSP_ARCHIVE_DIR or SSP_APP_DATA_DIR is unset");
@@ -155,6 +169,7 @@ pub async fn run_with(
         sources,
         app_data: config.app_data_dir.clone(),
         lot_refresh_configured: config.lot_master_url.is_some(),
+        cache_dir: config.cache_dir.clone(),
         limits: Arc::new(http::limits::Limits::default()),
     };
     let app = http::router(state, &config.ui_dir);
@@ -178,6 +193,7 @@ async fn start_jobs(
     sources: &Sources,
     app_data: &Path,
     lot_master_url: Option<String>,
+    cache_dir: Option<PathBuf>,
 ) -> anyhow::Result<JoinHandle<()>> {
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::RegistryCheck).await? {
@@ -195,6 +211,7 @@ async fn start_jobs(
         catalogues: catalogues.clone(),
         pool: pool.clone(),
         clock: runtime.clock.clone(),
+        transcodes: cache_dir.is_some(),
     };
     let builder = Builder {
         pool: pool.clone(),
@@ -210,6 +227,16 @@ async fn start_jobs(
         ),
         (Kind::BuilderRun, builder::handler(Arc::new(builder))),
     ]);
+    if let Some(cache) = cache_dir {
+        let transcoder = Transcoder {
+            pool: pool.clone(),
+            cache,
+            archive: archive.clone(),
+            catalogues: catalogues.clone(),
+            clock: runtime.clock.clone(),
+        };
+        handlers.insert(Kind::Transcode, transcode::handler(Arc::new(transcoder)));
+    }
     match lot_master_url {
         Some(url) => {
             let refresh = LotRefresh {

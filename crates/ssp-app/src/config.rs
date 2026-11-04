@@ -64,6 +64,8 @@ pub struct AppConfig {
     pub archive_dir: Option<PathBuf>,
     pub app_data_dir: Option<PathBuf>,
     pub lot_master_url: Option<String>,
+    pub cache_dir: Option<PathBuf>,
+    pub cache_budget_gib: Option<i64>,
     pub access: AccessMode,
     pub dev_access_email_ignored: bool,
     pub admin: AdminSeed,
@@ -87,6 +89,8 @@ pub enum ConfigError {
     BadTeamDomain(String),
     #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
     BadSessionDays(String),
+    #[error("SSP_CACHE_BUDGET_GIB is not a whole number of GiB: {0}")]
+    BadCacheBudget(String),
     #[error("SSP_AUDIT_DAYS is not a representable whole number of days from 1: {0}")]
     BadAuditDays(String),
     #[error(transparent)]
@@ -161,6 +165,14 @@ impl AppConfig {
                 .filter(|days| *days > 0 && days.checked_mul(86_400).is_some())
                 .ok_or(ConfigError::BadAuditDays(text))?,
         };
+        let cache_budget_gib = get("SSP_CACHE_BUDGET_GIB")
+            .map(|text| {
+                text.parse::<i64>()
+                    .ok()
+                    .filter(|gib| *gib >= 0)
+                    .ok_or(ConfigError::BadCacheBudget(text))
+            })
+            .transpose()?;
         let limit = |name: &'static str, key: &str, default: i64| {
             let value = match get(name) {
                 None => default,
@@ -224,6 +236,8 @@ impl AppConfig {
             archive_dir: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
             app_data_dir: get("SSP_APP_DATA_DIR").map(PathBuf::from),
             lot_master_url: get("SSP_LOT_MASTER_URL"),
+            cache_dir: get("SSP_CACHE_DIR").map(PathBuf::from),
+            cache_budget_gib,
             dev_access_email_ignored: require_access && dev_email.is_some(),
             access,
             admin: AdminSeed {

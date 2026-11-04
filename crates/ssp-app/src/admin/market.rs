@@ -1,3 +1,4 @@
+use crate::admin::storage::store_view;
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::jobs::{self, Ended};
@@ -19,7 +20,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use time::{Date, OffsetDateTime};
 
-fn days_by_source(archive: &Path) -> io::Result<BTreeMap<String, Vec<Date>>> {
+pub fn days_by_source(archive: &Path) -> io::Result<BTreeMap<String, Vec<Date>>> {
     let mut days: BTreeMap<String, Vec<Date>> = BTreeMap::new();
     if archive.join(INDICES).is_dir() {
         for day in list_chain_days(archive, None)?.days {
@@ -111,7 +112,7 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
     Ok(Json(json!({
         "registry": registry,
         "archive": archive,
-        "store": Value::Null,
+        "store": store_view(&state).await?,
         "candles": { "available": false },
         "risk_free_rate": rate_view(pool, state.clock.now()).await?,
         "lot_refresh": {

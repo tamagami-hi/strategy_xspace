@@ -30,6 +30,26 @@ pub const KEYS: [&str; 8] = [
     MAX_TRIALS,
 ];
 
+pub async fn cache_budget_gib<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<Option<i64>> {
+    let value: Option<Json<Value>> =
+        sqlx::query_scalar("select value from settings where key = $1")
+            .bind(CACHE_BUDGET)
+            .fetch_optional(executor)
+            .await?;
+    Ok(value.and_then(|value| value.0.as_i64()))
+}
+
+pub async fn seed_cache_budget(pool: &PgPool, gib: i64) -> sqlx::Result<u64> {
+    let seeded = sqlx::query(
+        "insert into settings (key, value) values ($1, $2) on conflict (key) do nothing",
+    )
+    .bind(CACHE_BUDGET)
+    .bind(json!(gib))
+    .execute(pool)
+    .await?;
+    Ok(seeded.rows_affected())
+}
+
 pub fn quota_bytes(value: &Value) -> Option<Option<i64>> {
     if value.is_null() {
         return Some(None);

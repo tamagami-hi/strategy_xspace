@@ -2,15 +2,18 @@ use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
+use crate::jobs::transcode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::registry::rebuild::rebuild_check;
 use ssp_core::registry::register::register_archive;
 use ssp_core::registry::writer::RegistryWriter;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use time::Date;
 
 pub const FOLDER: &str = "registry";
 pub const STOPPED: &str = "registry_check stopped before it wrote every market row";
@@ -26,6 +29,7 @@ pub struct Registration {
     pub catalogues: Arc<Catalogues>,
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
+    pub transcodes: bool,
 }
 
 pub fn handler(registration: Arc<Registration>) -> Handler {
@@ -59,7 +63,15 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
                 tracing::warn!("registry_check: the catalogue was not rebuilt: {error}");
             }
             match registered {
-                Ok(Ok(summary)) => Outcome::Done(Some(summary)),
+                Ok(Ok(summary)) => {
+                    if registration.transcodes
+                        && let Err(error) =
+                            transcode::queue_new_days(&registration.pool, &summary, now).await
+                    {
+                        tracing::warn!("registry_check: no transcode was queued: {error}");
+                    }
+                    Outcome::Done(Some(summary))
+                }
                 Ok(Err(error)) => Outcome::Failed(error),
                 Err(error) => Outcome::Failed(format!("registration failed: {error}")),
             }
@@ -154,7 +166,11 @@ pub fn register(
         unclassified.len(),
         market["rows"],
     );
+    let chains = registration.registered.iter().map(|day| day.date);
+    let matrices = registration.matrix_registered.iter().map(|day| day.date);
+    let new_dates: BTreeSet<Date> = chains.chain(matrices).collect();
     Ok(json!({
+        "new_dates": new_dates.iter().map(Date::to_string).collect::<Vec<_>>(),
         "indices_found": registration.indices_found,
         "dates": registration.dates,
         "source_days": registration.source_days,

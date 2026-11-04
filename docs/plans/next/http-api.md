@@ -44,7 +44,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 
 | Method and path | Who | Request | Response |
 | --- | --- | --- | --- |
-| `GET /health` | anyone (loopback only through nginx; behind Access from outside) | | `{"status":"ok"|"unconfigured","version":"…","db":"ok"|"unreachable"|"unconfigured","archive_days":502,"store_days":40}` (`archive_days` from A2, `store_days` from B2); `db` is a `SELECT 1` bounded by 2 s |
+| `GET /health` | anyone (loopback only through nginx; behind Access from outside) | | `{"status":"ok"|"unconfigured","version":"…","db":"ok"|"unreachable"|"unconfigured","archive_days":502,"store_days":40}` (`archive_days`, the index chains' dates, null until the catalogue is read; `store_days` null with no `SSP_CACHE_DIR`); `db` is a `SELECT 1` bounded by 2 s |
 | `GET /api/v1/auth/identity` | anyone past Access (no session needed) | | `{"access_email"}`: the Google email the request came with, for the login page |
 | `POST /api/v1/auth/login` | anyone past Access | `{"username","password"}` | `200 {"user":{…},"csrf_token":"…"}` and the `ssp_session` cookie; errors per [accounts-and-access](accounts-and-access.md) §2 |
 | `POST /api/v1/auth/logout` | user | | `204` |
@@ -294,8 +294,8 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | `GET /api/v1/admin/users`, `POST …/users` (`{"username","email"}`, role `user` always), `PATCH …/users/{id}` (`active`, `email`, `storage_quota_bytes`: null falls back to `default_user_quota_bytes`), `POST …/users/{id}/reset-password` | accounts; create and reset answer `{"user":{…},"one_time_password"}` once, never again |
 | `GET /api/v1/admin/usage` | per user: storage bytes (`storage_known` false when a finished item has no counter, data-model §3), runs, sweeps, analyses, running jobs, last sign-in |
 | `GET /api/v1/admin/jobs`, `POST …/jobs/{id}/cancel` | every user's jobs, held ones with when they start |
-| `GET /api/v1/admin/storage`, `PUT …/storage/budget` (`{"cache_budget_gib"}`) | the replay store (CACHE-3) and disks |
-| `POST /api/v1/admin/store/transcode` (`{"from","to","sources"}`), `POST …/store/evict` (`{"dates"}`) | build or drop days (a transcode is a job, held while the market is open) |
+| `GET /api/v1/admin/storage`, `PUT …/storage/budget` (`{"cache_budget_gib"}`, a whole number from 0) | the replay store (CACHE-3) and disks: `{"store":{"configured","budget_gib","used_bytes","stored_days","days":[{"date","bytes","last_replayed_ts"}]},"disks":[{"path","free_bytes","total_bytes"}]}`; a budget is enforced at once, answering `{"cache_budget_gib","used_bytes","evicted","pinned"}` |
+| `POST /api/v1/admin/store/transcode` (`{"from","to"}`), `POST …/store/evict` (`{"dates"}`) | build or drop whole days, every source of each: a transcode is a job, held while the market is open, that skips a day already stored and answers `202 {"job_id","days"}`; a registration queues one for the days it adds; an eviction answers as a budget does, leaving a day in use |
 | `GET/POST/PATCH /api/v1/admin/lot-sizes`, `…/charges`, `…/sessions`, `…/brokerage-plans`, `POST …/{table}/{id}/verify` | the SIM-4 tables and the brokerage plans (`{"name","instrument_kind","per_order_paise","pct","cap_paise","effective_from"}`, simulator §6's formula); overlapping rows refused |
 | `POST /api/v1/admin/lot-sizes/import` | NSE's `fo_mktlots.csv` (an upload, at most 1 MiB): stock lot sizes by contract month, each row unverified until verified (the costs reference §7) |
 | `GET/POST /api/v1/admin/market-events`, `DELETE …/market-events/{id}` | the event calendar the analytics break results down by: `{"date","kind","description","source"}` |
@@ -303,7 +303,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | `GET/POST /api/v1/admin/holidays`, `DELETE …/holidays/{id}` | `exchange_holidays` (PRJ-6): `{"date","exchange":"NSE","description","source"}` |
 | `GET /api/v1/admin/settings`, `PUT …/settings/{key}` | the `settings` rows ([data-model](data-model.md) §4) |
 | `GET /api/v1/admin/audit` | the audit log, paged |
-| `GET /api/v1/admin/market` | `{"registry":{"ids","last_check","last_rebuild"},"archive":{"sources":[{"source","days","registered","first_date","last_date"}]},"store","candles":{"available"},"risk_free_rate":{"effective_from","rate_ppb","entered_ts","age_days"},"lot_refresh":{"configured","last":{"status","finished_ts","error","summary"}}}`; `registry` and `archive` are null with no archive, `risk_free_rate` with no row |
+| `GET /api/v1/admin/market` | `{"registry":{"ids","last_check","last_rebuild"},"archive":{"sources":[{"source","days","registered","first_date","last_date"}]},"store" (as `GET …/storage`),"candles":{"available"},"risk_free_rate":{"effective_from","rate_ppb","entered_ts","age_days"},"lot_refresh":{"configured","last":{"status","finished_ts","error","summary"}}}`; `registry` and `archive` are null with no archive, `risk_free_rate` with no row |
 | `POST /api/v1/admin/market/registry-check` | queues a `registry_check` that also runs the rebuild check, held in the session like every job; `202 {"job_id"}` |
 
 ## 10. Job progress

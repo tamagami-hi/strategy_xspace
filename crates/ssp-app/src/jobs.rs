@@ -11,3 +11,4 @@ pub mod queue;
 pub mod registry;
 pub mod runner;
 pub mod storage;
+pub mod transcode;

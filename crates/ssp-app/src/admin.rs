@@ -13,4 +13,5 @@ pub mod plans;
 pub mod rates;
 pub mod sessions;
 pub mod settings;
+pub mod storage;
 pub mod users;

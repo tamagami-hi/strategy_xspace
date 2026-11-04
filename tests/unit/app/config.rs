@@ -340,3 +340,21 @@ fn operational_count_environment_values_are_exact_positive_int32_numbers() {
 
 #[path = "config/audit.rs"]
 mod audit;
+
+#[test]
+fn a_cache_budget_is_a_whole_number_of_gib_and_has_no_default() {
+    let read = |text: Option<&str>| {
+        AppConfig::from_lookup(|name| match name {
+            "SSP_CACHE_BUDGET_GIB" => text.map(str::to_string),
+            _ => None,
+        })
+    };
+    assert_eq!(read(None).unwrap().cache_budget_gib, None);
+    assert_eq!(read(Some("1500")).unwrap().cache_budget_gib, Some(1500));
+    for bad in ["-1", "1.5", "lots"] {
+        assert!(matches!(
+            read(Some(bad)),
+            Err(ConfigError::BadCacheBudget(text)) if text == bad
+        ));
+    }
+}

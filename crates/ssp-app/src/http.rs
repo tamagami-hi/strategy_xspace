@@ -19,6 +19,7 @@ use crate::auth::login;
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
+use crate::jobs::transcode;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::routing::{any, delete, get, patch, post};
 use axum::{Json, Router, middleware};
@@ -43,6 +44,7 @@ pub struct AppState {
     pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
+    pub cache_dir: Option<PathBuf>,
     pub limits: Arc<limits::Limits>,
 }
 
@@ -88,6 +90,16 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/market/registry-check",
             post(admin::market::registry_check),
         )
+        .route("/api/v1/admin/storage", get(admin::storage::overview))
+        .route(
+            "/api/v1/admin/storage/budget",
+            axum::routing::put(admin::storage::set_budget),
+        )
+        .route(
+            "/api/v1/admin/store/transcode",
+            post(admin::storage::transcode),
+        )
+        .route("/api/v1/admin/store/evict", post(admin::storage::evict))
         .route("/api/v1/admin/settings", get(admin::settings::list))
         .route(
             "/api/v1/admin/settings/{key}",
@@ -205,6 +217,12 @@ async fn not_found() -> ApiError {
     ApiError::not_found()
 }
 
+async fn store_days(cache: Option<PathBuf>) -> Option<usize> {
+    let cache = cache?;
+    let days = tokio::task::spawn_blocking(move || transcode::days_of(&cache)).await;
+    days.ok()?.ok().map(|days| days.len())
+}
+
 async fn health(State(state): State<AppState>) -> Json<Value> {
     let status = if state.configured {
         "ok"
@@ -221,7 +239,13 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
             }
         }
     };
-    Json(json!({ "status": status, "version": env!("CARGO_PKG_VERSION"), "db": db }))
+    Json(json!({
+        "status": status,
+        "version": env!("CARGO_PKG_VERSION"),
+        "db": db,
+        "archive_days": state.catalogues.archive_days(),
+        "store_days": store_days(state.cache_dir.clone()).await,
+    }))
 }
 
 #[cfg(test)]
