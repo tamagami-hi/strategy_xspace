@@ -1,0 +1,74 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { Chain, ChainSide } from '../../src/api/types/market'
+import { ChainTable, atmStrike } from '../../src/chain/ChainTable'
+
+function side(id: number, ltp: number | null): ChainSide {
+  return { security_id: id, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10100, oi: 1500, volume: 20, iv: 0.1234, delta: 0.5 }
+}
+
+const CHAIN: Chain = {
+  ts: Date.UTC(2026, 9, 30, 3, 50),
+  spot_paise: 2_500_400,
+  vix_x100: 1400,
+  expiry: '2026-11-03',
+  forward_paise: 2_501_000,
+  risk_free_rate_ppb: 55_000_000,
+  strikes: [
+    { strike_paise: 2_490_000, ce: side(1, 15000), pe: null },
+    { strike_paise: 2_500_000, ce: side(3, 10250), pe: side(4, 9875) },
+    { strike_paise: 2_510_000, ce: null, pe: side(6, 14000) },
+  ],
+}
+
+function row(strike: string) {
+  const found = screen.getByRole('rowheader', { name: strike }).closest('tr')
+  if (!found) {
+    throw new Error(`no row for ${strike}`)
+  }
+  return within(found)
+}
+
+describe('ChainTable', () => {
+  it('puts the strikes down the middle, calls left and puts right, and shows the forward', () => {
+    render(<ChainTable chain={CHAIN} />)
+    const names = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
+    expect(names.indexOf('Strike')).toBe(6)
+    expect(names.slice(0, 6)).toEqual(['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP'])
+    expect(names.slice(7)).toEqual(['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI'])
+    expect(screen.getByText('Forward ₹25,010.00, spot ₹25,004.00, expiry 2026-11-03')).toBeInTheDocument()
+    expect(row('₹25,000.00').getByText('₹102.50')).toBeInTheDocument()
+  })
+
+  it('marks the strike nearest the spot as ATM, and a tie takes the lower', () => {
+    expect(atmStrike(CHAIN)).toBe(2_500_000)
+    expect(atmStrike({ ...CHAIN, spot_paise: 2_505_000 })).toBe(2_500_000)
+    expect(atmStrike({ ...CHAIN, spot_paise: null })).toBeNull()
+    render(<ChainTable chain={CHAIN} />)
+    expect(screen.getByRole('rowheader', { name: '₹25,000.00' }).closest('tr')).toHaveAttribute('data-atm', 'true')
+    expect(screen.getByRole('rowheader', { name: '₹24,900.00' }).closest('tr')).toHaveAttribute('data-atm', 'false')
+  })
+
+  it('leaves an absent side blank, never a zero', () => {
+    render(<ChainTable chain={CHAIN} />)
+    const cells = row('₹24,900.00').getAllByRole('cell')
+    expect(cells.slice(6).map((cell) => cell.textContent)).toEqual(['', '', '', '', '', ''])
+  })
+
+  it('says no rate entered where a day has no risk-free rate', () => {
+    const noRate = { ...CHAIN, risk_free_rate_ppb: null, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), iv: null, delta: null } }] }
+    render(<ChainTable chain={noRate} />)
+    expect(row('₹25,000.00').getAllByText('no rate entered').length).toBeGreaterThan(0)
+  })
+
+  it('hands a clicked cell to the picker, and offers no button without one', async () => {
+    const pick = vi.fn()
+    const { unmount } = render(<ChainTable chain={CHAIN} onPick={pick} />)
+    await userEvent.click(screen.getByRole('button', { name: 'PE ₹25,000.00 LTP ₹98.75' }))
+    expect(pick).toHaveBeenCalledWith({ strikePaise: 2_500_000, side: 'PE', cell: CHAIN.strikes[1].pe })
+    unmount()
+    render(<ChainTable chain={CHAIN} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
