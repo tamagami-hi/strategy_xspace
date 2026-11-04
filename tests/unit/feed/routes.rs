@@ -1,15 +1,11 @@
 use super::*;
 use crate::format::{ARROW_TYPE, NEXT_CURSOR};
 use crate::gate::Gate;
-use crate::http::tests::{fetch, open, state};
-use crate::http::{Tables, router};
+use crate::http::router;
+use crate::http::tests::{fetch, open, state, with_session};
 use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode, header};
-use ssp_core::exchange::Exchange;
-use ssp_core::tables::{Segment, SessionRow};
-use std::sync::Arc;
-use time::macros::{date, time};
 use tower::ServiceExt;
 
 const OPEN: &str = "2026-10-29T09:15:00%2B05:30";
@@ -18,24 +14,6 @@ const END: &str = "2026-10-29T15:30:00%2B05:30";
 
 fn v1(path: &str) -> String {
     format!("/api/feed/v1/{path}")
-}
-
-fn with_session(state: FeedState) -> FeedState {
-    let tables = Tables {
-        sessions: vec![SessionRow {
-            id: 0,
-            exchange: Exchange::Nse,
-            segment: Segment::Fo,
-            open: time!(09:15),
-            close: time!(15:30),
-            expiring_index_close: None,
-            effective_from: date!(2026 - 01 - 01),
-            verified: false,
-        }],
-        ..Tables::default()
-    };
-    *state.tables.write().unwrap() = Arc::new(tables);
-    state
 }
 
 #[tokio::test]

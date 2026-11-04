@@ -2,9 +2,12 @@ use super::*;
 use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode};
+use ssp_core::exchange::Exchange;
 use ssp_core::registry::log::read_log;
+use ssp_core::tables::Segment;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use time::macros::{date, time};
 use tower::ServiceExt;
 
 fn fixtures() -> PathBuf {
@@ -27,6 +30,24 @@ pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
         listing: Arc::default(),
         streams: crate::stream::Streams::new(crate::stream::STREAM_TARGETS),
     }
+}
+
+pub(crate) fn with_session(state: FeedState) -> FeedState {
+    let tables = Tables {
+        sessions: vec![SessionRow {
+            id: 0,
+            exchange: Exchange::Nse,
+            segment: Segment::Fo,
+            open: time!(09:15),
+            close: time!(15:30),
+            expiring_index_close: None,
+            effective_from: date!(2026 - 01 - 01),
+            verified: false,
+        }],
+        ..Tables::default()
+    };
+    *state.tables.write().unwrap() = Arc::new(tables);
+    state
 }
 
 pub(crate) fn open() -> FeedState {

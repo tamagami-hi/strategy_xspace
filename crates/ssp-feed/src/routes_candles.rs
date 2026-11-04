@@ -120,3 +120,7 @@ pub async fn candles(
     };
     respond(&id, answered.await)
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/feed/routes_candles.rs"]
+mod tests;
