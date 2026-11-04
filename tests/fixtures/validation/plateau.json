@@ -1,0 +1,1087 @@
+[
+ {
+  "name": "hill",
+  "direction": "maximise",
+  "steps": [
+   7,
+   5
+  ],
+  "best": 17,
+  "cells": [
+   {
+    "coordinates": [
+     0,
+     0
+    ],
+    "objective": 5.0,
+    "net_pnl": 3.0
+   },
+   {
+    "coordinates": [
+     0,
+     1
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     0,
+     2
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     0,
+     3
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     0,
+     4
+    ],
+    "objective": 5.0,
+    "net_pnl": 3.0
+   },
+   {
+    "coordinates": [
+     1,
+     0
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     1,
+     1
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     1,
+     2
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     1,
+     3
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     1,
+     4
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     2,
+     0
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     2,
+     1
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     2,
+     2
+    ],
+    "objective": 9.0,
+    "net_pnl": 7.0
+   },
+   {
+    "coordinates": [
+     2,
+     3
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     2,
+     4
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     3,
+     0
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     3,
+     1
+    ],
+    "objective": 9.0,
+    "net_pnl": 7.0
+   },
+   {
+    "coordinates": [
+     3,
+     2
+    ],
+    "objective": 10.0,
+    "net_pnl": 8.0
+   },
+   {
+    "coordinates": [
+     3,
+     3
+    ],
+    "objective": 9.0,
+    "net_pnl": 7.0
+   },
+   {
+    "coordinates": [
+     3,
+     4
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     4,
+     0
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     4,
+     1
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     4,
+     2
+    ],
+    "objective": 9.0,
+    "net_pnl": 7.0
+   },
+   {
+    "coordinates": [
+     4,
+     3
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     4,
+     4
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     5,
+     0
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     5,
+     1
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     5,
+     2
+    ],
+    "objective": 8.0,
+    "net_pnl": 6.0
+   },
+   {
+    "coordinates": [
+     5,
+     3
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     5,
+     4
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     6,
+     0
+    ],
+    "objective": 5.0,
+    "net_pnl": 3.0
+   },
+   {
+    "coordinates": [
+     6,
+     1
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     6,
+     2
+    ],
+    "objective": 7.0,
+    "net_pnl": 5.0
+   },
+   {
+    "coordinates": [
+     6,
+     3
+    ],
+    "objective": 6.0,
+    "net_pnl": 4.0
+   },
+   {
+    "coordinates": [
+     6,
+     4
+    ],
+    "objective": 5.0,
+    "net_pnl": 3.0
+   }
+  ],
+  "plateau": {
+   "value": 10.0,
+   "neighbours": 8,
+   "possible": 8,
+   "median": 8.5,
+   "median_ratio": 0.85,
+   "positive_share": 1.0,
+   "worst": 8.0
+  }
+ },
+ {
+  "name": "corner_peak",
+  "direction": "maximise",
+  "steps": [
+   6,
+   6
+  ],
+  "best": 5,
+  "cells": [
+   {
+    "coordinates": [
+     0,
+     0
+    ],
+    "objective": -0.14352784842089522,
+    "net_pnl": -0.14352784842089522
+   },
+   {
+    "coordinates": [
+     0,
+     1
+    ],
+    "objective": -0.48442290286919004,
+    "net_pnl": -0.48442290286919004
+   },
+   {
+    "coordinates": [
+     0,
+     2
+    ],
+    "objective": -0.7889225154851641,
+    "net_pnl": -0.7889225154851641
+   },
+   {
+    "coordinates": [
+     0,
+     3
+    ],
+    "objective": 0.6339805331625986,
+    "net_pnl": 0.6339805331625986
+   },
+   {
+    "coordinates": [
+     0,
+     4
+    ],
+    "objective": 1.1285999300465588,
+    "net_pnl": 1.1285999300465588
+   },
+   {
+    "coordinates": [
+     0,
+     5
+    ],
+    "objective": 40.0,
+    "net_pnl": 40.0
+   },
+   {
+    "coordinates": [
+     1,
+     0
+    ],
+    "objective": -0.8473368663050447,
+    "net_pnl": -0.8473368663050447
+   },
+   {
+    "coordinates": [
+     1,
+     1
+    ],
+    "objective": -1.7032586603763606,
+    "net_pnl": -1.7032586603763606
+   },
+   {
+    "coordinates": [
+     1,
+     2
+    ],
+    "objective": -2.07657462426698,
+    "net_pnl": -2.07657462426698
+   },
+   {
+    "coordinates": [
+     1,
+     3
+    ],
+    "objective": 1.8671744680420819,
+    "net_pnl": 1.8671744680420819
+   },
+   {
+    "coordinates": [
+     1,
+     4
+    ],
+    "objective": 0.2508740862312149,
+    "net_pnl": 0.2508740862312149
+   },
+   {
+    "coordinates": [
+     1,
+     5
+    ],
+    "objective": -1.0156295877683126,
+    "net_pnl": -1.0156295877683126
+   },
+   {
+    "coordinates": [
+     2,
+     0
+    ],
+    "objective": 0.15274131060412852,
+    "net_pnl": 0.15274131060412852
+   },
+   {
+    "coordinates": [
+     2,
+     1
+    ],
+    "objective": 1.1194066580892206,
+    "net_pnl": 1.1194066580892206
+   },
+   {
+    "coordinates": [
+     2,
+     2
+    ],
+    "objective": 1.7235053144971384,
+    "net_pnl": 1.7235053144971384
+   },
+   {
+    "coordinates": [
+     2,
+     3
+    ],
+    "objective": 1.0161301991662797,
+    "net_pnl": 1.0161301991662797
+   },
+   {
+    "coordinates": [
+     2,
+     4
+    ],
+    "objective": 0.08289268428708249,
+    "net_pnl": 0.08289268428708249
+   },
+   {
+    "coordinates": [
+     2,
+     5
+    ],
+    "objective": -0.03830014133303817,
+    "net_pnl": -0.03830014133303817
+   },
+   {
+    "coordinates": [
+     3,
+     0
+    ],
+    "objective": 0.0542658784697752,
+    "net_pnl": 0.0542658784697752
+   },
+   {
+    "coordinates": [
+     3,
+     1
+    ],
+    "objective": 1.2008057914113326,
+    "net_pnl": 1.2008057914113326
+   },
+   {
+    "coordinates": [
+     3,
+     2
+    ],
+    "objective": -1.7881008837891739,
+    "net_pnl": -1.7881008837891739
+   },
+   {
+    "coordinates": [
+     3,
+     3
+    ],
+    "objective": 1.653045579199011,
+    "net_pnl": 1.653045579199011
+   },
+   {
+    "coordinates": [
+     3,
+     4
+    ],
+    "objective": 0.2537642259233169,
+    "net_pnl": 0.2537642259233169
+   },
+   {
+    "coordinates": [
+     3,
+     5
+    ],
+    "objective": 1.238281234603248,
+    "net_pnl": 1.238281234603248
+   },
+   {
+    "coordinates": [
+     4,
+     0
+    ],
+    "objective": -1.1861353153204715,
+    "net_pnl": -1.1861353153204715
+   },
+   {
+    "coordinates": [
+     4,
+     1
+    ],
+    "objective": -0.1660731377457934,
+    "net_pnl": -0.1660731377457934
+   },
+   {
+    "coordinates": [
+     4,
+     2
+    ],
+    "objective": 0.31331360909211,
+    "net_pnl": 0.31331360909211
+   },
+   {
+    "coordinates": [
+     4,
+     3
+    ],
+    "objective": 1.49808902725935,
+    "net_pnl": 1.49808902725935
+   },
+   {
+    "coordinates": [
+     4,
+     4
+    ],
+    "objective": 0.6182581189261976,
+    "net_pnl": 0.6182581189261976
+   },
+   {
+    "coordinates": [
+     4,
+     5
+    ],
+    "objective": -0.7607718229726721,
+    "net_pnl": -0.7607718229726721
+   },
+   {
+    "coordinates": [
+     5,
+     0
+    ],
+    "objective": 0.055898892460241933,
+    "net_pnl": 0.055898892460241933
+   },
+   {
+    "coordinates": [
+     5,
+     1
+    ],
+    "objective": -0.7876560268219809,
+    "net_pnl": -0.7876560268219809
+   },
+   {
+    "coordinates": [
+     5,
+     2
+    ],
+    "objective": 0.16681257818175618,
+    "net_pnl": 0.16681257818175618
+   },
+   {
+    "coordinates": [
+     5,
+     3
+    ],
+    "objective": -0.4655824249885622,
+    "net_pnl": -0.4655824249885622
+   },
+   {
+    "coordinates": [
+     5,
+     4
+    ],
+    "objective": -1.0737982011657285,
+    "net_pnl": -1.0737982011657285
+   },
+   {
+    "coordinates": [
+     5,
+     5
+    ],
+    "objective": 1.5323333883902435,
+    "net_pnl": 1.5323333883902435
+   }
+  ],
+  "plateau": {
+   "value": 40.0,
+   "neighbours": 3,
+   "possible": 3,
+   "median": 0.2508740862312149,
+   "median_ratio": 0.006271852155780372,
+   "positive_share": 0.6666666666666666,
+   "worst": -1.0156295877683126
+  }
+ },
+ {
+  "name": "random_sweep",
+  "direction": "maximise",
+  "steps": [
+   5,
+   5
+  ],
+  "best": 5,
+  "cells": [
+   {
+    "coordinates": [
+     0,
+     1
+    ],
+    "objective": 3.2584337607007194,
+    "net_pnl": -1.7415662392992806
+   },
+   {
+    "coordinates": [
+     0,
+     4
+    ],
+    "objective": 6.306844915642061,
+    "net_pnl": 1.3068449156420607
+   },
+   {
+    "coordinates": [
+     1,
+     3
+    ],
+    "objective": 6.197123099831886,
+    "net_pnl": 1.1971230998318863
+   },
+   {
+    "coordinates": [
+     1,
+     4
+    ],
+    "objective": 4.21986084806636,
+    "net_pnl": -0.78013915193364
+   },
+   {
+    "coordinates": [
+     2,
+     0
+    ],
+    "objective": 9.454541666187898,
+    "net_pnl": 4.4545416661878985
+   },
+   {
+    "coordinates": [
+     2,
+     2
+    ],
+    "objective": 30.0,
+    "net_pnl": 25.0
+   },
+   {
+    "coordinates": [
+     2,
+     4
+    ],
+    "objective": 5.399039996184168,
+    "net_pnl": 0.3990399961841682
+   },
+   {
+    "coordinates": [
+     3,
+     0
+    ],
+    "objective": 3.167973351504803,
+    "net_pnl": -1.832026648495197
+   },
+   {
+    "coordinates": [
+     3,
+     1
+    ],
+    "objective": 4.827717172168824,
+    "net_pnl": -0.1722828278311761
+   },
+   {
+    "coordinates": [
+     3,
+     2
+    ],
+    "objective": 2.3060845940346724,
+    "net_pnl": -2.6939154059653276
+   },
+   {
+    "coordinates": [
+     3,
+     4
+    ],
+    "objective": 6.966789860729898,
+    "net_pnl": 1.9667898607298984
+   },
+   {
+    "coordinates": [
+     4,
+     0
+    ],
+    "objective": 4.08782904283927,
+    "net_pnl": -0.9121709571607299
+   },
+   {
+    "coordinates": [
+     4,
+     2
+    ],
+    "objective": 6.798566659024582,
+    "net_pnl": 1.7985666590245817
+   },
+   {
+    "coordinates": [
+     4,
+     4
+    ],
+    "objective": 8.30361231499059,
+    "net_pnl": 3.3036123149905894
+   }
+  ],
+  "plateau": {
+   "value": 30.0,
+   "neighbours": 3,
+   "possible": 8,
+   "median": 4.827717172168824,
+   "median_ratio": 0.1609239057389608,
+   "positive_share": 0.3333333333333333,
+   "worst": 2.3060845940346724
+  }
+ },
+ {
+  "name": "minimised",
+  "direction": "minimise",
+  "steps": [
+   4,
+   3,
+   3
+  ],
+  "best": 24,
+  "cells": [
+   {
+    "coordinates": [
+     0,
+     0,
+     0
+    ],
+    "objective": 6.389758966599208,
+    "net_pnl": 1.3897589665992087
+   },
+   {
+    "coordinates": [
+     0,
+     0,
+     1
+    ],
+    "objective": 6.578816483032625,
+    "net_pnl": 1.578816483032625
+   },
+   {
+    "coordinates": [
+     0,
+     0,
+     2
+    ],
+    "objective": 6.776738823782763,
+    "net_pnl": 1.7767388237827633
+   },
+   {
+    "coordinates": [
+     0,
+     1,
+     0
+    ],
+    "objective": 5.951093225099396,
+    "net_pnl": 0.9510932250993959
+   },
+   {
+    "coordinates": [
+     0,
+     1,
+     1
+    ],
+    "objective": 3.9187513002174397,
+    "net_pnl": -1.0812486997825603
+   },
+   {
+    "coordinates": [
+     0,
+     1,
+     2
+    ],
+    "objective": 5.2296768777164475,
+    "net_pnl": 0.22967687771644718
+   },
+   {
+    "coordinates": [
+     0,
+     2,
+     0
+    ],
+    "objective": 5.9326682311069625,
+    "net_pnl": 0.9326682311069627
+   },
+   {
+    "coordinates": [
+     0,
+     2,
+     1
+    ],
+    "objective": 4.440540481538192,
+    "net_pnl": -0.5594595184618079
+   },
+   {
+    "coordinates": [
+     0,
+     2,
+     2
+    ],
+    "objective": 4.937338896411715,
+    "net_pnl": -0.06266110358828536
+   },
+   {
+    "coordinates": [
+     1,
+     0,
+     0
+    ],
+    "objective": 6.205171328961462,
+    "net_pnl": 1.2051713289614616
+   },
+   {
+    "coordinates": [
+     1,
+     0,
+     1
+    ],
+    "objective": 5.648063993833067,
+    "net_pnl": 0.6480639938330673
+   },
+   {
+    "coordinates": [
+     1,
+     0,
+     2
+    ],
+    "objective": 6.253239903484818,
+    "net_pnl": 1.2532399034848178
+   },
+   {
+    "coordinates": [
+     1,
+     1,
+     0
+    ],
+    "objective": 7.842485035109216,
+    "net_pnl": 2.842485035109216
+   },
+   {
+    "coordinates": [
+     1,
+     1,
+     1
+    ],
+    "objective": 4.424431191166304,
+    "net_pnl": -0.5755688088336952
+   },
+   {
+    "coordinates": [
+     1,
+     1,
+     2
+    ],
+    "objective": 5.901775009033846,
+    "net_pnl": 0.9017750090338463
+   },
+   {
+    "coordinates": [
+     1,
+     2,
+     0
+    ],
+    "objective": 5.729516002304268,
+    "net_pnl": 0.7295160023042684
+   },
+   {
+    "coordinates": [
+     1,
+     2,
+     1
+    ],
+    "objective": 6.9413457649936365,
+    "net_pnl": 1.941345764993636
+   },
+   {
+    "coordinates": [
+     1,
+     2,
+     2
+    ],
+    "objective": 7.161417079059921,
+    "net_pnl": 2.1614170790599214
+   },
+   {
+    "coordinates": [
+     2,
+     0,
+     0
+    ],
+    "objective": 6.57488046937083,
+    "net_pnl": 1.5748804693708296
+   },
+   {
+    "coordinates": [
+     2,
+     0,
+     1
+    ],
+    "objective": 5.62011110769286,
+    "net_pnl": 0.6201111076928594
+   },
+   {
+    "coordinates": [
+     2,
+     0,
+     2
+    ],
+    "objective": 7.167987512701547,
+    "net_pnl": 2.1679875127015467
+   },
+   {
+    "coordinates": [
+     2,
+     1,
+     0
+    ],
+    "objective": 8.520123996198338,
+    "net_pnl": 3.5201239961983384
+   },
+   {
+    "coordinates": [
+     2,
+     1,
+     1
+    ],
+    "objective": 7.836173488660581,
+    "net_pnl": 2.8361734886605814
+   },
+   {
+    "coordinates": [
+     2,
+     1,
+     2
+    ],
+    "objective": 5.424599353559334,
+    "net_pnl": 0.4245993535593342
+   },
+   {
+    "coordinates": [
+     2,
+     2,
+     0
+    ],
+    "objective": 3.872391454519501,
+    "net_pnl": -1.127608545480499
+   },
+   {
+    "coordinates": [
+     2,
+     2,
+     1
+    ],
+    "objective": 6.30656044303244,
+    "net_pnl": 1.3065604430324402
+   },
+   {
+    "coordinates": [
+     2,
+     2,
+     2
+    ],
+    "objective": 6.777206241896643,
+    "net_pnl": 1.7772062418966428
+   },
+   {
+    "coordinates": [
+     3,
+     0,
+     0
+    ],
+    "objective": 5.7896215376725895,
+    "net_pnl": 0.7896215376725899
+   },
+   {
+    "coordinates": [
+     3,
+     0,
+     1
+    ],
+    "objective": 6.542972527095749,
+    "net_pnl": 1.5429725270957486
+   },
+   {
+    "coordinates": [
+     3,
+     0,
+     2
+    ],
+    "objective": 5.456454846261918,
+    "net_pnl": 0.4564548462619178
+   },
+   {
+    "coordinates": [
+     3,
+     1,
+     0
+    ],
+    "objective": 6.392617614289868,
+    "net_pnl": 1.392617614289868
+   },
+   {
+    "coordinates": [
+     3,
+     1,
+     1
+    ],
+    "objective": 5.361689280859526,
+    "net_pnl": 0.3616892808595259
+   },
+   {
+    "coordinates": [
+     3,
+     1,
+     2
+    ],
+    "objective": 7.253571244380927,
+    "net_pnl": 2.253571244380927
+   },
+   {
+    "coordinates": [
+     3,
+     2,
+     0
+    ],
+    "objective": 6.2111108524727925,
+    "net_pnl": 1.2111108524727925
+   },
+   {
+    "coordinates": [
+     3,
+     2,
+     1
+    ],
+    "objective": 6.695207601853879,
+    "net_pnl": 1.6952076018538786
+   },
+   {
+    "coordinates": [
+     3,
+     2,
+     2
+    ],
+    "objective": 9.089275700442231,
+    "net_pnl": 4.089275700442231
+   }
+  ],
+  "plateau": {
+   "value": 3.872391454519501,
+   "neighbours": 11,
+   "possible": 11,
+   "median": 6.392617614289868,
+   "median_ratio": 1.6508190582925157,
+   "positive_share": 0.9090909090909091,
+   "worst": 8.520123996198338
+  }
+ }
+]

@@ -6,3 +6,4 @@ pub mod degradation;
 #[path = "../../../../tests/unit/core/validation/fixture.rs"]
 pub(crate) mod fixture;
 pub mod haircut;
+pub mod plateau;
