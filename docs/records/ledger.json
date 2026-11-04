@@ -385,7 +385,8 @@
         {
           "id": "13 delete a run",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fa6ff2c",
           "also": []
         },
         {
