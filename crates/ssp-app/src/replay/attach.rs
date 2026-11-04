@@ -11,6 +11,7 @@ use crate::replay::attached::{Attached, range_of};
 use crate::replay::open_day;
 use serde::Deserialize;
 use serde_json::json;
+use ssp_core::adjust::view::base_settings;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
@@ -97,7 +98,8 @@ pub(crate) async fn attached_of(
     }
     let version = strategies::version(pool, asked.strategy_id, asked.strategy_version).await?;
     let version = version.ok_or_else(ApiError::not_found)?;
-    let model = FillModel::from_name(&asked.fill_model)
+    let fill_model = FillModel::from_name(&asked.fill_model);
+    let model = fill_model
         .and_then(|model| model.per_second().ok())
         .ok_or_else(|| refused("fill_model", "next_touch, same_touch or ltp"))?;
     if asked.capital_paise.is_some_and(|capital| capital <= 0) {
@@ -109,6 +111,7 @@ pub(crate) async fn attached_of(
     let document = resolved(&version.spec.0)?;
     checked(&document, underlying)?;
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
+    let settings = base_settings(&document);
     let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
     Ok(Attached {
         document,
@@ -133,6 +136,9 @@ pub(crate) async fn attached_of(
         named_vix: Vec::new(),
         sessions_per_year: sessions_per_year(1, date, date),
         warm: None,
+        settings,
+        archived_dates: Arc::new(BTreeSet::from([date])),
+        optimistic: fill_model.is_some_and(FillModel::optimistic),
     })
 }
 
@@ -176,6 +182,12 @@ pub(crate) fn trusted(opening: &Opening<'_>) -> Result<(), ApiError> {
     let message = "a schema-1 day's strike axis is untrusted (row 28)";
     let reason = json!({"code": "untrusted_day", "message": message});
     Err(ApiError::not_backtestable(message, vec![reason]))
+}
+
+pub(crate) fn archived_dates(opening: &Opening<'_>) -> Result<Arc<BTreeSet<Date>>, ApiError> {
+    let listing = list_chain_days(&opening.sources.archive, None).map_err(ApiError::internal)?;
+    let dates = listing.days.iter().map(|day| day.date);
+    Ok(Arc::new(dates.collect()))
 }
 
 fn dates_before(sources: &Sources, underlying: Underlying, date: Date, most: usize) -> Vec<Date> {

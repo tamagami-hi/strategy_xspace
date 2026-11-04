@@ -1,4 +1,4 @@
-use crate::limits::support::{Ready, ready};
+use crate::limits::support::{Ready, Work, ready};
 use crate::runs::{post_run, run_body};
 use crate::strategy::{create, edited};
 use crate::sweeps::{SWEEPS, grid_body};
@@ -45,11 +45,7 @@ fn trades_of(ready: &Ready, run: Uuid) -> Vec<Trade> {
     read_table(&folder.join(TRADES_FILE)).unwrap()
 }
 
-pub async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> Uuid {
-    let work = &ready.work;
-    let posted = post_run(&work.app, &work.owner, run_body(strategy, from, to)).await;
-    assert_eq!(posted.status, 202, "{}", posted.text);
-    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+pub async fn finished_run(work: &Work, run: Uuid) {
     tokio::time::timeout(Wait::from_secs(60), async {
         loop {
             let status: String = sqlx::query_scalar("select status from runs where id = $1")
@@ -66,6 +62,14 @@ pub async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> U
     })
     .await
     .unwrap();
+}
+
+pub async fn plain_run(ready: &Ready, strategy: Uuid, from: &str, to: &str) -> Uuid {
+    let work = &ready.work;
+    let posted = post_run(&work.app, &work.owner, run_body(strategy, from, to)).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    finished_run(work, run).await;
     run
 }
 

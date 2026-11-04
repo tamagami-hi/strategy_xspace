@@ -51,6 +51,16 @@ impl Holding<'_> {
 }
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
+    pub fn open_with_days(
+        setup: &DaySetup<'a>,
+        day: D,
+        vix: VixDay,
+        start: Start,
+        dates: Arc<BTreeSet<Date>>,
+    ) -> Result<Self, RunError> {
+        Self::open_carried(setup, day, vix, start, dates, None)
+    }
+
     pub(super) fn open_carried(
         setup: &DaySetup<'a>,
         day: D,

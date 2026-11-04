@@ -10,18 +10,22 @@ use ssp_core::backtest::run::base_adjusted;
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::charges::Tables;
+use ssp_core::metrics::report::OPTIMISTIC_FILLS;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::Fill;
+use ssp_core::results::settings::Settings;
 use ssp_core::results::view::{RateUsed, StrategyVersion};
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
-use ssp_core::spec::document::Document;
+use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::expressions::{ExpressionDay, Expressions};
 use ssp_core::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
+use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
+use time::Date;
 
 pub struct Attached {
     pub document: Document,
@@ -40,6 +44,9 @@ pub struct Attached {
     pub named_vix: Vec<(String, VixDay)>,
     pub sessions_per_year: Option<f64>,
     pub warm: Option<ChainWarm>,
+    pub settings: Settings,
+    pub archived_dates: Arc<BTreeSet<Date>>,
+    pub optimistic: bool,
 }
 
 pub struct Stepper<'a> {
@@ -110,7 +117,10 @@ fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String
         days: std::slice::from_ref(&outcome.row),
         path: &outcome.path,
     };
-    let metrics = base_adjusted(&stored, document, &run).metrics;
+    let mut metrics = base_adjusted(&stored, document, &run).metrics;
+    if attached.optimistic {
+        metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
     serde_json::to_value(metrics).map_err(|error| error.to_string())
 }
 
@@ -132,6 +142,7 @@ fn setup_of<'a>(
     registry: &'a Registry,
     expressions: Option<ExpressionDay<'a>>,
 ) -> DaySetup<'a> {
+    let held = attached.document.strategy_type != StrategyType::Intraday;
     DaySetup {
         document: &attached.document,
         registry,
@@ -142,7 +153,7 @@ fn setup_of<'a>(
         },
         brokerage: None,
         model: attached.model,
-        in_run: None,
+        in_run: held.then_some(&attached.settings),
         risk_free_rates: &attached.risk_free_rates,
         prior_range: attached.prior_range,
         expressions,
@@ -156,8 +167,11 @@ fn run_of<'a>(
     attached: &Attached,
     day: &Arc<DayColumns>,
 ) -> Result<DayRun<'a>, String> {
-    let vix = attached.vix.clone().unwrap_or_else(|| Arc::clone(day));
-    DayRun::open(setup, Arc::clone(day), VixDay::of(Some(vix)), Start::DAY)
+    let vix = VixDay::of(Some(
+        attached.vix.clone().unwrap_or_else(|| Arc::clone(day)),
+    ));
+    let dates = Arc::clone(&attached.archived_dates);
+    DayRun::open_with_days(setup, Arc::clone(day), vix, Start::DAY, dates)
         .map_err(|error| text(&error))
 }
 
