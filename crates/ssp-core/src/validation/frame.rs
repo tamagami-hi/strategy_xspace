@@ -44,6 +44,33 @@ fn t_of(row: &[f64], lags: usize) -> Result<f64, Unknown> {
     newey_west_t(row, lags).ok_or(Unknown::ConstantSeries)
 }
 
+fn reason_of(error: CscvError) -> Unknown {
+    match error {
+        CscvError::Stopped => Unknown::Stopped,
+        CscvError::TooFewTrials => Unknown::TooFewTrials,
+        CscvError::ConstantHalf => Unknown::ConstantSeries,
+        CscvError::Ragged => Unknown::RaggedSeries,
+        CscvError::ShortHalf => Unknown::TooFewSessions,
+        CscvError::Split(SplitError::TooManySplits { .. }) => Unknown::TooManySplits,
+        CscvError::Split(SplitError::GroupsAboveDays { .. }) => Unknown::GroupsAboveSessions,
+        CscvError::Split(_) => Unknown::GroupsNotEven,
+    }
+}
+
+struct Corrections {
+    holm: Vec<f64>,
+    hochberg: Vec<f64>,
+    yekutieli: Vec<f64>,
+}
+
+fn corrections(p_values: &[f64]) -> Result<Corrections, Unknown> {
+    Ok(Corrections {
+        holm: holm(p_values).ok_or(Unknown::NoPValue)?,
+        hochberg: benjamini_hochberg(p_values).ok_or(Unknown::NoPValue)?,
+        yekutieli: benjamini_yekutieli(p_values).ok_or(Unknown::NoPValue)?,
+    })
+}
+
 pub(super) struct Frame<'a> {
     scope: &'a Scope,
     pub(super) dates: Vec<Date>,
@@ -169,21 +196,14 @@ impl<'a> Frame<'a> {
         let each = family.iter().map(|row| t_of(row, lags));
         let t_values = each.collect::<Result<Vec<f64>, Unknown>>()?;
         let p_values: Vec<f64> = t_values.iter().map(|t| normal_cdf(-t)).collect();
-        let adjusted = (
-            holm(&p_values),
-            benjamini_hochberg(&p_values),
-            benjamini_yekutieli(&p_values),
-        );
-        let (Some(by_holm), Some(by_hochberg), Some(by_yekutieli)) = adjusted else {
-            return Err(Unknown::TooFewTrials);
-        };
+        let adjusted = corrections(&p_values)?;
         let row = |(at, trial): (usize, &ScopeTrial)| AdjustedP {
             trial_index: trial.trial_index,
             t: t_values[at],
             p_value: p_values[at],
-            holm: by_holm[at],
-            benjamini_hochberg: by_hochberg[at],
-            benjamini_yekutieli: by_yekutieli[at],
+            holm: adjusted.holm[at],
+            benjamini_hochberg: adjusted.hochberg[at],
+            benjamini_yekutieli: adjusted.yekutieli[at],
         };
         Ok(self.scope.trials.iter().enumerate().map(row).collect())
     }
@@ -264,14 +284,7 @@ impl<'a> Frame<'a> {
     pub(super) fn cscv(&self) -> Result<Cscv, Unknown> {
         let rows = self.sweep_rows()?;
         let stop = self.scope.stop.as_ref();
-        cscv_until(rows, self.scope.groups, stop).map_err(|error| match error {
-            CscvError::Stopped => Unknown::Stopped,
-            CscvError::TooFewTrials => Unknown::TooFewTrials,
-            CscvError::ConstantHalf | CscvError::Ragged => Unknown::ConstantSeries,
-            CscvError::ShortHalf => Unknown::TooFewSessions,
-            CscvError::Split(SplitError::TooManySplits { .. }) => Unknown::TooManySplits,
-            CscvError::Split(_) => Unknown::TooFewSessions,
-        })
+        cscv_until(rows, self.scope.groups, stop).map_err(reason_of)
     }
 
     pub(super) fn plateau(&self) -> Result<Plateau, Unknown> {
@@ -298,3 +311,7 @@ impl<'a> Frame<'a> {
         found.ok_or(Unknown::NoNeighbours)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/validation/frame.rs"]
+mod tests;

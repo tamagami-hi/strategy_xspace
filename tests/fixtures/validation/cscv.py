@@ -8,13 +8,15 @@ Algorithm 2.3 of Bailey, Borwein, Lopez de Prado and Zhu, written out as the
 validation reference gives it: every half of S contiguous groups in turn is the
 test set, the rest the training set, each trial's Sharpe ratio worked from its
 own rows, itertools.combinations for the splits and scipy.stats.rankdata for
-the rank. Nothing here uses the per-group sums the Rust does. Each group holds
-T // S rows and the last the rest. `splits` lists every combination, in order,
+the rank. Nothing here uses the per-group sums the Rust does. numpy.array_split
+makes the groups, so they differ by a session at most. `splits` lists every combination, in order,
 for the cases small enough to print; every case gives its degradation from
 scipy.stats.linregress. `flat` repeats it after zeroing the sessions `zeroed`
-names, the first trial for good and the others over the first half: a trial or a
-half with no trade has a Sharpe ratio of 0 (VAL-5), and rankdata's average shares
-the rank of the trials that tie there.
+names, the first trial for good and the others over the first 35 sessions, which
+end on a group's edge at S = 6: a trial or a half with no trade has a Sharpe ratio
+of 0 (VAL-5), and rankdata's average shares the rank of the trials that tie there.
+No half is left with one session that is not zero: every such trial's Sharpe is
+1 / sqrt(n), tied in exact arithmetic and apart in rounding.
 """
 
 from __future__ import annotations
@@ -32,16 +34,14 @@ CASES = (4, 6, 8, 16)
 FLAT_CASES = (2, 4, 6)
 ZEROED = (
     {"trial": 2, "from": 0, "to": 68},
-    {"trial": 1, "from": 0, "to": 34},
-    {"trial": 5, "from": 0, "to": 34},
-    {"trial": 8, "from": 0, "to": 34},
+    {"trial": 1, "from": 0, "to": 35},
+    {"trial": 5, "from": 0, "to": 35},
+    {"trial": 8, "from": 0, "to": 35},
 )
 
 
 def groups_of(sessions: int, groups: int) -> list[np.ndarray]:
-    size = sessions // groups
-    edges = [group * size for group in range(groups)] + [sessions]
-    return [np.arange(edges[at], edges[at + 1]) for at in range(groups)]
+    return np.array_split(np.arange(sessions), groups)
 
 
 def sharpes(series: np.ndarray, rows: np.ndarray) -> np.ndarray:

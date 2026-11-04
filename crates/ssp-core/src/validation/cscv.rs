@@ -1,6 +1,6 @@
 use crate::metrics::stats::moments::mean;
 use crate::sweep::error::SplitError;
-use crate::sweep::groups::{day_groups, symmetric_splits};
+use crate::sweep::groups::{even_groups, symmetric_splits};
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -145,7 +145,7 @@ pub fn cscv_until(
         return Err(CscvError::Ragged);
     }
     let splits = symmetric_splits(groups, MOST_SPLITS)?;
-    let blocks = day_groups(days, groups)?;
+    let blocks = even_groups(days, groups)?;
     let trials: Vec<Trial> = series.iter().map(|one| Trial::of(one, &blocks)).collect();
     let mut selections = Vec::with_capacity(splits.len());
     for test in &splits {

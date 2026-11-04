@@ -95,6 +95,21 @@ fn the_days_left_over_go_to_the_last_group() {
 }
 
 #[test]
+fn even_groups_differ_by_a_session_at_most_and_cover_every_day() {
+    let found = even_groups(70, 16).expect("groups");
+    let sizes: Vec<usize> = found.iter().map(ExactSizeIterator::len).collect();
+    assert_eq!(sizes, [5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
+    assert_eq!(flat(&found), (0..70).collect::<Vec<usize>>());
+    assert_eq!(even_groups(68, 4).expect("groups")[3], 51..68);
+}
+
+#[test]
+fn even_groups_refuse_what_day_groups_refuses() {
+    assert_eq!(even_groups(5, 6), day_groups(5, 6));
+    assert_eq!(even_groups(5, 0), day_groups(5, 0));
+}
+
+#[test]
 fn more_groups_than_days_or_fewer_than_two_are_refused() {
     assert_eq!(
         day_groups(5, 6),

@@ -19,6 +19,17 @@ pub fn day_groups(days: usize, groups: usize) -> Result<Vec<Range<usize>>, Split
     Ok((0..groups).map(group_days).collect())
 }
 
+pub fn even_groups(days: usize, groups: usize) -> Result<Vec<Range<usize>>, SplitError> {
+    if groups == 0 || groups > days {
+        return Err(SplitError::GroupsAboveDays { groups, days });
+    }
+    let (size, extra) = (days / groups, days % groups);
+    let start = |group: usize| group * size + group.min(extra);
+    Ok((0..groups)
+        .map(|group| start(group)..start(group + 1))
+        .collect())
+}
+
 pub fn splits(
     groups: usize,
     test_groups: usize,

@@ -243,7 +243,7 @@ fn a_record_under_four_sessions_is_too_short_for_the_moments() {
     let found = figures(&scope_of(&rows, SWEPT)).figures;
     assert_eq!(found.deflated_sharpe.unknown, Some(Unknown::TooFewSessions));
     assert_eq!(found.t_hurdle.unknown, Some(Unknown::TooFewSessions));
-    assert_eq!(found.pbo.unknown, Some(Unknown::TooFewSessions));
+    assert_eq!(found.pbo.unknown, Some(Unknown::GroupsAboveSessions));
     assert!(found.plateau.value.is_some());
 }
 
