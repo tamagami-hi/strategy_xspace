@@ -1854,6 +1854,29 @@
         "ignored": 0
       },
       "note": "the reader refuses {param} at an enum field: every test must fail on its assertion"
+    },
+    {
+      "id": "d15da50c-6c1e-4d94-b994-c9e0956c99a2",
+      "task": "10b enum parameters",
+      "track": "engine",
+      "agent": "claude/engine",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine",
+      "started": "2026-11-04T12:41:32.896Z",
+      "seconds": 14.164,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engine/.temp/engine/tally/B5/2026-11-04T12-41-32-896Z-green-10b_enum_parameters.log",
+        "sha256": "b68878654c569b51ef12a9e2d8becc85d53a22971ba90809481edbeaefb41971",
+        "bytes": 727
+      }
     }
   ]
 }
