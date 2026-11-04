@@ -84,6 +84,7 @@ export interface ValidationScope {
   sessions: number
   sessions_left_out: number
   sessions_per_year: number | null
+  carries_positions?: boolean
   best: { trial_index: number; objective_value: number } | null
   adjusted_p_values: ValidationFigure<AdjustedPValue[]>
   deflated_sharpe: ValidationFigure<DeflatedSharpe>

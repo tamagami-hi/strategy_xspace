@@ -42,6 +42,23 @@ fn a_strategy_that_carries_a_position_has_no_paths_and_keeps_its_pbo() {
 }
 
 #[test]
+fn a_strategy_that_carries_a_position_says_so_and_its_pbo_keeps_its_number() {
+    let intraday = figures(&scope()).figures;
+    let mut held = scope();
+    held.carries_positions = true;
+    let found = figures(&held).figures;
+    assert_eq!(found.pbo, intraday.pbo);
+    let written = serde_json::to_value(&found).expect("JSON");
+    assert_eq!(written["carries_positions"], true);
+}
+
+#[test]
+fn an_intraday_strategy_says_it_carries_none() {
+    let written = serde_json::to_value(figures(&scope()).figures).expect("JSON");
+    assert_eq!(written["carries_positions"], false);
+}
+
+#[test]
 fn paths_rest_on_every_trial_of_the_sweep() {
     let mut scope = scope();
     scope.trials[2].series = None;

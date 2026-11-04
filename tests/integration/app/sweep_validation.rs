@@ -144,6 +144,7 @@ async fn k_trials_m_runs_and_j_adjustments_raise_the_family_s_n_and_the_dsr_uses
     assert_eq!(adjusted_p.len() as i64, k, "{scope}");
     assert_eq!(scope["adjusted_p_values"]["trials_total"], total);
     assert_eq!(scope["pbo"]["trials_total"], k);
+    assert_eq!(scope["carries_positions"], false, "{scope}");
     ready.work.app.stop().await;
 }
 
@@ -290,8 +291,10 @@ async fn a_positional_sweep_has_no_paths_and_says_why() {
     let strategy: Uuid = made.body["id"].as_str().unwrap().parse().unwrap();
     let id = swept(&ready, grid_body(strategy)).await;
     let answer = read(&ready, id).await;
-    let paths = &answer["validation"]["scopes"][0]["cpcv_paths"];
+    let scope = &answer["validation"]["scopes"][0];
+    let paths = &scope["cpcv_paths"];
     assert_eq!(paths["unknown"], "carries_positions", "{paths}");
+    assert_eq!(scope["carries_positions"], true, "{scope}");
     ready.work.app.stop().await;
 }
 

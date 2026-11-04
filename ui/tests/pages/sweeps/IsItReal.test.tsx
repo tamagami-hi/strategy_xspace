@@ -287,6 +287,51 @@ describe("CPCV's paths", () => {
   })
 })
 
+describe('a strategy that carries a position (VAL-9)', () => {
+  const PBO = 'Probability of backtest overfitting'
+  const PBO_DETAIL = '10 groups, 252 combinations; 0.5 means no better than random'
+  const DEGRADATION = 'Performance degradation'
+  const LOSS = 'Probability of out-of-sample loss'
+  const UNPURGED = 'unpurged: this strategy carries positions, and the daily series can drop whole sessions but never one trade'
+
+  it('keeps PBO and marks it unpurged, with its number unchanged', () => {
+    const page = show(validated([scope({ carries_positions: true })]))
+    expect(row(page, PBO).slice(1, 3)).toEqual(['0.500', 'threshold 0.05'])
+    expect(row(page, PBO)[3]).toBe(`${PBO_DETAIL}; ${UNPURGED}`)
+  })
+
+  it('marks the figures read from the same combinations', () => {
+    const page = show(validated([scope({ carries_positions: true })]))
+    expect(row(page, DEGRADATION)[3]).toContain(UNPURGED)
+    expect(row(page, LOSS).slice(1, 4)).toEqual(['0.310', '', UNPURGED])
+  })
+
+  it('marks no figure that does not read them', () => {
+    const page = show(validated([scope({ carries_positions: true })]))
+    for (const name of ['Deflated Sharpe ratio', 'Plateau around the best trial', CPCV]) {
+      expect(row(page, name)[3]).not.toContain(UNPURGED)
+    }
+  })
+
+  it('puts no note beside a PBO it could not work out', () => {
+    const pbo = { trials_total: 6, trials_left_out: 0, value: null, unknown: 'too_few_trials' }
+    const page = show(validated([scope({ carries_positions: true, pbo })]))
+    expect(row(page, PBO).slice(1, 4)).toEqual(['unknown: too few trials', '', ''])
+  })
+
+  it('shows no note for an intraday strategy', () => {
+    const page = show(validated([scope({ carries_positions: false })]))
+    expect(row(page, PBO)[3]).toBe(PBO_DETAIL)
+    expect(page.queryByText(/purged/)).not.toBeInTheDocument()
+  })
+
+  it('claims nothing either way for a sweep kept before it said', () => {
+    const page = show(validated([scope({ carries_positions: undefined })]))
+    expect(row(page, PBO)[3]).toBe(PBO_DETAIL)
+    expect(page.queryByText(/purged/)).not.toBeInTheDocument()
+  })
+})
+
 describe('flat trials (VAL-5)', () => {
   it('says how many of the family never traded, only when some did not', () => {
     expect(show(validated([scope({ flat_trials: 3 })])).getByText('3 flat trials counted as Sharpe 0')).toBeInTheDocument()

@@ -40,6 +40,7 @@ export const OWN_TRIALS = 'this sweep'
 const NO_BETTER_THAN_RANDOM = '0.5 means no better than random'
 const CPCV = 'CPCV out-of-sample paths'
 const CPCV_LINE = 'instead of one out-of-sample result, CPCV gives a spread of them'
+const UNPURGED = 'unpurged: this strategy carries positions, and the daily series can drop whole sessions but never one trade'
 
 export type Unit = Metric['unit'] | null
 
@@ -55,6 +56,10 @@ type Shown = Pick<FigureRow, 'value' | 'against' | 'detail'>
 
 function fixed(value: number, places = 3) {
   return value.toFixed(places)
+}
+
+function withLine(detail: string, line: string) {
+  return [detail, line].filter(Boolean).join('; ')
 }
 
 export function reasonText(reason: string | null) {
@@ -160,7 +165,7 @@ function cpcvRow(figure: ValidationScope['cpcv_paths'], perYear: number | null):
     figure === undefined
       ? { name: CPCV, value: reasonText('not_kept'), against: '', detail: '', trials: '' }
       : rowOf(CPCV, figure, OWN_TRIALS, (value) => cpcv(value, perYear))
-  return { ...row, detail: [row.detail, CPCV_LINE].filter(Boolean).join('; ') }
+  return { ...row, detail: withLine(row.detail, CPCV_LINE) }
 }
 
 function plateau(value: Plateau, unit: Unit): Shown {
@@ -177,6 +182,13 @@ function plateau(value: Plateau, unit: Unit): Shown {
   }
 }
 
+function ofCombinations<T>(scope: ValidationScope, read: (value: T) => Shown) {
+  return (value: T): Shown => {
+    const shown = read(value)
+    return scope.carries_positions === true ? { ...shown, detail: withLine(shown.detail, UNPURGED) } : shown
+  }
+}
+
 export function figureRows(scope: ValidationScope, unit: Unit): FigureRow[] {
   const perYear = scope.sessions_per_year
   return [
@@ -184,13 +196,14 @@ export function figureRows(scope: ValidationScope, unit: Unit): FigureRow[] {
     rowOf('Minimum backtest length', scope.backtest_length, FAMILY, length),
     rowOf('Sharpe haircut', scope.haircut, FAMILY, (value) => haircut(value, perYear)),
     rowOf('t-statistic hurdle', scope.t_hurdle, OWN_TRIALS, hurdle),
-    rowOf('Probability of backtest overfitting', scope.pbo, OWN_TRIALS, overfitting),
-    rowOf('Performance degradation', scope.degradation, OWN_TRIALS, (value) => degradation(value, unit)),
-    rowOf('Probability of out-of-sample loss', scope.out_of_sample_loss, OWN_TRIALS, (value) => ({
-      value: fixed(value),
-      against: '',
-      detail: '',
-    })),
+    rowOf('Probability of backtest overfitting', scope.pbo, OWN_TRIALS, ofCombinations(scope, overfitting)),
+    rowOf('Performance degradation', scope.degradation, OWN_TRIALS, ofCombinations(scope, (value) => degradation(value, unit))),
+    rowOf(
+      'Probability of out-of-sample loss',
+      scope.out_of_sample_loss,
+      OWN_TRIALS,
+      ofCombinations(scope, (value) => ({ value: fixed(value), against: '', detail: '' })),
+    ),
     cpcvRow(scope.cpcv_paths, perYear),
     rowOf('Plateau around the best trial', scope.plateau, OWN_TRIALS, (value) => plateau(value, unit)),
   ]

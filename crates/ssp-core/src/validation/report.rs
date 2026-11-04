@@ -128,6 +128,7 @@ pub struct ScopeFigures {
     pub sessions: usize,
     pub sessions_left_out: usize,
     pub sessions_per_year: Option<f64>,
+    pub carries_positions: bool,
     pub best: Option<Best>,
     pub adjusted_p_values: Figure<Vec<AdjustedP>>,
     pub deflated_sharpe: Figure<DeflatedSharpe>,

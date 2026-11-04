@@ -89,6 +89,7 @@ pub fn figures(scope: &Scope) -> ScopeResult {
         sessions: frame.dates.len(),
         sessions_left_out,
         sessions_per_year: frame.year(),
+        carries_positions: scope.carries_positions,
         best,
         adjusted_p_values: Figure::of(family, frame.adjusted()),
         deflated_sharpe: Figure::of(family, frame.deflated()),
