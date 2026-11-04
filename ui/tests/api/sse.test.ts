@@ -20,4 +20,22 @@ describe('openStream', () => {
     FakeEventSource.opened[0].fail()
     expect(failed).toHaveBeenCalledOnce()
   })
+
+  it('does not read a dropped connection as the server saying error', () => {
+    const said = vi.fn()
+    const failed = vi.fn()
+    openStream('/api/v1/replays/r1/stream', { error: said }, failed)
+    expect(() => FakeEventSource.opened[0].fail()).not.toThrow()
+    expect(said).not.toHaveBeenCalled()
+    expect(failed).toHaveBeenCalledOnce()
+  })
+
+  it('does not call the server saying error a dropped connection', () => {
+    const said = vi.fn()
+    const failed = vi.fn()
+    openStream('/api/v1/replays/r1/stream', { error: said }, failed)
+    FakeEventSource.opened[0].send('error', { error: { code: 'market_open' } })
+    expect(said).toHaveBeenCalledWith({ error: { code: 'market_open' } })
+    expect(failed).not.toHaveBeenCalled()
+  })
 })

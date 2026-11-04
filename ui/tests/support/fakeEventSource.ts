@@ -1,10 +1,10 @@
-type Listener = (event: { data: string }) => void
+type Listener = (event: { data?: string }) => void
 
 export class FakeEventSource {
   static opened: FakeEventSource[] = []
   readonly url: string
   closed = false
-  onerror: (() => void) | null = null
+  onerror: ((event: { data?: string }) => void) | null = null
   private readonly listeners = new Map<string, Listener[]>()
 
   constructor(url: string) {
@@ -21,12 +21,19 @@ export class FakeEventSource {
   }
 
   send(kind: string, data: unknown) {
-    for (const listener of this.listeners.get(kind) ?? []) {
-      listener({ data: JSON.stringify(data) })
-    }
+    this.dispatch(kind, { data: JSON.stringify(data) })
   }
 
   fail() {
-    this.onerror?.()
+    this.dispatch('error', {})
+  }
+
+  private dispatch(kind: string, event: { data?: string }) {
+    for (const listener of this.listeners.get(kind) ?? []) {
+      listener(event)
+    }
+    if (kind === 'error') {
+      this.onerror?.(event)
+    }
   }
 }
