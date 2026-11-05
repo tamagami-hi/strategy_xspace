@@ -13,6 +13,7 @@ pub struct LimitSettings {
     pub shared_bytes: usize,
     pub shared_most: usize,
     pub read_limit: Duration,
+    pub write_stall: Duration,
 }
 
 const MIB: usize = 1 << 20;
@@ -26,6 +27,7 @@ pub const TARGETS: LimitSettings = LimitSettings {
     shared_bytes: 64 << 20,
     shared_most: 32 << 20,
     read_limit: Duration::from_secs(900),
+    write_stall: Duration::from_secs(30),
 };
 
 struct Bucket {
@@ -70,6 +72,10 @@ impl Limits {
 
     pub fn read_limit(&self) -> Duration {
         self.settings.read_limit
+    }
+
+    pub fn write_stall(&self) -> Duration {
+        self.settings.write_stall
     }
 
     pub fn admit(&self, token: &str, now: Instant) -> bool {

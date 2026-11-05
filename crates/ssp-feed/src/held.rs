@@ -14,7 +14,7 @@ use ssp_core::feed::time::parse_instant;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, ready};
 use std::time::Instant;
 use tokio::sync::OwnedSemaphorePermit;
 
@@ -25,6 +25,7 @@ const DEPTH_BYTES: usize = 2_560;
 const DAY_SECONDS: usize = 23_400;
 const DAY_MS: usize = 86_400_000;
 const POOL_SECURITY_DAYS: usize = 32;
+const FRAME_BYTES: usize = 64 << 10;
 
 #[derive(Debug, Deserialize)]
 struct Shape {
@@ -107,6 +108,7 @@ impl Drop for Leaving {
 
 struct Held {
     body: Body,
+    left: Bytes,
     _lane: Option<OwnedSemaphorePermit>,
 }
 
@@ -118,15 +120,29 @@ impl HttpBody for Held {
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, axum::Error>>> {
-        Pin::new(&mut self.get_mut().body).poll_frame(cx)
+        let this = self.get_mut();
+        if this.left.is_empty() {
+            let frame = ready!(Pin::new(&mut this.body).poll_frame(cx));
+            match frame.map(|frame| frame.map(Frame::into_data)) {
+                Some(Ok(Ok(bytes))) => this.left = bytes,
+                Some(Ok(Err(trailers))) => return Poll::Ready(Some(Ok(trailers))),
+                Some(Err(error)) => return Poll::Ready(Some(Err(error))),
+                None => return Poll::Ready(None),
+            }
+        }
+        let frame = this.left.split_to(this.left.len().min(FRAME_BYTES));
+        Poll::Ready(Some(Ok(Frame::data(frame))))
     }
 
     fn is_end_stream(&self) -> bool {
-        self.body.is_end_stream()
+        self.left.is_empty() && self.body.is_end_stream()
     }
 
     fn size_hint(&self) -> SizeHint {
-        self.body.size_hint()
+        let hint = self.body.size_hint();
+        let left = self.left.len() as u64;
+        hint.exact()
+            .map_or(hint, |bytes| SizeHint::with_exact(bytes + left))
     }
 }
 
@@ -147,7 +163,11 @@ pub async fn held(State(state): State<FeedState>, mut request: Request, next: Ne
         response.map(|body| {
             let bytes = body.size_hint().exact().map(usize::try_from);
             let _lane = hold.sending(bytes.and_then(Result::ok).unwrap_or(usize::MAX));
-            Body::new(Held { body, _lane })
+            Body::new(Held {
+                body,
+                left: Bytes::new(),
+                _lane,
+            })
         })
     });
     serving.await.unwrap_or_else(|error| {

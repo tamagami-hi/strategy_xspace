@@ -72,6 +72,47 @@ fn write_keys(
     }
 }
 
+fn write_chain(
+    feed: &Feed,
+    walk: &ChainWalk,
+    writer: &mut Writer,
+) -> Result<(), Result<Stop, FeedError>> {
+    let mut stopped = None;
+    let walked = feed.walk_chain(walk, &mut |chain| match writer
+        .frame(chain.ts_ms, &chain_json(&chain))
+    {
+        Ok(()) => ControlFlow::Continue(()),
+        Err(stop) => {
+            stopped = Some(stop);
+            ControlFlow::Break(())
+        }
+    });
+    match (stopped, walked) {
+        (Some(stop), _) => Err(Ok(stop)),
+        (None, Err(error)) => Err(Err(error)),
+        (None, Ok(())) => Ok(()),
+    }
+}
+
+fn write_plan(
+    feed: &Feed,
+    plan: Plan,
+    range: Range,
+    writer: &mut Writer,
+) -> Result<(), Result<Stop, FeedError>> {
+    match plan {
+        Plan::Keys(asked, names) => write_keys(feed, &asked, &names, range, writer),
+        Plan::Chain(underlying, strikes) => {
+            let walk = ChainWalk {
+                underlying,
+                strikes,
+                range,
+            };
+            write_chain(feed, &walk, writer)
+        }
+    }
+}
+
 fn end_of(outcome: Result<(), Result<Stop, FeedError>>) -> Option<Event> {
     let end = |reason: &str| {
         Some(
@@ -137,6 +178,17 @@ fn plan_of(state: &FeedState, query: &StreamParams) -> Result<Plan, FeedError> {
     }
 }
 
+fn remaining(range: Range, resume: u64) -> Range {
+    Range {
+        from_ms: range.from_ms.max(resume.saturating_add(1)),
+        ..range
+    }
+}
+
+fn seen_second(range: Range, resume: u64) -> Option<u64> {
+    (resume >= range.from_ms).then_some(resume / 1000)
+}
+
 fn resume_after(headers: &HeaderMap) -> Result<u64, FeedError> {
     headers
         .get(LAST_EVENT_ID)
@@ -186,33 +238,14 @@ pub async fn stream(
         failure.message = "too many open streams".to_string();
         return failure.into_response();
     };
-    let (mut writer, events) = channel_of(&state.streams, ticket, resume);
+    let (mut writer, events) = channel_of(&state.streams, ticket, seen_second(range, resume));
     let last = Arc::clone(&events.last);
+    let left = remaining(range, resume);
     tokio::task::spawn_blocking(move || {
-        let outcome = match plan {
-            Plan::Keys(asked, names) => write_keys(&feed, &asked, &names, range, &mut writer),
-            Plan::Chain(underlying, strikes) => {
-                let walk = ChainWalk {
-                    underlying,
-                    strikes,
-                    range,
-                };
-                let mut stopped = None;
-                let walked = feed.walk_chain(&walk, &mut |chain| match writer
-                    .frame(chain.ts_ms, &chain_json(&chain))
-                {
-                    Ok(()) => ControlFlow::Continue(()),
-                    Err(stop) => {
-                        stopped = Some(stop);
-                        ControlFlow::Break(())
-                    }
-                });
-                match (stopped, walked) {
-                    (Some(stop), _) => Err(Ok(stop)),
-                    (None, Err(error)) => Err(Err(error)),
-                    (None, Ok(())) => Ok(()),
-                }
-            }
+        let outcome = if left.from_ms > left.to_ms {
+            Ok(())
+        } else {
+            write_plan(&feed, plan, left, &mut writer)
         };
         *last.lock().unwrap_or_else(PoisonError::into_inner) = end_of(outcome);
     });

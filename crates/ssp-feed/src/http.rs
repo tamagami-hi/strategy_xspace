@@ -76,21 +76,23 @@ impl FeedState {
 }
 
 pub fn router(state: FeedState) -> Router {
+    let holding = middleware::from_fn_with_state(state.clone(), held);
     let finished = Router::new()
         .route("/seconds", get(routes::seconds))
         .route("/candles", get(routes_candles::candles))
         .route("/chain", get(routes_chain::chain))
         .route("/snapshot", get(routes::snapshot))
+        .layer(holding.clone())
         .layer(middleware::from_fn(tagged));
     let listings = Router::new()
         .route("/days", get(days))
         .route("/underlyings", get(routes_listings::underlyings))
         .route("/instruments", get(routes_listings::instruments))
         .route("/instruments/{address}", get(routes_listings::instrument))
-        .layer(middleware::from_fn(listed));
+        .layer(middleware::from_fn(listed))
+        .layer(holding);
     let api = finished
         .merge(listings)
-        .layer(middleware::from_fn_with_state(state.clone(), held))
         .route("/stream", get(stream))
         .layer(middleware::from_fn_with_state(state.clone(), guarded));
     Router::new()

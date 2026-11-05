@@ -7,9 +7,10 @@ use axum::Extension;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::RawQuery;
-use axum::http::{self, StatusCode};
+use axum::http::{self, StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::routing::get;
+use std::future::poll_fn;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
@@ -317,4 +318,56 @@ async fn a_read_past_its_time_is_told_to_stop_with_its_client_still_there() {
     });
     let app = reading_app(&served, Arc::new(Semaphore::new(0)));
     assert_eq!(status_of(app, maximal()).await, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn an_unread_small_answer_keeps_its_bodys_bytes_in_the_pool_until_it_is_gone() {
+    let served = impatient();
+    let most = TARGETS.shared_most;
+    let asked = http::Request::get(small()).body(Body::empty()).unwrap();
+    let unread = router(served.clone()).oneshot(asked).await.unwrap();
+    assert_eq!(unread.status(), StatusCode::OK);
+    let first = served.limits.hold(most).await;
+    assert!(first.is_some());
+    assert!(served.limits.hold(most).await.is_none());
+    to_bytes(unread.into_body(), usize::MAX).await.unwrap();
+    assert!(served.limits.hold(most).await.is_some());
+}
+
+#[tokio::test]
+async fn a_revalidation_answers_304_while_the_large_lane_is_taken() {
+    let served = impatient();
+    let asked = http::Request::get(maximal()).body(Body::empty()).unwrap();
+    let first = router(served.clone()).oneshot(asked).await.unwrap();
+    let tag = first.headers()[header::ETAG].clone();
+    drop(first);
+    let taken = served.limits.hold(usize::MAX).await;
+    assert!(taken.is_some());
+    let again = http::Request::get(maximal())
+        .header(header::IF_NONE_MATCH, tag)
+        .body(Body::empty())
+        .unwrap();
+    let answer = router(served).oneshot(again).await.unwrap();
+    assert_eq!(answer.status(), StatusCode::NOT_MODIFIED);
+}
+
+#[tokio::test]
+async fn an_answer_goes_out_in_small_frames_and_is_not_over_until_its_last() {
+    let sent: Vec<u8> = (0..3 * FRAME_BYTES + 1).map(|at| at as u8).collect();
+    let mut held = Held {
+        body: Body::from(sent.clone()),
+        left: Bytes::new(),
+        _lane: None,
+    };
+    assert_eq!(held.size_hint().exact(), Some(sent.len() as u64));
+    let mut seen = Vec::new();
+    while !held.is_end_stream() {
+        let frame = poll_fn(|cx| Pin::new(&mut held).poll_frame(cx)).await;
+        let data = frame.unwrap().unwrap().into_data().unwrap();
+        assert!(data.len() <= FRAME_BYTES);
+        seen.extend_from_slice(&data);
+        let left = (sent.len() - seen.len()) as u64;
+        assert_eq!(held.size_hint().exact(), Some(left));
+    }
+    assert_eq!(seen, sent);
 }

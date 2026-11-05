@@ -105,6 +105,50 @@ async fn last_event_id_resumes_with_no_frame_lost_or_repeated() {
     assert_eq!(body["error"]["code"], "bad_request");
 }
 
+#[test]
+fn a_resume_reads_only_what_is_left_and_a_second_before_the_range_changes_nothing() {
+    let range = Range {
+        from_ms: 2_000,
+        to_ms: 9_000,
+        allow_untrusted: false,
+    };
+    assert_eq!(remaining(range, 0), range);
+    assert_eq!(remaining(range, 1_999), range);
+    assert_eq!(remaining(range, 5_000).from_ms, 5_001);
+    assert_eq!(seen_second(range, 0), None);
+    assert_eq!(seen_second(range, 1_999), None);
+    assert_eq!(seen_second(range, 5_500), Some(5));
+}
+
+#[tokio::test]
+async fn a_gap_across_the_resume_point_is_still_sent() {
+    let (_, whole, _) = events(open(), &spot_path(), None).await;
+    let gap = whole.iter().position(|one| one.name == "gap").unwrap();
+    let before = whole[..gap].iter().rev().find_map(|one| one.id.as_deref());
+    let (_, rest, _) = events(open(), &spot_path(), before).await;
+    assert_eq!(rest, whole[gap..]);
+}
+
+#[tokio::test]
+async fn a_resume_past_the_last_frame_ends_at_once_with_the_range_delivered() {
+    let (_, whole, _) = events(open(), &spot_path(), None).await;
+    let last = whole.iter().rev().find_map(|one| one.id.as_deref());
+    for resume in [last.unwrap(), "9999999999999"] {
+        let (status, rest, _) = events(open(), &spot_path(), Some(resume)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(rest, whole[whole.len() - 1..]);
+    }
+}
+
+#[tokio::test]
+async fn a_chain_stream_resumes_with_no_frame_lost_or_repeated() {
+    let path = "/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B11&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T09:16:00%2B05:30";
+    let (_, whole, _) = events(open(), path, None).await;
+    let first = whole.iter().find_map(|one| one.id.as_deref());
+    let (_, rest, _) = events(open(), path, first).await;
+    assert_eq!(rest, whole[1..]);
+}
+
 #[tokio::test]
 async fn an_underlyings_stream_carries_the_chain_of_each_second() {
     let path = "/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B11&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T09:16:00%2B05:30";
@@ -257,7 +301,7 @@ fn a_ticket_outlives_the_consumer_until_its_reader_stops() {
         ..STREAM_TARGETS
     });
     let ticket = streams.admit("one").unwrap();
-    let (writer, events) = channel_of(&streams, ticket, 0);
+    let (writer, events) = channel_of(&streams, ticket, None);
     drop(events);
     assert!(streams.admit("one").is_none());
     drop(writer);

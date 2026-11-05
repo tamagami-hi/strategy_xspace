@@ -9,6 +9,7 @@ const SETTINGS: LimitSettings = LimitSettings {
     shared_bytes: 4 << 20,
     shared_most: 2 << 20,
     read_limit: Duration::from_secs(60),
+    write_stall: Duration::from_secs(60),
 };
 
 #[test]
@@ -66,22 +67,28 @@ async fn large_requests_go_one_at_a_time_and_leave_the_shared_bytes_alone() {
 }
 
 #[tokio::test]
-async fn an_answer_being_sent_keeps_its_bodys_bytes_and_gives_back_the_rest_and_its_slot() {
-    let limits = Limits::new(LimitSettings {
-        in_flight: 2,
-        ..SETTINGS
-    });
+async fn an_answer_being_sent_keeps_its_bodys_bytes_in_the_pool_and_gives_back_the_rest() {
+    let limits = Limits::new(ROOMY);
     let answering = limits.hold(2 * OF_SHARED).await.unwrap();
     let taken = limits.hold(OF_SHARED).await;
     assert!(taken.is_some());
-    assert!(limits.hold(OF_SHARED).await.is_none());
+    assert!(limits.hold(2 * OF_SHARED).await.is_none());
     let sending = answering.sending(OF_SHARED);
     let reading = limits.hold(2 * OF_SHARED).await;
     assert!(reading.is_some());
     assert!(limits.hold(OF_SHARED).await.is_none());
     drop(sending);
-    drop(taken);
-    assert!(limits.hold(2 * OF_SHARED).await.is_some());
+    assert!(limits.hold(OF_SHARED).await.is_some());
+}
+
+#[tokio::test]
+async fn an_answer_being_sent_gives_back_its_slot() {
+    let limits = Limits::new(SETTINGS);
+    let answering = limits.hold(OF_SHARED).await.unwrap();
+    assert!(limits.hold(OF_SHARED).await.is_none());
+    let sending = answering.sending(OF_SHARED);
+    assert!(limits.hold(OF_SHARED).await.is_some());
+    drop(sending);
 }
 
 #[tokio::test]
@@ -98,8 +105,9 @@ async fn a_request_of_no_weight_needs_only_a_slot() {
 #[tokio::test]
 async fn a_queue_of_large_requests_does_not_stand_in_front_of_a_small_one() {
     let limits = Arc::new(Limits::new(LimitSettings {
+        in_flight: 2,
         wait: Duration::from_secs(5),
-        ..ROOMY
+        ..SETTINGS
     }));
     let large = limits.hold(LARGE).await;
     let waiting = Arc::clone(&limits);

@@ -12,6 +12,7 @@ pub mod routes;
 pub mod routes_candles;
 pub mod routes_chain;
 pub mod routes_listings;
+pub mod stall;
 pub mod stream;
 pub mod stream_channel;
 
@@ -23,6 +24,7 @@ use ssp_core::feed::Feed;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
 use ssp_core::store::day_source::StoreAccess;
+use stall::StallLimit;
 use std::future::Future;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -82,7 +84,11 @@ pub async fn run(
     };
     let streams = Arc::clone(&state.streams);
     let refreshing = tokio::spawn(refresh::keep_fresh(state.clone(), config.clone()));
-    let served = axum::serve(listener, http::router(state))
+    let bounded = StallLimit {
+        listener,
+        stall: state.limits.write_stall(),
+    };
+    let served = axum::serve(bounded, http::router(state))
         .with_graceful_shutdown(async move {
             shutdown.await;
             streams.close();

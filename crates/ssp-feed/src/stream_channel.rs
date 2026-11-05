@@ -126,7 +126,6 @@ pub(crate) struct Writer {
     room: Arc<Semaphore>,
     pub(crate) streams: Arc<Streams>,
     previous_second: Option<u64>,
-    resume_after: u64,
     _ticket: Arc<Ticket>,
 }
 
@@ -171,15 +170,11 @@ impl Writer {
         let second = ts_ms / 1000;
         if let Some(previous) = self.previous_second
             && second > previous + 1
-            && ts_ms > self.resume_after
         {
             let gap = json!({"from_ts": (previous + 1) * 1000, "to_ts": second * 1000 - 1});
             self.send(gap.to_string(), Event::default().event("gap"))?;
         }
         self.previous_second = Some(second);
-        if ts_ms <= self.resume_after {
-            return Ok(());
-        }
         let event = Event::default().event("frame").id(ts_ms.to_string());
         self.send(data.to_string(), event)
     }
@@ -188,7 +183,7 @@ impl Writer {
 pub(crate) fn channel_of(
     streams: &Arc<Streams>,
     ticket: Ticket,
-    resume_after: u64,
+    previous_second: Option<u64>,
 ) -> (Writer, Events) {
     let (sender, receiver) = mpsc::channel(streams.settings.buffer);
     let ticket = Arc::new(ticket);
@@ -196,8 +191,7 @@ pub(crate) fn channel_of(
         sender,
         room: Arc::new(Semaphore::new(streams.settings.buffer_bytes)),
         streams: Arc::clone(streams),
-        previous_second: None,
-        resume_after,
+        previous_second,
         _ticket: Arc::clone(&ticket),
     };
     let events = Events {
