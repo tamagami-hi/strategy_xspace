@@ -2077,6 +2077,10 @@
     {
       "commit": "ccf81ad",
       "note": "Stage B's closes: CLAUDE.md's standing block and the gate report's commit table; corrects 350d137's body"
+    },
+    {
+      "commit": "a034b29",
+      "note": "CI workflow only: the end-to-end job installs the worker, and the Rust job frees disk before coverage, after run 41989618084 failed two jobs at 7ff2834."
     }
   ]
 }
