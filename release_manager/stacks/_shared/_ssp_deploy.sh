@@ -35,8 +35,7 @@ ssp_deploy_main() {
         return
     fi
 
-    printf '\n%s═══ strategy space deploy · %s (%s) ═══%s\n' \
-        "$_c_bold" "${P[stack]}" "${P[environment]}" "$_c_rst"
+    title "strategy space deploy · ${P[stack]} (${P[environment]})"
 
     step "1/13 acquire deployment lock"
     ssp_lock
@@ -77,26 +76,18 @@ ssp_deploy_main() {
     ssp_assert_docker
     ssp_assert_env
     ssp_assert_data_mounts
-    SSP_VERSION_FOR_COMPOSE="$incoming"
+    ssp_use_version "$incoming"
     ssp_validate_compose
 
     if [[ "${SSP_REQUIRE_CONFIRM:-false}" == true && "$ASSUME_YES" != true ]]; then
-        if [[ -t 0 ]]; then
-            local reply
-            printf '\n%s  ➜ Deploy %s to %s? [y/N] %s' \
-                "$_c_bold" "$incoming" "${P[environment]}" "$_c_rst"
-            read -r reply || reply=''
-            [[ "$reply" == [yY] || "$reply" == [yY][eE][sS] ]] \
-                || { warn "aborted by operator"; return 0; }
-        else
-            die "this stack needs --yes when running non-interactively"
-        fi
+        ssp_confirm "Deploy $incoming to ${P[environment]}?" \
+            "this stack needs --yes when running non-interactively" \
+            || { warn "aborted by operator"; return 0; }
     fi
 
-    # Before anything changes. Only when a database is declared: the new image
-    # would migrate its schema at start, so this is the last moment the database
-    # matches the outgoing release.
-    step "8/13 dump the database (if one is declared)"
+    # Before anything changes: the new image migrates its schema at start, so this
+    # is the last moment the database matches the outgoing release.
+    step "8/13 dump the database"
     ssp_dump_database "before-$incoming"
 
     step "9/13 archive the outgoing release"
@@ -109,8 +100,11 @@ ssp_deploy_main() {
     step "10/13 load new images"
     ssp_load_images
     ssp_assert_images_present "$incoming"
+    ssp_pull_database_image
 
     step "11/13 start the stack"
+    ssp_prepare_app_data "$incoming"
+    ssp_remove_placeholder
     # --remove-orphans is scoped to this compose project, so it removes only a
     # service this stack renamed between releases, never another stack's
     # container on this shared box.
@@ -155,7 +149,7 @@ ssp_deploy_main() {
 # dump is taken, because nothing about the schema changes.
 ssp_reload_main() {
     local assume_yes="$1" current
-    printf '\n%s═══ strategy space reload · %s ═══%s\n' "$_c_bold" "${P[stack]}" "$_c_rst"
+    title "strategy space reload · ${P[stack]}"
     ssp_lock
     ssp_open_log deploy
     ssp_assert_docker
@@ -163,15 +157,12 @@ ssp_reload_main() {
     ssp_assert_data_mounts
     current="$(ssp_current_version)"
     [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"
-    SSP_VERSION_FOR_COMPOSE="$current"
+    ssp_use_version "$current"
     ssp_validate_compose
     if [[ "$assume_yes" != true ]]; then
-        [[ -t 0 ]] || die "reload needs --yes when running non-interactively"
-        local reply
-        printf '\n%s  ➜ Recreate the %s containers with the current .env? [y/N] %s' \
-            "$_c_bold" "$current" "$_c_rst"
-        read -r reply || reply=''
-        [[ "$reply" == [yY] || "$reply" == [yY][eE][sS] ]] || { warn "aborted by operator"; return 0; }
+        ssp_confirm "Recreate the $current containers with the current .env?" \
+            "reload needs --yes when running non-interactively" \
+            || { warn "aborted by operator"; return 0; }
     fi
     step "recreating containers for $current"
     compose up -d --force-recreate --remove-orphans || die "compose up failed"
@@ -225,8 +216,8 @@ ssp_deploy_fail() {
     step "AUTO-ROLLBACK to $previous"
     ssp_rollback_verify "$rb"
 
-    local key archive path
-    while IFS=$'\t' read -r key archive; do
+    local archive path
+    while IFS=$'\t' read -r _ archive; do
         path="$rb/$archive"
         if [[ ! -f "$path" ]]; then
             ssp_write_version "$previous" "" failed "$attempted"
@@ -241,7 +232,7 @@ ssp_deploy_fail() {
 
     [[ -f "$rb/${P[compose_name]}" ]] && cp "$rb/${P[compose_name]}" "${P[compose_file]}"
 
-    SSP_VERSION_FOR_COMPOSE="$previous"
+    ssp_use_version "$previous"
     if compose up -d --remove-orphans >/dev/null 2>&1 && ssp_health_gate; then
         ssp_write_version "$previous" "$attempted" rolled-back
         ssp_update_registry "$previous"

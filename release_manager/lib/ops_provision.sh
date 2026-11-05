@@ -127,22 +127,25 @@ REMOTE
     fi
 }
 
-# provision_check_data <paths.json> — the archive and the cache are reported,
-# never created: the archive is tickvault's, and the cache sits in root-owned
-# /srv/backup and must belong to the container's uid, which needs sudo.
+# provision_check_data <paths.json> — the archive, the cache and the app data are
+# reported, never created: the archive is tickvault's, and the other two must
+# belong to the containers' uid, which needs sudo.
 provision_check_data() {
-    local paths_file="$1" archive cache uid state
+    local paths_file="$1" archive cache app_data uid state
     archive="$(paths_get "$paths_file" .data.archive_root)" || exit 1
     cache="$(paths_get "$paths_file" .data.cache_root)" || exit 1
+    app_data="$(paths_get "$paths_file" .data.app_data)" || exit 1
     uid="$(paths_get "$paths_file" .data.uid)" || exit 1
     assert_safe_remote_dir "$archive" || exit 1
     assert_safe_remote_dir "$cache" || exit 1
+    assert_safe_remote_dir "$app_data" || exit 1
 
-    step "checking the market data archive and the replay cache"
-    state="$(ssp_ssh "bash -s -- '$archive' '$cache'" <<'REMOTE' || true
+    step "checking the market data archive, the replay cache and the app data"
+    state="$(ssp_ssh "bash -s -- '$archive' '$cache' '$app_data'" <<'REMOTE' || true
 set -u
 if [[ -d "$1" ]]; then echo "archive present"; else echo "archive missing"; fi
 if [[ -d "$2" ]]; then echo "cache $(stat -c '%u' "$2")"; else echo "cache missing"; fi
+if [[ -d "$3" ]]; then echo "app_data $(stat -c '%u' "$3")"; else echo "app_data missing"; fi
 REMOTE
 )"
     if grep -qx 'archive present' <<<"$state"; then
@@ -157,12 +160,17 @@ REMOTE
         *)       warn "replay cache $cache is not owned by uid $uid"
                  data_fix_hint "$uid" "$cache" ;;
     esac
+    case "$(sed -n 's/^app_data //p' <<<"$state")" in
+        "$uid")  ok "app data present at $app_data, owned by uid $uid" ;;
+        *)       warn "app data $app_data is missing or not owned by uid $uid"
+                 data_fix_hint "$uid" "$app_data" ;;
+    esac
 }
 
-# data_fix_hint <uid> <dir> — the one command that creates the cache for the
-# container's uid. install -d leaves anything already inside it untouched.
+# data_fix_hint <uid> <dir> — the one command that creates a data folder for the
+# containers' uid. install -d leaves anything already inside it untouched.
 data_fix_hint() {
-    printf '\n   %sRun once on the VPS (it asks for your sudo password):%s\n\n' "$c_bold" "$c_rst"
+    heading 'Run once on the VPS (it asks for your sudo password):'
     printf '     ssh -t %s sudo install -d -o %s -g %s -m 750 %s\n\n' "$SSP_SSH_ALIAS" "$1" "$1" "$2"
 }
 
@@ -171,7 +179,7 @@ data_fix_hint() {
 # existing one without touching anything inside it.
 provision_fix_hint() {
     local user="$1"; shift
-    printf '\n   %sRun once on the VPS (it asks for your sudo password):%s\n\n' "$c_bold" "$c_rst"
+    heading 'Run once on the VPS (it asks for your sudo password):'
     printf '     ssh -t %s sudo install -d -o %s -g %s -m 750 %s\n\n' \
         "$SSP_SSH_ALIAS" "$user" "$user" "$*"
 }

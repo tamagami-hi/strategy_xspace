@@ -2,9 +2,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # version.sh — version labelling.
 #
-# Cargo.toml is the single source of truth for the canonical version. A Rust
-# project already declares its version there, and a second VERSION file would
-# only be one more thing to forget to bump.
+# The root Cargo.toml's [workspace.package] is the single source of truth for the
+# canonical version: the root is a virtual workspace, and every crate inherits it
+# with version.workspace = true. A second VERSION file would only be one more
+# thing to forget to bump.
 #
 # Labels:
 #   clean tree, on the exact vX.Y.Z tag  →  X.Y.Z              (releasable)
@@ -15,12 +16,12 @@
 # (ops_release.sh), so the two never disagree.
 # ─────────────────────────────────────────────────────────────────────────────
 
-# cargo_version <cargo.toml> — the [package] version.
+# cargo_version <cargo.toml> — the [workspace.package] version.
 cargo_version() {
     local file="$1"
     [[ -f "$file" ]] || { printf 'no such file: %s\n' "$file" >&2; return 1; }
     awk '
-        /^\[/          { in_package = ($0 == "[package]") }
+        /^\[/          { in_package = ($0 == "[workspace.package]") }
         in_package && /^[[:space:]]*version[[:space:]]*=/ {
             gsub(/^[^"]*"|"[^"]*$/, ""); print; exit
         }
@@ -68,11 +69,12 @@ head_release_tags() {
         | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sed 's/^v//'
 }
 
-# set_cargo_version <cargo.toml> <x.y.z> — rewrite only [package]'s version.
+# set_cargo_version <cargo.toml> <x.y.z> — rewrite only [workspace.package]'s
+# version.
 set_cargo_version() {
     local file="$1" version="$2" updated
     updated="$(awk -v version="$version" '
-        /^\[/ { in_package = ($0 == "[package]") }
+        /^\[/ { in_package = ($0 == "[workspace.package]") }
         in_package && !done && /^[[:space:]]*version[[:space:]]*=/ {
             sub(/"[^"]*"/, "\"" version "\""); done = 1
         }

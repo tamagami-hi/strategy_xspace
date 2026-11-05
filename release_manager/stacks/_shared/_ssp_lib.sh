@@ -25,12 +25,23 @@ fi
 
 declare -A P=()
 SSP_LOG_FILE=''
+SSP_VERSION_FOR_COMPOSE=''
 
 step() { printf '\n%s→%s %s\n' "$_c_cyn" "$_c_rst" "$1"; log "STEP $1"; }
 ok()   { printf '   %s✓%s %s\n' "$_c_grn" "$_c_rst" "$1"; log "OK $1"; }
 warn() { printf '   %s!%s %s\n' "$_c_ylw" "$_c_rst" "$1" >&2; log "WARN $1"; }
 info() { printf '     %s%s%s\n' "$_c_dim" "$1" "$_c_rst"; log "INFO $1"; }
 die()  { printf '   %s✗%s %s\n' "$_c_red" "$_c_rst" "$1" >&2; log "FAIL $1"; exit 1; }
+title() { printf '\n%s═══ %s ═══%s\n' "$_c_bold" "$1" "$_c_rst"; }
+
+# ssp_confirm <question> <the refusal without a terminal> — status 0 on a yes.
+ssp_confirm() {
+    local reply
+    [[ -t 0 ]] || die "$2"
+    printf '\n%s  ➜ %s [y/N] %s' "$_c_bold" "$1" "$_c_rst"
+    read -r reply || reply=''
+    [[ "$reply" == [yY] || "$reply" == [yY][eE][sS] ]]
+}
 
 log() {
     [[ -n "$SSP_LOG_FILE" ]] || return 0
@@ -67,8 +78,9 @@ ssp_load_paths() {
           env_file: .vps.env_file, env_example: .vps.env_example,
           version_file: .vps.version_file, version_name: .vps.version_name,
           manifest_file: .vps.manifest_file, checksums_file: .vps.checksums_file,
-          registry: .vps.registry, data_volume: .vps.data_volume,
+          registry: .vps.registry,
           docker: .vps.docker, app_container: .vps.app_container,
+          placeholder: (.vps.placeholder_container // ""),
           compose_project: .vps.compose_project, lock_file: .vps.lock_file,
           backup_root: .backup.root,
           rollback_root: .backup.rollback_root,
@@ -77,10 +89,11 @@ ssp_load_paths() {
           deploy_log: .backup.deploy_log, app_log: .backup.app_log,
           db_enabled: (.database.enabled // false | tostring),
           db_container: (.database.container // ""),
+          db_service: (.database.service // ""),
           db_dump_dir: (.database.dump_dir // ""),
           db_keep: (.database.keep_dumps // 0 | tostring),
           health_mode: .health.mode,
-          health_http_url: (.health.http_url // ""),
+          health_http_urls: ((.health.http_urls // []) | join(" ")),
           health_settle: (.health.settle_seconds // 20 | tostring),
           health_log_pattern: (.health.log_pattern // ""),
           edge_unit: (.edge.systemd_unit // ""),
@@ -88,6 +101,7 @@ ssp_load_paths() {
           keep_releases: (.retention.keep_releases | tostring),
           data_archive: .data.archive_root,
           data_cache: .data.cache_root,
+          data_app: .data.app_data,
           data_uid: (.data.uid | tostring)
         } | to_entries[] | [.key, (.value // "")] | @tsv' "$file")
 
@@ -123,16 +137,21 @@ ssp_inspect() {
 
 ssp_image_tag() { printf '%s-%s:%s\n' "${P[image_prefix]}" "$1" "$2"; }
 
+# ssp_use_version <version> — the release every later compose call starts.
+ssp_use_version() { SSP_VERSION_FOR_COMPOSE="$1"; }
+
 # compose <args...> — docker compose, always with this stack's project and file.
 #
 # The data mounts and the container uid come from the contract, so paths.json
 # stays the only place a path is written; the compose file refuses to start
-# without them.
+# without them. Compose itself reads .env from the stack directory and hands each
+# container only the keys its service names; nothing here looks inside it.
 compose() {
     ( cd "${P[stack_dir]}" && \
       SSP_VERSION="${SSP_VERSION_FOR_COMPOSE:?SSP_VERSION_FOR_COMPOSE not set}" \
       SSP_ARCHIVE_ROOT="${P[data_archive]}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
+      SSP_APP_DATA_ROOT="${P[data_app]}" \
       SSP_UID="${P[data_uid]}" \
       "$(docker_bin)" compose \
         --project-name "${P[compose_project]}" \
@@ -216,28 +235,70 @@ ssp_assert_docker() {
 #
 # .env belongs entirely to the operator. Nothing in this pipeline reads its
 # contents, writes it, changes its mode, or deletes it: deploy.sh excludes it
-# from rsync and runs without --delete, and no script greps it. Only Docker reads
-# it, via env_file in the compose file, at container start.
+# from rsync and runs without --delete, and no script greps it. Only Docker
+# Compose reads it, as the project's .env, when it starts the containers.
 ssp_assert_env() {
     [[ -e "${P[env_file]}" ]] \
         || die "missing ${P[env_file]} — place it yourself, then redeploy"
     ok "env file present (contents not inspected)"
 }
 
-# ssp_assert_data_mounts — the archive must exist and the cache must belong to
-# the container's uid. Neither is created or repaired here: the archive is
-# tickvault's, and fixing the cache's owner needs the operator's sudo. The deploy
+# ssp_assert_owned_by_app <what> <dir> — a folder the containers write must exist
+# and belong to their uid. Docker would make a missing one as root.
+ssp_assert_owned_by_app() {
+    local what="$1" dir="$2" owner
+    [[ -d "$dir" ]] \
+        || die "$what missing: $dir — run: sudo install -d -o ${P[data_uid]} -g ${P[data_uid]} -m 750 $dir"
+    owner="$(stat -c '%u' "$dir" 2>/dev/null || echo '?')"
+    [[ "$owner" == "${P[data_uid]}" ]] \
+        || die "$what $dir belongs to uid $owner, the containers run as ${P[data_uid]}"
+}
+
+# ssp_assert_data_mounts — the archive must exist, and the cache and the app data
+# must belong to the containers' uid. None is created or repaired here: the
+# archive is tickvault's, and fixing an owner needs the operator's sudo. The deploy
 # user cannot read the archive's files (uid 10001, mode 0600), so readability is
 # proved by the app at start, not here.
 ssp_assert_data_mounts() {
-    local owner
     [[ -d "${P[data_archive]}" ]] || die "market data archive missing: ${P[data_archive]}"
-    [[ -d "${P[data_cache]}" ]] \
-        || die "replay cache missing: ${P[data_cache]} — run: sudo install -d -o ${P[data_uid]} -g ${P[data_uid]} -m 750 ${P[data_cache]}"
-    owner="$(stat -c '%u' "${P[data_cache]}" 2>/dev/null || echo '?')"
-    [[ "$owner" == "${P[data_uid]}" ]] \
-        || die "replay cache ${P[data_cache]} belongs to uid $owner, the app runs as ${P[data_uid]}"
-    ok "archive present, replay cache owned by uid ${P[data_uid]}"
+    ssp_assert_owned_by_app "replay cache" "${P[data_cache]}"
+    ssp_assert_owned_by_app "app data" "${P[data_app]}"
+    ok "archive present, replay cache and app data owned by uid ${P[data_uid]}"
+}
+
+# ssp_prepare_app_data <version> — ssp-feed mounts <app_data>/registry read-only,
+# and docker would make a missing mount source as root, where ssp-app could then
+# never write the registry. The deploy user cannot enter app_data (uid 10001, mode
+# 750), so the folder is made from inside, as that uid, in a throwaway container.
+ssp_prepare_app_data() {
+    "$(docker_bin)" run --rm --pull never --name ssp-prepare-app-data --network none \
+        --user "${P[data_uid]}:${P[data_uid]}" --read-only --cap-drop ALL \
+        --security-opt no-new-privileges:true --entrypoint mkdir \
+        -v "${P[data_app]}:/app/data" "$(ssp_image_tag app "$1")" -p /app/data/registry \
+        || die "could not make ${P[data_app]}/registry as uid ${P[data_uid]}"
+    ok "registry folder present for uid ${P[data_uid]}"
+}
+
+# ssp_pull_database_image — before the placeholder goes, so a registry that cannot
+# be reached stops the deploy with nothing changed. The image is pinned in the
+# compose file; --policy missing makes this a no-op once it is here.
+ssp_pull_database_image() {
+    [[ "${P[db_enabled]}" == true ]] || return 0
+    compose pull --quiet --policy missing "${P[db_service]}" \
+        || die "could not pull the ${P[db_service]} image; nothing was changed"
+    ok "${P[db_service]} image present"
+}
+
+# ssp_remove_placeholder — until the first deploy a placeholder page holds the
+# app's port, so the hostname shows a page instead of a 502. It is no part of the
+# compose project, so compose would only collide with it on the port.
+ssp_remove_placeholder() {
+    local name="${P[placeholder]}"
+    [[ -n "$name" ]] || return 0
+    ssp_inspect "$name" '{{.Id}}' >/dev/null || return 0
+    "$(docker_bin)" stop "$name" >/dev/null || die "could not stop $name"
+    "$(docker_bin)" rm "$name" >/dev/null || die "could not remove $name"
+    ok "$name stopped and removed"
 }
 
 ssp_validate_compose() {
@@ -332,8 +393,8 @@ ssp_archive_current_images() {
 }
 
 ssp_load_images() {
-    local key archive path
-    while IFS=$'\t' read -r key archive; do
+    local archive path
+    while IFS=$'\t' read -r _ archive; do
         path="${P[images_dir]}/$archive"
         [[ -f "$path" ]] || die "image archive missing: $path"
         gzip -dc "$path" | "$(docker_bin)" image load >/dev/null \
@@ -365,12 +426,10 @@ ssp_rollback_verify() {
 # ── database ────────────────────────────────────────────────────────────────
 # ssp_dump_database <label> — a pg_dump taken before anything changes.
 #
-# Off unless paths.json declares a database (an open decision). If one is
-# decided, it holds what cannot be re-derived from the archive: saved strategies,
-# parameter sets and backtest results. The app would migrate its schema at
-# start, so the moment the new image starts is the moment a rollback stops
-# being a pure image swap. A dump before that moment is the only way back if a
-# migration is wrong.
+# The database holds what cannot be re-derived from the archive: accounts, saved
+# strategies and every run's rows. The app migrates its schema at start, so the
+# moment the new image starts is the moment a rollback stops being a pure image
+# swap. A dump before that moment is the only way back if a migration is wrong.
 #
 # The credentials are read INSIDE the container from its own environment
 # ($POSTGRES_USER, $POSTGRES_DB), so this never reads the operator's .env.
@@ -411,11 +470,30 @@ ssp_prune_dumps() {
 
 # ── health ──────────────────────────────────────────────────────────────────
 ssp_health_gate() {
-    local settle="${P[health_settle]:-20}"
+    local settle="${P[health_settle]:-20}" url
     case "${P[health_mode]}" in
-        http) ssp_health_http "${P[health_http_url]}" "$settle" ;;
-        *)    ssp_health_container "$settle" ;;
+        http)
+            for url in ${P[health_http_urls]}; do
+                ssp_health_http "$url" "$settle" || return 1
+            done
+            ssp_health_services ;;
+        *)  ssp_health_container "$settle" ;;
     esac
+}
+
+# The HTTP gate sees two of the four containers. The worker answers nothing and
+# the database only to the app, so a stopped one is found here.
+ssp_health_services() {
+    local name state failed=false
+    while IFS=$'\t' read -r name state; do
+        if [[ "$state" == running ]]; then
+            ok "$name is running"
+        else
+            warn "$name is $state"
+            failed=true
+        fi
+    done < <(compose ps --all --format '{{.Name}}{{"\t"}}{{.State}}')
+    [[ "$failed" != true ]]
 }
 
 ssp_health_container() {
@@ -450,11 +528,19 @@ ssp_health_container() {
     fi
 }
 
+# A service with a missing setting stays up and says so in its /health. That passes
+# the gate, because a rollback cannot fix a .env, but it is never silent.
 ssp_health_http() {
-    local url="$1" settle="$2" waited=0
+    local url="$1" settle="$2" waited=0 body status
     require_cmds curl
     while (( waited < settle )); do
-        curl -fsS -m 3 -o /dev/null "$url" 2>/dev/null && { ok "health endpoint responded: $url"; return 0; }
+        if body="$(curl -fsS -m 3 "$url" 2>/dev/null)"; then
+            ok "health endpoint responded: $url"
+            info "$body"
+            status="$(jq -r '.status // "unknown"' <<<"$body" 2>/dev/null || echo unknown)"
+            [[ "$status" == ok ]] || warn "$url reports $status: its container's log names what .env lacks"
+            return 0
+        fi
         sleep 2
         waited=$(( waited + 2 ))
     done
@@ -486,7 +572,7 @@ ssp_capture_app_log() {
     local label="$1" dest
     dest="${P[app_log]}/$(date -u +%Y%m%dT%H%M%SZ)-$label.log"
     mkdir -p "${P[app_log]}" 2>/dev/null || return 0
-    "$(docker_bin)" logs --tail 400 "${P[app_container]}" > "$dest" 2>&1 || true
+    compose logs --no-color --tail 200 > "$dest" 2>&1 || true
     [[ -s "$dest" ]] && info "container log captured to $dest"
 }
 

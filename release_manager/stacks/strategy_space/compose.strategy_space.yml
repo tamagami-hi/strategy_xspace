@@ -2,75 +2,206 @@
 # The DEPLOYED compose file. Runs on the VPS only, as project strategy_space in
 # /srv/dev_stack/STRATEGY_SPACE/strategy_space.
 #
-# No build: stanza on purpose. The app image arrives as a tarball and is loaded
+# No build: stanza on purpose. Our three images arrive as tarballs and are loaded
 # by the native deploy script, so a build here would be both impossible (no
 # source on the VPS) and a way to silently ship something other than what was
-# tested.
+# tested. Postgres is upstream, pinned by tag and digest and pulled on the VPS.
 #
 # Every ${SSP_*} below is exported by the native deploy script from paths.json
 # (_ssp_lib.sh, compose()). Compose fails on an unset variable rather than
 # defaulting, so a missing export cannot start the wrong image or mount the
 # wrong directory.
 #
+# No env_file on purpose. A key listed with no value takes its value from the
+# operator's .env, which Compose reads as the project's, and each service lists
+# only what it reads. So the feed never holds the owner's password or the admin's
+# (docs/plans/next/architecture.md §5), the worker has no way out, and Postgres
+# sees its own three keys. The export refuses a key of .env.example no service
+# names, but for SSP_CANDLES_DIR (no reader before C1, which adds its mount in the
+# app and the feed, read-only) and SSP_DEV_ACCESS_EMAIL (local only).
+#
 # The public edge is NOT here. The host's cloudflared service (systemd, shared
 # with every other site on the box) routes strategyspace.beonedge.in through the
 # host nginx to 127.0.0.1:47450, and /api/feed/ to 127.0.0.1:47451.
 #
-# No database service yet: Postgres is decided (STK-5) and joins this file in
-# the build's C3, with ssp-worker and ssp-feed, on an internal network, the way
-# the broker login stack runs its own (docs/plans/next/architecture.md §7).
+# This box also captures market data during the session (market-data-*). A
+# backtest must never starve that capture, so the four caps below add up to the
+# stack's 4 cores and 4 GiB (DEP-6, architecture §6). Never raise one unasked.
 # ─────────────────────────────────────────────────────────────────────────────
+x-service: &service
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
 services:
+  postgres:
+    <<: *service
+    image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    container_name: ssp-postgres
+    # Started as its own user, so the entrypoint needs none of the capabilities
+    # dropped above. The named volume takes its owner from the image's folder.
+    user: postgres
+    tmpfs:
+      - /tmp:size=64m
+      - /run/postgresql:size=1m
+    environment:
+      POSTGRES_USER:
+      POSTGRES_PASSWORD:
+      POSTGRES_DB:
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      # Over TCP: during its first start the image runs a temporary server on the
+      # socket alone, which would pass this check before the real one is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    stop_grace_period: 60s
+    cpus: "0.5"
+    mem_limit: 512m
+
   app:
+    <<: *service
     image: ssp-app:${SSP_VERSION:?SSP_VERSION must be set by the deploy script}
     container_name: ssp-app
-    restart: unless-stopped
     # tickvault writes the archive as uid 10001 mode 0600, so only that uid can
     # read it. The image's own user is 10001 too; this line makes the contract's
     # value win if the two ever differ.
     user: "${SSP_UID:?SSP_UID must be set by the deploy script}:${SSP_UID}"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
     tmpfs:
       - /tmp:size=64m
-    env_file:
-      - .env
     environment:
       SSP_HOME: /app
-      # Set here rather than in .env because env_file does NOT expand ${...}.
       SSP_HTTP_ADDR: 0.0.0.0:47450
       SSP_ARCHIVE_DIR: /data/archive
-      SSP_CACHE_DIR: /data/cache
+      SSP_CACHE_DIR: /data/store
+      SSP_APP_DATA_DIR: /app/data
+      SSP_REQUIRE_ACCESS: "true"
       TZ: Asia/Kolkata
+      SSP_LOG:
+      SSP_DATABASE_URL:
+      SSP_FEED_DATABASE_URL:
+      SSP_ADMIN_USERNAME:
+      SSP_ADMIN_PASSWORD:
+      SSP_ADMIN_EMAIL:
+      SSP_SESSION_DAYS:
+      SSP_AUDIT_DAYS:
+      SSP_LOT_MASTER_URL:
+      SSP_ACCESS_TEAM_DOMAIN:
+      SSP_ACCESS_AUD:
+      SSP_CACHE_BUDGET_GIB:
+      SSP_MAX_JOBS_PER_USER:
+      SSP_MAX_BUILDER_JOBS:
+      SSP_MAX_ANALYSIS_JOBS:
+      SSP_MAX_REPLAYS_PER_USER:
+      SSP_MAX_TRIALS_PER_SWEEP:
+      SSP_MAX_EVENTS_PER_RUN:
     ports:
-      # Loopback only. cloudflared reaches it through the host nginx, and so
-      # does the deploy health probe. 47450 sits after the broker login's 47440.
+      # Loopback only. cloudflared reaches it through the host nginx, and so does
+      # the deploy health probe. 47450 sits after the broker login's 47440.
       - "127.0.0.1:47450:47450"
     volumes:
       # tickvault's archive, never written: read-only at the mount.
       - ${SSP_ARCHIVE_ROOT:?SSP_ARCHIVE_ROOT must be set by the deploy script}:/data/archive:ro
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
-      - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/cache
-      # Phase 0's placeholder volume. The build replaces it with a bind mount of
-      # /srv/dev_stack/STRATEGY_SPACE/data and drops this volume (architecture §7).
-      - app-data:/app/data
+      - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store
+      # The registry, the market table and every user's results, on the SSD.
+      - ${SSP_APP_DATA_ROOT:?SSP_APP_DATA_ROOT must be set by the deploy script}:/app/data
+    # default reaches the outside: Cloudflare's keys and the lot master (SIM-8).
+    networks:
+      - default
+      - internal
     stop_grace_period: 30s
-    # This box also captures market data during the session (market-data-*).
-    # A backtest must never starve that capture, so the app gets half the cores
-    # and a memory ceiling (DEP-6). The build splits this cap per container
-    # (docs/plans/next/architecture.md §6).
-    cpus: "4"
-    mem_limit: 4g
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "5"
+    cpus: "1.5"
+    mem_limit: 1280m
+
+  worker:
+    <<: *service
+    image: ssp-worker:${SSP_VERSION}
+    container_name: ssp-worker
+    user: "${SSP_UID}:${SSP_UID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      SSP_APP_DATA_DIR: /app/data
+      TZ: Asia/Kolkata
+      SSP_DATABASE_URL:
+      SSP_MAX_ANALYSIS_JOBS:
+      SSP_WORKER_CPU_SECONDS:
+      SSP_WORKER_MEMORY_MIB:
+      SSP_WORKER_WALL_SECONDS:
+    volumes:
+      - ${SSP_APP_DATA_ROOT}:/app/data
+    networks:
+      - internal
+    stop_grace_period: 30s
+    cpus: "1.5"
+    mem_limit: 2g
+
+  feed:
+    <<: *service
+    image: ssp-feed:${SSP_VERSION}
+    container_name: ssp-feed
+    user: "${SSP_UID}:${SSP_UID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    tmpfs:
+      - /tmp:size=16m
+    environment:
+      SSP_FEED_BIND: 0.0.0.0:47451
+      SSP_ARCHIVE_DIR: /data/archive
+      SSP_CACHE_DIR: /data/store
+      SSP_APP_DATA_DIR: /app/data
+      SSP_REQUIRE_ACCESS: "true"
+      TZ: Asia/Kolkata
+      # Freed memory otherwise stays in each thread's arena, and the 256 MiB below
+      # was measured with these two (B10).
+      MALLOC_ARENA_MAX: "1"
+      MALLOC_MMAP_THRESHOLD_: "131072"
+      SSP_LOG:
+      SSP_FEED_DATABASE_URL:
+      SSP_ACCESS_TEAM_DOMAIN:
+      SSP_FEED_ACCESS_AUD:
+    ports:
+      - "127.0.0.1:47451:47451"
+    volumes:
+      - ${SSP_ARCHIVE_ROOT}:/data/archive:ro
+      - ${SSP_CACHE_ROOT}:/data/store:ro
+      # The deploy makes this folder as uid 10001 first (ssp_prepare_app_data).
+      - ${SSP_APP_DATA_ROOT}/registry:/app/data/registry:ro
+    # default reaches Cloudflare's keys; internal reaches the database alone.
+    networks:
+      - default
+      - internal
+    stop_grace_period: 30s
+    cpus: "0.5"
+    mem_limit: 256m
+
+networks:
+  # No way out of this one: Postgres and the worker sit on it alone.
+  internal:
+    internal: true
 
 volumes:
-  app-data:
-    name: ssp_app_data
+  pg-data:
+    name: ssp_pg_data

@@ -52,7 +52,7 @@ op_logs() {
     step "last 8 deploy logs in $dir"
     ssp_ssh "ls -1t '$dir' 2>/dev/null | head -8" || warn "none found"
     if [[ -z "$file" && "$UI_INTERACTIVE" == true ]]; then
-        printf '\n%s   ➜ log filename to view (blank for the newest): %s' "$c_bold" "$c_rst"
+        prompt 'log filename to view (blank for the newest): '
         read -r file || file=''
     fi
     if [[ -z "$file" ]]; then
@@ -65,14 +65,13 @@ op_logs() {
 }
 
 op_containers() {
-    local paths_file="$1" project container
+    local paths_file="$1" project
     project="$(paths_get "$paths_file" .vps.compose_project)" || exit 1
-    container="$(paths_get "$paths_file" .vps.app_container)" || exit 1
     step "containers in project $project"
     ssp_ssh "docker ps -a --filter 'label=com.docker.compose.project=$project' --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'"
     printf '\n'
-    step "last 40 lines from $container"
-    ssp_ssh "docker logs --tail 40 '$container' 2>&1 || echo 'not running'"
+    step "last 15 lines from each"
+    ssp_ssh "for name in \$(docker ps -a --filter 'label=com.docker.compose.project=$project' --format '{{.Names}}'); do printf '\n── %s\n' \"\$name\"; docker logs --tail 15 \"\$name\" 2>&1; done"
 }
 
 # op_diagnose <paths.json> — the readiness check. Counts blockers and names the
@@ -126,6 +125,13 @@ op_diagnose() {
                data_fix_hint "$(paths_get "$paths_file" .data.uid)" "$(paths_get "$paths_file" .data.cache_root)"
                blockers=$((blockers+1)) ;;
     esac
+    case "$(rs APP_DATA)" in
+        ready) ok "app data ready: $(paths_get "$paths_file" .data.app_data)" ;;
+        *)     err "app data is $(rs APP_DATA)"
+               data_fix_hint "$(paths_get "$paths_file" .data.uid)" "$(paths_get "$paths_file" .data.app_data)"
+               blockers=$((blockers+1)) ;;
+    esac
+    [[ -n "$(paths_get_opt "$paths_file" .data.candles_root)" ]] || info "candles: not configured until tickvault writes them"
 
     section "configuration"
     if [[ "$(rs ENV)" != present ]]; then
@@ -145,8 +151,11 @@ op_diagnose() {
         '')     info "no edge declared" ;;
         *)      warn "cloudflared is $(rs EDGE) — the site is unreachable from the internet" ;;
     esac
-    if [[ "$(rs PORT_LISTENING)" == yes ]]; then
+    if [[ "$(rs PLACEHOLDER)" == running ]]; then
+        info "port $(rs PORT) is held by the placeholder; the first deploy removes it"
+    elif [[ "$(rs PORT_LISTENING)" == yes ]]; then
         [[ "$(rs HEALTH)" == yes ]] && ok "port $(rs PORT) answers /health" || warn "port $(rs PORT) is held but /health does not answer"
+        [[ "$(rs FEED_HEALTH)" == yes ]] && ok "the feed answers /health" || warn "the feed does not answer /health"
     else
         info "port $(rs PORT) is free (nothing deployed yet)"
     fi

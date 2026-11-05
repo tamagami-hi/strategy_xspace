@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
 # ─────────────────────────────────────────────────────────────────────────────
 # status.sh — the CONTROL CENTER, and the only script an operator runs.
 #
@@ -23,7 +24,7 @@
 #   provision                       create the VPS tree, stage .env.example
 #   release patch|minor|major [--yes] [--no-push]
 #                                   bump Cargo.toml, commit, tag vX.Y.Z, push both
-#   export [--skip-build]           build the image and stage a bundle
+#   export [--skip-build]           build the three images and stage a bundle
 #   ship                            upload the newest bundle, do not deploy
 #   deploy [--yes] [--force]        upload and deploy the newest bundle
 #   rollback --list | --latest | --to VERSION   [--yes]
@@ -157,7 +158,10 @@ show_status() {
     elif [[ -n "$built" ]]; then
         warn "ship pending"
     fi
-    [[ -n "$live" ]] && { [[ "$(rs HEALTH)" == yes ]] && ok "/health answers" || err "/health does NOT answer"; }
+    if [[ -n "$live" ]]; then
+        [[ "$(rs HEALTH)" == yes ]] && ok "/health answers" || err "/health does NOT answer"
+        [[ "$(rs FEED_HEALTH)" == yes ]] && ok "the feed's /health answers" || err "the feed's /health does NOT answer"
+    fi
     field "rollbacks" "$(rs ROLLBACKS)"
     [[ -z "$(rs DUMPS)" ]] || field "db dumps" "$(rs DUMPS)"
 

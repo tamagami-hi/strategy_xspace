@@ -21,9 +21,9 @@
     "rollback_script": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/strategy_space_rollback.sh",
     "guide": "/srv/dev_stack/STRATEGY_SPACE/strategy_space/APP_GUIDE.md",
     "registry": "/srv/dev_stack/STRATEGY_SPACE/manifest.json",
-    "data_volume": "ssp_app_data",
     "docker": "docker",
     "app_container": "ssp-app",
+    "placeholder_container": "ssp-placeholder",
     "compose_project": "strategy_space",
     "lock_file": "/run/lock/strategy-space.lock"
   },
@@ -38,23 +38,43 @@
   "data": {
     "archive_root": "/srv/data/DATA_DOWNLOADER/ARCHIVE",
     "cache_root": "/srv/backup/market_data_cache",
+    "app_data": "/srv/dev_stack/STRATEGY_SPACE/data",
+    "candles_root": null,
     "uid": 10001
+  },
+  "database": {
+    "enabled": true,
+    "service": "postgres",
+    "container": "ssp-postgres",
+    "dump_dir": "/srv/backup/STRATEGY_SPACE/backup/db",
+    "keep_dumps": 14
   },
   "images": [
     {
       "key": "app",
       "archive": "app.tar.gz"
+    },
+    {
+      "key": "worker",
+      "archive": "worker.tar.gz"
+    },
+    {
+      "key": "feed",
+      "archive": "feed.tar.gz"
     }
   ],
   "health": {
     "mode": "http",
-    "http_url": "http://127.0.0.1:47450/health",
-    "settle_seconds": 30
+    "http_urls": [
+      "http://127.0.0.1:47450/health",
+      "http://127.0.0.1:47451/health"
+    ],
+    "settle_seconds": 120
   },
   "edge": {
     "mode": "cloudflare_tunnel",
     "systemd_unit": "cloudflared",
-    "origin_url": "http://127.0.0.1:47450/"
+    "origin_url": "http://127.0.0.1:47450/health"
   },
   "retention": {
     "keep_releases": 3

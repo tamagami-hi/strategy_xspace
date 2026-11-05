@@ -4,8 +4,9 @@
 #
 # Run from status.sh (Export menu, or --do export). Responsibilities:
 #   1. Determine the version label — the only place that does.
-#   2. Build the app image from the working tree and prove it starts.
-#   3. docker save | gzip it into a versioned bundle under build/<host>/.
+#   2. Build each image from the working tree, one at a time, and prove it
+#      starts. CARGO_BUILD_JOBS in the environment caps the Rust builds.
+#   3. docker save | gzip them into a versioned bundle under build/<host>/.
 #   4. Copy the VPS-native scripts, compose file, paths.json and .env.example
 #      into the bundle, so it is everything the VPS needs.
 #   5. Write manifest.json and checksums.sha256.
@@ -74,24 +75,26 @@ op_export() {
     trap 'if [[ "$EXPORT_COMPLETE" != true && -d "$EXPORT_BUNDLE" ]]; then rm -rf -- "$EXPORT_BUNDLE"; printf "   removed incomplete bundle\n" >&2; fi' EXIT
 
     # ── build ───────────────────────────────────────────────────────────────
-    local tag
-    tag="$(stack_image_tag "$stack" app "$version")"
-    if [[ "$skip_build" == true ]]; then
-        section "BUILD IMAGE" "skipped by --skip-build"
-        docker image inspect "$tag" >/dev/null 2>&1 \
-            || { err "image not present: $tag (build it first)"; exit 1; }
-    else
-        section "BUILD IMAGE" "$tag"
-        export_assert_build_inputs
-        DOCKER_BUILDKIT=1 docker build -t "$tag" "$ROOT_DIR" || { err "docker build failed"; exit 1; }
-        ok "image built"
-    fi
-
-    export_accept_image "$stack" "$tag"
+    local tag key archive uid
+    uid="$(paths_get "$paths_file" .data.uid)" || exit 1
+    [[ "$skip_build" == true ]] || export_assert_build_inputs "$stack" "$paths_file"
+    while IFS=: read -r key archive; do
+        [[ -n "$key" ]] || continue
+        tag="$(stack_image_tag "$stack" "$key" "$version")"
+        if [[ "$skip_build" == true ]]; then
+            section "BUILD IMAGE" "$tag skipped by --skip-build"
+            docker image inspect "$tag" >/dev/null 2>&1 \
+                || { err "image not present: $tag (build it first)"; exit 1; }
+        else
+            section "BUILD IMAGE" "$tag"
+            export_build_image "$key" "$tag"
+        fi
+        export_accept_image "$stack" "$key" "$tag" "$uid"
+    done < <(stack_images "$stack")
 
     # ── save ────────────────────────────────────────────────────────────────
-    section "SAVE IMAGE"
-    local key archive images_json='{}' sha
+    section "SAVE IMAGES"
+    local images_json='{}' sha
     while IFS=: read -r key archive; do
         [[ -n "$key" ]] || continue
         tag="$(stack_image_tag "$stack" "$key" "$version")"
@@ -153,56 +156,74 @@ op_export() {
     field "size"    "$(du -sh "$bundle" | cut -f1)"
 }
 
-# The cheap mistakes that build fine and ship broken.
-export_assert_build_inputs() {
-    [[ -f "$ROOT_DIR/Dockerfile" ]] || { err "no Dockerfile at the repository root"; exit 1; }
-    grep -q '^\[profile\.release\]' "$ROOT_DIR/Cargo.toml" \
-        || { err "Cargo.toml has no [profile.release] section"; exit 1; }
-    # Migrations are embedded with include_str!, so the build context must
-    # carry them, and every .sql file must be listed or the schema ships short.
-    if [[ -d "$ROOT_DIR/migrations" ]]; then
-        grep -q 'COPY migrations' "$ROOT_DIR/Dockerfile" \
-            || { err "Dockerfile does not COPY migrations — include_str! cannot resolve"; exit 1; }
-        local sql embedded
-        sql="$(find "$ROOT_DIR/migrations" -maxdepth 1 -name '*.sql' -type f | wc -l)"
-        embedded="$(grep -rho 'include_str!("[./]*migrations/[^"]*\.sql")' "$ROOT_DIR/src" | sort -u | wc -l)"
-        [[ "$sql" -eq "$embedded" ]] \
-            || { err "migrations/ holds $sql .sql file(s) but src embeds $embedded — the schema would ship incomplete"; exit 1; }
-        ok "$sql migration(s) embedded"
-    fi
+# export_build_image <key> <tag> — one image from docker/<key>.Dockerfile. Images
+# build one at a time: two Rust builds at once would run this machine out of
+# memory.
+export_build_image() {
+    local key="$1" tag="$2"
+    local -a build_args=()
+    [[ -z "${CARGO_BUILD_JOBS:-}" ]] || build_args+=(--build-arg "CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS")
+    DOCKER_BUILDKIT=1 docker build "${build_args[@]}" -f "$ROOT_DIR/docker/$key.Dockerfile" -t "$tag" "$ROOT_DIR" \
+        || { err "docker build failed for $key"; exit 1; }
+    ok "image built"
 }
 
-# Prove the image starts and resolves its runtime paths before it is archived.
-# Without configuration and without the market data mounted, the app must report
-# a configuration fault and STAY UP serving /health: rolling back cannot fix a
-# missing setting or a missing mount, so neither may look like a crash to the
-# deploy gate.
+# The cheap mistakes that build fine and ship broken.
+export_assert_build_inputs() {
+    local stack="$1" paths_file="$2" key archive
+    grep -q '^\[profile\.release\]' "$ROOT_DIR/Cargo.toml" \
+        || { err "Cargo.toml has no [profile.release] section"; exit 1; }
+    # The VPS loads what the contract lists and this file builds what stacks.sh
+    # lists: a difference ships an image nothing starts, or starts one not shipped.
+    [[ "$(stack_images "$stack")" == "$(jq -r '.images[] | "\(.key):\(.archive)"' "$paths_file")" ]] \
+        || { err "stacks.sh and paths.json list different images"; exit 1; }
+    while IFS=: read -r key archive; do
+        [[ -f "$ROOT_DIR/docker/$key.Dockerfile" ]] || { err "no docker/$key.Dockerfile for $archive"; exit 1; }
+    done < <(stack_images "$stack")
+    # sqlx::migrate! embeds every .sql file at compile time, so the app's build
+    # context must carry them or the schema ships short.
+    grep -q 'COPY migrations' "$ROOT_DIR/docker/app.Dockerfile" \
+        || { err "docker/app.Dockerfile does not COPY migrations; sqlx::migrate! cannot embed them"; exit 1; }
+    grep -q 'sqlx::migrate!' "$ROOT_DIR/crates/ssp-app/src/db.rs" \
+        || { err "crates/ssp-app/src/db.rs no longer embeds the migrations"; exit 1; }
+    ok "$(find "$ROOT_DIR/migrations" -maxdepth 1 -name '*.sql' -type f | wc -l) migration(s) to embed"
+}
+
+# export_accept_image <stack> <key> <tag> <uid> — prove the image starts before it
+# is archived. Under the compose file's hardening, without configuration and
+# without the market data mounted, it must report a configuration fault and STAY
+# UP: rolling back cannot fix a missing setting or a missing mount, so neither may
+# look like a crash to the deploy gate.
 export_accept_image() {
-    local stack="$1" tag="$2" name out state user
-    section "RUNTIME ACCEPTANCE"
-    step "image starts without configuration, reports it, and stays up"
-    name="ssp-accept-$$"
+    local stack="$1" key="$2" tag="$3" uid="$4" name out state line user group
+    section "RUNTIME ACCEPTANCE" "$key"
+    step "starts without configuration, reports it, and stays up"
+    name="ssp-accept-$key-$$"
     docker rm -f "$name" >/dev/null 2>&1 || true
-    docker run -d --name "$name" "$tag" >/dev/null 2>&1 || { err "image would not start at all"; exit 1; }
+    docker run -d --name "$name" --network none --read-only --tmpfs /tmp --cap-drop ALL \
+        --security-opt no-new-privileges:true "$tag" >/dev/null 2>&1 \
+        || { err "$key would not start at all"; exit 1; }
     sleep 6
     out="$(docker logs "$name" 2>&1 || true)"
     # Not "|| echo missing": docker prints an empty line for a missing container.
     state="$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null)" || state=missing
     docker rm -f "$name" >/dev/null 2>&1 || true
 
-    grep -qF "$(stack_attr "$stack" accept_log)" <<<"$out" || {
-        err "image did not report missing configuration:"; head -8 <<<"$out" >&2; exit 1; }
-    grep -qF "$(stack_attr "$stack" accept_ui)" <<<"$out" || {
-        err "image does not carry the built dashboard:"; head -8 <<<"$out" >&2; exit 1; }
+    while IFS= read -r line; do
+        grep -qF "$line" <<<"$out" || {
+            err "$key did not log: $line"; head -8 <<<"$out" >&2; exit 1; }
+        ok "logged: $line"
+    done < <(stack_image_accept "$stack" "$key")
     [[ "$state" == running ]] || {
-        err "image exited on missing configuration; it must stay up and serve /health"
+        err "$key is $state on missing configuration; it must stay up"
         head -8 <<<"$out" >&2; exit 1; }
-    ok "reports the fault, carries the dashboard, and stays up"
+    ok "still running after 6 s"
 
-    step "runs as a non-root user"
-    user="$(docker run --rm --entrypoint id "$tag" -un 2>/dev/null || echo root)"
-    [[ "$user" != root ]] || { err "image runs as root"; exit 1; }
-    ok "runs as $user"
+    step "runs as uid $uid"
+    user="$(docker run --rm --network none --entrypoint id "$tag" -u 2>/dev/null || echo unknown)"
+    group="$(docker run --rm --network none --entrypoint id "$tag" -g 2>/dev/null || echo unknown)"
+    [[ "$user:$group" == "$uid:$uid" ]] || { err "$key runs as $user:$group, not $uid:$uid"; exit 1; }
+    ok "runs as $user:$group"
 }
 
 export_stage_files() {
@@ -215,6 +236,7 @@ export_stage_files() {
     guide_name="$(stack_attr "$stack" guide)"
 
     export_assert_env_keys "$src/.env.example"
+    export_assert_env_reaches_compose "$src/.env.example" "$src/$compose_name"
 
     cp "$src/$compose_name"  "$bundle/$compose_name"
     cp "$src/$deploy_name"   "$bundle/$deploy_name"
@@ -245,4 +267,18 @@ export_assert_env_keys() {
         exit 1
     fi
     ok ".env.example key sets agree ($(env_keys "$app_example" | wc -l) variables)"
+}
+
+# Compose hands each container only the keys it names, so a key documented in
+# .env.example and named by no service would be set by the operator and read by
+# nothing. Two are unnamed on purpose: no code reads SSP_CANDLES_DIR before C1,
+# and SSP_DEV_ACCESS_EMAIL is for local development only.
+export_assert_env_reaches_compose() {
+    local example="$1" compose_file="$2" key missing=''
+    while IFS= read -r key; do
+        case "$key" in SSP_CANDLES_DIR|SSP_DEV_ACCESS_EMAIL) continue ;; esac
+        grep -qE "^[[:space:]]+$key:" "$compose_file" || missing+=" $key"
+    done < <(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' "$example" | tr -d '=' | sort -u)
+    [[ -z "$missing" ]] || { err "no service in the compose file names:$missing"; exit 1; }
+    ok "every .env.example key reaches a container"
 }

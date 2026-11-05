@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
 # ─────────────────────────────────────────────────────────────────────────────
 # strategy_space_rollback.sh — VPS-native rollback entry point.
 #

@@ -5,11 +5,11 @@
 # Runs ON THE VPS. Restores a previously archived release: its images and the
 # compose file that started them, as a matched pair.
 #
-# Volumes, the replay cache and any database are never touched here. The
-# previous image runs against what the current one left, which is safe only
-# because stored formats (the replay cache, any schema) stay backward compatible
-# for one release. Restoring a dump, if a database is ever declared, is a
-# separate, manual decision (APP_GUIDE.md).
+# Volumes, the replay cache and the database are never touched here. The previous
+# image runs against what the current one left, which is safe only because stored
+# formats (the replay cache, the schema) stay backward compatible for one release:
+# ssp-app and ssp-worker start on a schema a later release migrated. Restoring a
+# dump is a separate, manual decision (APP_GUIDE.md).
 # ─────────────────────────────────────────────────────────────────────────────
 
 ssp_rollback_main() {
@@ -31,7 +31,7 @@ ssp_rollback_main() {
     ssp_load_paths "$paths_file"
     P[paths_file]="$paths_file"
 
-    printf '\n%s═══ strategy space rollback · %s ═══%s\n' "$_c_bold" "${P[stack]}" "$_c_rst"
+    title "strategy space rollback · ${P[stack]}"
 
     local current available
     current="$(ssp_current_version)"
@@ -72,6 +72,7 @@ ssp_rollback_main() {
     ssp_lock
     ssp_open_log deploy
     ssp_assert_docker
+    ssp_assert_env
     ssp_assert_data_mounts
 
     step "1/6 verify the rollback archive"
@@ -79,21 +80,14 @@ ssp_rollback_main() {
 
     step "2/6 confirm"
     if [[ "$ASSUME_YES" != true ]]; then
-        if [[ -t 0 ]]; then
-            local reply
-            printf '\n%s  ➜ Roll %s back to %s? The replay cache stays as it is. [y/N] %s' \
-                "$_c_bold" "${current:-<none>}" "$TARGET" "$_c_rst"
-            read -r reply || reply=''
-            [[ "$reply" == [yY] || "$reply" == [yY][eE][sS] ]] \
-                || { warn "aborted by operator"; return 0; }
-        else
-            die "rollback needs --yes when running non-interactively"
-        fi
+        ssp_confirm "Roll ${current:-<none>} back to $TARGET? The database and the replay cache stay as they are." \
+            "rollback needs --yes when running non-interactively" \
+            || { warn "aborted by operator"; return 0; }
     fi
 
     step "3/6 load the archived images"
-    local key archive path
-    while IFS=$'\t' read -r key archive; do
+    local archive path
+    while IFS=$'\t' read -r _ archive; do
         path="$rb/$archive"
         [[ -f "$path" ]] || die "rollback archive is missing $archive"
         gzip -dc "$path" | "$(docker_bin)" image load >/dev/null \
@@ -110,7 +104,7 @@ ssp_rollback_main() {
     fi
 
     step "5/6 start the restored release"
-    SSP_VERSION_FOR_COMPOSE="$TARGET"
+    ssp_use_version "$TARGET"
     ssp_validate_compose
     compose up -d --remove-orphans || die "failed to start the restored release"
     compose ps
@@ -145,6 +139,7 @@ Restore a previously archived release.
   --skip-checks   start the release but do not gate on health
   --help, -h      this message
 
-Images and the compose file are restored. Volumes and the replay cache are not.
+Images and the compose file are restored. The database and the replay cache are
+not: each dump in the backup tree is a separate, manual way back (APP_GUIDE.md).
 USAGE
 }

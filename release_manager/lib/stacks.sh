@@ -28,10 +28,6 @@ SSP_STACKS=(strategy_space)
 #   rollback       native rollback script filename
 #   guide          guide filename
 #   project        compose project name
-#   binary         the binary inside the app image, for the acceptance run
-#   accept_log     a line the app must log when it starts without configuration
-#                  (no .env and no market data mounted: the export's acceptance run)
-#   accept_ui      a line proving the built dashboard is inside the image
 stack_attr() {
     local stack="$1" attr="$2"
     case "$stack" in
@@ -45,9 +41,6 @@ stack_attr() {
                 rollback)     printf 'strategy_space_rollback.sh\n' ;;
                 guide)        printf 'APP_GUIDE.md\n' ;;
                 project)      printf 'strategy_space\n' ;;
-                binary)       printf '/usr/local/bin/strategy_space\n' ;;
-                accept_log)   printf 'configuration incomplete\n' ;;
-                accept_ui)    printf 'serving the dashboard from /app/ui/dist\n' ;;
                 *) return 1 ;;
             esac ;;
         *) return 1 ;;
@@ -78,12 +71,28 @@ resolve_stack() {
 
 # stack_images <stack> — one "key:archive" pair per line.
 #
-# Only images built from this repository are listed. An upstream image (a
-# database, if one is ever decided) would be pinned and pulled on the VPS, so it
-# is neither built nor shipped, and it is not versioned with the app.
+# Only images built from this repository are listed, one docker/<key>.Dockerfile
+# each. Postgres is upstream: its tag and digest are pinned in the compose file
+# and it is pulled on the VPS, so it is neither built nor shipped, and it is not
+# versioned with the app.
 stack_images() {
     case "$1" in
-        strategy_space) printf 'app:app.tar.gz\n' ;;
+        strategy_space) printf 'app:app.tar.gz\nworker:worker.tar.gz\nfeed:feed.tar.gz\n' ;;
+        *) return 1 ;;
+    esac
+}
+
+# stack_image_accept <stack> <key> — the lines an image must log when it starts
+# with no .env and no market data mounted: the fault it reports, then the proof
+# it would serve. The same lines as CI's images job.
+stack_image_accept() {
+    case "$1:$2" in
+        strategy_space:app)
+            printf 'configuration incomplete\nserving the dashboard from /app/ui/dist\n' ;;
+        strategy_space:worker)
+            printf 'worker configuration incomplete\nworker waiting for jobs\n' ;;
+        strategy_space:feed)
+            printf 'feed configuration incomplete\nserving the market data API on 0.0.0.0:47451\n' ;;
         *) return 1 ;;
     esac
 }

@@ -223,7 +223,7 @@ ship_upload() {
     # --checksum re-verifies content rather than trusting size+mtime. No
     # --delete, and --exclude='/.env' is the hard guarantee that this pipeline
     # never writes the operator's credentials.
-    local -a opts=(-az --checksum --human-readable --partial --chmod=F644,D755 --exclude='/.env')
+    local -a opts=(-az --checksum --human-readable --partial '--chmod=F644,D755' --exclude='/.env')
     local rsync_ssh
     ssp_ssh_opts || exit 1
     printf -v rsync_ssh '%q ' ssh "${SSP_SSH_OPTS[@]}"

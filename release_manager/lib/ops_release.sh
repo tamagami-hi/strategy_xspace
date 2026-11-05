@@ -7,7 +7,8 @@
 #
 #   1. Refuse unless the tree is clean, on a branch, not behind its remote,
 #      and the next version's tag is new.
-#   2. Bump [package] version in Cargo.toml and the package's Cargo.lock entry.
+#   2. Bump [workspace.package] version in Cargo.toml and the crates' Cargo.lock
+#      entries.
 #   3. Commit exactly those two files: "chore(release): vX.Y.Z".
 #   4. Tag that commit vX.Y.Z (annotated).
 #   5. Push the branch and the tag in one atomic push (unless --no-push).

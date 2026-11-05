@@ -7,11 +7,15 @@
 if [[ -t 1 ]]; then
     c_rst=$'\033[0m'; c_bold=$'\033[1m'; c_dim=$'\033[2m'
     c_red=$'\033[31m'; c_grn=$'\033[32m'; c_ylw=$'\033[33m'; c_cyn=$'\033[36m'
+    # Read by status.sh and the ops_*.sh modules, which ShellCheck sees apart.
+    # shellcheck disable=SC2034
     UI_INTERACTIVE=true
 else
     c_rst=''; c_bold=''; c_dim=''; c_red=''; c_grn=''; c_ylw=''; c_cyn=''
+    # shellcheck disable=SC2034
     UI_INTERACTIVE=false
 fi
+# shellcheck disable=SC2034
 [[ -t 0 ]] || UI_INTERACTIVE=false
 
 banner()  { printf '\n%s══ %s ══%s\n\n' "$c_bold" "$1" "$c_rst"; }
@@ -22,6 +26,8 @@ warn()    { printf '   %s!%s %s\n' "$c_ylw" "$c_rst" "$1" >&2; }
 err()     { printf '   %s✗%s %s\n' "$c_red" "$c_rst" "$1" >&2; }
 info()    { printf '     %s%s%s\n' "$c_dim" "$1" "$c_rst"; }
 field()   { printf '     %-14s %s\n' "$1" "$2"; }
+heading() { printf '\n   %s%s%s\n\n' "$c_bold" "$1" "$c_rst"; }
+prompt()  { printf '\n%s   ➜ %s%s' "$c_bold" "$1" "$c_rst"; }
 
 confirm() {
     local reply

@@ -106,14 +106,14 @@ paths_validate() {
         printf 'stack_dir %s is not under root %s\n' "$stack_dir" "$root" >&2; return 1; }
 
     for key in .vps.compose_name .vps.version_name .vps.app_container \
-               .vps.compose_project .vps.docker .vps.data_volume \
+               .vps.compose_project .vps.docker \
                .environment .short
     do
         value="$(paths_get "$file" "$key")" || return 1
         [[ "$value" =~ ^[A-Za-z0-9_.-]+$ ]] || {
             printf '%s must be a plain name [A-Za-z0-9_.-]: %s\n' "$key" "$value" >&2; return 1; }
     done
-    for key in .database.container; do
+    for key in .database.container .database.service .vps.placeholder_container; do
         value="$(paths_get_opt "$file" "$key")"
         [[ -z "$value" || "$value" =~ ^[A-Za-z0-9_.-]+$ ]] || {
             printf '%s must be a plain name [A-Za-z0-9_.-]: %s\n' "$key" "$value" >&2; return 1; }
@@ -138,12 +138,15 @@ paths_validate() {
         *) printf 'health.mode must be container or http, got %s\n' "$mode" >&2; return 1 ;;
     esac
     if [[ "$mode" == http ]]; then
-        value="$(paths_get "$file" .health.http_url)" || return 1
+        count="$(jq -r '.health.http_urls | length' "$file" 2>/dev/null || echo 0)"
+        (( count >= 1 )) || { printf 'health.http_urls declares no URL\n' >&2; return 1; }
         # The probe runs on the VPS itself. Anything but loopback would either
         # leave the box or depend on the tunnel, and the tunnel is not what the
         # gate is meant to measure.
-        [[ "$value" == http://127.0.0.1:* ]] || {
-            printf 'health.http_url must be a loopback URL: %s\n' "$value" >&2; return 1; }
+        while IFS= read -r value; do
+            [[ "$value" =~ ^http://127\.0\.0\.1:[0-9]+/[A-Za-z0-9_/-]*$ ]] || {
+                printf 'health.http_urls must be loopback URLs: %s\n' "$value" >&2; return 1; }
+        done < <(jq -r '.health.http_urls[]' "$file")
     fi
 
     local keep
@@ -151,12 +154,12 @@ paths_validate() {
     [[ "$keep" =~ ^[0-9]+$ ]] && (( keep >= 1 )) || {
         printf 'retention.keep_releases must be a positive integer\n' >&2; return 1; }
 
-    # A database is optional (an open decision, docs/decisions.md). When one is
-    # declared, a deploy takes a dump before it changes anything, and the section
-    # must be complete: a dump written to a wrong path is a backup nobody can
-    # find on the day it is needed.
+    # When a database is declared, a deploy takes a dump before it changes
+    # anything, and the section must be complete: a dump written to a wrong path
+    # is a backup nobody can find on the day it is needed.
     if [[ "$(paths_get_opt "$file" .database.enabled)" == "true" ]]; then
         paths_get "$file" .database.container >/dev/null || return 1
+        paths_get "$file" .database.service >/dev/null || return 1
         value="$(paths_get "$file" .database.dump_dir)" || return 1
         _paths_absolute_under .database.dump_dir "$value" "$(paths_get "$file" .backup.root)" || return 1
         keep="$(paths_get "$file" .database.keep_dumps)" || return 1
@@ -183,13 +186,33 @@ paths_validate() {
 # writes. Both sit outside this stack's roots on purpose: the archive belongs to
 # tickvault (market_data_dwndr) and the cache is shared by every replay. They are
 # never created, pruned or removed by a script here; the operator makes the
-# cache once with sudo (docs/manual/deployment.md).
+# cache once with sudo (docs/manual/containers-and-deployment.md). app_data holds
+# the registry and every user's results; the operator makes it once too, for the
+# containers' uid. candles_root stays null until tickvault writes candles (BAR-4).
 paths_validate_data() {
-    local file="$1" archive cache uid
+    local file="$1" archive cache app_data candles uid
     archive="$(paths_get "$file" .data.archive_root)" || return 1
     cache="$(paths_get "$file" .data.cache_root)" || return 1
+    app_data="$(paths_get "$file" .data.app_data)" || return 1
     _paths_absolute_under .data.archive_root "$archive" || return 1
     _paths_absolute_under .data.cache_root "$cache" || return 1
+    _paths_absolute_under .data.app_data "$app_data" "$(paths_get "$file" .vps.root)" || return 1
+
+    # The stack directory is rewritten by every ship, so results must not live
+    # inside it.
+    local stack_dir
+    stack_dir="$(paths_get "$file" .vps.stack_dir)" || return 1
+    [[ "$app_data" != "$stack_dir" && "$app_data" != "$stack_dir"/* ]] || {
+        printf 'data.app_data must not sit inside the stack directory: %s\n' "$app_data" >&2
+        return 1; }
+
+    candles="$(paths_get_opt "$file" .data.candles_root)"
+    if [[ -n "$candles" ]]; then
+        _paths_absolute_under .data.candles_root "$candles" || return 1
+        [[ "$candles" != "$cache" && "$candles" != "$cache"/* ]] || {
+            printf 'data.candles_root must not sit inside the cache: %s\n' "$candles" >&2
+            return 1; }
+    fi
 
     # The archive is mounted read-only, but the two must not nest either way: a
     # cache inside the archive would write into tickvault's tree, and an archive

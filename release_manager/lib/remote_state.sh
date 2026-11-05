@@ -28,10 +28,13 @@ remote_state_fetch() {
         "$(paths_get "$file" .backup.rollback_images)"
         "$(paths_get_opt "$file" .database.dump_dir)"
         "$(paths_get_opt "$file" .edge.systemd_unit)"
-        "$(paths_get "$file" .health.http_url)"
+        "$(paths_get "$file" '.health.http_urls[0]')"
         "$(paths_get "$file" .data.archive_root)"
         "$(paths_get "$file" .data.cache_root)"
         "$(paths_get "$file" .data.uid)"
+        "$(paths_get "$file" '.health.http_urls[1]')"
+        "$(paths_get "$file" .data.app_data)"
+        "$(paths_get_opt "$file" .vps.placeholder_container)"
     )
     # One argv element per value: the remote shell re-parses the command
     # string, so every value is quoted here.
@@ -44,7 +47,8 @@ remote_state_fetch() {
 set -u
 root="$1"; stack_dir="$2"; backup="$3"; version_name="$4"; env_file="$5"
 project="$6"; rollbacks="$7"; dumps="$8"; edge_unit="$9"; health_url="${10}"
-archive="${11}"; cache="${12}"; data_uid="${13}"
+archive="${11}"; cache="${12}"; data_uid="${13}"; feed_health_url="${14}"
+app_data="${15}"; placeholder="${16}"
 
 yn() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 
@@ -95,8 +99,14 @@ if [[ -n "$edge_unit" ]]; then
 fi
 port="${health_url#http://127.0.0.1:}"; port="${port%%/*}"
 echo "PORT=$port"
-echo "PORT_LISTENING=$(yn sh -c "ss -Htln 'sport = :$port' | grep -q ."))"
+echo "PORT_LISTENING=$(yn sh -c "ss -Htln 'sport = :$port' | grep -q .")"
 echo "HEALTH=$(yn curl -fsS -m 3 -o /dev/null "$health_url")"
+echo "FEED_HEALTH=$(yn curl -fsS -m 3 -o /dev/null "$feed_health_url")"
+if [[ -n "$placeholder" ]] && docker ps -q --filter "name=^${placeholder}\$" 2>/dev/null | grep -q .; then
+    echo "PLACEHOLDER=running"
+else
+    echo "PLACEHOLDER=none"
+fi
 
 # The archive's files are uid 10001 mode 0600, so the deploy user can list them
 # but not read them. Counting names is all this needs.
@@ -115,6 +125,12 @@ else
     echo "CACHE=missing"
 fi
 echo "DISK_CACHE=$(df -h --output=avail "$(dirname "$cache")" 2>/dev/null | tail -n1 | tr -d ' ')"
+if [[ -d "$app_data" ]]; then
+    owner="$(stat -c '%u' "$app_data" 2>/dev/null || echo '?')"
+    if [[ "$owner" == "$data_uid" ]]; then echo "APP_DATA=ready"; else echo "APP_DATA=wrong-owner"; fi
+else
+    echo "APP_DATA=missing"
+fi
 
 # Neither root may exist before provisioning; measure the disk each will live
 # on instead.

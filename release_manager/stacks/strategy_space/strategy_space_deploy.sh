@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
 # ─────────────────────────────────────────────────────────────────────────────
 # strategy_space_deploy.sh — VPS-native deploy entry point.
 #
