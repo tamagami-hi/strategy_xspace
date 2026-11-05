@@ -1,0 +1,233 @@
+# SPAN margin: a plan
+
+**Status: proposed 2026-11-05, nothing built, and it waits on the operator: rows 53 to 57 (§12).** This is milestone C2 of [build-order](../../plans/next/build-order.md) §3: ANA-7's later feature, return on the margin the positions actually blocked. It is a plan, not a decision: the operator's answers become decisions, and §3 to §9 are corrected to match them. Every outside fact is in §13 with its URL and how it was read. A fact marked *unconfirmed* rests on a source below a primary one, and task 1 (§11) checks it against real files.
+
+**The shape, in four lines.** The margin is worked out when a user asks, from a view's stored trades and the exchanges' own files, so no run stores it and nothing is rerun. The begin-of-day file fixes the day's parameters, so the margin moves only at a fill and no market day is opened. The files stay as the exchanges published them, in one folder the operator fills: StrategySpace fetches nothing. A held day with no file is unknown, and a run's figures that need that day are unknown too.
+
+## 1. What `M_t` means here
+
+`M_t` is the **peak margin blocked on day t**, in rupees, the base [the risk reference](../reference/return-risk-and-regime-analytics.md) names (§1, "Capital bases"): an intraday strategy must fund its peak, not its average. For a book at second *s*:
+
+```
+M(s)  = Σ over underlyings [ span(s) + elm(s) ]  + premium(s)     premium(s) inside M only if row 56 says so
+M_t   = max over the seconds s of day t at which the book changed, and its opening book
+```
+
+- **It is a model, and the exchange's minimum.** It is what the clearing corporations require a client to have up front, on their published parameters. A broker may block more (§3), so it is labelled "exchange margin", never "the margin blocked at your broker".
+- **It is the peak of every moment, not of the exchange's snapshots.** NSE Clearing checks a client's peak at a minimum of four randomly timed snapshots a day. `M_t` looks at every change of the book, so it is at or above any set of snapshots, which is the honest reading of "must fund the peak".
+- **On a flat day `M_t` is 0, and known.** It is not a held day: a ratio over held days leaves it out (§8).
+
+## 2. What the exchanges publish
+
+| | NSE Clearing (NCL) | ICCL (BSE) |
+| --- | --- | --- |
+| **What** | the SPAN Risk Parameter File, six a day on NSE's reports page: begin of day, 1st to 4th intra-day, end of day | the Risk Parameter File, as XML and as SPN, by date, with a "Beginning of the Day" row and T0 and T1 columns |
+| **End-of-day name** | `nsccl.YYYYMMDD.s.spn.gz` on the member extranet; `…s.zip` in the public archive (*unconfirmed*) | `BSERISKYYYYMMDD-FINAL.spn` and `.xml` on the member extranet |
+| **Other names** | `nsccl.YYYYMMDD.i1` to `i5` for begin of day and the four intra-day files (*unconfirmed*, from the reader's author; one 2026 copy of a circular spells it `original.i01.spn`) | not found |
+| **Format** | CME SPAN XML, `fileFormat` 4.00; about 50 MB unpacked, about 2.2 million risk values, 239 underlyings (*unconfirmed*: the reader's author, on a 2026 file) | the same family: ICCL's 2021 circular moved to SPAN RM 4.5 and to `PHY`, `FUT` and `OOP` portfolio types |
+| **When** | run shortly after prices at 11:00, 12:30, 14:00 and 15:30, and at end and beginning of day; end of day by 18:00 as standard | end of day by 19:00 as standard; intra-day times not found |
+| **ELM, a separate file** | `ael_DDMMYYYY.csv` (symbol, instrument type `OTM` or `OTH`, normal %, additional % for the trade date, total %) and `F_AEL_OTM_CONTRACTS_DDMMYYYY.CSV` (deep out-of-the-money contracts); the public list names "Exposure Limit file" and "Contract wise ELM file" | `ICCL_EDXELMDDMMYY`, which since 2024-11-20 already holds the expiry-day 2% |
+| **History** | the reports page has an archives view, depth not stated. A third party reached `nsearchives.nseindia.com/archives/nsccl/span/nsccl.YYYYMMDD.s.zip` back to 2017 on 2026-10-20 (*unconfirmed*), for end-of-day files only: whether begin-of-day files are kept is not known | a date picker whose years run from 1997; the crawled copy stops at 2025, so its real depth is not known |
+| **Terms** | NSE's terms bar "systematic or automated data collection activities" without written consent, and limit the site to personal, non-commercial use (read on two NSE sites; the crawl of the main site's terms left that part out) | not read: BSE's site refused the fetch. Treat as NSE's until read |
+
+**What StrategySpace needs is short:** the archive starts on 2026-07-23, about 75 sessions ago, so history before that buys nothing. Lot sizes and exchange tokens are not in the file, and it works in units of the underlying, which is how a trade's `quantity` is held.
+
+**One file may serve both exchanges** (*unconfirmed*): ICCL says its files carry contracts of both, and NCL's trade files have a BSE variant. Task 1 reads whether `nsccl` holds SENSEX. Until then each underlying reads its own exchange's clearing corporation.
+
+## 3. How the margin is worked out
+
+For one underlying (the file's combined commodity, which ties its futures and options together), with `q` the signed quantity in units and `ra` a contract's 16-value risk array:
+
+```
+loss[j]  = Σ q × ra[j]                        j = 1..16, the same scenario across every contract held
+scan     = max(0, max_j loss[j])
+calendar = Σ spreads n × rate                 n from net composite delta per expiry, in the file's priority order
+nov      = Σ over options q × price            the file's price, the last close
+span     = max(0, scan + calendar − nov)
+elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate      F the file's future, S its underlying
+```
+
+- **Index and stock, futures and options, are one method:** the file's arrays differ, the arithmetic does not. A long option's array nets in the scan and it bears no ELM, so it needs only its premium. A short option's negative `nov` raises its margin by the premium. NCL's price scan range is 6σ scaled by √2, at least 9.3% of the price for index products, 17.7% for index options over 9 months and 14.2% for stocks, all already inside the arrays. ELM's rates (NCL's FAQ: index 2%, deep out-of-the-money 3%, long-dated 5%; stock 3.5%, deep out-of-the-money 5.25%) are read from each day's file, never from this table (rule 7).
+- **The expiry day splits the book.** On the day a contract expires, the worst scenario is worked separately for the contracts expiring that day and for the rest, the two added, with no calendar spread between them (SEBI 2024/132 §5.2). Index derivatives since 2025-02 (NCL: 2025-02-10, *unconfirmed*). Stock derivatives by a SEBI circular of 2026-02-05, from 2026-05-04 at ICCL (*unconfirmed*; NCL's date not found). Every archived day is later than both, so the rule needs no dates: task 1 confirms NCL's stock date.
+- **A short option expiring today bears 2% more ELM** (SEBI 2024/132 §5.6), for index options by NCL's FAQ. ICCL's file already includes it; task 1 reads whether NSE's does, and the rate is added from that rule only if it does not.
+- **`premium(s)`** is the net premium payable: the day's option buys less its sells up to *s*, at fill prices, across the client's book, floored at 0. It has been part of the upfront requirement since 2025-02 (SEBI: 2025-02-01; NCL: 2025-02-10). It is kept apart from `nov`, which values the book at the file's price.
+
+**A hedged book against single legs.** Margin is the worst of 16 sums, so a leg that gains in the scenario where another loses lowers the worst sum: that is the whole of the benefit, and why a book must be margined as one and never leg by leg. An iron condor's wings cap `loss[j]` in the extreme scenarios and its `span` falls far below the sum of its legs. **ELM does not net that way:** it is charged on every short option and every future, so a hedged book's floor is its ELM. Hedges work only inside one underlying: the file's inter-commodity spreads are empty (*unconfirmed*), so NIFTY against BANKNIFTY gets nothing here. Exiting a hedge first raises `M` at that fill, which `M_t` catches.
+
+**What the exchange adds and what a broker adds.**
+
+| | |
+| --- | --- |
+| The clearing corporation requires | SPAN and ELM up front, and the net premium payable. Beside them, outside this plan: delivery margin on stock derivatives near expiry, margin on consolidated obligations, and any ad hoc margin (NCL's FAQ Q8) |
+| A broker | must collect at least that, and may add its own. Zerodha values ELM on the higher of the previous close and the underlying's LTP, and revises SPAN as the exchanges do. There is no public number to model and no broker credential here (rule 1), so `M_t` holds no broker add-on |
+
+**Not modelled, and named in every report:** delivery margin, consolidated obligations, ad hoc margin, any broker's add-on, cross-margin between correlated indices, and the lower ELM on a futures calendar spread (charged gross here, so `M_t` reads high).
+
+## 4. Reading the file, and whether to use a reader
+
+**Each array is 16 per-unit values, losses positive and gains negative, in rupees,** in NCL's standard order: price unchanged, then ±1/3, ±2/3 and ±3/3 of the scan range, each with volatility up and down (14 rows), then the two extreme moves at double the range, at 35% of their loss, which is already in the value. After the 16 comes the composite delta, which forms calendar spreads; the option's own delta does not. The file's structure, by the XSD published with the reader: `pointInTime` with `date` and `isSetl`, then `futPf > fut`, `oopPf > series > opt` and `phyPf`, then `ccDef` with its `pfLink`, `dSpread` and `somTiers`. `created` gives the file's creation date and time.
+
+**The readers that exist** (GitHub searched 2026-11-05; none in Rust):
+
+| Reader | Licence | What it is |
+| --- | --- | --- |
+| [marginism](https://github.com/marketcalls/marginism) | MIT | Python, standard library only, `.spn` XML for NSE, currency and MCX; v0.1.1, one day of commits (2026-05-31), its author says experimental. Reports one NIFTY future and one short call within 0.5% of a broker's calculator |
+| [nse-span-risk-parser](https://github.com/lakshyaverma2414/nse-span-risk-parser) | MIT | one script, BANKNIFTY single legs to CSV; no portfolio |
+| [span-java](https://github.com/bgithub1/span-java) | MIT | CME's `pa2` text format, not this XML; last pushed 2015 |
+
+**Write our own, in `ssp-core`; use marginism only as a check.** MIT would allow it, but it is not fit to run, from reading `algorithm.py`, `exposure.py` and `parser.py`:
+
+- It has no expiry-day split, so on expiry day it is wrong for any book holding the expiring contract beside another expiry.
+- It hard-codes ELM rates and an index list (rule 7), and reads a missing number as 0 (rule 5).
+- It skips a spread method it does not know, silently.
+- The worker's child reads only the view Rust wrote (B6), so the read belongs in Rust anyway, and the arithmetic is small: `algorithm.py` is 6 KB.
+
+So it stays out of the product, and is the independent side of the tests (§10). `quick-xml` and `flate2` are new crates, the builder's choice; a `.zip` needs `zip` too.
+
+**The reader refuses what it does not model** (rule 5): a file with a non-zero short option minimum, an inter-commodity spread, a spread method other than flat, a `cvf` other than 1, or a date or kind that disagrees with its name. NSE's short option minimum went in 2020, so none is expected. If one appears, it is built then (rule 13).
+
+## 5. Which file at which moment (rule 6)
+
+| When on day D | What exists |
+| --- | --- |
+| before the open | D's begin-of-day file, built on D−1's close, and D−1's end-of-day file |
+| the open to the first intra-day file | the same |
+| from "shortly after" 11:00, 12:30, 14:00 and 15:30 | each intra-day file, on prices of that time; the release time is not stated, and only `created` gives a bound |
+| from about 18:00 | D's end-of-day file, **never usable for D** |
+
+Two margins exist, and they are different numbers. **The latest file** is applied to live portfolios at each update (SEBI's master circular, *unconfirmed*: read through a search summary), which is what a broker's screen shows. **The begin-of-day file, fixed all day,** is what NCL's intra-day and end-of-day checks use, with the premium payable at the snapshot.
+
+**This plan uses the begin-of-day file (row 54).** It is known before the first second, so nothing can look ahead. It is what a client is measured against. And it makes the margin change only at a fill: `scan`, `calendar`, `nov` and `elm` all come from one fixed file, so a day's `M` is a short list of steps, and no market day is opened. The latest-file reading would need each file's release second, which nobody publishes: a file would count from `created` at the earliest, and any lag added to that would be invented (rule 7).
+
+**No strategy reads margin.** `M_t` is reported after a run; no builder step or filter sees it, so no fill can depend on it. A later rule that sized by margin would be its own decision, and could read only the begin-of-day file at its entry second.
+
+## 6. Where the files come from and live
+
+**The archive does not hold them, and tickvault is the operator's:** nothing here assumes it fetches them, and nothing is written to the archive (rule 4). **StrategySpace fetches nothing:** no job, route or script touches the network for these files until row 53 says otherwise. The operator places them, as published, unpacked or not:
+
+```
+/app/data/market/span/
+  nse/<YYYY>/   nsccl.YYYYMMDD.<kind>.spn[.gz|.zip]   ael_DDMMYYYY.csv   F_AEL_OTM_CONTRACTS_DDMMYYYY.CSV
+  bse/<YYYY>/   BSERISKYYYYMMDD-<kind>.spn[.gz|.zip]  ICCL_EDXELMDDMMYY…
+```
+
+**The storage format is the exchanges' own, with no derived form.** The files are kept byte for byte, and the reader parses what a job needs, when it needs it. So every figure traces to one named file (rule 5), there is no format of ours to keep readable (rule 9), and no rebuild step (rule 13). The price is a streaming parse of each held day, in which only the underlyings the book holds are kept. Task 2 measures it, and a Parquet form is added only if a real day costs too much to read. Disk is measured in task 1: about 75 sessions at one begin-of-day set per exchange. `/app/data` is already mounted, so there is no new mount or environment variable. Nothing deletes these files. `ssp-app check span <dir>` reports each file's date, kind, `created`, size and hash, each day's coverage, and any refusal.
+
+## 7. How a run or a view gets its margin
+
+As the attribution does (ANA-12's spirit): **calculated when asked, from stored data, kept by no run.** `sim`, `backtest::run`, `spec`, `results` and the replay store do not change, every existing file stays byte-identical, and a sweep's trials pay nothing.
+
+1. `POST /api/v1/analyses` with `kind: "margin"` writes the `analyses` row and queues the existing `market_read` job (`READS_MARKET` gains the kind). `analyses.kind` is free text, so no migration. Its folder is `runs/<run_id>/analysis/<adjustment_id|base>-margin/`.
+2. The runner reads the view's `trades.parquet` and `daily.parquet`. `exposure::holding` already turns a trade into a `Holding`: the signed quantity, the contract (`Option` with side, strike and expiry, or `Quoted`), the entry and the exit. A carried position is held across its days, and a day a view removed is gone from its trades. So **an adjustment gets its own margin with no rerun, and a run kept before this works as it is.**
+3. For each held day, `ssp-core::margin` opens that day's files per exchange (`exchange::exchange_of`, one more reading of the classifier, which architecture records at the close), and walks the changes of the book: the opening book, then each second with a fill.
+4. It writes `view/margin.parquet` (one row per held day: `date`, `span`, `elm`, `premium`, `m_t`, `peak_ts`, `files`, `unknown_reason`), `view/margin.json` (the files read with their hashes, the row answers in force and what is not modelled) and a copy of the view's three files, each with `ssp_schema` 1 and money in `i64` paise, rounded against the trader.
+5. It queues the ordinary `analysis` job. The worker's `margin` analysis writes the report, its daily table and figures from those files alone. Once that job is `done`, `view/` goes, as for attribution.
+
+It is held while either exchange's session is open, like every job (PRJ-6, PRJ-8). Memory is `market_read`'s 384 MiB, with no day's columns open. A run whose book holds an equity leg still runs: that day is unknown (§9).
+
+## 8. The new metrics and where they show
+
+All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-plan](analytics-plan.md) §2, `n` the held days, and `null` with `"needs": "margin_files"` when §9 says so. `P_t` is the view's daily net P&L, K the peak below.
+
+| Key | Is | Note |
+| --- | --- | --- |
+| `peak_margin` | K = max `M_t`, with its date | the risk reference's constant base: one number to fund, comparable across strategies |
+| `mean_margin` | mean `M_t` over held days | |
+| `return_on_peak_margin` | Σ `P_t` / K over the view, and annualised by A | additive, never compounded (ANA-4's reasoning) |
+| `mean_daily_return_on_margin` | mean `P_t / M_t` over held days | it cannot build an equity curve, and a small-margin day reads large (the risk reference's warning): shown with that note |
+| `max_drawdown_on_peak_margin` | the rupee maximum drawdown / K | |
+| `days_margin_above_capital` | days with `M_t` above the run's capital, `"needs": "capital"` without one | says whether the capital entered (ANA-7) could have held the book at all |
+| `days_held`, `days_unknown` | counts, `days_unknown` by reason | always shown |
+
+**Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)). Each figure's label says "exchange margin, begin-of-day parameters, no broker add-ons".
+
+**They stay out of `metrics.json`:** nothing rewrites a finished run's file, so none is a sweep objective or a compare column, and analytics-plan §1's line that nothing there is labelled "return on margin" stays true. Ratios on capital (ANA-4, ANA-7) do not change: this sits beside them.
+
+## 9. What is unknown (rule 5)
+
+| Case | Reads |
+| --- | --- |
+| a held day with no begin-of-day file | `no_file`: the day is unknown. No other day's file stands in, unless row 55 allows `prior_eod`, which is then named on the day |
+| the file refused (§4) | `file_refused`, with why |
+| a held contract not in the file, such as a strike listed that day | `contract_missing`, naming it: never a nearby strike |
+| no ELM file, or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not |
+| a held equity leg (cash is VaR-margined, not SPAN) | `not_in_span` |
+| a trade with no known price, where a premium needs one | `no_price`: `premium` is unknown |
+| a stock derivative held into its delivery window | known, and the day carries `excludes: ["delivery_margin"]`, a floor |
+| no position all day | `M_t` = 0, known, not a held day |
+
+**A figure over the view needs every held day:** with any held day unknown, §8's figures are `null` and name how many days and why, never worked over the survivors (as a sweep's figures are, analytics-plan §5). The daily table still shows every known day. `days_held` and `days_unknown` always show.
+
+## 10. Tests
+
+Tests live in `tests/unit/core/margin/`, `tests/unit/core/span/`, `tests/python/` and `ui/tests/` (rule 12). **Fixtures are hand-written XML in the XSD's shape, with values worked by hand**, and each portfolio is worked again through marginism by `tests/fixtures/margin/marginism_check.py`, its output committed, so the check is independent of our code. Real exchange files are not committed (NSE's terms): their results reach `reports/` as numbers.
+
+- **Reader:** arrays, delta, price and spreads read exactly; streaming keeps only the underlyings asked for; `.gz`, `.zip` and plain read alike; each §4 refusal, and a truncated file, is refused, with a test each.
+- **Arithmetic, by hand:** one short call, with `nov` raising `span`; one long call at 0 with no ELM; a short straddle; an iron condor below the sum of its legs, its ELM unchanged; a calendar spread by delta; a scenario tie.
+- **Expiry day:** one book margined on the day before and on expiry: split, no spread across, the 2% on the expiring short; marginism disagrees on this one by design, and the test says so.
+- **The day:** exiting a hedge first raises `M` at that fill; two legs in one second follow row 57; a carried position is valued on each day's own file; `premium` nets through the day and floors at 0; `M_t` is at or above `M` at every step.
+- **Rule 6:** the file read for D is never D's end-of-day or intra-day file, whatever the folder holds.
+- **Rule 5:** each §9 row; no day's file stands in for another's; one unknown day nulls §8's figures and keeps the table.
+- **Views:** an adjustment that drops a day drops its margin; a carried position across a removed day reads as `exposure`'s views test does; the base view and an adjustment give their own folders.
+- **Nothing else moves:** a run's files are byte-identical with this built; `view/` goes after the job; `DELETE /runs/{id}` treats the kind as attribution; isolation and CSRF cover the new kind.
+- **Worker and page:** the report's figures from a fixture `margin.parquet`; a Playwright journey asks for it and reads the label.
+
+## 11. Tasks
+
+One commit each, in order. The list waits on row 53 for files and rows 54 to 57 for what it builds.
+
+| # | Task | Delivers |
+| --- | --- | --- |
+| 1 | Read the real files | one full day of each exchange's files, from the operator: names against §2, what `created` holds, whether `nsccl` holds SENSEX and under what name, ICCL's `cc` names, whether NSE's ELM holds the expiry 2%, which trade date an ELM file serves, NCL's date for the stock split, size and disk. A report in `docs/engine/reports/<date>/`, every *unconfirmed* above settled, and this plan corrected (rule 20) |
+| 2 | `ssp-core::span`, the file reader | §4's streaming read and refusals; parse time and peak memory on a real file, measured |
+| 3 | The ELM readers | NSE's two files and ICCL's, per contract, keyed to their trade date |
+| 4 | `ssp-core::margin`, the arithmetic | §3 for one book and one file: scan, calendar, the expiry split, `nov`, `elm` |
+| 5 | The day walk | from `exposure::holding`: the opening book, each fill, `premium`, `M_t`, §9's reasons |
+| 6 | `ssp-app check span` | §6's report, and one book's margin from a file, printed per scenario |
+| 7 | The `margin` job | `market_read`'s new kind, the route's kind, the folder, `view/margin.*` |
+| 8 | The worker's `margin` analysis | §8's keys, its table and figures, from the view alone |
+| 9 | The results page | **Another analysis**, the labels, the journey |
+| 10 | Evidence | on `beonedge` while tickvault is idle: example A over the archive's days with files; held days, unknown days, peak, time and `VmHWM`. Three books (short straddle, iron condor, a future) against a broker's calculator on one day, the operator reading the calculator's figure, the gap stated and not tuned away |
+| 11 | Close | one independent review, then the docs: data-model §3, http-api, analytics-plan §1 and §13, dashboard, architecture's module table and the classifier's readings, the manual; the risk reference's "unverified detail" line corrected from §3; ANA-7's status; [build-order](../../plans/next/build-order.md) C2; this plan moved to `completed/`. The gate is the operator's |
+
+## 12. Questions for the operator
+
+Each is a row in `docs/records/questions.json`, none is decided here, and C2 stays unbuilt until they are answered.
+
+1. **Row 53: how may the files reach us?** NSE's terms bar automated collection without written consent. **Recommended: you download them by hand into the folder of §6,** about 75 sessions of one set per exchange, then one set a day. Otherwise: NSE's written consent or a paid NSE Data supply, then a scheduled fetch; or tickvault fetching them, which is your project to change. Meanwhile nothing fetches, and a day with no file is unknown.
+2. **Row 54: which parameters value the book through the day?** **Recommended: the begin-of-day file, fixed all day:** known before the open, the one NCL checks peak margin against, and it needs no market data. Otherwise the latest file at each second: nearer a broker's screen, but no one publishes the release seconds, and each day would have to be opened.
+3. **Row 55: a past day with no begin-of-day file?** **Recommended: use the previous session's end-of-day file, marked `prior_eod`:** it is known before the open, and may be all the public archive keeps. Otherwise the day stays unknown, and with it every figure over the run.
+4. **Row 56: is the net premium payable inside `M_t`?** ANA-7 says SPAN and exposure, and the exchange's requirement has added the premium since February 2025. **Recommended: include it, as its own column,** so a long-only book has a margin and SPAN plus exposure stays visible. Otherwise `M_t` is SPAN and exposure, and a long-only day has no return on margin.
+5. **Row 57: two legs in one second?** **Recommended: margin the book once, after all of that second's fills,** as the simulator treats them as one instant. Otherwise the worst order, which reads higher for a hedged entry.
+
+## 13. Sources
+
+All read on **2026-11-05**. Direct fetches of `nseindia.com` timed out and `bseindia.com` answered 403, so those pages were read as a search provider's crawled copies, whose own date is not known. Nothing was done to get past either. **No exchange file was downloaded and no archive URL was probed,** because of the terms, so no figure here is measured on a real file: task 1 does that.
+
+| Source | URL | Read as |
+| --- | --- | --- |
+| NCL, NSCCL SPAN (page dated 2024-08-20) | https://www.nseclearing.in/risk-management/equity-derivatives/nsccl-span | crawl, whole: the 16 scenarios, composite delta, net option value |
+| NCL, SPAN Risk Parameters (2025-06-20) | https://www.nseclearing.in/risk-management/equity-derivatives/span-risk-parameters | crawl, whole: scan ranges, calendar charges |
+| NSE, SPAN Risk Parameter Files (2024-07-04) | https://www.nseindia.com/static/products-services/equity-derivatives-span-risk-parameter-files | crawl: same figures, older |
+| NCL, client margin reporting (2025-11-19) | https://www.nseclearing.in/risk-management/equity-derivatives/client-margin-reporting | crawl, whole: snapshots, begin-of-day parameters, peak |
+| NCL, risk management FAQ (2025-01) | https://www.nseclearing.in/sites/default/files/2025-01/NCL%20-%20FAQ%20RISK%20MANAGEMENT.pdf | excerpts: Q2 times, Q8 initial margin, Q12 ELM, Q55 premium, Q61 peak |
+| NSE, All Reports | https://www.nseindia.com/all-reports-derivatives | crawl: the six files, the ELM files, the archives link |
+| NCL/CMPT/61170, 2024-03-15 | https://nsearchives.nseindia.com/content/circulars/CMPT61170.pdf | crawl: 18:00, the `.s.spn.gz` name |
+| NCL/CMPT/44391, 2020 | https://archives.nseindia.com/content/circulars/CMPT44391.pdf | excerpt: the ELM file formats |
+| NCL/CMPT/66047, expiry-day calendar spread | https://nsearchives.nseindia.com/content/circulars/CMPT66047.pdf | **search summary only** (fetch timed out) |
+| SEBI/HO/MRD/TPD-1/P/CIR/2024/132, 2024-10-01 | https://www.sebi.gov.in/sebi_data/attachdocs/oct-2024/1727786261636.pdf | excerpts: §5.1, §5.2, §5.6 and the dates |
+| SEBI master circular, chapter 5 (2024-12) | https://www.sebi.gov.in/sebi_data/commondocs/dec-2024/RE_Chapter%205%20-%20Exchange%20Traded%20Derivatives%20FINAL_1_p.pdf | **search summary only**: latest values applied in real time; which edition is current was not checked |
+| ICCL, Risk Parameter Files | https://www.icclindia.com/riskmgmt/RiskparameterNEW.aspx | crawl: the form, its rows and years |
+| BSE notice 20240412-68 | https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20240412-68 | excerpt: file names, 19:00 |
+| BSE notice 20241114-1 | https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20241114-1 | excerpt: `ICCL_EDXELMDDMMYY`, the 2% |
+| BSE notice 20260422-6 | https://www.bseindia.com/downloads/UploadDocs/Notices/20260422-6/20260422-6.pdf | **search summary only** (403): stocks from 2026-05-04 |
+| BSE, interoperability FAQ | https://www.bseindia.com/downloads1/FAQInteroperabilityFrameworkamongstClearingCorporations.pdf | excerpt: one file across exchanges |
+| BSE circular 20210709-41 | https://noticeblue.com/circulars/5e7ee825-1be7-4ea4-863d-bd351f1eb412 | a third party's copy: SPAN RM 4.5, portfolio types |
+| NSE terms of use | https://www.nseindia.com/static/nse-terms-of-use | crawl, with the clauses on use missing |
+| NSE site disclaimer; NSE Data portal terms | https://eipo.nseindia.com/eipo/bids/disclaimer.html, https://dotexdata.nseindia.com/OOG/TermsAndConditions/TermsofUse.pdf | excerpts: the automated-collection clause |
+| Zerodha support, SPAN and exposure; types of margin | https://support.zerodha.com/category/trading-and-markets/general-kite/funds/articles/what-is-span-and-exposure-margin, https://support.zerodha.com/category/trading-and-markets/margins/margin-leverage-and-product-and-order-types/articles/different-types-of-margin | excerpts: one broker's practice |
+| Zerodha, history of F&O margins | https://zerodha.com/z-connect/general/history-of-fo-margin-requirements-in-india | excerpt: the short option minimum removed in 2020 |
+| marginism, its notes and `spanrisk.xml` | https://github.com/marketcalls/marginism | its code through GitHub's API at `main`, and its notes: the file's shape, sizes and broker checks, all its author's |
+| marketcalls, marginism tutorial (2026-09-18) | https://www.marketcalls.in/python/python-tutorial-on-span-margin-calculator-using-marginism.html | excerpt: file size, 239 underlyings, the author's |
+| A third party's copy of an NSE circular of 2026-02-20 | https://rhnvrm.github.io/stock-market-circulars/circulars/nse/2026/nse-2026-02-20-2d986aef0a207209-calendar-spread-margin-benefit-for-single-stock-derivatives-on-expiry-day | **search summary only** (404 on fetch): `original.i01.spn`, SPAN 4.00 |
+| TradeEntry, historical margin pipeline | https://docs.tradeentry.in/docs/developer/knowledge-base/kb-margin-pipeline | excerpt: the archive URL and "back to 2017", a third party's probe |

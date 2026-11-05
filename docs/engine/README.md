@@ -13,7 +13,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | what it covers |
 | --- | --- |
 | [decisions.md](decisions.md) | The engine's decisions: the engine (ENG), the strategy builder (SPEC), the simulator (SIM), Python analytics (PY), analytics (ANA), validation and optimisation (VAL). |
-| [questions.md](questions.md) | Frozen at its import of 2026-11-04; rows 36 to 52 were answered since. None is open: rows 33 to 35 were answered on 2026-11-03 (SIM-6, SIM-7, SPEC-5); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
+| [questions.md](questions.md) | Frozen at its import of 2026-11-04; rows 36 to 52 were answered since. Rows 53 to 57, on SPAN margin ([plan](next/span-margin-plan.md) §12), are open in `docs/records/questions.json`. Rows 33 to 35 were answered on 2026-11-03 (SIM-6, SIM-7, SPEC-5); rows 20, 23, 24 and 26 were answered on 2026-10-29 (ANA-7, SIM-2, ENG-9, SIM-3). |
 | [build-log.md](build-log.md) | Frozen at its import of 2026-11-04; B4, B5 and B7 are in `docs/records/buildlog.json`. What was built in the engine, newest last: A2, the calendar's DTE and the engine's plan corrections; A2b, the scope and a memory budget per run in the engine's plans; A4, the simulator and the views, minimal; A5, the builder, minimal. |
 
 ### next/: not wholly built
@@ -24,6 +24,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | [strategy-spec-examples.md](next/strategy-spec-examples.md) | both built: example A in A5, example B in `8aaf201`; it is the spec's §10, and moves with it | Two complete documents (a NIFTY short straddle with stop-losses and re-entry at cost, the build's first proof; a NIFTY futures EMA crossover with an ATR stop) and how each evaluates second by second. |
 | [simulator.md](next/simulator.md) | built in B4, but for `ohlc` and `hybrid` runs and `next_bar_open` (C1) | The clock, the view a strategy sees, orders, fills, slippage, charges, expiry, holds, the replay session and a run's determinism. |
 | [analytics-plan.md](next/analytics-plan.md) | built in B7, but for its §13 | What is computed per run in Rust and after it in Python, the exact Sharpe, Sortino and annualisation, the per-day market table, every `metrics.json` key, adjusting a result without a rerun, sweeps and walk-forward, the trial registry and the hold-out, the rule regimes' definitions, the charts. |
+| [span-margin-plan.md](next/span-margin-plan.md) | proposed 2026-11-05, not built: C2, waits on the operator (rows 53 to 57) | Return on the margin the positions blocked (ANA-7): the exchanges' daily SPAN and ELM files and their terms, `M_t`, the arithmetic for a hedged book, which file at which moment, a view's margin worked out when asked, the metrics, what is unknown, the tasks and the five questions. |
 
 ### completed/: built
 
