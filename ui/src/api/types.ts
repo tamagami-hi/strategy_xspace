@@ -22,10 +22,16 @@ export interface ErrorEnvelope {
     request_id?: string
   }
 }
-export interface Reminder {
+export interface RateStale {
   kind: 'risk_free_rate_stale'
   last_entered_ts: number | null
 }
+export interface LotRefreshFailed {
+  kind: 'lot_refresh_failed'
+  failed_ts: number
+  error: string | null
+}
+export type Reminder = RateStale | LotRefreshFailed
 export interface Me {
   user: { id: string; username: string; email: string; role: 'admin' | 'user'; must_change_password: boolean }
   csrf_token: string

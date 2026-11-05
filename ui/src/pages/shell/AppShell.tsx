@@ -2,6 +2,7 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useMe } from '../../api/queries/admin'
 import { useLogout } from '../../api/queries/session'
 import styles from '../../styles/shell.module.css'
+import { LotRefreshReminder } from '../admin/LotRefreshReminder'
 import { RateReminder } from '../admin/RateReminder'
 import { JobIndicator } from './JobIndicator'
 import { MarketBanner } from './MarketBanner'
@@ -51,6 +52,7 @@ export function AppShell() {
       </header>
       {user && <MarketBanner />}
       {user && <RateReminder />}
+      {user?.role === 'admin' && <LotRefreshReminder />}
       <div className={styles.body}>
         {user && <SideNavigation admin={user.role === 'admin'} />}
         <main className={styles.content}>

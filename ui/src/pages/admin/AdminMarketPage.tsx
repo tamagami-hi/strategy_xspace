@@ -4,6 +4,7 @@ import type { ArchiveSource, NewestRate, StoreState } from '../../api/types/admi
 import { countText, counted } from '../../format/counts'
 import { percentOfPpb } from '../../format/numbers'
 import styles from '../../styles/admin.module.css'
+import { AskLotRefresh } from './AskLotRefresh'
 import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
 import { Problems } from './Problems'
@@ -82,6 +83,7 @@ export function AdminMarketPage() {
           <fieldset className={styles.panel}>
             <legend>Daily lot refresh</legend>
             <LotRefreshLine refresh={data.lot_refresh} />
+            <AskLotRefresh refresh={data.lot_refresh} />
           </fieldset>
         </div>
       )}
