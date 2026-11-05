@@ -127,6 +127,12 @@ class Attribution:
 
 
 @dataclass(frozen=True)
+class Smile:
+    rows: pa.Table
+    record: dict
+
+
+@dataclass(frozen=True)
 class View:
     record: dict
     daily: pa.Table
@@ -135,6 +141,7 @@ class View:
     market: pa.Table | None = None
     underlying: str | None = None
     attribution: Attribution | None = None
+    smile: Smile | None = None
 
 
 @dataclass(frozen=True)

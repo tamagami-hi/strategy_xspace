@@ -5,9 +5,11 @@ use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
 use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
-use crate::view::{Snapshot, View};
-use std::sync::Arc;
+use crate::view::{Holds, Snapshot, View};
 use time::Date;
+
+pub mod part;
+pub mod table;
 
 const WING_DELTA: f64 = 0.25;
 const MS_PER_SECOND: i64 = 1000;
@@ -20,6 +22,12 @@ pub enum Moment {
 }
 
 impl Moment {
+    pub const ALL: [Self; 3] = [Self::Open, Self::Entry, Self::Close];
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|moment| moment.name() == name)
+    }
+
     pub const fn name(self) -> &'static str {
         match self {
             Self::Open => "open",
@@ -43,9 +51,30 @@ pub enum Reason {
     PutGap,
     CallUnreached,
     PutUnreached,
+    NoMarketData,
 }
 
 impl Reason {
+    pub const ALL: [Self; 13] = [
+        Self::NoFrame,
+        Self::AxisUntrusted,
+        Self::NoRate,
+        Self::Unclassified,
+        Self::NoSession,
+        Self::Expired,
+        Self::NoForward,
+        Self::NoAtm,
+        Self::CallGap,
+        Self::PutGap,
+        Self::CallUnreached,
+        Self::PutUnreached,
+        Self::NoMarketData,
+    ];
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|reason| reason.name() == name)
+    }
+
     pub const fn name(self) -> &'static str {
         match self {
             Self::NoFrame => "no_frame",
@@ -60,6 +89,7 @@ impl Reason {
             Self::PutGap => "put_gap",
             Self::CallUnreached => "call_unreached",
             Self::PutUnreached => "put_unreached",
+            Self::NoMarketData => "no_market_data",
         }
     }
 }
@@ -130,14 +160,26 @@ impl Row {
     }
 }
 
-pub fn day_rows(
-    day: &Arc<DayColumns>,
+pub fn unread_day(date: Date, entry_ts: Option<i64>, reason: Reason) -> Vec<Row> {
+    let entry = entry_ts.map(|_| Moment::Entry);
+    [Some(Moment::Open), entry, Some(Moment::Close)]
+        .into_iter()
+        .flatten()
+        .map(|moment| Row::unread(date, moment, None, Some(reason)))
+        .collect()
+}
+
+pub fn day_rows<D: Holds + Clone>(
+    days: &D,
     entry_ts: Option<i64>,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
 ) -> Vec<Row> {
+    let Some(day) = days.chain() else {
+        return unread_day(days.date(), entry_ts, Reason::NoMarketData);
+    };
     let ids = Registry::default();
-    let mut view = View::new(Arc::clone(day), &ids);
+    let mut view = View::new(days.clone(), &ids);
     let ends = session_ends(day, sessions);
     let entry = entry_ts.map(|ts| (Moment::Entry, entry_frame(day, ts)));
     [
@@ -170,9 +212,9 @@ fn entry_frame(day: &DayColumns, entry_ts: i64) -> Result<usize, Reason> {
         .ok_or(Reason::NoFrame)
 }
 
-fn moment_row(
+fn moment_row<D: Holds>(
     day: &DayColumns,
-    view: &mut View<'_>,
+    view: &mut View<'_, D>,
     moment: Moment,
     frame: Result<usize, Reason>,
     rates: &[RiskFreeRateRow],
@@ -204,7 +246,7 @@ fn read_smile(unread: Row, chain: &Snapshot<'_>, pricing: &FramePricing) -> Row 
     let puts = known_quotes(chain, pricing, Side::Put, (0..split).rev());
     let call = wing(&calls, Reason::CallGap, Reason::CallUnreached);
     let put = wing(&puts, Reason::PutGap, Reason::PutUnreached);
-    let iv_atm = pricing.atm_iv(chain);
+    let iv_atm = at_the_forward(&puts, &calls, split, chain, pricing);
     let wings = call.ok().zip(put.ok());
     let fitted = wings.zip(iv_atm).map(|((call, put), atm)| {
         let range = put.outer..=call.outer;
@@ -270,6 +312,25 @@ fn wing(outward: &[Quote], gap: Reason, unreached: Reason) -> Result<Wing, Reaso
     })
 }
 
+fn log_moneyness(quote: &Quote, chain: &Snapshot<'_>, pricing: &FramePricing) -> f64 {
+    (chain.strikes()[quote.position] as f64 / pricing.forward_paise).ln()
+}
+
+fn at_the_forward(
+    puts: &[Quote],
+    calls: &[Quote],
+    split: usize,
+    chain: &Snapshot<'_>,
+    pricing: &FramePricing,
+) -> Option<f64> {
+    let put = puts.first().filter(|quote| quote.position + 1 == split)?;
+    let call = calls.first().filter(|quote| quote.position == split)?;
+    let below = log_moneyness(put, chain, pricing);
+    let above = log_moneyness(call, chain, pricing);
+    let share = -below / (above - below);
+    Some(put.iv + share * (call.iv - put.iv))
+}
+
 fn fit_slope(
     quotes: &[Quote],
     iv_atm: f64,
@@ -277,9 +338,7 @@ fn fit_slope(
     pricing: &FramePricing,
 ) -> (f64, u32) {
     let scale = iv_atm * pricing.years.sqrt();
-    let moneyness = |quote: &Quote| {
-        (chain.strikes()[quote.position] as f64 / pricing.forward_paise).ln() / scale
-    };
+    let moneyness = |quote: &Quote| log_moneyness(quote, chain, pricing) / scale;
     let count = quotes.len() as f64;
     let mean_x = quotes.iter().map(moneyness).sum::<f64>() / count;
     let mean_y = quotes.iter().map(|quote| quote.iv).sum::<f64>() / count;
@@ -296,6 +355,9 @@ fn fit_slope(
 #[cfg(test)]
 #[path = "../../../tests/unit/core/smile_chain.rs"]
 pub(crate) mod chain;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/smile_part.rs"]
+mod part_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/smile.rs"]
 mod tests;

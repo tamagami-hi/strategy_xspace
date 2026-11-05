@@ -16,6 +16,7 @@ const RUN_KINDS = [
   ['monte_carlo', 'monte_carlo'],
   ['regimes', 'regimes'],
   ['attribution', 'attribution'],
+  ['smile', 'smile'],
 ] as const
 
 const WHOLE = /^\d+$/
@@ -102,7 +103,7 @@ export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: 
       kinds={RUN_KINDS}
       legend="Another analysis"
       action="Request the analysis"
-      note="An empty seed is derived from the run and stored; an empty parameters field asks for none. Attribution reads the market again, after the close, and needs the admin's risk-free rate for each day it holds an option."
+      note="An empty seed is derived from the run and stored; an empty parameters field asks for none. Attribution reads the market again, after the close, and needs the admin's risk-free rate for each day it holds an option. The smile reads each kept day of the chain again, so it takes longer and waits for the close."
     />
   )
 }

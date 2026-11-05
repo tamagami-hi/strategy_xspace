@@ -311,6 +311,18 @@ describe('the analysis tab', () => {
     expect(await within(form).findByText('analysis requested')).toBeInTheDocument()
   })
 
+  it('asks for a smile by name and says it reads the market first', async () => {
+    const { region, sent } = await openAnalysis({
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
+    })
+    const form = await within(region).findByRole('group', { name: 'Another analysis' })
+    expect(within(form).getByText(/The smile reads each kept day of the chain again/)).toBeInTheDocument()
+    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'smile')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'smile', parameters: {} })
+  })
+
   it('refuses a seed or parameters it cannot send, before sending', async () => {
     const { region, sent } = await openAnalysis()
     const form = await within(region).findByRole('group', { name: 'Another analysis' })

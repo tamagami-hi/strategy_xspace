@@ -13,6 +13,7 @@ use ssp_core::exposure::day::Market;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
 use ssp_core::results::view::VIEW_DIR;
+use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
 use std::path::{Path, PathBuf};
@@ -23,7 +24,8 @@ use tokio::sync::watch;
 use uuid::Uuid;
 
 pub const ATTRIBUTION: &str = "attribution";
-const READS_MARKET: [&str; 1] = [ATTRIBUTION];
+pub const SMILE: &str = "smile";
+const READS_MARKET: [&str; 2] = [ATTRIBUTION, SMILE];
 
 pub struct MarketRead {
     pub pool: PgPool,
@@ -83,10 +85,44 @@ fn read_view(
     progress: &mut dyn FnMut(usize, usize),
     stop: &AtomicBool,
 ) -> Result<(), String> {
-    if request.kind != ATTRIBUTION {
+    if !reads_market(&request.kind) {
         return Err(format!("a {} analysis reads no market data", request.kind));
     }
     let stored = StoredView::read(&request.run, &request.view).map_err(text)?;
+    match request.kind.as_str() {
+        SMILE => read_smile(request, &stored, progress, stop),
+        _ => read_attribution(request, &stored, progress, stop),
+    }
+}
+
+fn read_smile(
+    request: &Request,
+    stored: &StoredView,
+    progress: &mut dyn FnMut(usize, usize),
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let part = SmileDays::new(smile::Given {
+        view: &request.view_name,
+        underlying: &stored.underlying,
+        days: &stored.days,
+        rates: &request.rates,
+        sessions: &request.sessions,
+    });
+    let place = Place {
+        view: &request.view,
+        output: &request.output,
+        sources: smile::sources(&stored.underlying, &request.archive),
+        store: request.store.as_ref(),
+    };
+    read_market(part, place, progress, stop).map_err(text)
+}
+
+fn read_attribution(
+    request: &Request,
+    stored: &StoredView,
+    progress: &mut dyn FnMut(usize, usize),
+    stop: &AtomicBool,
+) -> Result<(), String> {
     let part = Attribution::new(Given {
         view: &request.view_name,
         trades: &stored.trades,

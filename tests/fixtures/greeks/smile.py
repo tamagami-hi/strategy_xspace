@@ -8,9 +8,11 @@ Two NIFTY days, one six days from expiry and one on expiry day, three frames
 each, every frame on its own 101-strike axis. The quotes are Black-76 prices of
 a known smile, in paise, with a one-paisa spread. Everything under `expected`
 is then read from those quotes alone: the forward by put-call parity, each IV
-by scipy's brentq, each delta by scipy's normal, the wings by numpy.interp, the
-slope by numpy.polyfit. `true_iv_call_25` and `true_iv_put_25` are the smile's
-own values at 25 delta, solved from the smile and not from the quotes.
+by scipy's brentq, each delta by scipy's normal, the wings and the volatility
+at the forward by numpy.interp, the slope by numpy.polyfit. `true_iv_call_25`,
+`true_iv_put_25` and `true_butterfly` are the smile's own, solved from the smile
+and not from the quotes. `s_table_iv_atm` is the S table's ATM, the mean of the
+call's and put's IV at the strike nearest the spot.
 
 Units: strikes, spot and quotes in paise; time in years of 365 days (ENG-9),
 to the expiry day's 15:30 IST; the rate continuous per year (ENG-8).
@@ -171,12 +173,20 @@ def nearest_position(strikes: list[int], spot: int) -> int:
     return min(range(len(strikes)), key=lambda at: (abs(strikes[at] - spot), at))
 
 
+def at_forward(put: dict, call: dict, forward: float) -> float:
+    below, above = (math.log(q["strike"] / forward) for q in (put, call))
+    return float(numpy.interp(0.0, [below, above], [put["iv"], call["iv"]]))
+
+
+def s_table_atm(frame: dict, forward: float, years: float) -> float:
+    atm = nearest_position(frame["strikes"], frame["spot"])
+    both = [read_quote(frame, side, atm, forward, years) for side in ("call", "put")]
+    return sum(quote["iv"] for quote in both) / 2.0
+
+
 def expected(frame: dict, years: float) -> dict:
     forward = parity_forward(frame, years)
     strikes = frame["strikes"]
-    atm = nearest_position(strikes, frame["spot"])
-    both = [read_quote(frame, side, atm, forward, years) for side in ("call", "put")]
-    iv_atm = sum(quote["iv"] for quote in both) / 2.0
     calls = [
         read_quote(frame, "call", at, forward, years)
         for at, strike in enumerate(strikes)
@@ -189,11 +199,14 @@ def expected(frame: dict, years: float) -> dict:
     ]
     calls = [quote for quote in calls if quote is not None]
     puts = [quote for quote in puts if quote is not None]
+    iv_atm = at_forward(puts[0], calls[0], forward)
     call, put = wing(calls), wing(puts)
     found = {
         "forward_paise": forward,
         "years": years,
         "iv_atm": iv_atm,
+        "s_table_iv_atm": s_table_atm(frame, forward, years),
+        "atm_neighbours": [puts[0]["at"], calls[0]["at"]],
         "iv_call_25": call.get("iv"),
         "iv_put_25": put.get("iv"),
         "call_bracket": call.get("bracket"),
@@ -226,13 +239,16 @@ def frame_of(case: dict, moment: str, clock: str, spot: int, blank: int | None) 
     years = (instant_ms(case["expiry"], EXPIRY_CLOSE) - timestamp_ms) / MS_PER_YEAR
     frame = quotes(spot, years, blank)
     forward = spot * math.exp(RATE * years)
+    call_25 = true_wing("call", forward, years)
+    put_25 = true_wing("put", forward, years)
     return {
         "moment": moment,
         "timestamp_ms": timestamp_ms,
         **frame,
         "expected": expected(frame, years),
-        "true_iv_call_25": true_wing("call", forward, years),
-        "true_iv_put_25": true_wing("put", forward, years),
+        "true_iv_call_25": call_25,
+        "true_iv_put_25": put_25,
+        "true_butterfly": 0.5 * (call_25 + put_25) - BASE,
     }
 
 

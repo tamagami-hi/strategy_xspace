@@ -23,7 +23,7 @@ const FIVE_PERCENT: i64 = 52_500_000;
 const TICK: Wait = Wait::from_millis(20);
 const PATIENCE: Wait = Wait::from_secs(10);
 
-async fn rate(app: &TestApp, effective_from: &str) -> i64 {
+pub(crate) async fn rate(app: &TestApp, effective_from: &str) -> i64 {
     sqlx::query_scalar(
         "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
          select $1::date, $2, id, now() from users where role = 'admin' limit 1 returning id",
@@ -36,19 +36,23 @@ async fn rate(app: &TestApp, effective_from: &str) -> i64 {
 }
 
 async fn ask(work: &Work, run: Uuid) -> Reply {
-    let body = json!({"subject_kind": "run", "subject_ids": [run], "kind": "attribution"});
+    ask_for(work, run, "attribution").await
+}
+
+pub(crate) async fn ask_for(work: &Work, run: Uuid, kind: &str) -> Reply {
+    let body = json!({"subject_kind": "run", "subject_ids": [run], "kind": kind});
     work.app
         .call(Method::POST, ANALYSES, &work.owner, Some(body))
         .await
 }
 
-fn asked(reply: &Reply) -> (Uuid, Uuid) {
+pub(crate) fn asked(reply: &Reply) -> (Uuid, Uuid) {
     assert_eq!(reply.status, 202, "{}", reply.text);
     let id = |name: &str| reply.body[name].as_str().unwrap().parse().unwrap();
     (id("analysis_id"), id("job_id"))
 }
 
-async fn job(pool: &PgPool, id: Uuid) -> (String, String, Option<String>) {
+pub(crate) async fn job(pool: &PgPool, id: Uuid) -> (String, String, Option<String>) {
     sqlx::query_as("select kind, status, error from jobs where id = $1")
         .bind(id)
         .fetch_one(pool)
@@ -56,7 +60,7 @@ async fn job(pool: &PgPool, id: Uuid) -> (String, String, Option<String>) {
         .unwrap()
 }
 
-async fn job_ended(pool: &PgPool, id: Uuid) -> (String, Option<String>) {
+pub(crate) async fn job_ended(pool: &PgPool, id: Uuid) -> (String, Option<String>) {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     loop {
         let (_, status, error) = job(pool, id).await;
@@ -71,7 +75,7 @@ async fn job_ended(pool: &PgPool, id: Uuid) -> (String, Option<String>) {
     }
 }
 
-async fn analysis(pool: &PgPool, id: Uuid) -> (String, String, Option<Value>) {
+pub(crate) async fn analysis(pool: &PgPool, id: Uuid) -> (String, String, Option<Value>) {
     let found: (String, String, Option<sqlx::types::Json<Value>>) =
         sqlx::query_as("select status, output_path, summary from analyses where id = $1")
             .bind(id)
@@ -95,7 +99,7 @@ fn files_under(root: &Path, at: &Path, found: &mut BTreeMap<PathBuf, Vec<u8>>) {
     }
 }
 
-fn run_files(ready: &Ready) -> BTreeMap<PathBuf, Vec<u8>> {
+pub(crate) fn run_files(ready: &Ready) -> BTreeMap<PathBuf, Vec<u8>> {
     let work = &ready.work;
     let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
     let mut found = BTreeMap::new();

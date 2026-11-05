@@ -18,6 +18,7 @@ from ssp_worker.analyses import (
     regimes,
     sign_tests,
     sizing,
+    smile,
     snooped,
     stability,
     sweep_charts,
@@ -52,7 +53,7 @@ SWEEP_BUILT = (
 )
 WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS, cpcv_paths.ANALYSIS)
 COMPARE_BUILT = (pair.ANALYSIS,)
-ASKED_FOR = (attribution.ANALYSIS,)
+ASKED_FOR = (attribution.ANALYSIS, smile.ANALYSIS)
 ANALYSES = {
     analysis.name: analysis
     for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR

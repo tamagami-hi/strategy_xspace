@@ -61,6 +61,7 @@ mod market_data;
 mod market_days;
 mod market_read;
 mod market_read_runner;
+mod market_read_smile;
 mod market_series;
 mod migrations;
 mod open;

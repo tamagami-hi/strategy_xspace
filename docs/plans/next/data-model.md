@@ -262,6 +262,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
           view.json  daily.parquet  trades.parquet
       analysis/<adjustment_id|base>-attribution/   laid out as a view's: asked for, ANA-11
         view/                                 a copy of the view's three files, beside attribution.parquet, book.parquet and attribution.json
+      analysis/<adjustment_id|base>-smile/    laid out as a view's: asked for, ANA-11
+        view/                                 a copy of the view's three files, beside smile.parquet and smile.json
         report.json                           the analysis's numbers, each with its sample size and interval (ANA-2)
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)

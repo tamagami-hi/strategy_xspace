@@ -11,7 +11,7 @@ use crate::http::limits::admission::admit;
 use crate::http::results::checked;
 use crate::jobs::analysis::seed as derived_seed;
 use crate::jobs::hold;
-use crate::jobs::market_read::{ATTRIBUTION, reads_market};
+use crate::jobs::market_read::{ATTRIBUTION, SMILE, reads_market};
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
@@ -25,7 +25,14 @@ use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-const RUN_KINDS: [&str; 5] = ["full", "validation", "monte_carlo", "regimes", ATTRIBUTION];
+const RUN_KINDS: [&str; 6] = [
+    "full",
+    "validation",
+    "monte_carlo",
+    "regimes",
+    ATTRIBUTION,
+    SMILE,
+];
 const SUITE_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
 const REPORT: &str = "report.json";

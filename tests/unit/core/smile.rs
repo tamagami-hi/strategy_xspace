@@ -11,6 +11,8 @@ const SLOPE_TOLERANCE: f64 = 5e-5;
 const PAISA_TOLERANCE: f64 = 1e-6;
 const SIX_DAY_RECOVERY: f64 = 5e-5;
 const EXPIRY_DAY_RECOVERY: f64 = 5e-3;
+const SIX_DAY_BUTTERFLY: f64 = 5e-5;
+const EXPIRY_DAY_BUTTERFLY: f64 = 2.5e-4;
 const ABOVE_EVERY_BOUND: i64 = 10_000_000;
 
 fn assert_near(found: Option<f64>, expected: &Value, tolerance: f64, what: &str) {
@@ -102,14 +104,35 @@ fn a_day_with_no_entry_has_no_entry_row() {
 }
 
 #[test]
-fn the_atm_volatility_is_the_s_tables_at_the_same_seconds() {
+fn the_butterfly_lands_on_the_smile_s_own_wherever_the_forward_falls_on_the_grid() {
+    for (name, tolerance) in [
+        ("six_days", SIX_DAY_BUTTERFLY),
+        ("expiry_day", EXPIRY_DAY_BUTTERFLY),
+    ] {
+        let case = case_named(name);
+        let rows = rows_of(&case, &frames_of(&case));
+        let known = rows.iter().filter(|row| row.butterfly.is_some()).count();
+        assert!(known >= 2, "{name}");
+        for (row, frame) in rows.iter().zip(case["frames"].as_array().unwrap()) {
+            if row.butterfly.is_some() {
+                assert_near(row.butterfly, &frame["true_butterfly"], tolerance, name);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_s_table_keeps_the_strike_nearest_the_spot_and_the_row_reads_at_the_forward() {
     for case in reference() {
         let (_root, day) = open_day(&case, &frames_of(&case));
         let rows = day_rows(&day, Some(entry_ts(&case)), &rates(), &sessions());
         let market = market_row(&day, None, &sessions(), &rates());
-        assert!(market.atm_iv_open.is_some());
-        assert_eq!(rows[0].iv_atm, market.atm_iv_open);
-        assert_eq!(rows[2].iv_atm, market.atm_iv_close);
+        let (open, close) = (&case["frames"][0], &case["frames"][2]);
+        let table = |frame: &Value| frame["expected"]["s_table_iv_atm"].clone();
+        assert_near(market.atm_iv_open, &table(open), IV_TOLERANCE, "open");
+        assert_near(market.atm_iv_close, &table(close), IV_TOLERANCE, "close");
+        assert_ne!(rows[0].iv_atm, market.atm_iv_open);
+        assert_ne!(rows[2].iv_atm, market.atm_iv_close);
     }
 }
 

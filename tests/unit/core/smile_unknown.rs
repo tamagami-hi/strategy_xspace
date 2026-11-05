@@ -4,8 +4,8 @@ use crate::archive::support::{day_identity, days};
 use crate::smile::chain::{
     Frame, QUOTES, case_named, frames_of, open_day, open_named, rates, sessions,
 };
-use crate::view::nearest_strike;
 use serde_json::Value;
+use std::sync::Arc;
 
 const SECOND_MS: u64 = 1000;
 const MINUTE_MS: u64 = 60_000;
@@ -96,11 +96,15 @@ fn a_first_strike_already_under_the_wing_is_unreached_and_borrows_nothing() {
 }
 
 #[test]
-fn an_unknown_atm_leaves_the_risk_reversal_and_nothing_that_needs_it() {
+fn an_unknown_neighbour_of_the_forward_leaves_the_risk_reversal_and_nothing_that_needs_it() {
     let (case, frame) = six_days();
-    let atm = nearest_strike(&frame.strikes, frame.spot).unwrap();
-    for side in [Side::Call, Side::Put] {
-        let row = read(&case, &frame.blanked(side, atm));
+    let below = bracket(&case, "atm_neighbours", 0);
+    let above = bracket(&case, "atm_neighbours", 1);
+    for blank in [
+        frame.blanked(Side::Put, below),
+        frame.blanked(Side::Call, above),
+    ] {
+        let row = read(&case, &blank);
         assert_eq!(row.unknown, Some(Reason::NoAtm));
         assert_eq!(row.iv_atm, None);
         assert_eq!(row.butterfly, None);
@@ -112,14 +116,39 @@ fn an_unknown_atm_leaves_the_risk_reversal_and_nothing_that_needs_it() {
 }
 
 #[test]
+fn the_in_the_money_quote_at_a_neighbour_of_the_forward_is_not_read() {
+    let (case, frame) = six_days();
+    let below = bracket(&case, "atm_neighbours", 0);
+    let above = bracket(&case, "atm_neighbours", 1);
+    let whole = read(&case, &frame);
+    let row = read(
+        &case,
+        &frame.blanked(Side::Call, below).blanked(Side::Put, above),
+    );
+    assert_eq!(row.unknown, None);
+    let (found, kept) = (row.iv_atm.unwrap(), whole.iv_atm.unwrap());
+    assert!((found - kept).abs() < 1e-3, "{found} against {kept}");
+}
+
+#[test]
+fn a_forward_beyond_the_axis_has_no_neighbour_above_it() {
+    let (case, frame) = six_days();
+    let below = bracket(&case, "atm_neighbours", 0);
+    let row = read(&case, &frame.cut(0..below + 1));
+    assert_eq!(row.unknown, Some(Reason::NoAtm));
+    assert_eq!(row.iv_atm, None);
+    assert_eq!(row.iv_call_25, None);
+}
+
+#[test]
 fn the_atm_is_named_before_a_wing_and_the_call_before_the_put() {
     let (case, frame) = six_days();
-    let atm = nearest_strike(&frame.strikes, frame.spot).unwrap();
     let call = bracket(&case, "call_bracket", 0);
     let put = bracket(&case, "put_bracket", 0);
     let no_wings = frame.blanked(Side::Call, call).blanked(Side::Put, put);
     assert_eq!(read(&case, &no_wings).unknown, Some(Reason::CallGap));
-    let no_atm = no_wings.blanked(Side::Put, atm);
+    let below = bracket(&case, "atm_neighbours", 0);
+    let no_atm = no_wings.blanked(Side::Put, below);
     assert_eq!(read(&case, &no_atm).unknown, Some(Reason::NoAtm));
 }
 
