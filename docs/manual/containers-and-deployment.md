@@ -112,7 +112,7 @@ cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive [--unde
 
 `--underlying` takes an index's folder name under `INDICES/`, of capital letters and digits, 1 to 31 bytes; with it, only that index's chain days are decoded, and no matrix file. A name of another form, or one with no folder, is a usage error. `--from` and `--to` apply to the matrix files too.
 
-**On `beonedge`, only while tickvault is idle** (PRJ-6): before 08:30 IST, after the close once that day's six chain files are in the archive and no raw file under `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` has been written for 5 minutes, or on a weekend or exchange holiday. Build the image locally, load it with `docker save ssp-app:<tag> | ssh -o BatchMode=yes beonedge docker load`, and run it as uid 10001 with the archive read-only and no network, within the app's share of the box:
+**On `beonedge`, at any time** (PRJ-10): a check reads only the finished archive, and tickvault only saves data, so nothing waits for the close. PRJ-6's hold on the app's jobs is not touched. Build the image locally, load it with `docker save ssp-app:<tag> | ssh -o BatchMode=yes beonedge docker load`, and run it as uid 10001 with the archive read-only and no network, within the app's share of the box:
 
 ```bash
 docker run --rm --pull never --name ssp-check-a1 --user 10001:10001 --network none --read-only --tmpfs /tmp \
@@ -141,7 +141,7 @@ cargo run -q -p ssp-app -- check register --archive tests/fixtures/archive --reg
 
 Over the test archive it registers 5 source-days on 4 dates as 245 ids, and the rebuild reproduces them; with `tests/fixtures/sensex/` and `tests/fixtures/matrix/` copied beside it, 8 source-days as 281 ids and 45 attribute records, the bytes of `tests/fixtures/registry/registry.v1.matrix.log` but for the header's time.
 
-**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), with the registry on a tmpfs inside the container so that nothing is written on the host:
+**On `beonedge`**, under the same conditions as `check decode` above (uid 10001, the archive read-only, no network), with the registry on a tmpfs inside the container so that nothing is written on the host:
 
 ```bash
 docker run --rm --pull never --name ssp-check-a2 --user 10001:10001 --network none --read-only --tmpfs /tmp \
@@ -154,9 +154,9 @@ Its numbers on `beonedge` are in the [market data build log](../market_data/buil
 
 ## Running a strategy headless (`ssp-app check run`)
 
-With `--attribution` it also reads the run's base view at 60, 300 and 900 seconds in one walk of the days, and reports under `attribution` each step's residual by DTE, the days opened and the time they took ([analytics-plan](../../engine/next/analytics-plan.md) §7). It reads the `risk_free_rates` of the `--admin` file: with none in force, each day says so.
-
 `ssp-app check run` runs a builder document through `backtest::run_with`, the function the `builder_run` job calls, over an archive with no database (A7). It reads the registry folder `check register` left (its `registry.v1.log`, never written; no log is an empty registry) and an admin rows file of the shape above, of which it reads `market_sessions`, `risk_free_rates`, `lot_sizes` and `charge_rates`. It runs the document's own underlying from `--from` to `--to`, per second, with the fill model `next_touch`, no capital, no brokerage plan and no schema-1 day (row 28), and writes the run's files under `<out>/run/`, which must not exist yet. `--adjustment <file>` names one adjustment's settings as `run_adjustments.settings` stores them, for example `{"slippage_pct_ppb": 15000000, "slippage_scope": "every_fill", "vix": {"op": "above", "value_x100": 1500, "at": "entry"}}`, applied to the finished run as `POST /runs/{id}/adjustments` applies it. `--data <dir>` names a data folder whose `market/daily/<UNDERLYING>.parquet` gives the run its market rows: without it `iv_rank` is unknown and any `filters.regimes` keeps no entered day. `--cache <dir>` names a replay store, read before the archive: a day it holds says `data_source` `store`, and a day it lacks reads the archive. The JSON on stdout gives the underlying, the range, `days_total`, `days_traded`, the days `left_out` with why, `base.metrics`, the adjustment's `settings` and `metrics`, the `rows` used, the `largest_day` (its date and heap bytes, found by opening each run day's columns again after the run) beside `day_budget_bytes`, the engine's budget for one day, each phase's time (`run_ms`, `adjust_ms`, `measure_ms`, `wall_ms`) and `peak_rss_kib` (`VmHWM`). A run the engine refuses is reported under `refused`, with its code (`not_backtestable` with the catalogue's reasons, `invalid` with the document's issues, `over_budget`, …). One summary line goes to stderr. It exits 0 when the run finished; 1 when the engine refused it or a file could not be written; 2 on a usage error, a missing folder, an `<out>/run/` that exists, and a strategy, rows or settings file that cannot be read or is not one. Locally, over the examples fixture, after `check register` made `<registry dir>`:
+
+With `--attribution` it also reads the run's base view at 60, 300 and 900 seconds in one walk of the days, and reports under `attribution` each step's residual by DTE, the days opened and the time they took ([analytics-plan](../engine/next/analytics-plan.md) §7). It reads the `risk_free_rates` of the `--admin` file: with none in force, each day says so.
 
 ```bash
 cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --registry <registry dir> --admin admin-rows.json \
@@ -186,7 +186,7 @@ cargo run -q -p ssp-app -- check store --archive <archive> --registry <registry 
   --from <day> --to <next day> --capacity 1024 --codec zstd1 --orientation security --limit-mib 64
 ```
 
-**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), on one capped core, with the registry and the admin rows already in a folder of its own on the store's disk, and a fresh cache beside them:
+**On `beonedge`**, under the same conditions as `check decode` above (uid 10001, the archive read-only, no network), on one capped core, with the registry and the admin rows already in a folder of its own on the store's disk, and a fresh cache beside them:
 
 ```bash
 docker run --rm --pull never --name ssp-check-b2 --user 10001:10001 --network none --read-only --tmpfs /tmp \
@@ -239,11 +239,13 @@ docker image rm ssp-feed:<tag>
 
 [B10's report](../market_data/reports/2026-11-04/b10-feed.md) has the run of 2026-11-04, from the archive and from the store.
 
+**The feed's image sets `MALLOC_ARENA_MAX=1` and `MALLOC_MMAP_THRESHOLD_=131072`** (`docker/feed.Dockerfile`), because freed memory otherwise stays in each thread's arena. They exist only in the image: an `ssp-feed` started any other way does not have them, and its 256 MiB is measured with them.
+
 ## The daily lot refresh (SIM-8)
 
 `ssp-app` keeps `lot_sizes` current from the broker's public instrument master. **The container needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no refresh is queued and `lot_sizes` changes only on the admin pages. The file needs no credential and no broker account (SAF-1). C3's network has to allow this, as it allows Cloudflare's keys.
 
-A job runs after each close, held like every job while either exchange's session is open. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh` asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
+A job runs after each close, held like every job while either exchange's session is open. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh`, **Queue a lot refresh** on `/admin/market`, asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
 
 **The first real refresh is the check of the file's shape.** It has been run only against a fixture written from the columns the operator gave. If a real row differs, the job says which line and changes nothing.
 

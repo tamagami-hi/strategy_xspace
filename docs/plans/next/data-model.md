@@ -157,7 +157,7 @@ holdouts      id, owner_id, strategy_id, from_date date, to_date date,   -- VAL-
               unique (strategy_id) where spent_at is null           -- one locked hold-out per strategy at a time
 analyses      id, owner_id, subject_kind text check (subject_kind in ('run','sweep','compare')), subject_ids uuid[],
               adjustment_id uuid null,               -- the adjustment of a run it analyses; null = the base view
-              kind text,                             -- 'full' after every run (PY-2); 'validation', 'monte_carlo', 'regimes' on request
+              kind text,                             -- 'full' after every run (PY-2); 'validation', 'monte_carlo', 'regimes', 'attribution', 'smile' on request
               automatic bool,                        -- queued by a run, sweep, walk-forward or adjustment; false when a user asked
               parameters jsonb,
               seed numeric(20,0),                    -- an unsigned 64-bit seed (analytics-worker §4): derived from the run's
@@ -260,14 +260,16 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet
-      analysis/<adjustment_id|base>-attribution/   laid out as a view's: asked for, ANA-11
-        view/                                 a copy of the view's three files, beside attribution.parquet, book.parquet and attribution.json
-      analysis/<adjustment_id|base>-smile/    laid out as a view's: asked for, ANA-11
-        view/                                 a copy of the view's three files, beside smile.parquet and smile.json
         report.json                           the analysis's numbers, each with its sample size and interval (ANA-2)
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)
         manifest.json                         inputs and their hashes, seeds, library versions, wall times
+      analysis/<adjustment_id|base>-attribution/   laid out as a view's, asked for (ANA-11): report.json, tables/, figures/, manifest.json
+        view/                                 while its job runs: a copy of the view's three files, beside attribution.parquet, book.parquet
+                                              and attribution.json; gone once the job is done (ANA-12)
+      analysis/<adjustment_id|base>-smile/    laid out as a view's, asked for (ANA-11): report.json, tables/, figures/, manifest.json
+        view/                                 while its job runs: a copy of the view's three files, beside smile.parquet and smile.json;
+                                              gone once the job is done
       (a trial run's directory holds fills.parquet, trades.parquet, daily.parquet, path.parquet, run.json,
        metrics.json and its base view under analysis/base/view/: no equity curve and no events.parquet)
     sweeps/<sweep_id>/                        a sweep or a walk-forward; its trials are runs (above)
@@ -282,7 +284,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   tmp/                                        a job's scratch, removed when it ends
 ```
 
-A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). **An analysis a user asks for of a run, sweep or walk-forward is written into the view's own folder,** as the automatic one is: its outputs replace the earlier ones, and `manifest.json`'s `analysis_id` says whose they are. Only a comparison has a folder of its own, `analyses/<analysis_id>/` (settled 2026-11-05 against the code), and an analysis that reads the market its view's `<view>-<kind>/` beside the view's, since `market_read` writes its `view/` there first ([analytics-plan](../../engine/next/analytics-plan.md) §7, migration `0005`). The worker mounts `/app/data` and nothing else.
+A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). **An analysis a user asks for of a run, sweep or walk-forward is written into the view's own folder,** as the automatic one is: its outputs replace the earlier ones, and `manifest.json`'s `analysis_id` says whose they are. Only a comparison has a folder of its own, `analyses/<analysis_id>/` (settled 2026-11-05 against the code), and an analysis that reads the market its view's `<view>-<kind>/` beside the view's, since `market_read` writes its `view/` there first ([analytics-plan](../../engine/next/analytics-plan.md) §7, migration `0005`). That `view/` goes once the worker's job is `done`; a failed or cancelled job's stays until the analysis is asked for again or the run is deleted. The worker mounts `/app/data` and nothing else.
 
 ### Parquet schemas
 
@@ -335,7 +337,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 
 ### Retention and quotas
 
-- A user's storage is the sum of their `runs.results_bytes` (a run's files and its views; a `market_read`'s `view/`, a few kilobytes beside the analysis it feeds, is counted by neither that nor the analysis), `sweeps.results_bytes` and `analyses.results_bytes` (an analysis's folder beside its `view/`), kept in Postgres as files are written; the view `user_storage` (`owner_id`, `storage_bytes`, `storage_known`) is the one definition, read by the quota and `GET /admin/usage`. A counter is measured when the work ends, whoever ends it: the worker for what it finishes or fails, `ssp-app` for an analysis failed by its lease or cancelled in the queue. A finished run, or a sweep or an analysis that ended, with no counter makes `storage_known` false; `storage_bytes` is then what the counters add up to, and a configured quota answers `422 unconfigured` rather than guess. **A quota** (`users.storage_quota_bytes`, else the `default_user_quota_bytes` setting, which the admin sets; no default is invented, so with none set there is no quota) refuses new jobs when exceeded, with a message naming the usage.
+- A user's storage is the sum of their `runs.results_bytes` (a run's files and its views; a `market_read`'s `view/` is gone once its job is done, and what a failed or cancelled one leaves is counted by neither that nor the analysis), `sweeps.results_bytes` and `analyses.results_bytes` (an analysis's folder beside its `view/`), kept in Postgres as files are written; the view `user_storage` (`owner_id`, `storage_bytes`, `storage_known`) is the one definition, read by the quota and `GET /admin/usage`. A counter is measured when the work ends, whoever ends it: the worker for what it finishes or fails, `ssp-app` for an analysis failed by its lease or cancelled in the queue. A finished run, or a sweep or an analysis that ended, with no counter makes `storage_known` false; `storage_bytes` is then what the counters add up to, and a configured quota answers `422 unconfigured` rather than guess. **A quota** (`users.storage_quota_bytes`, else the `default_user_quota_bytes` setting, which the admin sets; no default is invented, so with none set there is no quota) refuses new jobs when exceeded, with a message naming the usage.
 - **Nothing is deleted automatically.** A user deletes their own runs and sweeps, and the analyses that cite them go with them (the database rows and the directory together, in that order of a transaction then a rename to `.deleted/` and removal); a sweep's trial goes only with its sweep, and a run another user's comparison cites stays until that comparison goes. Deleting a run removes its shares and adjustments with it; a copy of a strategy is independent of its source and survives it.
 - **Trials are never deleted on their own** while their strategy exists (VAL-1): deleting a run, a sweep (with its trial runs) or an adjustment keeps its `trial_ledger` row (its series is kept under `users/<user_id>/trials/<trial_id>.parquet`), so the next deflated Sharpe ratio still counts it.
 
@@ -344,7 +346,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 | Setting (env at first start → `settings` row after) | Meaning | Value |
 | --- | --- | --- |
 | `SSP_MAX_JOBS_PER_USER` → `max_jobs_per_user` | running jobs per user; the rest queue | 1 ([architecture](architecture.md) §6) |
-| `SSP_MAX_BUILDER_JOBS` → `max_builder_jobs` | builder runs at once, all users | 2 |
+| `SSP_MAX_BUILDER_JOBS` → `max_builder_jobs` | runs, sweeps, walk-forwards and market reads at once, all users | 2 |
 | `SSP_MAX_ANALYSIS_JOBS` → `max_analysis_jobs` | analysis jobs at once, all users | 2 |
 | `SSP_MAX_REPLAYS_PER_USER` → `max_replays_per_user` | live replay sessions per user | 1 |
 | `SSP_CACHE_BUDGET_GIB` → `cache_budget_gib` | the replay store's budget (CACHE-3) | none: unset means the store is unconfigured and days replay from the archive |

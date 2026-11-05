@@ -97,7 +97,7 @@ Errors:
 | 500 | `internal` |
 | stream `error` event | `too_slow` (the consumer fell behind its buffer; "Archived availability and streams") |
 
-A query the framework cannot read (a required `from`, `to`, `ts`, `timeframe`, `source` or `underlying` left out, a `limit` that is no number) answers a plain-text `400`, outside this envelope.
+A query the framework cannot read (a required `from`, `to`, `ts`, `timeframe`, `source` or `underlying` left out, a `limit` that is no number) answers `400 bad_request` in this envelope, with the request's id, as does a path that is not UTF-8.
 
 ## Routes
 

@@ -7,7 +7,7 @@
 - Each section gives, per metric: the definition in plain-text maths, the backtest inputs, how to read it, the pitfalls, the implementation (a maintained Python function verified against its source or docs on 2026-10-29, or "implement directly") and where it runs.
 - Hypothesis tests on the strategy's edge, multiple testing, PSR/DSR, PBO, walk-forward and bootstrap are in [validation-and-overfitting.md](validation-and-overfitting.md) and are not repeated here.
 - **Inputs.** **D** is the daily net P&L series in rupees with its capital base and each day's context (date, weekday, DTE, expiry flag, India VIX, gap, event tags, regime labels). **T** is the trade ledger: entry and exit time, legs, fills, mid at decision, quantity and charges. **P** is the mark-to-market path inside each trade, at 1 s or 1 min. **M** is market data from the archive: spot, futures, India VIX, the option chain (bid, ask, LTP) and the header's risk-free rate. **B** is the benchmark (NIFTY 50 spot).
-- **Where it runs.** **E** means the engine (Rust) during the replay, because only the replay sees the 1 s path. **R** means Rust at the end of every run: O(N) in days or trades, deterministic and cheap. **W** means the on-demand Python analytics worker: model fitting, iterative estimation and plots. **S** means computed once per underlying-day as shared market context, not per run.
+- **Where it runs.** **E** means the engine (Rust) during the replay, because only the replay sees the 1 s path. **R** means Rust at the end of every run: O(N) in days or trades, deterministic and cheap. **W** means the on-demand Python analytics worker: model fitting, iterative estimation and plots. **S** means computed once per underlying-day as shared market context, not per run. **G**, added with the build, means Rust in a `market_read` job, only when a user asks ([analytics-plan](../next/analytics-plan.md) §7).
 - **Versions checked:** statsmodels 0.15.0, arch 8.0.0, hmmlearn 0.3.3 (README: "under limited-maintenance mode"), ruptures 1.1.10, vollib 1.0.11 / py_vollib 1.0.12 (2026-06-01; `vollib` is now the canonical name and `py_vollib.*` a deprecated alias), quantstats 0.0.86, empyrical-reloaded 0.7.1, pyfolio-reloaded 0.10.1, riskfolio-lib 7.4.0, scipy 1.18.1, numpy 2.5.4, pandas 3.1.0 (PyPI). In the text, `qs` means `quantstats.stats` and `ep` means `empyrical`.
 - **Project rules that bind every item:** rule 5 (an unknown price stays unknown: no forward fill into MTM, IV or realised volatility), rule 6 (no look-ahead: § 11 lists the traps) and rule 7 (no invented defaults: every threshold below is illustrative, and a real one is a decision).
 
@@ -53,10 +53,10 @@
 | BOCPD (Adams–MacKay) | causal breaks | D, M | W (or R) | implement | run-length posterior heatmap |
 | Rule regimes (VIX, trend, RV tercile, gap, expiry, events) | when does it work | D | R | implement | conditional performance bars |
 | IV, Greeks per position | current exposure | M, positions | E | vollib (W reference); implement in Rust | Greeks time series |
-| Greeks P&L attribution | why it made or lost money | M, positions | E | implement | stacked attribution bars |
+| Greeks P&L attribution | why it made or lost money | M, positions | G, when asked (ANA-12) | implement | stacked attribution bars |
 | IV vs RV, variance risk premium | is vol rich | M, RV | S/W | implement | IV − RV spread |
 | IV rank, IV percentile | is vol cheap or dear | India VIX, ATM IV | S | implement | IVR line |
-| Smile within one expiry (RR, BF, slope, SVI) | smile shape | M chain | S/W | implement; SVI via `scipy.optimize` | smile snapshot |
+| Smile within one expiry (RR, BF, slope, SVI) | smile shape | M chain | G and W, when asked; no SVI or snapshot in the build ([analytics-plan](../next/analytics-plan.md) §7) | implement; SVI via `scipy.optimize` | smile snapshot |
 | Alpha, beta, Treynor–Mazuy, capture | market exposure | D, B | R (HAC: W) | `ep.alpha_beta`, `ep.up_capture`, `ep.down_capture`; statsmodels OLS | scatter vs NIFTY |
 | Information ratio | active return per active risk | D, B | R | `qs.information_ratio` | rolling IR |
 | Correlation with NIFTY, \|NIFTY\|, ΔVIX | what drives P&L | D, B, M | R | `numpy.corrcoef` | rolling correlation |
@@ -331,7 +331,7 @@
     - traded futures and options suffer bid–ask bounce: negative autocorrelation, so RV is biased up;
     - the computed spot index suffers stale constituent prices (non-synchronous trading, Lo & MacKinlay 1990): positive autocorrelation, so RV is biased down.
   - **Remedies.**
-    - Choose Δ from the *volatility signature plot* (mean RV against Δ from 1 s to 30 min; Andersen et al. 2000). Measure it on this archive (rule 19); do not assume it.
+    - Choose Δ from the *volatility signature plot* (mean RV against Δ from 1 s to 30 min; Andersen et al. 2000). Measure it on this archive (rule 19); do not assume it. [The run of 2026-11-05](../../market_data/reports/2026-11-05/signature.md) did: every index's line falls over the first seconds and then rises, and the plot's reading is in [analytics-plan](../next/analytics-plan.md) §6.
     - The default is 5 min, which gives 75 returns per 375-minute session. Liu, Patton & Sheppard (2015, 400+ estimators, 31 assets) found 5-minute RV hard to beat significantly.
     - *Subsampled RV*: average the 5-min RV over every 1 s offset of the grid.
     - *Two-scale RV* (Zhang, Mykland & Aït-Sahalia 2005).
@@ -418,13 +418,13 @@
   - Jäckel's "Let's be rational" (2015) reaches machine precision in two iterations.
   - Library: `vollib.black.implied_volatility.implied_volatility(discounted_option_price, F, K, r, t, flag)`; greeks in `vollib.black.greeks.analytical`. Its *theta is per calendar day (/365) and vega per vol point (×0.01)*, verified in source.
   - The engine computes IV and Greeks in Rust (E); vollib is the reference oracle for tests (W).
-- **Greeks per position.** `Δ_pos = Σ_legs side·qty·Δ_leg` (in index units; ₹ delta multiplies by F). Report gamma as ₹ per 1% move, `½Γ·(0.01F)²`, vega in ₹ per vol point and theta in ₹ per day, with the clock stated. E, sampled at least each minute.
+- **Greeks per position.** `Δ_pos = Σ_legs side·qty·Δ_leg` (in index units; ₹ delta multiplies by F). Report gamma as ₹ per 1% move, `½Γ·(0.01F)²`, vega in ₹ per vol point and theta in ₹ per day, with the clock stated. G, at each fill and on the 300-second grid below.
 - **P&L attribution over [t, t+Δ]:**
   - `ΔV = Δ·ΔF + ½Γ·ΔF² + Θ·Δt + ν·Δσ + vanna·ΔF·Δσ + ½·volga·Δσ² + ρ·Δr + residual`, with the Greeks taken at t.
   - Sum over short intervals to shrink the residual. A one-step daily attribution leaves a large residual near expiry, where gamma explodes. The build steps at 300 seconds, not 1 minute, because each read's IV carries the mid's noise and short steps sum it ([analytics-plan](../next/analytics-plan.md) §7).
   - Δσ per strike is *sticky-strike*; moneyness-based is *sticky-delta*. The convention changes the split between delta and vega (a decision).
   - Near expiry vega → 0 and IV is noisy, so report "vol" P&L with a coverage flag.
-  - Show a stacked bar per day: delta, gamma, theta, vega, other, residual. E.
+  - Show a stacked bar per day: delta, gamma, theta, vega, other, residual. G, when asked: the build's "other" is `execution`.
 - **The delta-hedged identity.**
   - `dP&L ≈ ½Γ·S²·(σ²_realised − σ²_implied)·dt` (Bakshi & Kapadia 2003; Carr & Wu 2009).
   - A short-gamma book earns when realised < implied: this links strategy P&L to the variance risk premium.

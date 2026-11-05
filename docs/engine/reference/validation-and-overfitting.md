@@ -14,7 +14,7 @@ Each method below says what question it answers, its exact formula, what it need
 | --- | --- | --- | --- | --- |
 | t-test of mean P&L with Newey–West (HAC) errors | Is the mean daily P&L above zero? | daily P&L | Rust per run | statsmodels `OLS(...).fit(cov_type='HAC')` |
 | Wilcoxon signed-rank | Is the P&L distribution centred above zero (if symmetric)? | daily P&L | Python on demand | `scipy.stats.wilcoxon` |
-| Sign / binomial test, win-rate interval | Is the win rate above p0? | trade list or daily P&L | Rust per run | `scipy.stats.binomtest`, `statsmodels...sign_test` |
+| Sign / binomial test, win-rate interval | Is the win rate above p0? | trade list or daily P&L | the test in Python after every run (`sign_tests`), the interval in Rust per run (`win_rate_ci`) | `scipy.stats.binomtest`, `statsmodels...sign_test` |
 | Sign-flip permutation test | Is mean P&L > 0 without a normal approximation? | daily P&L | Python on demand | `scipy.stats.permutation_test` |
 | Market permutation, random-entry null | Does the entry rule add value beyond the instrument and holding pattern? | engine re-runs | Python on demand (drives the engine) | none: implement |
 | Sharpe standard errors (Lo; Mertens/Opdyke), Lo annualisation | How precise is SR̂; what is the annual SR under autocorrelation? | daily P&L | Rust per run | implement (~15 lines) |
@@ -54,7 +54,7 @@ Each method below says what question it answers, its exact formula, what it need
 - Question: is P(win) above p0? Formula: with k wins in n non-zero outcomes, `p = P[Binomial(n, p0) ≥ k]`.
 - Reading: p0 = 0.5 tests the median of daily P&L, not profitability; a win rate is only meaningful against the break-even rate `|avg loss| / (avg win + |avg loss|)`, which is itself estimated from the same trades. Report the win rate with a Clopper–Pearson interval.
 - Pitfalls: trades on the same session or overlapping in time are not independent; costs must be inside the P&L whose sign is counted.
-- Implementation: `scipy.stats.binomtest(k, n, p=0.5, alternative='greater')`, `.proportion_ci(confidence_level=0.95, method='exact')`; `statsmodels.stats.descriptivestats.sign_test(samp, mu0=0)` discards values equal to mu0. Rust per run with `statrs` (Binomial, DiscreteCDF).
+- Implementation: `scipy.stats.binomtest(k, n, p=0.5, alternative='greater')`, `.proportion_ci(confidence_level=0.95, method='exact')`; `statsmodels.stats.descriptivestats.sign_test(samp, mu0=0)` discards values equal to mu0. As built: the test is the worker's `sign_tests` analysis with `scipy`, and `win_rate_ci` is Rust's, whose distributions are written directly.
 
 **Permutation tests.**
 - Sign-flip test of the mean: under H0 that r_t is symmetric about 0, flip each sign at random B times; `p = (1 + #{stat* ≥ stat}) / (B + 1)`. Same symmetry and independence assumptions as Wilcoxon. `scipy.stats.permutation_test(data, statistic, permutation_type='samples', n_resamples=9999, alternative='greater', rng=seed)`; SciPy adds one to numerator and denominator for randomised tests; that a single sample with `'samples'` flips signs is from memory of the docs (unverified).
