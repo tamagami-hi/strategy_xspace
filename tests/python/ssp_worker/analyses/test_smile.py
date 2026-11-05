@@ -11,6 +11,7 @@ import pyarrow.parquet as pq
 import pytest
 from builders import daily_view
 from conftest import copy_view, run_child, write_job
+
 from ssp_worker.analyses import ANALYSES, FULL
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.smile import (

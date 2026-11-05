@@ -3,11 +3,12 @@ import stat
 import psycopg
 import pytest
 from conftest import analysis_row, job_row, queue_analysis, set_limit
+from test_supervisor import drive, ended, supervisor
 
-from ssp_worker import jobs, supervisor as supervised
+from ssp_worker import jobs
+from ssp_worker import supervisor as supervised
 from ssp_worker.report import stored_bytes
 from ssp_worker.supervisor import Limits
-from test_supervisor import drive, ended, supervisor
 
 
 def outputs(folder):

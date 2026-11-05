@@ -8,8 +8,8 @@ from conftest import RESULTS
 from scipy import stats
 
 from ssp_worker.analyses.base import Seeded
+from ssp_worker.analyses.dependence import box_lags, lags_for
 from ssp_worker.analyses.dependence import compute as dependence
-from ssp_worker.analyses.dependence import lags_for, box_lags
 from ssp_worker.analyses.distribution import compute as distribution
 from ssp_worker.inputs import read_view
 from ssp_worker.report import figure_spec

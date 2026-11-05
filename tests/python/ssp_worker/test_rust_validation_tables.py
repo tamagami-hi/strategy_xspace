@@ -1,6 +1,7 @@
 import pyarrow as pa
 import pyarrow.parquet as pq
 from conftest import RESULTS
+
 from ssp_worker.inputs import CSCV, SCHEMA_KEY, SSP_SCHEMA, read_table
 
 VIEW = "sweep/analysis/base/view"
