@@ -4,7 +4,7 @@ import { useMarketStatus } from '../api/queries/session'
 import type { Applied, RunAnalysis, RunDetail } from '../api/types'
 import { Choose } from '../builder/fields'
 import styles from '../styles/results.module.css'
-import { queuedText } from './analysisStatus'
+import { noAnalysisText } from './analysisStatus'
 import { AnalysisView } from './AnalysisView'
 import { RequestAnalysis } from './RequestAnalysis'
 
@@ -58,7 +58,7 @@ export function AnalysisTab({
           </div>
         </>
       ) : (
-        <p className={styles.note}>{queuedText(starts)}</p>
+        <p className={styles.note}>{noAnalysisText('view')}</p>
       )}
       {canRequest && <RequestAnalysis run={detail.id} adjustment={adjustment} />}
     </section>

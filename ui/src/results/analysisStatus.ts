@@ -5,8 +5,12 @@ function startingText(what: string, startsTs: number | null) {
   return startsTs === null ? what : `${what}, starts after ${istTime(startsTs)}`
 }
 
-export function queuedText(startsTs: number | null) {
+function queuedText(startsTs: number | null) {
   return startingText('analysis queued', startsTs)
+}
+
+export function noAnalysisText(subject: 'sweep' | 'view') {
+  return `This ${subject} has no analysis.`
 }
 
 export function requestedText(startsTs: number | null) {

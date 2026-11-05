@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
 import type { Catalogue, Items, Page, PlanRow, RunCreated, StrategyDetail, Validated } from '../types'
 import type { JobRow, JobTarget, MarketDay, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
-import { useToken } from './admin'
-import type { Range } from './strategies'
+import { useSend, useToken } from './admin'
+import { type Range, strategiesKey } from './strategies'
 
 export const jobsKey = ['jobs']
 export const runListKey = ['run-list']
@@ -85,6 +85,10 @@ export function useJobs() {
     refetchInterval: (query) =>
       query.state.data?.items.some((job) => ACTIVE.includes(job.status)) ? JOB_POLL_MS : false,
   })
+}
+
+export function useDeleteRun(id: string) {
+  return useSend<void, void>('DELETE', () => `/api/v1/runs/${id}`, () => undefined, [runListKey, jobsKey, strategiesKey])
 }
 
 export function useRunList() {

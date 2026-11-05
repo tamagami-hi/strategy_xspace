@@ -306,9 +306,42 @@ describe('the analysis tab', () => {
   })
 
   it('offers a grantee the analysis but no request', async () => {
-    const { region } = await openAnalysis({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
-    expect(within(region).getByText('analysis queued')).toBeInTheDocument()
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben', analyses: [{ ...LISTED, status: 'queued' }] }),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'queued', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
     expect(within(region).queryByRole('group', { name: 'Another analysis' })).not.toBeInTheDocument()
+  })
+
+  it('says a view with no analysis has none, never that one is queued, as a trial of a sweep has', async () => {
+    const { region } = await openAnalysis({
+      'GET /api/v1/market/status': json({ ...CLOSED, queued_work_starts_ts: CLOSE }),
+    })
+    expect(within(region).getByText('This view has no analysis.')).toBeInTheDocument()
+    expect(region).not.toHaveTextContent('analysis queued')
+    expect(within(region).getByRole('group', { name: 'Another analysis' })).toBeInTheDocument()
+  })
+
+  it('says the same of an adjustment that queued none', async () => {
+    const applied = {
+      adjustment_id: 'a1',
+      settings: { slippage_pct_ppb: 15000000, slippage_scope: 'every_fill', vix: null, dte: null, weekdays: null, excluded_dates: null, regimes: null },
+      metrics: { ...metrics(0, 1), family_trials: 2 },
+      trial_recorded: true,
+      analysis_id: null,
+      analysis_starts_after_ts: CLOSE,
+    }
+    renderAt(
+      '/runs/r1',
+      runRoutes({ ...viewRoutes('a1', 500, 2), [`POST ${RUN}/adjustments`]: json(applied, 201) }),
+    )
+    await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await screen.findByText("Recorded one more trial of the strategy's family: 2 trials")
+    await userEvent.click(screen.getByRole('tab', { name: 'Analysis' }))
+    expect(await screen.findByText('This view has no analysis.')).toBeInTheDocument()
+    expect(screen.queryByText(/analysis queued/)).not.toBeInTheDocument()
   })
 
   it('chooses between the analyses of a view', async () => {

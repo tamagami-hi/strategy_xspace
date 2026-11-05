@@ -2,7 +2,7 @@ import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { ACTIVE } from '../../api/queries/runs'
 import { useFigure } from '../../api/queries/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
-import { endedText, unfinishedText } from '../../results/analysisStatus'
+import { endedText, noAnalysisText, unfinishedText } from '../../results/analysisStatus'
 import styles from '../../styles/runs.module.css'
 import { droppedReading, purgeReading } from './purgeText'
 
@@ -79,7 +79,7 @@ function absentText(sweepStatus: string) {
   if (ACTIVE.includes(sweepStatus)) {
     return 'The analysis comes when the sweep is done.'
   }
-  return sweepStatus === 'done' ? 'This sweep has no analysis.' : 'This sweep did not finish, so it has no analysis.'
+  return sweepStatus === 'done' ? noAnalysisText('sweep') : 'This sweep did not finish, so it has no analysis.'
 }
 
 export function SweepAnalysis({ id, sweepStatus, walkForward }: { id: string | null; sweepStatus: string; walkForward: boolean }) {

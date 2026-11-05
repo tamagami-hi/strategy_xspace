@@ -111,7 +111,7 @@ describe('the run result', () => {
     ])
     expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'Analysis' }))
-    expect(await screen.findByText('analysis queued')).toBeInTheDocument()
+    expect(await screen.findByText('This view has no analysis.')).toBeInTheDocument()
   })
 
   it('keeps the trades in view on the summary, with the way to all of them', async () => {

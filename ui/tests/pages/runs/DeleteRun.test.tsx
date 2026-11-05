@@ -1,0 +1,122 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DETAIL } from '../../results/fixtures'
+import { resetCharts } from '../../results/plotting'
+import { ME, RUN, runRoutes } from '../../results/serveRun'
+import { type Route, changes, json } from '../admin/serve'
+import { renderAt, signedIn } from '../../support/routed'
+
+vi.mock('lightweight-charts', async () => (await import('../../results/plotting')).fakeCharts())
+vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
+
+const DELETE = 'Delete this run'
+const YES = 'Yes, delete'
+const NOT_ENDED = /^A run that has not ended cannot be deleted/
+const RUN_LIST = 'GET /api/v1/runs?limit=500'
+const GONE = () => new Response(null, { status: 204 })
+
+function refused(message: string): Route {
+  return json({ error: { code: 'conflict', message } }, 409)
+}
+
+function open(extra: Record<string, Route> = {}) {
+  return renderAt('/runs/r1', runRoutes({ [RUN_LIST]: json({ items: [], next_cursor: null, total: 0 }), ...extra }))
+}
+
+async function askToDelete() {
+  await userEvent.click(await screen.findByRole('button', { name: DELETE }))
+}
+
+describe('deleting a run', () => {
+  beforeEach(resetCharts)
+
+  it('asks first, naming what goes and what stays, and sends nothing until answered', async () => {
+    const { sent } = open({ [`DELETE ${RUN}`]: GONE })
+    await askToDelete()
+    expect(
+      screen.getByText(
+        'Delete straddle Oct for good? Its results, adjustments and analyses go with it. Its trials stay counted.',
+      ),
+    ).toBeInTheDocument()
+    expect(changes(sent)).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.getByRole('button', { name: DELETE })).toBeInTheDocument()
+    expect(changes(sent)).toEqual([])
+  })
+
+  it('deletes with the CSRF token on yes, and goes to the run list', async () => {
+    const { sent, router } = open({ [`DELETE ${RUN}`]: GONE })
+    await askToDelete()
+    await userEvent.click(screen.getByRole('button', { name: YES }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs'))
+    expect(changes(sent)).toEqual([{ method: 'DELETE', path: RUN, csrf: 'the-csrf', body: undefined }])
+  })
+
+  it('names who a shared run is taken from', async () => {
+    const shares = [
+      { grantee: { id: 'u2', username: 'ben' }, created_ts: 0 },
+      { grantee: { id: 'u3', username: 'cal' }, created_ts: 0 },
+    ]
+    open({ [`GET ${RUN}/shares`]: json({ items: shares }) })
+    await askToDelete()
+    expect(screen.getByText(/Its trials stay counted\. ben, cal will no longer read it\.$/)).toBeInTheDocument()
+  })
+
+  it.each(['queued', 'running'])('offers no delete of a %s run, and says what to do', async (status) => {
+    open({ [`GET ${RUN}`]: json({ ...DETAIL, status }) })
+    expect(await screen.findByRole('button', { name: DELETE })).toBeDisabled()
+    const told = screen.getByText(NOT_ENDED)
+    expect(told).toHaveTextContent('A run that has not ended cannot be deleted: cancel it first on the jobs page.')
+    expect(within(told).getByRole('link', { name: 'the jobs page' })).toHaveAttribute('href', '/jobs')
+  })
+
+  it.each(['failed', 'cancelled'])('deletes a %s run, which has ended', async (status) => {
+    open({ [`GET ${RUN}`]: json({ ...DETAIL, status }) })
+    expect(await screen.findByRole('button', { name: DELETE })).toBeEnabled()
+    expect(screen.queryByText(NOT_ENDED)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    'the run has not ended: cancel it first',
+    "this run is its strategy's hold-out spend",
+    'an analysis cites this run: delete the analysis',
+    "the run's analysis is running: wait for it",
+  ])('shows the refusal "%s" and stays on the run', async (message) => {
+    const { router } = open({ [`DELETE ${RUN}`]: refused(message) })
+    await askToDelete()
+    await userEvent.click(screen.getByRole('button', { name: YES }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(router.state.location.pathname).toBe('/runs/r1')
+    expect(screen.getByRole('button', { name: DELETE })).toBeEnabled()
+  })
+
+  it('says what a 404 means here: a trial goes with its sweep, or the run is gone', async () => {
+    open({ [`DELETE ${RUN}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
+    await askToDelete()
+    await userEvent.click(screen.getByRole('button', { name: YES }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Nothing was deleted: a sweep's trial goes with its sweep, or this run is already gone.",
+    )
+  })
+
+  it('offers a grantee no delete', async () => {
+    open({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
+    await screen.findByText('Shared with you by ben: read-only')
+    expect(screen.queryByRole('button', { name: DELETE })).not.toBeInTheDocument()
+  })
+
+  it("offers the admin no delete of another user's run", async () => {
+    open({
+      [ME]: signedIn('admin'),
+      [`GET ${RUN}/shares`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await screen.findByText("Opened as the admin, read-only: this is another user's run")
+    expect(screen.queryByRole('button', { name: DELETE })).not.toBeInTheDocument()
+  })
+
+  it("offers the admin the delete of the admin's own run", async () => {
+    open({ [ME]: signedIn('admin') })
+    expect(await screen.findByRole('button', { name: DELETE })).toBeEnabled()
+  })
+})

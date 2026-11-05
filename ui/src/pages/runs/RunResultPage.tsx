@@ -19,6 +19,7 @@ import type { KeptDays } from '../../results/tradeFilters'
 import { FailedRead } from '../../components/FailedRead'
 import { ViewName } from '../../results/ViewName'
 import styles from '../../styles/results.module.css'
+import { DeleteRun } from './DeleteRun'
 
 const TABS = [
   ['summary', 'Summary'],
@@ -166,9 +167,12 @@ function Header({ detail, access }: { detail: RunDetail; access: Access }) {
       <div className={styles.heading}>
         <h2>{detail.name}</h2>
         {access === 'owner' && (
-          <button type="button" aria-expanded={sharing} onClick={() => setSharing(!sharing)}>
-            Share
-          </button>
+          <div className={styles.ownerActions}>
+            <button type="button" aria-expanded={sharing} onClick={() => setSharing(!sharing)}>
+              Share
+            </button>
+            <DeleteRun detail={detail} />
+          </div>
         )}
       </div>
       <p className={styles.note}>
