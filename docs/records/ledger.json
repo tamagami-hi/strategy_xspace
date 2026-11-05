@@ -2081,6 +2081,14 @@
     {
       "commit": "a034b29",
       "note": "CI workflow only: the end-to-end job installs the worker, and the Rust job frees disk before coverage, after run 41989618084 failed two jobs at 7ff2834."
+    },
+    {
+      "commit": "1f6ef2e",
+      "note": "The worker's child leaves before Arrow can hold its exit: a hang CI run 41993067758 found."
+    },
+    {
+      "commit": "3ec1406",
+      "note": "A market read's test waits for the read to begin: a race CI run 41993067758 found under coverage."
     }
   ]
 }
