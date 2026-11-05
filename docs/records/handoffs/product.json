@@ -2,20 +2,22 @@
   "schema": 1,
   "track": "product",
   "current": {
-    "task": "gap 10 a run's own analyses go with it",
+    "task": "C3 close, the operator's deploy",
     "from": "claude/product",
     "track": "product",
-    "at": "2026-11-05T01:18:42.665Z",
+    "at": "2026-11-05T12:22:40.513Z",
     "lines": [
-      "Rule 12 gaps closed: 70bb3c1, 7948858, 9340484. cargo test at 9340484's landing: 2,463 passed, 0 failed. Vitest 978 at the tree before the last rebase; Python not run, none changed. No close was run.",
-      "Gaps 5 and 6 needed nothing new: walk_forward_held's anchored, range-edge and positional tests are 7d48487, spent once under tokio::join! is 062a1d3, the replay tests are 8a8472c and 62065c3. Each commit body records its break. They were not broken again here.",
-      "Gap 1's premise was wrong at this tree: removing closed_all fails seven overall tests. The guard stays. 5df4810's note says otherwise; the correction is in 70bb3c1's body.",
-      "opens_at_the_same_moment_keep_one_replay_for_a_user cannot reach the race: it passed 3 of 3 with admitted's lock split. It stays for the route's answer. tests/unit/app/replay/limits.rs holds the lock and fails at round 1.",
-      "FOR THE DASHBOARD: DELETE /runs/{id} no longer says 'an analysis cites this run: delete the analysis'. The one analysis refusal left is 'another user's comparison cites this run: it goes when they delete their own run'. ui/tests/pages/runs/DeleteRun.test.tsx:83 still mocks the old text: it passes, but it is stale. DeleteRun's question already says analyses go with the run.",
-      "That refusal cannot be reached by any route today: owns_run limits analyses and comparisons to the caller's own runs, so run_delete.rs tests it on an inserted row. If shared runs ever become comparable, a delete route for an analysis is needed, or the refused owner has no way out when the other user owns neither run.",
-      "No DELETE /analyses/{id} was built. data-model section 3 now says analyses go with what they cite.",
-      "Records: gap 9 has one 'other' record, a first test that passed because max_jobs_per_user blocked the second claim; the real red follows it. The raw logs of b5 breaks 00-05 were overwritten; b5-results.txt keeps each line, and guard-00.log is a rerun of break 00. Started times on evidence_record entries are approximate.",
-      "Break harness and plans are in .temp/product/gaps/ (breaks.py, *.json, *-results.txt)."
+      "C3 is built and exported; nothing is shipped or deployed. Commits 617374f, 67f4fea, 966642f on main, none pushed.",
+      "Bundle: .temp/worktrees/product/release_manager/build/strategy_space/0.1.1-dev.823.g966642fbb-20261105T122100Z (384 MB). It lives in the worktree, so pass --bundle from the main checkout, or re-export there (cached layers).",
+      "Do not remove the product worktree before the bundle is shipped.",
+      "Exports here ran with CARGO_BUILD_JOBS=4: a re-export without it misses the layer cache and rebuilds the Rust.",
+      "Rehearsed on local docker (Compose 2.40, Docker 28) with the real deploy and rollback scripts and dummy values: first deploy over a placeholder, a second deploy with its dump, a rollback onto an unknown migration with 0 restarts, the guide's pg_restore. Logs: .temp/product/c3/rehearsal-1.log and rehearsal-2.log.",
+      "beonedge runs Compose 5.7.0 and Docker 29.1.3: only compose config ran there, so networks and port publishing are unrehearsed on those versions.",
+      "Not measured: how long ssp-app takes to answer /health on the real archive; catalogues.rebuild reads every chain file's headers on the HDD before it serves. settle_seconds is 120.",
+      "Not run: the worker's analysis under read_only in a container, and the auto-rollback path of ssp_deploy_fail.",
+      "SSP_MAX_EVENTS_PER_RUN is documented and passed to ssp-app, but no code reads it.",
+      "ShellCheck is not installed here: uvx --from shellcheck-py==0.11.0.1 shellcheck gives 0.11.0.",
+      "The close, after the deploy: build log section, checks record, one CLAUDE.md line, and the coverage and sweep rule 21 asks for."
     ]
   },
   "history": [
@@ -131,6 +133,23 @@
         "A trade whose expiry passed unsettled inside a tested window has no holding_unclosed event and stays unknown (rule 5); the fixture's unarchived 2026-10-27 shows it.",
         "report.rs is in the metrics fixture's manifest: changing it needs tests/python/fixtures/metrics/generate/regenerate.py, and only pytest sees that, not the landing.",
         "The close must change docs/plans/next/dashboard.md:135, docs/engine/next/analytics-plan.md:152, docs/engine/next/analytics-worker.md:115, and data-model/analytics-plan §2 for the key."
+      ]
+    },
+    {
+      "task": "gap 10 a run's own analyses go with it",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-05T01:18:42.665Z",
+      "lines": [
+        "Rule 12 gaps closed: 70bb3c1, 7948858, 9340484. cargo test at 9340484's landing: 2,463 passed, 0 failed. Vitest 978 at the tree before the last rebase; Python not run, none changed. No close was run.",
+        "Gaps 5 and 6 needed nothing new: walk_forward_held's anchored, range-edge and positional tests are 7d48487, spent once under tokio::join! is 062a1d3, the replay tests are 8a8472c and 62065c3. Each commit body records its break. They were not broken again here.",
+        "Gap 1's premise was wrong at this tree: removing closed_all fails seven overall tests. The guard stays. 5df4810's note says otherwise; the correction is in 70bb3c1's body.",
+        "opens_at_the_same_moment_keep_one_replay_for_a_user cannot reach the race: it passed 3 of 3 with admitted's lock split. It stays for the route's answer. tests/unit/app/replay/limits.rs holds the lock and fails at round 1.",
+        "FOR THE DASHBOARD: DELETE /runs/{id} no longer says 'an analysis cites this run: delete the analysis'. The one analysis refusal left is 'another user's comparison cites this run: it goes when they delete their own run'. ui/tests/pages/runs/DeleteRun.test.tsx:83 still mocks the old text: it passes, but it is stale. DeleteRun's question already says analyses go with the run.",
+        "That refusal cannot be reached by any route today: owns_run limits analyses and comparisons to the caller's own runs, so run_delete.rs tests it on an inserted row. If shared runs ever become comparable, a delete route for an analysis is needed, or the refused owner has no way out when the other user owns neither run.",
+        "No DELETE /analyses/{id} was built. data-model section 3 now says analyses go with what they cite.",
+        "Records: gap 9 has one 'other' record, a first test that passed because max_jobs_per_user blocked the second claim; the real red follows it. The raw logs of b5 breaks 00-05 were overwritten; b5-results.txt keeps each line, and guard-00.log is a rerun of break 00. Started times on evidence_record entries are approximate.",
+        "Break harness and plans are in .temp/product/gaps/ (breaks.py, *.json, *-results.txt)."
       ]
     }
   ]

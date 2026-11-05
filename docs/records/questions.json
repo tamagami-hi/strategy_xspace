@@ -1,7 +1,48 @@
 {
   "schema": 1,
-  "nextRow": 53,
-  "open": [],
+  "nextRow": 58,
+  "open": [
+    {
+      "row": 53,
+      "group": "engine",
+      "question": "C2, SPAN margin: how may the exchanges' daily SPAN and ELM files reach StrategySpace? NSE's terms bar systematic or automated collection from its site without written consent. Recommended: the operator downloads them by hand into /app/data/market/span/ (about 75 sessions since the archive began on 2026-07-23, then one set a day). Alternatives: NSE's written consent or a paid NSE Data supply, then a scheduled fetch; or tickvault fetching them, which is the operator's project to change. See docs/engine/next/span-margin-plan.md §12.",
+      "meanwhile": "No fetcher is built: nothing in StrategySpace touches the network for these files, and a held day with no file reads unknown.",
+      "asked": "2026-11-05T11:57:14.268Z",
+      "by": "claude/dashboard"
+    },
+    {
+      "row": 54,
+      "group": "engine",
+      "question": "C2, SPAN margin: which parameters value the book through the day? Recommended: the begin-of-day file, fixed all day, which is what NSE Clearing's peak-margin snapshots use and is known before the open. Alternative: the latest file published at each second, closer to a broker's live block but needing publication times the exchanges do not state. See docs/engine/next/span-margin-plan.md §12.",
+      "meanwhile": "C2 is not built; the plan is written for the begin-of-day file, and no intraday file is read.",
+      "asked": "2026-11-05T11:57:14.509Z",
+      "by": "claude/dashboard"
+    },
+    {
+      "row": 55,
+      "group": "engine",
+      "question": "C2, SPAN margin: if a past day's begin-of-day file cannot be had, may that day use the previous session's end-of-day file, marked prior_eod? Recommended: yes, since it is known before the open, with any contract it lacks read as unknown. Alternative: the day stays unknown. A third party reports only end-of-day files in NSE's public archive. See docs/engine/next/span-margin-plan.md §12.",
+      "meanwhile": "The day reads unknown; no other file stands in for it.",
+      "asked": "2026-11-05T11:57:14.766Z",
+      "by": "claude/dashboard"
+    },
+    {
+      "row": 56,
+      "group": "engine",
+      "question": "C2, SPAN margin: does M_t include the net option premium payable? ANA-7 says SPAN and exposure; NSE Clearing's snapshots have added the premium payable since February 2025. Recommended: include it, as its own column, so a long-only book has a margin and SPAN plus exposure alone stays visible. Alternative: SPAN and exposure only, with a long-only day having no return on margin. See docs/engine/next/span-margin-plan.md §12.",
+      "meanwhile": "M_t is SPAN plus exposure as ANA-7 says; the premium is reported beside it and outside it.",
+      "asked": "2026-11-05T11:57:15.008Z",
+      "by": "claude/dashboard"
+    },
+    {
+      "row": 57,
+      "group": "engine",
+      "question": "C2, SPAN margin: when legs fill in the same second, is the book margined once after all of that second's fills, or at its worst order? Recommended: once, after all of them, as the simulator treats them as one instant. Alternative: the worst order, which reads higher for a hedged entry. See docs/engine/next/span-margin-plan.md §12.",
+      "meanwhile": "Once after all of a second's fills, and the report says so.",
+      "asked": "2026-11-05T11:57:15.226Z",
+      "by": "claude/dashboard"
+    }
+  ],
   "answered": [
     {
       "row": 1,

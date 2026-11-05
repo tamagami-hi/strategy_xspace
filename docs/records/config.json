@@ -10,34 +10,9 @@
   ],
   "tracks": [
     {
-      "name": "data",
-      "worktree": ".temp/worktrees/data",
-      "branch": "track/data"
-    },
-    {
-      "name": "engine",
-      "worktree": ".temp/worktrees/engine",
-      "branch": "track/engine"
-    },
-    {
       "name": "product",
       "worktree": ".temp/worktrees/product",
       "branch": "track/product"
-    },
-    {
-      "name": "analytics",
-      "worktree": ".temp/worktrees/analytics",
-      "branch": "track/analytics",
-      "test": [
-        "bash",
-        "-c",
-        "cd python && uv run ruff check && uv run pytest ../tests/python"
-      ],
-      "paths": [
-        "python",
-        "tests/python",
-        "docs"
-      ]
     },
     {
       "name": "dashboard",
@@ -52,16 +27,6 @@
         "ui",
         "docs"
       ]
-    },
-    {
-      "name": "metrics",
-      "worktree": ".temp/worktrees/metrics",
-      "branch": "track/metrics"
-    },
-    {
-      "name": "validation",
-      "worktree": ".temp/worktrees/validation",
-      "branch": "track/validation"
     }
   ],
   "stages": [

@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "milestone": "C3",
+  "records": [
+    {
+      "id": "400811d0-e068-4bb7-a3e7-7caeb58649d8",
+      "task": "1 a release runs on its successor's schema",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres cargo test --locked -p ssp-app --test app a_release_starts_on_the_schema_its_successor_migrated"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T11:54:54.724Z",
+      "seconds": 89.059,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/C3/2026-11-05T11-54-54-724Z-red-1_a_release_runs_on_its_successor_s_schema.log",
+        "sha256": "b588f562041630a01519d5ccf9ce922d2a0a6726544d7e86365da83add09df97",
+        "bytes": 10077
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the previous release must start after a rollback; sqlx refuses an applied migration it does not know"
+    },
+    {
+      "id": "3288b4f0-5bb9-43ba-b58a-05bae38d4697",
+      "task": "1 a release runs on its successor's schema",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "mkdir -p .temp/product/tmp && cp python/ssp_worker/supervisor.py .temp/product/tmp/supervisor.fixed.py && git show HEAD:python/ssp_worker/supervisor.py > python/ssp_worker/supervisor.py; cd python; SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres uv run pytest ../tests/python/ssp_worker/test_supervisor.py -q -k rolled_back 2>&1 | tail -8; status=${PIPESTATUS[0]}; cd ..; cp .temp/product/tmp/supervisor.fixed.py python/ssp_worker/supervisor.py; exit $status"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T11:57:09.264Z",
+      "seconds": 2.281,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/C3/2026-11-05T11-57-09-264Z-red-1_a_release_runs_on_its_successor_s_schema.log",
+        "sha256": "eb9e6a55864e1bc3d7175c37a21edc0761dd277c2fbb1c14c30ad0c416f0cdba",
+        "bytes": 458
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the worker test against the old supervisor, its fix undone for this run and put back"
+    },
+    {
+      "id": "591df6cd-f6df-48cb-adbb-36c82864aa17",
+      "task": "1 a release runs on its successor's schema",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres cargo test --locked -p ssp-app --test app migrations:: && cargo clippy -p ssp-app --all-targets --locked -- -D warnings && cargo fmt --check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T11:57:11.833Z",
+      "seconds": 60.465,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/C3/2026-11-05T11-57-11-833Z-green-1_a_release_runs_on_its_successor_s_schema.log",
+        "sha256": "382bbfe257e5c5792f1b7d129ee21cf2fc21a4725642f72d9db9de70a753411a",
+        "bytes": 8985
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "migrations tests, clippy and fmt on ssp-app"
+    },
+    {
+      "id": "8db08e6e-0032-49ec-8ffd-6e376d70f57f",
+      "task": "2 release_manager for four containers",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "set -e; for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; do bash -n \"$f\"; done; echo bash-n-ok; uvx --from shellcheck-py==0.11.0.1 shellcheck -x -S warning release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; echo shellcheck-warning-ok; ./release_manager/status.sh --do validate; diff <(grep -oE '^[A-Z_]+=' config/env.example | sort) <(grep -oE '^[A-Z_]+=' release_manager/stacks/strategy_space/.env.example | sort); echo env-examples-agree; D=.temp/product/c3/compose-test; cp release_manager/stacks/strategy_space/compose.strategy_space.yml $D/; grep -v DOLLAR $D/.env > $D/.env.next; mv $D/.env.next $D/.env; cd $D; SSP_VERSION=0.0.0-test SSP_UID=10001 SSP_ARCHIVE_ROOT=/srv/a SSP_CACHE_ROOT=/srv/c SSP_APP_DATA_ROOT=/srv/d docker compose --project-name strategy_space --file compose.strategy_space.yml config --quiet; echo compose-config-ok"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T12:15:59.574Z",
+      "seconds": 4.373,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/C3/2026-11-05T12-15-59-574Z-green-2_release_manager_for_four_containers.log",
+        "sha256": "0835d53e8fbd680ccb90934a08d6b0c235f43b5d1a156a0ff1ee29b135bf4ab5",
+        "bytes": 97
+      },
+      "note": "bash -n, ShellCheck 0.11.0 at warning over 17 scripts, the path contract, the env examples, compose config with a dummy env; export and rehearsal logs in .temp/product/c3"
+    }
+  ]
+}

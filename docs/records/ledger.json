@@ -1966,7 +1966,36 @@
       "track": "-",
       "weight": 33,
       "waits": "the operator and the .env",
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 a release runs on its successor's schema",
+          "track": "product",
+          "status": "landed",
+          "commit": "617374f",
+          "also": []
+        },
+        {
+          "id": "2 release_manager for four containers",
+          "track": "product",
+          "status": "landed",
+          "commit": "67f4fea",
+          "also": []
+        },
+        {
+          "id": "3 guide, manual and CI's ShellCheck",
+          "track": "product",
+          "status": "landed",
+          "commit": "966642f",
+          "also": []
+        },
+        {
+          "id": "C3 close, the operator's deploy",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "waits": "the operator's .env, ship and first deploy of 0.1.1-dev.823.g966642fbb; the build log, checks record and CLAUDE.md line follow it"
+        }
+      ]
     }
   ],
   "other": [
@@ -2109,6 +2138,10 @@
     {
       "commit": "6d5a74a",
       "note": "The last two lines say Stage B is through its gate."
+    },
+    {
+      "commit": "bae42b8",
+      "note": "C2's plan, docs/engine/next/span-margin-plan.md: planned at the operator's request, not built; rows 53 to 57 hold the operator's choices"
     }
   ]
 }
