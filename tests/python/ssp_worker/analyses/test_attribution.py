@@ -110,11 +110,14 @@ def table_of(rows, columns):
     return pa.Table.from_arrays(arrays, names=names)
 
 
-def viewed(days, book=(HELD,)):
+def viewed(days, book=(HELD,), percentage=5_000_000, kept=None):
     held = Attribution(
         table_of(list(days), ATTRIBUTION), table_of(list(book), BOOK_ROW), RECORD
     )
-    return replace(daily_view([100]), attribution=held)
+    view = daily_view([100])
+    settings = view.record["settings"] | {"slippage_pct_ppb": percentage}
+    record = {"settings": settings, "kept_days": len(days) if kept is None else kept}
+    return replace(view, attribution=held, record=view.record | record)
 
 
 def test_it_is_asked_for_and_never_part_of_a_full_analysis():
@@ -164,6 +167,39 @@ def test_an_unknown_day_leaves_the_total_null_and_says_why():
     assert found["params"]["unknown_days"] == {"no_risk_free_rate": 1}
     assert out.items["attribution.charges"]["value"] == 6.0
     assert out.items[RESIDUAL_SHARE]["value"] == pytest.approx(500 / 10_000)
+
+
+def test_no_percentage_set_says_so_and_never_that_days_are_unknown():
+    unset = {"pct_slippage": None}
+    out = compute(viewed([FIRST | unset, SECOND | unset], percentage=None), NONE, {})
+    found = out.items["attribution.pct_slippage"]
+    assert found["value"] is None
+    assert found["n"] == 0
+    assert found["params"]["reason"] == "the view sets no slippage percentage"
+    assert out.items["attribution.net_pnl"]["value"] == 90.0
+
+
+def test_a_percentage_set_with_a_day_unread_still_says_the_day_is_unknown():
+    unread = SECOND | {"pct_slippage": None}
+    found = compute(viewed([FIRST, unread]), NONE, {}).items["attribution.pct_slippage"]
+    assert found["value"] is None
+    assert found["n"] == 1
+    assert found["params"]["reason"] == "1 days are unknown"
+
+
+def test_the_basis_says_plainly_when_a_kept_day_held_nothing():
+    out = compute(viewed([FIRST, SECOND], kept=3), NONE, {})
+    found = out.items["attribution.delta"]
+    assert found["n"] == 2
+    assert found["params"].get("reading") == (
+        "2 of the view's 3 kept days held a position; "
+        "a day that held nothing has no row"
+    )
+
+
+def test_every_kept_day_held_adds_no_reading():
+    out = compute(viewed([FIRST, SECOND]), NONE, {})
+    assert "reading" not in out.items["attribution.delta"]["params"]
 
 
 def test_a_view_with_no_rows_reads_null_and_says_why():

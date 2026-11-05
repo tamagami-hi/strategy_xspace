@@ -11,8 +11,9 @@ struct Held {
 }
 
 const HELD: &str = "select s.status, \
-    exists (select 1 from analyses a join jobs j on j.kind = 'analysis' \
-            and j.target->>'analysis_id' = a.id::text where s.id = any(a.subject_ids) \
+    exists (select 1 from analyses a join jobs j on j.kind in ('analysis', 'market_read') \
+            and j.target->>'analysis_id' = a.id::text where a.subject_ids && \
+            (array[s.id] || array(select r.id from runs r where r.sweep_id = s.id)) \
             and j.status in ('claimed', 'running')) as analysing, \
     exists (select 1 from holdouts h join runs r on r.id = h.spent_run_id \
             where r.sweep_id = s.id) as spent \
@@ -64,7 +65,8 @@ pub async fn remove(
 ) -> sqlx::Result<Vec<Comparison>> {
     sqlx::query(
         "update jobs set status = 'cancelled', finished_at = $2, last_reason = 'sweep_deleted' \
-         where kind = 'analysis' and status = 'queued' and target->>'analysis_id' in \
+         where kind in ('analysis', 'market_read') and status = 'queued' \
+         and target->>'analysis_id' in \
          (select a.id::text from analyses a where a.subject_ids && \
           (array[$1] || array(select r.id from runs r where r.sweep_id = $1)))",
     )

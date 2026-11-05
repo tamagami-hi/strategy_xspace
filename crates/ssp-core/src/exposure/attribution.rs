@@ -1,10 +1,11 @@
-use super::day::{Market, read_day, window_of};
+use super::day::{Market, Window, read_day, window_of};
 use super::holding::Holding;
 use super::leg::{Carried, Closed, Parts};
 use super::rows::{AttributionRecord, AttributionRow, BookRow, CONVENTION, RateRead, TIME_BASIS};
 use super::step::ViewPart;
 use super::stored::write_attribution;
 use super::walk::DayPart;
+use crate::archive::chain::day::DayColumns;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
 use crate::registry::table::Registry;
@@ -24,6 +25,8 @@ pub const NO_COMPLETE_READ: &str = "no_complete_read";
 pub const NO_CARRIED_VALUE: &str = "no_carried_value";
 pub const GROSS_UNKNOWN: &str = "gross_unknown";
 pub const NO_SESSION: &str = "no_session";
+pub const AXIS_UNTRUSTED: &str = "axis_untrusted";
+pub const GROSS_NOT_WALKED: &str = "gross_not_walked";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Attributed {
@@ -43,6 +46,7 @@ pub struct Attribution<'a> {
     given: Given<'a>,
     holdings: Vec<Holding>,
     carried: BTreeMap<u32, Carried>,
+    carried_from: Option<Date>,
     rows: BTreeMap<Date, AttributionRow>,
     book: Vec<BookRow>,
     opening: Vec<Date>,
@@ -110,12 +114,13 @@ fn day_row(day: &ViewDay, closed: &[(u32, Closed)]) -> AttributionRow {
         parts.add(&leg.parts);
     }
     let reads = closed.iter().map(|(_, leg)| leg.reads).sum();
-    let every_leg_known = closed.iter().all(|(_, leg)| leg.known);
-    let mut row = match day.day.gross_pnl {
-        None => unknown_row(day, GROSS_UNKNOWN),
-        Some(_) if !every_leg_known => unknown_row(day, NO_CARRIED_VALUE),
-        Some(_) if reads == 0 => unknown_row(day, NO_COMPLETE_READ),
-        Some(gross) => known_row(day, gross, &parts),
+    let walked: Option<f64> = closed.iter().map(|(_, leg)| leg.walked).sum();
+    let mut row = match (day.day.gross_pnl, walked.and_then(rounded)) {
+        (None, _) => unknown_row(day, GROSS_UNKNOWN),
+        (Some(_), None) => unknown_row(day, NO_CARRIED_VALUE),
+        (Some(_), Some(_)) if reads == 0 => unknown_row(day, NO_COMPLETE_READ),
+        (Some(gross), Some(walked)) if walked != gross => unknown_row(day, GROSS_NOT_WALKED),
+        (Some(gross), Some(_)) => known_row(day, gross, &parts),
     };
     row.reads = reads;
     row.reads_unknown = closed.iter().map(|(_, leg)| leg.reads_unknown).sum();
@@ -131,6 +136,7 @@ impl<'a> Attribution<'a> {
             given,
             holdings,
             carried: BTreeMap::new(),
+            carried_from: None,
             rows: BTreeMap::new(),
             book: Vec::new(),
             opening: Vec::new(),
@@ -191,6 +197,19 @@ impl<'a> Attribution<'a> {
         self.given.days.iter().find(|day| day.day.date == date)
     }
 
+    fn day_before(&self, date: Date) -> Option<Date> {
+        let dates = self.given.days.iter().map(|day| day.day.date);
+        dates.filter(|earlier| *earlier < date).max()
+    }
+
+    fn readable(&self, day: &SourceDays, held: &[&Holding]) -> Result<Window, &'static str> {
+        let reads_the_axis = held.iter().any(|holding| holding.is_option());
+        if reads_the_axis && day.chain().is_some_and(DayColumns::axis_untrusted) {
+            return Err(AXIS_UNTRUSTED);
+        }
+        window_of(&self.given.market, held, day.date()).ok_or(NO_SESSION)
+    }
+
     fn rate_row(&self, date: Date) -> Option<i64> {
         let options = self.holdings.iter().filter(|h| h.is_option());
         let held = options.into_iter().any(|holding| holding.held_on(date));
@@ -246,15 +265,21 @@ impl DayPart for Attribution<'_> {
             return;
         };
         let held: Vec<&Holding> = self.holdings.iter().filter(|h| h.held_on(date)).collect();
-        let market = &self.given.market;
-        let Some(window) = window_of(market, &held, date) else {
-            if viewed.kept {
-                self.rows.insert(date, unknown_row(viewed, NO_SESSION));
+        let window = match self.readable(day, &held) {
+            Ok(window) => window,
+            Err(why) => {
+                if viewed.kept {
+                    self.rows.insert(date, unknown_row(viewed, why));
+                }
+                return;
             }
-            return;
         };
+        if self.carried_from != self.day_before(date) {
+            self.carried.clear();
+        }
+        self.carried_from = Some(date);
         let read = read_day(
-            market,
+            &self.given.market,
             &self.registry,
             day,
             &held,

@@ -54,6 +54,7 @@ SWEEP_BUILT = (
 WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS, cpcv_paths.ANALYSIS)
 COMPARE_BUILT = (pair.ANALYSIS,)
 ASKED_FOR = (attribution.ANALYSIS, smile.ANALYSIS)
+READS_MARKET = tuple(analysis.name for analysis in ASKED_FOR)
 ANALYSES = {
     analysis.name: analysis
     for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR

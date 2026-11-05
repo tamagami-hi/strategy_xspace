@@ -28,6 +28,9 @@ mod unchanged;
 #[path = "../../../../tests/unit/core/exposure/unknowns.rs"]
 mod unknowns;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/unopened.rs"]
+mod unopened;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/views.rs"]
 mod views;
 #[cfg(test)]

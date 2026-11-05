@@ -13,6 +13,7 @@ DAYS = f"{NAME}_days"
 PARTS = ("delta", "gamma", "theta", "vega", "execution", "residual")
 BESIDE = ("unread", "pct_slippage", "charges", "net_pnl")
 TOTALS = PARTS + BESIDE
+PCT_SLIPPAGE = f"{NAME}.pct_slippage"
 RESIDUAL_SHARE = f"{NAME}.residual_share"
 COVERAGE = f"{NAME}.coverage"
 ITEMS = tuple(f"{NAME}.{part}" for part in TOTALS) + (RESIDUAL_SHARE, COVERAGE)
@@ -35,6 +36,7 @@ COVERAGE_METHOD = "complete reads over reads made"
 NO_ROWS = "the book held nothing on a kept day"
 NO_GROSS = "the days read have no gross"
 NO_READS = "no read was made"
+NO_PERCENTAGE = "the view sets no slippage percentage"
 
 
 def attribution_of(view: View):
@@ -79,6 +81,13 @@ def params_of(record: dict, rows: list[dict]) -> dict:
     return params | ({"unknown_days": unknown} if unknown else {})
 
 
+def held_reading(kept: int, held: int) -> dict:
+    if kept <= held:
+        return {}
+    said = f"{held} of the view's {kept} kept days held a position"
+    return {"reading": f"{said}; a day that held nothing has no row"}
+
+
 def total_item(rows: list[dict], part: str, params: dict) -> dict:
     values = [row[part] for row in rows]
     known = [value for value in values if value is not None]
@@ -86,6 +95,13 @@ def total_item(rows: list[dict], part: str, params: dict) -> dict:
     value = sum(known) / PAISE_PER_RUPEE if every_day else None
     reason = NO_ROWS if not rows else f"{len(values) - len(known)} days are unknown"
     return item(value, len(known), "₹", METHOD[part], explained(params, value, reason))
+
+
+def pct_item(view: View, rows: list[dict], params: dict) -> dict:
+    if view.record["settings"].get("slippage_pct_ppb") is not None:
+        return total_item(rows, "pct_slippage", params)
+    said = params | {"reason": NO_PERCENTAGE}
+    return item(None, 0, "₹", METHOD["pct_slippage"], said)
 
 
 def share_item(rows: list[dict], params: dict) -> dict:
@@ -154,7 +170,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     rows = rows_of(attribution.days)
     checked(rows)
     params = params_of(attribution.record, rows)
+    params |= held_reading(view.record["kept_days"], len(rows))
     items = {f"{NAME}.{part}": total_item(rows, part, params) for part in TOTALS}
+    items[PCT_SLIPPAGE] = pct_item(view, rows, params)
     items[RESIDUAL_SHARE] = share_item(rows, params)
     items[COVERAGE] = coverage_item(rows, params)
     return Output(

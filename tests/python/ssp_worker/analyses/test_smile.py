@@ -103,9 +103,37 @@ def test_an_item_names_its_moment_days_reasons_and_the_rate_row_used():
         "days": 3,
         "unknown": {"no_atm": 1},
         "risk_free_rates": [RATE],
+        "reading": "2 of the view's 3 kept days read: 1 with no IV at the forward",
     }
     close = compute(view_of(ROWS), NONE, {}).items[key("butterfly", "close")]["params"]
     assert close["unknown"] == {"call_gap": 1, "no_atm": 1}
+
+
+def test_the_basis_says_plainly_which_kept_days_it_left_out():
+    rows = [
+        row(FIRST, "entry", -0.02, 0.01, 0.1),
+        row(SECOND, "entry", unknown="call_unreached"),
+    ]
+    items = compute(view_of(rows), NONE, {}).items
+    found = items[key("risk_reversal", "entry")]
+    assert found["n"] == 1
+    assert found["params"].get("reading") == (
+        "1 of the view's 3 kept days read: 1 had no entry, "
+        "1 where the 25-delta call lies beyond the strikes captured"
+    )
+
+
+def test_a_row_that_knows_the_measure_is_not_counted_against_it():
+    rows = [
+        row(FIRST, "open", -0.02, 0.01, 0.1),
+        row(SECOND, "open", -0.04, unknown="no_atm"),
+        row(THIRD, "open", -0.03, 0.02, 0.2),
+    ]
+    items = compute(view_of(rows), NONE, {}).items
+    assert "reading" not in items[key("risk_reversal", "open")]["params"]
+    assert items[key("butterfly", "open")]["params"].get("reading") == (
+        "2 of the view's 3 kept days read: 1 with no IV at the forward"
+    )
 
 
 def test_a_measure_no_row_knows_is_null_and_says_why():

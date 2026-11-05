@@ -66,7 +66,7 @@ pub struct Carried {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Closed {
     pub parts: Parts,
-    pub known: bool,
+    pub walked: Option<f64>,
     pub reads: i32,
     pub reads_unknown: i32,
     pub longest_step: u64,
@@ -151,14 +151,15 @@ impl<'h> LegDay<'h> {
             Some(read) if Some(read.second) == frame => Gap::Execution,
             _ => Gap::Unread,
         };
-        if let (Some(start), Some(value)) = (self.start, value) {
+        let quantity = self.holding.signed_quantity;
+        let ends = self.start.zip(value.map(|value| value as f64));
+        if let Some((start, end)) = ends {
             let reached = self.from.map_or(start, |read| read.mid);
-            let moved = self.holding.signed_quantity * (value as f64 - reached);
-            self.parts.add_gap(gap, moved);
+            self.parts.add_gap(gap, quantity * (end - reached));
         }
         Closed {
             parts: self.parts,
-            known: self.start.is_some() && value.is_some(),
+            walked: ends.map(|(start, end)| quantity * (end - start)),
             reads: self.reads,
             reads_unknown: self.reads_unknown,
             longest_step: self.longest_step,

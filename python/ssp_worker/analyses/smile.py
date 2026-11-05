@@ -13,6 +13,22 @@ MEASURES = ("risk_reversal", "butterfly", "slope")
 NEEDS_CHAIN = "index chain"
 MISSING = "view/smile.parquet is missing: no market read ran for this analysis"
 NO_KNOWN = "no row of this moment knows this measure"
+ENTRY = "entry"
+PLAIN = {
+    "no_frame": "with no frame at that moment",
+    "axis_untrusted": "on a schema-1 axis, whose strikes may be the wrong ones",
+    "no_rate": "with no risk-free rate in force",
+    "unclassified": "on an underlying no exchange classifies",
+    "no_session": "with no session in force",
+    "expired": "at or after the expiry",
+    "no_forward": "with no forward from the quotes",
+    "no_atm": "with no IV at the forward",
+    "call_gap": "with a gap in the quotes at the 25-delta call",
+    "put_gap": "with a gap in the quotes at the 25-delta put",
+    "call_unreached": "where the 25-delta call lies beyond the strikes captured",
+    "put_unreached": "where the 25-delta put lies beyond the strikes captured",
+    "no_market_data": "that would not open",
+}
 METHODS = {
     "risk_reversal": "median over days of the 25-delta call's IV less the put's",
     "butterfly": (
@@ -39,6 +55,25 @@ def key(measure: str, moment: str) -> str:
     return f"{NAME}.{measure}_{moment}"
 
 
+def reading_of(known: int, rows: list[dict], measure: str, moment: str, kept: int):
+    unread = Counter(
+        row["unknown"]
+        for row in rows
+        if row[measure] is None and row["unknown"] is not None
+    )
+    left = [
+        f"{count} {PLAIN.get(reason, reason)}"
+        for reason, count in sorted(unread.items())
+    ]
+    if moment == ENTRY and kept > len(rows):
+        left.insert(0, f"{kept - len(rows)} had no entry")
+    if not left:
+        return {}
+    return {
+        "reading": f"{known} of the view's {kept} kept days read: {', '.join(left)}"
+    }
+
+
 def measure_item(rows: list[dict], measure: str, moment: str, smile: Smile) -> dict:
     known = [row[measure] for row in rows if row[measure] is not None]
     value = float(np.median(known)) if known else None
@@ -49,6 +84,8 @@ def measure_item(rows: list[dict], measure: str, moment: str, smile: Smile) -> d
         "unknown": dict(sorted(reasons.items())),
         "risk_free_rates": smile.record["risk_free_rates"],
     }
+    kept = smile.record["days_kept"]
+    params |= reading_of(len(known), rows, measure, moment, kept)
     said = explained(params, value, NO_KNOWN)
     return item(value, len(known), UNITS[measure], METHODS[measure], said)
 

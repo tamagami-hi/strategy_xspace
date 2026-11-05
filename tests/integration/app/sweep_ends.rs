@@ -1,4 +1,6 @@
+use crate::app::START;
 use crate::limits::support::ready;
+use crate::market_read::{ask_for, asked, job};
 use crate::run_delete::analysis;
 use crate::sweep_job::{status_of, swept};
 use crate::sweeps::{SWEEPS, grid_body, post};
@@ -6,7 +8,11 @@ use reqwest::Method;
 use serde_json::json;
 use ssp_app::jobs::builder::run_folder;
 use std::time::Duration as Wait;
+use time::OffsetDateTime;
+use time::macros::datetime;
 use uuid::Uuid;
+
+const IN_SESSION: OffsetDateTime = datetime!(2026-10-30 10:00 +05:30);
 
 #[tokio::test]
 async fn a_listed_sweep_names_the_same_best_trial_as_its_read() {
@@ -75,5 +81,44 @@ async fn a_deleted_sweep_takes_the_folder_of_a_comparison_of_its_trial() {
         .await;
     assert_eq!(deleted.status, 204, "{}", deleted.text);
     assert!(!compared.exists());
+    ready.work.app.stop().await;
+}
+
+async fn set_job(work: &crate::limits::support::Work, job: Uuid, status: &str, by: Option<&str>) {
+    sqlx::query("update jobs set status = $2, claimed_by = $3 where id = $1")
+        .bind(job)
+        .bind(status)
+        .bind(by)
+        .execute(&work.app.pool)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_trial_s_market_read_holds_the_delete_and_a_queued_one_goes_with_the_sweep() {
+    let ready = ready().await;
+    let id = swept(&ready).await;
+    let work = &ready.work;
+    let trial: Uuid = sqlx::query_scalar("select id from runs where sweep_id = $1 limit 1")
+        .bind(id)
+        .fetch_one(&work.app.pool)
+        .await
+        .unwrap();
+    work.app.clock.advance(IN_SESSION - START);
+    let (_, read) = asked(&ask_for(work, trial, "attribution").await);
+    let path = format!("{SWEEPS}/{id}");
+    set_job(work, read, "running", Some("a runner")).await;
+    let held = work
+        .app
+        .call(Method::DELETE, &path, &work.owner, None)
+        .await;
+    assert_eq!(held.status, 409, "{}", held.text);
+    set_job(work, read, "queued", None).await;
+    let deleted = work
+        .app
+        .call(Method::DELETE, &path, &work.owner, None)
+        .await;
+    assert_eq!(deleted.status, 204, "{}", deleted.text);
+    assert_eq!(job(&work.app.pool, read).await.1, "cancelled");
     ready.work.app.stop().await;
 }

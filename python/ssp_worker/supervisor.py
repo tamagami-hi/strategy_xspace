@@ -15,9 +15,10 @@ import psycopg
 from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
+from ssp_worker.analyses import READS_MARKET
 from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
 from ssp_worker.job_record import Limits, job_record
-from ssp_worker.report import OutputRefused, checked, stored_bytes, write_json
+from ssp_worker.report import VIEW, OutputRefused, checked, stored_bytes, write_json
 
 TAIL_BYTES = 4096
 STOP_WAIT = 5
@@ -43,6 +44,7 @@ class Child:
     stderr: Path
     renewed: datetime
     started: float
+    reads_market: bool
 
 
 def utc_now() -> datetime:
@@ -63,7 +65,7 @@ def environment(folder: Path) -> dict:
 
 def clear(folder: Path) -> None:
     for entry in folder.iterdir():
-        if entry.name == "view":
+        if entry.name == VIEW:
             continue
         if entry.is_dir() and not entry.is_symlink():
             shutil.rmtree(entry)
@@ -261,7 +263,7 @@ class Supervisor:
             )
         started = time.monotonic()
         self.children[claimed.id] = Child(
-            claimed, process, folder, stderr, now, started
+            claimed, process, folder, stderr, now, started, row["kind"] in READS_MARKET
         )
         self.log.info("analysis job %s started in %s", claimed.id, folder)
 
@@ -329,7 +331,7 @@ class Supervisor:
             self.fail(child.claimed, now, error, child.folder)
             return
         stored = self.measured(child.folder)
-        jobs.finish(
+        finished = jobs.finish(
             self.connection,
             child.claimed,
             self.worker,
@@ -339,7 +341,15 @@ class Supervisor:
             summary,
             stored,
         )
+        if finished and child.reads_market:
+            self.remove_view(child.folder)
         self.log.info("analysis job %s done: %s", child.claimed.id, summary["status"])
+
+    def remove_view(self, folder: Path) -> None:
+        try:
+            shutil.rmtree(folder / VIEW)
+        except OSError as error:
+            self.log.warning("analysis view in %s not removed: %s", folder, error)
 
     def shutdown(self) -> None:
         for child in list(self.children.values()):
