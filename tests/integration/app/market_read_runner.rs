@@ -73,6 +73,17 @@ fn until_stopped(running: Arc<AtomicUsize>) -> Handler {
     })
 }
 
+async fn reading_began(running: &AtomicUsize) {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while running.load(Ordering::SeqCst) != 1 {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the read never began"
+        );
+        tokio::time::sleep(TICK).await;
+    }
+}
+
 async fn status_is(pool: &PgPool, id: Uuid, want: &str) {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     loop {
@@ -135,7 +146,7 @@ async fn at_the_open_a_running_read_goes_back_to_the_queue_with_its_analysis() {
     .await
     .unwrap();
     status_is(&pool, id, "running").await;
-    assert_eq!(running.load(Ordering::SeqCst), 1);
+    reading_began(&running).await;
     clock.advance(Duration::minutes(1));
     status_is(&pool, id, "queued").await;
     let reason: Option<String> = sqlx::query_scalar("select last_reason from jobs where id = $1")
