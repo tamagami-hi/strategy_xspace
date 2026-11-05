@@ -97,23 +97,61 @@ fn a_fixture_day_gives_the_points_worked_by_hand_from_its_spots() {
     near(&points[0]["realised_variance"], one);
     let two = squares(&[
         (1.0, 5.0),
+        (1.0, 3.0),
+        (3.0, 5.0),
         (8.0, 13.0),
-        (9.0, 12.0),
         (13.0, 11.0),
-        (12.0, 14.0),
         (11.0, 15.0),
+        (15.0, 16.0),
+        (8.0, 9.0),
+        (9.0, 12.0),
+        (12.0, 14.0),
         (14.0, 16.0),
     ]);
     assert_eq!(points[1]["interval_seconds"], 2);
     assert_eq!(points[1]["returns"], 7);
-    near(&points[1]["realised_variance"], 9.0 / (2.0 * 7.0) * two);
-    let five = squares(&[(8.0, 14.0), (9.0, 15.0), (13.0, 16.0)]);
+    near(&points[1]["realised_variance"], two / 2.0);
+    let five = 4.0 * squares(&[(1.0, 5.0)])
+        + squares(&[
+            (1.0, 3.0),
+            (3.0, 5.0),
+            (8.0, 14.0),
+            (14.0, 16.0),
+            (8.0, 9.0),
+            (9.0, 15.0),
+            (15.0, 16.0),
+            (8.0, 13.0),
+            (13.0, 16.0),
+            (8.0, 12.0),
+            (12.0, 16.0),
+            (8.0, 11.0),
+            (11.0, 16.0),
+        ]);
     assert_eq!(points[2]["interval_seconds"], 5);
     assert_eq!(points[2]["returns"], 3);
-    near(&points[2]["realised_variance"], 9.0 / (5.0 * 3.0) * five);
+    near(&points[2]["realised_variance"], five / 5.0);
+    let ten = 9.0 * squares(&[(1.0, 5.0)])
+        + 4.0 * squares(&[(8.0, 16.0)])
+        + squares(&[
+            (1.0, 3.0),
+            (3.0, 5.0),
+            (8.0, 9.0),
+            (9.0, 16.0),
+            (8.0, 13.0),
+            (13.0, 16.0),
+            (8.0, 12.0),
+            (12.0, 16.0),
+            (8.0, 11.0),
+            (11.0, 16.0),
+            (8.0, 14.0),
+            (14.0, 16.0),
+            (8.0, 15.0),
+            (15.0, 16.0),
+        ]);
     assert_eq!(points[3]["interval_seconds"], 10);
-    assert_eq!(points[3]["days"], 0);
-    assert_eq!(points[3]["realised_variance"], Value::Null);
+    assert_eq!(points[3]["returns"], 0);
+    near(&points[3]["realised_variance"], ten / 10.0);
+    assert!(points.iter().all(|point| point["days"] == 1));
     assert_eq!(report["date_from"], "2026-09-01");
 }
 

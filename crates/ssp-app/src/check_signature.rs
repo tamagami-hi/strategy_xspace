@@ -16,10 +16,12 @@ use std::path::Path;
 use std::time::Instant;
 use time::Date;
 
-const FORM: &str = "the mean over all offsets: at k seconds, every k-second log return lying \
-                    inside one unbroken run of known seconds of the session, squared and summed, \
-                    divided by k and by the returns found, times the day's one-second returns; \
-                    the days weigh equally";
+const FORM: &str = "at k seconds, the mean over the k offsets of the realised variance on that \
+                    offset's k-second grid; each grid runs from the first to the last second of \
+                    each unbroken run of known seconds of the session, with its stub returns at \
+                    both ends, so every one-second return counts once per offset and nothing is \
+                    rescaled; returns counts the whole k-second returns; the days weigh equally \
+                    and every point averages the same days";
 
 #[derive(Debug, Serialize)]
 struct Report {
@@ -65,7 +67,7 @@ struct Tally {
 }
 
 impl Tally {
-    fn counted(&mut self, points: &[Option<DayPoint>]) {
+    fn counted(&mut self, points: &[DayPoint]) {
         self.days_used += 1;
         for (total, point) in self.totals.iter_mut().zip(points) {
             *total = total.with(*point);
@@ -158,7 +160,7 @@ fn points_of(
     archive: &Path,
     day: &IndexDay,
     sessions: &[SessionRow],
-) -> Result<Vec<Option<DayPoint>>, (&'static str, String)> {
+) -> Result<Vec<DayPoint>, (&'static str, String)> {
     if let Some(error) = day.error() {
         return Err(("refused", error.to_string()));
     }
@@ -181,14 +183,12 @@ fn points_of(
         .map_err(|error| ("refused", error.to_string()))?;
     let inside = session_frames(&columns, session.open, session.close);
     let runs = unbroken_runs(inside.map(|frame| (columns.second(frame), columns.spot(frame))));
-    let points = day_signature(&runs, &INTERVALS);
-    match points.first() {
-        Some(Some(_)) => Ok(points),
-        _ => Err((
+    day_signature(&runs, &INTERVALS).ok_or_else(|| {
+        (
             "no_returns",
             "no two adjacent seconds of the session have a known spot".to_string(),
-        )),
-    }
+        )
+    })
 }
 
 fn write_report(report: &Report, out: &mut impl Write) -> io::Result<()> {

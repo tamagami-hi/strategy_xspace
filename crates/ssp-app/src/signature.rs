@@ -1,3 +1,5 @@
+use std::iter::once;
+
 pub const INTERVALS: [usize; 12] = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -14,14 +16,11 @@ pub struct Total {
 }
 
 impl Total {
-    pub fn with(self, point: Option<DayPoint>) -> Self {
-        match point {
-            None => self,
-            Some(point) => Self {
-                days: self.days + 1,
-                returns: self.returns + point.returns,
-                variance_sum: self.variance_sum + point.realised_variance,
-            },
+    pub fn with(self, point: DayPoint) -> Self {
+        Self {
+            days: self.days + 1,
+            returns: self.returns + point.returns,
+            variance_sum: self.variance_sum + point.realised_variance,
         }
     }
 
@@ -47,28 +46,38 @@ pub fn unbroken_runs(samples: impl IntoIterator<Item = (u64, Option<i64>)>) -> V
     runs
 }
 
-pub fn day_signature(runs: &[Vec<i64>], intervals: &[usize]) -> Vec<Option<DayPoint>> {
-    let (one_second_returns, _) = squared_returns(runs, 1);
-    intervals
-        .iter()
-        .map(|interval| {
-            let (returns, squares) = squared_returns(runs, *interval);
-            (returns > 0).then(|| DayPoint {
-                returns,
-                realised_variance: squares * one_second_returns as f64
-                    / (*interval as f64 * returns as f64),
+pub fn day_signature(runs: &[Vec<i64>], intervals: &[usize]) -> Option<Vec<DayPoint>> {
+    runs.iter().any(|run| run.len() > 1).then(|| {
+        intervals
+            .iter()
+            .map(|interval| DayPoint {
+                returns: runs.iter().map(|run| whole_returns(run, *interval)).sum(),
+                realised_variance: runs.iter().map(|run| over_offsets(run, *interval)).sum(),
             })
-        })
-        .collect()
+            .collect()
+    })
 }
 
-fn squared_returns(runs: &[Vec<i64>], interval: usize) -> (u64, f64) {
-    runs.iter()
-        .flat_map(|run| run.iter().zip(run.iter().skip(interval)))
-        .fold((0, 0.0), |(returns, squares), (from, to)| {
-            let step = (*to as f64 / *from as f64).ln();
-            (returns + 1, squares + step * step)
-        })
+fn whole_returns(run: &[i64], interval: usize) -> u64 {
+    run.len().saturating_sub(interval) as u64
+}
+
+fn over_offsets(run: &[i64], interval: usize) -> f64 {
+    let offsets = 0..interval;
+    let squares: f64 = offsets.map(|at| grid_squares(run, interval, at)).sum();
+    squares / interval as f64
+}
+
+fn grid_squares(run: &[i64], interval: usize, offset: usize) -> f64 {
+    let last = run.len() - 1;
+    let inside = (offset..last).step_by(interval).filter(|cut| *cut > 0);
+    let (_, squares) = inside
+        .chain(once(last))
+        .fold((run[0], 0.0), |(from, squares), cut| {
+            let step = (run[cut] as f64 / from as f64).ln();
+            (run[cut], squares + step * step)
+        });
+    squares
 }
 
 #[cfg(test)]
