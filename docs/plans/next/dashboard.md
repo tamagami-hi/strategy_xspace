@@ -172,5 +172,4 @@ Light and dark from the design tokens, following the system and switchable; dens
 ## 13. What is not built
 
 - **OHLC and hybrid runs and the `next_bar_open` fill:** disabled with "no candle data yet". Nothing turns them on until C1 builds the candles (BAR-4).
-- **Count wording on the sweep's figures:** `isItRealText.ts` writes its own counts, so one trial reads "1 trials".
 - **Routes with no reader here:** `GET /strategies/schema`, `format=arrow` and `sort` on `GET /sweeps/{id}/trials`.

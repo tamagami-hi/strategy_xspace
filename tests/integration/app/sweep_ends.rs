@@ -1,4 +1,5 @@
 use crate::limits::support::ready;
+use crate::run_delete::analysis;
 use crate::sweep_job::{status_of, swept};
 use crate::sweeps::{SWEEPS, grid_body, post};
 use reqwest::Method;
@@ -53,5 +54,26 @@ async fn a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count() {
         let folder = run_folder(work.app.data_path(), work.owner_id, trial);
         assert_eq!(folder.exists(), status == "done", "{trial} {status}");
     }
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_deleted_sweep_takes_the_folder_of_a_comparison_of_its_trial() {
+    let ready = ready().await;
+    let id = swept(&ready).await;
+    let work = &ready.work;
+    let trial: Uuid = sqlx::query_scalar("select id from runs where sweep_id = $1 limit 1")
+        .bind(id)
+        .fetch_one(&work.app.pool)
+        .await
+        .unwrap();
+    let compared = analysis(work, work.owner_id, "compare", trial).await;
+    let path = format!("{SWEEPS}/{id}");
+    let deleted = work
+        .app
+        .call(Method::DELETE, &path, &work.owner, None)
+        .await;
+    assert_eq!(deleted.status, 204, "{}", deleted.text);
+    assert!(!compared.exists());
     ready.work.app.stop().await;
 }

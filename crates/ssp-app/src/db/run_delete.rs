@@ -14,6 +14,12 @@ pub struct Trial {
     pub daily_path: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct Comparison {
+    pub id: Uuid,
+    pub output_path: String,
+}
+
 #[derive(FromRow)]
 struct Held {
     status: String,
@@ -26,7 +32,7 @@ struct Held {
 const HELD: &str = "select r.status, r.sweep_id, \
     exists (select 1 from holdouts h where h.spent_run_id = r.id) as spent, \
     exists (select 1 from analyses a where r.id = any(a.subject_ids) \
-            and not (a.subject_kind = 'run' and a.automatic)) as cited, \
+            and a.subject_kind = 'compare' and a.owner_id <> r.owner_id) as cited, \
     exists (select 1 from analyses a join jobs j on j.kind = 'analysis' \
             and j.target->>'analysis_id' = a.id::text \
             where r.id = any(a.subject_ids) and j.status in ('claimed', 'running')) as analysing \
@@ -52,7 +58,7 @@ pub async fn check(
     } else if held.spent {
         Some("this run is its strategy's hold-out spend")
     } else if held.cited {
-        Some("an analysis cites this run: delete the analysis")
+        Some("another user's comparison cites this run: it goes when they delete their own run")
     } else if held.analysing {
         Some("the run's analysis is running: wait for it")
     } else {
@@ -85,7 +91,7 @@ pub async fn remove(
     connection: &mut PgConnection,
     id: Uuid,
     now: OffsetDateTime,
-) -> sqlx::Result<()> {
+) -> sqlx::Result<Vec<Comparison>> {
     sqlx::query(
         "update jobs set status = 'cancelled', finished_at = $2, last_reason = 'run_deleted' \
          where kind = 'analysis' and status = 'queued' and target->>'analysis_id' in \
@@ -95,13 +101,17 @@ pub async fn remove(
     .bind(now)
     .execute(&mut *connection)
     .await?;
-    sqlx::query("delete from analyses where $1 = any(subject_ids)")
-        .bind(id)
-        .execute(&mut *connection)
-        .await?;
+    let comparisons = sqlx::query_as(
+        "with gone as (delete from analyses where $1 = any(subject_ids) \
+         returning id, subject_kind, output_path) \
+         select id, output_path from gone where subject_kind = 'compare'",
+    )
+    .bind(id)
+    .fetch_all(&mut *connection)
+    .await?;
     sqlx::query("delete from runs where id = $1")
         .bind(id)
         .execute(connection)
         .await?;
-    Ok(())
+    Ok(comparisons)
 }

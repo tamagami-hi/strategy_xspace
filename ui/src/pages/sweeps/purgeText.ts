@@ -1,5 +1,6 @@
 import type { AnalysisReport } from '../../api/types/analyses'
 import type { KeptSplit, Trial } from '../../api/types/sweeps'
+import { counted } from '../../format/counts'
 
 const PURGE_LABELS = ['purged at the split', "held out from the first spanning trade's decision on"]
 const WALK_FORWARD_ITEM = 'walk_forward.'
@@ -26,7 +27,7 @@ export function embargoText(split: KeptSplit | null | undefined) {
   if (sessions === 0) {
     return 'Embargo: 0 sessions'
   }
-  return `Embargo: ${sessions} ${sessions === 1 ? 'session' : 'sessions'} between each in-sample and its out-of-sample`
+  return `Embargo: ${counted(sessions, 'sessions')} between each in-sample and its out-of-sample`
 }
 
 function walkForwardParams({ items }: AnalysisReport) {

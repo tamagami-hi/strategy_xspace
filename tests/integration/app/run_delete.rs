@@ -2,6 +2,7 @@ use crate::limits::support::{Ready, Work, adjustment, create, queued, ready, sen
 use reqwest::Method;
 use serde_json::json;
 use ssp_app::jobs::builder::run_folder;
+use std::path::PathBuf;
 use uuid::Uuid;
 
 fn path(run: Uuid) -> String {
@@ -129,22 +130,63 @@ async fn refused(ready: &Ready) {
     assert!(folder.is_dir());
 }
 
-#[tokio::test]
-async fn an_analysis_that_cites_the_run_keeps_it() {
-    let ready = ready().await;
-    let work = &ready.work;
+pub async fn analysis(work: &Work, owner: Uuid, kind: &str, run: Uuid) -> PathBuf {
+    let id = Uuid::now_v7();
+    let output = format!("users/{owner}/analyses/{id}");
     sqlx::query(
         "insert into analyses (id, owner_id, subject_kind, subject_ids, kind, automatic, \
-         parameters, seed, status, output_path) values ($1, $2, 'compare', array[$3]::uuid[], \
-         'full', false, '{}', 1, 'done', 'unused')",
+         parameters, seed, status, output_path) values ($1, $2, $3, array[$4]::uuid[], \
+         'full', false, '{}', 1, 'done', $5)",
     )
-    .bind(Uuid::now_v7())
-    .bind(work.owner_id)
-    .bind(ready.run)
+    .bind(id)
+    .bind(owner)
+    .bind(kind)
+    .bind(run)
+    .bind(&output)
     .execute(&work.app.pool)
     .await
     .unwrap();
-    refused(&ready).await;
+    let folder = work.app.data_path().join(output);
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+#[tokio::test]
+async fn the_owner_s_requested_analyses_and_comparisons_go_with_the_run() {
+    let ready = ready().await;
+    let (work, run) = (&ready.work, ready.run);
+    let compared = analysis(work, work.owner_id, "compare", run).await;
+    analysis(work, work.owner_id, "run", run).await;
+    let deleted = delete(work, run).await;
+    assert_eq!(deleted.status, 204, "{}", deleted.text);
+    let citing = "select count(*) from analyses where $1 = any(subject_ids)";
+    assert_eq!(count(work, citing, run).await, 0);
+    assert!(!compared.exists());
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn another_user_s_comparison_keeps_the_run_and_says_what_lifts_it() {
+    let ready = ready().await;
+    let (work, run) = (&ready.work, ready.run);
+    drop(work.app.user(&work.admin, "grace").await);
+    let grace: Uuid = sqlx::query_scalar("select id from users where username = 'grace'")
+        .fetch_one(&work.app.pool)
+        .await
+        .unwrap();
+    let compared = analysis(work, grace, "compare", run).await;
+    let reply = delete(work, run).await;
+    assert_eq!(reply.status, 409, "{}", reply.text);
+    assert_eq!(reply.body["error"]["code"], "conflict");
+    assert_eq!(
+        reply.body["error"]["message"],
+        "another user's comparison cites this run: it goes when they delete their own run"
+    );
+    let theirs = "select count(*) from analyses where $1 = any(subject_ids) \
+                  and subject_kind = 'compare'";
+    assert_eq!(count(work, theirs, run).await, 1);
+    assert!(compared.is_dir());
+    assert!(run_folder(work.app.data_path(), work.owner_id, run).is_dir());
     ready.work.app.stop().await;
 }
 

@@ -93,8 +93,8 @@ impl Strategy<'_> {
                 };
                 let position = strike_position(&snapshot, rule, side, &selecting)?;
                 if rule.reads_delta() {
-                    self.risk_free_rate =
-                        rate_in_force(selecting.rates, self.rules.date).map(|row| row.id);
+                    let used = rate_in_force(selecting.rates, self.rules.date);
+                    self.risk_free_rate.set(used.map(|row| row.id));
                 }
                 let chain = chain_side(side);
                 selection_price(

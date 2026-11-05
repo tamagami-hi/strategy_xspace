@@ -1,5 +1,5 @@
 use crate::auth::session::SignedIn;
-use crate::db::run_delete::{self, Refusal, Trial};
+use crate::db::run_delete::{self, Comparison, Refusal, Trial};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Ids;
@@ -63,6 +63,14 @@ pub(crate) fn removed(data: &Path, owner: Uuid, id: Uuid, folder: &Path) -> io::
     fs::remove_dir_all(moved)
 }
 
+pub(crate) fn remove_comparisons(data: &Path, owner: Uuid, comparisons: &[Comparison]) {
+    for Comparison { id, output_path } in comparisons {
+        if let Err(error) = removed(data, owner, *id, &data.join(output_path)) {
+            tracing::warn!("analyses: the folder of comparison {id} stayed: {error}");
+        }
+    }
+}
+
 pub async fn delete(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -79,12 +87,14 @@ pub async fn delete(
         let trials = run_delete::trials_of(&mut transaction, id).await?;
         keep_series(&mut transaction, data, owner, &trials).await?;
     }
-    run_delete::remove(&mut transaction, id, state.clock.now()).await?;
+    let comparisons = run_delete::remove(&mut transaction, id, state.clock.now()).await?;
     transaction.commit().await?;
-    if let Some(data) = &state.app_data
-        && let Err(error) = remove_folder(data, owner, id)
-    {
+    let Some(data) = &state.app_data else {
+        return Ok(StatusCode::NO_CONTENT);
+    };
+    if let Err(error) = remove_folder(data, owner, id) {
         tracing::warn!("runs: the folder of {id} stayed: {error}");
     }
+    remove_comparisons(data, owner, &comparisons);
     Ok(StatusCode::NO_CONTENT)
 }

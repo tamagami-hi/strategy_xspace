@@ -155,15 +155,21 @@ async fn a_reader_of_both_runs_reads_the_comparison_and_a_reader_of_one_does_not
 }
 
 #[tokio::test]
-async fn a_compared_run_cannot_be_deleted_from_under_its_comparison() {
+async fn a_compared_run_takes_its_comparison_and_leaves_the_other_run() {
     let ready = ready().await;
-    let (_, first, _) = compared(&ready).await;
+    let (id, first, second) = compared(&ready).await;
     let work = &ready.work;
     let path = format!("/api/v1/runs/{first}");
-    let refused = work
+    let deleted = work
         .app
         .call(Method::DELETE, &path, &work.owner, None)
         .await;
-    assert_eq!(refused.status, 409, "{}", refused.text);
+    assert_eq!(deleted.status, 204, "{}", deleted.text);
+    let path = format!("/api/v1/analyses/{id}");
+    let gone = work.app.call(Method::GET, &path, &work.owner, None).await;
+    assert_eq!(gone.status, 404, "{}", gone.text);
+    let path = format!("/api/v1/runs/{second}");
+    let kept = work.app.call(Method::GET, &path, &work.owner, None).await;
+    assert_eq!(kept.status, 200, "{}", kept.text);
     ready.work.app.stop().await;
 }

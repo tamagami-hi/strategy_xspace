@@ -133,6 +133,9 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         let snapshot = self.view.latest()?;
         let at = position(&snapshot, option)?;
         let pricing = frame_pricing(&snapshot, rules.risk_free_rates, rules.sessions).ok()?;
+        self.strategy
+            .risk_free_rate
+            .set(Some(pricing.risk_free_rate_id));
         let greeks = pricing
             .greeks(&snapshot, chain_side(option.side), at)
             .ok()?;

@@ -1,12 +1,15 @@
 use super::conditions::{condition, decided};
 use super::leg_risk::{Row, fills_of};
 use crate::backtest::input::Extras;
+use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::backtest::support::{Bench, fields};
 use crate::clock::unix_second;
 use crate::registry::market::MarketRow;
 use crate::results::fills::FillReason;
+use crate::results::json::read_json;
 use crate::spec::document::Document;
 use crate::tables::RiskFreeRateRow;
+use std::collections::BTreeSet;
 use time::macros::{date, time};
 use time::{Date, Time};
 
@@ -122,4 +125,47 @@ fn iv_rank_needs_its_days_in_the_market_rows_and_reads_only_earlier_ones() {
     ];
     let at = ms(THIRD, time!(09:20));
     assert_eq!(entry_of(&run(&enough)), [at, at]);
+}
+
+fn rate_from(effective_from: Date) -> [RiskFreeRateRow; 1] {
+    [RiskFreeRateRow {
+        id: 7,
+        effective_from,
+        rate_ppb: 65_000_000,
+    }]
+}
+
+fn rates_listed(expr: &str, rates: &[RiskFreeRateRow]) -> (BTreeSet<i64>, BTreeSet<i64>) {
+    let bench = Bench::examples();
+    let extras = Extras {
+        risk_free_rates: rates,
+        ..Extras::default()
+    };
+    let (folder, summary) = bench.run_with(&simple(expr), fields(FIRST, FIRST), &extras);
+    let record: RunRecord = read_json(&folder.path().join(RUN_FILE)).unwrap();
+    (
+        summary.unwrap().rows.risk_free_rates,
+        record.rows.risk_free_rates,
+    )
+}
+
+#[test]
+fn a_greek_an_expression_read_lists_its_rate_row_in_run_json() {
+    let listed = BTreeSet::from([7]);
+    for expr in [
+        "option(\"atm\", \"CE\").iv > 0",
+        "option(\"atm\", \"CE\").delta > 0",
+    ] {
+        let found = rates_listed(expr, &rate_from(FIRST));
+        assert_eq!(found, (listed.clone(), listed.clone()), "{expr}");
+    }
+}
+
+#[test]
+fn a_rate_no_expression_read_stays_out_of_run_json() {
+    let none = BTreeSet::new();
+    let unread = rates_listed("spot > 0", &rate_from(FIRST));
+    assert_eq!(unread, (none.clone(), none.clone()));
+    let not_in_force = rates_listed("option(\"atm\", \"CE\").iv > 0", &rate_from(SECOND));
+    assert_eq!(not_in_force, (none.clone(), none));
 }

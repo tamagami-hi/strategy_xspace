@@ -12,6 +12,7 @@ import type {
   ValidationFigure,
   ValidationScope,
 } from '../../api/types/validation'
+import { counted, partOf } from '../../format/counts'
 import { UNKNOWN, known } from '../../format/unknown'
 import { valueText } from '../../results/Tiles'
 
@@ -67,7 +68,7 @@ export function reasonText(reason: string | null) {
 }
 
 export function trialsText({ trials_total: total, trials_left_out: left }: ValidationFigure<unknown>, whose: string) {
-  return `${total} trials of ${whose}${left === 0 ? '' : `, ${left} left out`}`
+  return `${counted(total, 'trials')} of ${whose}${left === 0 ? '' : `, ${left} left out`}`
 }
 
 export function sharpeText(daily: number, sessionsPerYear: number | null) {
@@ -90,7 +91,7 @@ function deflated(value: DeflatedSharpe, perYear: number | null): Shown {
     detail: [
       `Sharpe ${sharpeText(value.sharpe, perYear)}`,
       `benchmark ${sharpeText(value.benchmark, perYear)}`,
-      `${value.trials} trials, ${fixed(value.effective_trials, 1)} effective`,
+      `${counted(value.trials, 'trials')}, ${fixed(value.effective_trials, 1)} effective`,
       `average correlation ${known(value.average_correlation, fixed)}`,
       `Sharpe variance ${fixed(value.sharpe_variance, 5)}`,
       `skew ${known(value.skew, fixed)}`,
@@ -132,7 +133,7 @@ function overfitting(value: Overfitting): Shown {
   return {
     value: fixed(value.pbo),
     against: `threshold ${fixed(value.threshold, 2)}`,
-    detail: `${value.groups} groups, ${value.combinations} combinations; ${NO_BETTER_THAN_RANDOM}`,
+    detail: `${counted(value.groups, 'groups')}, ${counted(value.combinations, 'combinations')}; ${NO_BETTER_THAN_RANDOM}`,
   }
 }
 
@@ -155,7 +156,7 @@ function cpcv({ paths, groups, median, spread, below_zero: belowZero }: CpcvPath
     detail: [
       `spread ${known(spread, (daily) => sharpeText(daily, perYear))}`,
       `${fixed(belowZero)} of paths below zero`,
-      `${paths} ${paths === 1 ? 'path' : 'paths'} from ${groups} groups`,
+      `${counted(paths, 'paths')} from ${counted(groups, 'groups')}`,
     ].join(', '),
   }
 }
@@ -173,7 +174,7 @@ function plateau(value: Plateau, unit: Unit): Shown {
     value: objectiveValue(value.value, unit),
     against: '',
     detail: [
-      `${value.neighbours} of ${value.possible} neighbours`,
+      partOf(value.neighbours, value.possible, 'neighbours'),
       `median ${objectiveValue(value.median, unit)}`,
       `median ratio ${known(value.median_ratio, fixed)}`,
       `${fixed(value.positive_share)} positive`,
@@ -210,7 +211,7 @@ export function figureRows(scope: ValidationScope, unit: Unit): FigureRow[] {
 }
 
 function countOf(total: number, leftOut: number, name: string) {
-  return `${total} ${name}${leftOut === 0 ? '' : `, ${leftOut} left out`}`
+  return `${counted(total, name)}${leftOut === 0 ? '' : `, ${leftOut} left out`}`
 }
 
 export function scopeText(scope: ValidationScope) {
@@ -228,7 +229,7 @@ export function bestText(best: ValidationScope['best'], unit: Unit) {
 }
 
 export function flatText(flatTrials: number) {
-  return flatTrials === 0 ? null : `${flatTrials} flat trials counted as Sharpe 0`
+  return flatTrials === 0 ? null : `${counted(flatTrials, 'flat trials')} counted as Sharpe 0`
 }
 
 export function basisText(basis: string) {

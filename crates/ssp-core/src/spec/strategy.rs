@@ -20,6 +20,7 @@ use crate::sim::book::Sim;
 use crate::sim::quote::Instrument as Contract;
 use crate::tables::{LotSizeRow, RiskFreeRateRow, SessionRow};
 use crate::view::{Holds, View};
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use time::{Date, Time};
@@ -104,7 +105,7 @@ pub struct Strategy<'a> {
     pub(super) events: Vec<Event>,
     pub(super) holding: Option<Holding>,
     pub(super) bars: BarWatch,
-    pub(super) risk_free_rate: Option<i64>,
+    pub(super) risk_free_rate: Cell<Option<i64>>,
     pub(super) overall: OverallGuard,
     pub(super) overall_armed: Option<(ReentryKind, u64)>,
     pub(super) overall_reentries: u32,
@@ -151,7 +152,7 @@ impl<'a> Strategy<'a> {
             events: Vec::new(),
             holding: None,
             bars: BarWatch::default(),
-            risk_free_rate: None,
+            risk_free_rate: Cell::new(None),
             overall: OverallGuard::default(),
             overall_armed: None,
             overall_reentries: 0,

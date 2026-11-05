@@ -4,7 +4,7 @@ use crate::db::sweep_delete;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Ids;
-use crate::http::run_delete::{keep_series, remove_folder, removed};
+use crate::http::run_delete::{keep_series, remove_comparisons, remove_folder, removed};
 use crate::jobs::sweep::sweep_folder;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -27,7 +27,7 @@ pub async fn delete(
         keep_series(&mut transaction, data, owner, &trials).await?;
     }
     let runs = sweep_delete::trial_runs(&mut transaction, id).await?;
-    sweep_delete::remove(&mut transaction, id, state.clock.now()).await?;
+    let comparisons = sweep_delete::remove(&mut transaction, id, state.clock.now()).await?;
     transaction.commit().await?;
     let Some(data) = &state.app_data else {
         return Ok(StatusCode::NO_CONTENT);
@@ -40,5 +40,6 @@ pub async fn delete(
     if let Err(error) = removed(data, owner, id, &sweep_folder(data, owner, id)) {
         tracing::warn!("sweeps: the folder of {id} stayed: {error}");
     }
+    remove_comparisons(data, owner, &comparisons);
     Ok(StatusCode::NO_CONTENT)
 }

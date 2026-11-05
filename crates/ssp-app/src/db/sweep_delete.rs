@@ -1,4 +1,4 @@
-use crate::db::run_delete::{Refusal, Trial};
+use crate::db::run_delete::{Comparison, Refusal, Trial};
 use sqlx::{FromRow, PgConnection};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -61,7 +61,7 @@ pub async fn remove(
     connection: &mut PgConnection,
     id: Uuid,
     now: OffsetDateTime,
-) -> sqlx::Result<()> {
+) -> sqlx::Result<Vec<Comparison>> {
     sqlx::query(
         "update jobs set status = 'cancelled', finished_at = $2, last_reason = 'sweep_deleted' \
          where kind = 'analysis' and status = 'queued' and target->>'analysis_id' in \
@@ -72,16 +72,18 @@ pub async fn remove(
     .bind(now)
     .execute(&mut *connection)
     .await?;
-    sqlx::query(
-        "delete from analyses where subject_ids && \
-         (array[$1] || array(select r.id from runs r where r.sweep_id = $1))",
+    let comparisons = sqlx::query_as(
+        "with gone as (delete from analyses where subject_ids && \
+         (array[$1] || array(select r.id from runs r where r.sweep_id = $1)) \
+         returning id, subject_kind, output_path) \
+         select id, output_path from gone where subject_kind = 'compare'",
     )
     .bind(id)
-    .execute(&mut *connection)
+    .fetch_all(&mut *connection)
     .await?;
     sqlx::query("delete from sweeps where id = $1")
         .bind(id)
         .execute(connection)
         .await?;
-    Ok(())
+    Ok(comparisons)
 }
