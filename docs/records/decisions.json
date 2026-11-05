@@ -34,8 +34,10 @@
       "section": "1. The platform",
       "text": "**A multi-user platform:** the operator and a teammate at the startup now, two of them running work at the same time, and a subscription product for a wider audience later. Each user's strategies, runs and results are their own.",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: [accounts-and-access](next/accounts-and-access.md)",
-      "state": "decided, not built"
+      "status": "built in A6 and B9: [accounts-and-access](../completed/accounts/accounts-and-access.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:25.155Z"
     },
     {
       "id": "PRJ-5",
@@ -169,8 +171,10 @@
       "section": "3a. Accounts and access",
       "text": "**Two sign-ins, one after the other:** Cloudflare Access with Google, which admits only the team's emails, then the app's own login with a username and password. Each account is bound to one Google email, and the app refuses a session whose Access email is not that account's. An app session lasts 7 days.",
       "since": "the operator, 2026-10-29",
-      "status": "in force: `ssp-core::access` checks the Access JWT, then the app's own login, each account bound to one email, with sessions of `SSP_SESSION_DAYS` days (7 by default) (A6, `12310c2`): [accounts-and-access](next/accounts-and-access.md) §2",
-      "state": "in force"
+      "status": "in force: `ssp-core::access` checks the Access JWT, then the app's own login, each account bound to one email, with sessions of `SSP_SESSION_DAYS` days (7 by default) (A6, `12310c2`): [accounts-and-access](../completed/accounts/accounts-and-access.md) §2",
+      "state": "in force",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:25.557Z"
     },
     {
       "id": "ACC-2",
@@ -187,8 +191,10 @@
       "section": "3a. Accounts and access",
       "text": "**The admin account is seeded from the `.env`** (username, password, email). The admin manages users, the replay store's budget and storage, lot sizes and charges, and running jobs.",
       "since": "the operator, 2026-10-29",
-      "status": "partly built: the admin is seeded from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL` at the first start and manages users, with `ssp-app admin reset-password` and `admin set-email` (A6, `12310c2`, `6011e07`); the store, lot sizes, charges and running jobs come with B2 and B9: [accounts-and-access](next/accounts-and-access.md) §4",
-      "state": "partly built"
+      "status": "built: the seeded admin in A6 (`12310c2`), the admin in full in B9 and its pages in B8: [accounts-and-access](../completed/accounts/accounts-and-access.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:24.707Z"
     },
     {
       "id": "ACC-4",
@@ -196,8 +202,10 @@
       "section": "3a. Accounts and access",
       "text": "**The market data API is reached only with a Cloudflare Access service token,** one per consuming application, created when each is connected.",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: [feed plan](../market_data/next/feed-api-plan.md)",
-      "state": "decided, not built"
+      "status": "built in B10 (`e13e550`, `2a7541b`): [feed plan](../market_data/next/feed-api-plan.md); the feed's Access application is the operator's, with the first consumer",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:24.509Z"
     },
     {
       "id": "ACC-5",
@@ -205,8 +213,10 @@
       "section": "3a. Accounts and access",
       "text": "**Sharing between users:** a user may share a result read-only with a named user, and may give a named user a copy of a strategy to edit (the copy is the receiver's; the original is untouched). **The admin can see every user's strategies and results** (was row 21).",
       "since": "the operator, 2026-10-29 (the admin's view is read-only: build)",
-      "status": "partly built: a result shared read-only with a named user, and the admin's read-only, audited view of every user's strategies and results (A6, `11ec252`); strategy copies are B9's: [accounts-and-access](next/accounts-and-access.md)",
-      "state": "partly built"
+      "status": "built: read-only shares in A6 (`11ec252`), strategy copies in B9 (`64ef3dd`): [accounts-and-access](../completed/accounts/accounts-and-access.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:24.900Z"
     },
     {
       "id": "DEP-1",
@@ -412,8 +422,10 @@
       "section": "Decided",
       "text": "**The cache is a columnar store by security,** not the raw decompressed `.bin`: each day is decoded once into columns per security id on the 1-second grid, in compressed blocks, because a raw cache on this disk reads back slower than the archive decompresses (was row 9).",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: [replay-store-plan](next/replay-store-plan.md)",
-      "state": "decided, not built"
+      "status": "built in B2 (`cc45cb8`, `a9e8039`, `89c24c6`): [replay-store-plan](completed/replay-store/replay-store-plan.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:25.753Z"
     },
     {
       "id": "CACHE-3",
@@ -421,8 +433,10 @@
       "section": "Decided",
       "text": "**The cache's budget is the admin's setting,** changeable on the admin page; up to about 1.5 TB is acceptable on `/srv/backup`, whose read speed, not its size, is the limit. Whole days are evicted, least recently replayed first, and never a day in use (was row 10).",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: [replay-store-plan](next/replay-store-plan.md) §3",
-      "state": "decided, not built"
+      "status": "built in B2 (`ad52524`, `762ec13`), the admin's page in B8 (`174b91f`): [replay-store-plan](completed/replay-store/replay-store-plan.md) §3",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:25.948Z"
     },
     {
       "id": "REP-1",
@@ -502,8 +516,10 @@
       "section": "Decided",
       "text": "**\"Streaming market data\" is a service of its own: an API for the operator's other applications** (several draw charts), separate from backtesting, that hands over data up to a requested point in time. It serves OHLC by default and per-second data only when asked, and has its own manual describing every request and response (replaces STRM-1, was row 6).",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: [feed-api-plan](next/feed-api-plan.md)",
-      "state": "decided, not built"
+      "status": "built in B10 (`36bd0d1` to `54c1326`), but for broker candles (C1): [feed-api-plan](next/feed-api-plan.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:26.377Z"
     },
     {
       "id": "FEED-2",
@@ -511,8 +527,10 @@
       "section": "Decided",
       "text": "**The API is reachable only through Cloudflare Access with a service token** per consuming application (the platform's ACC-4).",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built",
-      "state": "decided, not built"
+      "status": "built in B10 (`e13e550`, `2a7541b`): [feed-api-plan](next/feed-api-plan.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:26.577Z"
     },
     {
       "id": "FEED-3",
@@ -529,8 +547,10 @@
       "section": "Decided",
       "text": "**The market data API serves finished, archived days only;** today's data comes from the broker's API in the operator's other applications (was row 32).",
       "since": "the operator, 2026-10-31",
-      "status": "decided, not built: [feed-api-plan](next/feed-api-plan.md), B10",
-      "state": "decided, not built"
+      "status": "built in B10 (`36bd0d1` to `54c1326`): [feed-api-plan](next/feed-api-plan.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:26.776Z"
     },
     {
       "id": "ENG-1",
@@ -574,8 +594,10 @@
       "section": "1. The engine",
       "text": "**A run over many days is a background job** that never updates the dashboard frame by frame. **A single-day replay** runs at 1x to 60x, and the dashboard is updated **at most three times a second** (lazy updates), so the browser never falls behind or crashes.",
       "since": "the operator, 2026-10-29",
-      "status": "partly built: a run over many days is a background job whose progress the job stream carries (A6, `f11a2f7`, `b64c068`); the replay is B8's: [simulator](next/simulator.md) §7, [dashboard](../plans/next/dashboard.md)",
-      "state": "partly built"
+      "status": "built: background runs in A6 (`f11a2f7`, `b64c068`), the replay in B4 (`49d7249`) and B8 (`85b9fba`, `6e629a4`): [simulator](next/simulator.md) §7",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:23.648Z"
     },
     {
       "id": "ENG-6",
@@ -619,8 +641,10 @@
       "section": "2. The strategy builder",
       "text": "**Legs are chosen on the option chain the way algo_engine allowed:** by strike rule (ATM ± n, ITM/OTM n), by premium (range, closest, at least, at most), by straddle width, by delta (closest, range), by exact strike, or by clicking a call or put on the chain panel of an index that has one.",
       "since": "the operator, 2026-10-29",
-      "status": "partly built in A5 (`65d05dd`): ATM and ITM or OTM *n* listed strikes, and exact strikes, in `ssp-core::spec::strike`; the other rules are B5's: [strategy-spec](next/strategy-spec.md) §4",
-      "state": "partly built"
+      "status": "built in A5 (`65d05dd`) and B5 (`9f26e45`): [strategy-spec](next/strategy-spec.md) §4",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:23.194Z"
     },
     {
       "id": "SPEC-2",
@@ -628,8 +652,10 @@
       "section": "2. The strategy builder",
       "text": "**The builder goes past algo_engine and AlgoTest:** entry and exit timing; DTE, weekday, VIX and regime filters; simple and overall momentum entries; range breakouts; leg and overall stop-loss, target, trailing and lock-and-trail; every re-entry kind (immediate, at cost, momentum, reversed); lazy legs; and indicator conditions written as expressions.",
       "since": "build, 2026-10-29, accepted by the operator",
-      "status": "partly built in A5 (`65d05dd`): entry and exit timing, leg stop-loss and target, simple momentum on a leg, re-entry at cost and the overall MTM stop; the rest is B4's and B5's: [strategy-spec](next/strategy-spec.md)",
-      "state": "partly built"
+      "status": "built in A5 (`65d05dd`), B4 (`2fe503a`) and B5 (`6984ff8`, `6920a17`, `4fe42db`, `9b6afec`): [strategy-spec](next/strategy-spec.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:23.436Z"
     },
     {
       "id": "SPEC-3",
@@ -664,8 +690,10 @@
       "section": "3. The simulator",
       "text": "**An order decided at second *t* fills at the touch of second *t + 1*:** a buy at the ask, a sell at the bid (was row 7). A run may choose another fill model; this is the one a new run starts with.",
       "since": "the operator, 2026-10-29",
-      "status": "partly built in A4 (`e712092`): `next_touch` market orders on index options, in `ssp-core::sim`; the other fill models are B4's: [simulator](next/simulator.md) §4",
-      "state": "partly built"
+      "status": "built: `next_touch` in A4 (`e712092`), `same_touch` and `ltp` in B4 (`2827efa`); `next_bar_open` waits for C1",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:22.963Z"
     },
     {
       "id": "SIM-2",
@@ -709,8 +737,10 @@
       "section": "3. The simulator",
       "text": "**Exercise STT is charged on the intrinsic value:** a long option settled in the money pays `stt_on_exercise` on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none (was row 33).",
       "since": "the operator, 2026-11-03",
-      "status": "decided, not built: `f7d2150` leaves the charge and net P&L unknown (`exercise_basis`) until B4 charges the intrinsic value",
-      "state": "decided, not built"
+      "status": "built in B4 (`bf03d30`): exercise STT on the intrinsic value, `exercise_basis` in the settlement event",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:17.929Z"
     },
     {
       "id": "SIM-7",
@@ -718,8 +748,10 @@
       "section": "3. The simulator",
       "text": "**A settlement proxy between paise is rounded to the nearest paisa, ties away from zero:** the 30-minute proxy's mean settles at that whole-paisa price, still flagged `approximate`, with its exact sum and captured-second count kept in the settlement event; the stored formats do not change (was row 34).",
       "since": "the operator, 2026-11-03",
-      "status": "decided, not built: `f7d2150` leaves such a settlement unknown (`fractional_proxy_paise`) until B4 rounds it",
-      "state": "decided, not built"
+      "status": "built in B4 (`bf03d30`): a proxy between paise rounds to the nearest paisa, flagged approximate",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:18.111Z"
     },
     {
       "id": "PY-1",
@@ -727,8 +759,10 @@
       "section": "4. Python analytics",
       "text": "**Python is for analytics and charts only.** After the Rust engine has executed a run's trades, the analyses and the charts are prepared from those trades automatically. No user writes or reaches Python code (was row 22).",
       "since": "the operator, 2026-10-29",
-      "status": "partly built in B6 (`fbcafb9` to `10cae1f`, the `product` track): the worker runs the project's own analyses on a finished run's view, after it is stored; [analytics-worker](next/analytics-worker.md)",
-      "state": "partly built"
+      "status": "built in B6 (`fbcafb9` to `526140e`) and B7 (`b480029` on): [analytics-worker](completed/analytics/analytics-worker.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:23.854Z"
     },
     {
       "id": "PY-2",
@@ -736,8 +770,10 @@
       "section": "4. Python analytics",
       "text": "**An `analysis` job follows every run on its own:** queued when a run, a sweep, a walk-forward or an applied adjustment (ANA-6) finishes, it reads only the stored results and the per-day market table, runs the project's own analysis code in the `ssp-worker` container within its caps, and writes the statistics and the Plotly figure specifications the dashboard draws.",
       "since": "build, 2026-10-29",
-      "status": "partly built: an `analysis` job is queued when a run finishes and when an adjustment is applied (A6, `b64c068`, `a3c22d0`), and the worker runs it within its limits, outside the market's session (B6, `fbcafb9` to `526140e`); the sweeps and walk-forwards are B7's: [analytics-worker](next/analytics-worker.md)",
-      "state": "partly built"
+      "status": "built: queued by `ssp-app` (A6, `b64c068`, `a3c22d0`), run by the worker within its limits (B6, B7): [analytics-worker](completed/analytics/analytics-worker.md)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:24.043Z"
     },
     {
       "id": "ANA-1",
@@ -808,8 +844,10 @@
       "section": "5. Analytics",
       "text": "**Every trial is recorded.** Each run of a parameter sweep, an optimisation or a manual re-run of a strategy family is kept with its return series, so the deflated Sharpe ratio and the probability of backtest overfitting count every attempt, not only the best.",
       "since": "build, 2026-10-29",
-      "status": "partly built: every finished run and every new adjustment records a trial with its daily returns, counted in its family (A6, `b64c068`, `a3c22d0`); sweeps and optimisations from B7: [analytics-plan](next/analytics-plan.md) §4",
-      "state": "partly built"
+      "status": "built: runs and adjustments in A6 (`b64c068`, `a3c22d0`), sweeps and walk-forwards in B7 (`296171b`, `ee1fd6e`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:20.800Z"
     },
     {
       "id": "VAL-2",
@@ -817,8 +855,10 @@
       "section": "5. Analytics",
       "text": "**Walk-forward and cross-validation are purged and embargoed:** a trade spanning a split is dropped from the in-sample and an embargo of at least the longest holding period follows; walk-forward (anchored or rolling), CSCV and CPCV are offered, the stitched out-of-sample curve being the walk-forward's result.",
       "since": "build, 2026-10-29",
-      "status": "decided, not built: [analytics-plan](next/analytics-plan.md) §4",
-      "state": "decided, not built"
+      "status": "built for walk-forwards in B7 (`9bc4660`, `ed3e2b5`, `97c4226`); CSCV and CPCV work on whole sessions and cannot drop one trade (VAL-9)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:21.004Z"
     },
     {
       "id": "VAL-3",
@@ -826,8 +866,10 @@
       "section": "5. Analytics",
       "text": "**A hold-out can be locked and spent once:** the most recent part of a family's range, untouchable by any run until the user spends it on a final configuration; the spend is recorded and cannot be undone.",
       "since": "build, 2026-10-29",
-      "status": "partly built: a run whose range touches a locked, unspent hold-out is refused with `409 holdout_locked` (A6, `9b90505`); locking and spending are B7's: [analytics-plan](next/analytics-plan.md) §4",
-      "state": "partly built"
+      "status": "built: the refusal in A6 (`9b90505`), the lock and spend in B7 (`11dbde9`, `b7705f9`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:21.207Z"
     },
     {
       "id": "SIM-8",
@@ -835,10 +877,10 @@
       "section": "3. The simulator",
       "text": "**Lot sizes are refreshed every day from the broker's public instrument master,** Dhan's `api-scrip-master-detailed.csv`, which needs no credential (SAF-1 stands): a job after the close downloads it, updates `lot_sizes` for every underlying and contract, and deletes the file. **An equity's lot comes from the same file's row for that stock,** so an equity leg's quantity is `lots × lot_size` like any other (RELIANCE's is 1); the earliest refreshed row also stands for earlier archived days, because a cash lot is not revised by contract. A refreshed row names the file's date in `source` and counts as verified. A failed download changes nothing and tells the admin. This amends SIM-4 for lot sizes (was row 36).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: the refresh job in B9, equity legs in B4's T7b2",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T03:06:23.889Z"
+      "status": "built: the daily refresh in B9 (`5d720b6`, `545091d`, `231055a`), equity lots in runs in B4 (`bc08fed`), a failure told to the admin in B8 (`0dadece`); run only against a fixture so far",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:18.302Z"
     },
     {
       "id": "ENG-10",
@@ -846,10 +888,10 @@
       "section": "1. The engine",
       "text": "**A matrix day's DTE is its nearest expiry:** the nearest expiry in that day's file, in calendar days as ENG-9 says, whichever legs the strategy holds, because tickvault saves by nearest expiry. A strategy mixing a future and equity takes the same number (was row 37).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: B4's T7b2",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T03:06:53.993Z"
+      "status": "built in B4 (`e9fbee2`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:18.670Z"
     },
     {
       "id": "SPEC-6",
@@ -857,10 +899,10 @@
       "section": "2. The strategy builder",
       "text": "**A DTE filter on an equity-only strategy is the user's choice, not a refusal:** an equity has no expiry, so run setup tells the user the filter cannot apply and asks whether to continue without it or stop. A run that continues records that the filter was not applied, and its results say so (was row 37).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: the run's check in B4's T7b2, the prompt in B8",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T03:07:17.295Z"
+      "status": "built: the run's check in B4 (`e9fbee2`), `accepted_warnings` in B9 (`13261c1`), run setup's Continue or Stop in B8 (`0ca5b72`, `43955c4`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:18.853Z"
     },
     {
       "id": "ANA-8",
@@ -879,10 +921,10 @@
       "section": "2. The strategy builder",
       "text": "**How a hybrid stop behaves is the strategy's choice, not the engine's:** `hybrid_stop_loss` names a mode. `protect_profit` holds `base_sl` until the combined premium has fallen by `activation_decay_percent`, then `hard_sl`. `cut_loss` is algo_engine's: `hard_sl` holds from the start, and once the premium has risen by that percentage a stop of `base_sl` less (rise − activation) × a scaling factor applies. Both levels are of the combined premium, and the scaling factor is the strategy's. **Trailing is optional in either mode:** on, the stop follows the premium at a distance the strategy gives; off, it does not trail. Nothing here has a built-in value: a setting a mode needs and the strategy leaves out is refused (was row 39).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: the document and the run in B5, the builder's inputs in B8",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T07:20:06.648Z"
+      "status": "built: the document and the run in B5 (`733d4e0`), the builder's inputs in B8 (`9881969`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:19.042Z"
     },
     {
       "id": "ACC-6",
@@ -890,10 +932,10 @@
       "section": "3a. Accounts and access",
       "text": "**Every signed-in user may choose a brokerage plan for a run:** they read the plans through a route of their own, and only the admin changes them, so a teammate's net figures can include real costs instead of always reading \"excl. brokerage\" (was row 40).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: a read-only route with B7's ssp-app routes, the run setup page in B8's last task",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T07:56:00.417Z"
+      "status": "built: the route in B7 (`faef614`), run setup in B8 (`c0ae6d5`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:24.285Z"
     },
     {
       "id": "ANA-9",
@@ -901,10 +943,10 @@
       "section": "5. Analytics",
       "text": "**Five meanings in `metrics.json`:** `edge_ratio` is mean(MFE) / mean(|MAE|) over each trade's whole life, with one unit for every trade. `sqn` takes R as the trade's net P&L with one unit for every trade, and N is not capped. `sharpe_lo` uses the Newey-West lags, floor(4(T/100)^(2/9)). The `mc_*` keys reshuffle the real trades, 10,000 paths, the seed stored on each key. `corr_vix_change` is India VIX's open-to-close change, beside the index's open-to-close return (was row 41).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, built with B7's `metrics.json in full`",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T09:41:34.442Z"
+      "status": "built in B7 (`bd1e225`, `b8104a5`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:19.373Z"
     },
     {
       "id": "VAL-4",
@@ -912,10 +954,10 @@
       "section": "5. Analytics",
       "text": "**A replay is not a trial:** a replay with a strategy attached adds nothing to the trial ledger or to its family's count, even though VAL-1 counts every manual re-run. A replay is one day that is watched, and the count is kept for a strategy over a date range. A replay with a strategy still cannot reach a locked hold-out or an axis-untrusted day (was row 42).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, matches what is built: replays write nothing to the trial ledger",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T13:08:27.107Z"
+      "status": "built: a replay writes nothing to the trial ledger, and keeps out of a hold-out (`8a8472c`) and untrusted days (`62065c3`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:21.532Z"
     },
     {
       "id": "VAL-5",
@@ -923,10 +965,10 @@
       "section": "5. Analytics",
       "text": "**A trial that never traded has a Sharpe ratio of 0:** its P&L is known to be zero because it stood aside, so it is not unknown data (rule 5), though its Sharpe ratio is 0/0. It stays an attempt: it counts in the family's N and in every figure that needs all the trials, and the same reading holds for a half of a trial in PBO. The number of flat trials is shown beside the figures. A trial with an unknown day is still left out and still makes those figures unknown (VAL-1) (was row 43).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, not built: R-sweep reads a flat trial as unknown until the validation track changes it",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T14:02:12.234Z"
+      "status": "built in B7 (`db8c31c`, `9b2482a`, `4cea028`, `f154414`), shown on the page in B8 (`e0762e4`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:21.860Z"
     },
     {
       "id": "ANA-10",
@@ -934,10 +976,10 @@
       "section": "5. Analytics",
       "text": "**`intraday_max_drawdown` is net of costs:** it comes from the 1-second path with each fill's charges and slippage percentage taken at that fill's second, so it is at least `max_drawdown` and the two read side by side. It is unknown when a kept day's net is unknown or the run has no `path.parquet`, the new per-run and per-trial file added under rule 9 (was row 44).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, built at 2f1c467",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T17:24:39.171Z"
+      "status": "built in B7 (`2f1c467`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:19.704Z"
     },
     {
       "id": "SIM-9",
@@ -945,10 +987,10 @@
       "section": "3. The simulator",
       "text": "**Each equity leg is charged on its own:** a leg closed by a real exit on its entry day is intraday, otherwise delivery, and two legs on one stock are not netted, though the exchange settles a client's net position per stock. The costs reference states the rule per trade (was row 45).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, built at 06bd821",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T17:24:39.958Z"
+      "status": "built in B4 (`06bd821`, `5a083b8`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:18.485Z"
     },
     {
       "id": "CACHE-4",
@@ -956,10 +998,10 @@
       "section": "Decided",
       "text": "**Two background targets move to what was measured:** a STOCKS transcode's target becomes 60 s and `registry_check`'s becomes 15 s, against 55.6 s and 12.05 s measured on beonedge on 2026-11-04. Both run after the close, so nobody waits on them; the targets a user feels were all met (was row 46).",
       "since": "the operator, 2026-11-04",
-      "status": "decided: replay-store-plan section 4 changes at B2's close",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T18:05:25.973Z"
+      "status": "built: [replay-store-plan](completed/replay-store/replay-store-plan.md) §4 holds both targets, met at 55.6 s and 12.05 s on `beonedge` (`e4f5445`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:26.151Z"
     },
     {
       "id": "VAL-6",
@@ -967,10 +1009,10 @@
       "section": "5. Analytics",
       "text": "**A family stays one strategy over one exact date range and data mode:** overlapping ranges do not share a count, so a sweep over a range one day different starts a new family, and overlapping walk-forward windows do not count each other. This is a known limit, since nudging a date resets N and leaves the deflated Sharpe ratio less strict than VAL-1 intends. It may be revisited after Stage B (was row 47).",
       "since": "the operator, 2026-11-04",
-      "status": "decided, as built; revisit after Stage B",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T18:07:18.272Z"
+      "status": "as built: `family_count` over `family_trial_counts`, by strategy, exact range and data mode; revisit after Stage B",
+      "state": "other",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:15:10.831Z"
     },
     {
       "id": "VAL-7",
@@ -978,10 +1020,10 @@
       "section": "5. Analytics",
       "text": "**A tested trade still open at a walk-forward window's end is dropped from that window:** as an in-sample trade spanning a split is, so a held strategy's stitched figures stay readable; the count of trades dropped is shown beside them (was row 48).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T21:06:31.193Z"
+      "status": "built in B7 (`97c4226`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:22.312Z"
     },
     {
       "id": "VAL-8",
@@ -989,10 +1031,10 @@
       "section": "5. Analytics",
       "text": "**A purge holds out everything entered at or after the first spanning trade's decision:** companion legs and later trades go with it, even those closed inside the in-sample, because those decisions were made beside a position that is no longer there. It only removes data, so nothing can leak; the label says so (was row 49).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, built at 9bc4660",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T21:06:31.598Z"
+      "status": "built in B7 (`9bc4660`, `ed3e2b5`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:22.534Z"
     },
     {
       "id": "VAL-9",
@@ -1000,10 +1042,10 @@
       "section": "5. Analytics",
       "text": "**PBO keeps showing for a strategy that carries a position, marked unpurged:** the daily series can drop whole sessions but never one trade, so its CSCV stays as the paper has it, with a plain note that it is unpurged, while CPCV reads unknown with `carries_positions` (was row 50).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-04T21:06:31.984Z"
+      "status": "built in B7 (`d277987`, `14ac8f9`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:22.741Z"
     },
     {
       "id": "ANA-11",
@@ -1011,10 +1053,10 @@
       "section": "5. Analytics",
       "text": "**The four analytics B7's plan names are built before Stage B closes:** the Greeks of the book with daily P&L attribution, the smile within one expiry, the probabilistic Sharpe ratio against a user's benchmark, and the signature plot on the archive (was row 51).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-05T00:43:47.687Z"
+      "status": "built in B7: attribution (`4d67ccb`, `34f6120`, `5c1011b`, `1f6cf63`), the smile (`f77de72`, `5c9574d`), the PSR (`8e1cdb4`), the signature plot (`ab4f1c9`, `369f256`, `1e70453`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:19.939Z"
     },
     {
       "id": "ANA-12",
@@ -1022,10 +1064,10 @@
       "section": "5. Analytics",
       "text": "**Greeks are calculated from the stored data when they are needed, and are not stored:** the book's Greeks and the P&L attribution are worked out from the run's fills and the market data already kept. A run records no Greeks, and no Greeks file or column is added to a run or the store.",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-05T00:46:33.855Z"
+      "status": "built in B7 (`4d67ccb`, `34f6120`, `1f6cf63`): a run stores no Greeks. The report's tables under `analysis/` hold the book's Greeks and the smile's IVs; whether ANA-12 allows them is put to the operator in Stage B's gate report",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:20.247Z"
     },
     {
       "id": "ANA-13",
@@ -1033,10 +1075,10 @@
       "section": "5. Analytics",
       "text": "**P&L attribution is sticky-strike:** each strike's own IV at the two reads gives the change in volatility, so it needs no fitted smile, and the report names the convention (was row 52).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-05T01:08:08.594Z"
+      "status": "built in B7 (`4d67ccb`)",
+      "state": "built",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:20.580Z"
     },
     {
       "id": "PRJ-10",
@@ -1044,10 +1086,10 @@
       "section": "1. The platform",
       "text": "**A check may read the finished archive on /srv/data at any time:** tickvault only saves data, so evidence need not wait for the close. PRJ-6's hold on the app's jobs is not touched.",
       "since": "the operator, 2026-11-05",
-      "status": "decided, in force",
-      "state": "decided, not built",
-      "by": "operator",
-      "on": "2026-11-05T04:25:52.549Z"
+      "status": "in force: build-prompts §1 item 7 (`24e541b`); `check signature` read the archive under it (`1e70453`)",
+      "state": "in force",
+      "by": "claude/closes",
+      "on": "2026-11-05T07:14:25.356Z"
     }
   ],
   "replaced": [

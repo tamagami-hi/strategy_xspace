@@ -292,9 +292,9 @@
         {
           "id": "B4 close",
           "track": "engine",
-          "status": "planned",
-          "also": [],
-          "waits": "product replay session (ssp-app, with B8)"
+          "status": "landed",
+          "commit": "4c4a60f",
+          "also": []
         }
       ]
     },
@@ -585,9 +585,9 @@
         {
           "id": "B2 data close",
           "track": "data",
-          "status": "planned",
-          "also": [],
-          "waits": "11 B2 targets on beonedge; product's transcode job landed at 762ec13, its ENCODING a candidate task 11 replaces"
+          "status": "landed",
+          "commit": "4c4a60f",
+          "also": []
         }
       ]
     },
@@ -762,7 +762,8 @@
         {
           "id": "B5 close",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c4a60f",
           "also": []
         }
       ]
@@ -1460,13 +1461,15 @@
         {
           "id": "B7 core close",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c4a60f",
           "also": []
         },
         {
           "id": "B7 app close",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c4a60f",
           "also": []
         }
       ]
@@ -1628,7 +1631,8 @@
         {
           "id": "B10 data close",
           "track": "data",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c4a60f",
           "also": []
         }
       ]
@@ -1931,7 +1935,8 @@
         {
           "id": "B8 close",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4c4a60f",
           "also": []
         }
       ]
@@ -2064,6 +2069,14 @@
     {
       "commit": "f1cace2",
       "note": "I001 import sort of four worker tests, before Stage B whole sweep"
+    },
+    {
+      "commit": "350d137",
+      "note": "Stage B's closes: removes the three moved plans' old paths, which 4c4a60f left behind; its body overclaims, corrected by ccf81ad"
+    },
+    {
+      "commit": "ccf81ad",
+      "note": "Stage B's closes: CLAUDE.md's standing block and the gate report's commit table; corrects 350d137's body"
     }
   ]
 }
