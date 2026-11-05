@@ -4,14 +4,11 @@
 
 ## Verdict
 
-**Awaiting the operator.** The gate is the operator's (rule 10) and it is not closed by this report. CI is green on `52a2927` (run 42014206841, all eight jobs), after three failed runs whose findings are in the CI section. The local sweep is green, and every milestone's work is on `main`, with what is not met listed under each one and under the limits below.
+**Closed by the operator, Thursday 2026-11-05.** Their word, on reading this report with CI green on `52a2927`:
 
-What the operator must do:
+> "Close the gate"
 
-1. Read "What to look at first", below.
-2. Decide the gate, and say so. Until then Stage C does not start.
-
-`main` is pushed: the operator asked for each push, and CI has been read.
+Every milestone's work is on `main`, with what is not met listed under each one and under the limits below; those stand as open items, and closing the gate accepts them. CI is green on `52a2927` (run 42014206841, all eight jobs), after three failed runs whose findings are in the CI section. Stage C may start when the operator asks: C1 waits for tickvault's upgrade, and C2 and C3 wait for their word.
 
 ## The commits
 
