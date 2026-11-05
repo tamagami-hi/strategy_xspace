@@ -4,14 +4,14 @@
 
 StrategySpace replays a full trading session of the Indian market one second at a time, then the next session and the one after, fast enough that a multi-day backtest never stalls. A strategy runs against the raw 1-second snapshots (index option chains with L1 quotes; stocks and futures with five-level depth) when it needs detail within the minute, or against the broker's OHLC candles of any timeframe when it does not. The results come with the analytics a strategy researcher needs before trusting a backtest: risk and drawdown statistics, breakdowns by days to expiry, Monte Carlo and bootstrap intervals, walk-forward and out-of-sample validation, and tests for overfitting and multiple testing. It will be served at `strategyspace.beonedge.in`, behind Cloudflare Access, for a small team.
 
-> **Status: Stage A built and through its gate (2026-10-31); Stage B under way, with B1, B3, B6 and B4's DATA part built (2026-11-03). Nothing is deployed yet.**
+> **Status: Stage A built and through its gate (2026-10-31); Stage B built, B1 to B10, its gate awaiting the operator (2026-11-05). Nothing is deployed yet.**
 > - **A0** laid the workspace: the Rust crates, the database schema and its seeds, the worker's and the dashboard's scaffolds, the three images and CI.
 > - **A1 and A2** read the archive's index option chains, decoding all 386 files on the server as tickvault's own scan does. They gave every index, India VIX and option a permanent id: all 390 index chain days registered, and the registry rebuilt the same from the archive. They added the calendar: days, expiries, days to expiry and market hours.
 > - **A3 to A5** built the engine's thin slice: the clock, the view and Greeks; charges and fills at the next second's touch; a run's files and metrics; and the builder's first features.
 > - **A6 and A7** built the service and the first dashboard: sign-in and sessions; the job queue, held during market hours; strategies, runs, results and adjustments; the admin's forms; and `ssp-app check run`.
 > - **Stage A's gate:** on the server, example A ran over every NIFTY day from 2026-07-23 to 2026-10-30 in 36.6 s, peaking at 176.3 MiB.
-> - **Stage B so far:** B1 and B3 read and register the stock and index F&O matrices (223 F&O stocks), and B6 is the Python analytics worker. [B4's DATA part](docs/market_data/reports/2026-11-03/b4-data.md) adds their guarded views, derived bars, warm-up and one-day clock controls; ENGINE's fills/runs and PRODUCT's replay sessions remain unfinished. The replay store (B2) is DATA's next handoff.
-> - **Verification:** current code `58b59d3` is verified by the local sweep, changed-app refresh, Rust/Python/UI coverage and both Playwright tests ([code checks](docs/code-checks.md)). The last recorded green CI is `d0ff4a5`, not this newer fingerprint; nothing was pushed here.
+> - **Stage B:** B1 and B3 read and register the stock and index F&O matrices; B2 is the replay store; B4 the full simulator, its holds, expiry settlement and the replay session; B5 the full builder, its expression language, every strike rule, risk rule and re-entry; B6 and B7 the Python worker and every analysis, sweeps, walk-forwards, the hold-out and the is-it-real figures; B8 the full dashboard; B9 the accounts and admin; B10 the market data API over archived days. Candles, OHLC runs and SPAN margin are Stage C's.
+> - **Verification:** code `f1cace2` is verified by one whole sweep (2,612 Rust, 854 Python, 998 Vitest tests and 40 Playwright journeys, lines 96.59%, 98.11% and 98.67% covered). The last recorded green CI is `d0ff4a5`, older than this code: [the gate report](docs/reports/2026-11-05/stage-b-gate.md) has what remains.
 >
 > See the [plan](docs/plans/strategy-space-plan.md) and the [build order](docs/plans/next/build-order.md).
 
@@ -68,7 +68,7 @@ Prices are stored as integer paise, so nothing is rounded. The archive held 502 
 
 ### Why a replay store
 
-Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s, so caching raw days would make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by its own security ids: a strategy that needs NIFTY's spot and ten strikes reads only those columns. The reasoning and measurements are in the [replay store plan](docs/market_data/next/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
+Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s, so caching raw days would make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by its own security ids: a strategy that needs NIFTY's spot and ten strikes reads only those columns. The reasoning and measurements are in the [replay store plan](docs/market_data/completed/replay-store/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
 
 ## Tech stack
 
@@ -96,7 +96,7 @@ crates/
                        metrics, adjust (a finished run seen through a view) and access (the Access JWT check)
   ssp-app/             the dashboard's service (accounts, jobs, runs, results, admin) and the headless check runners:
                        library ssp_app and binary ssp-app
-  ssp-feed/            the market data API: library ssp_feed and binary ssp-feed (serving /health until B10)
+  ssp-feed/            the market data API: library ssp_feed and binary ssp-feed
 python/                the analytics worker, ssp_worker: its supervisor, child and analyses (uv, uv.lock)
 ui/                    the dashboard: React, Vite, TypeScript (.nvmrc: Node 24)
 migrations/            the Postgres schema and its seeds, embedded in ssp-app
@@ -200,7 +200,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
 | A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | **done** (A0 to A7; its gate 2026-10-31) |
-| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | in progress (B1, B3, B6 and B4 DATA built; overall B4 and Stage B unfinished) |
+| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | built (B1 to B10); its [gate](docs/reports/2026-11-05/stage-b-gate.md) awaits the operator |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 
 Details are in the [build order](docs/plans/next/build-order.md).

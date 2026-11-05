@@ -2,7 +2,7 @@
 
 **Status: phase 0 built 2026-10-28; the plans completed 2026-10-29 (PRJ-5); the build is ordered in [build-order.md](next/build-order.md) and has started: A0, the workspace and CI, was built on 2026-10-29 ([build-log.md](build-log.md) A0), A1, the archive reader for the index chain files, on 2026-10-30, and A2, the registry and the calendar for the index chains, the same day ([the market data library's build log](../market_data/build-log.md) A1 and A2).** This page is the map: what the platform is, which plan covers which part, and in what order it is built. The phases 1 to 7 proposed on 2026-10-28 are replaced by the build order's stages, because the operator's answers of 2026-10-29 changed the shape (multi-user, strategies written in the app, the market data API, candles from tickvault). Later answers the same day removed Python strategies (Python only analyses the results), held backtesting during market hours, made a finished result adjustable without a rerun, and added sharing, the admin's risk-free rate and today's session in the feed.
 
-**DATA update (2026-11-03):** B4's multi-source view/clock, derived bars, warm-up and one-day controls are built ([DATA build log](../market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)). B2/B10 remain DATA's next work; overall B4 and Stage B remain unfinished. SRC-7 and SPEC-5 are confirmed as built, SIM-6/SIM-7 are decided but await ENGINE implementation, and no question is open (next 36).
+**Where it stands (2026-11-05):** Stage A passed its gate on 2026-10-31. Stage B is built, B1 to B10, and its gate is the operator's ([the report](../reports/2026-11-05/stage-b-gate.md)); Stage C waits on tickvault's candle files, the operator and the `.env`. No question is open (the next row is 53). Nothing is deployed.
 
 ## What is being built
 
@@ -14,18 +14,18 @@ A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PR
 | --- | --- | --- |
 | services, crates, modules, storage, security, resources | [architecture.md](next/architecture.md) | platform |
 | the order of the build, milestones and their evidence | [build-order.md](next/build-order.md) | platform |
-| sign-in, roles, the admin, service tokens | [accounts-and-access.md](next/accounts-and-access.md) | platform |
+| sign-in, roles, the admin, service tokens | [accounts-and-access.md](../completed/accounts/accounts-and-access.md) | platform |
 | Postgres tables and the result files | [data-model.md](next/data-model.md) | platform |
 | the dashboard's API and its event streams | [http-api.md](next/http-api.md) | platform |
 | the dashboard's pages | [dashboard.md](next/dashboard.md) | platform |
 | reading tickvault's archive | [tickvault-archive.md](../market_data/reference/tickvault-archive.md) | market data |
-| the columnar replay store | [replay-store-plan.md](../market_data/next/replay-store-plan.md) | market data |
+| the columnar replay store | [replay-store-plan.md](../market_data/completed/replay-store/replay-store-plan.md) | market data |
 | security ids | [security-id-plan.md](../market_data/next/security-id-plan.md) | market data |
 | broker candles | [candles-plan.md](../market_data/next/candles-plan.md) | market data |
 | the market data API | [feed-api-plan.md](../market_data/next/feed-api-plan.md) | market data |
 | the strategy builder | [strategy-spec.md](../engine/next/strategy-spec.md) | engine |
 | the simulator: clock, fills, slippage, charges, Greeks | [simulator.md](../engine/next/simulator.md) | engine |
-| the Python analytics worker | [analytics-worker.md](../engine/next/analytics-worker.md) | engine |
+| the Python analytics worker | [analytics-worker.md](../engine/completed/analytics/analytics-worker.md) | engine |
 | analytics, validation, optimisation | [analytics-plan.md](../engine/next/analytics-plan.md) | engine |
 
 The references they rest on: [validation and overfitting](../engine/reference/validation-and-overfitting.md), [returns, risk, volatility and regimes](../engine/reference/return-risk-and-regime-analytics.md), [Indian market costs and contracts](reference/indian-market-costs-and-contracts.md), [the archive survey](../market_data/reports/2026-10-28/archive-survey.md).

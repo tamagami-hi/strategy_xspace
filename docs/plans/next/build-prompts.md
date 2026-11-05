@@ -24,7 +24,7 @@
     - **A task that runs past about 45 minutes,** or a failure that survives three attempts, follows RULES.md's "Three attempts, then move on".
 12. **Alone or a track:** say at the start whether you are working alone on `main` or as a track in its worktree, and read [parallel-build.md](parallel-build.md).
 
-**The machine** (checked 2026-10-29): Rust 1.98 stable with clippy, rustfmt and `cargo-llvm-cov`; Node 24 with npm 12 (the project uses npm and `npm ci`; pnpm 11 is also installed and unused); uv 0.10 with Python 3.13; Docker 28 with Compose 2.40, which runs the local Postgres for the integration tests. `shellcheck` is not installed locally; CI runs it. Local sign-in uses `SSP_DEV_ACCESS_EMAIL` with Access off on loopback ([accounts-and-access](accounts-and-access.md) §2).
+**The machine** (checked 2026-10-29): Rust 1.98 stable with clippy, rustfmt and `cargo-llvm-cov`; Node 24 with npm 12 (the project uses npm and `npm ci`; pnpm 11 is also installed and unused); uv 0.10 with Python 3.13; Docker 28 with Compose 2.40, which runs the local Postgres for the integration tests. `shellcheck` is not installed locally; CI runs it. Local sign-in uses `SSP_DEV_ACCESS_EMAIL` with Access off on loopback ([accounts-and-access](../../completed/accounts/accounts-and-access.md) §2).
 
 ## 2. One stage at a time (fewest prompts)
 

@@ -34,7 +34,7 @@ With a required variable unset it logs `feed configuration incomplete` and serve
 
 - Cloudflare checks them against the feed's Access application (`strategyspace.beonedge.in/api/feed`, Service Auth policy) and forwards the request with `Cf-Access-Jwt-Assertion`.
 - **`ssp-feed` verifies that JWT** (the team's keys, `aud` = `SSP_FEED_ACCESS_AUD`, `iss`, `exp`, a non-empty `common_name`) and refuses anything else with `401`.
-- The secret never reaches `ssp-feed`. The `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../plans/next/accounts-and-access.md) §6).
+- The secret never reaches `ssp-feed`. The `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../completed/accounts/accounts-and-access.md) §6).
 - A token is created per consuming application, named after it, and revoked when the application is retired. Nothing about tokens lives in this repository.
 
 ## Conventions

@@ -30,7 +30,7 @@
 
 - Cloudflare checks them against the feed's Access application (`strategyspace.beonedge.in/api/feed`, Service Auth policy) and forwards the request with `Cf-Access-Jwt-Assertion`.
 - **`ssp-feed` verifies that JWT** (the team's keys, `aud` = `SSP_FEED_ACCESS_AUD`, `iss`, `exp`, a non-empty `common_name`) and refuses anything else with `401`.
-- The secret never reaches `ssp-feed`. The `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../../plans/next/accounts-and-access.md) §6).
+- The secret never reaches `ssp-feed`. The `common_name` is logged per request, so each consumer's use is visible ([accounts-and-access](../../completed/accounts/accounts-and-access.md) §6).
 - A token is created per consuming application, named after it, and revoked when the application is retired. Nothing about tokens lives in this repository.
 
 ## 3. Conventions
@@ -207,5 +207,5 @@ In `tests/unit/core/feed/`, `tests/unit/feed/` and `tests/integration/feed/` (RU
 - **Derived bars:** `source=derived` returns only bars closed by `to`, built from archived seconds with BAR-3's gap/session-cut flags. Serving them creates no file or database row.
 - **Candles before tickvault writes them (BAR-4):** `source=candles` answers `422 unconfigured`; `source=derived` works for finished days and names its source.
 - **Formats:** JSON, Arrow and CSV of one query carry identical values.
-- **Auth:** the JWT checks of [accounts-and-access](../../plans/next/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged, and the secret never is.
+- **Auth:** the JWT checks of [accounts-and-access](../../completed/accounts/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged, and the secret never is.
 - **Limits:** a span past its limit answers `413` (`seconds`' one day and 50 securities, `candles`' 1m; the other timeframes by their table); paging by cursor returns every row exactly once, and a page ends at its bytes before its rows; the fifth stream on one token answers `429 too_many_streams`.

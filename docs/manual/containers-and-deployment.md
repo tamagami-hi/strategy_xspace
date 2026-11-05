@@ -84,7 +84,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 **A service token per application** (when one is connected): Access controls → Service credentials → **Create service token** (e.g. `charts-app`). Cloudflare shows the secret once; it goes straight into that application's own configuration, never into this repository or this stack's `.env`. Add the token to **feed-clients**, and revoke it when the application is retired.
 
-**After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates the teammate's account, bound to the same Google email Access admits ([accounts-and-access](../plans/next/accounts-and-access.md)).
+**After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates the teammate's account, bound to the same Google email Access admits ([accounts-and-access](../completed/accounts/accounts-and-access.md)).
 
 ## Step 3: `.env` and the first deploy
 
@@ -93,7 +93,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 ## The admin's account (`ssp-app admin`)
 
-`ssp-app` seeds the admin at its first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and refuses to start without them while no admin exists. A later start with other values changes nothing, so the password may then leave the `.env` ([accounts-and-access](../plans/next/accounts-and-access.md) §4). Afterwards two subcommands of the same binary change the admin, against `SSP_DATABASE_URL`; each revokes every session of the admin and writes an audit event:
+`ssp-app` seeds the admin at its first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and refuses to start without them while no admin exists. A later start with other values changes nothing, so the password may then leave the `.env` ([accounts-and-access](../completed/accounts/accounts-and-access.md) §4). Afterwards two subcommands of the same binary change the admin, against `SSP_DATABASE_URL`; each revokes every session of the admin and writes an audit event:
 
 ```bash
 docker exec -it ssp-app ssp-app admin reset-password      # prompts twice, with echo off
@@ -177,7 +177,7 @@ docker image rm ssp-app:<tag>
 
 ## Measuring the store (`ssp-app check store`)
 
-`ssp-app check store` transcodes and publishes every source of each archived day of `--underlying` from `--from` to `--to` into a cache of its own, one encoding per run, then reads the first day back the ways [replay-store-plan](../market_data/next/replay-store-plan.md) §4's targets name (B2). It reads the registry folder `check register` left and never writes it. Every flag is required, so no encoding passes as a default: `--capacity` 1024 or 3600, `--codec` `lz4` or `zstd1`, `--orientation` `security` or `second`, and `--limit-mib`, the transcode's byte limit, from 1 to 96. `--cache` is a folder that exists, outside the archive; each run takes a fresh one, since a day already stored is refused, and what it fills stays yours to remove. The `transcode` job's own choice is `ENCODING` and `LIMIT_BYTES` in `crates/ssp-app/src/jobs/transcode.rs`.
+`ssp-app check store` transcodes and publishes every source of each archived day of `--underlying` from `--from` to `--to` into a cache of its own, one encoding per run, then reads the first day back the ways [replay-store-plan](../market_data/completed/replay-store/replay-store-plan.md) §4's targets name (B2). It reads the registry folder `check register` left and never writes it. Every flag is required, so no encoding passes as a default: `--capacity` 1024 or 3600, `--codec` `lz4` or `zstd1`, `--orientation` `security` or `second`, and `--limit-mib`, the transcode's byte limit, from 1 to 96. `--cache` is a folder that exists, outside the archive; each run takes a fresh one, since a day already stored is refused, and what it fills stays yours to remove. The `transcode` job's own choice is `ENCODING` and `LIMIT_BYTES` in `crates/ssp-app/src/jobs/transcode.rs`.
 
 The JSON on stdout gives the encoding and `limit_bytes`; each day's `generation`, `publish_seconds` and, per source, `seconds`, `frames`, `securities`, `files`, `bytes` and `peak_rss_kib` (`VmHWM`); and `reads`, over the first day's chain: `seek_mean_ms`, `seek_max_ms`, `one_security_day_ms`, `stored_open_ms`, `stored_walk_ms`, `archive_open_ms`, `crossing_ms`, `crossing_replayed_ms` and `peak_rss_kib`. The two crossings need a second day in the range, and are null without one. `crossing_ms` joins the next day's prefetch straight after a no-op walk, so it is that day's whole open; `crossing_replayed_ms` holds the first day for 2 s first, as a replay at a person's pace does, and is the one §4's target reads. No page cache is dropped, so reads are warm unless it runs after a restart. It exits 0 when the run finished, 1 when a transcode, a publication or a read was refused, and 2 on a usage error. It needs no `.env`, database or network. Locally:
 

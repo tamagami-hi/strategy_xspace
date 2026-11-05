@@ -61,7 +61,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 
 **Tasks** (A4's and A5's self-contained parts first, beside `data`'s A3):
 
-1. **`results`** (A4): the files of [data-model](data-model.md) §3 written and read back (`ssp_schema` 1), each run's `.partial` folder renamed when complete, and the view of [analytics-worker](../../engine/next/analytics-worker.md) §3 (`view.json`, `daily.parquet`, `trades.parquet`).
+1. **`results`** (A4): the files of [data-model](data-model.md) §3 written and read back (`ssp_schema` 1), each run's `.partial` folder renamed when complete, and the view of [analytics-worker](../../engine/completed/analytics/analytics-worker.md) §3 (`view.json`, `daily.parquet`, `trades.parquet`).
 2. **`metrics`** (A4): the thin slice's rows of [analytics-plan](../../engine/next/analytics-plan.md) §2.
 3. **`spec`, the document** (A5's parsing): its types (unknown fields refused), parameters, [strategy-spec](../../engine/next/strategy-spec.md) §9's codes, the JSON Schema of `GET /strategies/schema`, and the series and columns a document reads.
 4. **`costs`** (A4), once `data`'s task 1 is on `main`: charges exact in nano-paise per component and rounded per day, brokerage plans, lot sizes by the contract's expiry, all from the `tables` rows for the underlying's exchange.
@@ -75,7 +75,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 **Owns:**
 - `crates/ssp-core/src/` modules `results`, `metrics`, `spec`, `costs`, `sim`, `adjust`, `backtest`, `expr`, `sweep`, with their tests under `tests/unit/core/<module>/`;
 - `tests/fixtures/examples/**` and `tests/fixtures/indicators/**`, each with its own generator and manifest;
-- `docs/engine/**`, except `next/analytics-worker.md` (`product`'s).
+- `docs/engine/**`, except `completed/analytics/analytics-worker.md` (`product`'s).
 
 **Needs**, from `data`: task 1 before `costs`; tasks 5 and 6 before `sim` and the interpreter; task 9 before `backtest::run`'s refusal; tasks 3 and 9 before A5's resolution tests; B1 and B3 (on `main` before the gate) before B4's and B5's futures and stock legs; its B4 part (after the gate) before anything of B4 or B5 that reads derived bars. From `product`: nothing.
 
@@ -105,7 +105,7 @@ Each track's tasks are in order. A task that waits on another track names the ta
 - `migrations/`, numbers `0003` to `0049`;
 - `python/**` and `tests/python/**`; `ui/**`; `docker/**`; `.github/workflows/ci.yml`;
 - `config/env.example` and `release_manager/stacks/strategy_space/.env.example`;
-- `docs/plans/**` and `docs/manual/**`, except what §4 shares and the feed's manual page (`data`'s); and `docs/engine/next/analytics-worker.md`.
+- `docs/plans/**` and `docs/manual/**`, except what §4 shares and the feed's manual page (`data`'s); and `docs/engine/completed/analytics/analytics-worker.md`.
 
 **Needs:** from `data`, task 1 (before `cli.rs` and the `tables` rows) and task 9 (before A6's task 7), its B4 part (before B8's replay session), B2's `ssp-core::store` (before its `transcode` handler, with B9), then B10's `ssp-core::feed` (before B8's chain panel and charts); from `engine`, tasks 3, 1, 6 and 7 as A6's tasks name them, B7's `sweep` before B7's `ssp-app` part, and B4 before B8's replay session.
 
@@ -119,14 +119,14 @@ Each is fixed in the plan named here, now. A producer changes one only by correc
 | **The underlying's name:** `ssp_core::archive::layout::Underlying`, `Copy`, ordered by its name's bytes; `from_name(&str) -> Option<Underlying>` for capital letters and digits, 1 to 31 bytes; `name(&self) -> &str`; no list of names | `data` 1 | every track | [security-id-plan](../../market_data/next/security-id-plan.md) §3 |
 | **The admin rows:** `ssp_core::tables::{SessionRow, HolidayRow, LotSizeRow, ChargeRow, RiskFreeRateRow, BrokeragePlanRow}`, one field per column of their tables but the audit trail's (`source`, `note`, `description`, `verified_by`, `verified_at`, `entered_by`, `entered_at` and a holiday's `id`, which only the admin pages show, from Postgres), and the lookup of the row in force | `data` 1 | `engine` (`costs`), `product` (loads them) | [data-model](data-model.md) §2, [architecture](architecture.md) §2 |
 | **The catalogue:** the object, its order, its reasons and their exact messages; `ssp_core::catalogue` builds it | `data` 9 | `product` (A6, A7), `engine` (`spec`, `backtest`) | [http-api](http-api.md) §8 |
-| **A run's files and a view's files:** fills, trades, daily, equity, events, `metrics.json`, `run.json`, with `ssp_schema` 1; `view/` | `engine` 1 | `product` (routes, B6) | [data-model](data-model.md) §3, [analytics-worker](../../engine/next/analytics-worker.md) §3 |
+| **A run's files and a view's files:** fills, trades, daily, equity, events, `metrics.json`, `run.json`, with `ssp_schema` 1; `view/` | `engine` 1 | `product` (routes, B6) | [data-model](data-model.md) §3, [analytics-worker](../../engine/completed/analytics/analytics-worker.md) §3 |
 | **The strategy document, its validation and its JSON Schema** | `engine` 3 | `product` (A6, A7) | [strategy-spec](../../engine/next/strategy-spec.md), [http-api](http-api.md) §3 |
 | **The run's entry point:** `ssp_core::backtest::run(input, progress, stop)`, its input, summary and errors | `engine` 7 | `product` (the runner, `check run`) | [simulator](../../engine/next/simulator.md) §1 |
 | **The day form and the budget:** `DayColumns`, two open days per job, 384 MiB | `data` 4 | `engine` (`sim`, sweeps), `product` (replays) | [simulator](../../engine/next/simulator.md) §2, [architecture](architecture.md) §6 |
 | **B4 DATA interfaces, built:** `Clock<S: Opens>`/`Sources`/`Arc<SourceDays>`, `MatrixDay`, `View<D: Holds>`/`MatrixSnapshot`, `PriceSeries`/tracked derived bars/`warm_up`, and one-day `Replay`/`Speed`/`Moved` | `data` B4 | `engine` (matrix execution and B5 indicators), `product` (replay session) | [simulator](../../engine/next/simulator.md) §2, §3, §7; [approved close evidence](../../market_data/reports/2026-11-03/b4-data.md) |
 | **The market table:** `market/daily/<UNDERLYING>.parquet`, its columns and types | `data` 8 | `product` (B6, B7's Python part) | [analytics-plan](../../engine/next/analytics-plan.md) §1 |
 | **The feed's role:** `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` | `product` 4 | `data` (B10) | [architecture](architecture.md) §5, §7 |
-| **The Access check:** `ssp_core::access` | `product` 1 | `data` (B10) | [accounts-and-access](accounts-and-access.md) §2, §6 |
+| **The Access check:** `ssp_core::access` | `product` 1 | `data` (B10) | [accounts-and-access](../../completed/accounts/accounts-and-access.md) §2, §6 |
 
 The clock's and the view's calls are described as built in simulator §2 and §3 (A3 and B4 DATA), with the data-time controls in §7. The new row fixes DATA's interfaces only: `engine` still owns fills/runs and the interpreter, `product` the replay session, publication and seek reset. The store's interface arrives with B2, not this close.
 
