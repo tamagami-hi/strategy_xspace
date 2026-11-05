@@ -7,6 +7,7 @@ pub mod catalogue;
 pub mod clock;
 pub mod costs;
 pub mod exchange;
+pub mod exposure;
 pub mod expr;
 pub mod feed;
 pub mod greeks;

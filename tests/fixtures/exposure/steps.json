@@ -1,0 +1,47 @@
+{
+ "command": "uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 --with scipy==1.17.1 python tests/fixtures/exposure/steps.py",
+ "rate_ppb": 52500000,
+ "step_seconds": 300,
+ "days": [
+  {
+   "date": "2026-10-26",
+   "gross_pnl": -253500,
+   "delta": -286627.58443350927,
+   "gamma": -146251.83906597775,
+   "theta": 106580.9639457174,
+   "vega": 77355.76140010587,
+   "execution": -3575.0,
+   "path": -249925.0,
+   "reads": 119,
+   "residual": -982.3018463363114,
+   "residual_of_the_path": -982.3018463363114,
+   "book_after_entry": {
+    "delta": -1.2118475376978637,
+    "gamma": -0.2084263092272634,
+    "theta": 5098.79368457333,
+    "vega": -762.7474491442188,
+    "forward_paise": 2500457.583176519
+   }
+  },
+  {
+   "date": "2026-10-28",
+   "gross_pnl": -695500,
+   "delta": -14435.245423746994,
+   "gamma": -59585.2916119595,
+   "theta": 14007.62694841218,
+   "vega": -629964.4598107168,
+   "execution": -11050.0,
+   "path": -684450.0,
+   "reads": 25,
+   "residual": 5527.369898011093,
+   "residual_of_the_path": 5527.369898011093,
+   "book_after_entry": {
+    "delta": -2.0678461830807535,
+    "gamma": -0.05292085404583294,
+    "theta": 4035.995006371561,
+    "vega": -1696.9775794312434,
+    "forward_paise": 2501991.793726599
+   }
+  }
+ ]
+}

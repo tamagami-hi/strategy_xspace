@@ -1,0 +1,31 @@
+pub mod attribution;
+pub mod day;
+pub mod holding;
+pub mod leg;
+pub mod read;
+pub mod rows;
+pub mod stored;
+pub mod walk;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/support.rs"]
+pub(crate) mod support;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/attribution.rs"]
+mod attribution_tests;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/carried.rs"]
+mod carried;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/unchanged.rs"]
+mod unchanged;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/unknowns.rs"]
+mod unknowns;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/views.rs"]
+mod views;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/vollib.rs"]
+mod vollib;

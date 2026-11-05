@@ -1,0 +1,93 @@
+use super::attribution::Attributed;
+use super::holding::{Contract, Holding};
+use super::rows::{ATTRIBUTION_FILE, BOOK_FILE, RECORD_FILE};
+use crate::archive::chain::columns::{Column, PriceField};
+use crate::archive::layout::{MatrixKind, Underlying};
+use crate::backtest::input::DAY_BUDGET_BYTES;
+use crate::backtest::record::{RUN_FILE, RunRecord};
+use crate::clock::sources::{ChainSource, MatrixSource, Sources};
+use crate::exchange::Exchange;
+use crate::results::ResultsError;
+use crate::results::daily::DAILY_FILE;
+use crate::results::json::{read_json, write_json};
+use crate::results::table::{read_table, write_table};
+use crate::results::trades::{TRADES_FILE, Trade};
+use crate::results::view::ViewDay;
+use std::collections::BTreeSet;
+use std::path::Path;
+
+const COLUMNS: [Column; 3] = [
+    Column::Price(PriceField::Ltp),
+    Column::Price(PriceField::Bid),
+    Column::Price(PriceField::Ask),
+];
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredView {
+    pub trades: Vec<Trade>,
+    pub days: Vec<ViewDay>,
+    pub underlying: String,
+    pub exchange: Exchange,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum StoredError {
+    #[error(transparent)]
+    Results(#[from] ResultsError),
+    #[error("run.json names the exchange {0}, which is not known")]
+    Exchange(String),
+}
+
+impl StoredView {
+    pub fn read(run: &Path, view: &Path) -> Result<Self, StoredError> {
+        let record: RunRecord = read_json(&run.join(RUN_FILE))?;
+        let exchange = Exchange::from_name(&record.exchange)
+            .ok_or_else(|| StoredError::Exchange(record.exchange.clone()))?;
+        Ok(Self {
+            trades: read_table(&run.join(TRADES_FILE))?,
+            days: read_table(&view.join(DAILY_FILE))?,
+            underlying: record.underlying,
+            exchange,
+        })
+    }
+
+    pub fn sources(&self, archive: &Path) -> Sources {
+        let holdings: Vec<Holding> = self.trades.iter().filter_map(Holding::of).collect();
+        let columns = COLUMNS.to_vec();
+        let chain = holdings
+            .iter()
+            .any(Holding::is_option)
+            .then(|| Underlying::from_name(&self.underlying))
+            .flatten()
+            .map(|underlying| ChainSource {
+                underlying,
+                columns: columns.clone(),
+            });
+        let quoted: BTreeSet<(MatrixKind, String)> = holdings
+            .iter()
+            .filter_map(|holding| match &holding.contract {
+                Contract::Quoted { kind, symbol, .. } => Some((*kind, symbol.clone())),
+                Contract::Option { .. } => None,
+            })
+            .collect();
+        Sources {
+            archive: archive.to_path_buf(),
+            chain,
+            matrices: quoted
+                .into_iter()
+                .map(|(kind, symbol)| MatrixSource {
+                    kind,
+                    symbols: vec![symbol],
+                    columns: columns.clone(),
+                })
+                .collect(),
+            day_budget_bytes: DAY_BUDGET_BYTES,
+        }
+    }
+}
+
+pub fn write_attribution(view: &Path, attributed: &Attributed) -> Result<(), ResultsError> {
+    write_table(&view.join(ATTRIBUTION_FILE), &attributed.rows)?;
+    write_table(&view.join(BOOK_FILE), &attributed.book)?;
+    write_json(&view.join(RECORD_FILE), &attributed.record)
+}

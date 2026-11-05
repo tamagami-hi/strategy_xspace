@@ -4,6 +4,8 @@ mod dte;
 mod equity;
 #[path = "example_b.rs"]
 mod example_b;
+#[path = "../exposure/quoted.rs"]
+mod exposure_quoted;
 #[path = "matrix_hold.rs"]
 mod hold;
 #[path = "matrix_support.rs"]
