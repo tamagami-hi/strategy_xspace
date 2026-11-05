@@ -1,15 +1,7 @@
 {
   "schema": 1,
   "nextRow": 59,
-  "open": [
-    {
-      "row": 58,
-      "group": "engine",
-      "question": "Simulator, an entry on an option leg with no OI: the operator's rule is that it waits for the first second after the decision with OI and a touch, and slippage is seen price against that fill. For a leg that has not traded yet today, the LTP at the decision is the exchange's previous close, not a trade (SENSEX 78700 PE on 2026-11-05: 1387.45 at 09:15:00 against about 328 when OI came at 09:16:17). Which seen price then? Recommended: the leg's first traded LTP of the day, so slippage is a real cost. Alternative: the decision second's LTP as it stands, which reports about 1,060 a unit of slippage that was never paid.",
-      "meanwhile": "Nothing is built: entries do not wait for OI, and slippage stays fill against the decision second's LTP (SIM-2).",
-      "asked": "2026-11-05T13:41:21.257Z"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -533,6 +525,15 @@
       "by": "claude/dashboard",
       "answeredAt": "2026-11-05T13:37:07.692Z",
       "decision": "ANA-18"
+    },
+    {
+      "row": 58,
+      "group": "engine",
+      "question": "Simulator, an entry on an option leg with no OI: the operator's rule is that it waits for the first second after the decision with OI and a touch, and slippage is seen price against that fill. For a leg that has not traded yet today, the LTP at the decision is the exchange's previous close, not a trade (SENSEX 78700 PE on 2026-11-05: 1387.45 at 09:15:00 against about 328 when OI came at 09:16:17). Which seen price then? Recommended: the leg's first traded LTP of the day, so slippage is a real cost. Alternative: the decision second's LTP as it stands, which reports about 1,060 a unit of slippage that was never paid.",
+      "meanwhile": "Nothing is built: entries do not wait for OI, and slippage stays fill against the decision second's LTP (SIM-2).",
+      "asked": "2026-11-05T13:41:21.257Z",
+      "answeredAt": "2026-11-05T14:21:39.085Z",
+      "decision": "SIM-11"
     }
   ]
 }

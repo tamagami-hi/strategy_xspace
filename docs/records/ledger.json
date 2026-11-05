@@ -2150,6 +2150,10 @@
     {
       "commit": "121dc0b",
       "note": "C2 plan corrected for rows 53 to 57 (ANA-14 to ANA-18)"
+    },
+    {
+      "commit": "3bc75b7",
+      "note": "SPAN fetch runs visibly on beonedge's own screen, after NSE refused headless"
     }
   ]
 }

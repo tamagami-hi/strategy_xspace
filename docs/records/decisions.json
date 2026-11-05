@@ -1145,6 +1145,28 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-05T13:37:07.508Z"
+    },
+    {
+      "id": "SIM-10",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**An entry on an option leg with no OI waits for it, then still enters:** it fills at the first second after the decision that has OI and a touch. With OI there, that is the next second as before: the seen price is the decision second's, the traded price the next second's. The difference between the seen price and the fill is the trade's slippage, summed for the session (SIM-2). The operator met this on SENSEX on 2026-11-05. Row 58 keeps open the seen price of a leg that has not traded yet.",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T14:18:40.196Z"
+    },
+    {
+      "id": "SIM-11",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**A leg that has not traded yet today takes its first traded LTP of the day as its seen price,** because its LTP until then is the exchange's previous close, not a trade. So slippage stays a real cost: SENSEX 78700 PE on 2026-11-05 showed 1,387.45 at 09:15:00 and first traded at 388.85 at 09:15:06 (was row 58).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T14:21:38.895Z"
     }
   ],
   "replaced": [
