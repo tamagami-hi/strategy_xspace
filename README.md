@@ -200,7 +200,7 @@ Releases are built locally into a versioned, checksummed bundle, shipped over SS
 | 0 | Foundations: rules, decisions, release pipeline, CI, data survey | **done** |
 | Plans | Every part planned and researched for a one-pass build | **done** |
 | A | The thin slice: a NIFTY straddle built, run and analysed from the dashboard | **done** (A0 to A7; its gate 2026-10-31) |
-| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | built (B1 to B10); its [gate](docs/reports/2026-11-05/stage-b-gate.md) awaits the operator |
+| B | Every part widened: the whole archive, the replay store, the full builder, the analytics and their worker, adjusting results, replay, admin, sharing, the market data API over archived days | built (B1 to B10); through its [gate](docs/reports/2026-11-05/stage-b-gate.md), 2026-11-05 |
 | C | Candles and OHLC mode once tickvault has written its files; the first deploy, run by the operator | planned |
 
 Details are in the [build order](docs/plans/next/build-order.md).
