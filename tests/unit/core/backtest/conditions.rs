@@ -113,7 +113,7 @@ fn a_rising_edge_past_the_range_s_end_enters_nothing() {
 
 #[test]
 fn an_unknown_condition_is_not_true() {
-    let unknown = "leg(\"ce_short\").premium > 0";
+    let unknown = "time >= 11:00:00 and leg(\"ce_short\").premium > 0";
     let rows = run(&condition(WINDOW, unknown, 1, &[], |_| {}));
     assert!(rows.is_empty(), "{rows:?}");
 }

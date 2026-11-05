@@ -28,7 +28,7 @@ fn fills_of(folder: &Path) -> Vec<Row> {
         .collect()
 }
 
-fn events_of(folder: &Path, kind: &str) -> Vec<(i64, Value)> {
+pub(super) fn events_of(folder: &Path, kind: &str) -> Vec<(i64, Value)> {
     let events: Vec<Event> = read_table(&folder.join(EVENTS_FILE)).unwrap();
     events
         .iter()

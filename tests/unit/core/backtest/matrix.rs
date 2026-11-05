@@ -270,6 +270,6 @@ fn a_condition_on_a_future_reads_the_day_s_matrix_at_the_first_captured_second()
     result.unwrap();
     let (fills, ..) = rows(&folder);
     let decided = unix_second(FIRST, time!(09:15:02)) as i64 * 1000;
-    assert_eq!(fills[0].decision_ts, decided);
-    assert_eq!(fills[0].reason, FillReason::Entry);
+    let first = fills.first().map(|fill| (fill.decision_ts, fill.reason));
+    assert_eq!(first, Some((decided, FillReason::Entry)));
 }

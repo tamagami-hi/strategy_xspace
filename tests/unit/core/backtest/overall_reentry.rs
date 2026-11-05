@@ -1,4 +1,6 @@
-use super::leg_risk::{Row, bare, ms, run};
+use super::leg_risk::{DAY_1, Row, bare, ms, run};
+use super::overall::events_of;
+use crate::backtest::support::{Bench, fields};
 use crate::results::fills::{FillReason, Side};
 use crate::spec::document::Document;
 use serde_json::{Value, json};
@@ -150,5 +152,30 @@ fn a_complete_square_off_is_a_leg_s_exit_and_no_overall_re_entry_follows_it() {
             row(out, by, 1, Side::Sell, 6_670, FillReason::StopLoss),
             row(out, by, 0, Side::Sell, 12_870, FillReason::StopLoss),
         ]
+    );
+}
+
+#[test]
+fn an_overall_exit_fires_once_though_what_it_realised_stays_past_its_level() {
+    let overall = |rules: Value| bare(|doc| doc["overall_risk"] = rules);
+    let bench = Bench::examples();
+    let stop = overall(json!({
+        "stop_loss": { "type": "mtm", "value_paise": -150_000 },
+        "check_on": { "type": "ltp" }
+    }));
+    let (folder, _) = bench.run(&stop, fields(DAY_1, DAY_1));
+    assert_eq!(
+        events_of(folder.path(), "overall_stop"),
+        [(ms(time!(13:59:59)), json!({ "mtm_paise": -193_765 }))]
+    );
+    let target = overall(json!({
+        "stop_loss": null,
+        "target": { "type": "mtm", "value_paise": 10_000 },
+        "check_on": { "type": "ltp" }
+    }));
+    let (folder, _) = bench.run(&target, fields(DAY_1, DAY_1));
+    assert_eq!(
+        events_of(folder.path(), "overall_target"),
+        [(ms(time!(12:30)), json!({ "mtm_paise": 21_125 }))]
     );
 }
