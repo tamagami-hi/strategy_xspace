@@ -120,6 +120,26 @@ async fn an_empty_database_takes_the_first_migration() {
 }
 
 #[tokio::test]
+async fn a_release_starts_on_the_schema_its_successor_migrated() {
+    let (database, pool) = TestDatabase::migrated().await;
+    sqlx::query(
+        "insert into _sqlx_migrations (version, description, success, checksum, execution_time)
+         values (999999, 'a later release', true, '\\x00', 0)",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let rolled_back = ssp_app::db::connect_and_migrate(&database.url).await;
+    assert!(
+        rolled_back.is_ok(),
+        "the previous release must start after a rollback: {:?}",
+        rolled_back.as_ref().err()
+    );
+    rolled_back.unwrap().close().await;
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
 async fn a_strategy_version_is_never_updated() {
     let (database, pool) = TestDatabase::migrated().await;
     let owner = user(&pool, "trader").await.unwrap();

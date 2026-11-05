@@ -24,7 +24,7 @@ from psycopg.types.json import Jsonb
 from ssp_worker import jobs
 from ssp_worker.__main__ import WorkerConfig, run
 from ssp_worker.analyses import FULL
-from ssp_worker.supervisor import Refused, Supervisor
+from ssp_worker.supervisor import Supervisor
 
 COMPLETE = {
     "status": "complete",
@@ -240,15 +240,21 @@ def test_a_child_that_exits_otherwise_fails_the_job_with_its_last_line(
     )
 
 
-def test_a_database_at_a_newer_migration_is_refused(database, tmp_path):
+def test_a_rolled_back_worker_works_on_a_newer_migration_and_says_so(
+    database, tmp_path, caplog
+):
     with psycopg.connect(database, autocommit=True) as connection:
         connection.execute(
             "insert into _sqlx_migrations (version, description, success, checksum, "
             "execution_time) values (%s, 'later', true, '\\x00', 0)",
             (jobs.NEWEST_MIGRATION + 1,),
         )
-    with pytest.raises(Refused, match=f"migration {jobs.NEWEST_MIGRATION + 1}"):
-        supervisor(database, tmp_path).prepare()
+    caplog.set_level(logging.WARNING)
+    worker = supervisor(database, tmp_path)
+    worker.prepare()
+    assert worker.connection is not None
+    assert f"migration {jobs.NEWEST_MIGRATION + 1}" in caplog.text
+    worker.close()
 
 
 def test_a_configured_worker_seeds_its_limit_and_runs_until_stopped(

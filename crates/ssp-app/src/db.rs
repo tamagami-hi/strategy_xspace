@@ -33,14 +33,18 @@ use sqlx::PgPool;
 use sqlx::migrate::Migrator;
 use sqlx::postgres::PgPoolOptions;
 
-pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
+fn migrator() -> Migrator {
+    let mut migrator = sqlx::migrate!("../../migrations");
+    migrator.set_ignore_missing(true);
+    migrator
+}
 
 pub async fn connect_and_migrate(url: &str) -> anyhow::Result<PgPool> {
     let pool = PgPoolOptions::new()
         .connect(url)
         .await
         .context("connecting to SSP_DATABASE_URL")?;
-    MIGRATOR
+    migrator()
         .run(&pool)
         .await
         .context("migrating the database")?;

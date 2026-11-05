@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ssp_worker.supervisor import Limits, Refused, Supervisor
+from ssp_worker.supervisor import Limits, Supervisor
 
 REQUIRED = ("SSP_DATABASE_URL", "SSP_APP_DATA_DIR")
 DEFAULT_ANALYSIS_JOBS = 2
@@ -80,11 +80,7 @@ def run(config: WorkerConfig, stop: threading.Event, log: logging.Logger) -> int
         log=log,
         limits=config.limits,
     )
-    try:
-        supervisor.run(stop)
-    except Refused as refused:
-        log.error("worker refuses to start: %s", refused)
-        return 1
+    supervisor.run(stop)
     log.info("worker stopped")
     return 0
 

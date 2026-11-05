@@ -28,10 +28,6 @@ ANALYSIS = (
 )
 
 
-class Refused(Exception):
-    pass
-
-
 class NotReady(Exception):
     pass
 
@@ -141,9 +137,11 @@ class Supervisor:
         if not version:
             raise NotReady("the database has no migration applied yet")
         if version > jobs.NEWEST_MIGRATION:
-            raise Refused(
-                f"the database is at migration {version}; this worker knows "
-                f"migrations up to {jobs.NEWEST_MIGRATION}"
+            self.log.warning(
+                "the database is at migration %s; this worker knows migrations up "
+                "to %s, and a later release's schema only adds to them",
+                version,
+                jobs.NEWEST_MIGRATION,
             )
         jobs.seed_limit(self.connection, self.analysis_jobs)
         self.connection.execute(f"listen {jobs.CHANNEL}")
