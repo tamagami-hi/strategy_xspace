@@ -1,6 +1,6 @@
 # The data model: a plan
 
-**Status: decided 2026-10-29 (STK-5, PRJ-6, ACC-5, the engine's ENG-3, ENG-8, ENG-9, SPEC-3, SIM-2, SIM-3, SIM-4, SIM-5, ANA-6, ANA-7, VAL-1 and VAL-3); the tables, columns and file layouts below are the planning agent's build choices, revised after the readiness reviews of 2026-10-29. Row 28 (schema-1 index days) is open, its conservative reading stored as each day's `axis_untrusted` status. Built so far: §2's tables and seeds (A0, 2026-10-29), and §3's run and view files (A4, 2026-10-31, `ssp-core::results`); in A6 (2026-10-31, the `product` track, [the build log](../build-log.md) A6), the rows `ssp-app` writes for accounts, sessions, audit events, strategies and versions, runs and their shares, jobs, trials, adjustments, analyses, settings and the admin tables, a run's folder kept by the builder runner, and §3's per-day market table written by `registry_check`. Corrected 2026-10-30 for the operator's scope (PRJ-9): an admin row's exchange is matched to an underlying through the exchange classifier, and the rows back the catalogue of what can be backtested (§2).** Names follow [architecture.md](architecture.md); the routes that read these are in [http-api.md](http-api.md).
+**Status: decided 2026-10-29 (STK-5, PRJ-6, ACC-5, the engine's ENG-3, ENG-8, ENG-9, SPEC-3, SIM-2, SIM-3, SIM-4, SIM-5, ANA-6, ANA-7, VAL-1 and VAL-3); the tables, columns and file layouts below are the planning agent's build choices, revised after the readiness reviews of 2026-10-29. Row 28 is answered (the market data library's SRC-7): schema-1 index days stay out of runs, stored as each day's `axis_untrusted` status. Built so far: §2's tables and seeds (A0, 2026-10-29), and §3's run and view files (A4, 2026-10-31, `ssp-core::results`); in A6 (2026-10-31, the `product` track, [the build log](../build-log.md) A6), the rows `ssp-app` writes for accounts, sessions, audit events, strategies and versions, runs and their shares, jobs, trials, adjustments, analyses, settings and the admin tables, a run's folder kept by the builder runner, and §3's per-day market table written by `registry_check`; in B9 and B7 (to 2026-11-05), §3's sweep, walk-forward and comparison folders, `path.parquet`, `validation.json`, the CSCV and CPCV tables, and the byte counters and `user_storage` of its retention. `candles` as a `data_source` waits for C1. Corrected 2026-10-30 for the operator's scope (PRJ-9): an admin row's exchange is matched to an underlying through the exchange classifier, and the rows back the catalogue of what can be backtested (§2).** Names follow [architecture.md](architecture.md); the routes that read these are in [http-api.md](http-api.md).
 
 ## 1. Postgres or files
 
@@ -263,10 +263,12 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)
         manifest.json                         inputs and their hashes, seeds, library versions, wall times
-      (a trial run's directory holds fills.parquet, trades.parquet, daily.parquet and metrics.json only:
-       no equity curve, and events.parquet only when it failed)
+      (a trial run's directory holds fills.parquet, trades.parquet, daily.parquet, path.parquet, run.json,
+       metrics.json and its base view under analysis/base/view/: no equity curve and no events.parquet)
     sweeps/<sweep_id>/                        a sweep or a walk-forward; its trials are runs (above)
-      summary.parquet                         one row per trial: run_id, parameters and headline metrics
+      summary.parquet                         one row per finished trial: run_id, trial_index, is_oos, window_index,
+                                              parameters and metrics, the last two as JSON text
+      charged.json                            the charge, brokerage and lot-size rows in force, kept once for its trials' adjustments
       validation.json                         analytics-plan §5's R-sweep figures, written when the sweep ends
       analysis/base/                          its analysis, laid out as a run's (view/ holds summary.parquet,
                                               validation.json and the CSCV and CPCV tables of each scope)
@@ -275,7 +277,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   tmp/                                        a job's scratch, removed when it ends
 ```
 
-A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). The worker mounts `/app/data` and nothing else.
+A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). **An analysis a user asks for of a run, sweep or walk-forward is written into the view's own folder,** as the automatic one is: its outputs replace the earlier ones, and `manifest.json`'s `analysis_id` says whose they are. Only a comparison has a folder of its own, `analyses/<analysis_id>/` (settled 2026-11-05 against the code). The worker mounts `/app/data` and nothing else.
 
 ### Parquet schemas
 
@@ -320,7 +322,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 
 **`events.parquet`**, the decision log: `ts`, `date`, `kind` (`condition_true`, `order`, `skip_filter`, `re_entry_armed`, `gap`, `warning`, …), `leg` u16 null, `security_id` u32 null, `detail` (JSON string). It is what the trade list's "why" column reads, and it is capped (`SSP_MAX_EVENTS_PER_RUN`, a target of 1 million rows) with a final `events_truncated` event when cut.
 
-**A trial run's files** are a run's (`fills`, `trades`, `daily`, `path`), so an adjustment applies to a trial exactly as to a run; the sweep's `summary.parquet` holds one row per trial for the heatmaps, and the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
+**A trial run's files** are a run's but `equity` and `events` (`fills`, `trades`, `daily`, `path`, `run.json`, `metrics.json` and the base view), so an adjustment applies to a trial exactly as to a run, charged from the sweep's `charged.json`, and the two routes that read those files answer `404` for a trial. A walk-forward's trial also holds `trades_dropped` in its `metrics.json` ([analytics-plan](../../engine/next/analytics-plan.md) §2). The sweep's `summary.parquet` holds one row per finished trial, `parameters` and `metrics` as the `runs` row holds them, and a copy sits in `analysis/base/view/` for the worker; the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
 
 **`validation.json`** (`ssp_schema` 1; [http-api](http-api.md) §5 gives its fields) holds a sweep's or walk-forward's R-sweep figures, one scope for a sweep and one per window. A later release adds keys and keeps these, so the previous one reads it. **`view/cscv.parquet`**, or `cscv.<window>.parquet` for a walk-forward's window, is one row per CSCV combination in `sweep::groups`' order: `in_sample`, `out_of_sample` (`f64`, the chosen trial's Sharpe ratio on each half) and `logit` (`f64`, λ); a table per scope so a job holds one scope's rows at a time. The file is written empty when PBO is unknown, so a re-run leaves nothing stale; a reader keys on `pbo.unknown`, never on the file. **`view/cpcv.parquet`**, or `cpcv.<window>.parquet`, sits beside it: one row per out-of-sample path, `path` (`i32`, from 0) and `sharpe` (`f64`, at the data's frequency), empty when `cpcv_paths` is unknown.
 
@@ -342,7 +344,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 | `SSP_MAX_REPLAYS_PER_USER` → `max_replays_per_user` | live replay sessions per user | 1 |
 | `SSP_CACHE_BUDGET_GIB` → `cache_budget_gib` | the replay store's budget (CACHE-3) | none: unset means the store is unconfigured and days replay from the archive |
 | `SSP_SESSION_DAYS` | app session length (ACC-1) | 7 |
-| `SSP_WORKER_CPU_SECONDS`, `SSP_WORKER_MEMORY_MIB`, `SSP_WORKER_WALL_SECONDS` | each analysis job's limits (PY-2) | 30, 1,024 and 60, set in B6 from its measured child ([the engine's build log](../../engine/build-log.md) B6); B7 measures again with its analyses |
+| `SSP_WORKER_CPU_SECONDS`, `SSP_WORKER_MEMORY_MIB`, `SSP_WORKER_WALL_SECONDS` | each analysis job's limits (PY-2) | 30, 1,536 and 60: set in B6 from its measured child ([the engine's build log](../../engine/build-log.md) B6), the memory raised in B7 when 1,024 killed the child on long runs ([analytics-worker](../../engine/next/analytics-worker.md) §4) |
 | `SSP_MAX_EVENTS_PER_RUN` | §3 | 1,000,000 (a target) |
 | `SSP_MAX_TRIALS_PER_SWEEP` → `max_trials_per_sweep` | trials in one sweep or walk-forward; above it `413 too_large` | 5,000 (a target) |
 | `max_queued_jobs_per_user` (a `settings` row only) | jobs a user may have queued at once; above it `409 limit_reached` | 50 |

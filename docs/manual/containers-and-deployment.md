@@ -154,7 +154,7 @@ Its numbers on `beonedge` are in the [market data build log](../market_data/buil
 
 ## Running a strategy headless (`ssp-app check run`)
 
-`ssp-app check run` runs a builder document through `backtest::run`, the function the `builder_run` job calls, over an archive with no database (A7). It reads the registry folder `check register` left (its `registry.v1.log`, never written; no log is an empty registry) and an admin rows file of the shape above, of which it reads `market_sessions`, `lot_sizes` and `charge_rates`. It runs the document's own underlying from `--from` to `--to`, per second, with the fill model `next_touch`, no capital, no brokerage plan and no schema-1 day (row 28), and writes the run's files under `<out>/run/`, which must not exist yet. `--adjustment <file>` names one adjustment's settings as `run_adjustments.settings` stores them, for example `{"slippage_pct_ppb": 15000000, "slippage_scope": "every_fill", "vix": {"op": "above", "value_x100": 1500, "at": "entry"}}`, applied to the finished run as `POST /runs/{id}/adjustments` applies it. The JSON on stdout gives the underlying, the range, `days_total`, `days_traded`, the days `left_out` with why, `base.metrics`, the adjustment's `settings` and `metrics`, the `rows` used, the `largest_day` (its date and heap bytes, found by opening each run day's columns again after the run) beside `day_budget_bytes`, the engine's budget for one day, each phase's time (`run_ms`, `adjust_ms`, `measure_ms`, `wall_ms`) and `peak_rss_kib` (`VmHWM`). A run the engine refuses is reported under `refused`, with its code (`not_backtestable` with the catalogue's reasons, `invalid` with the document's issues, `over_budget`, …). One summary line goes to stderr. It exits 0 when the run finished; 1 when the engine refused it or a file could not be written; 2 on a usage error, a missing folder, an `<out>/run/` that exists, and a strategy, rows or settings file that cannot be read or is not one. Locally, over the examples fixture, after `check register` made `<registry dir>`:
+`ssp-app check run` runs a builder document through `backtest::run_with`, the function the `builder_run` job calls, over an archive with no database (A7). It reads the registry folder `check register` left (its `registry.v1.log`, never written; no log is an empty registry) and an admin rows file of the shape above, of which it reads `market_sessions`, `risk_free_rates`, `lot_sizes` and `charge_rates`. It runs the document's own underlying from `--from` to `--to`, per second, with the fill model `next_touch`, no capital, no brokerage plan and no schema-1 day (row 28), and writes the run's files under `<out>/run/`, which must not exist yet. `--adjustment <file>` names one adjustment's settings as `run_adjustments.settings` stores them, for example `{"slippage_pct_ppb": 15000000, "slippage_scope": "every_fill", "vix": {"op": "above", "value_x100": 1500, "at": "entry"}}`, applied to the finished run as `POST /runs/{id}/adjustments` applies it. `--data <dir>` names a data folder whose `market/daily/<UNDERLYING>.parquet` gives the run its market rows: without it `iv_rank` is unknown and any `filters.regimes` keeps no entered day. `--cache <dir>` names a replay store, read before the archive: a day it holds says `data_source` `store`, and a day it lacks reads the archive. The JSON on stdout gives the underlying, the range, `days_total`, `days_traded`, the days `left_out` with why, `base.metrics`, the adjustment's `settings` and `metrics`, the `rows` used, the `largest_day` (its date and heap bytes, found by opening each run day's columns again after the run) beside `day_budget_bytes`, the engine's budget for one day, each phase's time (`run_ms`, `adjust_ms`, `measure_ms`, `wall_ms`) and `peak_rss_kib` (`VmHWM`). A run the engine refuses is reported under `refused`, with its code (`not_backtestable` with the catalogue's reasons, `invalid` with the document's issues, `over_budget`, …). One summary line goes to stderr. It exits 0 when the run finished; 1 when the engine refused it or a file could not be written; 2 on a usage error, a missing folder, an `<out>/run/` that exists, and a strategy, rows or settings file that cannot be read or is not one. Locally, over the examples fixture, after `check register` made `<registry dir>`:
 
 ```bash
 cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --registry <registry dir> --admin admin-rows.json \
@@ -172,6 +172,48 @@ tar -c example-a.json admin-rows.json settings.json | docker run -i --rm --pull 
   --admin /tmp/admin-rows.json --strategy /tmp/example-a.json --from <first> --to <last> --out /tmp --adjustment /tmp/settings.json' > run.json
 docker image rm ssp-app:<tag>
 ```
+
+## Measuring the store (`ssp-app check store`)
+
+`ssp-app check store` transcodes and publishes every source of each archived day of `--underlying` from `--from` to `--to` into a cache of its own, one encoding per run, then reads the first day back the ways [replay-store-plan](../market_data/next/replay-store-plan.md) §4's targets name (B2). It reads the registry folder `check register` left and never writes it. Every flag is required, so no encoding passes as a default: `--capacity` 1024 or 3600, `--codec` `lz4` or `zstd1`, `--orientation` `security` or `second`, and `--limit-mib`, the transcode's byte limit, from 1 to 96. `--cache` is a folder that exists, outside the archive; each run takes a fresh one, since a day already stored is refused, and what it fills stays yours to remove. The `transcode` job's own choice is `ENCODING` and `LIMIT_BYTES` in `crates/ssp-app/src/jobs/transcode.rs`.
+
+The JSON on stdout gives the encoding and `limit_bytes`; each day's `generation`, `publish_seconds` and, per source, `seconds`, `frames`, `securities`, `files`, `bytes` and `peak_rss_kib` (`VmHWM`); and `reads`, over the first day's chain: `seek_mean_ms`, `seek_max_ms`, `one_security_day_ms`, `stored_open_ms`, `stored_walk_ms`, `archive_open_ms`, `crossing_ms`, `crossing_replayed_ms` and `peak_rss_kib`. The two crossings need a second day in the range, and are null without one. `crossing_ms` joins the next day's prefetch straight after a no-op walk, so it is that day's whole open; `crossing_replayed_ms` holds the first day for 2 s first, as a replay at a person's pace does, and is the one §4's target reads. No page cache is dropped, so reads are warm unless it runs after a restart. It exits 0 when the run finished, 1 when a transcode, a publication or a read was refused, and 2 on a usage error. It needs no `.env`, database or network. Locally:
+
+```bash
+cargo run -q -p ssp-app -- check store --archive <archive> --registry <registry dir> --cache <empty dir> --underlying NIFTY \
+  --from <day> --to <next day> --capacity 1024 --codec zstd1 --orientation security --limit-mib 64
+```
+
+**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), on one capped core, with the registry and the admin rows already in a folder of its own on the store's disk, and a fresh cache beside them:
+
+```bash
+docker run --rm --pull never --name ssp-check-b2 --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1 --memory 1280m \
+  -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro -v /srv/backup/market_data_cache:/data/store \
+  --entrypoint /bin/sh ssp-app:<tag> -c 'mkdir -p /data/store/check-b2/cache-<encoding> && exec ssp-app check store \
+  --archive /data/archive --registry /data/store/check-b2/registry --cache /data/store/check-b2/cache-<encoding> --underlying NIFTY \
+  --from <day> --to <next day> --capacity 1024 --codec zstd1 --orientation security --limit-mib 64' > store.json
+```
+
+A last container with the same mounts removes `/data/store/check-b2`, and the image goes afterwards. [B2's report](../market_data/reports/2026-11-04/b2-store.md) has the run of 2026-11-04, its encodings and its targets. Use only `ssp-*` names (RULES.md rule 8).
+
+## Checking the market data API (`ssp-feed check`)
+
+`ssp-feed check` answers a file of request paths through the service's own router, with no database and no listener: [feed-api](feed-api.md) has its flags and its JSON. The admin rows are `check run`'s file, and `--cache` is left out to read every day from the archive.
+
+**On `beonedge`**, under the same conditions as above, at the feed's own caps, with the store read-only and the requests on stdin:
+
+```bash
+docker run -i --rm --pull never --name ssp-check-b10 --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 0.5 --memory 256m \
+  -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro -v /srv/backup/market_data_cache:/data/store:ro \
+  --entrypoint /bin/sh ssp-feed:<tag> -c 'cat > /tmp/requests.txt && exec ssp-feed check --archive /data/archive \
+  --registry /data/store/check-b2/registry --admin /data/store/check-b2/admin-rows.json --requests /tmp/requests.txt \
+  --cache /data/store/check-b2/cache-<encoding>' < requests.txt > feed.json
+docker image rm ssp-feed:<tag>
+```
+
+[B10's report](../market_data/reports/2026-11-04/b10-feed.md) has the run of 2026-11-04, from the archive and from the store.
 
 ## The daily lot refresh (SIM-8)
 
