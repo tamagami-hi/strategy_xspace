@@ -7,7 +7,9 @@ use crate::jobs::builder::{
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
-use crate::jobs::sweep_files::{Unrecorded, counted, keep_rows, report_of, write_summary};
+use crate::jobs::sweep_files::{
+    Unrecorded, counted, finish_trial, keep_rows, report_of, write_summary,
+};
 use crate::jobs::sweep_plan::{Search, combinations, declared_values};
 use serde_json::{Value, json};
 use ssp_core::backtest::input::{AdminRows, RunFields};
@@ -25,7 +27,7 @@ use ssp_core::spec::values::ParamValues;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
@@ -208,12 +210,9 @@ impl Sweeper {
                 progress.send_replace(Some(*step));
             };
             let mut done = |index: usize, summary: &RunSummary| {
-                if stop.load(Ordering::Relaxed) {
+                let Some(folder) = finish_trial(&mut partials[index], &stop) else {
                     return;
-                }
-                let kept = partials[index].take().map(PartialFolder::finish);
-                let folder = kept.ok_or("the trial finished twice".to_string());
-                let folder = folder.and_then(|kept| kept.map(Unrecorded::new).map_err(text));
+                };
                 let report = report_of(summary);
                 let id = pending[index].id;
                 if finished

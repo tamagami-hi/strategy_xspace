@@ -80,6 +80,18 @@ fn a_stopped_job_stops_its_combinations() {
 }
 
 #[test]
+fn a_job_stopped_after_its_combinations_stops_its_paths() {
+    let mut scope = scope();
+    scope.groups = 4;
+    let (frame, _) = Frame::of(&scope);
+    let split = frame.cscv();
+    assert!(split.is_ok());
+    assert!(frame.paths(&split).is_ok());
+    scope.stop.store(true, Ordering::Relaxed);
+    assert_eq!(frame.paths(&split).err(), Some(Unknown::Stopped));
+}
+
+#[test]
 fn a_count_below_the_series_held_gives_way_to_them() {
     let mut scope = scope();
     scope.family_trials = 5;

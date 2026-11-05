@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use ssp_core::backtest::RunSummary;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::UNVERIFIED_RATES;
+use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::write_json;
 use ssp_core::results::summary::{SUMMARY_FILE, TrialSummary};
 use ssp_core::results::table::write_table;
@@ -14,6 +15,7 @@ use ssp_core::results::view::VIEW_DIR;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const CHARGED_FILE: &str = "charged.json";
 
@@ -63,6 +65,18 @@ impl Drop for Unrecorded {
             tracing::warn!("sweep: {} stayed: {error}", self.folder.display());
         }
     }
+}
+
+pub(crate) fn finish_trial(
+    partial: &mut Option<PartialFolder>,
+    stop: &AtomicBool,
+) -> Option<Result<Unrecorded, String>> {
+    if stop.load(Ordering::Relaxed) {
+        return None;
+    }
+    let kept = partial.take().map(PartialFolder::finish);
+    let folder = kept.ok_or("the trial finished twice".to_string());
+    Some(folder.and_then(|kept| kept.map(Unrecorded::new).map_err(text)))
 }
 
 pub(crate) fn keep_rows(folder: &Path, tables: &Tables) -> Result<(), String> {

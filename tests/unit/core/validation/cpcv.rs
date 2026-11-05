@@ -117,3 +117,19 @@ fn one_path_has_no_spread() {
     assert_eq!(figure.spread, None);
     assert_eq!((figure.median, figure.below_zero), (-0.25, 1.0));
 }
+
+#[test]
+fn a_stop_ends_the_paths_at_their_next_split() {
+    let trials = series();
+    let found = cscv(&trials, 4).expect("known");
+    let stopped = AtomicBool::new(true);
+    assert_eq!(
+        path_sharpes_until(&trials, &found, &stopped),
+        Err(CscvError::Stopped)
+    );
+    let running = AtomicBool::new(false);
+    assert_eq!(
+        path_sharpes_until(&trials, &found, &running),
+        path_sharpes(&trials, &found)
+    );
+}

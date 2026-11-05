@@ -216,3 +216,7 @@ impl Sweeper {
         tokio::task::spawn_blocking(work).await.map_err(text)?
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/sweep_validation.rs"]
+mod tests;

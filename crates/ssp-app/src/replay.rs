@@ -228,3 +228,7 @@ impl Replays {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/replay/limits.rs"]
+mod tests;

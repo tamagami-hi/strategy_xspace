@@ -23,3 +23,25 @@ fn a_trial_folder_goes_unless_its_row_was_recorded() {
     assert!(!lost.exists());
     assert!(kept.exists());
 }
+
+#[test]
+fn a_trial_done_after_its_job_stopped_stays_partial() {
+    let parent = tempfile::tempdir().unwrap();
+    let mut partial = Some(PartialFolder::create(parent.path(), "trial").unwrap());
+    let found = finish_trial(&mut partial, &AtomicBool::new(true));
+    assert!(found.is_none());
+    assert!(partial.is_some());
+    assert!(!parent.path().join("trial").exists());
+}
+
+#[test]
+fn a_trial_done_while_its_job_runs_finishes_once() {
+    let parent = tempfile::tempdir().unwrap();
+    let mut partial = Some(PartialFolder::create(parent.path(), "trial").unwrap());
+    let running = AtomicBool::new(false);
+    let finished = finish_trial(&mut partial, &running).unwrap().unwrap();
+    assert_eq!(finished.path(), parent.path().join("trial"));
+    assert!(finished.path().exists());
+    let again = finish_trial(&mut partial, &running).unwrap();
+    assert_eq!(again.err().as_deref(), Some("the trial finished twice"));
+}

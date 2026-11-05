@@ -190,6 +190,12 @@ impl Runner {
         while let Some(row) = queue::claim(&self.pool, &kinds, &self.worker, now).await? {
             let runner = self.clone();
             running.spawn(async move { runner.supervise(row).await });
+            if hold::current(&self.pool, self.clock.now())
+                .await?
+                .holds_work()
+            {
+                break;
+            }
         }
         Ok(())
     }
