@@ -91,13 +91,13 @@ Errors:
 | 401 | `access_required` (no or invalid Access JWT) |
 | 404 | `unknown_security`, `no_data` (the source has no archived file that day, or `chain` found no frame by `ts`, or no spot to centre `atm±N`; a security the archived day does not list answers no rows) |
 | 409 | `axis_untrusted` (a schema-1 index day, row 28, without `allow_untrusted=1`) |
-| 413 | `span_too_large` |
+| 413 | `span_too_large`: a span past its limit, or a `candles` read that ran out of its 15 minutes |
 | 422 | `unconfigured` (candles before tickvault has written them, BAR-4: "no candle data"; derived candles with no session in force; no archive configured; `underlyings` before the first reload) |
 | 429 | `rate_limited`, with `Retry-After`; `too_many_streams` |
 | 500 | `internal` |
 | stream `error` event | `too_slow` (the consumer fell behind its buffer; "Archived availability and streams") |
 
-A query the framework cannot read (a required `from`, `to`, `ts`, `timeframe`, `source` or `underlying` left out, a `limit` that is no number) answers `400 bad_request` in this envelope, with the request's id, as does a path that is not UTF-8.
+A query the framework cannot read (a required `from`, `to`, `ts`, `timeframe`, `source` or `underlying` left out, a `limit` that is no number) answers `400 bad_request` in this envelope, with the request's id, as does a path that is not UTF-8. So does a `fields` that names a field twice.
 
 ## Routes
 
@@ -135,8 +135,8 @@ The SSE route reads a finished archived range, one trading day at most, in times
 - **`gap`:** `data` is `{"from_ts","to_ts"}`, sent before the next frame for the seconds missing since the last one. It has no id.
 - **`end`:** `data` is `{"reason":"range"}` when the range is delivered, or `"shutdown"`.
 - **`error`:** `data` is `{"code","message"}`, the last event: `too_slow`, or a refusal met while reading.
-- **Resume:** `Last-Event-ID` skips every frame at or before that `id`, so nothing is lost or repeated.
-- **Bounded:** each stream buffers 1,024 events. A reader that finds the buffer still full after 5 seconds stops and the consumer gets `too_slow` after what it had buffered. Reading stops there: the reader never waits longer, and holds a window of an hour's rows at most.
+- **Resume:** the range starts past `Last-Event-ID`, so nothing is lost or repeated and nothing already sent is read again. A resume past the range ends at once.
+- **Bounded:** each stream buffers 1,024 events or 1 MiB, whichever fills first, and reads 1 MiB pages of whole seconds. A reader that finds the buffer still full after 5 seconds stops and the consumer gets `too_slow` after what it had buffered. Reading stops there: the reader never waits longer.
 - A request that cannot stream is refused before the stream opens, with the usual statuses: no archived day (`no_data`), an untrusted day (`axis_untrusted`), more than one day (`span_too_large`). The stream ends at the requested range, not at a wall-clock close.
 
 ## Limits and paging
@@ -146,18 +146,18 @@ The SSE route reads a finished archived range, one trading day at most, in times
 | `candles` span | 1m: 31 days; 3m–15m: 100 days; 30m–60m: 365 days; 1d: 2,000 days (Kite's own spans, as targets) |
 | `seconds` span | one trading day per request, ≤ 50 securities |
 | `chain` | one second per request |
-| `stream` | ≤ 50 securities or one underlying's chain per stream; ≤ 4 open streams per token, ≤ 16 in all, then `429 too_many_streams` (targets) |
-| rows per response | 100,000 (JSON and CSV) or 1,000,000 (Arrow); a `seconds` page also ends at 32 MiB of held values (`LimitSettings.page_bytes`), so Arrow rarely reaches its 1,000,000; beyond either, `meta.next_cursor` or `x-next-cursor` continues where it stopped (`truncated_at: "limit"`) |
+| `stream` | ≤ 50 securities or one underlying's chain per stream; ≤ 4 open streams per token, ≤ 8 in all, then `429 too_many_streams` (targets) |
+| rows per response | 100,000 (JSON and CSV) or 1,000,000 (Arrow); a `seconds` page also ends at 12 MiB of held values (`LimitSettings.page_bytes`), so Arrow rarely reaches its 1,000,000, and a `candles` page at 78,643 rows, that 12 MiB at 160 bytes a bar; beyond either, `meta.next_cursor` or `x-next-cursor` continues where it stopped (`truncated_at: "limit"`) |
 | requests | per token: 20 a second, burst 40 (targets); `429` with `Retry-After` |
-| concurrency | at most 8 requests in flight in `ssp-feed`; the rest wait up to 10 s, then `429` (it has 0.5 CPU, [architecture](../plans/next/architecture.md) "Limits and paging"); open streams do not count against this |
+| concurrency | at most 8 requests in flight in `ssp-feed`, each weighed from its query: up to 32 MiB takes its weight from a 64 MiB pool, at least 16 MiB for `seconds`, `candles`, `chain` and `snapshot`; heavier takes the one large lane, as does a `candles` read past 32 security-days and a query that cannot be read; a listing takes only a slot. The rest wait up to 10 s, then `429` (it has 0.5 CPU, [architecture](../plans/next/architecture.md) §6 "Resources"). A hold outlives a client that left, and lasts until the answer is written. A `candles` read asks before each day whether its client left or its 15 minutes passed (`read_limit`), and a write that takes no byte for 30 s drops the connection (`write_stall`). Open streams do not count against this |
 
 Paging is by cursor only: pass `cursor` back with the same query. JSON carries it in `meta.next_cursor`, CSV and Arrow in the `x-next-cursor` header. `seconds`' cursor is `<ts_ms>-<instrument>`, the last row's time and its place in the request's list, so a reader resumes by position and decodes nothing before it. `instruments`' is the last `security_id`. `candles`' is still a row offset over bars built in memory: each page builds the range's bars again.
 
 ## Caching
 
-- **A finished day never changes,** so answers of `seconds`, `candles`, `chain` and `snapshot` carry `Cache-Control: private, max-age=86400` and a strong `ETag`, the hash of the request's URI and the format `Accept` chose, with `Vary: Accept`; `If-None-Match` answers `304` before any read. Store or archive give the same values, so the store's day version is not part of it.
+- **A finished day never changes,** so answers of `seconds`, `candles`, `chain` and `snapshot` carry `Cache-Control: private, max-age=86400` and a strong `ETag`, the hash of the request's URI and the format `Accept` chose, with `Vary: Accept`; `If-None-Match` answers `304` before any read, and takes no hold. Store or archive give the same values, so the store's day version is not part of it.
 - **`instruments`, `days` and the catalogue (`underlyings`)** carry `max-age=60`: the catalogue changes when a day is registered or an admin row changes, and the feed reloads what it is built from every minute.
-- **Nothing keeps decoded blocks.** The in-memory LRU of decoded store blocks and candle files is not built: each request opens the store and decodes what it reads, so a wide read can take longer from the store than from the archive ([the report](../market_data/reports/2026-11-04/b10-feed.md)). A group naming a key the stored day lacks reads the archive whole. There is no live tailer. **Derived bars are never persisted:** no file, store block or database row; they are built from archived seconds in memory for each request and are gone when the process restarts.
+- **Nothing keeps decoded blocks.** The in-memory LRU of decoded store blocks and candle files is not built: each request opens the store and decodes what it reads. A pass is at most 4 MiB of rows, or the page's bytes when fewer, and reads a column once for every member, and a snapshot walks the store newest first and stops when every field is known, so one with a field unknown all day walks the whole day. A wide read took longer from the store than from the archive in [the report](../market_data/reports/2026-11-04/b10-feed.md), which predates that pass. A group naming a key the stored day lacks reads the archive whole. There is no live tailer. **Derived bars are never persisted:** no file, store block or database row; they are built from archived seconds in memory for each request and are gone when the process restarts.
 
 ## Examples
 
