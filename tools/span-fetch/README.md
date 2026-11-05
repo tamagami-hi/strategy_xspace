@@ -10,7 +10,7 @@ From this folder, after `npm ci`:
 node fetch.mjs --out <folder> [--date YYYY-MM-DD]
 ```
 
-`--date` defaults to today in India. `--zip <file>` stores from a zip you already have and makes no visit. Headless is the default and is what the server runs. `--headed` (the installed Chrome if there is one) and `--slow-mo <ms>` are for watching a run on a desktop only.
+`--date` defaults to today in India. `--zip <file>` stores from a zip you already have and makes no visit. `--headed` opens a visible browser, the installed Chrome if there is one, and is what the server runs. Headless is the default, but NSE refused it on 2026-11-05, from a desktop and from `beonedge` alike, with `ERR_HTTP2_PROTOCOL_ERROR`. `--slow-mo <ms>` is for watching a run.
 
 `npm test` runs the tests. `SPAN_SAMPLE_ZIP=<zip> npm test` also runs them over a real download. The browser tests use a local fake page, never NSE.
 
@@ -50,11 +50,13 @@ After a failed page visit, `<out>/.last-failure/` holds the page's HTML and a sc
 
 ## Installing it on beonedge
 
-The operator does this. Nothing here is installed by an agent. It runs in a throwaway `ssp-span-fetch` container from Playwright's image, which matches the pinned `playwright` 1.63.0 and brings its browser and Node 24. The server's clock is IST, so the crontab line needs no time zone.
+The operator does this, or says to. `beonedge` is a desktop with a monitor, so the run is a real visible browser on that screen. `run-on-screen.sh` starts a throwaway `ssp-span-fetch` container from Playwright's image, which matches the pinned `playwright` 1.63.0 and brings its browser and Node 24, and hands it the desktop session's display and the graphics card. Without the graphics card the browser closed on NSE's page. The server's clock is IST, so the crontab line needs no time zone.
 
-The output goes in the app's own data folder, so the app needs no new mount: `/srv/dev_stack/STRATEGY_SPACE/data` is the app's `/app/data`, and the days land under `market/span/nse/`. That folder is 10001:10001, mode 750, so the run uses uid 10001 and its own `mkdir` makes what is missing. The log sits one level up, because `beonedge`, whose crontab this is, owns that parent but cannot write inside `data`.
+**It needs the desktop session.** `beonedge` must be logged in on its own screen at 16:15. With no session the launcher says `no desktop session` and exits 1, so a reboot needs a login or automatic login. A locked screen has not been tried. **The screen is never replaced by a virtual one:** ANA-14 rules out anything that gets around bot protection, and if NSE refuses the visible browser too, the run stops and says so.
 
-Add the line with `crontab -e`, never by loading a file, so that nothing else in the crontab changes (`cbl-login` stays as it is).
+The output goes in the app's own data folder, so the app needs no new mount: `/srv/dev_stack/STRATEGY_SPACE/data` is the app's `/app/data`, and the days land under `market/span/nse/`. The run is uid 1000, because the display is `beonedge`'s, and `data` is 10001:10001, mode 750, so uid 10001 makes that one folder once and opens it. The log sits above `data`, which `beonedge` cannot write inside.
+
+Add the line with `crontab -e`, never by loading a file, so that nothing else in the crontab changes.
 
 Once, from this folder on your machine:
 
@@ -62,22 +64,26 @@ Once, from this folder on your machine:
 rsync -a --exclude node_modules ./ beonedge:/srv/dev_stack/STRATEGY_SPACE/span-fetch/
 ```
 
-Once, on `beonedge`. This one runs as `beonedge`, 1000:1000, because it writes `node_modules` into the tool's own folder:
+Once, on `beonedge`. The first writes `node_modules` into the tool's own folder, and the second makes the output folder:
 
 ```
 docker run --rm --name ssp-span-fetch --user 1000:1000 -e HOME=/tmp -v /srv/dev_stack/STRATEGY_SPACE/span-fetch:/tool -w /tool mcr.microsoft.com/playwright:v1.63.0-noble npm ci --omit=dev
 ```
 
+```
+docker run --rm --name ssp-span-fetch --user 10001:10001 -v /srv/dev_stack/STRATEGY_SPACE/data:/data mcr.microsoft.com/playwright:v1.63.0-noble sh -c 'mkdir -p /data/market/span/nse && chmod 777 /data/market/span/nse'
+```
+
 One run by hand:
 
 ```
-docker run --rm --name ssp-span-fetch --init --cpus 1 --memory 1g --user 10001:10001 -e HOME=/tmp -v /srv/dev_stack/STRATEGY_SPACE/span-fetch:/tool:ro -v /srv/dev_stack/STRATEGY_SPACE/data:/data -w /tool mcr.microsoft.com/playwright:v1.63.0-noble node fetch.mjs --out /data/market/span/nse
+/srv/dev_stack/STRATEGY_SPACE/span-fetch/run-on-screen.sh
 ```
 
 The crontab line, 16:15 IST, Monday to Friday:
 
 ```
-15 16 * * 1-5 docker run --rm --name ssp-span-fetch --init --cpus 1 --memory 1g --user 10001:10001 -e HOME=/tmp -v /srv/dev_stack/STRATEGY_SPACE/span-fetch:/tool:ro -v /srv/dev_stack/STRATEGY_SPACE/data:/data -w /tool mcr.microsoft.com/playwright:v1.63.0-noble node fetch.mjs --out /data/market/span/nse >> /srv/dev_stack/STRATEGY_SPACE/span-fetch.log 2>&1
+15 16 * * 1-5 /srv/dev_stack/STRATEGY_SPACE/span-fetch/run-on-screen.sh >> /srv/dev_stack/STRATEGY_SPACE/span-fetch.log 2>&1
 ```
 
 A weekday holiday costs one page visit and writes one line to the log.
