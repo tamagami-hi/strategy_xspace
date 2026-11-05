@@ -363,7 +363,9 @@ def main() -> None:
             scan, reader, layout, kit, matrix_files, matrix_defs, matrix_cases, raw, out
         )
         written["matrix_names"] = matrix_names.section(reader, kit, names_files, out)
-        roots = ("archive", "broken") + LATER_ROOTS + matrix_days.ROOTS + matrix_names.ROOTS
+        roots = (
+            ("archive", "broken") + LATER_ROOTS + matrix_days.ROOTS + matrix_names.ROOTS
+        )
         for folder in roots:
             shutil.rmtree(HERE / folder, ignore_errors=True)
             shutil.copytree(out / folder, HERE / folder)

@@ -179,7 +179,11 @@ def main() -> None:
     write_bars(bars, files)
     high, low, close = (column(bars, name) for name in ("high", "low", "close"))
     for period in (5, 20):
-        for name, function in (("sma", talib.SMA), ("ema", talib.EMA), ("wma", talib.WMA)):
+        for name, function in (
+            ("sma", talib.SMA),
+            ("ema", talib.EMA),
+            ("wma", talib.WMA),
+        ):
             write_rows(
                 f"{name}_{period}.csv",
                 "value",
@@ -188,7 +192,13 @@ def main() -> None:
                 files,
             )
     for period in (5, 14):
-        write_rows(f"rsi_{period}.csv", "value", (talib.RSI(close, period),), "TA-Lib RSI", files)
+        write_rows(
+            f"rsi_{period}.csv",
+            "value",
+            (talib.RSI(close, period),),
+            "TA-Lib RSI",
+            files,
+        )
         write_rows(
             f"atr_{period}.csv",
             "value",
@@ -250,7 +260,9 @@ def main() -> None:
         "bars": BARS,
         "files": files,
     }
-    (HERE / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    (HERE / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    )
 
 
 if __name__ == "__main__":

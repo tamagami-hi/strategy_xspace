@@ -1,6 +1,7 @@
 """Design-stage estimate only, for analytics-plan section 7: a simulated short ATM
 straddle, attributed over different step sizes. Not a real day and not a running
 path: a real day's residual is measured on beonedge at the build."""
+
 import numpy as np
 from scipy.special import ndtr
 
@@ -17,7 +18,11 @@ def b76(F, K, T, s, call):
     d1 = (np.log(F / K) + 0.5 * v * v) / v
     d2 = d1 - v
     D = np.exp(-R * T)
-    return D * (F * ndtr(d1) - K * ndtr(d2)) if call else D * (K * ndtr(-d2) - F * ndtr(-d1))
+    return (
+        D * (F * ndtr(d1) - K * ndtr(d2))
+        if call
+        else D * (K * ndtr(-d2) - F * ndtr(-d1))
+    )
 
 
 def greeks(F, K, T, s, call):
@@ -46,7 +51,10 @@ def implied(price, F, K, T, call, start):
 def day(dte):
     n = int((EXIT - ENTRY) * 3600)
     sec = np.arange(n + 1)
-    T = np.broadcast_to((dte * 86400.0 + (CLOSE - ENTRY) * 3600 - sec)[:, None] / SEC_PER_YEAR, (n + 1, PATHS))
+    T = np.broadcast_to(
+        (dte * 86400.0 + (CLOSE - ENTRY) * 3600 - sec)[:, None] / SEC_PER_YEAR,
+        (n + 1, PATHS),
+    )
     per_sec = 0.12 / np.sqrt(252 * 22500)
     F = 24000 * np.exp(np.cumsum(RNG.normal(0, per_sec, (n + 1, PATHS)), axis=0))
     ret = F / 24000 - 1
@@ -94,7 +102,9 @@ def attribute(step, sec, T, F, K, mids, atm):
             re = re + np.nan_to_num(dv) * w - (pd + pg + pt + pv)
             last_i = np.where(ok[i], i, last_i)
         q = sign * LOT
-        for name, value in zip(("delta", "gamma", "theta", "vega", "residual"), (d, g, th, ve, re)):
+        for name, value in zip(
+            ("delta", "gamma", "theta", "vega", "residual"), (d, g, th, ve, re)
+        ):
             parts[name] = parts[name] + q * value
     return parts
 
@@ -102,13 +112,17 @@ def attribute(step, sec, T, F, K, mids, atm):
 for dte in (3, 1, 0):
     sec, T, F, K, mids, atm = day(dte)
     gross = sum(-LOT * (mids[c][-1] - mids[c][0]) for c in (True, False))
-    print(f"\nDTE {dte}: {PATHS} simulated paths, one lot of {LOT}, rupees, mid to mid; mean |gross| {np.abs(gross).mean():.0f}")
-    print(f"{'step':>7} {'|delta|':>8} {'gamma':>8} {'theta':>8} {'|vega|':>8} {'|resid|':>8} {'resid/|gross|':>13} {'p95|resid|':>10} {'unk':>6}")
+    print(
+        f"\nDTE {dte}: {PATHS} simulated paths, one lot of {LOT}, rupees, mid to mid; mean |gross| {np.abs(gross).mean():.0f}"
+    )
+    print(
+        f"{'step':>7} {'|delta|':>8} {'gamma':>8} {'theta':>8} {'|vega|':>8} {'|resid|':>8} {'resid/|gross|':>13} {'p95|resid|':>10} {'unk':>6}"
+    )
     for step in (1, 5, 15, 60, 300, 1800, len(sec) - 1):
         p = attribute(step, sec, T, F, K, mids, atm)
         res = np.abs(p["residual"])
         print(
             f"{step:>7} {np.abs(p['delta']).mean():>8.0f} {p['gamma'].mean():>8.0f} {p['theta'].mean():>8.0f} "
-            f"{np.abs(p['vega']).mean():>8.0f} {res.mean():>8.1f} {res.mean()/np.abs(gross).mean():>13.3f} "
-            f"{np.percentile(res,95):>10.1f} {p['unknown']:>6.3f}"
+            f"{np.abs(p['vega']).mean():>8.0f} {res.mean():>8.1f} {res.mean() / np.abs(gross).mean():>13.3f} "
+            f"{np.percentile(res, 95):>10.1f} {p['unknown']:>6.3f}"
         )

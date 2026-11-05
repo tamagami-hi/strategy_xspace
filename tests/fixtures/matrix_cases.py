@@ -69,7 +69,9 @@ def short_payload(kit, case):
 
 
 def vector_length(kit, case):
-    return frame_four(kit, case, "vector_length_mismatch", unchecked(kit, short_vector=True))
+    return frame_four(
+        kit, case, "vector_length_mismatch", unchecked(kit, short_vector=True)
+    )
 
 
 def header_axis(kit, case):
@@ -110,7 +112,9 @@ def second_header(kit, case):
     codec = kit.mcodec
     payload, meta = header_of(kit)
     frames = base_frames(kit)
-    payloads = [payload] + [codec.frame_bytes(STOCKS, f) for f in frames[:4]] + [payload]
+    payloads = (
+        [payload] + [codec.frame_bytes(STOCKS, f) for f in frames[:4]] + [payload]
+    )
     payloads += [codec.frame_bytes(STOCKS, f) for f in frames[4:]]
     entries = [f.entry(k + 1) for k, f in enumerate(frames[:4])]
     entries.append({"ordinal": 5, "tag": 0, "expect": "unexpected_header"})
@@ -137,21 +141,29 @@ def torn_payload(kit, case):
     return [item]
 
 
-def whole_file_refused(kit, case, error, kind=STOCKS, rows=BROKEN_ROWS, header=True, **fields):
+def whole_file_refused(
+    kit, case, error, kind=STOCKS, rows=BROKEN_ROWS, header=True, **fields
+):
     """A day refused at its file: its frames are written and never read."""
     codec = kit.mcodec
     payload, meta = header_of(kit, kind, rows, **fields)
     frames = base_frames(kit, rows)
-    payloads = ([payload] if header else []) + [codec.frame_bytes(kind, f) for f in frames]
+    payloads = ([payload] if header else []) + [
+        codec.frame_bytes(kind, f) for f in frames
+    ]
     extra = {"file_error": error}
     if error == "read":
         extra |= {"records": None, "cut_compressed": True}
     meta = meta if header else None
-    return [one_file(kit, case, kind, payloads, listed(frames, NOT_READ), meta, **extra)]
+    return [
+        one_file(kit, case, kind, payloads, listed(frames, NOT_READ), meta, **extra)
+    ]
 
 
 def with_futures(row: Row, futures: tuple) -> Row:
-    return Row(row.number, row.name, row.second_name, row.spot_token, row.lot_size, futures)
+    return Row(
+        row.number, row.name, row.second_name, row.spot_token, row.lot_size, futures
+    )
 
 
 def four_futures(row: Row) -> Row:
@@ -194,8 +206,16 @@ def index_fno_futures(kit, case):
 
 
 CASES = [
-    ("short_payload", short_payload, "frame 4's last 8 bytes cut, its length prefix matching"),
-    ("vector_length", vector_length, "fut_far's depth level 5 ask_orders holds N - 1 values"),
+    (
+        "short_payload",
+        short_payload,
+        "frame 4's last 8 bytes cut, its length prefix matching",
+    ),
+    (
+        "vector_length",
+        vector_length,
+        "fut_far's depth level 5 ask_orders holds N - 1 values",
+    ),
     ("header_axis", header_axis, "frame 4 holds 3 rows behind a header of 2"),
     ("depth_levels", depth_levels, "every leg of frame 4 has 4 depth levels"),
     ("trailing_bytes", trailing_bytes, "8 bytes appended inside frame 4's length"),
@@ -206,18 +226,30 @@ CASES = [
     ("zstd_truncated", zstd_truncated, "the .zst cut to half its length"),
     ("no_header", no_header, "the header record removed"),
     ("unknown_schema", unknown_schema, "the header's schema is 2"),
-    ("date_mismatch", date_mismatch, "a trading_date of 2026-10-28 in a file named 2026-10-29"),
+    (
+        "date_mismatch",
+        date_mismatch,
+        "a trading_date of 2026-10-28 in a file named 2026-10-29",
+    ),
     ("too_many_futures", too_many_futures, "M&M's row lists 4 futures"),
     ("bad_expiry", bad_expiry, "M&M's current future expires on 2026-11-31"),
-    ("index_fno_futures", index_fno_futures, "an INDICES_FnO header whose NIFTY row lists 4 futures"),
+    (
+        "index_fno_futures",
+        index_fno_futures,
+        "an INDICES_FnO header whose NIFTY row lists 4 futures",
+    ),
 ]
 
 
 def cases(kit) -> tuple[list, list, list]:
     """Every broken file, the day each makes, and what was broken."""
     probe = base_frames(kit)[0]
-    if kit.mcodec.frame_unchecked(STOCKS, probe) != kit.mcodec.frame_bytes(STOCKS, probe):
-        raise SystemExit("the unchecked port no longer matches tickvault's encode_stock_frame")
+    if kit.mcodec.frame_unchecked(STOCKS, probe) != kit.mcodec.frame_bytes(
+        STOCKS, probe
+    ):
+        raise SystemExit(
+            "the unchecked port no longer matches tickvault's encode_stock_frame"
+        )
     files, days, listed_cases = [], [], []
     for case, make, description in CASES:
         made = make(kit, case)

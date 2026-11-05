@@ -102,7 +102,9 @@ def main():
         out.bind_header(codec.header(matrix.INDEX_FNO, MIXED_DATE, (ref,)))
         out.flush_header()
         for i, clock in enumerate(MIXED_SECONDS):
-            frame = matrix.MatrixFrame(helpers.ist_ms(MIXED_DATE, f"{clock}.400"), i, i + 1, (ref,))
+            frame = matrix.MatrixFrame(
+                helpers.ist_ms(MIXED_DATE, f"{clock}.400"), i, i + 1, (ref,)
+            )
             built = codec.frame(matrix.INDEX_FNO, frame)
             for leg, cells in enumerate(built.legs()):
                 base = [2_500_000, 2_510_000, 2_520_000, 2_530_000][leg]
@@ -116,9 +118,9 @@ def main():
         target = HERE / "mixed" / matrix.INDEX_FNO / (path.name + ".zst")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(
-            zstandard.ZstdCompressor(level=17, write_content_size=False, threads=0).compress(
-                path.read_bytes()
-            )
+            zstandard.ZstdCompressor(
+                level=17, write_content_size=False, threads=0
+            ).compress(path.read_bytes())
         )
     print("Expiring and mixed days written")
 

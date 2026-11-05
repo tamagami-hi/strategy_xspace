@@ -108,14 +108,18 @@ def frame_read(day: dict, date: str, side: str, row: tuple) -> dict:
     years = (expiry - ts) / YEAR_MS
     half = WIDTH // 2
     differences = [
-        (abs(mid(call) - mid(put) - 2 * i * day["step"]), i) for i in range(-half, half + 1)
+        (abs(mid(call) - mid(put) - 2 * i * day["step"]), i)
+        for i in range(-half, half + 1)
     ]
     place = min(differences)[1]
     gap = mid(call) - mid(put) - 2 * place * day["step"]
     forward = (ATM + place * STRIKE_STEP + math.exp(RATE * years) * gap) / 100
     own = mid(call if side == CE else put)
     sigma = brentq(
-        lambda s: price(side, forward, ATM / 100, years, s) - own / 100, 1e-4, 5.0, xtol=1e-12
+        lambda s: price(side, forward, ATM / 100, years, s) - own / 100,
+        1e-4,
+        5.0,
+        xtol=1e-12,
     )
     return {
         "second": int(moment(date, clock[:8]).timestamp()),
@@ -137,9 +141,7 @@ def read_seconds(date: str, day: dict) -> list[int]:
 
 
 def latest(date: str, day: dict, second: int) -> tuple:
-    seen = [
-        row for row in day["frames"] if unix_ms(date, row[0][:8]) // 1000 <= second
-    ]
+    seen = [row for row in day["frames"] if unix_ms(date, row[0][:8]) // 1000 <= second]
     return seen[-1]
 
 
@@ -181,9 +183,7 @@ def day_parts(date: str, day: dict) -> dict:
     seconds = read_seconds(date, day)
     legs = [leg_parts(date, day, leg, seconds) for leg in day["legs"]]
     totals = {name: sum(leg[name] for leg in legs) for name in legs[0]}
-    gross = sum(
-        leg[1] * LOT * (leg[3][1] - leg[2][1]) for leg in day["legs"]
-    )
+    gross = sum(leg[1] * LOT * (leg[3][1] - leg[2][1]) for leg in day["legs"])
     used = sum(totals[name] for name in ("delta", "gamma", "theta", "vega"))
     return {
         "date": date,
@@ -202,7 +202,9 @@ def main() -> None:
         "step_seconds": STEP_SECONDS,
         "days": [day_parts(date, day) for date, day in DAYS.items()],
     }
-    (HERE / "steps.json").write_text(json.dumps(written, indent=1) + "\n", encoding="utf-8")
+    (HERE / "steps.json").write_text(
+        json.dumps(written, indent=1) + "\n", encoding="utf-8"
+    )
     print(json.dumps(written["days"], indent=0)[:900])
 
 

@@ -36,7 +36,12 @@ import zstandard
 
 HERE = Path(__file__).resolve().parent
 CASE = "example-b"
-WARM_WHOLE, WARM_CUT, TRADED, STOPPED = "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30"
+WARM_WHOLE, WARM_CUT, TRADED, STOPPED = (
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+)
 BARS = 75
 CUT_BARS = 9
 RANGE = 3_820
@@ -69,7 +74,9 @@ def walkthrough_steps() -> list[int]:
 
 
 def stopped_steps() -> list[int]:
-    return [1_900 if 16 <= bar < 20 else 20 if bar >= 20 else -20 for bar in range(1, BARS)]
+    return [
+        1_900 if 16 <= bar < 20 else 20 if bar >= 20 else -20 for bar in range(1, BARS)
+    ]
 
 
 def from_steps(first: int, steps: list[int]) -> list[int]:
@@ -119,13 +126,15 @@ def frames_of(closes: list[int], date: str, fill: int | None) -> list[tuple[str,
         low, high = close - HALF, close + HALF
         frames += [(at(bar, 0), low), (at(bar, 1), low), (at(bar, 120), high)]
         if date == STOPPED and bar == DROP_BAR:
-            frames += [(at(bar, offset), fill - DROP_BELOW_FILL) for offset in DROP_FRAMES]
+            frames += [
+                (at(bar, offset), fill - DROP_BELOW_FILL) for offset in DROP_FRAMES
+            ]
         frames.append((at(bar, 240), close))
     return frames
 
 
 def crosses(closes: list[int], first_traded: int) -> list[tuple[str, int]]:
-    window = closes[first_traded - SLOW:]
+    window = closes[first_traded - SLOW :]
     fast, slow = ema(window, FAST), ema(window, SLOW)
     found = []
     for index in range(SLOW, len(window)):
@@ -141,16 +150,33 @@ def crosses(closes: list[int], first_traded: int) -> list[tuple[str, int]]:
 
 def worked(closed: dict[str, list[int]]) -> dict:
     series = closed[WARM_WHOLE] + closed[WARM_CUT] + closed[TRADED] + closed[STOPPED]
-    assert all(abs(a - b) <= HALF for a, b in zip(series[:BARS + CUT_BARS + BARS],
-                                                  series[1:BARS + CUT_BARS + BARS + 1]))
+    assert all(
+        abs(a - b) <= HALF
+        for a, b in zip(
+            series[: BARS + CUT_BARS + BARS], series[1 : BARS + CUT_BARS + BARS + 1]
+        )
+    )
     first = BARS + CUT_BARS
     found = crosses(series, first)
-    assert found[:7] == [("above", 0), ("below", 2), ("above", 15), ("below", 34), ("above", 45),
-                         ("below", 74), ("above", BARS + 17)], found
+    assert found[:7] == [
+        ("above", 0),
+        ("below", 2),
+        ("above", 15),
+        ("below", 34),
+        ("above", 45),
+        ("below", 74),
+        ("above", BARS + 17),
+    ], found
     distance = ATR_MULT * RANGE
     low = lambda date, bar: closed[date][bar] - HALF
-    traded_entry, traded_exit = low(TRADED, 16) + HALF_SPREAD, low(TRADED, 35) - HALF_SPREAD
-    second_entry, second_exit = low(TRADED, 46) + HALF_SPREAD, low(TRADED, 72) - HALF_SPREAD
+    traded_entry, traded_exit = (
+        low(TRADED, 16) + HALF_SPREAD,
+        low(TRADED, 35) - HALF_SPREAD,
+    )
+    second_entry, second_exit = (
+        low(TRADED, 46) + HALF_SPREAD,
+        low(TRADED, 72) - HALF_SPREAD,
+    )
     stopped_entry = low(STOPPED, 18) + HALF_SPREAD
     stopped_exit = stopped_entry - DROP_BELOW_FILL - HALF_SPREAD
     assert traded_entry == ENTRY_ASK and distance == 7_640
@@ -158,7 +184,7 @@ def worked(closed: dict[str, list[int]]) -> dict:
     assert min(held) - HALF > traded_entry - distance
     held = closed[TRADED][46:73]
     assert min(held) - HALF > second_entry - distance
-    held = closed[STOPPED][18:DROP_BAR + 1]
+    held = closed[STOPPED][18 : DROP_BAR + 1]
     assert min(held) - HALF > stopped_entry - distance
     return {
         "atr_paise": RANGE,
@@ -183,7 +209,9 @@ def worked(closed: dict[str, list[int]]) -> dict:
             "2026-10-29 10:35": traded_entry - distance,
             "2026-10-30 10:45": stopped_entry - distance,
         },
-        "crossings": [[direction, bar_start(bar % BARS + 1)] for direction, bar in found[:7]],
+        "crossings": [
+            [direction, bar_start(bar % BARS + 1)] for direction, bar in found[:7]
+        ],
     }
 
 
@@ -216,7 +244,9 @@ def main():
             out.flush_header()
             frames = frames_of(closes, date, fill)
             for i, (clock, ltp) in enumerate(frames):
-                frame = matrix.MatrixFrame(helpers.ist_ms(date, f"{clock}.400"), i, i + 1, (ref,))
+                frame = matrix.MatrixFrame(
+                    helpers.ist_ms(date, f"{clock}.400"), i, i + 1, (ref,)
+                )
                 built = codec.frame(matrix.INDEX_FNO, frame)
                 for leg, cells in enumerate(built.legs()):
                     price = ltp + (leg - 1) * 1_000
@@ -233,13 +263,17 @@ def main():
                 assert int(current.scalars["ltp"][0]) == frames[0][1]
             target = HERE / CASE / matrix.INDEX_FNO / (path.name + ".zst")
             target.parent.mkdir(parents=True, exist_ok=True)
-            data = zstandard.ZstdCompressor(level=17, write_content_size=False,
-                                            threads=0).compress(path.read_bytes())
+            data = zstandard.ZstdCompressor(
+                level=17, write_content_size=False, threads=0
+            ).compress(path.read_bytes())
             if target.exists():
                 assert target.read_bytes() == data
             else:
                 target.write_bytes(data)
-    text = json.dumps({"tickvault_commit": commit, **hand}, indent=2, sort_keys=True) + "\n"
+    text = (
+        json.dumps({"tickvault_commit": commit, **hand}, indent=2, sort_keys=True)
+        + "\n"
+    )
     target = HERE / CASE / "worked.json"
     if target.exists():
         assert target.read_text() == text

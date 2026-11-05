@@ -26,7 +26,9 @@ def stream_values():
         "published_seed": PUBLISHED_SEED,
         "published_stream": [str(value) for value in PUBLISHED_STREAM],
         "below_seed": DRAW_SEED,
-        "below": [[bound, bounded.below(bound)] for bound in (1, 2, 3, 7, 10, 1000, 1 << 40)],
+        "below": [
+            [bound, bounded.below(bound)] for bound in (1, 2, 3, 7, 10, 1000, 1 << 40)
+        ],
     }
 
 
@@ -59,7 +61,9 @@ def draw(declared, samples, seed):
         picks = tuple(seeded.below(len(values)) for _, values in declared)
         if picks not in seen:
             seen.add(picks)
-            drawn.append({name: values[pick] for (name, values), pick in zip(declared, picks)})
+            drawn.append(
+                {name: values[pick] for (name, values), pick in zip(declared, picks)}
+            )
     return drawn
 
 
@@ -84,7 +88,11 @@ def grid_values():
 
 def walk_forward_values(days):
     cases = []
-    for train, test, purged, anchored in [(30, 10, 3, True), (30, 10, 3, False), (20, 15, 0, False)]:
+    for train, test, purged, anchored in [
+        (30, 10, 3, True),
+        (30, 10, 3, False),
+        (20, 15, 0, False),
+    ]:
         splitter = WalkForward(
             test_size=test, train_size=train, purged_size=purged, expand_train=anchored
         )
@@ -129,7 +137,9 @@ def cpcv_values(days):
                 "embargo": purged + embargo,
                 "splits_count": int(splitter.n_splits),
                 "paths_count": int(splitter.n_test_paths),
-                "path_ids": [[int(path) for path in row] for row in splitter.get_path_ids()],
+                "path_ids": [
+                    [int(path) for path in row] for row in splitter.get_path_ids()
+                ],
                 "splits": splits,
             }
         )

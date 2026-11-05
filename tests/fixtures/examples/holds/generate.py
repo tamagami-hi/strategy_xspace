@@ -33,7 +33,10 @@ def timestamp(date, clock):
 
 def block(layout, frame, side):
     axis = frame["strikes"]
-    columns = {column.name: np.zeros(len(axis), dtype=column.dtype) for column in layout.RAW_BLOCK_COLUMNS}
+    columns = {
+        column.name: np.zeros(len(axis), dtype=column.dtype)
+        for column in layout.RAW_BLOCK_COLUMNS
+    }
     for name, value in zip(("ltp", "bid", "ask"), frame[side]):
         columns[name] = np.asarray(
             [0 if value == 0 else value + (strike - STRIKE) // 50 for strike in axis],
@@ -48,7 +51,11 @@ def write(layout, writer, path, given):
     path.parent.mkdir(parents=True, exist_ok=True)
     out = writer.IndexBinWriter(path)
     out.open()
-    out.bind_header(layout.IndexHeader(given["date"], given["underlying"], given["expiry"], 0.052603))
+    out.bind_header(
+        layout.IndexHeader(
+            given["date"], given["underlying"], given["expiry"], 0.052603
+        )
+    )
     out.flush_header()
     for sequence, frame in enumerate(given["rows"]):
         out.append_frame(
@@ -71,14 +78,18 @@ def verify(layout, reader, scan, raw, compressed, given):
         assert len(opened) == len(given["rows"])
         for sequence, expected in enumerate(given["rows"]):
             found = opened.frame(sequence)
-            assert found.timestamp_unix_ms == timestamp(given["date"], expected["clock"])
+            assert found.timestamp_unix_ms == timestamp(
+                given["date"], expected["clock"]
+            )
             assert found.spot_price == expected["spot"]
             assert found.vix == expected["vix"]
             assert found.strikes.tolist() == expected["strikes"]
             for side, actual in (("ce", found.calls), ("pe", found.puts)):
                 wanted = block(layout, expected, side)
                 for name in wanted.columns:
-                    assert actual.columns[name].tolist() == wanted.columns[name].tolist()
+                    assert (
+                        actual.columns[name].tolist() == wanted.columns[name].tolist()
+                    )
     scanned = scan.scan_frames(raw)
     assert not scanned.truncated
     return {"frames": scanned.frames, "raw_bytes": raw.stat().st_size}
@@ -90,33 +101,70 @@ def main():
     parser.add_argument("--tickvault", type=Path, required=True)
     tickvault = parser.parse_args().tickvault.resolve()
     dirty = subprocess.check_output(
-        ["git", "--no-optional-locks", "-C", str(tickvault), "status", "--porcelain", "--", "backend/app/bin_codec"],
+        [
+            "git",
+            "--no-optional-locks",
+            "-C",
+            str(tickvault),
+            "status",
+            "--porcelain",
+            "--",
+            "backend/app/bin_codec",
+        ],
         text=True,
     ).strip()
     if dirty:
         raise SystemExit("tickvault's codec has local changes; fixtures left untouched")
-    commit = subprocess.check_output(["git", "-C", str(tickvault), "rev-parse", "HEAD"], text=True).strip()
+    commit = subprocess.check_output(
+        ["git", "-C", str(tickvault), "rev-parse", "HEAD"], text=True
+    ).strip()
     sys.path.insert(0, str(tickvault / "backend"))
-    modules = {name: importlib.import_module(f"app.bin_codec.{name}") for name in ("layout", "writer", "compress", "reader", "scan")}
+    modules = {
+        name: importlib.import_module(f"app.bin_codec.{name}")
+        for name in ("layout", "writer", "compress", "reader", "scan")
+    }
     files = []
     cases = scenarios()
-    with tempfile.TemporaryDirectory(dir=ROOT / ".temp/engine/tmp", prefix="holds-") as temporary:
+    with tempfile.TemporaryDirectory(
+        dir=ROOT / ".temp/engine/tmp", prefix="holds-"
+    ) as temporary:
         scratch = Path(temporary)
         for name, days in cases.items():
             for given in days:
-                relative = Path(name) / "INDICES" / given["underlying"] / f"{given['date']}.bin.zst"
+                relative = (
+                    Path(name)
+                    / "INDICES"
+                    / given["underlying"]
+                    / f"{given['date']}.bin.zst"
+                )
                 raw = scratch / relative.with_suffix("")
                 compressed = scratch / relative
                 write(modules["layout"], modules["writer"], raw, given)
                 modules["compress"].compress_file(raw, compressed)
-                scanned = verify(modules["layout"], modules["reader"], modules["scan"], raw, compressed, given)
+                scanned = verify(
+                    modules["layout"],
+                    modules["reader"],
+                    modules["scan"],
+                    raw,
+                    compressed,
+                    given,
+                )
                 data = compressed.read_bytes()
                 target = HERE / relative
                 if target.exists() and target.read_bytes() != data:
-                    raise SystemExit(f"existing fixture differs: {target}; left untouched")
+                    raise SystemExit(
+                        f"existing fixture differs: {target}; left untouched"
+                    )
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
-                files.append({"path": relative.as_posix(), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), **scanned})
+                files.append(
+                    {
+                        "path": relative.as_posix(),
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                        "bytes": len(data),
+                        **scanned,
+                    }
+                )
     manifest = {
         "command": COMMAND,
         "tickvault_commit": commit,
@@ -127,8 +175,12 @@ def main():
         "files": files,
         "scenarios": cases,
     }
-    (HERE / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"verified {len(files)} new hold days in {len(cases)} scenarios with tickvault {commit}")
+    (HERE / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(
+        f"verified {len(files)} new hold days in {len(cases)} scenarios with tickvault {commit}"
+    )
 
 
 if __name__ == "__main__":

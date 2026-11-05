@@ -131,7 +131,9 @@ def test_a_tested_trial_kept_with_no_count_leaves_the_count_unknown_never_zero()
 def test_an_incomplete_window_leaves_the_count_unknown():
     swept = counted({2: 2, 5: 1})
     kept = tuple(trial for trial in swept.trials if trial.index != 5)
-    params = compute(replace(swept, trials=kept), NONE, {}).items["walk_forward.net_pnl"]
+    params = compute(replace(swept, trials=kept), NONE, {}).items[
+        "walk_forward.net_pnl"
+    ]
     assert params["params"]["incomplete_windows"] == [1]
     assert params["params"]["trades_dropped"] is None
 

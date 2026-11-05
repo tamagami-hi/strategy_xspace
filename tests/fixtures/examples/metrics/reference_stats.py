@@ -36,7 +36,11 @@ def equity_episodes(days, net):
             if current is not None:
                 current["recovery"] = day.isoformat()
                 current["trading_days"] = place - (-1 if peak_day is None else peak_day)
-                begun = days[peak_day] if peak_day is not None else days[0] - timedelta(days=1)
+                begun = (
+                    days[peak_day]
+                    if peak_day is not None
+                    else days[0] - timedelta(days=1)
+                )
                 current["calendar_days"] = (day - begun).days
                 episodes.append(current)
                 current = None
@@ -284,7 +288,8 @@ def trade_values(data):
         ),
         "edge_ratio": entry(edge, "Faith 2007, numpy"),
         "edge_ratio_one_unit": entry(
-            np.mean(mfe) / np.mean(np.abs(mae)), "the same with one unit for every trade"
+            np.mean(mfe) / np.mean(np.abs(mae)),
+            "the same with one unit for every trade",
         ),
         "runs_test_p": entry(p, "statsmodels runstest_1samp, correction=False"),
         "streak_win_trades": entry(longest(nets, 1), "itertools.groupby", 0.0),
@@ -310,7 +315,12 @@ def series_of_days(data):
 
 def distribution_values():
     mpmath.mp.dps = 60
-    points = [round(-12.0 + step * 0.25, 2) for step in range(81)] + [-37.0, -25.0, -1.96, 1.645]
+    points = [round(-12.0 + step * 0.25, 2) for step in range(81)] + [
+        -37.0,
+        -25.0,
+        -1.96,
+        1.645,
+    ]
     probabilities = [1e-12, 1e-6, 0.001, 0.01, 0.05, 0.3, 0.5, 0.95, 0.999, 1 - 1e-9]
     betas = [
         (0.2, 1.0, 1.0),

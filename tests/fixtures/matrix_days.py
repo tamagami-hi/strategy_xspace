@@ -42,14 +42,25 @@ def futures(first_token: int, lot: int, *expiries: str) -> tuple:
 MONTHS = ("2026-11-24", "2026-12-29", "2027-01-26")
 STOCK_ROWS = {
     "M&M": Row(1, "M&M", "M&M", 519_937, 1, futures(14_200_001, 200, *MONTHS)),
-    "RELIANCE": Row(2, "RELIANCE", "RELIANCE", 738_561, 1, futures(14_200_011, 500, *MONTHS)),
-    "ZYDUSLIFE": Row(3, "ZYDUSLIFE", "ZYDUSLIFE", 2_029_825, 1, futures(14_200_021, 900, *MONTHS[:2])),
+    "RELIANCE": Row(
+        2, "RELIANCE", "RELIANCE", 738_561, 1, futures(14_200_011, 500, *MONTHS)
+    ),
+    "ZYDUSLIFE": Row(
+        3, "ZYDUSLIFE", "ZYDUSLIFE", 2_029_825, 1, futures(14_200_021, 900, *MONTHS[:2])
+    ),
     "ABB": Row(4, "ABB", "ABB", 3_329, 1, futures(14_200_031, 125, MONTHS[0])),
 }
 INDEX_ROWS = (
     Row(1, "NIFTY", "NIFTY 50", 256_265, 0, futures(9_500_001, 65, *MONTHS)),
     Row(2, "BANKNIFTY", "NIFTY BANK", 260_105, 0, futures(9_500_011, 30, *MONTHS)),
-    Row(3, "SENSEX", "SENSEX", 265, 0, futures(298_000_001, 20, "2026-11-26", "2026-12-31")),
+    Row(
+        3,
+        "SENSEX",
+        "SENSEX",
+        265,
+        0,
+        futures(298_000_001, 20, "2026-11-26", "2026-12-31"),
+    ),
 )
 
 
@@ -112,14 +123,19 @@ def index_day(kit, codec) -> list:
     frames[2].zero_cells = (("spot", "ohlc_open", None, 2),)
     base = kit.raw / ROOT / INDEX_FNO / f"{DATE}.bin"
     written = codec.generations(INDEX_FNO, base, DATE, [(INDEX_ROWS, frames)])
-    return [built(kit, ROOT, INDEX_FNO, path, got, INDEX_ROWS) for path, got in written.items()]
+    return [
+        built(kit, ROOT, INDEX_FNO, path, got, INDEX_ROWS)
+        for path, got in written.items()
+    ]
 
 
 def built(kit, root, kind, path, frames, rows):
     raw = path.read_bytes()
     meta = header_entry(kind, 1, DATE, rows)
     entries = [frame.entry(k + 1) for k, frame in enumerate(frames)]
-    item = kit.Built(root, f"{kind}/{path.name}.zst", raw, meta, entries, 1 + len(frames))
+    item = kit.Built(
+        root, f"{kind}/{path.name}.zst", raw, meta, entries, 1 + len(frames)
+    )
     item.matrix_frames = frames
     return item
 
@@ -154,16 +170,24 @@ def read_back(reader, codec, item, out) -> dict:
     for frame, read in zip(item.matrix_frames, got):
         expected = codec.frame(kind, frame)
         for leg, back in zip(expected.legs(), read.legs()):
-            same = all(np.array_equal(v, back.scalars[n]) for n, v in leg.scalars.items())
+            same = all(
+                np.array_equal(v, back.scalars[n]) for n, v in leg.scalars.items()
+            )
             same &= len(leg.depth) == len(back.depth) and all(
-                np.array_equal(v, b[n]) for level, b in zip(leg.depth, back.depth) for n, v in level.items()
+                np.array_equal(v, b[n])
+                for level, b in zip(leg.depth, back.depth)
+                for n, v in level.items()
             )
             if not same:
-                raise SystemExit(f"{item.path}: frame {frame.mark} reads back otherwise")
+                raise SystemExit(
+                    f"{item.path}: frame {frame.mark} reads back otherwise"
+                )
     return {
         "schema_version": header.schema_version,
         "frames": len(got),
-        "rows": [ref.tradingsymbol if kind == STOCKS else ref.underlying for ref in refs],
+        "rows": [
+            ref.tradingsymbol if kind == STOCKS else ref.underlying for ref in refs
+        ],
         "futures": [len(ref.futures) for ref in refs],
         "refs": [ref_entry(kind, ref) for ref in refs],
     }
@@ -176,7 +200,11 @@ def ref_entry(kind: str, ref) -> dict:
         "spot_token": int(ref.spot_token),
         "lot_size": int(ref.lot_size) if kind == STOCKS else None,
         "futures": [
-            {"token": int(f.token), "expiry": str(f.expiry), "lot_size": int(f.lot_size)}
+            {
+                "token": int(f.token),
+                "expiry": str(f.expiry),
+                "lot_size": int(f.lot_size),
+            }
             for f in ref.futures
         ],
     }
@@ -217,7 +245,9 @@ def file_entry(scan, reader, codec, item, raw, out) -> dict:
         "tickvault_header_axis": None
         if item.cut_compressed
         else scan.read_header_axis(raw_path, KINDS[kind]),
-        "tickvault_reader": read_back(reader, codec, item, out) if item.root == ROOT else None,
+        "tickvault_reader": read_back(reader, codec, item, out)
+        if item.root == ROOT
+        else None,
     }
 
 
@@ -242,9 +272,13 @@ def day_entries(files, days) -> list[dict]:
         entries.append(
             {
                 **day,
-                "schema_versions": sorted({s.header["schema_version"] for s in segments if s.header}),
+                "schema_versions": sorted(
+                    {s.header["schema_version"] for s in segments if s.header}
+                ),
                 "kept": [] if error else kept,
-                "duplicates": 0 if error else sum(f["expect"] == "duplicate" for _, f in frames),
+                "duplicates": 0
+                if error
+                else sum(f["expect"] == "duplicate" for _, f in frames),
                 "refused": dict(sorted(refused.items())),
                 "day_error": error,
             }
@@ -272,13 +306,18 @@ def section(scan, reader, layout, kit, files, days, cases, raw, out) -> dict:
             "zero_cells": "each listed (leg, column, level, position) is written as 0; level null is a scalar",
             "expect": "kept, duplicate, a frame refusal, or not_read when the file is refused",
         },
-        "instr_scalar_columns": [{"name": c.name, "is_price": c.is_price} for c in layout.INSTR_SCALAR_COLUMNS],
+        "instr_scalar_columns": [
+            {"name": c.name, "is_price": c.is_price}
+            for c in layout.INSTR_SCALAR_COLUMNS
+        ],
         "depth_level_columns": [
             {"name": c.name, "is_price": c.is_price, "bytes": c.dtype.itemsize}
             for c in layout.DEPTH_LEVEL_COLUMNS
         ],
         "depth_levels": layout.DEPTH_LEVELS,
-        "files": [file_entry(scan, reader, kit.mcodec, item, raw, out) for item in files],
+        "files": [
+            file_entry(scan, reader, kit.mcodec, item, raw, out) for item in files
+        ],
         "days": day_entries(files, days),
         "ignored": [{"root": ROOT, "path": DOTFILE, "reason": "dotfile"}],
         "broken": cases,

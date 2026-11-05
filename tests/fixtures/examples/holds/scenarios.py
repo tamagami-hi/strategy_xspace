@@ -9,7 +9,11 @@ def row(clock, price, bid=None, ask=None, spot=STRIKE, vix=1600, axis=None):
         "clock": clock,
         "spot": spot,
         "vix": vix,
-        "ce": [price, price - 10 if bid is None else bid, price + 10 if ask is None else ask],
+        "ce": [
+            price,
+            price - 10 if bid is None else bid,
+            price + 10 if ask is None else ask,
+        ],
         "pe": [9000, 8990, 9010],
         "strikes": axis or [STRIKE - 5000, STRIKE, STRIKE + 5000],
     }
@@ -48,7 +52,11 @@ def day(date, rows, expiry=EXPIRY, underlying="NIFTY"):
     return {"date": date, "expiry": expiry, "underlying": underlying, "rows": rows}
 
 
-STEADY = [day("2026-10-23", FRIDAY), day("2026-10-26", MONDAY), day("2026-10-27", TUESDAY)]
+STEADY = [
+    day("2026-10-23", FRIDAY),
+    day("2026-10-26", MONDAY),
+    day("2026-10-27", TUESDAY),
+]
 
 
 def scenarios():

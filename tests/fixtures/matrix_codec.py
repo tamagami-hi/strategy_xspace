@@ -73,9 +73,17 @@ class MatrixFrame:
         return found | self.extra
 
 
-def scalar_value(name: str, prices: list[str], quantities: list[str], leg: int, s: int, m: int):
+def scalar_value(
+    name: str, prices: list[str], quantities: list[str], leg: int, s: int, m: int
+):
     if name in prices:
-        return 100_000_000 + 10_000_000 * leg + 100_000 * s + 1_000 * m + 10 * prices.index(name)
+        return (
+            100_000_000
+            + 10_000_000 * leg
+            + 100_000 * s
+            + 1_000 * m
+            + 10 * prices.index(name)
+        )
     q = quantities.index(name)
     return 1_000_000_000 * (q + 1) + 10_000_000 * leg + 100_000 * s + 1_000 * m
 
@@ -83,9 +91,23 @@ def scalar_value(name: str, prices: list[str], quantities: list[str], leg: int, 
 def depth_value(name: str, level: int, leg: int, s: int, m: int) -> int:
     side = 0 if name.startswith("bid") else 1
     if name.endswith("price"):
-        return 500_000_000 + 10_000_000 * leg + 100_000 * s + 1_000 * m + 100 * level + 10 * side
+        return (
+            500_000_000
+            + 10_000_000 * leg
+            + 100_000 * s
+            + 1_000 * m
+            + 100 * level
+            + 10 * side
+        )
     if name.endswith("qty"):
-        return 8_000_000_000 + 1_000_000_000 * level + 10_000_000 * leg + 100_000 * s + 1_000 * m + side
+        return (
+            8_000_000_000
+            + 1_000_000_000 * level
+            + 10_000_000 * leg
+            + 100_000 * s
+            + 1_000 * m
+            + side
+        )
     return 1_000_000 * (leg + 1) + 100_000 * level + 1_000 * s + 10 * m + side
 
 
@@ -96,7 +118,9 @@ class MatrixCodec:
         self.layout = layout
         self.writer = writer
         self.prices = [c.name for c in layout.INSTR_SCALAR_COLUMNS if c.is_price]
-        self.quantities = [c.name for c in layout.INSTR_SCALAR_COLUMNS if not c.is_price]
+        self.quantities = [
+            c.name for c in layout.INSTR_SCALAR_COLUMNS if not c.is_price
+        ]
 
     def instr(self, frame: MatrixFrame, leg: int):
         layout = self.layout
@@ -113,7 +137,10 @@ class MatrixCodec:
             depth.append(
                 {
                     col.name: np.asarray(
-                        [depth_value(col.name, level, leg, s, frame.mark) for s in numbers],
+                        [
+                            depth_value(col.name, level, leg, s, frame.mark)
+                            for s in numbers
+                        ],
                         dtype=col.dtype,
                     )
                     for col in layout.DEPTH_LEVEL_COLUMNS
@@ -139,12 +166,17 @@ class MatrixCodec:
 
         if kind == STOCKS:
             refs = [
-                layout.StockRef(r.name, r.second_name, r.spot_token, r.lot_size, futures(r))
+                layout.StockRef(
+                    r.name, r.second_name, r.spot_token, r.lot_size, futures(r)
+                )
                 for r in rows
             ]
             header = layout.StockHeader(trading_date, RATE, refs)
         else:
-            refs = [layout.IndexFnoRef(r.name, r.second_name, r.spot_token, futures(r)) for r in rows]
+            refs = [
+                layout.IndexFnoRef(r.name, r.second_name, r.spot_token, futures(r))
+                for r in rows
+            ]
             header = layout.IndexFnoHeader(trading_date, RATE, refs)
         if schema is not None:
             header.schema_version = schema
@@ -162,7 +194,11 @@ class MatrixCodec:
         return self.writer.encode_index_fno_frame(built, len(frame.rows))
 
     def frame_unchecked(
-        self, kind: str, frame: MatrixFrame, tag: int | None = None, short_vector: bool = False
+        self,
+        kind: str,
+        frame: MatrixFrame,
+        tag: int | None = None,
+        short_vector: bool = False,
     ) -> bytes:
         """``writer.encode_stock_frame`` without ``validate()``: same calls, same order.
 
@@ -189,12 +225,18 @@ class MatrixCodec:
     def framed(self, payloads) -> bytes:
         return b"".join(self.layout.frame_bytes(payload) for payload in payloads)
 
-    def generations(self, kind: str, base: Path, trading_date: str, generations) -> dict:
+    def generations(
+        self, kind: str, base: Path, trading_date: str, generations
+    ) -> dict:
         """One writer cycle per generation, each file named by ``resolve_segment_path``.
 
         Returns, per file written, its frames in file order.
         """
-        model = self.writer.StockBinWriter if kind == STOCKS else self.writer.IndexFnoBinWriter
+        model = (
+            self.writer.StockBinWriter
+            if kind == STOCKS
+            else self.writer.IndexFnoBinWriter
+        )
         base.parent.mkdir(parents=True, exist_ok=True)
         written: dict[Path, list[MatrixFrame]] = {}
         for rows, frames in generations:
@@ -219,6 +261,7 @@ def header_entry(kind: str, schema: int, trading_date: str, rows) -> dict:
         "risk_free_rate": RATE,
         "risk_free_rate_bits": struct.pack("<d", RATE).hex(),
         "rows": [
-            {"number": r.number, "name": r.name, "futures": len(r.futures)} for r in rows
+            {"number": r.number, "name": r.name, "futures": len(r.futures)}
+            for r in rows
         ],
     }

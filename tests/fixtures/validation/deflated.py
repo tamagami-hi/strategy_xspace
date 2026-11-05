@@ -69,7 +69,9 @@ def main() -> None:
     flat_size = trials + FLAT_TRIALS
     flat_effective = average + (1 - average) * flat_size
     flat_benchmark = math.sqrt(flat_variance) * expected_max(flat_effective)
-    flat_distance = (sharpe - flat_benchmark) * math.sqrt(sessions - 1) / math.sqrt(spread)
+    flat_distance = (
+        (sharpe - flat_benchmark) * math.sqrt(sessions - 1) / math.sqrt(spread)
+    )
     expected = {
         "flat_family": {
             "trials": flat_size,

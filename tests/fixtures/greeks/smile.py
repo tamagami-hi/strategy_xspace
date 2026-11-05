@@ -98,7 +98,9 @@ def true_wing(side: str, forward: float, years: float) -> float:
         return abs(black76(side, forward, strike, years, sigma)[1]) - WING
 
     span = 8.0 * BASE * math.sqrt(years) * forward
-    low, high = (forward, forward + span) if side == "call" else (forward - span, forward)
+    low, high = (
+        (forward, forward + span) if side == "call" else (forward - span, forward)
+    )
     return smile(brentq(excess, low, high), forward, years)
 
 
@@ -268,7 +270,9 @@ def main() -> None:
     for case in cases:
         for frame in case["frames"]:
             found = frame["expected"]
-            print(case["name"], frame["moment"], found["unknown"], found["slope_strikes"])
+            print(
+                case["name"], frame["moment"], found["unknown"], found["slope_strikes"]
+            )
 
 
 if __name__ == "__main__":

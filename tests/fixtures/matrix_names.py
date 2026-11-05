@@ -25,7 +25,14 @@ CASES = (
         INDEX_FNO,
         (
             INDEX_ROWS[0],
-            Row(5, "NIFTYNXT50", "NIFTY NEXT 50", 270_857, 0, futures(9_500_021, 25, *MONTHS)),
+            Row(
+                5,
+                "NIFTYNXT50",
+                "NIFTY NEXT 50",
+                270_857,
+                0,
+                futures(9_500_021, 25, *MONTHS),
+            ),
         ),
         {"registration": "unclassified", "underlyings": ["NIFTYNXT50"]},
     ),
@@ -50,11 +57,14 @@ def build(kit) -> list:
     for case, kind, rows, _ in CASES:
         root = f"{ROOT}/{case}"
         frames = [
-            MatrixFrame(kit.ist_ms(DATE, f"09:15:{k:02d}.800"), k, k + 1, rows) for k in range(2)
+            MatrixFrame(kit.ist_ms(DATE, f"09:15:{k:02d}.800"), k, k + 1, rows)
+            for k in range(2)
         ]
         base = kit.raw / root / kind / f"{DATE}.bin"
         written = kit.mcodec.generations(kind, base, DATE, [(rows, frames)])
-        files += [built(kit, root, kind, path, got, rows) for path, got in written.items()]
+        files += [
+            built(kit, root, kind, path, got, rows) for path, got in written.items()
+        ]
     return files
 
 

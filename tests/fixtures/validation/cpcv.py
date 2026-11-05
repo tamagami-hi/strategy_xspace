@@ -59,7 +59,9 @@ def case(series: np.ndarray, groups: int) -> dict:
     joins = np.cumsum(tested, axis=0) - 1
     count = int(tested.sum(axis=0)[0])
     if groups == CHECKED_AGAINST_SKFOLIO:
-        ids = [[int(joins[row, group]) for group in test] for row, test in enumerate(tests)]
+        ids = [
+            [int(joins[row, group]) for group in test] for row, test in enumerate(tests)
+        ]
         assert ids == skfolio_ids(), "the paths differ from skfolio's"
     paths = np.full((count, sessions), np.nan)
     for row, test in enumerate(tests):
