@@ -7436,6 +7436,1881 @@
         "ignored": 0
       },
       "note": "the whole worker suite at 7d48487, since landings run cargo alone"
+    },
+    {
+      "id": "34674ff3-d855-4c17-9b04-93a1035f7a83",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "red",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "test",
+        "--",
+        "--maxWorkers=6",
+        "tests/pages/sweeps/IsItReal.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:39:32.440Z",
+      "seconds": 2.632,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-39-32-440Z-red-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "9bd96fc81ecd5791f8fea04c7065f93c893bb06d967b1faf71c66ce210aaf0c3",
+        "bytes": 2647
+      },
+      "summary": {
+        "passed": 53,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "Vitest: the note beside PBO and the figures of the same combinations, before the code"
+    },
+    {
+      "id": "36c5ef15-da8b-4354-9841-fc2383ccb946",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "validation::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:39:41.136Z",
+      "seconds": 56.193,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-39-41-136Z-red-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "e3befaddd1e1001786046a303e21cbb2400f01aa5ab610be3fc5672a63c2af28",
+        "bytes": 16612
+      },
+      "summary": {
+        "passed": 112,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "The fact in the scope's JSON, before the code"
+    },
+    {
+      "id": "5b2bf4b5-dd3d-4163-98ed-d2b6710e99b4",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "sweep_validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:40:43.048Z",
+      "seconds": 71.291,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-40-43-048Z-red-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "1878fbbfaa8b255ced684cf17ae1be040670e2b1ae74cedc11700e38782cc5f8",
+        "bytes": 12051
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "The fact through GET /sweeps/{id}, before the code"
+    },
+    {
+      "id": "f9bd77ee-a9ae-495a-a3cb-8c8657a29775",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "green",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "test",
+        "--",
+        "--maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:42:23.721Z",
+      "seconds": 27.346,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-42-23-721Z-green-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "8d0a22308e35c60244cf0456f52d39cad5186c7bc80f93980f044b38e0209a1e",
+        "bytes": 628
+      },
+      "summary": {
+        "passed": 890,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "Every Vitest test"
+    },
+    {
+      "id": "610b3c29-fbec-4f71-8c86-ce2b64eb2408",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "red",
+      "command": [
+        "python3",
+        ".temp/validation/val9-break-ui.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:43:20.320Z",
+      "seconds": 9.967,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-43-20-320Z-red-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "06d6b9909668932e7d12a3504e0be1f2ac4c00f3270654f8f296ee963c75ff99",
+        "bytes": 2152
+      },
+      "summary": {
+        "passed": 213,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "The guards that passed before the code, proven by breaking it by hand: a kept file, an intraday sweep, an unknown PBO, a figure off the combinations"
+    },
+    {
+      "id": "8887d189-8ad6-4b26-a87c-aa6377d9ef15",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "validation::figures::unknown_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:43:39.287Z",
+      "seconds": 18.629,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-43-39-287Z-red-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "8c41f4391bbe2a6af015d6e68c551a845bc85b6e53315c5fa10dd6498532f053",
+        "bytes": 2702
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "PBO's number guard proven: frame.rs broken by hand so a carrying strategy runs CSCV on other groups"
+    },
+    {
+      "id": "d5640ef1-1c29-4ca1-89c7-c49b36b43724",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "validation::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:44:06.476Z",
+      "seconds": 9.968,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-44-06-476Z-green-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "dc8ae1639cf73fc2170172049d9da13c6f024356d115ef488afe4686d54ded7f",
+        "bytes": 11350
+      },
+      "summary": {
+        "passed": 114,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "Core validation tests, frame.rs restored"
+    },
+    {
+      "id": "ce25bef1-0023-457a-8e11-545d8831c696",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::purge"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:43:25.166Z",
+      "seconds": 72.302,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-43-25-166Z-red-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "aee6b3710db189fded415be3e1d4d036714b13cee85097f398f53de756384015",
+        "bytes": 6337
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the label and the count of everything held out, before the code"
+    },
+    {
+      "id": "a5288cb2-37b2-4a5e-a9e4-00caff8bcb81",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "sweep"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:44:20.074Z",
+      "seconds": 41.643,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-44-20-074Z-green-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "7addd3d6e8bc799948727bb5e23040f7e60a8142f6e0233b96523dd4b7d994b9",
+        "bytes": 4321
+      },
+      "summary": {
+        "passed": 45,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "Every sweep test of the app, the fact through GET /sweeps/{id}"
+    },
+    {
+      "id": "bba8c5fc-7112-4399-bacd-085c0caca9d1",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:45:09.408Z",
+      "seconds": 1.958,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-45-09-408Z-fmt-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "2b7333e8-1bfc-4e93-84be-0ea4a176edef",
+      "task": "one-day and no-trade views finish whole",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/test_small_views.py -q --no-header --tb=short"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T22:44:57.691Z",
+      "seconds": 29.521,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T22-44-57-691Z-red-one-day_and_no-trade_views_finish_whole.log",
+        "sha256": "d5e6e2846fc624fee0ff0b63ac1131d430ded11ad0e6858c045eeae18883d62b",
+        "bytes": 29570
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 13,
+        "ignored": 0
+      },
+      "note": "test first: 13 failed, 7 passed; each on its assertion: report's failed, the child's exit 4, the reason absent"
+    },
+    {
+      "id": "7202f140-9c46-4801-be1c-9badaa044f47",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::purge"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:45:19.069Z",
+      "seconds": 21.812,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-45-19-069Z-green-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "4a41e3890b5929fc57bff581d89519f9959e4aab188144eb8769704eec1a5523",
+        "bytes": 911
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the core purge tests"
+    },
+    {
+      "id": "1086c48e-9f71-437a-a6cf-afe277d8afeb",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run ruff check && uv run ruff format --check . && uv run pytest ../tests/python/ssp_worker/analyses/test_walk_forward.py -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:45:41.347Z",
+      "seconds": 5.962,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-45-41-347Z-green-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "cc2de4b7062a4cbd4c4bf237aab8bae7ca23133cd62b3f512f12a721bfd90d97",
+        "bytes": 145
+      },
+      "summary": {
+        "passed": 24,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the worker's purge reading"
+    },
+    {
+      "id": "845d353d-5f54-4943-bdff-7528f3eacfca",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npm run typecheck && npm test -- --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:45:47.892Z",
+      "seconds": 47.63,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-45-47-892Z-green-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "41c840cc384e1bfcc622ec3305f2fec393fa3992aa698a044d5c65232e9fb568",
+        "bytes": 686
+      },
+      "summary": {
+        "passed": 885,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the UI's checks"
+    },
+    {
+      "id": "9e3d3fc0-ac9e-44ca-adef-0f8b20b1f540",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:45:11.632Z",
+      "seconds": 90.25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-45-11-632Z-clippy-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "7892628f244e227521abf387181a3d76e91b76fba3c681b8dcd13c39b1ba60a4",
+        "bytes": 9257
+      }
+    },
+    {
+      "id": "88c86390-a963-4681-aaba-4f8825028b60",
+      "task": "VAL-9 PBO marked unpurged",
+      "track": "validation",
+      "agent": "claude/validation",
+      "kind": "green",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation",
+      "started": "2026-11-04T22:46:42.150Z",
+      "seconds": 0.858,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/validation/.temp/validation/tally/B7/2026-11-04T22-46-42-150Z-green-VAL-9_PBO_marked_unpurged.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "note": "The UI's types"
+    },
+    {
+      "id": "2ed0be0e-fe5e-4377-a2fb-6b2c3211a74f",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:46:43.584Z",
+      "seconds": 1.576,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-46-43-584Z-fmt-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "60b8bb8bba343c8c33f05eae5f7c678d197a054b2ab7d401515fa880a8fa0832",
+        "bytes": 626
+      }
+    },
+    {
+      "id": "e4b180a1-f0e2-4636-a20e-86c9771557ba",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:46:45.446Z",
+      "seconds": 75.451,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-46-45-446Z-clippy-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "510570a03109c7c9882eb2fe648d0c7385505432de1c6f5535329fbcec08b772",
+        "bytes": 8621
+      }
+    },
+    {
+      "id": "0d02a36c-3576-483f-9562-165a6032444c",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:48:10.728Z",
+      "seconds": 136.871,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-48-10-728Z-green-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "8c99e163df964316bc374101adf6031b164256d9d401fad76e5a1bc792cef050",
+        "bytes": 6727
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the walk-forward integration tests, the held ones among them"
+    },
+    {
+      "id": "5a99c64a-33d6-43d1-906e-09f075f68ec8",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:50:44.294Z",
+      "seconds": 3.299,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-50-44-294Z-fmt-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "716c98be-dcda-4b67-a487-d17ad9d276fd",
+      "task": "app 19 a purge's label says what it holds out",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npm run typecheck && npm test -- --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:53:29.038Z",
+      "seconds": 46.444,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-53-29-038Z-green-app_19_a_purge_s_label_says_what_it_holds_out.log",
+        "sha256": "6edac7b91306a68359171da9381214f7d552cebfad95806236cd7601651b0a0e",
+        "bytes": 686
+      },
+      "summary": {
+        "passed": 917,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the UI's checks after the rebase over the counted units"
+    },
+    {
+      "id": "fa129fe1-8084-4dd4-bb3d-f30bf26a4b66",
+      "task": "one-day and no-trade views finish whole",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_small_views.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T22:49:49.061Z",
+      "seconds": 432.336,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T22-49-49-061Z-other-one-day_and_no-trade_views_finish_whole.log",
+        "sha256": "805526e9f1eb43bfd051eee0da5bdddf780867f8ea40f3bd020eff63b24bc978",
+        "bytes": 2668
+      },
+      "note": "rule 12: the tests that passed before the fix, proven by breaking the guards by hand, and the fix's own lines"
+    },
+    {
+      "id": "6df2a635-65cf-4cae-85c6-301fdafb266f",
+      "task": "one-day and no-trade views finish whole",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_small_views_2.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T22:57:08.070Z",
+      "seconds": 70.784,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T22-57-08-070Z-other-one-day_and_no-trade_views_finish_whole.log",
+        "sha256": "f3215d10fc7b6c631c8cc89f4cbc6951c525e6f5e5de364037c642dbea2ba6cc",
+        "bytes": 586
+      },
+      "note": "rule 12: the flat sweep and comparison cases that passed before the fix, proven by raising on the same-days path"
+    },
+    {
+      "id": "fa539f72-4748-4b7e-9f6e-c45f51d96434",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::purge"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T22:59:07.875Z",
+      "seconds": 68.021,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T22-59-07-875Z-red-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "f6a43d4d7bc4525a7f6a7c575e8e51f97106a70f6e4011cbd0d348856c39b61c",
+        "bytes": 3477
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "the purge's count kept on the metrics, the field empty so far"
+    },
+    {
+      "id": "f2b76ccf-5287-407b-84d3-c80282fdfa6d",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run pytest ../tests/python/ssp_worker/analyses/test_walk_forward.py -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:00:16.191Z",
+      "seconds": 3.137,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-00-16-191Z-red-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "cffcae423995d61874ac3ad817e68058665bbe4d7aa14940fef5e347e15a90ef",
+        "bytes": 2935
+      },
+      "summary": {
+        "passed": 25,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "the report's count of trades dropped"
+    },
+    {
+      "id": "0c853950-e2f5-4142-93a1-ff474863640c",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/pages/sweeps/WalkForwardPurge.test.tsx --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:00:19.641Z",
+      "seconds": 15.182,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-00-19-641Z-red-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "c48dd694ccf71106e6ea3bd7ad2632ffc7ac707750922b820148c0de2938dee8",
+        "bytes": 22813
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "the sweep page's count of trades dropped"
+    },
+    {
+      "id": "6b1ef062-54c5-44fe-8ead-1fb3ae8706a2",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:00:35.122Z",
+      "seconds": 139.407,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-00-35-122Z-red-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "f652e5cc5920e612ddb2e8fa2a99b0062d74a38667faa69176f8dd7b1dabd0df",
+        "bytes": 12141
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "a tested trial in the app, not yet purged"
+    },
+    {
+      "id": "d1d4bd75-e2de-4600-9b06-ef37440358aa",
+      "task": "one-day and no-trade views finish whole",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check . ../tests/python && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T22:58:26.134Z",
+      "seconds": 274.648,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T22-58-26-134Z-green-one-day_and_no-trade_views_finish_whole.log",
+        "sha256": "3dbbdf1b9918a924be880e88fc236787737b445b7fc860f0303ccda56fe511c7",
+        "bytes": 878
+      },
+      "summary": {
+        "passed": 704,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the fix: ruff, format and the whole worker suite"
+    },
+    {
+      "id": "22c6778c-b931-44c4-8043-246f52e6d947",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:03:45.750Z",
+      "seconds": 49.255,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-03-45-750Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "aea657ed08263f3d7b89a61b1806f15021b2b9fe87fc10895eb38327b5846292",
+        "bytes": 2725
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "a tested trial in the app, purged and counted"
+    },
+    {
+      "id": "5d9ed0a0-5cf0-42c8-ad2b-dc124c57df40",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:06:01.760Z",
+      "seconds": 11.848,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-06-01-760Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "3b5fcff3cc02b4a724dec3d6c8e54151d324659a285679cf039fbffd6cf814c9",
+        "bytes": 1494
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "a tested trial in the app, purged and counted"
+    },
+    {
+      "id": "cb6cc945-ea15-43cb-a177-1592a9a61d96",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:06:37.034Z",
+      "seconds": 10.823,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-06-37-034Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "a1b4e6848ca9c88bf047535df9cb39aa233ba9af84fdb4629682594ea847d12b",
+        "bytes": 1595
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "with the unsettled expiry pinned as unknown"
+    },
+    {
+      "id": "ed2d2de1-b384-4261-99c5-52a104b25423",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "metrics::report",
+        "backtest::purge"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:06:48.166Z",
+      "seconds": 0.027,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-06-48-166Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "582a4eac4bb3b3a7e8a598b4abde48331a6f81a14575301a7985155ce9c2eef0",
+        "bytes": 143
+      },
+      "note": "core purge and metrics"
+    },
+    {
+      "id": "4850284b-f8c2-4cb5-adf4-20b8f79f7d26",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "metrics::report",
+        "backtest::purge",
+        "backtest::trials"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:07:00.885Z",
+      "seconds": 59.918,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-07-00-885Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "c61a388b74bd3552d3d56dd48fa3a8343a12a8e9cb8a17415c41a5e8b76fb4e1",
+        "bytes": 3945
+      },
+      "summary": {
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "core purge, trials and metrics"
+    },
+    {
+      "id": "949f4508-c54c-4f98-838b-5b1142b35029",
+      "task": "VAL-9 PBO's figures and item say unpurged",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/analyses/test_pbo_note.py -q --no-header --tb=short"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:08:01.831Z",
+      "seconds": 3.804,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-08-01-831Z-red-VAL-9_PBO_s_figures_and_item_say_unpurged.log",
+        "sha256": "d6a436cbd81903fba94577b1c8867f0128268556b4e34a52d58c1b1369175f25",
+        "bytes": 8635
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "test first: 7 failed on their assertions, the note absent; 6 passed, guards of what already holds, proven by hand after"
+    },
+    {
+      "id": "dd75cf9a-1357-46b6-b6ee-e0a20b6b06c2",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:08:01.122Z",
+      "seconds": 53.372,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-08-01-122Z-clippy-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "17aed5dc6d70b9a94ba1b0764168dd5837e8a36e59fe9d80ac4c9af08414eb3d",
+        "bytes": 8184
+      }
+    },
+    {
+      "id": "f7da90e6-35b0-4d8d-8f8e-458076bac27c",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:08:54.845Z",
+      "seconds": 1.295,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-08-54-845Z-fmt-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "06c419bc-6cff-488e-8e71-e827b7a5e24e",
+      "task": "VAL-9 PBO's figures and item say unpurged",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_pbo_note.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:09:44.860Z",
+      "seconds": 52.407,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-09-44-860Z-other-VAL-9_PBO_s_figures_and_item_say_unpurged.log",
+        "sha256": "07c92a15b14ad52990ed221b638373e8f41d437e0852bc27f4cc96666f8d0861",
+        "bytes": 4429
+      },
+      "note": "rule 12: the six tests that passed before the code, and the note's own lines, proven by breaking them by hand"
+    },
+    {
+      "id": "1c74e9cf-7bba-4ada-a9b3-a2b9f71f489d",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run ruff check && uv run ruff format --check . && uv run pytest ../tests/python -q -x"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:08:56.414Z",
+      "seconds": 133.502,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-08-56-414Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "6a3748804c2ffb7b339aa84a0e818a6c42ca90656c6ef0dd65f9f181a29e2fdb",
+        "bytes": 3838
+      },
+      "summary": {
+        "passed": 584,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the worker, whole"
+    },
+    {
+      "id": "9019fc21-4f14-45e1-b969-543476dc55ac",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npm run typecheck && npm test -- --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:11:10.194Z",
+      "seconds": 51.912,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-11-10-194Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "b8eeeefd5b29de76a6e54bd3976db735cb5d4149af5415def28aa30a1f4f6dd1",
+        "bytes": 685
+      },
+      "summary": {
+        "passed": 920,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the UI's checks"
+    },
+    {
+      "id": "a52fe62c-8c3d-4484-a59a-79c525769ee6",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "other",
+      "command": [
+        "python3",
+        "tests/python/fixtures/metrics/generate/regenerate.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:12:17.080Z",
+      "seconds": 49.878,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-12-17-080Z-other-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "7d4f723f82550543341fce0ca49182849a442bd603fa6337a8e0e159f7fc380c",
+        "bytes": 4358
+      },
+      "note": "the metrics fixture's manifest follows report.rs; run as the worker's agreement test names it"
+    },
+    {
+      "id": "73285332-6017-4e53-8fbb-8cac750de2cd",
+      "task": "VAL-9 PBO's figures and item say unpurged",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check . ../tests/python && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:10:57.047Z",
+      "seconds": 256.279,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-10-57-047Z-green-VAL-9_PBO_s_figures_and_item_say_unpurged.log",
+        "sha256": "009b3c1bea397859ee7ad13fec96e40ce345e6e79dfa2dd3a184b6108e0e2168",
+        "bytes": 878
+      },
+      "summary": {
+        "passed": 717,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the note: ruff, format and the whole worker suite"
+    },
+    {
+      "id": "925879be-16d9-4b85-98ed-babefb26cde9",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && timeout 300 npx playwright test arriving -g 'BTST walk-forward' --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:15:09.448Z",
+      "seconds": 11.962,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-15-09-448Z-evidence-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "32e1f19b68e93a5621e4de75cea2656fd6a03ca8d6b02f757b46d0d995ae4509",
+        "bytes": 3375
+      },
+      "note": "the journey over the real app and worker: the stitched equity is drawn for a BTST walk-forward, the count beside it"
+    },
+    {
+      "id": "6bda0dc7-30cf-4703-80e9-548c18d47432",
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run ruff check && uv run ruff format --check . && uv run pytest ../tests/python -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:15:41.251Z",
+      "seconds": 346.102,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-15-41-251Z-green-app_20_a_tested_trade_open_at_its_window_s_end_is_dropped.log",
+        "sha256": "75f3c1ae1560f9538de51c0ec849c6fb45f78de6a4286dccbf6dc655aa10af62",
+        "bytes": 2544
+      },
+      "summary": {
+        "passed": 689,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the worker, whole, after the fixture's manifest"
+    },
+    {
+      "id": "c77f387e-a4f5-498d-9dc5-4c29ce5262a5",
+      "task": "every null item says why",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/test_small_views.py -q --no-header --tb=short -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:27:32.654Z",
+      "seconds": 218.14,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-27-32-654Z-red-every_null_item_says_why.log",
+        "sha256": "a4faf8ee1d1625bf7c54e2ab5be4df844b5a6d28f36c671e1b2f5b7447a2622f",
+        "bytes": 18776
+      },
+      "summary": {
+        "passed": 25,
+        "failed": 33,
+        "ignored": 0
+      },
+      "note": "test first: 33 failed on their assertions: null items with no reason, and 'made the same days' on series sharing none"
+    },
+    {
+      "id": "ba82463f-e482-41d5-8a1b-b83fea35e18b",
+      "task": "every null item says why",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/analyses/test_options.py -q --no-header --tb=line -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:32:51.181Z",
+      "seconds": 3.427,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-32-51-181Z-red-every_null_item_says_why.log",
+        "sha256": "1ad7dbc7bd20065720e2137b24e06db6f15408ff0d6b0b71ef8e0142543656f3",
+        "bytes": 1490
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "test first: the spread's reason would blame a missing pair when the lag is what is short; the rank's wording"
+    },
+    {
+      "id": "f88e00ea-793c-417a-893c-14ddc93a3c44",
+      "task": "every null item says why",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_null_reasons.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:34:08.815Z",
+      "seconds": 164.536,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-34-08-815Z-other-every_null_item_says_why.log",
+        "sha256": "c74d31a8f4633198fdfd2d237e8f666fdf3b7e8f0825933e7af86cc67b165ec7",
+        "bytes": 3077
+      },
+      "note": "rule 12: the tests that passed before their code, and that no value moved, proven by breaking the code by hand"
+    },
+    {
+      "id": "6a043b2a-6851-4e49-a83e-3aead1094286",
+      "task": "every null item says why",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check . ../tests/python && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-04T23:38:19.280Z",
+      "seconds": 754.747,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-04T23-38-19-280Z-green-every_null_item_says_why.log",
+        "sha256": "7f48666a04470d75760fa8c70010fc0e8c30ff1dc10db250e59cd7500ad90447",
+        "bytes": 958
+      },
+      "summary": {
+        "passed": 758,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the reasons: ruff, format and the whole worker suite"
+    },
+    {
+      "id": "d78eae20-4e12-49ac-8210-565eef94af26",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_stop_ends_the_paths_at_their_next_split",
+        "a_job_stopped_after_its_combinations_stops_its_paths"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:53:31.106Z",
+      "seconds": 51.072,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-53-31-106Z-red-gap_4_sweep_and_CPCV_stop_checks.log",
+        "sha256": "994c040eaab87efb9aa0561692ba3635bee182f2b33083862f2625caa23917bf",
+        "bytes": 1784
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "path_sharpes_until holds no stop check yet, so both tests fail on their assertions"
+    },
+    {
+      "id": "3f409878-d076-45dc-bac4-5897f19e1677",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "validation::",
+        "an_unknown_condition_is_not_true",
+        "a_condition_on_a_future_reads_the_day_s_matrix",
+        "an_overall_exit_fires_once"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:54:41.439Z",
+      "seconds": 24.447,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-04T23-54-41-439Z-green-gap_4_sweep_and_CPCV_stop_checks.log",
+        "sha256": "ce9975bc14a03a5bae35c476ce78c113d3e6d28dbc9cbb0d9027411d58947d8c",
+        "bytes": 11823
+      },
+      "summary": {
+        "passed": 119,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "with the stop check in path_sharpes_until, and the strengthened conditions and future tests"
+    },
+    {
+      "id": "50a56db0-4db0-46ed-852b-2e659f803328",
+      "task": "a histogram of rounding noise draws one value",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/test_rounding_noise.py -q --no-header --tb=short -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:34:48.629Z",
+      "seconds": 3.31,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-34-48-629Z-red-a_histogram_of_rounding_noise_draws_one_value.log",
+        "sha256": "4a5b837ee47cde560a45ccfc6c55227d91afd62ecb23909115318cff1b7478c5",
+        "bytes": 35280
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 22,
+        "ignored": 0
+      },
+      "note": "test first, from probe_bins.py: 22 failed on their assertions: bootstrap, pbo and cpcv_paths in the report's failed, too many bins, bars of noise; 3 passed, guards proven by hand after"
+    },
+    {
+      "id": "7f52d0d3-9d57-4e71-9ea0-44a8db078232",
+      "task": "a histogram of rounding noise draws one value",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_rounding.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:35:40.538Z",
+      "seconds": 32.716,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-35-40-538Z-other-a_histogram_of_rounding_noise_draws_one_value.log",
+        "sha256": "0a27951638c844121e22bfc49aaaeb5ee33ae14cf38aeb150c084211450cee5c",
+        "bytes": 2831
+      },
+      "note": "rule 12: both call sites, the tolerance from each side, and that the interval stays, proven by breaking them by hand"
+    },
+    {
+      "id": "31b7ed2d-1cf6-4591-9063-e820dda0a38b",
+      "task": "a histogram of rounding noise draws one value",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check . ../tests/python && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:37:46.216Z",
+      "seconds": 0.089,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-37-46-216Z-green-a_histogram_of_rounding_noise_draws_one_value.log",
+        "sha256": "0f689c9cabb21d2a8fb2e103b0d85ecba286c715cdcf1184bfe0b22ed6073fc6",
+        "bytes": 621
+      },
+      "note": "settled at both histograms: ruff, format and the whole worker suite"
+    },
+    {
+      "id": "e2da01d0-f636-4f88-948b-efc87f149ed0",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "a_trial_done_after_its_job_stopped_stays_partial"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:21:00.000Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/app-05.log",
+        "sha256": "a89755f6f2bece41c03fc86dbc71c3dd7f96ce532886d55de5c0637c12dabab2",
+        "bytes": 1017
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "finish_trial's stop check removed by hand, then restored: the test fails on its assertion. The started time is approximate."
+    },
+    {
+      "id": "22c78c2f-802c-42f5-a389-0b5d89ffd902",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "a_job_stopped_while_its_figures_ran_writes_none_of_them"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:21:30.000Z",
+      "seconds": 6,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/app-06.log",
+        "sha256": "7163d12af2b30cfec1eadc78ff886c1d1b5b0800558c19e20a08c04daa2ac118",
+        "bytes": 1149
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "written's stop check removed by hand, then restored: the test fails on its assertion. The started time is approximate."
+    },
+    {
+      "id": "8a867ef2-ef08-4aa5-917c-51ef441147a4",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:38:53.243Z",
+      "seconds": 75.448,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T00-38-53-243Z-clippy-gap_4_sweep_and_CPCV_stop_checks.log",
+        "sha256": "3e9cbb4211658a282b1995bf50271748aeb34841c7ea142f379892a952a7068d",
+        "bytes": 8507
+      },
+      "note": "ssp-core and ssp-app, all targets"
+    },
+    {
+      "id": "a53fdfb0-da4d-4e2c-ac9c-3653d914cbce",
+      "task": "gap 4 sweep and CPCV stop checks",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "sweep",
+        "walk_forward",
+        "replays",
+        "holdouts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:41:33.240Z",
+      "seconds": 81.558,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T00-41-33-240Z-green-gap_4_sweep_and_CPCV_stop_checks.log",
+        "sha256": "f167d43e59feef30bd7289a7974341e921731e3133ed27f4c0184af13ff3def0",
+        "bytes": 9397
+      },
+      "summary": {
+        "passed": 105,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the sweep, walk-forward, replay and hold-out integration tests"
+    },
+    {
+      "id": "d6076efd-2e57-4a3b-8936-2ce4fdba51f3",
+      "task": "a histogram of rounding noise draws one value",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check ssp_worker ../tests/python/ssp_worker/test_rounding_noise.py && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:38:08.105Z",
+      "seconds": 310.333,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-38-08-105Z-green-a_histogram_of_rounding_noise_draws_one_value.log",
+        "sha256": "dcc7a6db9eeb794eceb1a689b14939a5db3600836fbda869092444d5ecbd441c",
+        "bytes": 958
+      },
+      "summary": {
+        "passed": 790,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the run before stopped at ruff format on test_walk_forward.py, 97c4226 of the product track, not this task's; format here checks this task's files"
+    },
+    {
+      "id": "942edef1-fb76-4534-8527-b12636ef3bd7",
+      "task": "Wilcoxon and binomial win-rate tests",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/ssp_worker/analyses/test_sign_tests.py -q --no-header --tb=line -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:49:32.156Z",
+      "seconds": 3.134,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-49-32-156Z-red-Wilcoxon_and_binomial_win-rate_tests.log",
+        "sha256": "dddc92a6ea97f3a62598662e9b67a5f27f94c3684edf8fac820fcfe0e9b71a08",
+        "bytes": 7411
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 20,
+        "ignored": 0
+      },
+      "note": "test first: 20 failed on their assertions, the analysis not built; each assertion proven after by breaking the code by hand"
+    },
+    {
+      "id": "9a9d20d3-f384-4939-bdc2-bf3fc174c33d",
+      "task": "Wilcoxon and binomial win-rate tests",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "other",
+      "command": [
+        "python3",
+        ".temp/analytics/mutate_sign_tests.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:50:44.494Z",
+      "seconds": 103.913,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-50-44-494Z-other-Wilcoxon_and_binomial_win-rate_tests.log",
+        "sha256": "1d7d54fd3a06f041be40191237faa0d57bd4d9c110ac6508990b29ce7bab3161",
+        "bytes": 5820
+      },
+      "note": "rule 12: every test first failed on the analysis not being built, so each is proven here against the real code, broken by hand"
+    },
+    {
+      "id": "8673675a-3d7c-42b1-a72e-98fe1e2dc364",
+      "task": "Wilcoxon and binomial win-rate tests",
+      "track": "analytics",
+      "agent": "claude/analytics",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check && uv run --locked ruff format --check ssp_worker ../tests/python/ssp_worker/analyses/test_sign_tests.py && uv run --locked pytest ../tests/python -q --no-header -W ignore"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics",
+      "started": "2026-11-05T00:52:41.842Z",
+      "seconds": 417.279,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/analytics/.temp/analytics/tally/B7/2026-11-05T00-52-41-842Z-green-Wilcoxon_and_binomial_win-rate_tests.log",
+        "sha256": "ff3526a0e22cfc57987493f0624f1d71209fb167a6f11903adc0ffe129251b29",
+        "bytes": 1038
+      },
+      "summary": {
+        "passed": 816,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the sign tests: ruff, format of this task's files and the whole worker suite"
+    },
+    {
+      "id": "e7012ed3-9531-4a39-bc33-01dacebd8730",
+      "task": "gap 9 a tick stops claiming at the hold",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "hold::a_tick_that_read_the_clock"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:57:21.301Z",
+      "seconds": 171.865,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T00-57-21-301Z-red-gap_9_a_tick_stops_claiming_at_the_hold.log",
+        "sha256": "b9c8230be04e19bbf45847c00a1680b1d9cfc629ac91f92615d81b6c749543cf",
+        "bytes": 9442
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; the tick's claim loop keeps its stale now, so both queued jobs are claimed where one should be"
+    },
+    {
+      "id": "10ad0888-a847-4c7b-8d7e-2aefbb5a8323",
+      "task": "gap 9 a tick stops claiming at the hold",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "hold::late::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:00:49.147Z",
+      "seconds": 8.464,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T01-00-49-147Z-red-gap_9_a_tick_stops_claiming_at_the_hold.log",
+        "sha256": "31bb103c9dc5f6612e22202521fa9ddcd603d695065efb266b4f17acf99a69a6",
+        "bytes": 1230
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "limits raised so the second job can be claimed: the tick's loop keeps its stale now and takes both. The earlier run recorded as other passed because max_jobs_per_user blocked the second claim."
+    },
+    {
+      "id": "a5e851a3-ce39-4b14-aac3-679565b68b3a",
+      "task": "gap 9 a tick stops claiming at the hold",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "hold::",
+        "lapsed",
+        "queue::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:01:09.691Z",
+      "seconds": 11.807,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T01-01-09-691Z-green-gap_9_a_tick_stops_claiming_at_the_hold.log",
+        "sha256": "c1b4a148a8aea779f8d306da05a64528d4fe335f37e48f1169c2aae6b7f0c60c",
+        "bytes": 2407
+      },
+      "summary": {
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the tick checks the hold after each claim and stops; every hold test, with the lapsed and queue tests"
+    },
+    {
+      "id": "2ba00f12-bada-4097-93f3-b74689e10728",
+      "task": "gap 10 a run's own analyses go with it",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "the_owner_s_requested_analyses_and_comparisons_go_with_the_run",
+        "another_user_s_comparison_keeps_the_run_and_says_what_lifts_it",
+        "a_compared_run_takes_its_comparison_and_leaves_the_other_run",
+        "a_deleted_sweep_takes_the_folder_of_a_comparison_of_its_trial"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:07:19.872Z",
+      "seconds": 141.371,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T01-07-19-872Z-red-gap_10_a_run_s_own_analyses_go_with_it.log",
+        "sha256": "89efc92ed6306a7801f25bd4b5743c03d3f9cabb1e0fcb291babf728042bc55b",
+        "bytes": 11779
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "a run with a requested analysis or a comparison is refused with no way out; a deleted sweep leaves a comparison's folder behind"
+    },
+    {
+      "id": "aa14051b-0942-49e7-9c99-157442f4a609",
+      "task": "gap 10 a run's own analyses go with it",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "run_delete",
+        "sweep",
+        "analyses",
+        "isolation",
+        "route_table"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:10:33.415Z",
+      "seconds": 43.958,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T01-10-33-415Z-green-gap_10_a_run_s_own_analyses_go_with_it.log",
+        "sha256": "9bc487b989d1bba95c4501304d73015e227a97128c865b8e5caee82332133ed6",
+        "bytes": 6915
+      },
+      "summary": {
+        "passed": 77,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the four new or changed delete tests with every run delete, sweep, analyses and isolation test"
+    },
+    {
+      "id": "c81a95b0-d10e-4311-a236-2a8c41e23b2d",
+      "task": "gap 10 a run's own analyses go with it",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:12:06.117Z",
+      "seconds": 64.424,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B7/2026-11-05T01-12-06-117Z-clippy-gap_10_a_run_s_own_analyses_go_with_it.log",
+        "sha256": "9f60e6c4309f1293df0405ff6af6f290bdf237b4613dce8410d3d4d43e3ce447",
+        "bytes": 8070
+      },
+      "note": "the whole of the last commit's Rust"
+    },
+    {
+      "id": "e9071360-0f56-4957-bfc8-9dbb9d3affc0",
+      "task": "gap 10 a run's own analyses go with it",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/product/gaps/breaks.py",
+        "del.json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T01:11:30.000Z",
+      "seconds": 28,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/del-results.txt",
+        "sha256": "5e415d7f7628e2357efb49aa64dbd711c65d496c2f383175d9c1beb51071094e",
+        "bytes": 369
+      },
+      "summary": {
+        "breaks": 2,
+        "caught": 2,
+        "missed": 0
+      },
+      "note": "The refusal test's red failed on its text alone, so the refusal itself was broken here: with it off the run goes and the test fails; with it wide enough to refuse the owner's own comparison, the owner's test fails. The started time is approximate."
     }
   ]
 }

@@ -283,6 +283,13 @@
           "also": []
         },
         {
+          "id": "gap 3 replay opens at one moment proved",
+          "track": "product",
+          "status": "landed",
+          "commit": "7948858",
+          "also": []
+        },
+        {
           "id": "B4 close",
           "track": "engine",
           "status": "planned",
@@ -729,6 +736,27 @@
           "track": "engine",
           "status": "landed",
           "commit": "374ebed",
+          "also": []
+        },
+        {
+          "id": "gap 1 the overall guard is tested",
+          "track": "product",
+          "status": "landed",
+          "commit": "70bb3c1",
+          "also": []
+        },
+        {
+          "id": "gap 2 tasks 8 and 9 proved by a break",
+          "track": "product",
+          "status": "landed",
+          "commit": "70bb3c1",
+          "also": []
+        },
+        {
+          "id": "gap 8 a greek read lists its rate row",
+          "track": "product",
+          "status": "landed",
+          "commit": "9340484",
           "also": []
         },
         {
@@ -1276,6 +1304,114 @@
           "also": []
         },
         {
+          "id": "VAL-9 PBO marked unpurged",
+          "track": "validation",
+          "status": "landed",
+          "commit": "d277987",
+          "also": []
+        },
+        {
+          "id": "app 19 a purge's label says what it holds out",
+          "track": "product",
+          "status": "landed",
+          "commit": "ed3e2b5",
+          "also": []
+        },
+        {
+          "id": "app 20 a tested trade open at its window's end is dropped",
+          "track": "product",
+          "status": "landed",
+          "commit": "97c4226",
+          "also": []
+        },
+        {
+          "id": "one-day and no-trade views finish whole",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "b08a9e4",
+          "also": []
+        },
+        {
+          "id": "VAL-9 PBO's figures and item say unpurged",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "14ac8f9",
+          "also": []
+        },
+        {
+          "id": "every null item says why",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "cd14abd",
+          "also": []
+        },
+        {
+          "id": "gap 4 sweep and CPCV stop checks",
+          "track": "product",
+          "status": "landed",
+          "commit": "7948858",
+          "also": []
+        },
+        {
+          "id": "a histogram of rounding noise draws one value",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "59092b2",
+          "also": []
+        },
+        {
+          "id": "Wilcoxon and binomial win-rate tests",
+          "track": "analytics",
+          "status": "landed",
+          "commit": "9b12e93",
+          "also": []
+        },
+        {
+          "id": "smile 1 rows from a chain day",
+          "track": "metrics",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "smile 2 step, worker and figures",
+          "track": "metrics",
+          "status": "planned",
+          "also": [],
+          "waits": "engine's Rust step of the analysis job (ANA-12), the one path that reads market data for attribution and the smile"
+        },
+        {
+          "id": "gap 9 a tick stops claiming at the hold",
+          "track": "product",
+          "status": "landed",
+          "commit": "7948858",
+          "also": []
+        },
+        {
+          "id": "ANA-11 greeks 1 exposure core and vollib fixture",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "ANA-11 greeks 2 attribution job and route",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "ANA-11 greeks 3 worker, figures and dashboard",
+          "track": "engine",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "gap 10 a run's own analyses go with it",
+          "track": "product",
+          "status": "landed",
+          "commit": "9340484",
+          "also": []
+        },
+        {
           "id": "B7 core close",
           "track": "engine",
           "status": "planned",
@@ -1413,6 +1549,20 @@
           "track": "data",
           "status": "landed",
           "commit": "295d667",
+          "also": []
+        },
+        {
+          "id": "review 6 the feed held within 256 MiB",
+          "track": "data",
+          "status": "landed",
+          "commit": "569d3c9",
+          "also": []
+        },
+        {
+          "id": "review 7 a refused parameter inside the envelope",
+          "track": "data",
+          "status": "landed",
+          "commit": "fea9448",
           "also": []
         },
         {
@@ -1677,6 +1827,41 @@
           "also": []
         },
         {
+          "id": "23 counts agree with their units",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "5c32197",
+          "also": []
+        },
+        {
+          "id": "24 review of tasks 19 to 22",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "9e32163",
+          "also": []
+        },
+        {
+          "id": "gap 7 counted in the sweep texts",
+          "track": "product",
+          "status": "landed",
+          "commit": "9340484",
+          "also": []
+        },
+        {
+          "id": "25 lot refresh told and asked for",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "0dadece",
+          "also": []
+        },
+        {
+          "id": "26 deleting a run, a view with no analysis",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "f49f43f",
+          "also": []
+        },
+        {
           "id": "B8 close",
           "track": "dashboard",
           "status": "planned",
@@ -1784,6 +1969,18 @@
     {
       "commit": "25aaf37",
       "note": "engine's hand-off: run_with with the admin's rates, DTE_NOT_APPLIED carried onto adjustments"
+    },
+    {
+      "commit": "5b0032c",
+      "note": "Stage B closes, phase 1: B2's and B10's plans and the feed manual described as built"
+    },
+    {
+      "commit": "f0d529b",
+      "note": "Stage B closes, phase 1: the simulator, strategy spec and analytics plans described as built"
+    },
+    {
+      "commit": "e69029f",
+      "note": "Stage B closes, phase 1: http-api, data-model, dashboard and the operating manual described as built"
     }
   ]
 }

@@ -2,17 +2,16 @@
   "schema": 1,
   "track": "analytics",
   "current": {
-    "task": "CPCV path figure",
     "from": "claude/analytics",
     "track": "analytics",
-    "at": "2026-11-04T19:13:30.532Z",
+    "at": "2026-11-05T01:05:51.513Z",
     "lines": [
-      "This replaces the note of the failed attempt: CPCV path figure landed at 45e4780, 663 Python tests pass in the clean checkout.",
-      "cpcv_paths runs in both suites; the per-scope rules are in analyses/scoped.py and pbo uses them. Both analyses run over the tables Rust wrote, which closes the first PBO open item.",
-      "Open: no validation.json written by Rust is read by a test, since worker_files.rs writes only the two tables; its shape was checked by reading report.rs and cpcv.rs.",
-      "Open: one path, or paths all equal, leaves numpy a unit-wide bin, so the bar can cross zero while below_zero is 0. Left as auto gives it, said in analytics-worker.md.",
-      "stash@{0} at 2026-11-05 00:38:43 is this landing autostash, kept because its pop conflicted; its content is in 45e4780. Left alone: a stash is never dropped.",
-      "Trap: a landing wrapper must exit with the landing code, and a hand-off must never run in the command that reads its result."
+      "Landed since the last note: cd14abd every null says why, 59092b2 histograms of rounding noise, 9b12e93 the sign tests. Nothing of this track waits.",
+      "scipy traps: wilcoxon answers p = 1 for an all-flat series, only a warning; method='exact' is wrong with ties and auto is right; zstatistic is set only when asymptotic is asked for. sign_tests.rank_method mirrors auto's rule by hand, so check it if scipy is upgraded.",
+      "ruff format --check on the whole tree fails on tests/python/ssp_worker/analyses/test_walk_forward.py (97c4226, the product track's). The landing does not check format, so nothing fails, but a chained ruff format && pytest stops before pytest.",
+      "http-api.md's list of a scope's keys may still lack carries_positions: e69029f reworked it, unchecked here.",
+      "The analytics track's paths are python, tests/python and docs: a ui/ file cannot land from here.",
+      "Probes and mutants are in .temp/analytics, results in evidence.md. The worker suite takes 4 to 12 minutes with the machine's load."
     ]
   },
   "history": [
@@ -39,6 +38,46 @@
         "Both analyses now run over the tables Rust wrote; that closes the first PBO open item.",
         "Open: no validation.json written by Rust is read by a test, since worker_files.rs writes only the two tables; its shape was checked against report.rs by reading.",
         "Open: one path, or paths all equal, leaves numpy a unit-wide bin, so the bar can cross zero while below_zero is 0. Left as auto gives it, said in analytics-worker.md."
+      ]
+    },
+    {
+      "task": "CPCV path figure",
+      "from": "claude/analytics",
+      "track": "analytics",
+      "at": "2026-11-04T19:13:30.532Z",
+      "lines": [
+        "This replaces the note of the failed attempt: CPCV path figure landed at 45e4780, 663 Python tests pass in the clean checkout.",
+        "cpcv_paths runs in both suites; the per-scope rules are in analyses/scoped.py and pbo uses them. Both analyses run over the tables Rust wrote, which closes the first PBO open item.",
+        "Open: no validation.json written by Rust is read by a test, since worker_files.rs writes only the two tables; its shape was checked by reading report.rs and cpcv.rs.",
+        "Open: one path, or paths all equal, leaves numpy a unit-wide bin, so the bar can cross zero while below_zero is 0. Left as auto gives it, said in analytics-worker.md.",
+        "stash@{0} at 2026-11-05 00:38:43 is this landing autostash, kept because its pop conflicted; its content is in 45e4780. Left alone: a stash is never dropped.",
+        "Trap: a landing wrapper must exit with the landing code, and a hand-off must never run in the command that reads its result."
+      ]
+    },
+    {
+      "from": "claude/analytics",
+      "track": "analytics",
+      "at": "2026-11-04T23:21:43.441Z",
+      "lines": [
+        "One-day and no-trade views: landed b08a9e4. VAL-9 note in the worker: landed 14ac8f9. Nothing of this track waits.",
+        "Probes and mutants are in .temp/analytics (probe_one_day*.py, mutate_*.py), results in evidence.md.",
+        "Seen, not fixed, none raises: compared_sharpe and sharpe_difference say 'made the same days' when two series share no day (np.array_equal of empties); walk_forward.efficiency, conditioning.low/high and sizing.kelly_discrete/optimal_f can be null with no reason.",
+        "http-api.md's list of a scope's keys does not name carries_positions yet (d277987, the validation track's).",
+        "The analytics track's paths are python, tests/python and docs: a ui/ file cannot land from here.",
+        "ruff check run on ../tests/python from python/ uses a stricter config and lists old nits; the landing's ruff check, run in python/, is the one that counts."
+      ]
+    },
+    {
+      "from": "claude/analytics",
+      "track": "analytics",
+      "at": "2026-11-05T00:31:25.133Z",
+      "lines": [
+        "Landed: b08a9e4 one-day and no-trade views, 14ac8f9 VAL-9 note in the worker, cd14abd every null item says why. Nothing of this track waits.",
+        "OPEN, not fixed, needs a task: bootstrap raises on a run that loses every day. Calmar is the same in every resample up to float noise (range 1.8e-15), np.histogram's 40 bins cannot span it, ValueError 'Too many bins', so bootstrap fails and the report is partial. It depends on rounding: [-100000 - i for i in range(30)] and 29 days of -100000 then -100001 raise, a 40-day varied loser does not. Repro: .temp/analytics/probe_bins.py. The fix is in figures/distribution.py's histogram, or figure_of in analyses/bootstrap.py.",
+        "http-api.md's list of a scope's keys does not name carries_positions yet (d277987, the validation track's).",
+        "The analytics track's paths are python, tests/python and docs: a ui/ file cannot land from here.",
+        "ruff check run on ../tests/python from python/ uses a stricter config and lists old nits; the landing's ruff check, run in python/, is the one that counts.",
+        "Probes and mutants are in .temp/analytics (probe_*.py, mutate_*.py), results in evidence.md. Under load 50 the worker suite takes 12 minutes, not 4."
       ]
     }
   ]

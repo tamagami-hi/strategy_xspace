@@ -3088,6 +3088,96 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "dc625f6c-4f21-4c08-9fb2-d4989fd3ec00",
+      "task": "gap 3 replay opens at one moment proved",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "opens_racing_for_one_user_leave_one_session_held",
+        "opens_racing_for_every_user_stay_within_the_replays_set_aside"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:20:00.000Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/app-04.log",
+        "sha256": "deb313286c5c1be50ef066249c2c6d933598faa48a2fc4e6fca3ddd40fcaed10",
+        "bytes": 1497
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "admitted's count and insert split across two lock takes by hand, then restored: both new unit tests fail on their assertions at round 1. The started time is approximate."
+    },
+    {
+      "id": "757ad54b-aa28-491f-a6db-8b915061eca3",
+      "task": "gap 3 replay opens at one moment proved",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/product/gaps/breaks.py",
+        "app.json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:18:00.000Z",
+      "seconds": 88,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/app-results.txt",
+        "sha256": "0a3bd2192efd0ffc37b73e395c9492666cefb5239cc602a594f84e734ddc0538",
+        "bytes": 945
+      },
+      "summary": {
+        "breaks": 7,
+        "caught": 4,
+        "missed": 3
+      },
+      "note": "Lines 00-04 are gap 3's. opens_at_the_same_moment_keep_one_replay_for_a_user fails with the user's own replay never replaced (line 00), but passes all three tries with the lock split (lines 01-03): over HTTP it does not reach the race. The unit tests of line 04 cover that. Lines 05-06 are gap 4's two stop checks. The started time is approximate."
+    },
+    {
+      "id": "77e40b63-6020-48f2-8e3b-0e2245a5ff73",
+      "task": "gap 3 replay opens at one moment proved",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:40:10.254Z",
+      "seconds": 82.935,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B4/2026-11-05T00-40-10-254Z-green-gap_3_replay_opens_at_one_moment_proved.log",
+        "sha256": "5873cf977496ead345786401a9b1a42ac0507c2ee09f9a0a7f9deb2b124201aa",
+        "bytes": 21528
+      },
+      "summary": {
+        "passed": 184,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "all of ssp-app's unit tests"
     }
   ]
 }

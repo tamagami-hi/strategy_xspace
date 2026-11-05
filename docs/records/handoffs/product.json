@@ -2,25 +2,20 @@
   "schema": 1,
   "track": "product",
   "current": {
-    "task": "B7 app close",
+    "task": "gap 10 a run's own analyses go with it",
     "from": "claude/product",
     "track": "product",
-    "at": "2026-11-04T20:25:00.184Z",
+    "at": "2026-11-05T01:18:42.665Z",
     "lines": [
-      "Landed this session: app 14 9bc4660, app 15 01fe907, app 16 09e430a, app 17 6f94d14, app 18 ec4acfb. Left to product: only B7 app close. The close list of the last hand-off still stands, less the data-model/analytics-worker folder conflict, which 09e430a settled.",
-      "Review of app 14-18 (.temp/reviews/b7-app14-18.md) answered: app review 8 ce6eba1, 9 a511b33, 10 7d48487. Purge breadth and the 'N trades purged' label were left alone on the coordinator's word: they wait on rows 48 and 49.",
-      "Replay is held to a one-day run by replays/as_a_run.rs (every fill, whole metrics). http-api 7 names what stays different: realised_vol's one-day annualisation, a breakout's earlier days, no include_untrusted_days.",
-      "Reads by name: Program::named_sources; RunSource (run_source.rs) drops a source only read by name on a day without it; old results of such documents are stale, in engine's build log B7a. A read through bars still needs its source, so a chain day with no matrix stays no_data for those.",
-      "FOR THE CLOSE'S 'Decided' (rule 10), each already in a plan: the embargo is longest_possible over every trial (0, 1, entry_dte less exit_dte), split.embargo_sessions; a compare analysis is exactly two runs' base views, compared_sharpe.difference, folder analyses/<id>/ with no view/; a request's kind names analyses in RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS, COMPARE_KINDS; a replay is a one-day run (sessions_per_year(1, date, date)).",
-      "ROWS: 48 (a tested trial's open trade stays unknown, so a BTST walk-forward's stitched figures are null), 49 (a spanning trade's companions go with it). Plans cite both. Row 48's answer is one line: pass an embargo on the tested wave in jobs/walk_forward.rs.",
-      "SAME SHAPE, NOT ASKED: a plain run or sweep of a BTST ending with a position open has an unknown last day, so net_pnl and a sweep's objective are null. That is existing rule 5 behaviour; only a walk-forward's in-sample is purged.",
-      "NOT BUILT, by the brief's condition: order=desc on /runs, /jobs, /shared. http-api asks for order on trades only. The dashboard's hooks still walk every page and reverse.",
-      "FOUND AND FIXED: kinds other than full were accepted at 202 and failed in the worker (app 15); expr::check missed a contract read by name, so future(...).ltp never loaded the matrix in a run (app 17). test_a_kind_or_a_scope_not_built's kind changed from regimes to guess because regimes now exists.",
-      "PYTHON ON MAIN: landings run cargo alone. 01fe907 to 09e430a carried a failing Python test, because cpcv_paths landed beside app 15; the close's sweep must run pytest. Whole worker suite 682 passed at app 16's tree.",
-      "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
-      "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
-      "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash, dated 2026-11-05 00:34:53, is mine, all of it on main, not dropped. The one above it, 00:38:43, is another track's.",
-      "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one."
+      "Rule 12 gaps closed: 70bb3c1, 7948858, 9340484. cargo test at 9340484's landing: 2,463 passed, 0 failed. Vitest 978 at the tree before the last rebase; Python not run, none changed. No close was run.",
+      "Gaps 5 and 6 needed nothing new: walk_forward_held's anchored, range-edge and positional tests are 7d48487, spent once under tokio::join! is 062a1d3, the replay tests are 8a8472c and 62065c3. Each commit body records its break. They were not broken again here.",
+      "Gap 1's premise was wrong at this tree: removing closed_all fails seven overall tests. The guard stays. 5df4810's note says otherwise; the correction is in 70bb3c1's body.",
+      "opens_at_the_same_moment_keep_one_replay_for_a_user cannot reach the race: it passed 3 of 3 with admitted's lock split. It stays for the route's answer. tests/unit/app/replay/limits.rs holds the lock and fails at round 1.",
+      "FOR THE DASHBOARD: DELETE /runs/{id} no longer says 'an analysis cites this run: delete the analysis'. The one analysis refusal left is 'another user's comparison cites this run: it goes when they delete their own run'. ui/tests/pages/runs/DeleteRun.test.tsx:83 still mocks the old text: it passes, but it is stale. DeleteRun's question already says analyses go with the run.",
+      "That refusal cannot be reached by any route today: owns_run limits analyses and comparisons to the caller's own runs, so run_delete.rs tests it on an inserted row. If shared runs ever become comparable, a delete route for an analysis is needed, or the refused owner has no way out when the other user owns neither run.",
+      "No DELETE /analyses/{id} was built. data-model section 3 now says analyses go with what they cite.",
+      "Records: gap 9 has one 'other' record, a first test that passed because max_jobs_per_user blocked the second claim; the real red follows it. The raw logs of b5 breaks 00-05 were overwritten; b5-results.txt keeps each line, and guard-00.log is a rerun of break 00. Started times on evidence_record entries are approximate.",
+      "Break harness and plans are in .temp/product/gaps/ (breaks.py, *.json, *-results.txt)."
     ]
   },
   "history": [
@@ -101,6 +96,41 @@
         "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash, dated 2026-11-05 00:34:53, is mine, all of it on main, not dropped. The one above it, 00:38:43, is another track's.",
         "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one.",
         "NEXT TIME a replay holds another source: a replay reads one chain day, so futures and stocks stay 422 unconfigured."
+      ]
+    },
+    {
+      "task": "B7 app close",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-04T20:25:00.184Z",
+      "lines": [
+        "Landed this session: app 14 9bc4660, app 15 01fe907, app 16 09e430a, app 17 6f94d14, app 18 ec4acfb. Left to product: only B7 app close. The close list of the last hand-off still stands, less the data-model/analytics-worker folder conflict, which 09e430a settled.",
+        "Review of app 14-18 (.temp/reviews/b7-app14-18.md) answered: app review 8 ce6eba1, 9 a511b33, 10 7d48487. Purge breadth and the 'N trades purged' label were left alone on the coordinator's word: they wait on rows 48 and 49.",
+        "Replay is held to a one-day run by replays/as_a_run.rs (every fill, whole metrics). http-api 7 names what stays different: realised_vol's one-day annualisation, a breakout's earlier days, no include_untrusted_days.",
+        "Reads by name: Program::named_sources; RunSource (run_source.rs) drops a source only read by name on a day without it; old results of such documents are stale, in engine's build log B7a. A read through bars still needs its source, so a chain day with no matrix stays no_data for those.",
+        "FOR THE CLOSE'S 'Decided' (rule 10), each already in a plan: the embargo is longest_possible over every trial (0, 1, entry_dte less exit_dte), split.embargo_sessions; a compare analysis is exactly two runs' base views, compared_sharpe.difference, folder analyses/<id>/ with no view/; a request's kind names analyses in RUN_KINDS, SWEEP_KINDS, WALK_FORWARD_KINDS, COMPARE_KINDS; a replay is a one-day run (sessions_per_year(1, date, date)).",
+        "ROWS: 48 (a tested trial's open trade stays unknown, so a BTST walk-forward's stitched figures are null), 49 (a spanning trade's companions go with it). Plans cite both. Row 48's answer is one line: pass an embargo on the tested wave in jobs/walk_forward.rs.",
+        "SAME SHAPE, NOT ASKED: a plain run or sweep of a BTST ending with a position open has an unknown last day, so net_pnl and a sweep's objective are null. That is existing rule 5 behaviour; only a walk-forward's in-sample is purged.",
+        "NOT BUILT, by the brief's condition: order=desc on /runs, /jobs, /shared. http-api asks for order on trades only. The dashboard's hooks still walk every page and reverse.",
+        "FOUND AND FIXED: kinds other than full were accepted at 202 and failed in the worker (app 15); expr::check missed a contract read by name, so future(...).ltp never loaded the matrix in a run (app 17). test_a_kind_or_a_scope_not_built's kind changed from regimes to guess because regimes now exists.",
+        "PYTHON ON MAIN: landings run cargo alone. 01fe907 to 09e430a carried a failing Python test, because cpcv_paths landed beside app 15; the close's sweep must run pytest. Whole worker suite 682 passed at app 16's tree.",
+        "CPCV and held strategies: VAL-2 also covers cross-validation. Nothing here purges CSCV or CPCV groups; that is validation's module and was left alone.",
+        "TRAP: after a landing, cargo in the worktree does not see changes under tests/, whose dep-info paths point at .temp/product/landing. A test-only edit runs the old binary and reports 0 tests. touch crates/ssp-app/src/lib.rs before such a run.",
+        "TRAP: land's autostash pop can conflict on a doc another track edited, leaving markers and a stash; app 14's first landing did. Resolved by hand, landed on the second try. That stash, dated 2026-11-05 00:34:53, is mine, all of it on main, not dropped. The one above it, 00:38:43, is another track's.",
+        "RULE 12, for the review: named_vix tests and a_version_with_no_percentage were proven by hand-breaking, recorded as red with that note. app 14's green and app 15's python green each have a failing run before the passing one."
+      ]
+    },
+    {
+      "task": "app 20 a tested trade open at its window's end is dropped",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-04T23:26:27.568Z",
+      "lines": [
+        "VAL-7 and VAL-8 are built: ed3e2b5 and 97c4226. B7's close has not run.",
+        "metrics.trades_dropped is kept only when a trial ran under an embargo: absent means unknown, 0 is a real 0.",
+        "A trade whose expiry passed unsettled inside a tested window has no holding_unclosed event and stays unknown (rule 5); the fixture's unarchived 2026-10-27 shows it.",
+        "report.rs is in the metrics fixture's manifest: changing it needs tests/python/fixtures/metrics/generate/regenerate.py, and only pytest sees that, not the landing.",
+        "The close must change docs/plans/next/dashboard.md:135, docs/engine/next/analytics-plan.md:152, docs/engine/next/analytics-worker.md:115, and data-model/analytics-plan §2 for the key."
       ]
     }
   ]

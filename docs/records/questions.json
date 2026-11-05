@@ -1,31 +1,7 @@
 {
   "schema": 1,
-  "nextRow": 51,
-  "open": [
-    {
-      "row": 48,
-      "group": "engine",
-      "question": "VAL-2 drops a trade that spans a split from the in-sample, and says nothing of the out-of-sample. A walk-forward's tested trial can end its window with a BTST or positional position open, so its exit is past the range. Should that trade be dropped from the tested window as an in-sample one is, or stay unknown?",
-      "meanwhile": "A tested trial is not purged: the open trade keeps its unknown exit (rule 5), that day and the trial's net P&L are unknown, and the walk-forward's stitched net P&L, drawdown and efficiency report a day of unknown P&L. The chosen parameters, each in-sample trial and every other figure stay readable.",
-      "asked": "2026-11-04T18:59:17.633Z",
-      "by": "claude/product"
-    },
-    {
-      "row": 49,
-      "group": "engine",
-      "question": "A spanning trade is purged by running the in-sample trial again with no entry from that trade's decision on. So a leg entered with it, or a later trade, goes too, even one that closed inside the in-sample; VAL-2 names only the trade that spans. Should only the spanning leg go, leaving its companions' P&L in the in-sample?",
-      "meanwhile": "Everything entered at or after the first spanning trade's decision is held out of the in-sample, since those decisions were made beside a position it no longer has. It only ever removes data, so nothing can leak.",
-      "asked": "2026-11-04T18:59:17.669Z",
-      "by": "claude/product"
-    },
-    {
-      "row": 50,
-      "group": "engine",
-      "question": "VAL-2 says cross-validation is purged and embargoed, but PBO's CSCV works on the daily series, which can drop whole sessions and never one trade. For a strategy that carries a position overnight, CPCV reads unknown (carries_positions), while PBO still runs unpurged. Should PBO keep showing for such a strategy with a plain note that it is unpurged, or read unknown like CPCV?",
-      "meanwhile": "PBO runs unpurged for a strategy that carries a position, as the paper has it, with no note yet.",
-      "asked": "2026-11-04T19:04:54.486Z"
-    }
-  ],
+  "nextRow": 53,
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -452,6 +428,53 @@
       "asked": "2026-11-04T18:06:21.371Z",
       "answeredAt": "2026-11-04T18:07:18.594Z",
       "decision": "VAL-6"
+    },
+    {
+      "row": 48,
+      "group": "engine",
+      "question": "VAL-2 drops a trade that spans a split from the in-sample, and says nothing of the out-of-sample. A walk-forward's tested trial can end its window with a BTST or positional position open, so its exit is past the range. Should that trade be dropped from the tested window as an in-sample one is, or stay unknown?",
+      "meanwhile": "A tested trial is not purged: the open trade keeps its unknown exit (rule 5), that day and the trial's net P&L are unknown, and the walk-forward's stitched net P&L, drawdown and efficiency report a day of unknown P&L. The chosen parameters, each in-sample trial and every other figure stay readable.",
+      "asked": "2026-11-04T18:59:17.633Z",
+      "by": "claude/product",
+      "answeredAt": "2026-11-04T21:06:31.398Z",
+      "decision": "VAL-7"
+    },
+    {
+      "row": 49,
+      "group": "engine",
+      "question": "A spanning trade is purged by running the in-sample trial again with no entry from that trade's decision on. So a leg entered with it, or a later trade, goes too, even one that closed inside the in-sample; VAL-2 names only the trade that spans. Should only the spanning leg go, leaving its companions' P&L in the in-sample?",
+      "meanwhile": "Everything entered at or after the first spanning trade's decision is held out of the in-sample, since those decisions were made beside a position it no longer has. It only ever removes data, so nothing can leak.",
+      "asked": "2026-11-04T18:59:17.669Z",
+      "by": "claude/product",
+      "answeredAt": "2026-11-04T21:06:31.798Z",
+      "decision": "VAL-8"
+    },
+    {
+      "row": 50,
+      "group": "engine",
+      "question": "VAL-2 says cross-validation is purged and embargoed, but PBO's CSCV works on the daily series, which can drop whole sessions and never one trade. For a strategy that carries a position overnight, CPCV reads unknown (carries_positions), while PBO still runs unpurged. Should PBO keep showing for such a strategy with a plain note that it is unpurged, or read unknown like CPCV?",
+      "meanwhile": "PBO runs unpurged for a strategy that carries a position, as the paper has it, with no note yet.",
+      "asked": "2026-11-04T19:04:54.486Z",
+      "answeredAt": "2026-11-04T21:06:32.181Z",
+      "decision": "VAL-9"
+    },
+    {
+      "row": 51,
+      "group": "engine",
+      "question": "B7's plan names four analytics that nothing computes yet: the Greeks of the book with daily P&L attribution, the smile within one expiry, the probabilistic Sharpe ratio against a user's benchmark, and the signature plot. Should they be built before Stage B closes, or stay listed as not built (analytics-plan section 13) for a later milestone?",
+      "meanwhile": "B7 closes without them. Section 13 names each as not built, and the gate report says so.",
+      "asked": "2026-11-05T00:40:32.420Z",
+      "answeredAt": "2026-11-05T00:43:48.185Z",
+      "decision": "ANA-11"
+    },
+    {
+      "row": 52,
+      "group": "engine",
+      "question": "P&L attribution splits a move between delta and vega, and the convention sets the split. Sticky-strike takes each strike's own IV at the two reads, and needs no fitted smile. Sticky-delta holds IV to moneyness, so it interpolates between strikes. The risk reference calls this a decision. Which should attribution use?",
+      "meanwhile": "Sticky-strike, named in the report, kept as one switch in the code.",
+      "asked": "2026-11-05T01:06:07.066Z",
+      "answeredAt": "2026-11-05T01:08:08.934Z",
+      "decision": "ANA-13"
     }
   ]
 }

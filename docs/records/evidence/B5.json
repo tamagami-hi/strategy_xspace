@@ -2964,6 +2964,266 @@
         "bytes": 0
       },
       "note": "on the tree rebased after the pause"
+    },
+    {
+      "id": "7996e974-7301-486f-9745-393572e51385",
+      "task": "gap 2 tasks 8 and 9 proved by a break",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/product/gaps/breaks.py",
+        "b5.json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:35:58.135Z",
+      "seconds": 921,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/b5-results.txt",
+        "sha256": "1a03977d7ba2473037c67a759b80317fc517e87e52d1d95cbb7a2ce72234257f",
+        "bytes": 5547
+      },
+      "summary": {
+        "breaks": 39,
+        "caught": 38,
+        "missed": 1
+      },
+      "note": "One hand-break at a time, each restored. Line 00 is gap 1's guard. Line 01, an unknown read as true, was missed by an_unknown_condition_is_not_true, so that test was strengthened. Lines 21-23 failed on an index panic, not an assertion, so that test was strengthened too. The second round is b5b.json. Raw logs of lines 00-05 were overwritten by the second round; this results file keeps each line."
+    },
+    {
+      "id": "c38a5b71-af0b-4b9c-a2ce-8035b9dd6ec3",
+      "task": "gap 2 tasks 8 and 9 proved by a break",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/product/gaps/breaks.py",
+        "b5b.json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-04T23:55:09.633Z",
+      "seconds": 120,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/b5b-results.txt",
+        "sha256": "c5a1759379a6872dc6374b76324996ceeb3ba0061e0c42cfc5bd7ade1ce6159e",
+        "bytes": 876
+      },
+      "summary": {
+        "breaks": 6,
+        "caught": 6,
+        "missed": 0
+      },
+      "note": "Second round over the strengthened tests: lines 00-03 are gap 2's and each fails on its assertion now. Lines 04-05 are gap 4's CPCV stop check and its wiring in frame.rs."
+    },
+    {
+      "id": "c21e7db3-b24c-43c6-ab85-efe70d6ea01c",
+      "task": "gap 1 the overall guard is tested",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "an_overall_exit_fires_once_though_what_it_realised_stays_past_its_level",
+        "a_daily_loss_limit_exits_everything_as_a_stop_and_a_profit_limit_as_a_target",
+        "the_strategy_re_enters_whole_once_flat_and_its_stop_counts_from_the_re_entry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:30:00.000Z",
+      "seconds": 120,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/guard-00.log",
+        "sha256": "44ee2914d1bc6a83afabbb448103a93b2cbc7582c8613689338503d55ea745bc",
+        "bytes": 7844
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "closed_all removed from overall_risk's guard by hand, then restored: the new test and two existing ones fail on their assertions. An earlier probe of the same break failed seven tests matching 'overall'. The started time is approximate."
+    },
+    {
+      "id": "ed98d8be-4f97-4555-b486-dd880df658d4",
+      "task": "gap 1 the overall guard is tested",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:38:34.379Z",
+      "seconds": 18.826,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B5/2026-11-05T00-38-34-379Z-green-gap_1_the_overall_guard_is_tested.log",
+        "sha256": "f9bf1a160e053454d6724a9a69ce0a1a18a3977e1b91565ac9c8e96131c2a76f",
+        "bytes": 158603
+      },
+      "summary": {
+        "passed": 1698,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "all of ssp-core's unit tests, with the strengthened tests of gap 2"
+    },
+    {
+      "id": "d8bc1bec-938e-44de-b970-7bec5720e6e9",
+      "task": "gap 1 the overall guard is tested",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:40:08.745Z",
+      "seconds": 1.464,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B5/2026-11-05T00-40-08-745Z-fmt-gap_1_the_overall_guard_is_tested.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "whole workspace"
+    },
+    {
+      "id": "4005c890-1f17-4ef5-aae9-f653a270e47f",
+      "task": "gap 8 a greek read lists its rate row",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_greek_an_expression_read_lists_its_rate_row_in_run_json",
+        "a_rate_no_expression_read_stays_out_of_run_json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:43:55.298Z",
+      "seconds": 90.622,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B5/2026-11-05T00-43-55-298Z-red-gap_8_a_greek_read_lists_its_rate_row.log",
+        "sha256": "340dc56d44e181525bdf796058d80917dff22c3b4ea774e7adce952cc56c32bd",
+        "bytes": 5352
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "RunMarket::greek records no rate, so run.json's rows list none for an expression's .iv or .delta"
+    },
+    {
+      "id": "831f7e11-a94e-4141-96c7-68ba266d510a",
+      "task": "gap 8 a greek read lists its rate row",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:45:45.081Z",
+      "seconds": 21.179,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B5/2026-11-05T00-45-45-081Z-green-gap_8_a_greek_read_lists_its_rate_row.log",
+        "sha256": "7426034f2348293886fa056e0b6e26dfde628427cc1447f9960abecbc9612792",
+        "bytes": 158789
+      },
+      "summary": {
+        "passed": 1700,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the greek's read sets the strategy's rate, a Cell because Market reads through a shared reference"
+    },
+    {
+      "id": "fdb678d1-5c36-4927-af41-8dc8f48c2d45",
+      "task": "gap 8 a greek read lists its rate row",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:47:03.265Z",
+      "seconds": 76.237,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/tally/B5/2026-11-05T00-47-03-265Z-clippy-gap_8_a_greek_read_lists_its_rate_row.log",
+        "sha256": "243eaf548e4ff61df30f857ab077eb58788ea65de4beac3cdc532bb26b328bf2",
+        "bytes": 8507
+      },
+      "note": "also shows ssp-app still compiles with the strategy's rate in a Cell"
+    },
+    {
+      "id": "8ee441e4-6f84-46f0-ba4a-18fbc1e5c07d",
+      "task": "gap 8 a greek read lists its rate row",
+      "track": "product",
+      "agent": "claude/product",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/product/gaps/breaks.py",
+        "rate.json"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-05T00:47:00.000Z",
+      "seconds": 33,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/gaps/rate-results.txt",
+        "sha256": "43840d5be8d2b1c1ffbe7aa511da755abbca24759414fa57fb32da8be238c2f4",
+        "bytes": 439
+      },
+      "summary": {
+        "breaks": 3,
+        "caught": 3,
+        "missed": 0
+      },
+      "note": "a_rate_no_expression_read_stays_out_of_run_json passed in the red run, as it should: it is proven here by listing the rate on every day (line 01) and before it is known in force (line 02). The started time is approximate."
     }
   ]
 }

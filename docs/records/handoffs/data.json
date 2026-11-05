@@ -4,25 +4,20 @@
   "current": {
     "from": "claude/data",
     "track": "data",
-    "at": "2026-11-04T18:02:59.988Z",
+    "at": "2026-11-05T01:16:23.351Z",
     "lines": [
-      "State at e18b447: B2 task 11 (e4f5445) and B10 task 11 (e18b447) landed, with 10b c1e538d and 10c 80ed097. Only B2's and B10's closes are left; each gets an independent review first. Nothing is left on beonedge: no ssp-check container, no ssp image, /srv/backup/market_data_cache empty as found, both beonedge locks free.",
+      "State at fea9448: B10 'review 6 the feed held within 256 MiB' landed at 569d3c9, 'review 7 a refused parameter inside the envelope' at fea9448. Only the B2 and B10 closes are left on this track.",
       "",
-      "New since the 09:07 note, for the closes (rule 21); the earlier note's lists still stand:",
-      "- ENCODING is 1024, zstd level 1, security-major. replay-store-plan sections 4 and 5 already carry the measures; the rest of that plan, the status line and the architecture's transcode paragraph do not yet. The reports are docs/market_data/reports/2026-11-04/b2-store.md and b10-feed.md, with raw output in b2-b10-evidence/. Neither is yet in docs/README or docs/market_data/README; run tally import documents and plans at the close.",
-      "- The scan's fingerprint is CRC-32C since c1e538d; provenance keeps SHA-256 and takes the CRC in the same read. check store reports crossing_replayed_ms beside crossing_ms: the manual's check store text needs it.",
+      "Design: held.rs weighs a request from its query. Up to shared_most (32 MiB) it takes that from a 64 MiB pool; past it, the one large lane; listings take only a slot. Hold outlives a departed client (the handler runs in a spawned task) and rides the body, narrowed to the body's bytes with the slot given back. page_bytes 32 to 12 MiB, candles pages too. Streams: 1 MiB pages of whole seconds, 1 MiB buffer, 8 in all, ticket shared with the reader. docker/feed.Dockerfile sets MALLOC_ARENA_MAX=1 and MALLOC_MMAP_THRESHOLD_=131072.",
       "",
-      "For the reviewer or the operator, open and unsettled:",
-      "- Two of the six targets are missed: STOCKS transcode 55.6 s against 30, registry_check 12.05 s against 10 (5.18 registration, 6.87 market rows). Left as measured; whether to work on them or move the targets is not decided.",
-      "- Reads are warm: no sudo to drop the page cache.",
-      "- The last check store ran from an image built from c1e538d plus 80ed097's two source files, before that commit reached main. The feed image is c1e538d; ssp-feed's code did not change after it in 80ed097.",
-      "- A wide read from the store is slower than from the archive (50 options, Arrow: 5.0 s against 1.4): each security decodes its blocks again. Plan section 7's block LRU was skipped at the coordinator's word.",
-      "- A group naming one key the stored day lacks reads the archive whole (00a1a8b), so the 200-stock snapshot and 50-stock depth got no help from the store.",
-      "- ssp-feed check keeps sizes and codes, not bodies, and parses every JSON body whole, so its JSON peaks overstate a server's. underlyings' parity on beonedge is by length only.",
+      "Not proved: every number is from the synthetic day on falcon, not beonedge. The real day was not re-run. Budget in the worst case by summing limits: about 20 base + 64 pool + 52 large + 64 streams = 200 MiB; base 20 is an allowance for the real registry, not measured.",
+      "The allocator env lives only in the image: a binary run without it peaked 205.4 MiB on 12 maximal pages one at a time. Nothing in code or tests enforces the env.",
+      "At 0.5 CPU a burst still answers 429 to small readers: last-maximal 2 of 6 chain requests, last-slow 4 of 4, the storm all 16 chain_all. These are CPU waits past 10 s behind up to 4 readers, not memory. Streams take CPU outside the pool and the slots.",
+      "A stalled consumer keeps the large lane until its connection drops: nginx has proxy_buffering off, and its default send_timeout of 60 s is what bounds it. Read from the default, not tested.",
+      "A wide stream rescans the day per 1 MiB page: 50 stocks' depth is about 600 scans for a whole day.",
+      "A wide candles request holds the large lane for its whole read, which can be minutes.",
       "",
-      "Board oddities from the lock era: B2 review 1, review 2 and B10 review 4 may carry a record twice, because an mcp__tally__ call that said the lock was held had in fact saved it and I recorded it again. 10c carries a clippy exit 1 at 14:13Z, killed when the board restarted; the rerun at 14:15Z passed.",
-      "",
-      "Scratch: .temp/data/B2/beonedge holds the scripts and logs; .temp/data/tmp/wip is an 8.2 GiB copy with its own target, under tmp/, so it may be emptied, and the machine's new rule forbids keeping it as a build tree."
+      "Scratch: .temp/data/B10/hold has hold.py (the zsh Bash tool does not split $E: pass flags literally or use a bash script; true-flags.sh is the pattern), the raw jsonl, and candles/. Runs named rel12, rels, rels2, rels3, store.jsonl and a1m-p16 had their flags ignored or an old binary: do not quote them. true*.jsonl and the tally evidence logs are good. .temp/data/B2/synth has archive-w23 and cache-w23. The operator's clean loop may empty target/ when it passes 7 GiB."
     ]
   },
   "history": [
@@ -76,6 +71,30 @@
         "Tooling: evidence_run runs its command and then fails to record with 'Lock file is already being held' while another track lands; the log is written, so evidence_record it once the lock frees. tally land's --message is resolved against the shell's folder: give an absolute path. .temp/data/review-fixes/land.sh <tag> <paths> wraps it. Tests run with the whole worktree while landing, so leave the tree alone until it ends.",
         "",
         "Scratch: .temp/data/tmp/wip is an 8.2 GiB copy of the tree with its own target, used to draft while a landing held the worktree; under tmp/, so it may be emptied."
+      ]
+    },
+    {
+      "from": "claude/data",
+      "track": "data",
+      "at": "2026-11-04T18:02:59.988Z",
+      "lines": [
+        "State at e18b447: B2 task 11 (e4f5445) and B10 task 11 (e18b447) landed, with 10b c1e538d and 10c 80ed097. Only B2's and B10's closes are left; each gets an independent review first. Nothing is left on beonedge: no ssp-check container, no ssp image, /srv/backup/market_data_cache empty as found, both beonedge locks free.",
+        "",
+        "New since the 09:07 note, for the closes (rule 21); the earlier note's lists still stand:",
+        "- ENCODING is 1024, zstd level 1, security-major. replay-store-plan sections 4 and 5 already carry the measures; the rest of that plan, the status line and the architecture's transcode paragraph do not yet. The reports are docs/market_data/reports/2026-11-04/b2-store.md and b10-feed.md, with raw output in b2-b10-evidence/. Neither is yet in docs/README or docs/market_data/README; run tally import documents and plans at the close.",
+        "- The scan's fingerprint is CRC-32C since c1e538d; provenance keeps SHA-256 and takes the CRC in the same read. check store reports crossing_replayed_ms beside crossing_ms: the manual's check store text needs it.",
+        "",
+        "For the reviewer or the operator, open and unsettled:",
+        "- Two of the six targets are missed: STOCKS transcode 55.6 s against 30, registry_check 12.05 s against 10 (5.18 registration, 6.87 market rows). Left as measured; whether to work on them or move the targets is not decided.",
+        "- Reads are warm: no sudo to drop the page cache.",
+        "- The last check store ran from an image built from c1e538d plus 80ed097's two source files, before that commit reached main. The feed image is c1e538d; ssp-feed's code did not change after it in 80ed097.",
+        "- A wide read from the store is slower than from the archive (50 options, Arrow: 5.0 s against 1.4): each security decodes its blocks again. Plan section 7's block LRU was skipped at the coordinator's word.",
+        "- A group naming one key the stored day lacks reads the archive whole (00a1a8b), so the 200-stock snapshot and 50-stock depth got no help from the store.",
+        "- ssp-feed check keeps sizes and codes, not bodies, and parses every JSON body whole, so its JSON peaks overstate a server's. underlyings' parity on beonedge is by length only.",
+        "",
+        "Board oddities from the lock era: B2 review 1, review 2 and B10 review 4 may carry a record twice, because an mcp__tally__ call that said the lock was held had in fact saved it and I recorded it again. 10c carries a clippy exit 1 at 14:13Z, killed when the board restarted; the rerun at 14:15Z passed.",
+        "",
+        "Scratch: .temp/data/B2/beonedge holds the scripts and logs; .temp/data/tmp/wip is an 8.2 GiB copy with its own target, under tmp/, so it may be emptied, and the machine's new rule forbids keeping it as a build tree."
       ]
     }
   ]

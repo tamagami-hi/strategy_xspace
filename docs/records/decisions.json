@@ -971,6 +971,72 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-04T18:07:18.272Z"
+    },
+    {
+      "id": "VAL-7",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A tested trade still open at a walk-forward window's end is dropped from that window:** as an in-sample trade spanning a split is, so a held strategy's stitched figures stay readable; the count of trades dropped is shown beside them (was row 48).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T21:06:31.193Z"
+    },
+    {
+      "id": "VAL-8",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A purge holds out everything entered at or after the first spanning trade's decision:** companion legs and later trades go with it, even those closed inside the in-sample, because those decisions were made beside a position that is no longer there. It only removes data, so nothing can leak; the label says so (was row 49).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, built at 9bc4660",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T21:06:31.598Z"
+    },
+    {
+      "id": "VAL-9",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**PBO keeps showing for a strategy that carries a position, marked unpurged:** the daily series can drop whole sessions but never one trade, so its CSCV stays as the paper has it, with a plain note that it is unpurged, while CPCV reads unknown with `carries_positions` (was row 50).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-04T21:06:31.984Z"
+    },
+    {
+      "id": "ANA-11",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**The four analytics B7's plan names are built before Stage B closes:** the Greeks of the book with daily P&L attribution, the smile within one expiry, the probabilistic Sharpe ratio against a user's benchmark, and the signature plot on the archive (was row 51).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T00:43:47.687Z"
+    },
+    {
+      "id": "ANA-12",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**Greeks are calculated from the stored data when they are needed, and are not stored:** the book's Greeks and the P&L attribution are worked out from the run's fills and the market data already kept. A run records no Greeks, and no Greeks file or column is added to a run or the store.",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T00:46:33.855Z"
+    },
+    {
+      "id": "ANA-13",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**P&L attribution is sticky-strike:** each strike's own IV at the two reads gives the change in volatility, so it needs no fitted smile, and the report names the convention (was row 52).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T01:08:08.594Z"
     }
   ],
   "replaced": [

@@ -2,19 +2,19 @@
   "schema": 1,
   "track": "engine",
   "current": {
-    "task": "review 3 held equity needs delivery rows",
+    "task": "ANA-11 greeks 1 exposure core and vollib fixture",
     "from": "claude/engine",
     "track": "engine",
-    "at": "2026-11-04T18:26:19.860Z",
+    "at": "2026-11-05T01:04:49.376Z",
     "lines": [
-      "Landed since T9 (7296e40): B5 8c example B end to end 8aaf201; 10b enum parameters 5a34e28; review 1 risk on a held day 05c5a5a; review 2 realised_vol unknown bf9837d; review 3 level under skip_day 8e77b7d; review 4 rising edge e044733; review 5 tests that prove 5df4810; review 6 days.rs size 374ebed (383 lines); B4 review 3 held equity needs delivery rows 5a083b8. cargo test --locked at 5a083b8's landing: 2,353 passed, 0 failed.",
-      "Left to engine: B5 close, B4 close, B7 core close, each arranged by the coordinator. B4 and B7 also wait on metrics' work.",
-      "B5 close docs: simulator section 11 says byte-identical across store and archive, data-model section 3 has data_source; 7296e40 keeps the column true and every other file identical, so correct the plan. Strategy-spec sections 2, 3 and 9 are already corrected for enum parameters and the rising edge.",
-      "B4 close docs: simulator.md needs the charging rule from 06bd821 (SIM-9: a leg closed by a real exit on its entry day is intraday, otherwise delivery).",
-      "5a083b8 for product and the dashboard: a kind with no charge rows at all is now a no_charge_rate reason, '{exchange} has no {kind} charge rates', with only exchange and kind, for every instrument. equity reads both equity_intraday and equity_delivery. spec::underlying::reasons sets a reason of kind equity_delivery aside for an intraday document, so such a run still goes, but the catalogue's own backtestable stays false for that stock until the rows exist. An admin table with no equity rows now shows two reasons where it showed none.",
-      "e044733: a condition's edge is read from the day's first second, so a level true before the range enters only after it falls and rises. A time term beside a bar series does not rise at that time: scalars broadcast at the bar's samples (section 8), so such a level moves only when its bars close.",
-      "RULE 12, for the reviews: the tests that passed in a red run during this session's later tasks were each broken by hand afterwards and failed (example B's three, the realised_vol pair, the skip_leg test, the two rising-edge tests, the intraday delivery test, the three saved-document tests, the square-off test, the trial enum test). Removing overall_risk's closed_all guard does not fail the square-off test: a leg's exit has already left the MTM, so that guard is uncovered by it. The list in the T9 hand-off still stands for task 8's and 9's reader and validation tests, not broken since.",
-      "Machine: one cargo at a time, none beside a landing. land.sh in .temp/engine prints the real exit; a 'could not take the lock' after 15 minutes is a queue, land again."
+      "ANA-11 Part 1, design stage only: no cargo run, nothing committed, no task claimed. The design is uncommitted in this worktree's docs/engine/next/analytics-plan.md (status line, section 1 code G, section 2 Exposure row, section 7 subsection, sections 9, 10, 12, 13). Keep it: it lands with the first build commit.",
+      "ANA-12 replaced the recording design: sim, backtest::run, spec, results and the store do not change. Greeks are worked out in a new attribution job, on request, in ssp-core::exposure. Greeks stay in Rust through ssp-core::greeks.",
+      "The parent checks the design and says when a Rust slot is free. Wait for that before any cargo. Three tasks are planned in B7, at most three commits.",
+      "First act of the build: before any code, take the SHA-256 of every file of example A's run at the current HEAD as a fixture (section 12, nothing that exists changes).",
+      "Also in the first task, from the coordinator: tests/fixtures/greeks/vollib.py and vollib.json, generated once with py_vollib, checking ssp-core::greeks incl. deep in and out of the money and the last day before expiry. black76.py already exists but is formulas alone, not vollib. Greeks are already built, so break the code by hand once (rule 12). A wing that fails is a finding, not a looser tolerance: inputs and Greeks pass through f32.",
+      "Build details not in the plan: analyses::job must filter kind = 'analysis' or it will find the attribution job; run_delete's HELD and remove only name kind 'analysis', and cited must leave out kind 'attribution'; queue.rs CLAIM lists the builder kinds three times; python jobs.NEWEST_MIGRATION goes to 5 in the same commit as migration 0005; runner.settle has no analysis mirror today, so Attribution needs one that leaves the row queued on done; attribution stays out of analyses.BUILT so FULL is unchanged; ViewRecord's RateUsed must become RiskFreeRateRow for frame_pricing.",
+      "Carried closing value: rebuild from the last captured LTP at or before the close, as Sim::carry_day marks it. A trial has no events.parquet, so holding_mark is only the test's oracle.",
+      "residual_sim.py and its output are in .temp/engine/ana-11/. It is a simulation with assumed noise, not a real day. The real-day residual at 60, 300 and 900 s by DTE comes from check run --attribution on beonedge under build-prompts section 1 item 7. The seeds hold no risk_free_rates row, so that evidence needs one."
     ]
   },
   "history": [
@@ -142,6 +142,22 @@
         "Task 9: spec::regimes only_the_filter_regimes_have_labels_to_keep, an_unknown_vix_at_the_entry_has_no_bucket, fewer_than_twenty_sessions_leave_a_tercile_unknown, the_trend_needs_all_twenty_closes, the_gap_is_its_own_tercile_of_earlier_gaps; regimes_read_their_labels_and_a_missing_filter_is_required; and a_regime_filter_with_no_market_rows_keeps_no_entered_day, which failed in red but was then rewritten, so its final form is unproven.",
         "Still standing from before: the reader and validation tests of B5 tasks 3 to 5 passed from their first run.",
         "Tally: evidence_run and evidence_record lost their record to 'Lock file is already being held' after the command had run; the log is kept, so re-record with evidence_record. B7 task 2's two ssp-app runs at 08:35 and 08:43 were lost this way, and the later green stands in for them. A compile-failed red is on the ledger for B7 task 2 at 08:41, noted by the run after it. A land that fails exits 0 through land.sh's echo: read the log, not the exit."
+      ]
+    },
+    {
+      "task": "review 3 held equity needs delivery rows",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-04T18:26:19.860Z",
+      "lines": [
+        "Landed since T9 (7296e40): B5 8c example B end to end 8aaf201; 10b enum parameters 5a34e28; review 1 risk on a held day 05c5a5a; review 2 realised_vol unknown bf9837d; review 3 level under skip_day 8e77b7d; review 4 rising edge e044733; review 5 tests that prove 5df4810; review 6 days.rs size 374ebed (383 lines); B4 review 3 held equity needs delivery rows 5a083b8. cargo test --locked at 5a083b8's landing: 2,353 passed, 0 failed.",
+        "Left to engine: B5 close, B4 close, B7 core close, each arranged by the coordinator. B4 and B7 also wait on metrics' work.",
+        "B5 close docs: simulator section 11 says byte-identical across store and archive, data-model section 3 has data_source; 7296e40 keeps the column true and every other file identical, so correct the plan. Strategy-spec sections 2, 3 and 9 are already corrected for enum parameters and the rising edge.",
+        "B4 close docs: simulator.md needs the charging rule from 06bd821 (SIM-9: a leg closed by a real exit on its entry day is intraday, otherwise delivery).",
+        "5a083b8 for product and the dashboard: a kind with no charge rows at all is now a no_charge_rate reason, '{exchange} has no {kind} charge rates', with only exchange and kind, for every instrument. equity reads both equity_intraday and equity_delivery. spec::underlying::reasons sets a reason of kind equity_delivery aside for an intraday document, so such a run still goes, but the catalogue's own backtestable stays false for that stock until the rows exist. An admin table with no equity rows now shows two reasons where it showed none.",
+        "e044733: a condition's edge is read from the day's first second, so a level true before the range enters only after it falls and rises. A time term beside a bar series does not rise at that time: scalars broadcast at the bar's samples (section 8), so such a level moves only when its bars close.",
+        "RULE 12, for the reviews: the tests that passed in a red run during this session's later tasks were each broken by hand afterwards and failed (example B's three, the realised_vol pair, the skip_leg test, the two rising-edge tests, the intraday delivery test, the three saved-document tests, the square-off test, the trial enum test). Removing overall_risk's closed_all guard does not fail the square-off test: a leg's exit has already left the MTM, so that guard is uncovered by it. The list in the T9 hand-off still stands for task 8's and 9's reader and validation tests, not broken since.",
+        "Machine: one cargo at a time, none beside a landing. land.sh in .temp/engine prints the real exit; a 'could not take the lock' after 15 minutes is a queue, land again."
       ]
     }
   ]

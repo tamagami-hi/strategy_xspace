@@ -2,17 +2,16 @@
   "schema": 1,
   "track": "validation",
   "current": {
+    "task": "VAL-9 PBO marked unpurged",
     "from": "claude/validation",
     "track": "validation",
-    "at": "2026-11-04T19:04:30.404Z",
+    "at": "2026-11-04T22:52:15.381Z",
     "lines": [
-      "Review of R-sweep closed on main: dcfb2fe (a loser never helps), f9b27ce (N is the larger of count and series), 13ac3db (S at most 20, a stop flag in CSCV), be1acf1 (even groups, true reasons), then R-sweep 8 for CPCV.",
-      "day_groups stays: sweep.json holds it to skfolio. CSCV and CPCV use even_groups, so day_groups has no production caller now.",
-      "An empty cscv.parquet or cpcv.parquet stays when the figure is unknown; a reader keys on the figure's unknown.",
-      "CPCV: a strategy that carries a position reads carries_positions; PBO still runs for it unpurged. Purging needs trade spans the daily series lacks.",
-      "The worker reads Rust's cscv.parquet and cpcv.parquet in tests only; no analysis draws CPCV yet. isItRealText.ts needs wording for the new reasons.",
-      "Run Python tests with the analytics worktree's venv: the checkout's python/.venv lacks ruptures.",
-      "VAL-5's record stays for the coordinator at the close."
+      "VAL-9 landed at d277987: each validation.json scope holds carries_positions; the sweep page marks PBO unpurged when it is true.",
+      "Builder's choice under rule 17: degradation and out-of-sample loss read the same CSCV combinations, so they carry the same note.",
+      "A kept validation.json has no key and shows no claim, including one whose cpcv_paths reads carries_positions: the note reads the new field only.",
+      "The worker's pbo.probability item and PBO's figures have no note; the sweep page shows the figures and not the item's params.",
+      "For the close: http-api.md:137 (the scope's new field), analytics-plan.md:180 (PBO says it is unpurged), dashboard.md:137 (the note on the three rows); VAL-9's record still says decided, not built."
     ]
   },
   "history": [
@@ -30,6 +29,20 @@
         "Sharpe here is of P&L with no risk-free deduction (sharpe_basis): it reads above the sharpe metric where a rate is in force.",
         "VAL-5's decision record still says decided, not built: built at 4cea028, so its status needs updating at the close.",
         ".temp/validation/dev, its target and .temp/validation/hold are left in place, unused, under the rule against deleting in .temp."
+      ]
+    },
+    {
+      "from": "claude/validation",
+      "track": "validation",
+      "at": "2026-11-04T19:04:30.404Z",
+      "lines": [
+        "Review of R-sweep closed on main: dcfb2fe (a loser never helps), f9b27ce (N is the larger of count and series), 13ac3db (S at most 20, a stop flag in CSCV), be1acf1 (even groups, true reasons), then R-sweep 8 for CPCV.",
+        "day_groups stays: sweep.json holds it to skfolio. CSCV and CPCV use even_groups, so day_groups has no production caller now.",
+        "An empty cscv.parquet or cpcv.parquet stays when the figure is unknown; a reader keys on the figure's unknown.",
+        "CPCV: a strategy that carries a position reads carries_positions; PBO still runs for it unpurged. Purging needs trade spans the daily series lacks.",
+        "The worker reads Rust's cscv.parquet and cpcv.parquet in tests only; no analysis draws CPCV yet. isItRealText.ts needs wording for the new reasons.",
+        "Run Python tests with the analytics worktree's venv: the checkout's python/.venv lacks ruptures.",
+        "VAL-5's record stays for the coordinator at the close."
       ]
     }
   ]

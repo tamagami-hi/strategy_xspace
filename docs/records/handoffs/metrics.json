@@ -4,20 +4,38 @@
   "current": {
     "from": "claude/metrics",
     "track": "metrics",
-    "at": "2026-11-04T17:52:48.236Z",
+    "at": "2026-11-05T00:56:17.538Z",
     "lines": [
-      "metrics track: four review fixes and app 11. What the commits do not say.",
-      "FOR ENGINE'S B4 CLOSE (rule 21): simulator.md should say an equity leg of a BTST or positional strategy is charged by what happened: closed by a real exit on its entry day is intraday, held past the close is delivery. An exit unfilled at the close did not close it, so the entry stays delivery.",
-      "FOR ENGINE'S B7 CLOSE: path.parquet is new in every run and trial folder; data-model.md and analytics-plan.md already describe it. http-api.md already describes the Arrow stream. Build log and decisions still to write.",
-      "ANSWERED: rows 44 and 45 as built: decisions ANA-10 (intraday_max_drawdown is net of costs) and SIM-9 (equity legs are not netted across legs).",
-      "NOT FIXED, for engine: catalogue/matrix.rs checks only the equity_intraday charge rows. A held equity with no delivery rows reads as not levied (0), not refused: a rule 7 gap outside these tasks.",
-      "NOT FIXED, for engine: backtest/days.rs was 402 lines and is 405 with the path's three; the review's finding 5 stays yours.",
-      "FOR PRODUCT: DayState.charges leaves out a may-be-held equity entry until it is settled, and take_new streams that entry fill with its delivery figure, so a replay's running charges read low for such a leg until it closes or the session ends. replay/attached.rs took one line from metrics (Stored.path).",
-      "FOR THE DASHBOARD: daily, equity and analysis tables answer ?format=arrow now; the UI still reads JSON. Column names equal the JSON's (net_pnl_paise, as http-api section 1 asks, not the stored net_pnl that product's start under .temp/product/app11 used); view and resolution are in the schema metadata.",
-      "LANDING NOTE: task 3's landing was interrupted twice (the pause, then the memory guard), leaving 0b88a25 and 765c5cd on the branch. land refuses a made commit on a dirty tree, so each was undone with git reset --soft and landed again as one commit; their patches are .temp/metrics/task3-*.patch. stash@{0} is a stale track/engine autostash of 2026-11-03, untouched.",
-      "RULE 9 STILL OPEN IN ONE PLACE: results/settings.rs keeps deny_unknown_fields on purpose (a request's typo must be refused). Production reads only risk_free_rates from view.json, so that strictness cannot break a rollback today; a future typed read of ViewRecord would.",
-      "read_table is still strict on columns, so any new column on a stored parquet breaks the previous release: add a file, as path.parquet does."
+      "metrics track: ANA-11 part 2, the smile. Design stage only; no cargo run, nothing committed.",
+      "The design is uncommitted in this worktree: docs/engine/next/analytics-plan.md section 7, the smile's bullet and its sub-bullets. It goes in with task smile 1's commit.",
+      "COURSE CHANGE mid-design: the coordinator applied ANA-12 to the smile. No IV or smile file in a run's folder or the store; backtest::run untouched. An earlier in-run design (a run-level smile.parquet) was dropped: do not revive it.",
+      "ANA-12's text names Greeks only. The smile following it rests on the coordinator's message, so the operator may want the text widened; only the operator can.",
+      "Tasks in B7: smile 1 rows from a chain day (ready); smile 2 step, worker and figures (waits on engine's Rust step).",
+      "Engine's section 7 text did not exist when this was written: its worktree was clean at e69029f. Read it before smile 2, and fold the hand-off place and the job trigger into whatever it says.",
+      "Needed from engine's step: open each kept day once with bid and ask; call smile::day_rows; a hand-off the worker can read; the same PRJ-8 hold; a trigger keyed on job.json listing smile.",
+      "Traps found: supervisor clear() keeps only view/, so a hand-off written before the claim must be outside the folder or clear() must change. Any analysis request reuses the view's folder and replaces its outputs, so a separate smile kind would wipe full's report: that is why smile sits in analyses.FULL.",
+      "first_entry_ts is set in Sim::place (decided: now), the decision second, the same second vix_entry reads. Not the fill second.",
+      "Measured or worked without cargo: 438 ms per full day open on beonedge (A7, DayColumns::open over 41 days); nearest-strike error by python3 at 13% vol on a 50-point grid. day_rows' own time is -unverified until built."
     ]
   },
-  "history": []
+  "history": [
+    {
+      "from": "claude/metrics",
+      "track": "metrics",
+      "at": "2026-11-04T17:52:48.236Z",
+      "lines": [
+        "metrics track: four review fixes and app 11. What the commits do not say.",
+        "FOR ENGINE'S B4 CLOSE (rule 21): simulator.md should say an equity leg of a BTST or positional strategy is charged by what happened: closed by a real exit on its entry day is intraday, held past the close is delivery. An exit unfilled at the close did not close it, so the entry stays delivery.",
+        "FOR ENGINE'S B7 CLOSE: path.parquet is new in every run and trial folder; data-model.md and analytics-plan.md already describe it. http-api.md already describes the Arrow stream. Build log and decisions still to write.",
+        "ANSWERED: rows 44 and 45 as built: decisions ANA-10 (intraday_max_drawdown is net of costs) and SIM-9 (equity legs are not netted across legs).",
+        "NOT FIXED, for engine: catalogue/matrix.rs checks only the equity_intraday charge rows. A held equity with no delivery rows reads as not levied (0), not refused: a rule 7 gap outside these tasks.",
+        "NOT FIXED, for engine: backtest/days.rs was 402 lines and is 405 with the path's three; the review's finding 5 stays yours.",
+        "FOR PRODUCT: DayState.charges leaves out a may-be-held equity entry until it is settled, and take_new streams that entry fill with its delivery figure, so a replay's running charges read low for such a leg until it closes or the session ends. replay/attached.rs took one line from metrics (Stored.path).",
+        "FOR THE DASHBOARD: daily, equity and analysis tables answer ?format=arrow now; the UI still reads JSON. Column names equal the JSON's (net_pnl_paise, as http-api section 1 asks, not the stored net_pnl that product's start under .temp/product/app11 used); view and resolution are in the schema metadata.",
+        "LANDING NOTE: task 3's landing was interrupted twice (the pause, then the memory guard), leaving 0b88a25 and 765c5cd on the branch. land refuses a made commit on a dirty tree, so each was undone with git reset --soft and landed again as one commit; their patches are .temp/metrics/task3-*.patch. stash@{0} is a stale track/engine autostash of 2026-11-03, untouched.",
+        "RULE 9 STILL OPEN IN ONE PLACE: results/settings.rs keeps deny_unknown_fields on purpose (a request's typo must be refused). Production reads only risk_free_rates from view.json, so that strictness cannot break a rollback today; a future typed read of ViewRecord would.",
+        "read_table is still strict on columns, so any new column on a stored parquet breaks the previous release: add a file, as path.parquet does."
+      ]
+    }
+  ]
 }

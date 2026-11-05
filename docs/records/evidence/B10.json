@@ -2564,6 +2564,719 @@
         "bytes": 2263
       },
       "note": "on beonedge, tickvault idle; report docs/market_data/reports/2026-11-04/b10-feed.md"
+    },
+    {
+      "id": "42c03fb2-de67-4f23-836c-7d5d81e5c0f2",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "held",
+        "limits"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T23:10:36.551Z",
+      "seconds": 0.283,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T23-10-36-551Z-red-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "1ed04410fea8843a8b5055abeab2526dcefbdf10e0b898229f5cca6bc7aed41d",
+        "bytes": 4303
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "Today's behaviour behind the new names (hold ignores the weight, the slot ends with the handler): 8 maximal requests ran together against 1, an unread body and a departed client free their hold, a queue ahead of a small request."
+    },
+    {
+      "id": "66329fe0-e896-4b73-a2e4-b43f67bd0f52",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "stream::tests",
+        "a_field_named_twice",
+        "a_candle_page"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T23:32:30.782Z",
+      "seconds": 0.552,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T23-32-30-782Z-red-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "a0df59d3a10b6499a76c7ff3897afe1fa2b7033fd7f3aa43a2ac85255cec6e73",
+        "bytes": 9534
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "Tests added after their code, each guard broken by hand (rule 12): the buffer's bytes, the reader's ticket, the stepping of windows, the repeated field refusal, the candle page's bytes."
+    },
+    {
+      "id": "c88c4c1b-bd4a-46ef-a322-7868848f7298",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "a_page_cut_inside_a_second"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-04T23:57:09.386Z",
+      "seconds": 0.645,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-04T23-57-09-386Z-red-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "6cf3bc6e638be861c2bd365613767b0bb178d63b7c165d1547c24e0bb1163b8e",
+        "bytes": 1415
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "whole_seconds broken by hand: a page's last, partly read second kept instead of carried to the next page."
+    },
+    {
+      "id": "817c9ab1-b6ba-4a38-afd0-3904ce39127b",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "an_answer_being_sent"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:40:07.137Z",
+      "seconds": 0.489,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-40-07-137Z-red-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "fb675542f89d7a8cd2f82689d798c297d4cf20e49237e8dfdd650b7014a4eb7b",
+        "bytes": 1301
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "A body being sent still keeps the request's whole weight and its slot, so slow readers would pin the pool: Hold::sending stubbed to keep everything."
+    },
+    {
+      "id": "66664a28-1f07-493d-a0e0-bad323e5de6b",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-held",
+        "maximal",
+        "arrow_stock_depth_50*12+opt1_json*6+chain_10*6",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:40:39.857Z",
+      "seconds": 13.421,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-40-39-857Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "8f9b7179fb017dd6157cc15d49ac6c2e2e690ca5528cba9b27ddc45631e61bad",
+        "bytes": 388
+      },
+      "note": "Release binary on falcon, synthetic full-size day of 20eb32f rewritten with tickvault's 8 MiB zstd window, scope of MemoryMax=256M, no swap, CPUQuota=50%: 12 maximal pages at once beside 12 small requests."
+    },
+    {
+      "id": "ad7763ea-c577-422f-b757-07844ea2e6cc",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-held",
+        "storm",
+        "arrow_stock_depth_50*5+arrow_chain_50x1*5+json_stock_depth_50*3+opt1_json*6+chain_all*4+snapshot_stock_200_depth*3+stream_depth_50*5:stall+stream_mixed_50*3:stall",
+        "--waves",
+        "4",
+        "--gap",
+        "15",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:41:04.074Z",
+      "seconds": 71.219,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-41-04-074Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "e5083e063b957d8dcf74602fc27049356ce163c0c0ef6b14c5719fac6f611cc0",
+        "bytes": 694
+      },
+      "note": "Same scope: four waves 15 s apart of 34 mixed requests, 8 of them maximal streams whose consumers stall, the archive path."
+    },
+    {
+      "id": "e595a65c-aa6e-4682-a112-4c59c872392e",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-weighed",
+        "final-maximal",
+        "arrow_stock_depth_50*12+chain_10*6+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:53:04.954Z",
+      "seconds": 21.582,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-53-04-954Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "fdaa48d72066ad45dc557890beb34d1ce20643935f29f2a8fbd9bafc268b5f2f",
+        "bytes": 398
+      },
+      "note": "Final binary, release, falcon, synthetic day with tickvault's 8 MiB window, MemoryMax=256M, no swap, CPUQuota=50%: 12 maximal pages at once beside 10 small requests."
+    },
+    {
+      "id": "76e5a0b9-3bae-45c9-b556-52afdbd76796",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-weighed",
+        "final-storm",
+        "arrow_stock_depth_50*5+arrow_chain_50x1*5+json_stock_depth_50*3+opt1_json*6+chain_all*4+snapshot_stock_200_depth*3+stream_depth_50*5:stall+stream_mixed_50*3:stall",
+        "--waves",
+        "4",
+        "--gap",
+        "15",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:53:27.614Z",
+      "seconds": 100.416,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-53-27-614Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "dcbed230410d9e3e11e779e806c1e8622a89504c2bb7381a6e6d96ba80505f7d",
+        "bytes": 700
+      },
+      "note": "Final binary, same scope: four waves 15 s apart of 34 mixed requests, 8 of them maximal streams whose consumers stall."
+    },
+    {
+      "id": "4c96c7c4-daed-4034-840c-53848b177d31",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-weighed",
+        "final-gone",
+        "arrow_stock_depth_50*20:gone+stream_depth_50*10:gone",
+        "--waves",
+        "3",
+        "--gap",
+        "12",
+        "--after",
+        "20",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:55:08.403Z",
+      "seconds": 45.434,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-55-08-403Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "2d23c8386712f0b7f7f3db0ecae8c557318a103ab1142e2c19b4bb9eff83ec2c",
+        "bytes": 347
+      },
+      "note": "Final binary, same scope: 90 requests whose clients leave at once, 30 of them streams."
+    },
+    {
+      "id": "37052b23-1171-4f1f-92dd-e17ff462dd5a",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "a_request_of_no_weight"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:56:49.232Z",
+      "seconds": 0.732,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-56-49-232Z-red-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "0ebeaa58e784a92e29587424c4205c85db919856ece1eec2e030e54ca69860b1",
+        "bytes": 829
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "final-maximal showed 4 instruments requests answering 429 behind readers in the shared pool's queue, though a listing holds under a MiB: a request of no weight still waits on the pool."
+    },
+    {
+      "id": "f82a69a9-9c55-48e1-8d59-19177c01371a",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-last",
+        "last-maximal",
+        "arrow_stock_depth_50*12+chain_10*6+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:58:08.533Z",
+      "seconds": 27.193,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-58-08-533Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "b1854b5dc9f6703368ceda0b7d894a511ed9cfb166aedecc3fdfea39d6549c9c",
+        "bytes": 397
+      },
+      "note": "Binary as landed, release, falcon, synthetic day with tickvault's 8 MiB window, MemoryMax=256M, no swap, CPUQuota=50%: 12 maximal pages at once beside 10 small requests."
+    },
+    {
+      "id": "35b0c912-a9fc-49de-8601-e98c00cb705c",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-last",
+        "last-storm",
+        "arrow_stock_depth_50*5+arrow_chain_50x1*5+json_stock_depth_50*3+opt1_json*6+chain_all*4+snapshot_stock_200_depth*3+stream_depth_50*5:stall+stream_mixed_50*3:stall",
+        "--waves",
+        "4",
+        "--gap",
+        "15",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T00:58:36.088Z",
+      "seconds": 114.093,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T00-58-36-088Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "548e6abb7508a73bdfb2b0127997489c86af76e823f5c0c8ed8b73dd984334c4",
+        "bytes": 711
+      },
+      "note": "Binary as landed, same scope: four waves 15 s apart of 34 mixed requests, 8 of them maximal streams whose consumers stall."
+    },
+    {
+      "id": "7b7e0692-837d-4a91-b0f4-759fdedffc80",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-last",
+        "last-gone",
+        "arrow_stock_depth_50*20:gone+stream_depth_50*10:gone",
+        "--waves",
+        "3",
+        "--gap",
+        "12",
+        "--after",
+        "20",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:00:30.953Z",
+      "seconds": 45.678,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-00-30-953Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "68be89589f7c722f9efaf06047828cf86502e02a6672b3725741bc7f51ae6ca5",
+        "bytes": 345
+      },
+      "note": "Binary as landed, same scope: 90 requests whose clients leave at once, 30 of them streams."
+    },
+    {
+      "id": "00689ec3-13b8-4bc0-9994-6caac2dcc02d",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-last",
+        "last-store",
+        "arrow_stock_depth_50*12+arrow_chain_50x1*4+chain_10*6+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--cache",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/synth/cache-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:01:16.943Z",
+      "seconds": 13.244,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-01-16-943Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "280cf82074388c3100c519bff31c23b5ee5276b0d14c4bb1a792afcfc58aff3e",
+        "bytes": 437
+      },
+      "note": "Binary as landed, same scope, the same day read from the store at the chosen encoding."
+    },
+    {
+      "id": "bf772936-526a-4187-9251-55cdaae6edb2",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-last",
+        "last-slow",
+        "arrow_stock_depth_50*3:slow+opt1_json*4:slow+chain_10*4+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:01:30.463Z",
+      "seconds": 215.761,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-01-30-463Z-evidence-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "77b88dbfbbf48c616cfc4a3e6472f3ce97a0824df7aeffe95292c5ca61e2852e",
+        "bytes": 430
+      },
+      "note": "Binary as landed, same scope: consumers reading 64 KiB a second beside small requests."
+    },
+    {
+      "id": "04db6319-70c0-45a7-a887-716021249828",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:05:19.194Z",
+      "seconds": 15.353,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-05-19-194Z-green-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "ab89377866e0cc5d88b216933ee0ec7c88e6531df7461a678fbc00d4eba95011",
+        "bytes": 7786
+      },
+      "summary": {
+        "passed": 82,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "9a8a4c45-04f4-4d3c-b651-282a8a273693",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-feed",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:05:34.942Z",
+      "seconds": 48.497,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-05-34-942Z-clippy-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "995c92f7b6b9091a824b315b9699b08b2c86bb444ae57d7f68b2a4b81ef547b7",
+        "bytes": 8175
+      }
+    },
+    {
+      "id": "a7ac0718-d291-47bb-98af-9fc95503c5db",
+      "task": "review 6 the feed held within 256 MiB",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:06:23.677Z",
+      "seconds": 1.377,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-06-23-677Z-fmt-review_6_the_feed_held_within_256_MiB.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "a054fa4e-094a-4796-a929-d0f8e870fdd3",
+      "task": "review 7 a refused parameter inside the envelope",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "--",
+        "a_refused_parameter"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:10:33.749Z",
+      "seconds": 0.178,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-10-33-749Z-red-review_7_a_refused_parameter_inside_the_envelope.log",
+        "sha256": "1d4461c317a3f7ccb721628b176c4ea71b4c83df2bd0df5f7ab52e83847cc35d",
+        "bytes": 962
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "Axum's Query and Path rejections answer 400 in plain text, so the body parses to null and has no error.code."
+    },
+    {
+      "id": "0a42f0a9-a21a-425e-b2f3-da66750e9644",
+      "task": "review 7 a refused parameter inside the envelope",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-feed",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:11:11.339Z",
+      "seconds": 97.632,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-11-11-339Z-green-review_7_a_refused_parameter_inside_the_envelope.log",
+        "sha256": "5cea2269fa0abaf6ddf0c4c5687ac0fb67b2fd7a2af26d77cd7e61cb68520cd3",
+        "bytes": 16927
+      },
+      "summary": {
+        "passed": 83,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "id": "11e61da8-ae7a-4091-909d-042afd031278",
+      "task": "review 7 a refused parameter inside the envelope",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-feed",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:12:49.274Z",
+      "seconds": 51.499,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-12-49-274Z-clippy-review_7_a_refused_parameter_inside_the_envelope.log",
+        "sha256": "d00e8af26e3700fc341846ee55778bdba8a8fa7828d4269bcd7238ab574d5514",
+        "bytes": 8175
+      }
+    },
+    {
+      "id": "d33337af-90bd-4bc0-a24a-c96830d6df73",
+      "task": "review 7 a refused parameter inside the envelope",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T01:13:41.087Z",
+      "seconds": 1.839,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T01-13-41-087Z-fmt-review_7_a_refused_parameter_inside_the_envelope.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
     }
   ]
 }
