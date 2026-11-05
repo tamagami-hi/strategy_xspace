@@ -2,23 +2,23 @@
   "schema": 1,
   "title": "Code checks",
   "intro": "**The code as last verified, and the one place its checks are recorded.** Each verification of changed code replaces this page whole; nothing is appended. While the fingerprint matches, this page is the verification: re-run nothing ([RULES.md](../RULES.md), \"The code-check record\").",
-  "fingerprint": "f1cace2",
-  "fingerprintFull": "f1cace2e63b0405743419cea8f33c829f04875d5",
-  "verifiedBy": "One whole sweep at `f1cace2`, Stage B's: fmt, clippy, `cargo test --locked`, Rust and Python and dashboard coverage, `cargo audit`, ruff, pytest, typecheck, Vitest, build, the whole Playwright suite, the release scripts and the env keys.",
-  "recorded": "2026-11-05, Stage B's one whole sweep: every measured table replaced, every source file given its row, and each module's prose kept as its last close wrote it; the closes rewrite the prose of what they close.",
-  "staleWhen": "the command below prints anything other than `f1cace2`; compare changed code paths before rechecking them.",
+  "fingerprint": "7561da7",
+  "fingerprintFull": "7561da75c91e8ddf5cc4cab3e1cce22717f859d2",
+  "verifiedBy": "One whole local sweep at `f1cace2`, Stage B's, then CI run 42014206841 at `52a2927`, whose code is `7561da7`: all eight jobs green on a clean machine (fmt, clippy, `cargo test`, Rust coverage, `cargo audit`, ruff, pytest and its coverage, typecheck, Vitest, build, the 40 journeys, the release scripts and the three images). The commits between are `a034b29`, `1f6ef2e`, `3ec1406` and `7561da7`.",
+  "recorded": "2026-11-05, after CI went green: the fingerprint, the suites and the results CI re-measured are replaced. The per-file rows are the sweep's at `f1cace2`; only `python/ssp_worker/child.py`, `comparison.py` and two test files have moved since.",
+  "staleWhen": "the command below prints anything other than `7561da7`; compare changed code paths before rechecking them.",
   "fingerprintRows": [
     {
       "key": "Code fingerprint",
-      "value": "`f1cace2` (`f1cace2e63b0405743419cea8f33c829f04875d5`), the last code commit on `main`."
+      "value": "`7561da7` (`7561da75c91e8ddf5cc4cab3e1cce22717f859d2`), the last code commit on `main`."
     },
     {
       "key": "Verified by",
-      "value": "One whole sweep at `f1cace2`, Stage B's: fmt, clippy, `cargo test --locked`, Rust and Python and dashboard coverage, `cargo audit`, ruff, pytest, typecheck, Vitest, build, the whole Playwright suite, the release scripts and the env keys."
+      "value": "One whole local sweep at `f1cace2`, Stage B's, then CI run 42014206841 at `52a2927`, whose code is `7561da7`: all eight jobs green on a clean machine (fmt, clippy, `cargo test`, Rust coverage, `cargo audit`, ruff, pytest and its coverage, typecheck, Vitest, build, the 40 journeys, the release scripts and the three images). The commits between are `a034b29`, `1f6ef2e`, `3ec1406` and `7561da7`."
     },
     {
       "key": "Recorded",
-      "value": "2026-11-05, Stage B's one whole sweep: every measured table replaced, every source file given its row, and each module's prose kept as its last close wrote it; the closes rewrite the prose of what they close."
+      "value": "2026-11-05, after CI went green: the fingerprint, the suites and the results CI re-measured are replaced. The per-file rows are the sweep's at `f1cace2`; only `python/ssp_worker/child.py`, `comparison.py` and two test files have moved since."
     }
   ],
   "command": "git log -1 --format=%h -- crates python ui tests migrations docker config release_manager .github Cargo.toml Cargo.lock rust-toolchain.toml .dockerignore ':(exclude)*.md'",
@@ -37,11 +37,11 @@
     },
     {
       "name": "`cargo test --locked`",
-      "result": "**2612 passed**, 0 failed, 0 ignored, 193 s"
+      "result": "**2612 passed**, 0 failed, on CI at `52a2927` and in the sweep at `f1cace2`"
     },
     {
       "name": "Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/'`)",
-      "result": "**lines 96.59% (45650/47264; 1614 missed)**; regions 93.23% (75921/81438); functions 94.60% (6061/6407); passes the 80% line gate"
+      "result": "**lines 96.59% (45651/47264; 1613 missed)**; regions 93.23%; functions 94.60%, on CI at `52a2927`"
     },
     {
       "name": "Python: `uv run --locked --no-sync ruff check`",
@@ -49,7 +49,7 @@
     },
     {
       "name": "Python: `pytest ../tests/python --cov=ssp_worker --cov-fail-under=80`",
-      "result": "**854 passed**; **98.11%** (3734/3806; 72 missed); one combined test and coverage run"
+      "result": "**857 passed**; **97.91%** on CI at `52a2927`; 855 at `1f6ef2e` and 857 at `7561da7`'s landings here"
     },
     {
       "name": "Dashboard: `npm run typecheck`",
@@ -69,7 +69,7 @@
     },
     {
       "name": "End to end (Playwright, against `ssp-app`)",
-      "result": "**40 passed** in 7 spec files, 0 failed, 0 flaky, 0 skipped, 133 s; own database, data folder and listeners"
+      "result": "**40 passed**, 0 failed, on CI at `52a2927` and in the sweep at `f1cace2`"
     },
     {
       "name": "Release scripts: `bash -n`, ShellCheck `-x -S error`, path contract, `status.sh --do validate`",
@@ -89,7 +89,7 @@
     },
     {
       "name": "Images and `beonedge`",
-      "result": "not run or required for this sweep; no deploy, export, push or gate closure"
+      "result": "the three images built and passed their checks on CI at `52a2927`; `beonedge` not run for this record; no deploy or gate closure"
     }
   ],
   "checksNote": "Commands and logs are in the `validation` track's `.temp/validation/sweep/`, kept as the project's record. Nothing in `.temp/` is cited as evidence for a decision.",
@@ -127,8 +127,8 @@
     {
       "name": "Python worker (Postgres)",
       "where": "`tests/python/ssp_worker/`",
-      "tests": "854",
-      "count": 854
+      "tests": "857",
+      "count": 857
     },
     {
       "name": "Dashboard (Vitest)",

@@ -2093,6 +2093,10 @@
     {
       "commit": "7561da7",
       "note": "compare answers nothing for identical series or an error not above zero: a rounding case CI run 42000372249 found."
+    },
+    {
+      "commit": "4e397c0",
+      "note": "The gate report's CI section, from run 42014206841 and the three failed runs before it."
     }
   ]
 }
