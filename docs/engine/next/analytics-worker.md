@@ -17,7 +17,7 @@
 
 ## 2. What starts an analysis
 
-An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `analysis`, `transcode`, `registry_check`, `lot_refresh`) is queued by `ssp-app` in the same transaction that records the event:
+An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `analysis`, `market_read`, `transcode`, `registry_check`, `lot_refresh`) is queued by `ssp-app` in the same transaction that records the event:
 
 | Event | Scope of the analysis | Its folder |
 | --- | --- | --- |
@@ -26,8 +26,11 @@ An **`analysis` job** (the job kinds: `builder_run`, `sweep`, `walk_forward`, `a
 | a `sweep` finishes | every trial of the sweep, with the family's trial ledger (VAL-1) | the sweep's folder, `analysis/base/` |
 | a `walk_forward` finishes | the stitched out-of-sample series, each window's chosen trial and the in-sample trials | the walk-forward's folder, `analysis/base/` |
 | a user asks to compare two runs | each run's base view, read in place | `analyses/<analysis_id>/`, with no `view/` of its own |
+| a `market_read` job finishes (a user asked for `kind: "attribution"`) | the view and what Rust worked out for it, `view/attribution.parquet`, `book.parquet` and `attribution.json`: [analytics-plan](analytics-plan.md) §7 | `runs/<run_id>/analysis/<adjustment_id\|base>-attribution/` |
 
 Paths are under `/app/data/users/<user_id>/` ([data-model](../../plans/next/data-model.md) §3). **A user may also ask for an analysis** of a finished run, sweep or walk-forward from its result page (one that failed, §6, or one asked for again): the same `analysis` job, the same folder, the earlier outputs replaced. **Applying the same settings twice** reuses the adjustment and its analysis (the settings are compared as canonical JSON), so nothing is computed twice. Nothing retries on its own, except a job stopped by the market's open (§5) or a lapsed lease.
+
+The worker's `attribution` analysis is in `analyses.ANALYSES` and out of `FULL`, so it runs only when asked. It solves nothing: every Greek is Rust's (ENG-7). `attribution_inputs.read_attributed` reads the three files when they are there, checked as strictly as a view's, and a folder without them reads as it always did. A row whose parts do not add to its gross refuses the job.
 
 A run is usable before its analysis finishes: the per-run metrics come from Rust when the run ends, and the dashboard shows the analysis's place in the queue beside them.
 

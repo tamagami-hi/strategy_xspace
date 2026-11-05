@@ -120,6 +120,13 @@ class InputRefused(Exception):
 
 
 @dataclass(frozen=True)
+class Attribution:
+    days: pa.Table
+    book: pa.Table
+    record: dict
+
+
+@dataclass(frozen=True)
 class View:
     record: dict
     daily: pa.Table
@@ -127,6 +134,7 @@ class View:
     hashes: dict
     market: pa.Table | None = None
     underlying: str | None = None
+    attribution: Attribution | None = None
 
 
 @dataclass(frozen=True)

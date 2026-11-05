@@ -14,6 +14,8 @@ mod process;
 mod run_folder;
 #[path = "../support/strategy.rs"]
 mod strategy;
+#[path = "../support/worker_attribution.rs"]
+mod worker_attribution;
 #[path = "../support/worker_rows.rs"]
 mod worker_rows;
 

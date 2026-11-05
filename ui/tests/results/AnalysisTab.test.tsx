@@ -269,6 +269,29 @@ describe('the analysis tab', () => {
     expect(within(form).getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/analyses/an2')
   })
 
+  it('asks for the attribution of the view shown, among the kinds, and says what it needs', async () => {
+    const { region, sent } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      [`GET ${ANALYSIS}/report`]: json(REPORT),
+      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: CLOSE }, 202),
+    })
+    const form = await within(region).findByRole('group', { name: 'Another analysis' })
+    expect(within(form).getByText(/Attribution reads the market again/)).toBeInTheDocument()
+    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'attribution')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByText('analysis requested, starts after 15:40')).toBeInTheDocument()
+    expect(changes(sent)).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v1/analyses',
+        csrf: 'the-csrf',
+        body: { subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} },
+      },
+    ])
+  })
+
   it('names the adjustment shown, and sends no seed or parameters it was not given', async () => {
     const { region, sent } = await openAnalysis({
       ...viewRoutes('a1', 500, 2),

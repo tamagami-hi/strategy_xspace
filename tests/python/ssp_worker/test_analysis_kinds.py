@@ -18,6 +18,7 @@ WALKED = {"kind": "walk_forward"}
         ("validation", None),
         ("monte_carlo", None),
         ("regimes", None),
+        ("attribution", None),
         ("full", SWEEP),
         ("validation", SWEEP),
         ("full", WALKED),

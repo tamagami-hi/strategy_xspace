@@ -27,6 +27,11 @@ function cellsOf(rows: HTMLElement[]) {
 }
 
 describe('the jobs list', () => {
+  it('names a market read in plain words', async () => {
+    renderAt('/jobs', { [JOBS_PATH]: json(page([job('7', { kind: 'market_read', target: {} })])) })
+    expect(await screen.findByRole('cell', { name: 'Market read' })).toBeInTheDocument()
+  })
+
   it('shows each job, newest first, with its progress, its times and duration, a held one with when it starts and one stopped at the open', async () => {
     renderAt('/jobs', { [JOBS_PATH]: json(page(JOBS)) })
     await screen.findByRole('cell', { name: '3 of 7 days' })

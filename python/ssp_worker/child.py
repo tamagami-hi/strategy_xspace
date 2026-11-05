@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from ssp_worker.analyses import ANALYSES, Seeded
+from ssp_worker.attribution_inputs import read_attributed
 from ssp_worker.compare_inputs import CompareView, read_compare
 from ssp_worker.inputs import (
     INPUT_REFUSED,
@@ -21,7 +22,6 @@ from ssp_worker.inputs import (
     read_bytes,
     read_json,
     read_sweep,
-    read_view,
 )
 from ssp_worker.report import failed, write_figure, write_json, write_table
 
@@ -62,7 +62,7 @@ def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
         return read_sweep(folder, job.get("sweep"))
     if job["scope"]["subject_kind"] == "compare":
         return read_compare(job.get("compare"))
-    return read_view(folder, job.get("market"))
+    return read_attributed(folder, job.get("market"))
 
 
 def scope_of(job: dict, view: View | SweepView | CompareView) -> dict:

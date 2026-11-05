@@ -1,0 +1,18 @@
+{
+  "convention": "sticky_strike",
+  "days_held": 2,
+  "days_read": 1,
+  "days_unknown": 1,
+  "risk_free_rates": [
+    {
+      "effective_from": "2026-01-01",
+      "id": 7,
+      "rate_ppb": 52500000
+    }
+  ],
+  "ssp_core_version": "0.1.0",
+  "ssp_schema": 1,
+  "step_seconds": 300,
+  "time_basis": "calendar",
+  "view": "base"
+}

@@ -421,7 +421,7 @@
 - **Greeks per position.** `Δ_pos = Σ_legs side·qty·Δ_leg` (in index units; ₹ delta multiplies by F). Report gamma as ₹ per 1% move, `½Γ·(0.01F)²`, vega in ₹ per vol point and theta in ₹ per day, with the clock stated. E, sampled at least each minute.
 - **P&L attribution over [t, t+Δ]:**
   - `ΔV = Δ·ΔF + ½Γ·ΔF² + Θ·Δt + ν·Δσ + vanna·ΔF·Δσ + ½·volga·Δσ² + ρ·Δr + residual`, with the Greeks taken at t.
-  - Sum over short intervals (1 min) to shrink the residual. A one-step daily attribution leaves a large residual near expiry, where gamma explodes.
+  - Sum over short intervals to shrink the residual. A one-step daily attribution leaves a large residual near expiry, where gamma explodes. The build steps at 300 seconds, not 1 minute, because each read's IV carries the mid's noise and short steps sum it ([analytics-plan](../next/analytics-plan.md) §7).
   - Δσ per strike is *sticky-strike*; moneyness-based is *sticky-delta*. The convention changes the split between delta and vega (a decision).
   - Near expiry vega → 0 and IV is noisy, so report "vol" P&L with a coverage flag.
   - Show a stacked bar per day: delta, gamma, theta, vega, other, residual. E.
@@ -479,7 +479,7 @@
 | P&L by DTE, weekday, time of day | where the edge lives | T, D | N per bar; DTE × weekday heatmap |
 | Average intraday P&L curve | when within the session P&L accrues | P | mean and interquartile band by minute |
 | Cost waterfall | gross → spread → slippage → charges → net | T | per lot and total |
-| Greeks attribution stack | delta, gamma, theta, vega, residual per day | E output | residual shown, never hidden |
+| Greeks attribution stack | delta, gamma, theta, vega, execution, residual per day | G output | residual shown, never hidden |
 | Position Greeks time series | exposure through the day | E output | |
 | Regime-shaded equity | equity with causal regime bands | D + labels | say "filtered" or "smoothed" in the legend |
 | Conditional performance bars | P&L per regime, VIX bucket, event tag | D | N per cell |

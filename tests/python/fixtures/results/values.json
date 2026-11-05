@@ -21,6 +21,74 @@
       "vix_open": null
     }
   ],
+  "run/analysis/base-attribution/view/attribution.parquet": [
+    {
+      "charges": 14100,
+      "date": "2026-10-29",
+      "delta": -286628,
+      "execution": -3575,
+      "gamma": -146252,
+      "gross_pnl": -253500,
+      "longest_step_seconds": 600,
+      "net_pnl": -267600,
+      "pct_slippage": null,
+      "reads": 119,
+      "reads_unknown": 1,
+      "residual": -982,
+      "risk_free_rate_id": 7,
+      "theta": 106581,
+      "unknown": null,
+      "unread": 0,
+      "vega": 77356
+    },
+    {
+      "charges": 14100,
+      "date": "2026-10-30",
+      "delta": null,
+      "execution": null,
+      "gamma": null,
+      "gross_pnl": 120000,
+      "longest_step_seconds": 0,
+      "net_pnl": 105900,
+      "pct_slippage": null,
+      "reads": 0,
+      "reads_unknown": 0,
+      "residual": null,
+      "risk_free_rate_id": null,
+      "theta": null,
+      "unknown": "no_risk_free_rate",
+      "unread": null,
+      "vega": null
+    }
+  ],
+  "run/analysis/base-attribution/view/book.parquet": [
+    {
+      "date": "2026-10-29",
+      "delta": -1.25,
+      "fill_id": 1,
+      "forward_paise": 2500100.5,
+      "gamma": -0.03,
+      "kind": "fill",
+      "open_legs": 2,
+      "theta": 1400.5,
+      "ts": 1793245201000,
+      "unknown_legs": 0,
+      "vega": -900.25
+    },
+    {
+      "date": "2026-10-29",
+      "delta": null,
+      "fill_id": null,
+      "forward_paise": null,
+      "gamma": null,
+      "kind": "day_end",
+      "open_legs": 1,
+      "theta": null,
+      "ts": 1793267400000,
+      "unknown_legs": 1,
+      "vega": null
+    }
+  ],
   "run/analysis/base/view/daily.parquet": [
     {
       "charges": 7800,

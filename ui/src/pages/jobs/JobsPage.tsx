@@ -14,6 +14,7 @@ const MS_PER_SECOND = 1_000
 const KINDS: Record<string, string> = {
   builder_run: 'Run',
   analysis: 'Analysis',
+  market_read: 'Market read',
   registry_check: 'Registry check',
   sweep: 'Sweep',
   walk_forward: 'Walk-forward',

@@ -1,4 +1,5 @@
 from ssp_worker.analyses import (
+    attribution,
     best_two,
     bootstrap,
     breaks,
@@ -51,9 +52,10 @@ SWEEP_BUILT = (
 )
 WALK_FORWARD_BUILT = (walk_forward.ANALYSIS, pbo.ANALYSIS, cpcv_paths.ANALYSIS)
 COMPARE_BUILT = (pair.ANALYSIS,)
+ASKED_FOR = (attribution.ANALYSIS,)
 ANALYSES = {
     analysis.name: analysis
-    for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT
+    for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR
 }
 FULL = tuple(analysis.name for analysis in BUILT)
 SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)

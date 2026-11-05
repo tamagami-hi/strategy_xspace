@@ -1,0 +1,273 @@
+import json
+import shutil
+from dataclasses import replace
+from datetime import date
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+from builders import daily_view
+from conftest import RESULTS, write_job
+
+from ssp_worker.analyses import ANALYSES, FULL
+from ssp_worker.analyses.attribution import (
+    BOOK,
+    COVERAGE,
+    DAYS,
+    ITEMS,
+    NAME,
+    RESIDUAL_SHARE,
+    STACK,
+    compute,
+)
+from ssp_worker.analyses.base import Seeded
+from ssp_worker.attribution_inputs import ATTRIBUTION, BOOK_ROW, read_attributed
+from ssp_worker.child import run
+from ssp_worker.inputs import Attribution, InputRefused
+from ssp_worker.job_record import analyses_of
+from ssp_worker.report import figure_spec
+
+NONE = Seeded("1", np.random.default_rng(1))
+RECORD = {
+    "view": "base",
+    "step_seconds": 300,
+    "convention": "sticky_strike",
+    "time_basis": "calendar",
+    "days_held": 2,
+    "days_read": 2,
+    "days_unknown": 0,
+    "risk_free_rates": [
+        {"id": 7, "effective_from": "2026-01-01", "rate_ppb": 52_500_000}
+    ],
+    "ssp_core_version": "0.1.0",
+}
+FIRST = {
+    "date": date(2026, 10, 26),
+    "gross_pnl": -10_000,
+    "delta": -6_000,
+    "gamma": -5_000,
+    "theta": 3_000,
+    "vega": -1_000,
+    "execution": -500,
+    "residual": -500,
+    "unread": -100,
+    "pct_slippage": 200,
+    "charges": 300,
+    "net_pnl": -10_500,
+    "reads": 90,
+    "reads_unknown": 10,
+    "longest_step_seconds": 600,
+    "risk_free_rate_id": 7,
+    "unknown": None,
+}
+SECOND = FIRST | {
+    "date": date(2026, 10, 27),
+    "gross_pnl": 20_000,
+    "delta": 15_000,
+    "gamma": 1_000,
+    "theta": 4_000,
+    "vega": 0,
+    "execution": -1_000,
+    "residual": 1_000,
+    "unread": 0,
+    "net_pnl": 19_500,
+    "reads": 100,
+    "reads_unknown": 0,
+}
+UNKNOWN = FIRST | {
+    "date": date(2026, 10, 28),
+    "delta": None,
+    "gamma": None,
+    "theta": None,
+    "vega": None,
+    "execution": None,
+    "residual": None,
+    "unread": None,
+    "reads": 0,
+    "reads_unknown": 0,
+    "risk_free_rate_id": None,
+    "unknown": "no_risk_free_rate",
+}
+HELD = {
+    "ts": 1_793_245_500_000,
+    "date": date(2026, 10, 26),
+    "kind": "fill",
+    "fill_id": 1,
+    "open_legs": 2,
+    "unknown_legs": 0,
+    "delta": -10.0,
+    "gamma": -0.02,
+    "theta": 1_000.0,
+    "vega": -500.0,
+    "forward_paise": 2_500_000.0,
+}
+
+
+def table_of(rows, columns):
+    names = [name for name, _ in columns]
+    arrays = [pa.array([row[name] for row in rows], kind) for name, kind in columns]
+    return pa.Table.from_arrays(arrays, names=names)
+
+
+def viewed(days, book=(HELD,)):
+    held = Attribution(
+        table_of(list(days), ATTRIBUTION), table_of(list(book), BOOK_ROW), RECORD
+    )
+    return replace(daily_view([100]), attribution=held)
+
+
+def test_it_is_asked_for_and_never_part_of_a_full_analysis():
+    assert NAME in ANALYSES
+    assert NAME not in FULL
+    assert analyses_of({"kind": NAME}, None) == [NAME]
+
+
+def test_totals_are_rupees_by_hand_and_name_the_convention_and_the_row():
+    out = compute(viewed([FIRST, SECOND]), NONE, {})
+    assert sorted(out.items) == sorted(ITEMS)
+    assert out.items["attribution.delta"]["value"] == 90.0
+    assert out.items["attribution.gamma"]["value"] == -40.0
+    assert out.items["attribution.theta"]["value"] == 70.0
+    assert out.items["attribution.vega"]["value"] == -10.0
+    assert out.items["attribution.execution"]["value"] == -15.0
+    assert out.items["attribution.residual"]["value"] == 5.0
+    assert out.items["attribution.unread"]["value"] == -1.0
+    assert out.items["attribution.charges"]["value"] == 6.0
+    assert out.items["attribution.net_pnl"]["value"] == 90.0
+    assert out.items["attribution.delta"]["n"] == 2
+    params = out.items["attribution.delta"]["params"]
+    assert params["convention"] == "sticky_strike"
+    assert params["time_basis"] == "calendar"
+    assert params["risk_free_rates"][0]["id"] == 7
+
+
+def test_the_residual_share_and_the_coverage_by_hand():
+    out = compute(viewed([FIRST, SECOND]), NONE, {})
+    assert out.items[RESIDUAL_SHARE]["value"] == pytest.approx(1_500 / 30_000)
+    assert out.items[COVERAGE]["value"] == pytest.approx(190 / 200)
+    assert out.items[COVERAGE]["n"] == 200
+
+
+def test_a_row_that_breaks_the_identity_refuses_the_job():
+    broken = FIRST | {"residual": -499}
+    with pytest.raises(InputRefused, match="parts add to -9999"):
+        compute(viewed([broken]), NONE, {})
+
+
+def test_an_unknown_day_leaves_the_total_null_and_says_why():
+    out = compute(viewed([FIRST, UNKNOWN]), NONE, {})
+    found = out.items["attribution.delta"]
+    assert found["value"] is None
+    assert found["n"] == 1
+    assert found["params"]["reason"] == "1 days are unknown"
+    assert found["params"]["unknown_days"] == {"no_risk_free_rate": 1}
+    assert out.items["attribution.charges"]["value"] == 6.0
+    assert out.items[RESIDUAL_SHARE]["value"] == pytest.approx(500 / 10_000)
+
+
+def test_a_view_with_no_rows_reads_null_and_says_why():
+    out = compute(viewed([], []), NONE, {})
+    found = out.items["attribution.delta"]
+    assert found["value"] is None
+    assert found["params"]["reason"] == "the book held nothing on a kept day"
+    assert out.items[RESIDUAL_SHARE]["value"] is None
+    assert out.items[COVERAGE]["value"] is None
+
+
+def test_the_stack_shows_the_residual_and_stands_on_the_net():
+    out = compute(viewed([FIRST, UNKNOWN]), NONE, {})
+    spec = figure_spec(out.figures[STACK])
+    names = [trace["name"] for trace in spec["data"]]
+    assert names[:6] == ["delta", "gamma", "theta", "vega", "execution", "residual"]
+    assert "charges" in names
+    assert names[-1] == "net P&L"
+    assert spec["layout"]["barmode"] == "relative"
+    note = spec["layout"]["annotations"][0]["text"]
+    assert "spread paid" in note
+    assert "does not swell" in note
+    residual = next(trace for trace in spec["data"] if trace["name"] == "residual")
+    assert residual["y"][0] == -5.0
+    assert residual["y"][1] is None
+
+
+def test_the_book_draws_gamma_per_one_percent_and_delta_in_rupees():
+    out = compute(viewed([FIRST]), NONE, {})
+    spec = figure_spec(out.figures[BOOK])
+    traces = {trace["name"]: trace for trace in spec["data"]}
+    assert traces["delta, ₹"]["y"][0] == pytest.approx(-10 * 25_000)
+    want = 0.5 * -0.02 * (0.01 * 25_000) ** 2
+    assert traces["gamma, ₹ per 1% move"]["y"][0] == pytest.approx(want)
+
+
+def test_the_tables_are_the_rows_rust_gave():
+    out = compute(viewed([FIRST]), NONE, {})
+    assert out.tables[DAYS].num_rows == 1
+    assert out.tables[BOOK].num_rows == 1
+
+
+def test_the_files_ssp_core_writes_read_and_give_items():
+    view = read_attributed(RESULTS / "run" / "analysis" / "base-attribution")
+    assert view.attribution.record["convention"] == "sticky_strike"
+    assert "view/attribution.parquet" in view.hashes
+    assert "view/book.parquet" in view.hashes
+    assert "view/attribution.json" in view.hashes
+    out = compute(view, NONE, {})
+    values = json.loads((RESULTS / "values.json").read_text())
+    rows = values["run/analysis/base-attribution/view/attribution.parquet"]
+    known = [row for row in rows if row["unknown"] is None]
+    assert len(known) == len(rows) - 1
+    found = out.items["attribution.delta"]
+    assert (found["value"], found["n"]) == (None, len(known))
+    charges = out.items["attribution.charges"]["value"]
+    assert charges == sum(row["charges"] for row in rows) / 100
+    share = sum(abs(row["residual"]) for row in known)
+    share /= sum(abs(row["gross_pnl"]) for row in known)
+    assert out.items[RESIDUAL_SHARE]["value"] == pytest.approx(share)
+
+
+def test_a_view_kept_before_the_attribution_reads_as_it_did():
+    view = read_attributed(RESULTS / "run" / "analysis" / "base")
+    assert view.attribution is None
+    with pytest.raises(InputRefused, match="no attribution.parquet"):
+        compute(view, NONE, {})
+
+
+def test_a_table_of_other_columns_is_refused(tmp_path):
+    folder = tmp_path / "base-attribution"
+    shutil.copytree(RESULTS / "run" / "analysis" / "base-attribution", folder)
+    table = pa.table({"date": [date(2026, 10, 26)]})
+    marked = table.replace_schema_metadata({"ssp_schema": "1"})
+    pq.write_table(marked, folder / "view" / "attribution.parquet")
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 1"):
+        read_attributed(folder)
+
+
+def test_a_record_of_other_keys_is_refused(tmp_path):
+    folder = tmp_path / "base-attribution"
+    shutil.copytree(RESULTS / "run" / "analysis" / "base-attribution", folder)
+    path = folder / "view" / "attribution.json"
+    record = json.loads(path.read_text()) | {"extra": 1}
+    path.write_text(json.dumps(record))
+    with pytest.raises(InputRefused, match="extra"):
+        read_attributed(folder)
+
+
+def test_the_child_runs_it_over_the_folder_rust_wrote_and_twice_gives_the_same(
+    tmp_path,
+):
+    folder = tmp_path / "base-attribution"
+    shutil.copytree(RESULTS / "run" / "analysis" / "base-attribution", folder)
+    job = write_job(folder, analyses=(NAME,), kind=NAME)
+    report = run(folder, job)
+    assert report["status"] == "complete"
+    assert report["tables"] == sorted([DAYS, BOOK])
+    assert report["figures"] == sorted([STACK, BOOK])
+    found = report["items"]["attribution.delta"]
+    assert found["value"] is None
+    assert found["params"]["unknown_days"] == {"no_risk_free_rate": 1}
+    manifest = json.loads((folder / "manifest.json").read_text())
+    assert "view/book.parquet" in manifest["inputs"]
+    first = (folder / "report.json").read_bytes()
+    run(folder, job)
+    assert (folder / "report.json").read_bytes() == first

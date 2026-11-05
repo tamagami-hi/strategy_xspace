@@ -1,0 +1,167 @@
+import pyarrow as pa
+
+from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.figures.attribution import stack
+from ssp_worker.figures.lines import lines
+from ssp_worker.inputs import InputRefused, View
+from ssp_worker.report import explained, item
+
+NAME = "attribution"
+STACK = f"{NAME}_stack"
+BOOK = f"{NAME}_book"
+DAYS = f"{NAME}_days"
+PARTS = ("delta", "gamma", "theta", "vega", "execution", "residual")
+BESIDE = ("unread", "pct_slippage", "charges", "net_pnl")
+TOTALS = PARTS + BESIDE
+RESIDUAL_SHARE = f"{NAME}.residual_share"
+COVERAGE = f"{NAME}.coverage"
+ITEMS = tuple(f"{NAME}.{part}" for part in TOTALS) + (RESIDUAL_SHARE, COVERAGE)
+PAISE_PER_RUPEE = 100
+ONE_PERCENT = 0.01
+METHOD = {
+    "delta": "Σ s·q·Δ·ΔF over each step, the Greeks those of its start",
+    "gamma": "Σ s·q·½Γ·ΔF² over each step, the Greeks those of its start",
+    "theta": "Σ s·q·Θ·days over each step, calendar time",
+    "vega": "Σ s·q·ν·Δσ over each step, each strike's own IV at the two reads",
+    "execution": "the fills and carried marks against the mid of their own frame",
+    "residual": "the day's gross less the five parts, so the identity is exact",
+    "unread": "the part of the residual no complete read covers",
+    "pct_slippage": "the view's slippage percentage, below gross",
+    "charges": "the view's charges, below gross",
+    "net_pnl": "gross less the percentage and the charges",
+}
+SHARE_METHOD = "Σ|residual| over Σ|gross|, the days read"
+COVERAGE_METHOD = "complete reads over reads made"
+NO_ROWS = "the book held nothing on a kept day"
+NO_GROSS = "the days read have no gross"
+NO_READS = "no read was made"
+
+
+def attribution_of(view: View):
+    if view.attribution is None:
+        raise InputRefused("the view holds no attribution.parquet")
+    return view.attribution
+
+
+def rows_of(table: pa.Table) -> list[dict]:
+    return table.to_pylist()
+
+
+def checked(rows: list[dict]) -> None:
+    for row in rows:
+        if row["unknown"] is not None:
+            continue
+        total = sum(row[part] for part in PARTS)
+        if total != row["gross_pnl"]:
+            raise InputRefused(
+                f"attribution.parquet on {row['date']}: the parts add to {total}, "
+                f"not the gross {row['gross_pnl']}"
+            )
+
+
+def reasons(rows: list[dict]) -> dict:
+    found = {}
+    for row in rows:
+        if row["unknown"] is not None:
+            found[row["unknown"]] = found.get(row["unknown"], 0) + 1
+    return found
+
+
+def params_of(record: dict, rows: list[dict]) -> dict:
+    unknown = reasons(rows)
+    params = {
+        "convention": record["convention"],
+        "time_basis": record["time_basis"],
+        "step_seconds": record["step_seconds"],
+        "risk_free_rates": record["risk_free_rates"],
+        "days": len(rows),
+    }
+    return params | ({"unknown_days": unknown} if unknown else {})
+
+
+def total_item(rows: list[dict], part: str, params: dict) -> dict:
+    values = [row[part] for row in rows]
+    known = [value for value in values if value is not None]
+    every_day = len(known) == len(values) and len(values) > 0
+    value = sum(known) / PAISE_PER_RUPEE if every_day else None
+    reason = NO_ROWS if not rows else f"{len(values) - len(known)} days are unknown"
+    return item(value, len(known), "₹", METHOD[part], explained(params, value, reason))
+
+
+def share_item(rows: list[dict], params: dict) -> dict:
+    read = [row for row in rows if row["unknown"] is None]
+    gross = sum(abs(row["gross_pnl"]) for row in read)
+    left = sum(abs(row["residual"]) for row in read)
+    value = left / gross if gross else None
+    said = explained(params, value, NO_GROSS)
+    return item(value, len(read), "ratio", SHARE_METHOD, said)
+
+
+def coverage_item(rows: list[dict], params: dict) -> dict:
+    made = sum(row["reads"] + row["reads_unknown"] for row in rows)
+    value = sum(row["reads"] for row in rows) / made if made else None
+    said = explained(params, value, NO_READS)
+    return item(value, made, "ratio", COVERAGE_METHOD, said)
+
+
+def rupees(value):
+    return None if value is None else value / PAISE_PER_RUPEE
+
+
+def stack_of(rows: list[dict]):
+    dates = [row["date"].isoformat() for row in rows]
+    series = {part: [rupees(row[part]) for row in rows] for part in PARTS}
+    below = {
+        "slippage percentage": [rupees(row["pct_slippage"]) for row in rows],
+        "charges": [rupees(row["charges"]) for row in rows],
+    }
+    negative = {
+        name: [None if value is None else -value for value in values]
+        for name, values in below.items()
+    }
+    net = [rupees(row["net_pnl"]) for row in rows]
+    title = "Each day's P&L by Greek, sticky-strike, down to the net"
+    return stack(dates, series | negative, net, title)
+
+
+def one_percent_gamma(row: dict):
+    if row["gamma"] is None or row["forward_paise"] is None:
+        return None
+    forward = row["forward_paise"] / PAISE_PER_RUPEE
+    return 0.5 * row["gamma"] * (ONE_PERCENT * forward) ** 2
+
+
+def rupee_delta(row: dict):
+    if row["delta"] is None or row["forward_paise"] is None:
+        return None
+    return row["delta"] * row["forward_paise"] / PAISE_PER_RUPEE
+
+
+def book_of(rows: list[dict]):
+    moments = [row["ts"] for row in rows]
+    series = {
+        "delta, ₹": [rupee_delta(row) for row in rows],
+        "gamma, ₹ per 1% move": [one_percent_gamma(row) for row in rows],
+        "theta, ₹ per calendar day": [row["theta"] for row in rows],
+        "vega, ₹ per volatility point": [row["vega"] for row in rows],
+    }
+    title = "The book's Greeks at each fill and each day's end"
+    return lines(moments, series, title, "unix ms", "₹")
+
+
+def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
+    attribution = attribution_of(view)
+    rows = rows_of(attribution.days)
+    checked(rows)
+    params = params_of(attribution.record, rows)
+    items = {f"{NAME}.{part}": total_item(rows, part, params) for part in TOTALS}
+    items[RESIDUAL_SHARE] = share_item(rows, params)
+    items[COVERAGE] = coverage_item(rows, params)
+    return Output(
+        items=items,
+        tables={DAYS: attribution.days, BOOK: attribution.book},
+        figures={STACK: stack_of(rows), BOOK: book_of(rows_of(attribution.book))},
+    )
+
+
+ANALYSIS = Analysis(NAME, ITEMS, (DAYS, BOOK), (STACK, BOOK), compute)

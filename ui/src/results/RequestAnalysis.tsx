@@ -11,7 +11,12 @@ const SUITE_KINDS = [
   ['full', 'full'],
   ['validation', 'validation'],
 ] as const
-const RUN_KINDS = [...SUITE_KINDS, ['monte_carlo', 'monte_carlo'], ['regimes', 'regimes']] as const
+const RUN_KINDS = [
+  ...SUITE_KINDS,
+  ['monte_carlo', 'monte_carlo'],
+  ['regimes', 'regimes'],
+  ['attribution', 'attribution'],
+] as const
 
 const WHOLE = /^\d+$/
 const MAX_SEED = 2n ** 64n - 1n
@@ -97,7 +102,7 @@ export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: 
       kinds={RUN_KINDS}
       legend="Another analysis"
       action="Request the analysis"
-      note="An empty seed is derived from the run and stored; an empty parameters field asks for none."
+      note="An empty seed is derived from the run and stored; an empty parameters field asks for none. Attribution reads the market again, after the close, and needs the admin's risk-free rate for each day it holds an option."
     />
   )
 }
