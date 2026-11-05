@@ -2142,6 +2142,10 @@
     {
       "commit": "bae42b8",
       "note": "C2's plan, docs/engine/next/span-margin-plan.md: planned at the operator's request, not built; rows 53 to 57 hold the operator's choices"
+    },
+    {
+      "commit": "f975faf",
+      "note": "tools/span-fetch: the daily NSE reports fetch of ANA-14, with ANA-15's zippedAt. One headed run on 2026-11-05 stored 14 of 14 reports, 48,961,305 bytes. Not installed on beonedge: the operator installs it."
     }
   ]
 }

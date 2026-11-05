@@ -1090,6 +1090,61 @@
       "state": "in force",
       "by": "claude/closes",
       "on": "2026-11-05T07:14:25.356Z"
+    },
+    {
+      "id": "ANA-14",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**SPAN files reach StrategySpace by a daily Playwright script:** it finds and downloads NSE's reports zip, extracts it, and keeps only the files needed, removing the rest. The operator chose this knowing NSE's terms bar automated collection without written consent. It is not a scraper: one plain download a day, and it stops and says so if blocked (was row 53).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T13:11:07.269Z"
+    },
+    {
+      "id": "ANA-15",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A book's margin is valued on the latest SPAN file published before each moment,** never one that did not yet exist, so `i1` holds until `i2` appears, then `i2` to `i5` in turn. The margin then changes at each fill and at each new file, and `M_t` is the peak over both. Each day names the files it used, each file is parsed once into a compact table that analyses read, and the figure is checked against a broker's calculator on a few real positions before it is trusted (was row 54).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T13:22:27.633Z"
+    },
+    {
+      "id": "ANA-16",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A past day with no begin-of-day file uses the previous session's end-of-day file, marked `prior_eod` on the day:** it is known before the open, and may be all the public archive keeps. With no such file the day stays unknown (was row 55).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T13:27:59.312Z"
+    },
+    {
+      "id": "ANA-17",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**`M_t` includes the net option premium payable, as its own column:** the requirement has added it since February 2025, so a book that only buys options has a margin, and SPAN plus exposure alone stays visible beside it. This widens ANA-7's \"SPAN and exposure\" for the later margin feature (was row 56).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T13:28:56.311Z"
+    },
+    {
+      "id": "ANA-18",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**Legs that fill in the same second are margined once, after all of that second's fills,** as the simulator treats them as one instant, and the report says so (was row 57).",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T13:37:07.508Z"
     }
   ],
   "replaced": [
