@@ -3,6 +3,7 @@ use crate::gate::Gate;
 use crate::http::tests::{fetch, state};
 use crate::http::{blocking, router};
 use crate::limits::{LimitSettings, TARGETS};
+use axum::Extension;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::RawQuery;
@@ -200,14 +201,14 @@ async fn until_held(served: &FeedState) {
 }
 
 #[test]
-fn candles_weigh_by_their_bars_and_a_chain_or_a_listing_by_what_it_reads() {
+fn candles_weigh_by_their_security_days_and_a_chain_or_a_listing_by_what_it_reads() {
     let weight = |path: &str| weight_of(&path.parse().unwrap());
     let most = TARGETS.shared_most;
     let month = "from=2026-10-01T09:15:00%2B05:30&to=2026-10-31T15:30:00%2B05:30";
     let of = |count, frame| format!("/candles?key={}&timeframe={frame}&{month}", ids(count));
     assert!(weight(&of(20, "1m")) > most);
     assert!(weight(&of(1, "1m")) <= most);
-    assert!(weight(&of(20, "1d")) <= most);
+    assert!(weight(&of(1, "1d")) <= most);
     assert!(weight("/chain?underlying=NIFTY") <= most);
     assert!(weight("/snapshot?key=1&fields=ltp") <= most);
     assert_eq!(weight("/days?source=stocks"), 0);
@@ -232,4 +233,88 @@ fn a_page_of_many_securities_weighs_more_than_the_shared_most_and_a_short_one_le
             ids(50)
         ))) <= most
     );
+}
+
+#[test]
+fn a_query_only_the_route_can_read_weighs_as_the_most_and_a_listing_still_nothing() {
+    let weight = |path: String| weight_of(&path.parse().unwrap());
+    let most = TARGETS.shared_most;
+    let twice = "timeframe=x&timeframe=x";
+    assert!(
+        weight(format!(
+            "/seconds?key={}&fields=depth&{WHOLE_DAY}&{twice}",
+            ids(50)
+        )) > most
+    );
+    assert!(
+        weight(format!(
+            "/candles?key={}&timeframe=1m&{WHOLE_DAY}&source=derived&fields=x&fields=x",
+            ids(20)
+        )) > most
+    );
+    assert!(weight(format!("/snapshot?key=1&fields=ltp&{twice}")) > most);
+    assert!(weight(format!("/chain?underlying=NIFTY&{twice}")) > most);
+    assert_eq!(weight(format!("/days?source=stocks&{twice}")), 0);
+}
+
+#[test]
+fn a_candle_read_of_many_security_days_takes_the_large_lane_however_few_its_bars() {
+    let weight = |path: String| weight_of(&path.parse().unwrap());
+    let most = TARGETS.shared_most;
+    let year = "from=2025-10-01T09:15:00%2B05:30&to=2026-10-31T15:30:00%2B05:30";
+    let of = |count| format!("/candles?key={}&timeframe=1d&{year}", ids(count));
+    assert!(weight(of(20)) > most);
+    assert!(weight(of(1)) > most);
+    let week = "from=2026-10-01T09:15:00%2B05:30&to=2026-10-07T15:30:00%2B05:30";
+    assert!(weight(format!("/candles?key=1&timeframe=1d&{week}")) <= most);
+}
+
+fn reading_app(served: &FeedState, started: Arc<Semaphore>) -> Router {
+    let reading = get(move |Extension(reading): Extension<Reading>| {
+        let begun = Arc::clone(&started);
+        async move {
+            begun.add_permits(1);
+            blocking(move || {
+                for _ in 0..500 {
+                    if reading.is_over() {
+                        return Ok(StatusCode::OK);
+                    }
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                Ok(StatusCode::GATEWAY_TIMEOUT)
+            })
+            .await
+            .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    });
+    let api = Router::new()
+        .route("/seconds", reading)
+        .layer(from_fn_with_state(served.clone(), held));
+    Router::new()
+        .nest("/api/feed/v1", api)
+        .with_state(served.clone())
+}
+
+#[tokio::test]
+async fn a_read_is_told_to_stop_when_its_client_leaves_and_gives_back_its_hold() {
+    let served = impatient();
+    let started = Arc::new(Semaphore::new(0));
+    let app = reading_app(&served, Arc::clone(&started));
+    let client = tokio::spawn(status_of(app, maximal()));
+    drop(started.acquire().await.unwrap());
+    assert!(served.limits.hold(usize::MAX).await.is_none());
+    client.abort();
+    assert!(client.await.unwrap_err().is_cancelled());
+    let released = tokio::time::timeout(Duration::from_millis(500), until_held(&served));
+    assert!(released.await.is_ok(), "the read went on");
+}
+
+#[tokio::test]
+async fn a_read_past_its_time_is_told_to_stop_with_its_client_still_there() {
+    let served = feed_with(LimitSettings {
+        read_limit: Duration::from_millis(20),
+        ..TARGETS
+    });
+    let app = reading_app(&served, Arc::new(Semaphore::new(0)));
+    assert_eq!(status_of(app, maximal()).await, StatusCode::OK);
 }

@@ -129,6 +129,8 @@ fn delivered(feed: &Feed, query: &[Asked], most: usize) -> usize {
         group: &group,
         range: whole_day(DAY),
         resume_ms: 0,
+        pass_bytes: usize::MAX,
+        latest_only: false,
     };
     let mut count = 0;
     walk_group(&walk, &mut |_| {

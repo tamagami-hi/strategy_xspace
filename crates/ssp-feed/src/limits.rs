@@ -12,6 +12,7 @@ pub struct LimitSettings {
     pub page_bytes: usize,
     pub shared_bytes: usize,
     pub shared_most: usize,
+    pub read_limit: Duration,
 }
 
 const MIB: usize = 1 << 20;
@@ -24,6 +25,7 @@ pub const TARGETS: LimitSettings = LimitSettings {
     page_bytes: 12 << 20,
     shared_bytes: 64 << 20,
     shared_most: 32 << 20,
+    read_limit: Duration::from_secs(900),
 };
 
 struct Bucket {
@@ -64,6 +66,10 @@ impl Limits {
 
     pub fn page_bytes(&self) -> usize {
         self.settings.page_bytes
+    }
+
+    pub fn read_limit(&self) -> Duration {
+        self.settings.read_limit
     }
 
     pub fn admit(&self, token: &str, now: Instant) -> bool {

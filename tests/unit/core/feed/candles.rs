@@ -4,6 +4,7 @@ use crate::archive::layout::Underlying;
 use crate::archive::support::fixtures;
 use crate::exchange::Exchange;
 use crate::registry::log::read_log;
+use std::cell::Cell;
 use std::fs;
 use std::sync::Arc;
 use time::macros::{date, time};
@@ -142,4 +143,36 @@ fn an_option_reads_its_ltp_and_volume_and_the_untrusted_day_is_refused() {
             .code(),
         "axis_untrusted"
     );
+}
+
+#[test]
+fn a_read_told_to_stop_ends_before_its_next_day_and_is_refused_as_too_long() {
+    let feed = feed();
+    let start = (date!(2026 - 08 - 31)
+        .midnight()
+        .assume_offset(IST)
+        .unix_timestamp()
+        * 1000) as u64;
+    let two_days = CandleQuery {
+        allow_untrusted: true,
+        ..query("1d", start, start + 2 * DAY_MS - 1)
+    };
+    let whole = feed.candles(&spot(&feed), two_days, &[session()]);
+    assert_eq!(whole.unwrap().rows.len(), 2);
+    let asked = Cell::new(0);
+    let once_past_the_first_day = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 1
+    };
+    let stopped = feed.candles_until(
+        &spot(&feed),
+        two_days,
+        &[session()],
+        &once_past_the_first_day,
+    );
+    assert_eq!(
+        stopped.map(|_| ()).map_err(|error| error.code()),
+        Err("span_too_large")
+    );
+    assert_eq!(asked.get(), 2);
 }

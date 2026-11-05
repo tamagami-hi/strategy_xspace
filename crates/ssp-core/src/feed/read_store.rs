@@ -59,6 +59,11 @@ fn set_part(level: &mut Level, part: Part, block: &Block, security: u32, row: u3
 }
 
 const CAPTURES_PER_PASS: usize = 1_024;
+pub(super) const PASS_BYTES: usize = 4 << 20;
+
+fn captures_per_pass(second_bytes: usize, pass_bytes: usize) -> usize {
+    (pass_bytes / second_bytes.max(1)).clamp(1, CAPTURES_PER_PASS)
+}
 
 struct Target {
     capture: usize,
@@ -100,7 +105,14 @@ pub(super) fn read_store(
         axis_untrusted: grid.axis_untrusted(),
     };
     let resumed = captures.partition_point(|(_, timestamp_ms)| *timestamp_ms < walk.resume_ms);
-    for pass in captures[resumed..].chunks(CAPTURES_PER_PASS) {
+    let wanted = &captures[resumed..];
+    let second_bytes = walk.group.iter().map(|one| one.row_bytes()).sum();
+    let size = captures_per_pass(second_bytes, walk.pass_bytes);
+    if walk.latest_only {
+        read_latest(stored, walk.group, members, wanted.rchunks(size), sink)?;
+        return Ok(facts);
+    }
+    for pass in wanted.chunks(size) {
         for row in rows_of(stored, walk.group, members, pass)? {
             if sink(row).is_break() {
                 return Ok(facts);
@@ -108,6 +120,47 @@ pub(super) fn read_store(
         }
     }
     Ok(facts)
+}
+
+fn read_latest<'a>(
+    stored: &StoredSource,
+    group: &[&Asked],
+    members: &[Member],
+    newest_first: impl Iterator<Item = &'a [(u32, u64)]>,
+    sink: &mut Sink<'_>,
+) -> Result<(), FeedError> {
+    let mut unknown: Vec<Vec<bool>> = group
+        .iter()
+        .map(|one| vec![true; one.fields.len()])
+        .collect();
+    let mut left: usize = unknown.iter().map(Vec::len).sum();
+    for pass in newest_first {
+        for mut row in rows_of(stored, group, members, pass)?.into_iter().rev() {
+            for (value, open) in row.values.iter_mut().zip(&mut unknown[row.instrument]) {
+                if !*open {
+                    *value = None;
+                } else if value.is_some() {
+                    *open = false;
+                    left -= 1;
+                }
+            }
+            if sink(row).is_break() || left == 0 {
+                return Ok(());
+            }
+        }
+    }
+    Ok(())
+}
+
+type Run<'a> = (&'a [Field], Vec<Target>);
+
+fn run_for<'a>(runs: &mut Vec<Run<'a>>, fields: &'a [Field]) -> usize {
+    runs.iter()
+        .position(|(held, _)| *held == fields)
+        .unwrap_or_else(|| {
+            runs.push((fields, Vec::new()));
+            runs.len() - 1
+        })
 }
 
 fn rows_of(
@@ -118,11 +171,15 @@ fn rows_of(
 ) -> Result<Vec<Row>, FeedError> {
     let grid = stored.grid();
     let mut rows = Vec::new();
-    let mut targets: Vec<Vec<Target>> = group.iter().map(|_| Vec::new()).collect();
+    let mut runs: Vec<Run<'_>> = Vec::new();
+    let run_of: Vec<usize> = group
+        .iter()
+        .map(|one| run_for(&mut runs, &one.fields))
+        .collect();
     for (capture, (second, timestamp_ms)) in captures.iter().enumerate() {
         for (at, (one, member)) in group.iter().zip(members).enumerate() {
             if grid.present(member.sid, *second) {
-                targets[at].push(Target {
+                runs[run_of[at]].1.push(Target {
                     capture,
                     row: rows.len(),
                     security: member.security,
@@ -135,8 +192,8 @@ fn rows_of(
             }
         }
     }
-    for (one, targets) in group.iter().zip(&targets) {
-        for (slot, field) in one.fields.iter().enumerate() {
+    for (fields, targets) in &runs {
+        for (slot, field) in fields.iter().enumerate() {
             fill(stored, *field, slot, targets, captures, &mut rows)?;
         }
     }
@@ -231,3 +288,7 @@ fn each_cell(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/feed/read_store.rs"]
+mod tests;

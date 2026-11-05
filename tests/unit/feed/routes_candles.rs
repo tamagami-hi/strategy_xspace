@@ -10,6 +10,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
 use serde_json::{Value, json};
 use std::io::Cursor;
+use std::time::Duration;
 use tower::ServiceExt;
 
 const BLANKS: &str = "/api/feed/v1/seconds?security_id=1&fields=spot_price&from=2026-09-01&to=2026-09-01T23:59:59%2B05:30&allow_untrusted=1";
@@ -141,4 +142,16 @@ async fn derived_candles_carry_the_same_bars_in_json_and_arrow() {
         assert_eq!(unsigned(&batch, "volume", at), None);
         assert!(bar.get("volume").is_none());
     }
+}
+
+#[tokio::test]
+async fn a_read_past_its_time_answers_span_too_large() {
+    let gate = Gate::Development("consumer".to_string());
+    let hurried = LimitSettings {
+        read_limit: Duration::ZERO,
+        ..TARGETS
+    };
+    let (status, body) = fetch(with_session(state(gate, hurried)), CANDLES).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(body["error"]["code"], "span_too_large");
 }

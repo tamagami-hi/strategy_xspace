@@ -11,20 +11,22 @@ use serde::Deserialize;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::candles::CandleFrame;
 use ssp_core::feed::time::parse_instant;
-use ssp_core::view::bars::Timeframe;
 use std::pin::Pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
+use std::time::Instant;
 use tokio::sync::OwnedSemaphorePermit;
 
 const READER_BYTES: usize = 16 << 20;
 const ROW_BYTES: usize = 512;
 const FIELD_BYTES: usize = 64;
 const DEPTH_BYTES: usize = 2_560;
-const CANDLE_BYTES: usize = 640;
 const DAY_SECONDS: usize = 23_400;
 const DAY_MS: usize = 86_400_000;
+const POOL_SECURITY_DAYS: usize = 32;
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 struct Shape {
     security_id: Option<String>,
     key: Option<String>,
@@ -64,24 +66,42 @@ impl Shape {
         let Some(Ok(frame)) = frame else {
             return READER_BYTES;
         };
-        let per_day = match frame.timeframe {
-            Timeframe::Session => 1,
-            Timeframe::Minutes(minutes) => DAY_SECONDS / (60 * usize::from(minutes.get())) + 1,
-        };
         let days = (self.span_ms() / DAY_MS + 1).min(frame.span_days.max(1) as usize);
-        let rows = self.securities().saturating_mul(days * per_day);
-        READER_BYTES.max(rows.saturating_mul(CANDLE_BYTES))
+        if self.securities().saturating_mul(days) > POOL_SECURITY_DAYS {
+            return usize::MAX;
+        }
+        READER_BYTES
     }
 }
 
 pub fn weight_of(uri: &Uri) -> usize {
-    let shape =
-        Query::<Shape>::try_from_uri(uri).map_or_else(|_| Shape::default(), |query| query.0);
-    match uri.path() {
-        "/seconds" => shape.seconds_bytes(),
-        "/candles" => shape.candles_bytes(),
-        "/chain" | "/snapshot" => READER_BYTES,
+    let shape = Query::<Shape>::try_from_uri(uri).map(|query| query.0);
+    match (uri.path(), shape) {
+        ("/seconds" | "/candles" | "/chain" | "/snapshot", Err(_)) => usize::MAX,
+        ("/seconds", Ok(shape)) => shape.seconds_bytes(),
+        ("/candles", Ok(shape)) => shape.candles_bytes(),
+        ("/chain" | "/snapshot", Ok(_)) => READER_BYTES,
         _ => 0,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Reading {
+    client_left: Arc<AtomicBool>,
+    until: Instant,
+}
+
+impl Reading {
+    pub fn is_over(&self) -> bool {
+        self.client_left.load(Ordering::Relaxed) || Instant::now() >= self.until
+    }
+}
+
+struct Leaving(Arc<AtomicBool>);
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
     }
 }
 
@@ -110,12 +130,18 @@ impl HttpBody for Held {
     }
 }
 
-pub async fn held(State(state): State<FeedState>, request: Request, next: Next) -> Response {
+pub async fn held(State(state): State<FeedState>, mut request: Request, next: Next) -> Response {
     let id = request.extensions().get::<RequestId>().cloned();
     let id = id.unwrap_or_else(RequestId::fresh);
     let Some(hold) = state.limits.hold(weight_of(request.uri())).await else {
         return Failure::rate_limited(&id).into_response();
     };
+    let client_left = Arc::new(AtomicBool::default());
+    let _leaving = Leaving(Arc::clone(&client_left));
+    request.extensions_mut().insert(Reading {
+        client_left,
+        until: Instant::now() + state.limits.read_limit(),
+    });
     let serving = tokio::spawn(async move {
         let response = next.run(request).await;
         response.map(|body| {

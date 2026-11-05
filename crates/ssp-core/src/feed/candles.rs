@@ -118,6 +118,16 @@ impl Feed {
         query: CandleQuery,
         sessions: &[SessionRow],
     ) -> Result<Candles, FeedError> {
+        self.candles_until(instruments, query, sessions, &|| false)
+    }
+
+    pub fn candles_until(
+        &self,
+        instruments: &[(Instrument, Origin)],
+        query: CandleQuery,
+        sessions: &[SessionRow],
+        is_over: &dyn Fn() -> bool,
+    ) -> Result<Candles, FeedError> {
         let (from, to) = dates_of(query.from_ms, query.to_ms)?;
         if (to - from).whole_days() >= query.frame.span_days {
             return Err(FeedError::SpanTooLarge(format!(
@@ -133,6 +143,12 @@ impl Feed {
                 fields: fields_of(&instrument.key, *origin),
             };
             for day in self.days(*origin, from, to)? {
+                if is_over() {
+                    return Err(FeedError::SpanTooLarge(
+                        "candles: the read ran out of time, ask for fewer days or securities"
+                            .to_string(),
+                    ));
+                }
                 let start = (day.date.midnight().assume_offset(IST).unix_timestamp() * 1000) as u64;
                 let range = Range {
                     from_ms: start,

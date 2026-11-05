@@ -1,5 +1,6 @@
 use crate::envelope::{Meta, Params, RequestId};
 use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
+use crate::held::Reading;
 use crate::http::{FeedState, blocking};
 use crate::routes::{addresses, page, resolved, respond, untrusted_allowed};
 use axum::Extension;
@@ -74,6 +75,7 @@ fn candle_table(candles: &[Candle], instruments: &[(Instrument, Origin)]) -> Tab
 pub async fn candles(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
+    Extension(reading): Extension<Reading>,
     headers: HeaderMap,
     Params(query): Params<CandlesParams>,
 ) -> Response {
@@ -100,7 +102,8 @@ pub async fn candles(
         };
         let (feed, tables) = (state.feed()?, state.tables());
         let (candles, instruments) = blocking(move || {
-            let candles = feed.candles(&instruments, asked, &tables.sessions)?;
+            let is_over = || reading.is_over();
+            let candles = feed.candles_until(&instruments, asked, &tables.sessions, &is_over)?;
             Ok((candles, instruments))
         })
         .await?;

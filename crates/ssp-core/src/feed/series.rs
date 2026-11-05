@@ -2,7 +2,7 @@ use super::address::{Instrument, Origin};
 use super::field::Field;
 use super::page::{Filling, Page, Position};
 use super::read_archive::read_archive;
-use super::read_store::{members_of, read_store};
+use super::read_store::{PASS_BYTES, members_of, read_store};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::header::{IST, ist_date};
@@ -73,6 +73,8 @@ pub(super) struct Walk<'a> {
     pub(super) group: &'a [&'a Asked],
     pub(super) range: Range,
     pub(super) resume_ms: u64,
+    pub(super) pass_bytes: usize,
+    pub(super) latest_only: bool,
 }
 
 pub(super) struct Facts {
@@ -213,6 +215,8 @@ impl Feed {
                 group: &group,
                 range,
                 resume_ms: page.resume_ms(),
+                pass_bytes: page.bytes.min(PASS_BYTES),
+                latest_only: false,
             };
             let mut filling = Filling::new(page, &members);
             let facts = walk_group(&walk, &mut |row| filling.take(row))?;
@@ -235,6 +239,16 @@ impl Feed {
         asked: &[Asked],
         ts_ms: u64,
         allow_untrusted: bool,
+    ) -> Result<Snapshot, FeedError> {
+        self.latest_at(asked, ts_ms, allow_untrusted, PASS_BYTES)
+    }
+
+    pub(super) fn latest_at(
+        &self,
+        asked: &[Asked],
+        ts_ms: u64,
+        allow_untrusted: bool,
+        pass_bytes: usize,
     ) -> Result<Snapshot, FeedError> {
         let date = ist_date(ts_ms)
             .ok_or_else(|| FeedError::BadTime(format!("{ts_ms} is out of range")))?;
@@ -261,6 +275,8 @@ impl Feed {
                 group: &group,
                 range,
                 resume_ms: 0,
+                pass_bytes,
+                latest_only: true,
             };
             let latest = &mut snapshot.latest;
             let facts = walk_group(&walk, &mut |row| {
