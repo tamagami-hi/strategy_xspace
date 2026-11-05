@@ -94,6 +94,7 @@ export const DETAIL: RunDetail = {
   date_from: '2026-10-19',
   date_to: '2026-10-28',
   capital_paise: null,
+  benchmark_sharpe: null,
   base_view: {
     filters: { dte: null, weekdays: null, vix: null, excluded_dates: null },
     slippage: { pct_of_premium: null },

@@ -26,6 +26,7 @@ pub enum Unit {
 #[serde(rename_all = "snake_case")]
 pub enum Needs {
     Capital,
+    Benchmark,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -104,6 +105,12 @@ impl Metric {
     pub fn needs_capital(n: usize, unit: Unit) -> Self {
         let mut metric = Self::new(None, n, unit);
         metric.needs = Some(Needs::Capital);
+        metric
+    }
+
+    pub fn needs_benchmark(n: usize, unit: Unit) -> Self {
+        let mut metric = Self::new(None, n, unit);
+        metric.needs = Some(Needs::Benchmark);
         metric
     }
 

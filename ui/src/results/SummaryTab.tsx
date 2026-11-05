@@ -25,6 +25,7 @@ export function SummaryTab({
   metrics,
   days,
   capitalPaise,
+  benchmarkSharpe,
   trials,
   onAllTrades,
 }: {
@@ -33,6 +34,7 @@ export function SummaryTab({
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   capitalPaise: number | null
+  benchmarkSharpe: number | null
   trials: FamilyTrials | null
   onAllTrades: () => void
 }) {
@@ -56,7 +58,7 @@ export function SummaryTab({
           <ReturnHistogram days={days} capitalPaise={capitalPaise} />
         </div>
       )}
-      {metrics && <MetricTable metrics={metrics} capitalPaise={capitalPaise} />}
+      {metrics && <MetricTable metrics={metrics} capitalPaise={capitalPaise} benchmarkSharpe={benchmarkSharpe} />}
       <TradePreview run={run} view={view} onAll={onAllTrades} />
     </div>
   )

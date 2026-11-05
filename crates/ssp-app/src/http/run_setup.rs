@@ -35,6 +35,8 @@ pub struct NewRunBody {
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
     pub capital_paise: Option<i64>,
+    #[serde(default)]
+    pub benchmark_sharpe: Option<f64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: Option<bool>,
     #[serde(default)]
@@ -260,6 +262,7 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         bar_timeframe: asked.timeframe.map(BarTimeframe::name),
         fill_model: &body.fill_model,
         capital_paise: body.capital_paise,
+        benchmark_sharpe: body.benchmark_sharpe,
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: prepared.include_untrusted_days,
         holdout_spent: false,

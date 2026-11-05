@@ -116,6 +116,7 @@ fn run_body(body: SpendBody, row: &HoldoutRow) -> NewRunBody {
         bar_timeframe: body.bar_timeframe,
         fill_model: body.fill_model,
         capital_paise: body.capital_paise,
+        benchmark_sharpe: None,
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: body.include_untrusted_days,
         accepted_warnings: body.accepted_warnings,

@@ -193,6 +193,47 @@ describe('the headline tiles', () => {
 })
 
 describe('the table of every metric', () => {
+  const psrRows = () => {
+    const table = screen.getByRole('table', { name: 'Every metric' })
+    return within(table)
+      .getAllByRole('row', { name: /^Probabilistic Sharpe/ })
+      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+  }
+
+  it('shows the benchmark line beside the line against zero, saying it needs a benchmark', () => {
+    const shown = {
+      ...metrics(0, 7),
+      psr_0: { value: 0.7478, n: 7, unit: 'ratio' },
+      psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'benchmark' as const },
+    }
+    render(<MetricTable metrics={shown} capitalPaise={500000} />)
+    expect(psrRows()).toEqual([
+      ['Probabilistic Sharpe against zero', '74.8%', '7 days', ''],
+      ['Probabilistic Sharpe against your benchmark', 'needs benchmark', '7 days', ''],
+    ])
+  })
+
+  it('reads a run kept before the benchmark, whose file has no such key, as needing one', () => {
+    render(<MetricTable metrics={metrics(0, 7)} capitalPaise={500000} />)
+    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark', 'needs benchmark', '', ''])
+  })
+
+  it('names the benchmark on the line once the run has one', () => {
+    const shown = {
+      ...metrics(0, 7),
+      psr_0: { value: 0.7478, n: 7, unit: 'ratio' },
+      psr_benchmark: { value: 0.6798, n: 7, unit: 'ratio' },
+    }
+    render(<MetricTable metrics={shown} capitalPaise={500000} benchmarkSharpe={1.6} />)
+    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark of 1.6', '68.0%', '7 days', ''])
+  })
+
+  it('says a benchmark with no capital needs capital', () => {
+    const shown = { ...metrics(0, 7), psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'capital' as const } }
+    render(<MetricTable metrics={shown} capitalPaise={null} benchmarkSharpe={1.6} />)
+    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark of 1.6', 'needs capital', '7 days', ''])
+  })
+
   it('says one of its basis in the singular', () => {
     const shown = {
       ...metrics(0, 1),

@@ -46,6 +46,7 @@ async fn run_and_its_job(pool: &PgPool, owner: Uuid) -> (Uuid, Uuid) {
         bar_timeframe: None,
         fill_model: "next_touch",
         capital_paise: None,
+        benchmark_sharpe: None,
         brokerage_plan_id: None,
         include_untrusted_days: false,
         holdout_spent: false,

@@ -172,6 +172,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
         },
         unverified_rates: false,
         capital_paise: None,
+        benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: StrategyVersion {
             strategy_id: String::new(),

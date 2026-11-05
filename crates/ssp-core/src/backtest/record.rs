@@ -23,6 +23,8 @@ pub struct RunRecord {
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
     pub capital_paise: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benchmark_sharpe: Option<f64>,
     pub include_untrusted_days: bool,
     pub brokerage_plan: Option<String>,
     pub days_total: u32,

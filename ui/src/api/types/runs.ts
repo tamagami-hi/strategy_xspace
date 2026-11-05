@@ -79,6 +79,7 @@ export interface RunFieldsBody {
   include_untrusted_days: boolean
 }
 export interface RunBody extends RunFieldsBody {
+  benchmark_sharpe?: number | null
   strategy_id: string
   strategy_version: number
   name: string

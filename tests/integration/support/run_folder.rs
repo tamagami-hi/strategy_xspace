@@ -183,6 +183,7 @@ fn adjusted(
         },
         unverified_rates: false,
         capital_paise: Some(50_000_000),
+        benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: StrategyVersion {
             strategy_id: Uuid::nil().to_string(),

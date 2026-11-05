@@ -140,6 +140,7 @@ pub async fn read(
         "bar_timeframe": row.bar_timeframe,
         "fill_model": row.fill_model,
         "capital_paise": row.capital_paise,
+        "benchmark_sharpe": row.benchmark_sharpe,
         "brokerage_plan_id": row.brokerage_plan_id,
         "include_untrusted_days": row.include_untrusted_days,
         "holdout_spent": row.holdout_spent,

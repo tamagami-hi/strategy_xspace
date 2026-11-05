@@ -33,6 +33,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         },
         unverified_rates: simulated.unverified_rates,
         capital_paise: Some(50_000_000),
+        benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: strategy().clone(),
     };

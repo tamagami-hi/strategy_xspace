@@ -1,12 +1,14 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::builder::{ended, examples, queued, start};
 use crate::isolation::caller_of;
-use crate::runs::RUNS;
+use crate::runs::{RUNS, post_run, run_body};
+use crate::strategy::{create, example_a};
 use reqwest::Method;
 use serde_json::{Map, Value, json};
 use ssp_app::jobs::builder::run_folder;
-use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE};
+use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::metrics::report::METRICS_FILE;
+use ssp_core::results::json::read_json;
 use ssp_core::results::view::{VIEW_DIR, VIEW_FILE};
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -124,6 +126,61 @@ async fn a_metrics_file_from_a_later_release_is_read_past_what_this_build_does_n
     assert!(reply.body["metrics"]["net_pnl"]["value"].is_number());
     let adjusted = apply(&done, json!({"weekdays": ["wed"]})).await;
     assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_kept_before_the_benchmark_is_served_as_kept_and_its_adjustment_needs_one() {
+    let done = finished().await;
+    rewrite_metrics(&done, |stored| {
+        stored.remove("psr_benchmark");
+    });
+    let reply = base_metrics(&done).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    assert_eq!(reply.body["metrics"].get("psr_benchmark"), None);
+    let adjusted = apply(&done, json!({"weekdays": ["wed"]})).await;
+    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    let needing = &adjusted.body["metrics"]["psr_benchmark"];
+    assert_eq!(needing["needs"], "benchmark");
+    assert_eq!(needing["value"], Value::Null);
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_benchmark_reaches_run_json_and_every_view_and_the_run_is_one_trial() {
+    let app = start(crate::app::START, &examples()).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let created = create(&app, &ann, "example A", example_a()).await;
+    assert_eq!(created.status, 201, "{}", created.text);
+    let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
+    let mut body = run_body(strategy, "2026-10-26", "2026-10-28");
+    body["benchmark_sharpe"] = json!(1.5);
+    let reply = post_run(&app, &ann, body).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let owner = caller_of(&app, "ann").await.id;
+    let folder = run_folder(app.data_path(), owner, run);
+    let done = Finished {
+        app,
+        ann,
+        run,
+        folder,
+    };
+    let record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
+    assert_eq!(record.benchmark_sharpe, Some(1.5));
+    let served = base_metrics(&done).await;
+    assert_eq!(served.body["metrics"]["psr_benchmark"].get("needs"), None);
+    let trials: i64 = sqlx::query_scalar("select count(*) from trial_ledger where run_id = $1")
+        .bind(run)
+        .fetch_one(&done.app.pool)
+        .await
+        .unwrap();
+    assert_eq!(trials, 1);
+    let adjusted = apply(&done, json!({"weekdays": ["mon", "tue", "wed"]})).await;
+    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    assert_eq!(adjusted.body["metrics"]["psr_benchmark"].get("needs"), None);
     done.app.stop().await;
 }
 

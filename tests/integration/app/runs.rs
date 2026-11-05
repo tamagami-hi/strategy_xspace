@@ -281,6 +281,51 @@ async fn a_run_touching_a_locked_hold_out_is_refused_and_a_spent_one_is_not() {
     app.stop().await;
 }
 
+async fn benchmark_shown(app: &TestApp, auth: &Auth, reply: &Reply) -> (Option<f64>, Value) {
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
+    let detail = app
+        .call(Method::GET, &format!("{RUNS}/{run}"), auth, None)
+        .await;
+    let stored = sqlx::query_scalar("select benchmark_sharpe from runs where id = $1")
+        .bind(run)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    (stored, detail.body["benchmark_sharpe"].clone())
+}
+
+#[tokio::test]
+async fn a_run_keeps_the_benchmark_it_was_given_and_shows_it_and_a_run_with_none_shows_null() {
+    let app = started().await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let strategy = strategy_of(&app, &ann, "straddle", "NIFTY").await;
+    let mut body = run_body(strategy, "2026-09-01", "2026-10-29");
+    let plain = post_run(&app, &ann, body.clone()).await;
+    body["benchmark_sharpe"] = json!(-0.5);
+    let set = post_run(&app, &ann, body).await;
+    let shown = benchmark_shown(&app, &ann, &set).await;
+    assert_eq!(shown, (Some(-0.5), json!(-0.5)));
+    let shown = benchmark_shown(&app, &ann, &plain).await;
+    assert_eq!(shown, (None, Value::Null));
+    assert_eq!(builder_jobs(&app).await, 2);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_benchmark_that_is_not_a_number_is_refused_and_makes_no_job() {
+    let app = started().await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, "straddle", "NIFTY").await;
+    let mut body = run_body(strategy, "2026-09-01", "2026-10-29");
+    body["benchmark_sharpe"] = json!("high");
+    let refused = post_run(&app, &admin, body).await;
+    assert_eq!(code(&refused).0, 400, "{}", refused.text);
+    assert_eq!(builder_jobs(&app).await, 0);
+    app.stop().await;
+}
+
 #[tokio::test]
 async fn a_malformed_run_is_refused_naming_each_field() {
     let app = started().await;

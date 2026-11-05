@@ -81,7 +81,8 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
             current_adjustment_id uuid null,          -- the adjustment the dashboard shows by default; null = the base view
             metrics jsonb null,                       -- the summary of the base view's metrics.json for lists
             days_total int, days_done int, error text null,
-            created_at, started_at, finished_at, results_bytes bigint
+            created_at, started_at, finished_at, results_bytes bigint,
+            benchmark_sharpe double precision null,   -- ANA-11: annual, on sharpe's basis; null = psr_benchmark needs one
             index (owner_id, status), index (sweep_id)
 run_adjustments
             id, run_id references runs(id) on delete cascade, owner_id, created_by, created_at,
@@ -254,7 +255,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
     runs/<run_id>/
       fills.parquet  trades.parquet  daily.parquet  equity.parquet  path.parquet  events.parquet   as executed
       metrics.json                            the base view's metrics (analytics-plan §2)
-      run.json                                the run's full configuration, the cost, brokerage and risk_free_rates rows used
+      run.json                                the run's full configuration (benchmark_sharpe only when set), the cost, brokerage and risk_free_rates rows used
                                               (their ids and values), the days left out and why, the code's hash
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued

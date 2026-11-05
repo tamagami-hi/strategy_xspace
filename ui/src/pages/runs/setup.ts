@@ -13,6 +13,7 @@ export interface RunForm {
   barTimeframe: string
   fillModel: RunFillModel
   capital: string
+  benchmark: string
   plan: string
   includeUntrusted: boolean
 }
@@ -24,6 +25,7 @@ export const EMPTY_FORM: RunForm = {
   barTimeframe: '',
   fillModel: 'next_touch',
   capital: '',
+  benchmark: '',
   plan: '',
   includeUntrusted: false,
 }
@@ -101,6 +103,15 @@ export function capitalOf(text: string) {
   return typeof value === 'number' && value > 0
     ? { paise: value, problem: null }
     : { paise: null, problem: 'Capital is a positive number of rupees' }
+}
+
+export function benchmarkOf(text: string) {
+  const trimmed = text.trim()
+  const value = Number(trimmed)
+  if (trimmed === '') {
+    return { value: null, problem: null }
+  }
+  return Number.isFinite(value) ? { value, problem: null } : { value: null, problem: 'The benchmark is a number, such as 1.5' }
 }
 
 export function fieldsOf(form: RunForm, range: Range, capital: number | null): RunFieldsBody {

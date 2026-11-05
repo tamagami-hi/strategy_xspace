@@ -1,13 +1,13 @@
 use super::*;
 use crate::metrics::support::{traded, view_day};
-use crate::metrics::value::{Episode, Value};
+use crate::metrics::value::{Episode, Needs, Value};
 use crate::results::daily::DayStatus;
 use crate::results::json::{read_json, write_json};
 use crate::results::support::trade;
 use time::macros::date;
 
 const NANO: i128 = 1_000_000_000;
-const TABLE_KEYS: [&str; 73] = [
+const TABLE_KEYS: [&str; 74] = [
     "gross_pnl",
     "net_pnl",
     "slippage_measured",
@@ -55,6 +55,7 @@ const TABLE_KEYS: [&str; 73] = [
     "sharpe_se_lo",
     "sharpe_se_mo",
     "psr_0",
+    "psr_benchmark",
     "min_trl",
     "win_rate_ci",
     "mc_max_drawdown_p50",
@@ -112,6 +113,7 @@ fn trades() -> Vec<ViewTrade> {
 fn basis() -> ViewBasis<'static> {
     ViewBasis {
         capital_paise: None,
+        benchmark_sharpe: None,
         risk_free_rates: &[],
         sessions_per_year: Some(250.0),
         trades_index: false,
@@ -205,6 +207,18 @@ fn metrics_kept_with_no_count_of_trades_dropped_read_it_as_unknown() {
 }
 
 #[test]
+fn metrics_kept_before_the_benchmark_read_as_needing_one() {
+    let found = compute(&days(), &trades(), facts(false, true, false), basis());
+    let mut kept = serde_json::to_value(&found).unwrap();
+    kept.as_object_mut().unwrap().remove("psr_benchmark");
+    let read: Metrics = serde_json::from_value(kept).unwrap();
+    assert_eq!(read.psr_benchmark.value, None);
+    assert_eq!(read.psr_benchmark.needs, Some(Needs::Benchmark));
+    assert_eq!(read.psr_benchmark.unit, Unit::Ratio);
+    assert_eq!(read.psr_0, found.psr_0);
+}
+
+#[test]
 fn metrics_json_holds_every_thin_slice_key_and_reads_back() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join(METRICS_FILE);
@@ -271,6 +285,7 @@ fn optional_parts_are_written_only_where_they_exist() {
 fn capital_with_no_rate_in_force_is_labelled_sharpe_of_pnl() {
     let with_capital = ViewBasis {
         capital_paise: Some(10_000_000),
+        benchmark_sharpe: None,
         ..basis()
     };
     let found = compute(&days(), &trades(), facts(true, false, true), with_capital);

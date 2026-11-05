@@ -20,6 +20,7 @@ pub struct CapitalFigures {
     pub sharpe_se_lo: Metric,
     pub sharpe_se_mo: Metric,
     pub psr_0: Metric,
+    pub psr_benchmark: Metric,
     pub min_trl: Metric,
     pub rate_deducted: bool,
 }
@@ -40,10 +41,11 @@ pub fn capital_figures(
     capital_paise: Option<i64>,
     risk_free_rates: &[RateUsed],
     sessions_per_year: Option<f64>,
+    benchmark_sharpe: Option<f64>,
 ) -> CapitalFigures {
     let n = series.len();
     let Some(capital) = capital_paise else {
-        return needing_capital(n);
+        return needing_capital(n, benchmark_sharpe);
     };
     let known: Option<Vec<i64>> = series.iter().map(|day| day.net_pnl).collect();
     let dates: Vec<Date> = series.iter().map(|day| day.date).collect();
@@ -81,6 +83,16 @@ pub fn capital_figures(
             n,
             Unit::Ratio,
         ),
+        psr_benchmark: match benchmark_sharpe {
+            Some(annual) => Metric::real(
+                sample
+                    .zip(sessions_per_year)
+                    .and_then(|(found, year)| found.probabilistic(annual / year.sqrt())),
+                n,
+                Unit::Ratio,
+            ),
+            None => Metric::needs_benchmark(n, Unit::Ratio),
+        },
         min_trl: Metric::real(
             sample.and_then(|found| found.min_track_record(NO_EDGE, MIN_TRL_CONFIDENCE)),
             n,
@@ -90,7 +102,7 @@ pub fn capital_figures(
     }
 }
 
-fn needing_capital(n: usize) -> CapitalFigures {
+fn needing_capital(n: usize, benchmark_sharpe: Option<f64>) -> CapitalFigures {
     let number = || Metric::needs_capital(n, Unit::Number);
     CapitalFigures {
         sharpe: number(),
@@ -101,6 +113,10 @@ fn needing_capital(n: usize) -> CapitalFigures {
         sharpe_se_lo: number(),
         sharpe_se_mo: number(),
         psr_0: Metric::needs_capital(n, Unit::Ratio),
+        psr_benchmark: match benchmark_sharpe {
+            Some(_) => Metric::needs_capital(n, Unit::Ratio),
+            None => Metric::needs_benchmark(n, Unit::Ratio),
+        },
         min_trl: Metric::needs_capital(n, Unit::Days),
         rate_deducted: false,
     }

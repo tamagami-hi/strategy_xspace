@@ -203,7 +203,7 @@ async fn nothing_else_is_seeded() {
             .fetch_all(&pool)
             .await
             .unwrap();
-    assert_eq!(versions, [1, 2, 3, 4]);
+    assert_eq!(versions, [1, 2, 3, 4, 6]);
     database.drop(Some(pool)).await;
 }
 

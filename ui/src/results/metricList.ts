@@ -9,6 +9,8 @@ export const NEEDS_CAPITAL = new Set([
   'ulcer_performance',
 ])
 
+export const PSR_BENCHMARK = 'psr_benchmark'
+
 export type MetricLine = readonly [key: string, label: string, basis: string]
 
 export const METRIC_GROUPS: readonly (readonly [string, readonly MetricLine[]])[] = [
@@ -63,6 +65,7 @@ export const METRIC_GROUPS: readonly (readonly [string, readonly MetricLine[]])[
       ['sharpe_se_lo', 'Sharpe standard error, Lo', 'days'],
       ['sharpe_se_mo', 'Sharpe standard error, Mertens–Opdyke', 'days'],
       ['psr_0', 'Probabilistic Sharpe against zero', 'days'],
+      [PSR_BENCHMARK, 'Probabilistic Sharpe against your benchmark', 'days'],
       ['min_trl', 'Minimum track record length', 'days'],
       ['win_rate_ci', 'Win rate interval', 'trades'],
       ['mc_max_drawdown_p50', 'Monte Carlo drawdown, median', 'trades'],

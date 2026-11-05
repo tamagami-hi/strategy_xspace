@@ -159,6 +159,7 @@ describe('the sweep form', () => {
   it('posts a random sweep with its samples and seed', async () => {
     const { sent } = renderAt(SETUP, routes())
     await screen.findByRole('table', { name: 'The parameters' })
+    expect(screen.queryByLabelText('Benchmark Sharpe, annualised')).not.toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Objective'), 'sharpe')
     await userEvent.click(screen.getByRole('radio', { name: 'random' }))
     await userEvent.type(screen.getByLabelText('Samples'), '5')

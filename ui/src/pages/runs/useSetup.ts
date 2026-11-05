@@ -4,7 +4,7 @@ import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
 import { istTime } from '../../format/time'
-import { EMPTY_FORM, type RunForm, backing, capitalOf, fieldsOf, needsDteAnswer, rangeProblem, wholeRange } from './setup'
+import { EMPTY_FORM, type RunForm, backing, benchmarkOf, capitalOf, fieldsOf, needsDteAnswer, rangeProblem, wholeRange } from './setup'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
 const DTE_FALLBACK = 'An equity has no expiry, so this DTE filter cannot apply'
@@ -41,6 +41,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
   const plans = usePlanChoices()
   const market = useMarketStatus(true)
   const capital = capitalOf(form.capital)
+  const benchmark = benchmarkOf(form.benchmark)
   const reasons = [
     ...(problem && !everything.isPending ? [problem] : []),
     ...[everything.error, asked.error].flatMap((error) => (error ? [error.message] : [])),
@@ -50,6 +51,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
     problem === null &&
     found.backtestable &&
     capital.problem === null &&
+    benchmark.problem === null &&
     (form.dataMode === 'per_second' || form.barTimeframe !== '') &&
     (dte === null || dte.choice === 'continue')
   return {
@@ -58,6 +60,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
     spec,
     form,
     onChange,
+    benchmark,
     range,
     found,
     reasons: [...new Set(reasons)],

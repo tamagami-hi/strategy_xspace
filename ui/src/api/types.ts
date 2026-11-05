@@ -209,7 +209,7 @@ export interface Metric {
   n: number
   unit: string
   ci?: number[]
-  needs?: 'capital' | 'rate'
+  needs?: 'capital' | 'rate' | 'benchmark'
   date?: string
   episode?: { start: string | null; trough: string | null; recovery: string | null }
   censored?: boolean
@@ -263,6 +263,7 @@ export interface RunDetail {
   date_from: string
   date_to: string
   capital_paise: number | null
+  benchmark_sharpe: number | null
   base_view: { filters: BaseFilters; slippage: { pct_of_premium: number | null } }
   status: string
   current_adjustment_id: string | null

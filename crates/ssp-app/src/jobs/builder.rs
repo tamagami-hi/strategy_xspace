@@ -100,6 +100,7 @@ pub(crate) fn fields_of(run: &RunRow) -> Result<RunFields, String> {
         fill_model: FillModel::from_name(&run.fill_model)
             .ok_or(named("fill_model", &run.fill_model))?,
         capital_paise: run.capital_paise,
+        benchmark_sharpe: run.benchmark_sharpe,
         include_untrusted_days: run.include_untrusted_days,
     })
 }

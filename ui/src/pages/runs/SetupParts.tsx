@@ -3,17 +3,31 @@ import { ApiError } from '../../api/client'
 import { useStrategies } from '../../api/queries/strategies'
 import type { Problem } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
-import { Choose, Section } from '../../builder/fields'
+import { Choose, Section, Text } from '../../builder/fields'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { filtersText, slippageText } from './baseView'
 import { SourceCalendar } from './DayCalendar'
-import { type Backing, type RunForm, daySources, underlyingOf } from './setup'
+import { type Backing, type RunForm, benchmarkOf, daySources, underlyingOf } from './setup'
 import type { DteQuestion } from './useSetup'
+
+const BENCHMARK_NOTE =
+  "Optional. The yearly Sharpe ratio the strategy has to beat, worked as the run's Sharpe is: daily net P&L on the capital, less the risk-free rate where one is entered, over a year of sessions. Without it, and without capital, the results say what they need. It changes no fill or P&L, and it stays as set once the run starts."
 
 function instrumentText(name: string, instrument: Backing['instruments'][number]) {
   const trusted = instrument.trusted_days === undefined ? '' : `, ${instrument.trusted_days} with a trusted axis`
   return `${name} ${instrument.instrument}: ${counted(instrument.days, 'days')} in the range${trusted}`
+}
+
+export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: (change: Partial<RunForm>) => void }) {
+  const { problem } = benchmarkOf(form.benchmark)
+  return (
+    <Section title="The benchmark" prefix="/benchmark" issues={[]}>
+      <Text label="Benchmark Sharpe, annualised" value={form.benchmark} onChange={(benchmark) => onChange({ benchmark })} />
+      <p className={styles.note}>{BENCHMARK_NOTE}</p>
+      {problem && <p className={styles.problem}>{problem}</p>}
+    </Section>
+  )
 }
 
 export function RangeSection({

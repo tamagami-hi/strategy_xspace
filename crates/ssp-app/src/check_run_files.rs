@@ -52,6 +52,7 @@ pub(crate) fn adjusted(
         },
         unverified_rates: base.labels.iter().any(|label| label == UNVERIFIED_RATES),
         capital_paise: None,
+        benchmark_sharpe: None,
         risk_free_rates: rates.to_vec(),
         strategy: given.strategy.clone(),
     };

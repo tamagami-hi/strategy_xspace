@@ -80,7 +80,7 @@ describe('deleting a run', () => {
   it.each([
     'the run has not ended: cancel it first',
     "this run is its strategy's hold-out spend",
-    'an analysis cites this run: delete the analysis',
+    "another user's comparison cites this run: it goes when they delete their own run",
     "the run's analysis is running: wait for it",
   ])('shows the refusal "%s" and stays on the run', async (message) => {
     const { router } = open({ [`DELETE ${RUN}`]: refused(message) })

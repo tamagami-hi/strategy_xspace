@@ -113,6 +113,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         },
         unverified_rates: base.labels.iter().any(|label| label == UNVERIFIED_RATES),
         capital_paise: record.capital_paise,
+        benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: record.strategy.clone(),
     };

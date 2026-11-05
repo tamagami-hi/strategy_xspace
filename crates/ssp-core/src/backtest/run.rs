@@ -184,6 +184,7 @@ fn base_view(
         },
         unverified_rates: simulated.unverified_rates,
         capital_paise: input.fields.capital_paise,
+        benchmark_sharpe: input.fields.benchmark_sharpe,
         risk_free_rates: rates
             .iter()
             .map(|row| RateUsed {
@@ -240,6 +241,7 @@ pub(super) fn record(
             .map(|timeframe| timeframe.name().to_string()),
         fill_model: fields.fill_model.name().to_string(),
         capital_paise: fields.capital_paise,
+        benchmark_sharpe: fields.benchmark_sharpe,
         include_untrusted_days: fields.include_untrusted_days,
         brokerage_plan: input.brokerage.map(|plan| plan.name.to_string()),
         days_total: simulated.days.len() as u32,
@@ -258,6 +260,10 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/matrix.rs"]
 mod matrix_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/benchmark.rs"]
+mod benchmark_tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/path.rs"]

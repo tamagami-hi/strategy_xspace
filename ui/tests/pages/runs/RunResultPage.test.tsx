@@ -262,6 +262,11 @@ describe('the run result', () => {
     expect(within(screen.getByLabelText('The view shown')).queryByText(DTE_LABEL)).not.toBeInTheDocument()
   })
 
+  it("names the run's benchmark on its line of every metric", async () => {
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, benchmark_sharpe: 1.6 }) }))
+    expect(await screen.findByRole('row', { name: /^Probabilistic Sharpe against your benchmark of 1\.6/ })).toBeInTheDocument()
+  })
+
   it('says how far a run that is not done has come', async () => {
     renderAt('/runs/r1', {
       [ME]: signedIn(),

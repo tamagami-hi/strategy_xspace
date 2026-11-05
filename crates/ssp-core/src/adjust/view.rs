@@ -36,6 +36,7 @@ pub struct Run<'a> {
     pub tables: Tables<'a>,
     pub unverified_rates: bool,
     pub capital_paise: Option<i64>,
+    pub benchmark_sharpe: Option<f64>,
     pub risk_free_rates: Vec<RateUsed>,
     pub strategy: StrategyVersion,
 }
@@ -173,6 +174,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
             capital_paise: record.capital_paise,
             risk_free_rates: &record.risk_free_rates,
             sessions_per_year: record.sessions_per_year,
+            benchmark_sharpe: run.benchmark_sharpe,
             trades_index: trades_the_index(&trades),
             charges_by_component: component_totals(&charged),
             intraday_max_drawdown: intraday_max_drawdown(stored.path, &days, &costs),

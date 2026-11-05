@@ -21,6 +21,7 @@ fn metrics_of(folder: &Path) -> Metrics {
     };
     let basis = ViewBasis {
         capital_paise: record.capital_paise,
+        benchmark_sharpe: None,
         risk_free_rates: &record.risk_free_rates,
         sessions_per_year: record.sessions_per_year,
         trades_index: true,

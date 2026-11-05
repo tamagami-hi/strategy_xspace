@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import type { Metric, Metrics } from '../api/types'
 import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
-import { METRIC_GROUPS, type MetricLine } from './metricList'
+import { METRIC_GROUPS, type MetricLine, PSR_BENCHMARK } from './metricList'
 import { absentText, formatValue, intervalText, metricOf, valueText } from './Tiles'
 
 function partText(part: unknown, unit: string) {
@@ -22,12 +22,23 @@ function shownValue(metric: Metric) {
   return valueText(metric)
 }
 
-function Line({ line, metrics, capitalPaise }: { line: MetricLine; metrics: Metrics; capitalPaise: number | null }) {
+function Line({
+  line,
+  metrics,
+  capitalPaise,
+  benchmarkSharpe,
+}: {
+  line: MetricLine
+  metrics: Metrics
+  capitalPaise: number | null
+  benchmarkSharpe: number | null
+}) {
   const [key, label, basis] = line
   const metric = metricOf(metrics, key)
+  const named = key === PSR_BENCHMARK && benchmarkSharpe !== null
   return (
     <tr>
-      <td>{label}</td>
+      <td>{named ? `${label} of ${benchmarkSharpe}` : label}</td>
       <td>{metric ? shownValue(metric) : absentText(key, capitalPaise)}</td>
       <td>{metric ? counted(metric.n, basis) : ''}</td>
       <td>{metric ? intervalText(metric) : ''}</td>
@@ -35,7 +46,15 @@ function Line({ line, metrics, capitalPaise }: { line: MetricLine; metrics: Metr
   )
 }
 
-export function MetricTable({ metrics, capitalPaise }: { metrics: Metrics; capitalPaise: number | null }) {
+export function MetricTable({
+  metrics,
+  capitalPaise,
+  benchmarkSharpe = null,
+}: {
+  metrics: Metrics
+  capitalPaise: number | null
+  benchmarkSharpe?: number | null
+}) {
   return (
     <table aria-label="Every metric" className={styles.metrics}>
       <thead>
@@ -55,7 +74,7 @@ export function MetricTable({ metrics, capitalPaise }: { metrics: Metrics; capit
               </th>
             </tr>
             {lines.map((line) => (
-              <Line key={line[0]} line={line} metrics={metrics} capitalPaise={capitalPaise} />
+              <Line key={line[0]} line={line} metrics={metrics} capitalPaise={capitalPaise} benchmarkSharpe={benchmarkSharpe} />
             ))}
           </Fragment>
         ))}

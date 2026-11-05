@@ -51,6 +51,9 @@ const PLAN = {
   note: '',
 }
 
+const BENCHMARK_NOTE =
+  "Optional. The yearly Sharpe ratio the strategy has to beat, worked as the run's Sharpe is: daily net P&L on the capital, less the risk-free rate where one is entered, over a year of sessions. Without it, and without capital, the results say what they need. It changes no fill or P&L, and it stays as set once the run starts."
+
 describe('run setup', () => {
   it("fills the range from the catalogue, shows the base view, and starts the run with the setup's fields", async () => {
     const { sent, router } = renderAt(SETUP, {
@@ -82,9 +85,35 @@ describe('run setup', () => {
           capital_paise: 50000000,
           brokerage_plan_id: null,
           include_untrusted_days: false,
+          benchmark_sharpe: null,
         },
       },
     ])
+  })
+
+  it('starts the run with the benchmark typed, saying plainly what it is', async () => {
+    const { sent, router } = renderAt(SETUP, {
+      ...STRATEGY,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+    expect(screen.getByText(BENCHMARK_NOTE)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Benchmark Sharpe, annualised'), '1.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(changes(sent)[0].body).toMatchObject({ benchmark_sharpe: 1.5 })
+  })
+
+  it('turns Start off for a benchmark that is not a number, and on again without one', async () => {
+    renderAt(SETUP, { ...STRATEGY, [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE) })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+    const field = screen.getByLabelText('Benchmark Sharpe, annualised')
+    await userEvent.type(field, 'high')
+    expect(screen.getByText('The benchmark is a number, such as 1.5')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    await userEvent.clear(field)
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
   })
 
   it.each([

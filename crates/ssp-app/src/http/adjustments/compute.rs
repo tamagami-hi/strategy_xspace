@@ -159,6 +159,7 @@ pub(super) fn computed(
         },
         unverified_rates: context.unverified,
         capital_paise: record.capital_paise,
+        benchmark_sharpe: record.benchmark_sharpe,
         risk_free_rates: context.rates.clone(),
         strategy: record.strategy.clone(),
     };

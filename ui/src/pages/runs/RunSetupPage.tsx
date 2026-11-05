@@ -5,6 +5,7 @@ import styles from '../../styles/runs.module.css'
 import { RunFields } from './RunFields'
 import {
   BaseViewSection,
+  BenchmarkSection,
   DteSection,
   RangeSection,
   Reasons,
@@ -43,6 +44,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       strategy_version: version.version,
       name: form.name.trim() || namePlaceholder,
       ...fields,
+      benchmark_sharpe: setup.benchmark.value,
       ...accepted,
     }
     create.mutate(body, { onSuccess: () => void navigate({ to: '/jobs' }) })
@@ -63,6 +65,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       <RangeSection spec={spec} form={form} onChange={setup.onChange} range={range} found={setup.found} />
       <FailedRead what="The brokerage plans" error={setup.plansError} />
       <RunFields form={form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} />
+      <BenchmarkSection form={form} onChange={setup.onChange} />
       <BaseViewSection spec={spec} />
       {dte && <DteSection question={dte} />}
       <Reasons reasons={setup.reasons} />

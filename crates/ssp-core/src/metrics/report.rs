@@ -6,7 +6,7 @@ use super::drawdown::max_drawdown;
 use super::on_capital::capital_figures;
 use super::trade_figures::trade_figures;
 use super::trades::trade_metrics;
-use super::value::{Measured, Metric};
+use super::value::{Measured, Metric, Unit};
 use crate::results::view::{RateUsed, ViewDay, ViewTrade};
 use serde::{Deserialize, Serialize};
 
@@ -33,6 +33,7 @@ pub struct ViewBasis<'a> {
     pub capital_paise: Option<i64>,
     pub risk_free_rates: &'a [RateUsed],
     pub sessions_per_year: Option<f64>,
+    pub benchmark_sharpe: Option<f64>,
     pub trades_index: bool,
     pub charges_by_component: ComponentTotals,
     pub intraday_max_drawdown: Metric,
@@ -87,6 +88,8 @@ pub struct Metrics {
     pub sharpe_se_lo: Metric,
     pub sharpe_se_mo: Metric,
     pub psr_0: Metric,
+    #[serde(default = "kept_before_the_benchmark")]
+    pub psr_benchmark: Metric,
     pub min_trl: Metric,
     pub win_rate_ci: Metric,
     pub mc_max_drawdown_p50: Metric,
@@ -118,6 +121,10 @@ pub struct Metrics {
     pub trades_dropped: Option<usize>,
 }
 
+fn kept_before_the_benchmark() -> Metric {
+    Metric::needs_benchmark(0, Unit::Ratio)
+}
+
 pub fn compute(
     days: &[ViewDay],
     trades: &[ViewTrade],
@@ -136,6 +143,7 @@ pub fn compute(
         basis.capital_paise,
         basis.risk_free_rates,
         basis.sessions_per_year,
+        basis.benchmark_sharpe,
     );
     let cost_facts = CostFacts {
         fills: facts.fills,
@@ -202,6 +210,7 @@ pub fn compute(
         sharpe_se_lo: capital.sharpe_se_lo,
         sharpe_se_mo: capital.sharpe_se_mo,
         psr_0: capital.psr_0,
+        psr_benchmark: capital.psr_benchmark,
         min_trl: capital.min_trl,
         win_rate_ci: edge.win_rate_ci,
         mc_max_drawdown_p50: edge.mc_max_drawdown_p50,

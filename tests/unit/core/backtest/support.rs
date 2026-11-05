@@ -267,6 +267,7 @@ pub fn fields(from: Date, to: Date) -> RunFields {
         bar_timeframe: None,
         fill_model: FillModel::NextTouch,
         capital_paise: Some(50_000_000),
+        benchmark_sharpe: None,
         include_untrusted_days: false,
     }
 }

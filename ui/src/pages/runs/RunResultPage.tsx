@@ -89,6 +89,7 @@ function Results({
             metrics={shown}
             days={days}
             capitalPaise={detail.capital_paise}
+            benchmarkSharpe={detail.benchmark_sharpe}
             trials={trials}
             onAllTrades={() => setTab('trades')}
           />

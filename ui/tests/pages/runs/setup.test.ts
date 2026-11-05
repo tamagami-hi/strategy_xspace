@@ -3,6 +3,7 @@ import type { SetupSpec } from '../../../src/api/types/runs'
 import {
   EMPTY_FORM,
   backing,
+  benchmarkOf,
   capitalOf,
   daySources,
   fieldsOf,
@@ -107,6 +108,22 @@ describe('the capital', () => {
     expect(capitalOf('five').problem).toBe('Capital is a positive number of rupees')
     expect(capitalOf('0').problem).toBe('Capital is a positive number of rupees')
     expect(capitalOf('-5').problem).toBe('Capital is a positive number of rupees')
+  })
+})
+
+describe('the benchmark', () => {
+  it.each([
+    ['', null],
+    ['  ', null],
+    ['1.5', 1.5],
+    ['0', 0],
+    ['-0.5', -0.5],
+  ])('reads %j as %j, with no problem', (text, value) => {
+    expect(benchmarkOf(text)).toEqual({ value, problem: null })
+  })
+
+  it.each(['high', '1.5x', 'Infinity', '1e999'])('refuses %j', (text) => {
+    expect(benchmarkOf(text)).toEqual({ value: null, problem: 'The benchmark is a number, such as 1.5' })
   })
 })
 

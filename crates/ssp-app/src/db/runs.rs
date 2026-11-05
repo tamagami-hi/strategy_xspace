@@ -17,6 +17,7 @@ pub struct NewRun<'a> {
     pub bar_timeframe: Option<&'a str>,
     pub fill_model: &'a str,
     pub capital_paise: Option<i64>,
+    pub benchmark_sharpe: Option<f64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
     pub holdout_spent: bool,
@@ -37,6 +38,7 @@ pub struct RunRow {
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
     pub capital_paise: Option<i64>,
+    pub benchmark_sharpe: Option<f64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
     pub holdout_spent: bool,
@@ -66,7 +68,8 @@ macro_rules! run_select {
     () => {
         "select r.id, r.owner_id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
          r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
-         r.fill_model, r.capital_paise, r.brokerage_plan_id, r.include_untrusted_days, \
+         r.fill_model, r.capital_paise, r.benchmark_sharpe, r.brokerage_plan_id, \
+         r.include_untrusted_days, \
          r.holdout_spent, r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
          r.sweep_id, r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
          r.finished_at from runs r join users u on u.id = r.owner_id \
@@ -83,8 +86,8 @@ pub async fn insert(
     sqlx::query(
         "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
          date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
-         include_untrusted_days, holdout_spent, status, created_at) values ($1, $2, $3, $4, $5, \
-         'run', $6, $7, $8, $9, $10, $11, $12, $13, $14, 'queued', $15)",
+         include_untrusted_days, holdout_spent, status, created_at, benchmark_sharpe) values \
+         ($1, $2, $3, $4, $5, 'run', $6, $7, $8, $9, $10, $11, $12, $13, $14, 'queued', $15, $16)",
     )
     .bind(id)
     .bind(run.owner)
@@ -101,6 +104,7 @@ pub async fn insert(
     .bind(run.include_untrusted_days)
     .bind(run.holdout_spent)
     .bind(now)
+    .bind(run.benchmark_sharpe)
     .execute(connection)
     .await?;
     Ok(id)

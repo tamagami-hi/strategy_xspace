@@ -108,6 +108,7 @@ fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String
         },
         unverified_rates: outcome.unverified_rates,
         capital_paise: attached.capital_paise,
+        benchmark_sharpe: None,
         risk_free_rates: attached.risk_free_rates.iter().map(rate).collect(),
         strategy: attached.strategy.clone(),
     };

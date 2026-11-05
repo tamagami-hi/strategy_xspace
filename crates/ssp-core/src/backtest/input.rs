@@ -65,7 +65,7 @@ impl FillModel {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RunFields {
     pub date_from: Date,
     pub date_to: Date,
@@ -73,6 +73,7 @@ pub struct RunFields {
     pub bar_timeframe: Option<BarTimeframe>,
     pub fill_model: FillModel,
     pub capital_paise: Option<i64>,
+    pub benchmark_sharpe: Option<f64>,
     pub include_untrusted_days: bool,
 }
 

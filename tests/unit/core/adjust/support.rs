@@ -119,6 +119,7 @@ pub fn run(plan: bool) -> Run<'static> {
         tables: tables(plan),
         unverified_rates: false,
         capital_paise: Some(50_000_000),
+        benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: StrategyVersion {
             strategy_id: "s1".to_string(),

@@ -4,13 +4,14 @@ import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { isGap, longestDrawdown } from './drawdown'
-import { NEEDS_CAPITAL } from './metricList'
+import { NEEDS_CAPITAL, PSR_BENCHMARK } from './metricList'
 
 export const EXCL_BROKERAGE = 'excl. brokerage'
 export const UNVERIFIED = 'charges from unverified rates'
 export const SLIPPAGE_UNSET = 'slippage % not set'
 export const NOT_YET = 'not computed yet'
 const NEEDS_CAPITAL_TEXT = 'needs capital'
+const NEEDS_BENCHMARK_TEXT = 'needs benchmark'
 const NO_RATE_TEXT = 'no rate entered'
 const PERCENT_PLACES = 2
 
@@ -89,10 +90,16 @@ export function valueText(metric: Metric) {
   if (metric.needs === 'rate') {
     return NO_RATE_TEXT
   }
+  if (metric.needs === 'benchmark') {
+    return NEEDS_BENCHMARK_TEXT
+  }
   return metric.value === null ? UNKNOWN : formatValue(metric.value, metric.unit)
 }
 
 export function absentText(key: string, capitalPaise: number | null) {
+  if (key === PSR_BENCHMARK) {
+    return NEEDS_BENCHMARK_TEXT
+  }
   return NEEDS_CAPITAL.has(key) && capitalPaise === null ? NEEDS_CAPITAL_TEXT : NOT_YET
 }
 

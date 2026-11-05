@@ -4,6 +4,16 @@ use crate::results::view::ViewDay;
 use std::collections::BTreeMap;
 use time::Date;
 
+const PSR_BENCHMARK_START: &str = "  \"psr_benchmark\": {";
+const PSR_BENCHMARK_END: &str = "\n  },\n";
+
+pub fn without_psr_benchmark(text: &str) -> String {
+    let start = text.find(PSR_BENCHMARK_START).expect("the new key");
+    let length = text[start..].find(PSR_BENCHMARK_END).expect("its end");
+    let end = start + length + PSR_BENCHMARK_END.len();
+    [&text[..start], &text[end..]].concat()
+}
+
 pub struct Booked {
     pub gross: i64,
     pub spread: i64,

@@ -1,17 +1,28 @@
 use crate::archive::support::fixtures;
 use crate::backtest::support::{Bench, example, fields, files_in};
+use crate::metrics::report::METRICS_FILE;
+use crate::metrics::support::without_psr_benchmark;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde_json::{Map, Value};
 use std::fs;
 use std::path::Path;
 use time::macros::date;
 
+fn kept_bytes(name: &str, bytes: Vec<u8>) -> Vec<u8> {
+    if name != METRICS_FILE {
+        return bytes;
+    }
+    let text = String::from_utf8(bytes).unwrap();
+    without_psr_benchmark(&text).into_bytes()
+}
+
 fn sha256_of(folder: &Path) -> Map<String, Value> {
     files_in(folder)
         .into_iter()
         .map(|name| {
             let bytes = fs::read(folder.join(&name)).unwrap();
-            let hex: String = digest(&SHA256, &bytes)
+            let kept = kept_bytes(&name, bytes);
+            let hex: String = digest(&SHA256, &kept)
                 .as_ref()
                 .iter()
                 .map(|byte| format!("{byte:02x}"))
