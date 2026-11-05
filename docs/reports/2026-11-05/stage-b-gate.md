@@ -4,14 +4,14 @@
 
 ## Verdict
 
-**Awaiting the operator.** The gate is the operator's (rule 10) and it is not closed by this report. CI has not run on this code. The local sweep is green, and every milestone's work is on `main`, with what is not met listed under each one and under the limits below.
+**Awaiting the operator.** The gate is the operator's (rule 10) and it is not closed by this report. CI is green on `52a2927` (run 42014206841, all eight jobs), after three failed runs whose findings are in the CI section. The local sweep is green, and every milestone's work is on `main`, with what is not met listed under each one and under the limits below.
 
 What the operator must do:
 
 1. Read "What to look at first", below.
-2. Push `main`; it was 635 commits ahead of `origin/main` (`d0ff4a5`) before this close.
-3. Read CI on the pushed commit, and fill in the CI section below.
-4. Decide the gate, and say so. Until then Stage C does not start.
+2. Decide the gate, and say so. Until then Stage C does not start.
+
+`main` is pushed: the operator asked for each push, and CI has been read.
 
 ## The commits
 
@@ -22,7 +22,12 @@ What the operator must do:
 | `4c4a60f` | The close's docs commit: this report, the three plans at their new paths, the front pages and `CLAUDE.md`. Documents only; the fingerprint stays `f1cace2`. |
 | `350d137` | Removes the three plans' old paths, which `4c4a60f` left behind. Documents only. |
 | the commit after it | Writes the ledger's block into `CLAUDE.md` and names these commits here, which `350d137`'s body says it did and did not. Documents only. |
-| `d0ff4a5` | The last pushed `main`, and the last commit CI ran on (Stage A's gate). |
+| `d0ff4a5` | The last `main` pushed before Stage B's close, and Stage A's gate. |
+| `a034b29` | CI's workflow: the end-to-end job installs the worker, and the Rust job frees disk before coverage. |
+| `1f6ef2e` | The worker's child leaves before Arrow can hold its exit. |
+| `3ec1406` | A market read's test waits for the read to begin. |
+| **`7561da7`** | `compare` answers nothing for identical series, or an error not above zero. The code fingerprint now. |
+| **`52a2927`** | `7561da7` and its `records:` commit: the commit CI passed. |
 
 ## The sweep at `f1cace2`
 
@@ -45,7 +50,7 @@ What the operator must do:
 | env examples | the two files' keys compared | equal, 34 keys each, `SSP_LOT_MASTER_URL`, `SSP_CACHE_DIR`, `SSP_CACHE_BUDGET_GIB`, `SSP_FEED_BIND`, `SSP_FEED_DATABASE_URL` and `SSP_FEED_ACCESS_AUD` among them |
 | whitespace | `git diff --check 9881969 HEAD` over the code paths | pass |
 
-**The sweep builds no image.** The three images were last built by CI on `d0ff4a5`; B2's and B10's evidence built `ssp-app` and `ssp-feed` images of their own at `c1e538d`. So the images at this code are CI's to prove.
+**The sweep builds no image; CI did, at `52a2927`, all three.** Before that: The three images were last built by CI on `d0ff4a5`; B2's and B10's evidence built `ssp-app` and `ssp-feed` images of their own at `c1e538d`. So the images at this code are CI's to prove.
 
 ## Every milestone, against main
 
@@ -233,17 +238,22 @@ All the operator's. `tally decision list` holds each with its status; the rows a
 
 ## CI
 
-**Not yet run on this code.** The operator pushes later. The last CI is run 41188902369 on `d0ff4a5` (Stage A's gate). CI adds what the sweep did not run: the three images with their acceptance lines and uid, and the suites on a clean machine against its `postgres:17-alpine` service.
+**Green on `52a2927`: run 42014206841, all eight jobs.** It ran the suites on a clean machine against its own Postgres, and built the three images, which the sweep does not. Rust 2,612 tests, lines 96.59%; Python 857, 97.91%; Vitest 998, lines 98.67%; Playwright 40 of 40; `cargo audit` no vulnerabilities over 360 crates, with `paste` unmaintained as before.
 
-To fill in after the push:
+It took four runs. The first was the first CI on 639 commits, and each failure was real:
 
-| run | head | created (IST) | conclusion |
-| --- | --- | --- | --- |
-| ________ | ________ | ________ | ________ |
+| run | head | created (IST) | conclusion | what it found |
+| --- | --- | --- | --- | --- |
+| 41989618084 | `7ff2834` | 13:16 | failure | The end-to-end job had no worker, so three journeys waited for an analysis that never came; coverage ran out of the runner's disk. Both in the workflow, fixed at `a034b29`. |
+| 41993067758 | `ed9d119` | 13:45 | failure | **A real hang:** a child stopping early could deadlock at exit, Arrow's pool waiting on a thread parked after Python finalized, until its wall-clock limit, and the job then blamed the limit. 1 run in 25 on two CPUs here, 0 in 60 after `1f6ef2e`. Also a test's race, fixed at `3ec1406`. |
+| 42000372249 | `dc91a3e` | 14:41 | failure | **A rounding case:** a series against itself gave an error of `nan` on that runner's CPU, so a comparison could show a difference of 0 with a blank interval and a p-value of 0.019. Fixed at `7561da7`. |
+| 42014206841 | `52a2927` | 16:21 | **success** | All eight jobs. |
+
+**What this says about the sweep:** it was green at `f1cace2` and these four were all there. Two are bugs a user could have met, and both hid behind timing or a CPU's rounding, which one machine and one run don't show. Landings run only their own track's tests, so CI on a clean machine is the check that found them. The code-check record now stands at `7561da7`, on CI's numbers.
 
 ## What to look at first
 
-1. **Push, and read CI.** No image has been built on this code, and 635 commits have never run there.
+1. **CI's two real finds,** in the CI section: the exit hang and the rounding case. Both are fixed; read them as a sign of what one machine can't show, and of how little has yet run on real days at scale.
 2. **The repo rate, which you will wire later.** Until a `risk_free_rates` row exists, attribution, the smile and a delta strike rule read unknown on a real run, a Sharpe ratio reads "of P&L", and attribution's real-day residual stays unmeasured.
 3. **Costs.** Charges come from unverified seeded rows until you verify them (SIM-4). The first real lot refresh is also the first check of the broker file's shape, and needs HTTPS out to `images.dhan.co`.
 4. **ANA-12's edge.** `tables/attribution_book.parquet` holds the book's Greeks and `tables/smile.parquet` the IVs inside a run's folder. Say whether that is what ANA-12 meant, and whether a failed or cancelled market read should lose its `view/`.
