@@ -48,6 +48,12 @@ jobs:
       - if: steps.crate.outputs.present == 'true'
         run: cargo test --locked
       - if: steps.crate.outputs.present == 'true'
+        name: Free the disk for coverage's own build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          cargo clean
+          df -h .
+      - if: steps.crate.outputs.present == 'true'
         name: Coverage, at least 80% of lines
         run: cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80
       - if: steps.crate.outputs.present == 'true'
@@ -162,6 +168,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - if: steps.e2e.outputs.present == 'true'
         run: cargo build --locked -p ssp-app
+      - if: steps.e2e.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.10.11"
+      - if: steps.e2e.outputs.present == 'true'
+        run: uv sync --locked
+        working-directory: python
       - if: steps.e2e.outputs.present == 'true'
         uses: actions/setup-node@v4
         with:
