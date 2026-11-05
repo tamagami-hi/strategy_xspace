@@ -13,30 +13,30 @@ use uuid::Uuid;
 const BINARY: &str = env!("CARGO_BIN_EXE_ssp-app");
 const FROM: &str = "2026-10-19";
 const TO: &str = "2026-10-28";
-const DUMP: &str = "select json_build_object(\
+pub const DUMP: &str = "select json_build_object(\
     'market_sessions', coalesce((select json_agg(t order by id) from market_sessions t), '[]'), \
     'risk_free_rates', coalesce((select json_agg(t order by id) from risk_free_rates t), '[]'), \
     'lot_sizes', coalesce((select json_agg(t order by id) from lot_sizes t), '[]'), \
     'charge_rates', coalesce((select json_agg(t order by id) from charge_rates t), '[]'))::jsonb";
 
-struct Files {
+pub struct Files {
     folder: tempfile::TempDir,
 }
 
 impl Files {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             folder: tempfile::tempdir().unwrap(),
         }
     }
 
-    fn write(&self, name: &str, value: &Value) -> PathBuf {
+    pub fn write(&self, name: &str, value: &Value) -> PathBuf {
         let path = self.folder.path().join(name);
         fs::write(&path, value.to_string()).unwrap();
         path
     }
 
-    fn out(&self) -> PathBuf {
+    pub fn out(&self) -> PathBuf {
         self.folder.path().to_path_buf()
     }
 }
@@ -52,6 +52,16 @@ fn check_run(
     range: (&str, &str),
     out: &Path,
     adjustment: Option<&Path>,
+) -> (Option<i32>, Value, String) {
+    let files = [registry, admin, strategy, out];
+    check_run_with(files, range, adjustment, &[])
+}
+
+pub fn check_run_with(
+    [registry, admin, strategy, out]: [&Path; 4],
+    range: (&str, &str),
+    adjustment: Option<&Path>,
+    flags: &[&str],
 ) -> (Option<i32>, Value, String) {
     let examples = text(&examples());
     let (registry, admin, strategy, out) = (text(registry), text(admin), text(strategy), text(out));
@@ -77,13 +87,14 @@ fn check_run(
     if let Some(adjustment) = &adjustment {
         args.extend(["--adjustment", adjustment.as_str()]);
     }
+    args.extend(flags);
     let output = run_to_exit(BINARY, &args, &[]);
     let report = serde_json::from_slice(&output.stdout).unwrap_or(Value::Null);
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     (output.status.code(), report, stderr)
 }
 
-async fn done_run(app: &TestApp) -> (Uuid, Value) {
+pub async fn done_run(app: &TestApp) -> (Uuid, Value) {
     let admin = app.admin().await;
     let created = create(app, &admin, "example A", example_a()).await;
     let strategy: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();

@@ -1,3 +1,4 @@
+use crate::check_attribution::AttributionCheck;
 use serde::Serialize;
 use serde_json::{Value, json};
 use ssp_core::backtest::RunError;
@@ -22,6 +23,7 @@ pub struct Report {
     pub refused: Option<Refused>,
     pub base: Option<Viewed>,
     pub adjustment: Option<Adjustment>,
+    pub attribution: Option<AttributionCheck>,
     pub rows: Option<RowsUsed>,
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<LargestDay>,

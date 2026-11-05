@@ -33,7 +33,7 @@ const HELD: &str = "select r.status, r.sweep_id, \
     exists (select 1 from holdouts h where h.spent_run_id = r.id) as spent, \
     exists (select 1 from analyses a where r.id = any(a.subject_ids) \
             and a.subject_kind = 'compare' and a.owner_id <> r.owner_id) as cited, \
-    exists (select 1 from analyses a join jobs j on j.kind = 'analysis' \
+    exists (select 1 from analyses a join jobs j on j.kind in ('analysis', 'market_read') \
             and j.target->>'analysis_id' = a.id::text \
             where r.id = any(a.subject_ids) and j.status in ('claimed', 'running')) as analysing \
     from runs r where r.id = $1 and r.owner_id = $2 and r.kind = 'run' for update of r";
@@ -94,7 +94,8 @@ pub async fn remove(
 ) -> sqlx::Result<Vec<Comparison>> {
     sqlx::query(
         "update jobs set status = 'cancelled', finished_at = $2, last_reason = 'run_deleted' \
-         where kind = 'analysis' and status = 'queued' and target->>'analysis_id' in \
+         where kind in ('analysis', 'market_read') and status = 'queued' \
+         and target->>'analysis_id' in \
          (select a.id::text from analyses a where $1 = any(a.subject_ids))",
     )
     .bind(id)

@@ -4,6 +4,7 @@ pub mod holding;
 pub mod leg;
 pub mod read;
 pub mod rows;
+pub mod step;
 pub mod stored;
 pub mod walk;
 
@@ -17,6 +18,9 @@ mod attribution_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/carried.rs"]
 mod carried;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/step.rs"]
+mod step_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/unchanged.rs"]
 mod unchanged;

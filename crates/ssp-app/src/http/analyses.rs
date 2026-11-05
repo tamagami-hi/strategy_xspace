@@ -11,6 +11,7 @@ use crate::http::limits::admission::admit;
 use crate::http::results::checked;
 use crate::jobs::analysis::seed as derived_seed;
 use crate::jobs::hold;
+use crate::jobs::market_read::{ATTRIBUTION, reads_market};
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
@@ -24,7 +25,7 @@ use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-const RUN_KINDS: [&str; 4] = ["full", "validation", "monte_carlo", "regimes"];
+const RUN_KINDS: [&str; 5] = ["full", "validation", "monte_carlo", "regimes", ATTRIBUTION];
 const SUITE_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
 const REPORT: &str = "report.json";
@@ -36,7 +37,7 @@ pub struct AnalysisBody {
     pub(super) subject_kind: String,
     pub(super) subject_ids: Vec<Uuid>,
     pub(super) adjustment_id: Option<Uuid>,
-    kind: String,
+    pub(super) kind: String,
     #[serde(default)]
     parameters: Option<Value>,
     seed: Option<String>,
@@ -265,7 +266,11 @@ pub async fn create(
     };
     analysis_rows::insert(&mut transaction, &new, now).await?;
     let target = json!({ "analysis_id": id });
-    let job = queue::enqueue(&mut transaction, Some(owner), Kind::Analysis, &target, now).await?;
+    let kind = match reads_market(&body.kind) {
+        true => Kind::MarketRead,
+        false => Kind::Analysis,
+    };
+    let job = queue::enqueue(&mut transaction, Some(owner), kind, &target, now).await?;
     transaction.commit().await?;
     let starts = starts_after(&state, now).await?;
     let answer = json!({ "analysis_id": id, "job_id": job.id, "starts_after_ts": starts });

@@ -15,7 +15,7 @@ pub const FAILED: &str = "failed";
 const ENDED: [&str; 2] = [FAILED, "cancelled"];
 
 pub fn analysis_of(row: &JobRow) -> Option<Uuid> {
-    if row.kind != Kind::Analysis.name() {
+    if row.kind != Kind::Analysis.name() && row.kind != Kind::MarketRead.name() {
         return None;
     }
     row.target.0.get("analysis_id")?.as_str()?.parse().ok()
@@ -25,9 +25,9 @@ async fn stored(
     connection: &mut PgConnection,
     data: Option<&Path>,
     analysis: Uuid,
-    job: &JobRow,
+    status: &str,
 ) -> sqlx::Result<Option<i64>> {
-    let Some(data) = data.filter(|_| ENDED.contains(&job.status.as_str())) else {
+    let Some(data) = data.filter(|_| ENDED.contains(&status)) else {
         return Ok(None);
     };
     let output = analyses::output_path(connection, analysis).await?;
@@ -41,15 +41,34 @@ pub async fn mirror(
     job: &JobRow,
     now: OffsetDateTime,
 ) -> sqlx::Result<()> {
-    let failed = job.status == FAILED;
-    let summary = failed.then(|| json!({ "error": job.error }));
-    let bytes = stored(connection, data, analysis, job).await?;
+    ended(
+        connection,
+        data,
+        analysis,
+        &job.status,
+        job.error.as_deref(),
+        now,
+    )
+    .await
+}
+
+pub async fn ended(
+    connection: &mut PgConnection,
+    data: Option<&Path>,
+    analysis: Uuid,
+    status: &str,
+    error: Option<&str>,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    let failed = status == FAILED;
+    let summary = failed.then(|| json!({ "error": error }));
+    let bytes = stored(connection, data, analysis, status).await?;
     sqlx::query(
         "update analyses set status = $2, summary = coalesce($3, summary), finished_at = $4, \
          results_bytes = coalesce($5, results_bytes) where id = $1",
     )
     .bind(analysis)
-    .bind(&job.status)
+    .bind(status)
     .bind(summary)
     .bind(failed.then_some(now))
     .bind(bytes)

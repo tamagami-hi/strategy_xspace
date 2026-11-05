@@ -6,6 +6,7 @@ use crate::exchange::Exchange;
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
 use crate::exposure::rows::AttributionRow;
+use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
 use crate::exposure::walk::walk;
 use crate::results::daily::DailyRow;

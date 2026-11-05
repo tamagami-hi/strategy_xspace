@@ -1,3 +1,5 @@
+pub use crate::cli_run::RunArgs;
+use crate::cli_run::parse_run;
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -11,7 +13,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--admin <file>] [--data <dir>] \
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
-                         [--adjustment <file>] [--data <dir>] [--cache <dir>] \
+                         [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
                          | check store --archive <dir> --registry <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \
@@ -43,20 +45,6 @@ pub struct RegisterArgs {
     pub registry: PathBuf,
     pub admin: Option<PathBuf>,
     pub data: Option<PathBuf>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RunArgs {
-    pub archive: PathBuf,
-    pub registry: PathBuf,
-    pub admin: PathBuf,
-    pub strategy: PathBuf,
-    pub from: Date,
-    pub to: Date,
-    pub out: PathBuf,
-    pub adjustment: Option<PathBuf>,
-    pub data: Option<PathBuf>,
-    pub cache: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -217,66 +205,6 @@ fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs
     })
 }
 
-fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
-    let mut paths: [Option<PathBuf>; 8] = Default::default();
-    let (mut from, mut to) = (None, None);
-    while let Some(flag) = args.next() {
-        let Some(at) = RUN_PATHS.iter().position(|name| *name == flag) else {
-            let name = match flag.as_str() {
-                "--from" => "--from",
-                "--to" => "--to",
-                _ => return Err(UsageError::UnknownFlag(flag)),
-            };
-            let value = date(name, value_of(&mut args, name)?)?;
-            once(
-                if name == "--from" { &mut from } else { &mut to },
-                value,
-                name,
-            )?;
-            continue;
-        };
-        let name = RUN_PATHS[at];
-        let value = value_of(&mut args, name)?;
-        once(&mut paths[at], PathBuf::from(value), name)?;
-    }
-    let [
-        archive,
-        registry,
-        admin,
-        strategy,
-        out,
-        adjustment,
-        data,
-        cache,
-    ] = paths;
-    let needed =
-        |path: Option<PathBuf>, at: usize| path.ok_or(UsageError::MissingRunFlag(RUN_PATHS[at]));
-    let (archive, registry, admin, strategy) = (
-        needed(archive, 0)?,
-        needed(registry, 1)?,
-        needed(admin, 2)?,
-        needed(strategy, 3)?,
-    );
-    let from = from.ok_or(UsageError::MissingRunFlag("--from"))?;
-    let to = to.ok_or(UsageError::MissingRunFlag("--to"))?;
-    let out = needed(out, 4)?;
-    if from > to {
-        return Err(UsageError::FromAfterTo { from, to });
-    }
-    Ok(RunArgs {
-        archive,
-        registry,
-        admin,
-        strategy,
-        from,
-        to,
-        out,
-        adjustment,
-        data,
-        cache,
-    })
-}
-
 fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, UsageError> {
     let mut values: [Option<String>; STORE_FLAGS.len()] = Default::default();
     while let Some(flag) = args.next() {
@@ -351,18 +279,7 @@ const STORE_FLAGS: [&str; 10] = [
     "--limit-mib",
 ];
 
-const RUN_PATHS: [&str; 8] = [
-    "--archive",
-    "--registry",
-    "--admin",
-    "--strategy",
-    "--out",
-    "--adjustment",
-    "--data",
-    "--cache",
-];
-
-fn value_of(
+pub(crate) fn value_of(
     args: &mut impl Iterator<Item = String>,
     flag: &'static str,
 ) -> Result<String, UsageError> {
@@ -371,7 +288,11 @@ fn value_of(
         .ok_or(UsageError::MissingValue(flag))
 }
 
-fn once<T>(slot: &mut Option<T>, value: T, flag: &'static str) -> Result<(), UsageError> {
+pub(crate) fn once<T>(
+    slot: &mut Option<T>,
+    value: T,
+    flag: &'static str,
+) -> Result<(), UsageError> {
     if slot.replace(value).is_some() {
         return Err(UsageError::Repeated(flag));
     }
@@ -382,7 +303,7 @@ fn underlying_named(value: String) -> Result<Underlying, UsageError> {
     Underlying::from_name(&value).ok_or(UsageError::NotAnUnderlyingName(value))
 }
 
-fn date(flag: &'static str, value: String) -> Result<Date, UsageError> {
+pub(crate) fn date(flag: &'static str, value: String) -> Result<Date, UsageError> {
     parse_date(&value).ok_or(UsageError::BadDate { flag, value })
 }
 

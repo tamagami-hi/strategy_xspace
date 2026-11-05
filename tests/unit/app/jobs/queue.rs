@@ -10,6 +10,7 @@ fn each_kind_reads_back_from_the_name_the_table_checks() {
             "sweep",
             "walk_forward",
             "analysis",
+            "market_read",
             "transcode",
             "registry_check",
             "lot_refresh"

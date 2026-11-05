@@ -4,11 +4,13 @@ mod audit_retention;
 pub mod auth;
 pub mod catalogue;
 pub mod check;
+pub mod check_attribution;
 pub mod check_run;
 mod check_run_files;
 pub mod check_run_report;
 pub mod check_store;
 pub mod cli;
+mod cli_run;
 pub mod clock;
 pub mod config;
 pub mod db;
@@ -26,6 +28,7 @@ use config::{AccessMode, AppConfig};
 use http::AppState;
 use jobs::builder::{self, Builder};
 use jobs::lot_refresh::{self, LotRefresh};
+use jobs::market_read::{self, MarketRead};
 use jobs::queue::{self, Kind};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
@@ -228,6 +231,12 @@ async fn start_jobs(
     let sweeper = Arc::new(Sweeper {
         builder: builder.clone(),
     });
+    let market_read = Arc::new(MarketRead {
+        pool: pool.clone(),
+        archive: archive.clone(),
+        app_data: app_data.to_path_buf(),
+        cache: cache_dir.clone(),
+    });
     let mut handlers = HashMap::from([
         (
             Kind::RegistryCheck,
@@ -236,6 +245,7 @@ async fn start_jobs(
         (Kind::BuilderRun, builder::handler(builder.clone())),
         (Kind::Sweep, sweep::handler(sweeper.clone())),
         (Kind::WalkForward, sweep::handler(sweeper)),
+        (Kind::MarketRead, market_read::handler(market_read)),
     ]);
     if let Some(cache) = cache_dir {
         let transcoder = Transcoder {

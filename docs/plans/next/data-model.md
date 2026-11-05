@@ -94,8 +94,8 @@ run_adjustments
             -- immutable: a new setting is a new row; applying an existing setting again makes that row current;
             -- a trigger refuses an UPDATE of any column but analysis_id, set once its analysis is queued
 jobs        id, owner_id null,                    -- null for the system jobs transcode, registry_check and lot_refresh
-            kind text check (kind in ('builder_run','sweep','walk_forward',
-                                      'analysis','transcode','registry_check','lot_refresh')),
+            kind text check (kind in ('builder_run','sweep','walk_forward','analysis',
+                                      'market_read','transcode','registry_check','lot_refresh')),
             target jsonb,                         -- {"run_id"}, {"sweep_id"}, {"analysis_id"}, {"dates":["2026-10-28"]}, {"after_close":"2026-10-28"}, or {} for registry_check
             status text check (status in ('queued','claimed','running','done','failed','cancelled')),
                                                   -- the truth for execution: claimed when a runner takes it, running once it
@@ -260,6 +260,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet
+      analysis/<adjustment_id|base>-attribution/   laid out as a view's: asked for, ANA-11
+        view/                                 a copy of the view's three files, beside attribution.parquet, book.parquet and attribution.json
         report.json                           the analysis's numbers, each with its sample size and interval (ANA-2)
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)
@@ -278,7 +280,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   tmp/                                        a job's scratch, removed when it ends
 ```
 
-A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). **An analysis a user asks for of a run, sweep or walk-forward is written into the view's own folder,** as the automatic one is: its outputs replace the earlier ones, and `manifest.json`'s `analysis_id` says whose they are. Only a comparison has a folder of its own, `analyses/<analysis_id>/` (settled 2026-11-05 against the code). The worker mounts `/app/data` and nothing else.
+A run's directory is written under `runs/.<run_id>.partial/` and renamed when complete, so a crash never leaves a half run that looks finished; a view is written the same way. **Whether an analysis has finished is its `jobs` row**, never the folder: the dashboard shows an analysis only when its job is `done` ([analytics-worker](../../engine/next/analytics-worker.md) §4). **An analysis a user asks for of a run, sweep or walk-forward is written into the view's own folder,** as the automatic one is: its outputs replace the earlier ones, and `manifest.json`'s `analysis_id` says whose they are. Only a comparison has a folder of its own, `analyses/<analysis_id>/` (settled 2026-11-05 against the code), and an analysis that reads the market its view's `<view>-<kind>/` beside the view's, since `market_read` writes its `view/` there first ([analytics-plan](../../engine/next/analytics-plan.md) §7, migration `0005`). The worker mounts `/app/data` and nothing else.
 
 ### Parquet schemas
 

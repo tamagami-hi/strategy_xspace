@@ -102,10 +102,12 @@ const CLAIM: &str = "with limit_of as (
 select j.id from jobs j, limit_of l
 where j.status = 'queued' and j.kind = any($1)
   and case
-    when j.kind in ('builder_run', 'sweep', 'walk_forward') then
-        (select count(*) from busy where kind in ('builder_run', 'sweep', 'walk_forward'))
+    when j.kind in ('builder_run', 'sweep', 'walk_forward', 'market_read') then
+        (select count(*) from busy
+         where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read'))
             < l.builder_jobs
-        and (select count(*) from busy where kind in ('builder_run', 'sweep', 'walk_forward')
+        and (select count(*) from busy
+             where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read')
              and owner_id = j.owner_id) < l.jobs_per_user
         and not exists (select 1 from jobs r where r.kind = 'registry_check'
                         and r.status in ('queued', 'claimed', 'running'))
@@ -320,7 +322,7 @@ pub async fn for_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<JobRow>> {
 pub async fn ahead_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<i64> {
     sqlx::query_scalar(
         "select count(*) from jobs j, jobs me where me.id = $1 and j.status = 'queued' \
-         and j.kind in ('builder_run', 'sweep', 'walk_forward') \
+         and j.kind in ('builder_run', 'sweep', 'walk_forward', 'market_read') \
          and (j.priority > me.priority or (j.priority = me.priority \
          and (j.created_at, j.id) < (me.created_at, me.id)))",
     )

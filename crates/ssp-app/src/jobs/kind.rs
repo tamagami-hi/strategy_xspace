@@ -4,17 +4,19 @@ pub enum Kind {
     Sweep,
     WalkForward,
     Analysis,
+    MarketRead,
     Transcode,
     RegistryCheck,
     LotRefresh,
 }
 
 impl Kind {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::BuilderRun,
         Self::Sweep,
         Self::WalkForward,
         Self::Analysis,
+        Self::MarketRead,
         Self::Transcode,
         Self::RegistryCheck,
         Self::LotRefresh,
@@ -26,6 +28,7 @@ impl Kind {
             Self::Sweep => "sweep",
             Self::WalkForward => "walk_forward",
             Self::Analysis => "analysis",
+            Self::MarketRead => "market_read",
             Self::Transcode => "transcode",
             Self::RegistryCheck => "registry_check",
             Self::LotRefresh => "lot_refresh",

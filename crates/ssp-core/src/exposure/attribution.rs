@@ -2,14 +2,18 @@ use super::day::{Market, read_day, window_of};
 use super::holding::Holding;
 use super::leg::{Carried, Closed, Parts};
 use super::rows::{AttributionRecord, AttributionRow, BookRow, CONVENTION, RateRead, TIME_BASIS};
+use super::step::ViewPart;
+use super::stored::write_attribution;
 use super::walk::DayPart;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
 use crate::registry::table::Registry;
+use crate::results::ResultsError;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::tables::rate_in_force;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::Arc;
 use time::Date;
 
@@ -183,10 +187,6 @@ impl<'a> Attribution<'a> {
         }
     }
 
-    pub fn dates(&self) -> Vec<Date> {
-        self.opening.clone()
-    }
-
     fn view_day(&self, date: Date) -> Option<&'a ViewDay> {
         self.given.days.iter().find(|day| day.day.date == date)
     }
@@ -226,6 +226,16 @@ impl<'a> Attribution<'a> {
             book: self.book,
             record,
         }
+    }
+}
+
+impl ViewPart for Attribution<'_> {
+    fn dates(&self) -> Vec<Date> {
+        self.opening.clone()
+    }
+
+    fn write(self, view: &Path) -> Result<(), ResultsError> {
+        write_attribution(view, &self.finish())
     }
 }
 

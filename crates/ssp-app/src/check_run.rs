@@ -1,5 +1,6 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
+use crate::check_attribution::read_steps;
 use crate::check_run_files::{Files, adjusted};
 use crate::check_run_report::{Adjustment, LargestDay, Refused, Report, Timing, Viewed};
 use crate::cli::{RunArgs, USAGE};
@@ -39,7 +40,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const RUN_FOLDER: &str = "run";
 
-pub(crate) struct Given {
+pub struct Given {
     pub(crate) document: Document,
     pub(crate) strategy: StrategyVersion,
     pub(crate) rows: AdminRows,
@@ -70,6 +71,7 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
         refused: None,
         base: None,
         adjustment: None,
+        attribution: None,
         rows: None,
         unknown_charges: Default::default(),
         largest_day: None,
@@ -193,6 +195,14 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     let measuring = Instant::now();
     report.largest_day = largest_day(&args.archive, underlying, &given.document, &stored.days)?;
     report.timing.measure_ms = Some(millis(measuring.elapsed()));
+    if args.attribution {
+        let store = args.cache.as_ref().map(|cache| StoreAccess {
+            cache: cache.clone(),
+            limit: LIMIT_BYTES,
+            allow_untrusted: false,
+        });
+        report.attribution = Some(read_steps(given, &args.archive, store.as_ref(), &folder)?);
+    }
     Ok(())
 }
 

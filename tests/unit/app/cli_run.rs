@@ -50,6 +50,7 @@ fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
         adjustment: Some(PathBuf::from("vix.json")),
         data: Some(PathBuf::from("d")),
         cache: Some(PathBuf::from("c")),
+        attribution: false,
     };
     assert_eq!(run_with(&ALL), Ok(Command::CheckRun(every.clone())));
     let mut reversed: Vec<&str> = Vec::new();
@@ -128,4 +129,16 @@ fn the_usage_line_names_check_run_and_its_flags() {
     for flag in ["check run", "--strategy", "--out", "--adjustment"] {
         assert!(USAGE.contains(flag), "{flag}");
     }
+}
+
+#[test]
+fn check_run_takes_attribution_once_and_it_takes_no_value() {
+    let mut flags = ALL.to_vec();
+    flags.push("--attribution");
+    let Ok(Command::CheckRun(args)) = run_with(&flags) else {
+        panic!("{flags:?} did not parse");
+    };
+    assert!(args.attribution);
+    flags.push("--attribution");
+    assert_eq!(run_with(&flags), Err(UsageError::Repeated("--attribution")));
 }

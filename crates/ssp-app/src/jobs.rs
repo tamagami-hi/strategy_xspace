@@ -7,6 +7,7 @@ pub mod lot_master;
 pub mod lot_plan;
 pub mod lot_refresh;
 pub mod market;
+pub mod market_read;
 pub mod queue;
 pub mod registry;
 pub mod runner;

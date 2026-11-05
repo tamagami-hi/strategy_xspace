@@ -1,6 +1,7 @@
 use crate::clock::Clock;
 use crate::db::{runs, sweeps};
 use crate::jobs::builder::{self, RunEnd};
+use crate::jobs::market_read::{self, ReadEnd};
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
@@ -224,6 +225,7 @@ impl Runner {
         }
         let run = builder::run_of(&row);
         let sweep = sweep_of(&row);
+        let read = market_read::analysis_of(&row);
         let mut work = AbortOnDrop(tokio::spawn(handler(row)));
         let mut renewed = self.clock.now();
         let ended = loop {
@@ -253,7 +255,7 @@ impl Runner {
                 break Ended::Stopped(stop);
             }
         };
-        if let Err(error) = self.settle(id, run, sweep, ended).await {
+        if let Err(error) = self.settle(id, run, sweep, read, ended).await {
             tracing::warn!("jobs: {id} could not be settled: {error}");
         }
     }
@@ -275,6 +277,9 @@ impl Runner {
         }
         if marked && let Some(sweep) = sweep_of(row) {
             sweeps::mark_running(&mut transaction, sweep).await?;
+        }
+        if marked && let Some(analysis) = market_read::analysis_of(row) {
+            market_read::mark_running(&mut transaction, analysis).await?;
         }
         transaction.commit().await?;
         Ok(marked)
@@ -298,6 +303,7 @@ impl Runner {
         id: Uuid,
         run: Option<Uuid>,
         sweep: Option<Uuid>,
+        read: Option<Uuid>,
         ended: Ended,
     ) -> sqlx::Result<()> {
         let now = self.clock.now();
@@ -348,6 +354,18 @@ impl Runner {
             };
             let data = self.data.as_deref();
             sweep_end::mirror(&mut transaction, data, sweep, end, now).await?;
+        }
+        if let Some(analysis) = read.filter(|_| settled) {
+            let end = match &ended {
+                Ended::Finished(Outcome::Done(_)) => ReadEnd::Done,
+                Ended::Finished(Outcome::Failed(error)) => ReadEnd::Failed(error),
+                Ended::Stopped(Stop::Cancel) => ReadEnd::Cancelled,
+                Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open) => {
+                    ReadEnd::Queued
+                }
+            };
+            let data = self.data.as_deref();
+            market_read::mirror(&mut transaction, data, analysis, end, now).await?;
         }
         transaction.commit().await?;
         if !settled {

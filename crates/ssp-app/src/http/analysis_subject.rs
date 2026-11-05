@@ -6,6 +6,7 @@ use crate::http::AppState;
 use crate::http::analyses::{AnalysisBody, refused};
 use crate::http::error::ApiError;
 use crate::jobs::builder::run_folder;
+use crate::jobs::market_read::{folder_name, reads_market};
 use crate::jobs::sweep::sweep_relative;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use std::path::Path;
@@ -64,6 +65,10 @@ async fn run_subject(
             adjustment.to_string()
         }
         Some(_) => return Err(ApiError::not_found()),
+    };
+    let view = match reads_market(&body.kind) {
+        true => folder_name(&view, &body.kind),
+        false => view,
     };
     let folder = run_folder(Path::new(""), found.owner_id, run);
     let relative = folder.join(ANALYSIS_DIR).join(view);
