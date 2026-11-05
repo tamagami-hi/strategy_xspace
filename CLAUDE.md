@@ -38,7 +38,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **52%** overall; stage A the thin slice 100%, stage B widen every part 38%, stage C waits on the operator 0%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **84%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 0%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -46,18 +46,18 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 | B | B1 matrix reader | data | built |
 | B | B3 matrix registry | data | built |
 | B | B6 Python worker | product | built |
-| B | B4 simulator | data+engine+product | 18 of 23 tasks landed; T7b2 future/equity legs run: waits for Remaining mixed/equity/matrix-DTE execution; questions 36/37; future holding, expiry and archive-lot comparison remain guarded for T7c; T9 store against archive: waits for B2; product replay session (ssp-app, with B8): waits for B8; T8 candle_close: waits for stopped per operator after provider rate limit; unfinished changes retained; B4 close: waits for product replay session (ssp-app, with B8) |
-| B | B9 accounts and admin | product | 10 of 16 tasks landed; product next: 9 admin market page; 8b job admission and quotas: waits for analysis/sweep byte accounting remains; automatic follow-up admission landed in 8b2; 11 B2's ssp-app part: waits for B2; 8b3 analysis and sweep byte accounting: waits for stopped per operator after provider rate limit; unfinished changes retained |
-| B | B2 replay store | data+product | 3 of 13 tasks landed; data next: 5 streaming chain transcoder; 4 manifest and atomic publication: waits for stopped per operator after provider rate limit; unfinished changes retained; product transcode job and storage routes (B9 task 11): waits for B2's store on main; B2 data close: waits for product transcode job and storage routes (B9 task 11) |
-| B | B5 full builder | engine | not started |
-| B | B7 analytics | engine+product | not started |
-| B | B10 market data API | data | not started |
-| B | B8 full dashboard | product | not started |
+| B | B4 simulator | data+engine+product+metrics | 35 of 35 tasks landed |
+| B | B9 accounts and admin | product | 21 of 21 tasks landed |
+| B | B2 replay store | data+product | 18 of 18 tasks landed |
+| B | B5 full builder | engine+product | 24 of 24 tasks landed |
+| B | B7 analytics | engine+product+metrics+validation+analytics+data | 99 of 99 tasks landed |
+| B | B10 market data API | data | 22 of 22 tasks landed |
+| B | B8 full dashboard | product+dashboard | 39 of 39 tasks landed |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
 | C | C3 first deploy | - | waits for the operator and the .env |
 
-Tracks: data (`.temp/worktrees/data`, `track/data`); engine (`.temp/worktrees/engine`, `track/engine`); product (`.temp/worktrees/product`, `track/product`). Open questions: 36 (engine), 37 (engine); the next row is 38.
+Tracks: data (`.temp/worktrees/data`, `track/data`); engine (`.temp/worktrees/engine`, `track/engine`); product (`.temp/worktrees/product`, `track/product`); analytics (`.temp/worktrees/analytics`, `track/analytics`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`); metrics (`.temp/worktrees/metrics`, `track/metrics`); validation (`.temp/worktrees/validation`, `track/validation`). Open questions: none; the next row is 53.
 <!-- /tally:standing -->
 
 ## Task map

@@ -19,7 +19,9 @@ What the operator must do:
 | --- | --- |
 | **`f1cace2e63b0405743419cea8f33c829f04875d5` (`f1cace2`)** | The code the sweep ran on, and the code fingerprint: `checks_fingerprint` prints record `f1cace2`, main `f1cace2`, stands true. |
 | `d894c35` | `main` when this report was written: `f1cace2` and one `records:` commit. |
-| the close's docs commit | Carries this report, the three moved plans, the front pages and `CLAUDE.md`. Documents only; the fingerprint stays `f1cace2`. |
+| `4c4a60f` | The close's docs commit: this report, the three plans at their new paths, the front pages and `CLAUDE.md`. Documents only; the fingerprint stays `f1cace2`. |
+| `350d137` | Removes the three plans' old paths, which `4c4a60f` left behind. Documents only. |
+| the commit after it | Writes the ledger's block into `CLAUDE.md` and names these commits here, which `350d137`'s body says it did and did not. Documents only. |
 | `d0ff4a5` | The last pushed `main`, and the last commit CI ran on (Stage A's gate). |
 
 ## The sweep at `f1cace2`
