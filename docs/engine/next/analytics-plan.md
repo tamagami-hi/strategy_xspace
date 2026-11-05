@@ -169,7 +169,7 @@ Each item's method, formula, inputs, thresholds and library are in the validatio
 
 | Question | Analyses | Where |
 | --- | --- | --- |
-| **Is the mean daily P&L different from zero?** | t-test with Newey–West standard errors (R); Wilcoxon signed-rank and the binomial test of the win rate (R, not built: §13); a sign-flip or block permutation test (W) | R, W |
+| **Is the mean daily P&L different from zero?** | t-test with Newey–West standard errors (R); Wilcoxon signed-rank and the binomial test of the win rate (W); a sign-flip or block permutation test (W) | R, W |
 | **How sure is the Sharpe ratio?** | Lo's and Mertens–Opdyke's standard errors, the probabilistic Sharpe ratio (PSR) against zero and against the user's benchmark (not built: §13), the minimum track record length (MinTRL) | R |
 | **Is the best of many trials real?** | the deflated Sharpe ratio (DSR) with the family's effective N and the variance of its trials' Sharpe ratios; the minimum backtest length; the haircut Sharpe ratio (Harvey and Liu) under Bonferroni, Holm and BHY; the t-statistic hurdle of Harvey, Liu and Zhu (t > 3.0) | R-sweep |
 | **Which of many configurations beat a benchmark?** | Holm, Benjamini–Hochberg and Benjamini–Hochberg–Yekutieli adjusted p-values (R-sweep); White's reality check, Hansen's SPA, Romano–Wolf's StepM and the model confidence set over the trials (W, `arch`) | R-sweep, W |
@@ -250,7 +250,6 @@ Each of these is named above, and nothing computes it today:
 
 - **The Greeks of the book and the P&L attribution** (§2's exposure row, §7, the attribution stack of §9): a run records no Greeks, so a view holds none and the worker has nothing to draw.
 - **The smile within one expiry** (§7): a view holds no chain.
-- **The Wilcoxon signed-rank test and the binomial test of the win rate** (§5). The t-statistic and the permutation test answer the same question, and `win_rate_ci` gives the win rate's interval.
 - **The probabilistic Sharpe ratio against the user's benchmark** (§5): `psr_0` is against zero, and a run names no benchmark.
 - **The signature plot** (§6), which was to be measured once on this archive.
 - **The random-entry null and the noise test** (§5), deferred from the start.
