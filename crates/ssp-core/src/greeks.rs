@@ -112,6 +112,13 @@ impl FramePricing {
             rho: values.rho,
         })
     }
+
+    pub fn atm_iv(&self, chain: &Snapshot<'_>) -> Option<f64> {
+        let atm = chain.atm()?;
+        let call = self.greeks(chain, Side::Call, atm).ok()?.iv;
+        let put = self.greeks(chain, Side::Put, atm).ok()?.iv;
+        Some((call + put) / 2.0)
+    }
 }
 
 pub fn expiry_instant_ms(expiry: Date, exchange: Exchange, sessions: &[SessionRow]) -> Option<u64> {

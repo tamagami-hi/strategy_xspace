@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{Column, PriceField, Side};
+use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::error::DayError;
 use crate::archive::layout::Underlying;
@@ -160,11 +160,7 @@ pub fn market_row(
     let mut atm_iv = |frame: Option<usize>| -> Option<f64> {
         view.advance(day.second(frame?));
         let chain = view.latest()?;
-        let pricing = frame_pricing(&chain, rates, sessions).ok()?;
-        let atm = chain.atm()?;
-        let call = pricing.greeks(&chain, Side::Call, atm).ok()?.iv;
-        let put = pricing.greeks(&chain, Side::Put, atm).ok()?.iv;
-        Some((call + put) / 2.0)
+        frame_pricing(&chain, rates, sessions).ok()?.atm_iv(&chain)
     };
     row.atm_iv_open = atm_iv(first);
     row.atm_iv_close = atm_iv(last);

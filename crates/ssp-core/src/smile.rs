@@ -1,0 +1,304 @@
+use crate::archive::chain::columns::Side;
+use crate::archive::chain::day::DayColumns;
+use crate::clock::session_frames;
+use crate::exchange::{UnderlyingKind, exchange_of};
+use crate::greeks::{FramePricing, Unknown, frame_pricing};
+use crate::registry::table::Registry;
+use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
+use crate::view::{Snapshot, View};
+use std::sync::Arc;
+use time::Date;
+
+const WING_DELTA: f64 = 0.25;
+const MS_PER_SECOND: i64 = 1000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Moment {
+    Open,
+    Entry,
+    Close,
+}
+
+impl Moment {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Entry => "entry",
+            Self::Close => "close",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reason {
+    NoFrame,
+    AxisUntrusted,
+    NoRate,
+    Unclassified,
+    NoSession,
+    Expired,
+    NoForward,
+    NoAtm,
+    CallGap,
+    PutGap,
+    CallUnreached,
+    PutUnreached,
+}
+
+impl Reason {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::NoFrame => "no_frame",
+            Self::AxisUntrusted => "axis_untrusted",
+            Self::NoRate => "no_rate",
+            Self::Unclassified => "unclassified",
+            Self::NoSession => "no_session",
+            Self::Expired => "expired",
+            Self::NoForward => "no_forward",
+            Self::NoAtm => "no_atm",
+            Self::CallGap => "call_gap",
+            Self::PutGap => "put_gap",
+            Self::CallUnreached => "call_unreached",
+            Self::PutUnreached => "put_unreached",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Row {
+    pub date: Date,
+    pub moment: Moment,
+    pub ts: Option<i64>,
+    pub forward_paise: Option<f64>,
+    pub years: Option<f64>,
+    pub risk_free_rate_id: Option<i64>,
+    pub iv_atm: Option<f64>,
+    pub iv_call_25: Option<f64>,
+    pub iv_put_25: Option<f64>,
+    pub risk_reversal: Option<f64>,
+    pub butterfly: Option<f64>,
+    pub slope: Option<f64>,
+    pub slope_strikes: Option<u32>,
+    pub unknown: Option<Reason>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Quote {
+    position: usize,
+    iv: f64,
+    delta: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Wing {
+    iv: f64,
+    outer: usize,
+}
+
+impl From<Unknown> for Reason {
+    fn from(unknown: Unknown) -> Self {
+        match unknown {
+            Unknown::NoRiskFreeRate => Self::NoRate,
+            Unknown::Unclassified => Self::Unclassified,
+            Unknown::NoSession => Self::NoSession,
+            Unknown::Expired => Self::Expired,
+            Unknown::NoForward | Unknown::NoQuote | Unknown::OutsideBounds | Unknown::Solver => {
+                Self::NoForward
+            }
+        }
+    }
+}
+
+impl Row {
+    fn unread(date: Date, moment: Moment, ts: Option<i64>, unknown: Option<Reason>) -> Self {
+        Self {
+            date,
+            moment,
+            ts,
+            forward_paise: None,
+            years: None,
+            risk_free_rate_id: None,
+            iv_atm: None,
+            iv_call_25: None,
+            iv_put_25: None,
+            risk_reversal: None,
+            butterfly: None,
+            slope: None,
+            slope_strikes: None,
+            unknown,
+        }
+    }
+}
+
+pub fn day_rows(
+    day: &Arc<DayColumns>,
+    entry_ts: Option<i64>,
+    rates: &[RiskFreeRateRow],
+    sessions: &[SessionRow],
+) -> Vec<Row> {
+    let ids = Registry::default();
+    let mut view = View::new(Arc::clone(day), &ids);
+    let ends = session_ends(day, sessions);
+    let entry = entry_ts.map(|ts| (Moment::Entry, entry_frame(day, ts)));
+    [
+        Some((Moment::Open, ends.map(|(first, _)| first))),
+        entry,
+        Some((Moment::Close, ends.map(|(_, last)| last))),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|(moment, frame)| moment_row(day, &mut view, moment, frame, rates, sessions))
+    .collect()
+}
+
+fn session_ends(day: &DayColumns, sessions: &[SessionRow]) -> Result<(usize, usize), Reason> {
+    let exchange =
+        exchange_of(UnderlyingKind::Index, day.underlying().name()).ok_or(Reason::Unclassified)?;
+    let session =
+        session_in_force(sessions, exchange, Segment::Fo, day.date()).ok_or(Reason::NoSession)?;
+    let inside = session_frames(day, session.open, session.close);
+    match inside.is_empty() {
+        true => Err(Reason::NoFrame),
+        false => Ok((inside.start, inside.end - 1)),
+    }
+}
+
+fn entry_frame(day: &DayColumns, entry_ts: i64) -> Result<usize, Reason> {
+    u64::try_from(entry_ts / MS_PER_SECOND)
+        .ok()
+        .and_then(|second| day.at_second(second))
+        .ok_or(Reason::NoFrame)
+}
+
+fn moment_row(
+    day: &DayColumns,
+    view: &mut View<'_>,
+    moment: Moment,
+    frame: Result<usize, Reason>,
+    rates: &[RiskFreeRateRow],
+    sessions: &[SessionRow],
+) -> Row {
+    let ts = frame.ok().map(|at| day.timestamp_ms(at) as i64);
+    let unread = |reason| Row::unread(day.date(), moment, ts, Some(reason));
+    if day.axis_untrusted() {
+        return unread(Reason::AxisUntrusted);
+    }
+    let frame = match frame {
+        Ok(frame) => frame,
+        Err(reason) => return unread(reason),
+    };
+    view.advance(day.second(frame));
+    let chain = view
+        .latest()
+        .expect("a day's frame is seen at its own second");
+    match frame_pricing(&chain, rates, sessions) {
+        Ok(pricing) => read_smile(Row::unread(day.date(), moment, ts, None), &chain, &pricing),
+        Err(unknown) => unread(unknown.into()),
+    }
+}
+
+fn read_smile(unread: Row, chain: &Snapshot<'_>, pricing: &FramePricing) -> Row {
+    let strikes = chain.strikes();
+    let split = strikes.partition_point(|strike| (*strike as f64) < pricing.forward_paise);
+    let calls = known_quotes(chain, pricing, Side::Call, split..strikes.len());
+    let puts = known_quotes(chain, pricing, Side::Put, (0..split).rev());
+    let call = wing(&calls, Reason::CallGap, Reason::CallUnreached);
+    let put = wing(&puts, Reason::PutGap, Reason::PutUnreached);
+    let iv_atm = pricing.atm_iv(chain);
+    let wings = call.ok().zip(put.ok());
+    let fitted = wings.zip(iv_atm).map(|((call, put), atm)| {
+        let range = put.outer..=call.outer;
+        let kept: Vec<Quote> = puts
+            .iter()
+            .chain(&calls)
+            .filter(|quote| range.contains(&quote.position))
+            .copied()
+            .collect();
+        fit_slope(&kept, atm, chain, pricing)
+    });
+    Row {
+        forward_paise: Some(pricing.forward_paise),
+        years: Some(pricing.years),
+        risk_free_rate_id: Some(pricing.risk_free_rate_id),
+        iv_atm,
+        iv_call_25: call.ok().map(|wing| wing.iv),
+        iv_put_25: put.ok().map(|wing| wing.iv),
+        risk_reversal: wings.map(|(call, put)| call.iv - put.iv),
+        butterfly: wings
+            .zip(iv_atm)
+            .map(|((call, put), atm)| 0.5 * (call.iv + put.iv) - atm),
+        slope: fitted.map(|(slope, _)| slope),
+        slope_strikes: fitted.map(|(_, strikes)| strikes),
+        unknown: iv_atm
+            .is_none()
+            .then_some(Reason::NoAtm)
+            .or(call.err())
+            .or(put.err()),
+        ..unread
+    }
+}
+
+fn known_quotes(
+    chain: &Snapshot<'_>,
+    pricing: &FramePricing,
+    side: Side,
+    outward: impl Iterator<Item = usize>,
+) -> Vec<Quote> {
+    outward
+        .filter_map(|position| {
+            let greeks = pricing.greeks(chain, side, position).ok()?;
+            Some(Quote {
+                position,
+                iv: greeks.iv,
+                delta: greeks.delta.abs(),
+            })
+        })
+        .collect()
+}
+
+fn wing(outward: &[Quote], gap: Reason, unreached: Reason) -> Result<Wing, Reason> {
+    let crossing = |pair: &&[Quote]| pair[0].delta >= WING_DELTA && pair[1].delta < WING_DELTA;
+    let pair = outward.windows(2).find(crossing).ok_or(unreached)?;
+    let (inner, outer) = (pair[0], pair[1]);
+    if inner.position.abs_diff(outer.position) != 1 {
+        return Err(gap);
+    }
+    let share = (inner.delta - WING_DELTA) / (inner.delta - outer.delta);
+    Ok(Wing {
+        iv: inner.iv + share * (outer.iv - inner.iv),
+        outer: outer.position,
+    })
+}
+
+fn fit_slope(
+    quotes: &[Quote],
+    iv_atm: f64,
+    chain: &Snapshot<'_>,
+    pricing: &FramePricing,
+) -> (f64, u32) {
+    let scale = iv_atm * pricing.years.sqrt();
+    let moneyness = |quote: &Quote| {
+        (chain.strikes()[quote.position] as f64 / pricing.forward_paise).ln() / scale
+    };
+    let count = quotes.len() as f64;
+    let mean_x = quotes.iter().map(moneyness).sum::<f64>() / count;
+    let mean_y = quotes.iter().map(|quote| quote.iv).sum::<f64>() / count;
+    let centred = |quote: &Quote| (moneyness(quote) - mean_x, quote.iv - mean_y);
+    let (covariance, variance) = quotes
+        .iter()
+        .map(centred)
+        .fold((0.0, 0.0), |(covariance, variance), (x, y)| {
+            (covariance + x * y, variance + x * x)
+        });
+    (covariance / variance, quotes.len() as u32)
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/core/smile_chain.rs"]
+pub(crate) mod chain;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/smile.rs"]
+mod tests;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/smile_unknown.rs"]
+mod unknown_tests;

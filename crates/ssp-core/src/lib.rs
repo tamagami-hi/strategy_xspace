@@ -14,6 +14,7 @@ pub mod metrics;
 pub mod registry;
 pub mod results;
 pub mod sim;
+pub mod smile;
 pub mod spec;
 pub mod store;
 pub mod sweep;
