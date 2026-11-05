@@ -214,7 +214,7 @@ impl Table {
         }
         let schema = Arc::new(Schema::new(fields));
         let batch = RecordBatch::try_new(schema.clone(), arrays).map_err(failed)?;
-        let mut bytes = Vec::new();
+        let mut bytes = Vec::with_capacity(batch.get_array_memory_size());
         let mut writer = StreamWriter::try_new(&mut bytes, &schema).map_err(failed)?;
         writer.write(&batch).map_err(failed)?;
         writer.finish().map_err(failed)?;

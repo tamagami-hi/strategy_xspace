@@ -8,7 +8,7 @@ use ssp_feed::config::{AccessMode, FeedConfig};
 use ssp_feed::gate::{Gate, JWT_HEADER};
 use ssp_feed::http::{FeedState, router};
 use ssp_feed::limits::{Limits, TARGETS};
-use ssp_feed::stream::{STREAM_TARGETS, Streams};
+use ssp_feed::stream_channel::{STREAM_TARGETS, Streams};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 use time::OffsetDateTime;

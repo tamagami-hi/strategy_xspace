@@ -73,6 +73,12 @@ pub(crate) fn asked_of(
         .split(',')
         .map(str::to_string)
         .collect();
+    if let Some(at) = (1..names.len()).find(|at| names[..*at].contains(&names[*at])) {
+        return Err(FeedError::BadRequest(format!(
+            "fields names {} twice",
+            names[at]
+        )));
+    }
     let asked = instruments
         .into_iter()
         .map(|(instrument, origin)| {

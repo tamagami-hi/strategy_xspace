@@ -9,10 +9,11 @@ use axum::response::Response;
 use serde::Deserialize;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::{Instrument, Origin};
-use ssp_core::feed::candles::{CandleFrame, CandleQuery, Candles};
+use ssp_core::feed::candles::{Candle, CandleFrame, CandleQuery};
 use ssp_core::feed::time::parse_instant;
 
 const CANDLE_SECURITIES: usize = 20;
+const CANDLE_HELD_BYTES: usize = 160;
 
 #[derive(Debug, Deserialize)]
 pub struct CandlesParams {
@@ -28,7 +29,7 @@ pub struct CandlesParams {
     cursor: Option<String>,
 }
 
-fn candle_table(candles: &Candles, instruments: &[(Instrument, Origin)]) -> Table {
+fn candle_table(candles: &[Candle], instruments: &[(Instrument, Origin)]) -> Table {
     let columns = [
         ("ts_close", ColumnKind::Unsigned),
         ("open_paise", ColumnKind::Signed),
@@ -42,7 +43,6 @@ fn candle_table(candles: &Candles, instruments: &[(Instrument, Origin)]) -> Tabl
     .map(|(name, kind)| (name.to_string(), kind))
     .to_vec();
     let rows = candles
-        .rows
         .iter()
         .map(|candle| {
             let (instrument, _) = &instruments[candle.instrument];
@@ -104,7 +104,6 @@ pub async fn candles(
             Ok((candles, instruments))
         })
         .await?;
-        let mut table = candle_table(&candles, &instruments);
         let mut meta = Meta::new("derived", &id);
         let first = instruments.first().map(|(_, origin)| *origin);
         meta.origin = first
@@ -112,11 +111,12 @@ pub async fn candles(
             .map(Origin::name);
         meta.axis_untrusted = candles.axis_untrusted;
         meta.as_of_ts = Some(asked.to_ms);
-        let (rows, next) = page(table.rows, query.cursor.as_deref(), format.row_limit())?;
-        table.rows = rows;
+        let held_rows = state.limits.page_bytes() / CANDLE_HELD_BYTES;
+        let limit = held_rows.clamp(1, format.row_limit());
+        let (rows, next) = page(candles.rows, query.cursor.as_deref(), limit)?;
         meta.truncated_at = next.is_some().then_some("limit");
         meta.next_cursor = next;
-        table.response(format, &meta)
+        candle_table(&rows, &instruments).response(format, &meta)
     };
     respond(&id, answered.await)
 }

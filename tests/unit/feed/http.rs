@@ -28,7 +28,7 @@ pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
         feed: Arc::new(RwLock::new(Some(Arc::new(feed)))),
         tables: Arc::default(),
         listing: Arc::default(),
-        streams: crate::stream::Streams::new(crate::stream::STREAM_TARGETS),
+        streams: crate::stream_channel::Streams::new(crate::stream_channel::STREAM_TARGETS),
     }
 }
 
@@ -160,7 +160,7 @@ async fn a_token_past_its_rate_answers_429_with_retry_after() {
         burst: 1.0,
         in_flight: 2,
         wait: Duration::from_millis(5),
-        page_bytes: TARGETS.page_bytes,
+        ..TARGETS
     };
     let limited = state(Gate::Development("consumer".to_string()), settings);
     let (status, _) = fetch(limited.clone(), DAYS).await;

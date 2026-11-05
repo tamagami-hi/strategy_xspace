@@ -4,6 +4,7 @@ pub mod db;
 pub mod envelope;
 pub mod format;
 pub mod gate;
+pub mod held;
 pub mod http;
 pub mod limits;
 pub mod refresh;
@@ -12,6 +13,7 @@ pub mod routes_candles;
 pub mod routes_chain;
 pub mod routes_listings;
 pub mod stream;
+pub mod stream_channel;
 
 use config::FeedConfig;
 use gate::Gate;
@@ -25,7 +27,7 @@ use std::future::Future;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
-use stream::{STREAM_TARGETS, Streams};
+use stream_channel::{STREAM_TARGETS, Streams};
 use tokio::net::TcpListener;
 
 const STORE_READ_BYTES: usize = 64 << 20;

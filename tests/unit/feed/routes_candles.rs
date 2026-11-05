@@ -1,6 +1,8 @@
 use crate::format::ARROW_TYPE;
-use crate::http::tests::{fetch, open, with_session};
+use crate::gate::Gate;
+use crate::http::tests::{fetch, open, state, with_session};
 use crate::http::{FeedState, router};
+use crate::limits::{LimitSettings, TARGETS};
 use arrow::array::{Array, Int64Array, StringArray, UInt32Array, UInt64Array};
 use arrow::ipc::reader::StreamReader;
 use arrow::record_batch::RecordBatch;
@@ -55,6 +57,33 @@ fn assert_identity(batch: &RecordBatch, row: usize, json: &Value) {
     let keys = batch.column_by_name("key").unwrap();
     let keys = keys.as_any().downcast_ref::<StringArray>().unwrap();
     assert_eq!(json!(keys.value(row)), json["key"]);
+}
+
+#[tokio::test]
+async fn a_candle_page_ends_at_the_pages_bytes_and_its_cursor_goes_on() {
+    let days = "/api/feed/v1/candles?security_id=1&timeframe=1d&from=2026-08-27T09:15:00%2B05:30&to=2026-10-30T15:30:00%2B05:30&source=derived&allow_untrusted=1";
+    let (_, whole) = fetch(with_session(open()), days).await;
+    let expected = whole["data"].as_array().unwrap();
+    assert!(expected.len() > 1);
+    assert_eq!(whole["meta"]["next_cursor"], Value::Null);
+    let settings = LimitSettings {
+        page_bytes: 1,
+        ..TARGETS
+    };
+    let paged = with_session(state(Gate::Development("consumer".to_string()), settings));
+    let mut joined = Vec::new();
+    let mut path = days.to_string();
+    loop {
+        let (status, body) = fetch(paged.clone(), &path).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"].as_array().unwrap().len(), 1);
+        joined.extend(body["data"].as_array().unwrap().clone());
+        let Some(cursor) = body["meta"]["next_cursor"].as_str() else {
+            break;
+        };
+        path = format!("{days}&cursor={cursor}");
+    }
+    assert_eq!(&joined, expected);
 }
 
 #[tokio::test]

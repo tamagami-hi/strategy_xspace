@@ -102,6 +102,19 @@ async fn raw(
 }
 
 #[tokio::test]
+async fn a_field_named_twice_is_refused_wherever_fields_are_asked_for() {
+    for path in [
+        format!("seconds?security_id=1&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
+        format!("snapshot?security_id=1&fields=spot_price,spot_price&ts={LATE}"),
+        format!("stream?security_id=1&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
+    ] {
+        let (status, body) = fetch(open(), &v1(&path)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(body["error"]["code"], "bad_request", "{path}");
+    }
+}
+
+#[tokio::test]
 async fn csv_carries_the_same_values_as_json() {
     let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
     let (_, json_body) = fetch(open(), &v1(&query)).await;

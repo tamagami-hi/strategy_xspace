@@ -1,5 +1,7 @@
 use super::FeedError;
-use super::series::{Level, Row, Value};
+use super::field::Field;
+use super::series::{Asked, Level, Row, Value};
+use crate::archive::matrix::columns::DEPTH_LEVELS;
 use std::mem::size_of;
 use std::ops::ControlFlow;
 
@@ -79,6 +81,15 @@ impl Row {
         size_of::<Self>()
             + self.values.len() * size_of::<Option<Value>>()
             + levels * size_of::<Level>()
+    }
+}
+
+impl Asked {
+    pub fn row_bytes(&self) -> usize {
+        let depths = self.fields.iter().filter(|field| **field == Field::Depth);
+        size_of::<Row>()
+            + self.fields.len() * size_of::<Option<Value>>()
+            + depths.count() * DEPTH_LEVELS * size_of::<Level>()
     }
 }
 

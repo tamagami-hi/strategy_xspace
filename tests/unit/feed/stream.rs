@@ -3,8 +3,12 @@ use crate::gate::Gate;
 use crate::http::router;
 use crate::http::tests::{open, state};
 use crate::limits::TARGETS;
+use crate::stream_channel::{STREAM_TARGETS, StreamSettings, Streams, channel_of};
 use axum::body::{Body, to_bytes};
 use axum::http;
+use serde_json::Value;
+use ssp_core::feed::series::Row;
+use std::time::Duration;
 use tokio_stream::StreamExt;
 use tower::ServiceExt;
 
@@ -170,8 +174,94 @@ fn tight() -> FeedState {
         stall: Duration::from_millis(10),
         per_token: 1,
         total: 2,
+        ..STREAM_TARGETS
     });
     tight
+}
+
+fn with_streams(settings: StreamSettings) -> FeedState {
+    let mut served = open();
+    served.streams = Streams::new(settings);
+    served
+}
+
+#[tokio::test]
+async fn a_consumer_that_reads_nothing_leaves_no_more_than_the_buffers_bytes() {
+    let room = 256;
+    let served = with_streams(StreamSettings {
+        buffer_bytes: room,
+        stall: Duration::from_millis(10),
+        ..STREAM_TARGETS
+    });
+    let request = http::Request::get(spot_path()).body(Body::empty()).unwrap();
+    let response = router(served).oneshot(request).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let seen = parsed(std::str::from_utf8(&bytes).unwrap());
+    assert_eq!(seen.last().unwrap().data["code"], "too_slow");
+    let buffered: usize = seen[..seen.len() - 1]
+        .iter()
+        .map(|one| one.data.to_string().len())
+        .sum();
+    assert!(buffered > 0 && buffered <= room, "{buffered}");
+}
+
+#[tokio::test]
+async fn a_stream_read_in_the_smallest_pages_sends_the_same_events() {
+    let whole = events(open(), &spot_path(), None).await;
+    let served = with_streams(StreamSettings {
+        page_bytes: 1,
+        ..STREAM_TARGETS
+    });
+    let paged = events(served, &spot_path(), None).await;
+    assert_eq!(paged.1, whole.1);
+}
+
+fn rows_at(stamps: &[u64]) -> Vec<Row> {
+    stamps
+        .iter()
+        .map(|timestamp_ms| Row {
+            timestamp_ms: *timestamp_ms,
+            instrument: 0,
+            values: Vec::new(),
+        })
+        .collect()
+}
+
+#[test]
+fn a_page_cut_inside_a_second_keeps_that_second_for_the_next_page() {
+    let mut cut = Read {
+        rows: rows_at(&[1_000, 1_000, 2_000, 2_000, 3_000]),
+        next: Some(Position {
+            timestamp_ms: 3_000,
+            instrument: 0,
+        }),
+        ..Read::default()
+    };
+    let resume = whole_seconds(&mut cut).unwrap();
+    assert_eq!(cut.rows, rows_at(&[1_000, 1_000, 2_000, 2_000]));
+    assert_eq!(resume.timestamp_ms, 2_000);
+    assert_eq!(resume.instrument, usize::MAX);
+    let mut last = Read {
+        rows: rows_at(&[1_000, 2_000]),
+        ..Read::default()
+    };
+    assert_eq!(whole_seconds(&mut last), None);
+    assert_eq!(last.rows.len(), 2);
+}
+
+#[test]
+fn a_ticket_outlives_the_consumer_until_its_reader_stops() {
+    let streams = Streams::new(StreamSettings {
+        total: 1,
+        ..STREAM_TARGETS
+    });
+    let ticket = streams.admit("one").unwrap();
+    let (writer, events) = channel_of(&streams, ticket, 0);
+    drop(events);
+    assert!(streams.admit("one").is_none());
+    drop(writer);
+    assert!(streams.admit("one").is_some());
 }
 
 #[tokio::test]
@@ -204,8 +294,13 @@ async fn a_token_past_its_streams_answers_too_many_streams_until_one_closes() {
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(body["error"]["code"], "too_many_streams");
     drop(held);
-    let (status, _, _) = events(limited, &spot_path(), None).await;
-    assert_eq!(status, StatusCode::OK);
+    for _ in 0..500 {
+        if events(limited.clone(), &spot_path(), None).await.0 == StatusCode::OK {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    panic!("the stream's ticket was never given back");
 }
 
 #[test]

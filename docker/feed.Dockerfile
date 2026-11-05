@@ -15,7 +15,7 @@ RUN apt-get update \
 RUN groupadd --gid 10001 ssp \
     && useradd --uid 10001 --gid 10001 --home-dir /app --no-create-home --shell /usr/sbin/nologin ssp
 COPY --from=build /usr/local/bin/ssp-feed /usr/local/bin/ssp-feed
-ENV TZ=Asia/Kolkata
+ENV TZ=Asia/Kolkata MALLOC_ARENA_MAX=1 MALLOC_MMAP_THRESHOLD_=131072
 USER 10001:10001
 EXPOSE 47451
 ENTRYPOINT ["/usr/local/bin/ssp-feed"]

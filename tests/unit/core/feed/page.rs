@@ -67,6 +67,22 @@ fn assert_each_row_comes_once(feed: &Feed, query: &[Asked]) {
 }
 
 #[test]
+fn what_an_asked_row_is_said_to_hold_is_what_its_row_holds() {
+    let feed = feed(combined("2026-10-29", &[""]).path().to_path_buf(), None);
+    let index_fno = Some(Origin::Matrix(MatrixKind::IndexFno));
+    let one = asked(&feed, "1", index_fno, &["ltp", "depth"]);
+    let row = Row {
+        timestamp_ms: 0,
+        instrument: 0,
+        values: vec![
+            Some(Value::Price(1)),
+            Some(Value::Depth(vec![Level::default(); DEPTH_LEVELS])),
+        ],
+    };
+    assert_eq!(one.row_bytes(), row.held_bytes());
+}
+
+#[test]
 fn pages_over_the_archive_give_every_row_once_in_order() {
     let fixture = fixture();
     let query = two_origins(&fixture.plain, &fixture.option);

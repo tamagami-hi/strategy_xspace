@@ -1,9 +1,11 @@
 use crate::envelope::{Failure, Meta, RequestId, answer};
 use crate::format::Format;
 use crate::gate::Gate;
+use crate::held::held;
 use crate::limits::Limits;
 use crate::refresh::Listing;
-use crate::stream::{Consumer, Streams, stream};
+use crate::stream::stream;
+use crate::stream_channel::{Consumer, Streams};
 use crate::{routes, routes_candles, routes_chain, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
@@ -88,6 +90,7 @@ pub fn router(state: FeedState) -> Router {
         .layer(middleware::from_fn(listed));
     let api = finished
         .merge(listings)
+        .layer(middleware::from_fn_with_state(state.clone(), held))
         .route("/stream", get(stream))
         .layer(middleware::from_fn_with_state(state.clone(), guarded));
     Router::new()
@@ -128,9 +131,6 @@ async fn guarded(State(state): State<FeedState>, mut request: Request, next: Nex
     if !state.limits.admit(&name, Instant::now()) {
         return Failure::rate_limited(&id).into_response();
     }
-    let Some(_slot) = state.limits.slot().await else {
-        return Failure::rate_limited(&id).into_response();
-    };
     request.extensions_mut().insert(id);
     request.extensions_mut().insert(Consumer(name));
     next.run(request).await
