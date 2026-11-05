@@ -206,19 +206,20 @@ Concurrency, counted per kind: a user has at most one running `builder_run`, `sw
 
 ## 7. What changes in `release_manager/`
 
-Phase 0 built it for one image and no database. The build extends it, and its README, `APP_GUIDE.md` and `paths.json` with it:
+Phase 0 built it for one image and no database. C3 extended it, and its README, `APP_GUIDE.md` and `paths.json` with it:
 
 - `images`: `app`, `worker`, `feed`; each with its own acceptance run in the export (the log lines each prints when started unconfigured, uid not root);
 - `database`: enabled, container `ssp-postgres`, dump before every deploy, `keep_dumps` as env_home's 14. The feed's role `ssp_feed` is made by `ssp-app` at start, idempotently: `CREATE ROLE ssp_feed LOGIN` (the user `SSP_FEED_DATABASE_URL` names: `ssp_feed` in production, a name of its own in each test, since roles are shared by the whole Postgres cluster) with the password in `SSP_FEED_DATABASE_URL`, `GRANT SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` only, nothing else granted (§5);
-- `paths.json`: in `data`, add `candles_root` (optional until tickvault writes candles, BAR-4) and `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`); no capture-folder path or mount is planned (FEED-3, FEED-4). This close changes no `paths.json` or release code;
-- `health`: both `http://127.0.0.1:47450/health` and `http://127.0.0.1:47451/health`;
+- `paths.json`: in `data`, `candles_root` (null until tickvault writes candles, BAR-4, and mounted by nothing until then) and `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`); no capture-folder path or mount is planned (FEED-3, FEED-4);
+- `health`: both `http://127.0.0.1:47450/health` and `http://127.0.0.1:47451/health` (`http_urls`), then all four containers running;
 - `edge/nginx-strategy-space.conf`: done 2026-10-29: `location /api/feed/` to 47451 and server-sent events unbuffered on both; the unused `/ws/` block removed;
-- compose: the four services, the internal network for Postgres (`ssp-feed` on it too), the mounts of §4 (the registry read-only at `/app/data/registry` in `ssp-feed`, no capture-folder mount), the store's mount moved from phase 0's `/data/cache` to `/data/store` (`SSP_CACHE_DIR=/data/store`), phase 0's named volume `ssp_app_data` dropped for the bind mount of `app_data` (nothing is deployed, so nothing migrates), `ssp-postgres` with `ssp_pg_data`, `SSP_DATABASE_URL` to `ssp-app` and `ssp-worker`, `SSP_FEED_DATABASE_URL` to `ssp-app` and `ssp-feed`, and the per-container caps of §6 in place of phase 0's single 4-core, 4 GiB cap. Deployment changes remain C3's;
-- the placeholder: until the first deploy, `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/` on `127.0.0.1:47450`) answers the hostname; the first deploy stops and removes it before `ssp-app` binds 47450, and `status.sh --diagnose` reports 47450 in use while it runs;
+- compose: the four services, the internal network for Postgres (`ssp-feed` on it too), the mounts of §4 (the registry read-only at `/app/data/registry` in `ssp-feed`, no capture-folder mount), the store's mount moved from phase 0's `/data/cache` to `/data/store` (`SSP_CACHE_DIR=/data/store`), phase 0's named volume `ssp_app_data` dropped for the bind mount of `app_data` (nothing is deployed, so nothing migrates), `ssp-postgres` with `ssp_pg_data`, `SSP_DATABASE_URL` to `ssp-app` and `ssp-worker`, `SSP_FEED_DATABASE_URL` to `ssp-app` and `ssp-feed`, and the per-container caps of §6 in place of phase 0's single 4-core, 4 GiB cap. No `env_file`: each service names the keys of the `.env` it reads, so the feed never holds the owner's or the admin's password (§5). `ssp-app` and `ssp-feed` are also on `default`, for Cloudflare's keys and the lot master (SIM-8); `ssp-worker` and `ssp-postgres` have no way out;
+- the placeholder: until the first deploy, `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/` on `127.0.0.1:47450`) answers the hostname; the first deploy stops and removes it before `ssp-app` binds 47450, and `status.sh --diagnose` reports 47450 held by it while it runs;
 - the edge as it stands (2026-10-29): the tunnel rule and the DNS record are in place, the dashboard's Access application `strategy-space` exists (team domain `summer-wave-bff1`), the feed's waits for its first consumer, and the nginx site and the `cloudflared` restart are the operator's sudo steps ([manual](../../manual/containers-and-deployment.md));
 - `APP_GUIDE.md`: the four containers, their mounts (the archive and the feed's registry, never a capture folder), the per-container caps of §6, the feed's read-only role, the market-hours hold and the `ssp-app check` runners.
-- the export: since A0 the root `Cargo.toml` is a virtual workspace (its version in `[workspace.package]`) and the images are `docker/*.Dockerfile`, so `lib/version.sh` (a root `[package]`) and `ops_export.sh` (a root `Dockerfile` with `COPY migrations`, migrations embedded by `include_str!` under `src/`) stop the export until C3 points them at `[workspace.package]`, the three Dockerfiles and `sqlx::migrate!`;
-- shellcheck: CI runs it with `-x -S error` from A0; at `-S warning` it reports 20 findings in these 17 scripts (shellcheck 0.11.0, 2026-10-29: SC2154 12, SC2034 6, SC2054 1, SC2043 1), which C3 fixes before raising CI's severity;
+- the export: `lib/version.sh` reads `[workspace.package]`, and `ops_export.sh` builds the three `docker/*.Dockerfile` one at a time and checks `sqlx::migrate!` has its migrations;
+- a rollback: `ssp-app` runs its migrator with `ignore_missing`, and `ssp-worker` logs a newer migration and works on, so the previous release starts on what its successor migrated (RULES.md rule 9);
+- shellcheck: CI runs it with `-x -S warning`, its 20 findings of 2026-10-29 fixed (shellcheck 0.11.0);
 
 The operator's sudo is needed once, for `/srv/dev_stack/STRATEGY_SPACE/data` owned by uid 10001 ([manual](../../manual/containers-and-deployment.md)).
 
@@ -238,7 +239,7 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 | `SSP_FEED_BIND` | feed | `0.0.0.0:47451` in compose and when unset (the container's port, so the image started with no configuration stays up, §2); a loopback address locally |
 | `SSP_FEED_ACCESS_AUD` | feed | the feed's Access application |
 | `SSP_CANDLES_DIR` | none yet, app and feed from C1 | `/data/candles`; empty until tickvault writes candles (BAR-4), and no code reads it |
-| `SSP_APP_DATA_DIR` | app, worker | `/app/data` |
+| `SSP_APP_DATA_DIR` | app, worker, feed | `/app/data`; the feed reads only `registry/` under it |
 | `SSP_CACHE_BUDGET_GIB` | app | the store's budget at first start; the admin page changes it after (CACHE-3) |
 | `SSP_MAX_JOBS_PER_USER`, `SSP_MAX_BUILDER_JOBS`, `SSP_MAX_ANALYSIS_JOBS`, `SSP_MAX_REPLAYS_PER_USER` | app, worker | §6; seed the `settings` table, which the admin page changes after |
 | `SSP_MAX_TRIALS_PER_SWEEP`, `SSP_MAX_EVENTS_PER_RUN` | app, worker | caps on a sweep's size and a run's event log ([data-model](data-model.md) §4) |

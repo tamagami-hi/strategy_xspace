@@ -9,47 +9,105 @@ cd /srv/dev_stack/STRATEGY_SPACE/strategy_space
 
 ## What runs
 
-| Container | Image | Reachable from |
-| --- | --- | --- |
-| `ssp-app` | `ssp-app:<version>` (shipped) | `127.0.0.1:47450` on the host; cloudflared → host nginx (`edge/`) → here |
+| Container | Image | CPUs | Memory | Network | Reachable from |
+| --- | --- | --- | --- | --- | --- |
+| `ssp-app` | `ssp-app:<version>` (shipped) | 1.5 | 1.25 GiB | `default`, `internal` | `127.0.0.1:47450` on the host; cloudflared → host nginx (`edge/`) → here |
+| `ssp-worker` | `ssp-worker:<version>` (shipped) | 1.5 | 2 GiB | `internal` | nothing: it claims `analysis` jobs from Postgres |
+| `ssp-feed` | `ssp-feed:<version>` (shipped) | 0.5 | 256 MiB | `default`, `internal` | `127.0.0.1:47451` on the host; host nginx's `/api/feed/` → here |
+| `ssp-postgres` | `postgres:17.11-alpine`, pinned in the compose file, pulled here | 0.5 | 512 MiB | `internal` | `ssp-app`, `ssp-worker` and `ssp-feed` only |
 
-| Mount in `ssp-app` | Host path | Access |
-| --- | --- | --- |
-| `/data/archive` | `/srv/data/DATA_DOWNLOADER/ARCHIVE` (tickvault's) | read-only |
-| `/data/cache` | `/srv/backup/market_data_cache` (the replay store) | read-write, uid 10001 |
-| `/app/data` | volume `ssp_app_data` | read-write |
+The caps add up to the stack's 4 cores and 4 GiB. `internal` has no way out; `default` is what lets `ssp-app` fetch Cloudflare's keys and the lot master from `images.dhan.co`, and `ssp-feed` fetch the keys.
 
-The container runs as uid 10001, the uid tickvault writes the archive with (mode 0600). The `beonedge` user can list the archive but cannot read its files; that is expected.
+| Mount | In | Host path | Access |
+| --- | --- | --- | --- |
+| `/data/archive` | `ssp-app`, `ssp-feed` | `/srv/data/DATA_DOWNLOADER/ARCHIVE` (tickvault's) | read-only |
+| `/data/store` | `ssp-app` | `/srv/backup/market_data_cache` (the replay store) | read-write, uid 10001 |
+| `/data/store` | `ssp-feed` | the same | read-only |
+| `/app/data` | `ssp-app`, `ssp-worker` | `/srv/dev_stack/STRATEGY_SPACE/data` (the registry, the market table, every user's results) | read-write, uid 10001 |
+| `/app/data/registry` | `ssp-feed` | `/srv/dev_stack/STRATEGY_SPACE/data/registry` | read-only |
+| `/var/lib/postgresql/data` | `ssp-postgres` | named volume `ssp_pg_data` | its image's `postgres` user |
+
+No container mounts a capture folder, and candles have no mount until tickvault writes them (`candles_root` in `paths.json` stays null; C1 adds it). `ssp-app`, `ssp-worker` and `ssp-feed` run as uid 10001, the uid tickvault writes the archive with (mode 0600). The `beonedge` user can list the archive but cannot read its files, and cannot enter `/srv/dev_stack/STRATEGY_SPACE/data`; that is expected.
+
+**The feed's read-only role.** `ssp-app` makes the role `ssp_feed` at every start, with the password in `SSP_FEED_DATABASE_URL` and `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` and nothing else. Compose hands each container only the keys its service names, so `ssp-feed` holds neither the owner's password nor the admin's.
+
+**The market-hours hold.** While either exchange's F&O session is open, no job runs (PRJ-6, PRJ-8): runs, sweeps, walk-forwards, analyses, transcodes and the lot refresh wait in the queue, and one still running at the open is stopped and queued again. Signing in, building strategies, reading results and the market data API stay available. Deploy outside the session.
 
 ## Everyday commands
 
 ```bash
 ./strategy_space_deploy.sh                 # deploy the staged release (asks first)
-./strategy_space_deploy.sh --reload        # recreate the container after editing .env
-./strategy_space_rollback.sh --list        # releases available to roll back to
+./strategy_space_deploy.sh --reload        # recreate the containers after editing .env
+./strategy_space_rollback.sh --list        # releases and dumps available
 ./strategy_space_rollback.sh               # back to the newest archived release
 ./strategy_space_rollback.sh --to <ver>    # back to a specific release
 cat app-version.json                       # what is live, and what was before it
-docker logs --tail 100 ssp-app
+docker logs --tail 100 ssp-app             # likewise ssp-worker, ssp-feed, ssp-postgres
 curl -fsS http://127.0.0.1:47450/health
+curl -fsS http://127.0.0.1:47451/health
+docker exec -it ssp-app ssp-app admin reset-password
 ```
+
+`status` in a `/health` reads `unconfigured` when `.env` lacks something, and that container's log names it. The deploy warns and carries on, since a rollback cannot fix a `.env`. `ssp-feed` reads `unconfigured` until `SSP_FEED_ACCESS_AUD` is set, which waits for the feed's first consuming application.
+
+## The first start
+
+- **The deploy stops and removes `ssp-placeholder`** just before it starts the stack. If that first deploy fails there is no release to fall back to, so the hostname answers 502 until it succeeds. Its log is under `/srv/backup/STRATEGY_SPACE/logs/app`.
+- **`ssp-app` needs `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`** while no admin exists, and stops without them. The email must be the Google address Access admits. Once the admin exists the three are ignored, and the password may leave `.env`.
+- **`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` count only when `ssp_pg_data` is first made.** Editing them later changes no role.
+- **`ssp-feed` starts beside `ssp-app`, before its role exists,** so the first start logs one `the feed's sources were not reloaded` in `ssp-feed` and one failed sign-in for `ssp_feed` in `ssp-postgres`. It tries again each minute, and that clears it.
+- **The first `registry_check` is a long job.** It registers the whole archive and writes the market table (`check register` took 689 s over it on 2026-10-31), and like every job it waits for the close. Until it ends, a day it has not reached cannot be backtested. With `SSP_CACHE_BUDGET_GIB` set it queues a `transcode` for the days it added; unset, nothing is transcoded and every day replays from the archive.
+- **`risk_free_rates` starts empty, and is never seeded or fetched** (ENG-8). See below.
+
+## Until the repo rate is entered
+
+Fills, charges and P&L need no rate, so runs work. A day with no rate row in force has **no IV and no Greeks**, and each of these reads unknown, never a default:
+
+| Where | What it reads |
+| --- | --- |
+| a chain, in the dashboard, a replay and `/api/feed/v1` | IV and Greeks null, `risk_free_rate_ppb` null |
+| a strike chosen by delta | not resolved: the run logs `no_risk_free_rate` for the day and enters nothing on that rule; strikes by ATM, offset, exact value or premium are unaffected |
+| the market table | `atm_iv_open` and `atm_iv_close` null, so `iv_rank` is unknown and a `filters.regimes` keeps no entered day |
+| the analyses | attribution's days say `no_risk_free_rate`, the smile's `no_rate` |
+| ratios on capital | computed with no rate deducted, and the metrics say so |
+
+The admin enters the rate on the risk-free rates page, from the archive's first day on (`/api/v1/admin/risk-free-rates`). The days it covers have their market rows written again, and `ssp-feed` reads it within a minute. A run keeps the rate table it ran with, so a run made before the rate has to be run again to use it.
+
+## Backups and the way back
+
+Every deploy dumps the database to `/srv/backup/STRATEGY_SPACE/backup/db` before it changes anything, and keeps the newest 14. A rollback swaps the images and the compose file and leaves the database, the replay store and `/app/data` as they are: the previous release starts on a schema a later one migrated, because `ssp-app` and `ssp-worker` accept migrations they do not know and a schema only adds (RULES.md rule 9). So a rollback needs no dump.
+
+A dump is for a migration that went wrong, and restoring one **discards everything written since**. It is your decision and it is not scripted:
+
+```bash
+docker stop ssp-app ssp-worker ssp-feed
+docker exec -i ssp-postgres sh -c 'pg_restore --clean --if-exists --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' \
+    < /srv/backup/STRATEGY_SPACE/backup/db/<dump>
+docker start ssp-app ssp-worker ssp-feed
+```
+
+Roles are not in a dump: `ssp-app` makes `ssp_feed` again at its start.
 
 ## The replay store
 
 `/srv/backup/market_data_cache` holds what the app derives from the archive to replay it fast. It is a cache: every byte in it can be rebuilt from the archive, which is never modified. A rollback leaves it as it is, so its format stays readable by the release before.
 
-To rebuild it from scratch, stop the app, empty the directory **as uid 10001**, and start the app again:
+To rebuild it from scratch, stop what reads it, empty the directory **as uid 10001**, and start them again:
 
 ```bash
-docker stop ssp-app
+docker stop ssp-app ssp-feed
 v="$(jq -r .version app-version.json)"
-docker run --rm --user 10001:10001 --network none --entrypoint sh \
+docker run --rm --name ssp-clear-store --user 10001:10001 --network none --entrypoint sh \
     -v /srv/backup/market_data_cache:/c "ssp-app:$v" -c 'rm -rf /c/* /c/.[!.]*'
-docker start ssp-app
+docker start ssp-app ssp-feed
 ```
 
 Never delete or chmod anything under `/srv/data/DATA_DOWNLOADER/ARCHIVE`: it belongs to tickvault.
 
+## The `ssp-app check` runners
+
+`ssp-app check decode`, `check register`, `check run`, `check store` and `check signature`, and `ssp-feed check`, read the finished archive with no `.env`, database or network, at any time (PRJ-10). Run them in a throwaway container named `ssp-check-<name>` as uid 10001 with the archive read-only and no network, within the app's caps; `docs/manual/containers-and-deployment.md` has each command line. Never point one at the live `/app/data`.
+
 ## Sharing the box
 
-The box also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` stacks, and `market-data-*` captures the session every trading day. `ssp-app` is capped at 4 cores and 4 GiB in the compose file so a backtest cannot starve that capture. Every docker command here is scoped to project `strategy_space`, container `ssp-app` and `ssp-*` images. Never prune globally, and never restart `cloudflared`.
+The box also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` stacks, and `market-data-*` captures the session every trading day. The caps above keep a backtest from starving that capture: never raise one unasked. Every docker command here is scoped to project `strategy_space`, the `ssp-*` containers and the `ssp-*` images. Never prune globally, and never restart `cloudflared`.

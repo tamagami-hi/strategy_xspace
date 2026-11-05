@@ -1,6 +1,6 @@
 # Containers and deployment
 
-Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beonedge.in`. The release pipeline itself is in [release_manager/README.md](../../release_manager/README.md); this page is the one-time setup around it, adapted from env_home's `docs/manual/deployment.md`, which did the same for the broker login service. **Step 0 is done** (2026-10-28, provisioned the same evening). **Done 2026-10-29:** step 1.1 (the tunnel rule) and 1.2 (the DNS record), by the session over SSH with no sudo, and step 2's dashboard application. **Still the operator's:** step 1.3 (the nginx site) and 1.4 (the `cloudflared` restart), both sudo; the data directory of step 0; step 3.
+Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beonedge.in`. The release pipeline itself is in [release_manager/README.md](../../release_manager/README.md); this page is the one-time setup around it, adapted from env_home's `docs/manual/deployment.md`, which did the same for the broker login service. **Step 0 is done** (2026-10-28, provisioned the same evening). **Done 2026-10-29:** step 1.1 (the tunnel rule) and 1.2 (the DNS record), by the session over SSH with no sudo, step 1.3 (the nginx site), 1.4 (the `cloudflared` restart), the data directory of step 0, and step 2's dashboard application. **Still the operator's:** step 3.
 
 ## The box (verified 2026-10-28)
 
@@ -88,8 +88,26 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 ## Step 3: `.env` and the first deploy
 
-1. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example` (Provision stages it beside it), then `chmod 600` it. Among its values, set `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, from which `ssp-app` seeds the admin at its first start (ACC-3; the password may then leave the file), and choose a password for the market data API's read-only database role and put it in `SSP_FEED_DATABASE_URL`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates, the sessions, the lot sizes and the charge rates ([architecture](../plans/next/architecture.md) §7), the last two for what can be backtested ([underlyings.md](underlyings.md)).
-2. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu), once the build has its images and `release_manager/` has been extended for four containers ([build order](../plans/next/build-order.md) C3). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
+1. `./release_manager/status.sh --do provision`: it stages the current `.env.example`, makes the dump folder and reports on the data folders. No sudo is left to do; Diagnose names any that is.
+2. Write `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` from `.env.example`, then `chmod 600` it. Compose hands each container only the keys its service names, and sets the paths and addresses itself, so these are the values to set. **Passwords are letters and digits only** (`openssl rand -hex 24`): two of them sit inside URLs, and Compose expands a `$` in any value, silently cutting it short.
+
+   | Variable | Value |
+   | --- | --- |
+   | `POSTGRES_USER`, `POSTGRES_PASSWORD` | the owner role: a name and a password of your choosing. They count only when `ssp_pg_data` is first made |
+   | `POSTGRES_DB` | `strategy_space` |
+   | `SSP_DATABASE_URL` | `postgres://<POSTGRES_USER>:<POSTGRES_PASSWORD>@ssp-postgres/strategy_space` |
+   | `SSP_FEED_DATABASE_URL` | `postgres://ssp_feed:<a second password>@ssp-postgres/strategy_space`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates, the sessions, the lot sizes and the charge rates ([architecture](../plans/next/architecture.md) §7), the last two for what can be backtested ([underlyings.md](underlyings.md)) |
+   | `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD`, `SSP_ADMIN_EMAIL` | the admin `ssp-app` seeds at its first start (ACC-3); it stops without them while no admin exists. The password is 12 to 256 characters, neither the username nor the email's local part, and may then leave the file. The email is the Google address Access admits, `beonedgellp@gmail.com` |
+   | `SSP_ACCESS_TEAM_DOMAIN` | `https://summer-wave-bff1.cloudflareaccess.com` (step 2) |
+   | `SSP_ACCESS_AUD` | the dashboard application's AUD tag (step 2) |
+   | `SSP_CACHE_BUDGET_GIB` | the replay store's budget, your number (CACHE-3); empty, nothing is transcoded and every day replays from the archive |
+   | `SSP_LOT_MASTER_URL` | as `.env.example` holds it |
+
+   Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
+3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.
+4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
+
+[`APP_GUIDE.md`](../../release_manager/stacks/strategy_space/APP_GUIDE.md) has what to expect at the first start, what reads unknown until the repo rate is entered, and how a dump is restored.
 
 ## The admin's account (`ssp-app admin`)
 
@@ -243,7 +261,7 @@ docker image rm ssp-feed:<tag>
 
 ## The daily lot refresh (SIM-8)
 
-`ssp-app` keeps `lot_sizes` current from the broker's public instrument master. **The container needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no refresh is queued and `lot_sizes` changes only on the admin pages. The file needs no credential and no broker account (SAF-1). C3's network has to allow this, as it allows Cloudflare's keys.
+`ssp-app` keeps `lot_sizes` current from the broker's public instrument master. **The container needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no refresh is queued and `lot_sizes` changes only on the admin pages. The file needs no credential and no broker account (SAF-1). `ssp-app` sits on compose's `default` network for this and for Cloudflare's keys; `ssp-worker` and `ssp-postgres` have no way out.
 
 A job runs after each close, held like every job while either exchange's session is open. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh`, **Queue a lot refresh** on `/admin/market`, asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
 
