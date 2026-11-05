@@ -3,6 +3,7 @@ import math
 import numpy as np
 import pytest
 
+from ssp_worker import comparison
 from ssp_worker.comparison import (
     block_covariance,
     compare,
@@ -91,6 +92,23 @@ def test_block_covariance_drops_the_days_past_the_last_whole_block():
 def test_a_series_against_itself_shows_no_difference():
     first, _ = pair(120)
     assert compare(first, first + 0.0, 99, rng()) is None
+
+
+def test_a_series_against_itself_stays_none_when_rounding_leaves_an_error(monkeypatch):
+    first, _ = pair(120)
+    monkeypatch.setattr("ssp_worker.comparison.error_of", lambda *_: 1e-12)
+    assert compare(first, first + 0.0, 99, rng()) is None
+
+
+def test_an_error_that_rounds_below_zero_gives_no_comparison(monkeypatch):
+    first, second = pair(120)
+    real = comparison.error_of
+    calls = iter([math.nan])
+    monkeypatch.setattr(
+        "ssp_worker.comparison.error_of",
+        lambda *given: next(calls, None) or real(*given),
+    )
+    assert compare(first, second, 99, rng()) is None
 
 
 def test_a_clear_difference_is_found_and_its_interval_excludes_zero():

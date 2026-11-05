@@ -95,6 +95,8 @@ def compare(
     size = len(first)
     if size < FEWEST_DAYS or np.ptp(first) == 0 or np.ptp(second) == 0:
         return None
+    if np.array_equal(first, second):
+        return None
     found = moments(first, second)
     seen = difference(found)
     error = error_of(found, long_run_covariance(influence(first, second)), size)
@@ -107,7 +109,7 @@ def compare(
         spread = error_of(again, covariance, size)
         if np.isfinite(spread) and spread > 0:
             studentised.append(abs(difference(again) - seen) / spread)
-    if error == 0 or not studentised:
+    if not error > 0 or not studentised:
         return None
     statistics = np.array(studentised)
     distance = abs(seen) / error
