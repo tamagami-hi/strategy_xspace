@@ -1,20 +1,20 @@
 # SPAN margin: a plan
 
-**Status: proposed 2026-11-05, nothing built, and it waits on the operator: rows 53 to 57 (§12).** This is milestone C2 of [build-order](../../plans/next/build-order.md) §3: ANA-7's later feature, return on the margin the positions actually blocked. It is a plan, not a decision: the operator's answers become decisions, and §3 to §9 are corrected to match them. Every outside fact is in §13 with its URL and how it was read. A fact marked *unconfirmed* rests on a source below a primary one, and task 1 (§11) checks it against real files.
+**Status: proposed 2026-11-05, nothing built, and every row is answered (§12).** Rows 53 to 57 were answered on 2026-11-05 (ANA-14 to ANA-18), and this plan is corrected to match. This is milestone C2 of [build-order](../../plans/next/build-order.md) §3: ANA-7's later feature, return on the margin the positions actually blocked. It is a plan, not a decision: the operator's answers become decisions, and §3 to §9 are corrected to match them. Every outside fact is in §13 with its URL and how it was read. A fact marked *unconfirmed* rests on a source below a primary one, and task 1 (§11) checks it against real files.
 
-**The shape, in four lines.** The margin is worked out when a user asks, from a view's stored trades and the exchanges' own files, so no run stores it and nothing is rerun. The begin-of-day file fixes the day's parameters, so the margin moves only at a fill and no market day is opened. The files stay as the exchanges published them, in one folder the operator fills: StrategySpace fetches nothing. A held day with no file is unknown, and a run's figures that need that day are unknown too.
+**The shape, in four lines.** The margin is worked out when a user asks, from a view's stored trades and the exchanges' own files, so no run stores it and nothing is rerun. Each moment is valued on the latest file that existed by then, so the margin moves at a fill and at a new file, and no market day is opened. A daily script fetches the files after the close and keeps each one whole, compressed, in one folder. A held day with no file is unknown, and a run's figures that need that day are unknown too.
 
 ## 1. What `M_t` means here
 
 `M_t` is the **peak margin blocked on day t**, in rupees, the base [the risk reference](../reference/return-risk-and-regime-analytics.md) names (§1, "Capital bases"): an intraday strategy must fund its peak, not its average. For a book at second *s*:
 
 ```
-M(s)  = Σ over underlyings [ span(s) + elm(s) ]  + premium(s)     premium(s) inside M only if row 56 says so
-M_t   = max over the seconds s of day t at which the book changed, and its opening book
+M(s)  = Σ over underlyings [ span(s) + elm(s) ]  + premium(s)     premium(s) its own column (ANA-17)
+M_t   = max over the seconds s of day t at which the book changed or a new file came into force, and its opening book
 ```
 
 - **It is a model, and the exchange's minimum.** It is what the clearing corporations require a client to have up front, on their published parameters. A broker may block more (§3), so it is labelled "exchange margin", never "the margin blocked at your broker".
-- **It is the peak of every moment, not of the exchange's snapshots.** NSE Clearing checks a client's peak at a minimum of four randomly timed snapshots a day. `M_t` looks at every change of the book, so it is at or above any set of snapshots, which is the honest reading of "must fund the peak".
+- **It is the peak of every moment, not of the exchange's snapshots.** NSE Clearing checks a client's peak at a minimum of four randomly timed snapshots a day. `M_t` looks at every change of the book and of the file, which is the honest reading of "must fund the peak". Those snapshots use begin-of-day parameters (§5), so on a day the parameters ease `M_t` can read below them.
 - **On a flat day `M_t` is 0, and known.** It is not a held day: a ratio over held days leaves it out (§8).
 
 ## 2. What the exchanges publish
@@ -92,26 +92,26 @@ So it stays out of the product, and is the independent side of the tests (§10).
 | --- | --- |
 | before the open | D's begin-of-day file, built on D−1's close, and D−1's end-of-day file |
 | the open to the first intra-day file | the same |
-| from "shortly after" 11:00, 12:30, 14:00 and 15:30 | each intra-day file, on prices of that time; the release time is not stated, and only `created` gives a bound |
-| from about 18:00 | D's end-of-day file, **never usable for D** |
+| from "shortly after" 11:00, 12:30, 14:00 and 15:30 | each intra-day file, on prices of that time; the release time is not stated, and `created` and the zip's time give the bound |
+| from about 17:00 | D's end-of-day file (`created` 17:00 on 2026-11-04, 16:53 on 2026-11-05), **never usable for D** |
 
 Two margins exist, and they are different numbers. **The latest file** is applied to live portfolios at each update (SEBI's master circular, *unconfirmed*: read through a search summary), which is what a broker's screen shows. **The begin-of-day file, fixed all day,** is what NCL's intra-day and end-of-day checks use, with the premium payable at the snapshot.
 
-**This plan uses the begin-of-day file (row 54).** It is known before the first second, so nothing can look ahead. It is what a client is measured against. And it makes the margin change only at a fill: `scan`, `calendar`, `nov` and `elm` all come from one fixed file, so a day's `M` is a short list of steps, and no market day is opened. The latest-file reading would need each file's release second, which nobody publishes: a file would count from `created` at the earliest, and any lag added to that would be invented (rule 7).
+**This plan uses the latest file (ANA-15).** Each moment of D is valued on the latest of D's files that existed by then, so a day whose parameters move shows it. Nobody publishes a file's release second, so a file counts from the later of its `created` and the time on its `.spn` inside the published zip, the two bounds there are: on 2026-11-05 `i2` to `i5` read `created` 11:02, 12:32, 14:03 and 15:32 and zipped 11:05, 12:33, 14:04 and 15:43, so `created` alone can be 11 minutes early. Nothing is added to that time: any lag would be invented (rule 7). The margin then changes at a fill and at each of the day's four new files, so a day's `M` is still a short list of steps. No market day is opened: `scan`, `calendar`, `nov` and `elm` all read the file's own prices.
 
-**No strategy reads margin.** `M_t` is reported after a run; no builder step or filter sees it, so no fill can depend on it. A later rule that sized by margin would be its own decision, and could read only the begin-of-day file at its entry second.
+**No strategy reads margin.** `M_t` is reported after a run; no builder step or filter sees it, so no fill can depend on it. A later rule that sized by margin would be its own decision, and could read only a file that existed at its entry second.
 
 ## 6. Where the files come from and live
 
-**The archive does not hold them, and tickvault is the operator's:** nothing here assumes it fetches them, and nothing is written to the archive (rule 4). **StrategySpace fetches nothing:** no job, route or script touches the network for these files until row 53 says otherwise. The operator places them, as published, unpacked or not:
+**The archive does not hold them, and tickvault is the operator's:** nothing here assumes it fetches them, and nothing is written to the archive (rule 4). **A daily script fetches them (ANA-14):** `tools/span-fetch/`, plain Playwright, headless on the server at 16:15 IST from Monday to Friday. It opens NSE's reports page once, uses the page's own multi-file download and keeps only the files needed. It has no stealth and no retries, and it stops and reports if blocked. `ssp-app` itself never touches the network for them. Not everything is out at 16:15: the end-of-day file comes about 17:00 and some reports after 18:00. So each run stores that day's files and finishes the day before from the same download, and a day stays `<date>.partial` until the next trading day's run completes it.
 
 ```
 /app/data/market/span/
-  nse/<YYYY>/   nsccl.YYYYMMDD.<kind>.spn[.gz|.zip]   ael_DDMMYYYY.csv   F_AEL_OTM_CONTRACTS_DDMMYYYY.CSV
+  nse/<YYYY-MM-DD>/   manifest.json   nsccl.YYYYMMDD.<kind>.spn.zst   ael_DDMMYYYY.csv   F_AEL_OPT_CONTRACTS_DDMMYYYY.csv.gz
   bse/<YYYY>/   BSERISKYYYYMMDD-<kind>.spn[.gz|.zip]  ICCL_EDXELMDDMMYY…
 ```
 
-**The storage format is the exchanges' own, with no derived form.** The files are kept byte for byte, and the reader parses what a job needs, when it needs it. So every figure traces to one named file (rule 5), there is no format of ours to keep readable (rule 9), and no rebuild step (rule 13). The price is a streaming parse of each held day, in which only the underlyings the book holds are kept. Task 2 measures it, and a Parquet form is added only if a real day costs too much to read. Disk is measured in task 1: about 75 sessions at one begin-of-day set per exchange. `/app/data` is already mounted, so there is no new mount or environment variable. Nothing deletes these files. `ssp-app check span <dir>` reports each file's date, kind, `created`, size and hash, each day's coverage, and any refusal.
+**The files are kept whole, and each is parsed once.** A `.spn` is stored as published, compressed with zstd, and the day's `manifest.json` gives its hash and its zip time, so every figure traces to one named file (rule 5). A held day can need six files of about 51 MB of XML, so each file is parsed once into a compact table, and analyses read that. The table is a derived form: it is rebuilt from the `.spn.zst`, and rule 9 applies to it. Task 2 sets its shape and measures it. Disk is about 49 MB a day (48,961,305 bytes on 2026-11-05), so about 12 GB a year. `/app/data` is already mounted, so there is no new mount or environment variable. Nothing deletes these files. `ssp-app check span <dir>` reports each file's date, kind, `created`, size and hash, each day's coverage, and any refusal.
 
 ## 7. How a run or a view gets its margin
 
@@ -119,7 +119,7 @@ As the attribution does (ANA-12's spirit): **calculated when asked, from stored 
 
 1. `POST /api/v1/analyses` with `kind: "margin"` writes the `analyses` row and queues the existing `market_read` job (`READS_MARKET` gains the kind). `analyses.kind` is free text, so no migration. Its folder is `runs/<run_id>/analysis/<adjustment_id|base>-margin/`.
 2. The runner reads the view's `trades.parquet` and `daily.parquet`. `exposure::holding` already turns a trade into a `Holding`: the signed quantity, the contract (`Option` with side, strike and expiry, or `Quoted`), the entry and the exit. A carried position is held across its days, and a day a view removed is gone from its trades. So **an adjustment gets its own margin with no rerun, and a run kept before this works as it is.**
-3. For each held day, `ssp-core::margin` opens that day's files per exchange (`exchange::exchange_of`, one more reading of the classifier, which architecture records at the close), and walks the changes of the book: the opening book, then each second with a fill.
+3. For each held day, `ssp-core::margin` opens that day's files per exchange (`exchange::exchange_of`, one more reading of the classifier, which architecture records at the close), and walks the changes of the book: the opening book, then each second with a fill or a new file in force.
 4. It writes `view/margin.parquet` (one row per held day: `date`, `span`, `elm`, `premium`, `m_t`, `peak_ts`, `files`, `unknown_reason`), `view/margin.json` (the files read with their hashes, the row answers in force and what is not modelled) and a copy of the view's three files, each with `ssp_schema` 1 and money in `i64` paise, rounded against the trader.
 5. It queues the ordinary `analysis` job. The worker's `margin` analysis writes the report, its daily table and figures from those files alone. Once that job is `done`, `view/` goes, as for attribution.
 
@@ -139,7 +139,7 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 | `days_margin_above_capital` | days with `M_t` above the run's capital, `"needs": "capital"` without one | says whether the capital entered (ANA-7) could have held the book at all |
 | `days_held`, `days_unknown` | counts, `days_unknown` by reason | always shown |
 
-**Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)). Each figure's label says "exchange margin, begin-of-day parameters, no broker add-ons".
+**Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)). Each figure's label says "exchange margin, latest published parameters, no broker add-ons".
 
 **They stay out of `metrics.json`:** nothing rewrites a finished run's file, so none is a sweep objective or a compare column, and analytics-plan §1's line that nothing there is labelled "return on margin" stays true. Ratios on capital (ANA-4, ANA-7) do not change: this sits beside them.
 
@@ -147,7 +147,8 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 
 | Case | Reads |
 | --- | --- |
-| a held day with no begin-of-day file | `no_file`: the day is unknown. No other day's file stands in, unless row 55 allows `prior_eod`, which is then named on the day |
+| a held day with no begin-of-day file | the previous session's end-of-day file stands in until the day's first file, marked `prior_eod` on the day (ANA-16). With no such file, `no_file`: the day is unknown, and no other day's file stands in |
+| a held day missing an intra-day file | known: the file before it stays in force, and `files` shows the gap |
 | the file refused (§4) | `file_refused`, with why |
 | a held contract not in the file, such as a strike listed that day | `contract_missing`, naming it: never a nearby strike |
 | no ELM file, or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not |
@@ -162,27 +163,27 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 
 Tests live in `tests/unit/core/margin/`, `tests/unit/core/span/`, `tests/python/` and `ui/tests/` (rule 12). **Fixtures are hand-written XML in the XSD's shape, with values worked by hand**, and each portfolio is worked again through marginism by `tests/fixtures/margin/marginism_check.py`, its output committed, so the check is independent of our code. Real exchange files are not committed (NSE's terms): their results reach `reports/` as numbers.
 
-- **Reader:** arrays, delta, price and spreads read exactly; streaming keeps only the underlyings asked for; `.gz`, `.zip` and plain read alike; each §4 refusal, and a truncated file, is refused, with a test each.
+- **Reader:** arrays, delta, price and spreads read exactly; streaming keeps only the underlyings asked for; `.zst`, `.gz`, `.zip` and plain read alike; each §4 refusal, and a truncated file, is refused, with a test each.
 - **Arithmetic, by hand:** one short call, with `nov` raising `span`; one long call at 0 with no ELM; a short straddle; an iron condor below the sum of its legs, its ELM unchanged; a calendar spread by delta; a scenario tie.
 - **Expiry day:** one book margined on the day before and on expiry: split, no spread across, the 2% on the expiring short; marginism disagrees on this one by design, and the test says so.
-- **The day:** exiting a hedge first raises `M` at that fill; two legs in one second follow row 57; a carried position is valued on each day's own file; `premium` nets through the day and floors at 0; `M_t` is at or above `M` at every step.
-- **Rule 6:** the file read for D is never D's end-of-day or intra-day file, whatever the folder holds.
-- **Rule 5:** each §9 row; no day's file stands in for another's; one unknown day nulls §8's figures and keeps the table.
+- **The day:** exiting a hedge first raises `M` at that fill; a held book's `M` changes at a new file with no fill; two legs in one second are margined once, after both (ANA-18); a carried position is valued on each day's own file; `premium` nets through the day and floors at 0; `M_t` is at or above `M` at every step.
+- **Rule 6:** no moment of D reads a file before the later of its `created` and its zip time, and D's end-of-day file is never read for D, whatever the folder holds.
+- **Rule 5:** each §9 row; no day's file stands in for another's but `prior_eod`, marked on the day; one unknown day nulls §8's figures and keeps the table.
 - **Views:** an adjustment that drops a day drops its margin; a carried position across a removed day reads as `exposure`'s views test does; the base view and an adjustment give their own folders.
 - **Nothing else moves:** a run's files are byte-identical with this built; `view/` goes after the job; `DELETE /runs/{id}` treats the kind as attribution; isolation and CSRF cover the new kind.
 - **Worker and page:** the report's figures from a fixture `margin.parquet`; a Playwright journey asks for it and reads the label.
 
 ## 11. Tasks
 
-One commit each, in order. The list waits on row 53 for files and rows 54 to 57 for what it builds.
+One commit each, in order. The list waits on nothing the operator owes: rows 53 to 57 are answered.
 
 | # | Task | Delivers |
 | --- | --- | --- |
 | 1 | Read the real files | one full day of each exchange's files, from the operator: names against §2, what `created` holds, whether `nsccl` holds SENSEX and under what name, ICCL's `cc` names, whether NSE's ELM holds the expiry 2%, which trade date an ELM file serves, NCL's date for the stock split, size and disk. A report in `docs/engine/reports/<date>/`, every *unconfirmed* above settled, and this plan corrected (rule 20) |
-| 2 | `ssp-core::span`, the file reader | §4's streaming read and refusals; parse time and peak memory on a real file, measured |
+| 2 | `ssp-core::span`, the file reader | §4's streaming read and refusals, and §6's compact table; parse time and peak memory on a real file, measured |
 | 3 | The ELM readers | NSE's two files and ICCL's, per contract, keyed to their trade date |
 | 4 | `ssp-core::margin`, the arithmetic | §3 for one book and one file: scan, calendar, the expiry split, `nov`, `elm` |
-| 5 | The day walk | from `exposure::holding`: the opening book, each fill, `premium`, `M_t`, §9's reasons |
+| 5 | The day walk | from `exposure::holding`: the opening book, each fill, each new file, `premium`, `M_t`, §9's reasons |
 | 6 | `ssp-app check span` | §6's report, and one book's margin from a file, printed per scenario |
 | 7 | The `margin` job | `market_read`'s new kind, the route's kind, the folder, `view/margin.*` |
 | 8 | The worker's `margin` analysis | §8's keys, its table and figures, from the view alone |
@@ -192,13 +193,13 @@ One commit each, in order. The list waits on row 53 for files and rows 54 to 57 
 
 ## 12. Questions for the operator
 
-Each is a row in `docs/records/questions.json`, none is decided here, and C2 stays unbuilt until they are answered.
+Each is a row in `docs/records/questions.json`. All are answered.
 
-1. **Row 53: how may the files reach us?** NSE's terms bar automated collection without written consent. **Recommended: you download them by hand into the folder of §6,** about 75 sessions of one set per exchange, then one set a day. Otherwise: NSE's written consent or a paid NSE Data supply, then a scheduled fetch; or tickvault fetching them, which is your project to change. Meanwhile nothing fetches, and a day with no file is unknown.
-2. **Row 54: which parameters value the book through the day?** **Recommended: the begin-of-day file, fixed all day:** known before the open, the one NCL checks peak margin against, and it needs no market data. Otherwise the latest file at each second: nearer a broker's screen, but no one publishes the release seconds, and each day would have to be opened.
-3. **Row 55: a past day with no begin-of-day file?** **Recommended: use the previous session's end-of-day file, marked `prior_eod`:** it is known before the open, and may be all the public archive keeps. Otherwise the day stays unknown, and with it every figure over the run.
-4. **Row 56: is the net premium payable inside `M_t`?** ANA-7 says SPAN and exposure, and the exchange's requirement has added the premium since February 2025. **Recommended: include it, as its own column,** so a long-only book has a margin and SPAN plus exposure stays visible. Otherwise `M_t` is SPAN and exposure, and a long-only day has no return on margin.
-5. **Row 57: two legs in one second?** **Recommended: margin the book once, after all of that second's fills,** as the simulator treats them as one instant. Otherwise the worst order, which reads higher for a hedged entry.
+1. **Row 53, answered (ANA-14):** a daily Playwright script fetches the files (§6). The operator chose it knowing NSE's terms bar automated collection without written consent.
+2. **Row 54, answered (ANA-15):** the latest file that existed at each moment (§5), in place of the begin-of-day file this plan first recommended.
+3. **Row 55, answered (ANA-16):** a past day with no begin-of-day file uses the previous session's end-of-day file, marked `prior_eod`.
+4. **Row 56, answered (ANA-17):** the net premium payable is inside `M_t`, as its own column, so a long-only book has a margin and SPAN plus exposure stays visible.
+5. **Row 57, answered (ANA-18):** legs that fill in one second are margined once, after all of them.
 
 ## 13. Sources
 
