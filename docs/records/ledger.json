@@ -2101,6 +2101,10 @@
     {
       "commit": "4ccc3cd",
       "note": "The operator closed Stage B's gate."
+    },
+    {
+      "commit": "142a47f",
+      "note": "CLAUDE.md and the README say Stage B is through its gate."
     }
   ]
 }
