@@ -7,6 +7,7 @@ import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { bytesText } from './format'
 import { Problems } from './Problems'
+import { WideTable } from './WideTable'
 
 const SETTINGS = '/api/v1/admin/settings'
 const BUDGET = 'cache_budget_gib'
@@ -81,7 +82,7 @@ export function AdminSettingsPage() {
     <section className={styles.page} aria-label="Settings">
       <h2>Settings</h2>
       <Problems error={pages.error ?? change.error} />
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>Meaning</th>
@@ -106,7 +107,7 @@ export function AdminSettingsPage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
       {question}
     </section>
   )

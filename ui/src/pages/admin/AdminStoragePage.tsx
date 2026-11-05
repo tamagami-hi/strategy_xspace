@@ -7,6 +7,7 @@ import { Problems } from './Problems'
 import { StoreBudget } from './StoreBudget'
 import { StoreDays } from './StoreDays'
 import { StoreTranscode } from './StoreTranscode'
+import { WideTable } from './WideTable'
 
 const UNMEASURED = 'not measured'
 
@@ -18,7 +19,7 @@ function Disks({ disks }: { disks: Disk[] }) {
   return (
     <fieldset className={styles.panel}>
       <legend>Disks</legend>
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>Folder</th>
@@ -35,7 +36,7 @@ function Disks({ disks }: { disks: Disk[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
       <Link to="/admin/usage">Storage per user</Link>
     </fieldset>
   )

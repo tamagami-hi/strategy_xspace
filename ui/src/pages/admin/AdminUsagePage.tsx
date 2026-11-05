@@ -5,6 +5,7 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { bytesText } from './format'
 import { Problems } from './Problems'
+import { WideTable } from './WideTable'
 
 function storageText(row: UsageRow) {
   const counted = bytesText(row.storage_bytes)
@@ -18,7 +19,7 @@ export function AdminUsagePage() {
     <section className={styles.page} aria-label="Usage">
       <h2>Usage</h2>
       <Problems error={usage.error} />
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>User</th>
@@ -47,7 +48,7 @@ export function AdminUsagePage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
       {rows.some((row) => !row.storage_known) && (
         <p className={styles.note}>
           "At least" means a finished item has no counter, so the figure is only what the counters add up to.

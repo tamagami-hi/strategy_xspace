@@ -85,6 +85,22 @@ describe('the analysis tab', () => {
     expect(within(region).queryByRole('table', { name: 'The analysis in numbers' })).not.toBeInTheDocument()
   })
 
+  it('writes an item in rupees to the paisa, the unit after it kept', async () => {
+    const items = {
+      'attribution.vega': { value: -6300.27, n: 1, ci: null, method: 'vega', seed: null, unit: '₹' },
+      'attribution.daily': { value: 55.33, n: 1, ci: [-1.5, 60.1], method: 'daily', seed: null, unit: '₹ per day' },
+    }
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
+      [`GET ${ANALYSIS}/report`]: json({ ...REPORT, items }),
+    })
+    const table = await within(region).findByRole('table', { name: 'The analysis in numbers' })
+    const cells = (name: RegExp) => within(within(table).getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cells(/^attribution\.vega/)[1]).toBe('-₹6,300.27')
+    expect(cells(/^attribution\.daily/).slice(1, 4)).toEqual(['₹55.33 per day', '1', '-₹1.50 to ₹60.10 per day'])
+  })
+
   describe('the risk of ruin (ANA-8)', () => {
     const RUIN = 'monte_carlo.ruin'
     const METHOD = 'share of resampled paths'

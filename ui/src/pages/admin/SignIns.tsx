@@ -2,6 +2,7 @@ import { useSignIns } from '../../api/queries/admin'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { Problems } from './Problems'
+import { WideTable } from './WideTable'
 
 export function SignIns({ username }: { username: string }) {
   const { rows, read, error } = useSignIns(username)
@@ -11,7 +12,7 @@ export function SignIns({ username }: { username: string }) {
   return (
     <>
       <Problems error={error} />
-      <table className={styles.table} aria-label={`Sign-ins of ${username}`}>
+      <WideTable label={`Sign-ins of ${username}`}>
         <thead>
           <tr>
             <th>When</th>
@@ -30,7 +31,7 @@ export function SignIns({ username }: { username: string }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
     </>
   )
 }

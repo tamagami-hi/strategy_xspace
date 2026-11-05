@@ -1,5 +1,6 @@
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .page h2,
@@ -22,6 +23,9 @@
 }
 .form [role='group'] {
   grid-column: 1 / -1;
+}
+.wide {
+  overflow-x: auto;
 }
 .table {
   border-collapse: collapse;

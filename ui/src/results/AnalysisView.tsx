@@ -10,6 +10,8 @@ import styles from '../styles/results.module.css'
 import { endedText, requestedText, unfinishedText } from './analysisStatus'
 
 const PAISE_UNIT = 'paise'
+const RUPEE_UNIT = '₹'
+const PAISE_PER_RUPEE = 100
 const SIGNIFICANT_DIGITS = 4
 const WHOLE_CAPITAL = 1
 
@@ -17,9 +19,16 @@ function significant(value: number) {
   return String(Number(value.toPrecision(SIGNIFICANT_DIGITS)))
 }
 
+function rupeesText(rupees: number) {
+  return formatRupees(rupees * PAISE_PER_RUPEE)
+}
+
 function scaled(unit = '') {
   if (unit.startsWith(PAISE_UNIT)) {
     return { show: formatRupees, suffix: unit.slice(PAISE_UNIT.length) }
+  }
+  if (unit.startsWith(RUPEE_UNIT)) {
+    return { show: rupeesText, suffix: unit.slice(RUPEE_UNIT.length) }
   }
   return { show: significant, suffix: unit === '' ? '' : ` ${unit}` }
 }

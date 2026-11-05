@@ -5,6 +5,7 @@ import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Problems, field, optional } from './Problems'
+import { WideTable } from './WideTable'
 interface NewRate {
   effective_from: string
   rate_pct: string
@@ -83,7 +84,7 @@ export function AdminRatesPage() {
         </form>
       )}
       <Problems error={correct.error} />
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>From</th>
@@ -102,7 +103,7 @@ export function AdminRatesPage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
       {question}
     </section>
   )

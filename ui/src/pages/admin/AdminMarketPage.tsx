@@ -9,6 +9,7 @@ import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
 import { Problems } from './Problems'
 import { RegistryState } from './RegistryState'
+import { WideTable } from './WideTable'
 
 function ageText(days: number) {
   if (days === 0) {
@@ -25,7 +26,7 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
   return (
     <fieldset className={styles.panel}>
       <legend>Archive</legend>
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>Source</th>
@@ -46,7 +47,7 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
     </fieldset>
   )
 }

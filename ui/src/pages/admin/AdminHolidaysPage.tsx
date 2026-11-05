@@ -5,6 +5,7 @@ import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Problems, field } from './Problems'
+import { WideTable } from './WideTable'
 interface NewHoliday {
   date: string
   exchange: string
@@ -58,7 +59,7 @@ export function AdminHolidaysPage() {
         <button type="submit">Enter the holiday</button>
       </form>
       <Problems error={add.error ?? remove.error} />
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>Date</th>
@@ -88,7 +89,7 @@ export function AdminHolidaysPage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </WideTable>
       {question}
     </section>
   )

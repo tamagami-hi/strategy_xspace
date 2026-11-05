@@ -3,6 +3,20 @@ import { type Browser, type Page, expect } from '@playwright/test'
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 export const SECOND_ORIGIN = 'http://127.0.0.1:31451'
 export const SECOND_EMAIL = 'second@strategyspace.test'
+export const LOT_MASTER_ORIGIN = 'http://127.0.0.1:31452'
+
+const TEST_RATE = {
+  effective_from: '2026-01-01',
+  rate_pct: '5.25',
+  note: 'a test value of the end-to-end run, not an RBI repo rate',
+}
+
+export interface RunSetup {
+  from?: string
+  to?: string
+  capital?: string
+  benchmark?: string
+}
 
 export async function signIn(page: Page, who: { username: string; password: string } = ADMIN) {
   await page.goto('/')
@@ -37,6 +51,19 @@ export async function closeTheSessionToday(page: Page) {
   }
 }
 
+export async function enterTheTestRate(page: Page) {
+  const entered = await page.request.post('/api/v1/admin/risk-free-rates', {
+    headers: { 'X-SSP-CSRF': await csrfOf(page) },
+    data: TEST_RATE,
+  })
+  expect(entered.status()).toBe(201)
+}
+
+export async function lotMasterAnswers(page: Page, status: number) {
+  const told = await page.request.put(`${LOT_MASTER_ORIGIN}/${status}`)
+  expect(told.ok()).toBe(true)
+}
+
 export async function tile(page: Page, name: string) {
   return (await page.getByRole('group', { name }).locator('strong').textContent()) ?? ''
 }
@@ -55,7 +82,29 @@ export async function declareParameter(page: Page, number: number, name: string,
   await parameter.getByLabel('Sweep values').fill(values)
 }
 
-export async function buildAndRun(page: Page, name: string) {
+export async function startTheRun(page: Page, { from, to, capital, benchmark }: RunSetup = {}) {
+  await expect(page.getByRole('heading', { name: /^Run .*, version \d+$/ })).toBeVisible()
+  if (from !== undefined) {
+    await page.getByLabel('From', { exact: true }).fill(from)
+  }
+  if (to !== undefined) {
+    await page.getByLabel('To', { exact: true }).fill(to)
+  }
+  if (capital !== undefined) {
+    await page.getByLabel('Capital, ₹').fill(capital)
+  }
+  if (benchmark !== undefined) {
+    await page.getByLabel('Benchmark Sharpe, annualised').fill(benchmark)
+  }
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/jobs$/)
+  const newest = page.getByRole('row', { name: /^Run / }).first()
+  await expect(newest).toContainText('done', { timeout: 60_000 })
+  await newest.getByRole('link', { name: 'Results' }).click()
+  await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
+}
+
+export async function buildAndRun(page: Page, name: string, setup: RunSetup = {}) {
   await page.getByRole('link', { name: 'New strategy' }).click()
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
@@ -63,10 +112,5 @@ export async function buildAndRun(page: Page, name: string) {
   await page.getByLabel('Slippage, % of premium').fill('0.5')
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
-  await page.getByRole('button', { name: 'Start' }).click()
-  await expect(page).toHaveURL(/\/jobs$/)
-  const newest = page.getByRole('row', { name: /^Run / }).first()
-  await expect(newest).toContainText('done', { timeout: 60_000 })
-  await newest.getByRole('link', { name: 'Results' }).click()
-  await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
+  await startTheRun(page, setup)
 }

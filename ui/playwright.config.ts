@@ -25,6 +25,7 @@ export default defineConfig({
       SSP_SECOND_ACCESS_EMAIL: 'second@strategyspace.test',
       SSP_HOME: repository,
       SSP_ARCHIVE_DIR: `${repository}tests/fixtures/examples`,
+      SSP_LOT_MASTER_URL: 'http://127.0.0.1:31452/api-scrip-master-detailed.csv',
       SSP_REQUIRE_ACCESS: 'false',
       SSP_DEV_ACCESS_EMAIL: 'e2e@strategyspace.test',
       SSP_ADMIN_USERNAME: 'e2e-admin',

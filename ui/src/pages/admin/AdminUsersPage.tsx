@@ -8,6 +8,7 @@ import { useConfirm } from './Confirm'
 import { bytesText } from './format'
 import { Problems, field } from './Problems'
 import { type Issued, UserActions } from './UserActions'
+import { WideTable } from './WideTable'
 interface NewAccount {
   username: string
   email: string
@@ -90,7 +91,7 @@ export function AdminUsersPage() {
           {issued.told} <code className={styles.secret}>{issued.password}</code>
         </p>
       )}
-      <table className={styles.table}>
+      <WideTable>
         <thead>
           <tr>
             <th>Username</th>
@@ -107,7 +108,7 @@ export function AdminUsersPage() {
             <AccountLine key={account.id} account={account} onManage={() => setManaging(account.id)} />
           ))}
         </tbody>
-      </table>
+      </WideTable>
       {chosen && <UserActions key={chosen.id} account={chosen} onIssued={setIssued} />}
       {question}
     </section>
