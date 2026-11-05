@@ -2097,6 +2097,10 @@
     {
       "commit": "4e397c0",
       "note": "The gate report's CI section, from run 42014206841 and the three failed runs before it."
+    },
+    {
+      "commit": "4ccc3cd",
+      "note": "The operator closed Stage B's gate."
     }
   ]
 }
