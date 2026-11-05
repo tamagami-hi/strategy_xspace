@@ -3,20 +3,17 @@
   "track": "dashboard",
   "current": {
     "task": "B8 close",
-    "from": "claude/dashboard",
+    "from": "claude/closes",
     "track": "dashboard",
-    "at": "2026-11-05T00:58:49.161Z",
+    "at": "2026-11-05T06:36:14.488Z",
     "lines": [
-      "Tasks 25 (0dadece) and 26 (f49f43f) landed: the shell's lot_refresh_failed reminder, Queue a lot refresh on /admin/market, Delete this run, and a row-less view saying it has no analysis. Every B8 task but the close is landed. Vitest 974 at f49f43f.",
-      "",
-      "STALE NOW: .temp/closes/B8.md lines 52 and 53 still list the lot refresh and deleting a run as gaps. Remove them when the close's body is appended.",
-      "",
-      "NOT VERIFIED: no Playwright journey covers these four, and the layout of the owner's actions on the run page (ownerActions, deleteRun in results.module.css) has not been seen in a browser.",
-      "",
-      "FOR PRODUCT (no question row, not the operator's):",
-      "- 'an analysis cites this run: delete the analysis' has no way through: no route deletes an analysis, so any run with a requested analysis or a comparison can never be deleted.",
-      "- A sweep's trial answers 404 from DELETE /runs/{id}, because run_delete's check reads kind = 'run'; its 'a sweep cites this run' branch cannot be reached. GET /runs/{id} names no kind or sweep_id, so the page shows the button on a trial and explains the 404 afterwards. A kind field would let it hide the button.",
-      "- No route reads one job: useWatchedJob walks GET /admin/jobs by status, in order. GET /admin/jobs/{id} or a job id in lot_refresh.last would remove that walk."
+      "Closes, documents before the sweep: 24e541b (plans for ANA-11, delete, PRJ-10) and adcde7e (the feed's limits), each recorded with task_other; ledger_check is clean. Two commits, not one: the feed's lines came after the first had landed, on the coordinator's word. Both docs-only, so the fingerprint is data's 54c1326.",
+      "BODIES, in the main checkout's .temp/closes/: B2, B10 (group market_data); B4, B5, B7 (group engine); B8 (group platform). Only {{sweep}} markers are left in them: {{review 6}} and {{review 9}} are filled. Links checked from each group's folder. The copies from before this pass are in .temp/closes/before-2026-11-05-noon/.",
+      "gate-limits.md is in .temp/closes/, written as a section of the gate report: its links assume docs/reports/<date>/. It ends with four items for the operator: how the repo rate is used, whether ANA-12 allows the report tables and widens to the smile, a failed market read's view/, and realised_var_1s.",
+      "VAL-7's line in gate-limits.md and B7.md is reasoned from the rule, not measured, and says so: no document named it, and no real walk-forward of a held strategy has run.",
+      "PHASE 2 STILL OWNS: the build log appends, checks_set, moving plans, docs/README and group front pages, CLAUDE.md lines, both .env.example files, tally import, decision statuses. PRJ-10's status should read in force.",
+      "LEFT ON PURPOSE: build-order's A1, A2 and A7 evidence rows keep 'while tickvault is idle', as what was done. B2's and B10's evidence bullets say tickvault was idle at those checks, which is true of those runs.",
+      "FOR THE SWEEP, from engine's hand-off: tests/python/ssp_worker/analyses/test_smile.py has an import-order ruff error, on top of the ruff format note for test_walk_forward.py."
     ]
   },
   "history": [
@@ -139,6 +136,47 @@
         "PLANS, decided from the code: ready to move: accounts-and-access, analytics-worker, replay-store-plan (its four stated gaps promise nothing further; no Stage C work). strategy-spec-examples is built but is the spec's section 10: move it only with the spec. Stay in next/: simulator, strategy-spec, http-api, data-model, dashboard, feed-api-plan, security-id-plan (all C1), analytics-plan (its section 13), candles-plan.",
         "",
         "NOT VERIFIED: arriving.spec.ts's changes in 9e32163 have not been run, so the sweep's Playwright run is the first. dashboard.md's 33 journeys is a count of the spec files (24 test calls, one a loop over ten admin pages), not a pass count."
+      ]
+    },
+    {
+      "task": "B8 close",
+      "from": "claude/dashboard",
+      "track": "dashboard",
+      "at": "2026-11-05T00:58:49.161Z",
+      "lines": [
+        "Tasks 25 (0dadece) and 26 (f49f43f) landed: the shell's lot_refresh_failed reminder, Queue a lot refresh on /admin/market, Delete this run, and a row-less view saying it has no analysis. Every B8 task but the close is landed. Vitest 974 at f49f43f.",
+        "",
+        "STALE NOW: .temp/closes/B8.md lines 52 and 53 still list the lot refresh and deleting a run as gaps. Remove them when the close's body is appended.",
+        "",
+        "NOT VERIFIED: no Playwright journey covers these four, and the layout of the owner's actions on the run page (ownerActions, deleteRun in results.module.css) has not been seen in a browser.",
+        "",
+        "FOR PRODUCT (no question row, not the operator's):",
+        "- 'an analysis cites this run: delete the analysis' has no way through: no route deletes an analysis, so any run with a requested analysis or a comparison can never be deleted.",
+        "- A sweep's trial answers 404 from DELETE /runs/{id}, because run_delete's check reads kind = 'run'; its 'a sweep cites this run' branch cannot be reached. GET /runs/{id} names no kind or sweep_id, so the page shows the button on a trial and explains the 404 afterwards. A kind field would let it hide the button.",
+        "- No route reads one job: useWatchedJob walks GET /admin/jobs by status, in order. GET /admin/jobs/{id} or a job id in lot_refresh.last would remove that walk."
+      ]
+    },
+    {
+      "task": "B8 close",
+      "from": "claude/dashboard",
+      "track": "dashboard",
+      "at": "2026-11-05T04:29:05.541Z",
+      "lines": [
+        "Task 27 landed at 11a0c96: reading.spec.ts (4) and upkeep.spec.ts (3). 40 of 40 journeys and 998 Vitest tests pass; arriving.spec.ts's 9e32163 changes ran for the first time and passed unchanged, so condition_entry was never in question. Every B8 task but the close is landed.",
+        "",
+        "STALE NOW, for the close: .temp/closes/B8.md lines 52 and 53 (lot refresh, deleting a run), and any line saying no journey covers attribution, the smile, the benchmark, the lot refresh or delete. dashboard.md section 12 already says 40 journeys in seven files.",
+        "",
+        "HIDDEN COUPLING: reading.spec.ts must sort after pages.spec.ts. Its test rate (5.25% from 2026-01-01, named as a test value in support.ts) ends the repo-rate reminder pages.spec.ts reads first. Workers is 1, so file order holds.",
+        "",
+        "lotMaster.mjs: port 31452, started by serve.sh before ssp-app, 200 by default so an automatic refresh in the window before serve.sh's holiday cannot leave a reminder that fails every later alert count. PUT /503 and PUT /200 change its answer. A failed lot journey leaves the reminder on for what follows, so smoke.spec.ts alone is unaffected.",
+        "",
+        "NOT MEASURED at 375 px: the builder, run setup, sweeps, replay, compare, the analysis page. The journey holds the run page's six tabs and eleven admin pages; /runs, /jobs and /strategies measured clean by hand. The fixture's tables hold few rows.",
+        "",
+        "NOT EXPLAINED (engine, no question row): over the 7-day range attribution's basis reads 6 days, and the smile's 6 at open and close and 5 at entry. The reasons sit in each item's params, and the page shows them only when the value is null. It may be right for an expiry day or an untraded day; nobody has read them.",
+        "",
+        "FOR ENGINE, not the operator's: attribution's items are the only report items in rupees, every other is in paise. The page now reads both, so the worker can stay as it is or move to paise.",
+        "",
+        "SMALL, left: a ratio item reads '0.007955 ratio' in the analysis table, where Tiles would write a percentage."
       ]
     }
   ]

@@ -2,16 +2,18 @@
   "schema": 1,
   "track": "validation",
   "current": {
-    "task": "VAL-9 PBO marked unpurged",
+    "task": "Stage B whole sweep",
     "from": "claude/validation",
     "track": "validation",
-    "at": "2026-11-04T22:52:15.381Z",
+    "at": "2026-11-05T06:59:35.999Z",
     "lines": [
-      "VAL-9 landed at d277987: each validation.json scope holds carries_positions; the sweep page marks PBO unpurged when it is true.",
-      "Builder's choice under rule 17: degradation and out-of-sample loss read the same CSCV combinations, so they carry the same note.",
-      "A kept validation.json has no key and shows no claim, including one whose cpcv_paths reads carries_positions: the note reads the new field only.",
-      "The worker's pbo.probability item and PBO's figures have no note; the sweep page shows the figures and not the item's params.",
-      "For the close: http-api.md:137 (the scope's new field), analytics-plan.md:180 (PBO says it is unpurged), dashboard.md:137 (the note on the three rows); VAL-9's record still says decided, not built."
+      "Stage B's whole sweep ran once at f1cace2: every step exited 0, and the code-check record is set and stands at that fingerprint. The closes do not need to rerun it while the fingerprint matches.",
+      "Totals, commands and coverage per area are in .temp/closes/sweep.md; each step's log is in this worktree's .temp/validation/sweep/.",
+      "The record's module prose is as each last close wrote it. Measured tables were replaced for every file; 103 Rust files sit in its catch-all module, and the Python and dashboard modules list every file, for the closes to attribute.",
+      "ruff's I001 depends on where it runs: tests/python is clean from python/, the project's way, and reports 48 from the repository root. No shared ruff setting for tests/ exists.",
+      "10 lints remain in tests/python outside the project's ruff scope: RUF046 5, PLW1510 3, UP017 1, ISC004 1. Left alone: not asked for, and some are not behaviour-neutral.",
+      "14 ssp_test_* databases dated 2026-11-04 remain on the shared test Postgres, older than the sweep. Not dropped.",
+      "The ANA-11 note this replaces is in this track's history (handoff_read): it holds the benchmark facts a B7 close may want."
     ]
   },
   "history": [
@@ -43,6 +45,36 @@
         "The worker reads Rust's cscv.parquet and cpcv.parquet in tests only; no analysis draws CPCV yet. isItRealText.ts needs wording for the new reasons.",
         "Run Python tests with the analytics worktree's venv: the checkout's python/.venv lacks ruptures.",
         "VAL-5's record stays for the coordinator at the close."
+      ]
+    },
+    {
+      "task": "VAL-9 PBO marked unpurged",
+      "from": "claude/validation",
+      "track": "validation",
+      "at": "2026-11-04T22:52:15.381Z",
+      "lines": [
+        "VAL-9 landed at d277987: each validation.json scope holds carries_positions; the sweep page marks PBO unpurged when it is true.",
+        "Builder's choice under rule 17: degradation and out-of-sample loss read the same CSCV combinations, so they carry the same note.",
+        "A kept validation.json has no key and shows no claim, including one whose cpcv_paths reads carries_positions: the note reads the new field only.",
+        "The worker's pbo.probability item and PBO's figures have no note; the sweep page shows the figures and not the item's params.",
+        "For the close: http-api.md:137 (the scope's new field), analytics-plan.md:180 (PBO says it is unpurged), dashboard.md:137 (the note on the three rows); VAL-9's record still says decided, not built."
+      ]
+    },
+    {
+      "task": "ANA-11 PSR against a benchmark",
+      "from": "claude/validation",
+      "track": "validation",
+      "at": "2026-11-05T02:07:45.817Z",
+      "lines": [
+        "ANA-11 part 3 landed at 8e1cdb4: psr_benchmark, runs.benchmark_sharpe, run.json's optional key, run setup's field, the results line beside psr_0.",
+        "A finished run's benchmark cannot be changed: nothing rewrites metrics.json, so a different benchmark is a new run, which is a trial (analytics-plan §5 says so).",
+        "A run kept before this: GET /runs/{id}/metrics serves the file as kept, with no key, because stored_metrics' stage-A test pins that the route serves only a file's keys. The dashboard's absentText and the typed Metrics reader read it as needing a benchmark. An old file through the typed reader gets n 0.",
+        "Sweep trials and hold-out runs carry no benchmark and read needs benchmark; a sweep body's benchmark_sharpe is ignored. It is no objective, and the compare page does not show it.",
+        "Migration is 0006 because the engine's worktree holds an unlanded 0005_market_read.sql. When that lands, seeds.rs's version list becomes [1, 2, 3, 4, 5, 6].",
+        "exposure::unchanged keeps its 27592aa hashes and takes psr_benchmark out of metrics.json before hashing; metrics::support::without_psr_benchmark does it. kept-metrics.json and kept-run.json are from f77de72.",
+        "A golden test on floats: kept-metrics.json compares bytes, so a libm difference on CI would show there first.",
+        "After a failed landing, cargo in the worktree may reuse the landing checkout's test binary (same hash, dep-info on the landing's paths), so a local run can test the landing's source, not your edit.",
+        "Not measured: the run-time cost, one more probabilistic call per view. Python tests not run: nothing in the worker changed."
       ]
     }
   ]

@@ -3277,6 +3277,940 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "bytes": 0
       }
+    },
+    {
+      "id": "8ce1a11e-aad7-4820-b902-8d0c6ef4ae38",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:21:28.961Z",
+      "seconds": 48.953,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-21-28-961Z-red-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "2f90a776c69c29f24b90f53e29c4a1befbcb86ebf7bda2287883fabecd992894",
+        "bytes": 4652
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error; findings 1 and 3, core: stubs compile, pass still 1,024 captures, snapshot walks forward, candles ignore the stop"
+    },
+    {
+      "id": "e811bd94-0833-4ff2-8542-2a657dd5b5ad",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:22:30.418Z",
+      "seconds": 29.653,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-22-30-418Z-red-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "441afdbd03fd8fe3a6d5de4ae7e78f82ee0341c350626832eced7541f259feb4",
+        "bytes": 7481
+      },
+      "summary": {
+        "passed": 49,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "findings 1 and 3, core: stubs compile, pass still 1,024 captures, snapshot walks forward, candles ignore the stop"
+    },
+    {
+      "id": "d7bbe774-6a6c-49a0-8b85-396c61da4741",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:23:07.312Z",
+      "seconds": 63.567,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-23-07-312Z-red-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "5894bd6c9e6ba66c9f70bfb5ef3da128714ec99021833d74631737390447891c",
+        "bytes": 16445
+      },
+      "summary": {
+        "passed": 72,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "findings 2 and 3, feed: a failed Shape still weighs flat, many security-days stay in the pool, Reading never over"
+    },
+    {
+      "id": "949e9c21-7938-4503-b5e2-bed496229c3c",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:25:00.768Z",
+      "seconds": 14.909,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-25-00-768Z-green-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "1ea466791b4daf28ea508a485dd0214f180c1c3ed590037f89cd5e16af01d0ba",
+        "bytes": 5213
+      },
+      "summary": {
+        "passed": 52,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "findings 1 and 3, core, with the code"
+    },
+    {
+      "id": "1a40aa3d-db8d-4e40-8714-ad8c64811f9f",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:25:25.317Z",
+      "seconds": 17.454,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-25-25-317Z-green-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "1b60ec78fd792f74d4960ef93a1e67e02ed27a0a907cea567ae488b89e233777",
+        "bytes": 7172
+      },
+      "summary": {
+        "passed": 77,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "findings 2 and 3, feed, with the code"
+    },
+    {
+      "id": "82104e12-17bf-42bd-8050-e5c742259faf",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::read_store"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:29:31.278Z",
+      "seconds": 54.752,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-29-31-278Z-red-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "3e9740d43143455d9e76ca13a41d1338aa70f9392a3349c31b694ef26cddfd93",
+        "bytes": 5983
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "rule 12, broken by hand: read_latest keeps older values and passes drop their tail, so the two agreement tests must fail on their assertions"
+    },
+    {
+      "id": "acf73e85-d15e-40ef-8f69-e6c017dcd9b3",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::read_store"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:31:01.162Z",
+      "seconds": 10.309,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-31-01-162Z-red-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "5b6c42db448751651cb1709e5092d970a2efb584d216ec70e7bfddd65c3810b1",
+        "bytes": 3710
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "rule 12, broken by hand again: read_latest lets older values through and forward passes stop after two, on a day with blank spots"
+    },
+    {
+      "id": "546a2c85-6622-49bb-87d0-3bcf53d6fdb8",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:31:30.814Z",
+      "seconds": 2.196,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-31-30-814Z-fmt-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "ac1d0941dc8012499172d1e0b96c5a3a3644cf2ad1a9895430a7fb4b99240852",
+        "bytes": 461
+      }
+    },
+    {
+      "id": "a5320594-46f9-4941-a8d5-ee0e10db564a",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-feed",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:31:33.341Z",
+      "seconds": 52.912,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-31-33-341Z-clippy-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "9dd24219783681a9b867e73b79fbbdb704beaeb77b3a60a64e37a31906ffe9e8",
+        "bytes": 8612
+      }
+    },
+    {
+      "id": "6ec53df7-653e-4016-8d6b-2307665feafe",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:32:36.197Z",
+      "seconds": 1.43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-32-36-197Z-fmt-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "13ffa5b0-1dfa-4963-964a-0996c6bfc1e1",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "feed::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:32:37.899Z",
+      "seconds": 10.976,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-32-37-899Z-green-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "0cfe2cdc45bb2d23f60ddcb57c73a907aaef67f0c5901ba66eff4767271e1072",
+        "bytes": 5318
+      },
+      "summary": {
+        "passed": 53,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the agreement tests rewritten to discriminate, the code restored"
+    },
+    {
+      "id": "14eb0928-d3b6-4f17-9dc8-af57a98b9c4e",
+      "task": "review 8 the store's pass, a failed parse, a long read",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:33:11.128Z",
+      "seconds": 63.561,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-33-11-128Z-green-review_8_the_store_s_pass__a_failed_parse__a_long_read.log",
+        "sha256": "b629b8f4792a655c3a79105bbcef95e35a4b35e7e3318ef56dfa5130b840b837",
+        "bytes": 12458
+      },
+      "summary": {
+        "passed": 77,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "candles weigh by security-days alone: the bar weight could never pass READER_BYTES under 32 security-days"
+    },
+    {
+      "id": "841626f2-8b7d-49c8-8edf-b9185347c409",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T04:38:57.022Z",
+      "seconds": 124.823,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T04-38-57-022Z-red-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "6a7bab4ae7a604558272238cef6fa0e8c431cf3ff73f86caf26b9a83dcf9b6cb",
+        "bytes": 19436
+      },
+      "summary": {
+        "passed": 84,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "findings 4, 5, 6: stubs compile; a resume still replays, tagged still sits inside held, Watched does not time a stall"
+    },
+    {
+      "id": "afc7b5c5-f4fd-4beb-9179-05bfa0fdcaae",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "held::tests::an_answer_goes_out"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:41:39.867Z",
+      "seconds": 3.881,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-41-39-867Z-red-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "a8c15ef4384ee6df5fc97bc982c0d882e0756522553c4c3058aada98008a2f23",
+        "bytes": 1947
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "new, found by the socket test's red at stall.rs:81: hyper drops a body with its last frame, so a one-frame answer gave back its hold before a byte reached the client; Held still passes one frame through"
+    },
+    {
+      "id": "a104def6-1ae9-49e5-9489-74c08b76a40d",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:42:15.061Z",
+      "seconds": 7.894,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-42-15-061Z-green-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "ad04bf9eb5f1adf4d3ad2d978175b354431883e6efba0ef59db00b5b08b6d195",
+        "bytes": 7974
+      },
+      "summary": {
+        "passed": 89,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "findings 4, 5, 6 and the body hold, with the code"
+    },
+    {
+      "id": "8e3849a3-de4a-4f90-98c8-799f02b5fb65",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:42:46.064Z",
+      "seconds": 9.275,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-42-46-064Z-red-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "8ed9d523f6d976ba9a128760a4832412fbf96a2e40767c48e830829cc2086a04",
+        "bytes": 18011
+      },
+      "summary": {
+        "passed": 77,
+        "failed": 12,
+        "ignored": 0
+      },
+      "note": "rule 12, broken by hand: sending keeps nothing, taken takes the slot first, seen_second is None, the empty-resume guard gone, Leaving does nothing, watch times nothing"
+    },
+    {
+      "id": "e2a635b6-42a0-419a-9542-bbaaab0a60be",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "stream::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:43:04.168Z",
+      "seconds": 6.688,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-43-04-168Z-red-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "4a4feeaa6ed040b26e0f544a295cc021be39d9de7b8a60501f17266b4004ebac",
+        "bytes": 27731
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "rule 12, broken by hand: the stream reads the whole range, not what is left, so a resume sends frames again in the keys and the chain paths"
+    },
+    {
+      "id": "4fa555bf-5ae9-4169-bf54-87ad5551adfe",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib",
+        "stall::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:43:20.374Z",
+      "seconds": 10.294,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-43-20-374Z-red-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "ed28b92b9c0a1163cc984887e4c7735fd00652f93e0ad85065dcc711ce3ca144",
+        "bytes": 2318
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "rule 12, broken by hand: only the stall timer, so the socket test must reach and fail on 'the lane stayed held'"
+    },
+    {
+      "id": "e8e46af8-eb3e-4877-af69-a6c87edceab2",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-stall",
+        "arrow_stock_depth_50*12:stall",
+        "--limit",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:48:30.226Z",
+      "seconds": 30.521,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-48-30-226Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "b242d591b941c1ab6141b46838679d600ad5b1afb9e086e7aea4e3f2e06c3b64",
+        "bytes": 313
+      },
+      "note": "Release, falcon, synthetic day, MemoryMax=256M, no swap: 12 maximal pages whose clients stall, with the hold kept through the body"
+    },
+    {
+      "id": "a499e4fd-d423-4ee9-b268-4918662fe2a2",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-maximal",
+        "arrow_stock_depth_50*12+chain_10*6+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:49:24.712Z",
+      "seconds": 20.098,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-49-24-712Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "890578d38d823b8c62c2703019788f556f6c0fa3670885b86ed53b05d2270e09",
+        "bytes": 395
+      },
+      "note": "Final tree, release, falcon, synthetic day with tickvault's 8 MiB window, MemoryMax=256M, no swap, CPUQuota=50%: 12 maximal pages beside 10 small requests"
+    },
+    {
+      "id": "bfff0d5e-b507-456d-9b72-7c63c1a52000",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-store",
+        "arrow_stock_depth_50*12+arrow_chain_50x1*4+chain_10*6+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--cache",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/synth/cache-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:49:45.091Z",
+      "seconds": 10.826,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-49-45-091Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "007069aaac12166338cf233f2220cd134d860d5d4545b5c9161249f403aeea57",
+        "bytes": 434
+      },
+      "note": "Same scope, from the store at the chosen encoding"
+    },
+    {
+      "id": "ca9698b3-d299-4153-bed8-a5a8f7052b20",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-snapshots",
+        "snapshot_stock_200_depth*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--cache",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/synth/cache-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:49:56.215Z",
+      "seconds": 1.124,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-49-56-215Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "32e1f35614ef090107ed2bf6e4a61238bcc0c976670e86b00f51a01ab5e73e15",
+        "bytes": 292
+      },
+      "note": "Review finding 1's failing case: four 200-stock depth snapshots from the store, same scope"
+    },
+    {
+      "id": "c9efdf21-640d-4481-a4ac-e86d13d2c79b",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-gone",
+        "arrow_stock_depth_50*20:gone+stream_depth_50*10:gone",
+        "--waves",
+        "3",
+        "--gap",
+        "12",
+        "--after",
+        "20",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:49:57.645Z",
+      "seconds": 45.673,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-49-57-645Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "8414b944d0168889127061bc9b99e6037b5eca0ef7d72cb824d6fcf2ba789a24",
+        "bytes": 345
+      },
+      "note": "Same scope: 90 requests whose clients leave at once, 30 of them streams"
+    },
+    {
+      "id": "3c5a4555-b6d7-4d3c-848a-e319c738de76",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-slow",
+        "arrow_stock_depth_50*3:slow+opt1_json*4:slow+chain_10*4+instruments*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:50:43.937Z",
+      "seconds": 220.736,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-50-43-937Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "835546dc1c334ead4e3633a956653a0795480936dc20db8b0ba89cfbfced1b71",
+        "bytes": 428
+      },
+      "note": "Same scope: consumers reading 64 KiB a second beside small requests"
+    },
+    {
+      "id": "47c702e7-5dff-417f-a9cc-be630255b10a",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9x",
+        "r9x-store-storm",
+        "arrow_stock_depth_50*5+arrow_chain_50x1*5+json_stock_depth_50*3+opt1_json*6+chain_all*4+snapshot_stock_200_depth*3+stream_depth_50*5:stall+stream_mixed_50*3:stall",
+        "--waves",
+        "4",
+        "--gap",
+        "15",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--cache",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/synth/cache-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:54:46.864Z",
+      "seconds": 103.113,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-54-46-864Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "541b2dd130d2568eb1f34e74b5455f3494d0dacce7634b60fbaf6c6c98f0042e",
+        "bytes": 723
+      },
+      "note": "Scratch binary of the final tree with per_token 8, so one token opens all 8 streams, and read_latest never stopping early. From the store: four waves of 34 mixed requests, 8 maximal streams stalled"
+    },
+    {
+      "id": "a5305b98-be11-48ef-ba63-94f952245723",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9x",
+        "r9x-walk",
+        "snapshot_stock_200_all*4",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--cache",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/B2/synth/cache-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T05:56:30.321Z",
+      "seconds": 1771.735,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T05-56-30-321Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "f92fd98534dad7ab4077668eb941455edb2b0e2c0158315a941e29ccebd0ac9d",
+        "bytes": 301
+      },
+      "note": "Scratch binary: the snapshot's worst case, four at once of 200 stocks with depth and all 15 fields, each walking the whole day"
+    },
+    {
+      "id": "41bdcb2c-e051-4b29-892b-f96c0904bcb5",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-feed",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T06:26:02.332Z",
+      "seconds": 41.966,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T06-26-02-332Z-clippy-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "71391431d75f13a1376eaea79d7cf73b19b83e39e9294c7c1420e6f072aeffcd",
+        "bytes": 8175
+      }
+    },
+    {
+      "id": "c58968e0-5bc0-4209-a844-ce1ae2d6e3fe",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T06:26:44.557Z",
+      "seconds": 1.272,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T06-26-44-557Z-fmt-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "id": "bfe0740d-f23c-482b-b040-718a1620bd27",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-feed",
+        "--lib"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T06:26:46.074Z",
+      "seconds": 7.876,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T06-26-46-074Z-green-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "6c5a2d2d314d756ac999f09b7af4ebe584d134acddc780cafe71d0a6c1888160",
+        "bytes": 8194
+      },
+      "summary": {
+        "passed": 89,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "every hand-break restored"
+    },
+    {
+      "id": "efc05ffd-de10-44b4-a9f8-da00317b1ae3",
+      "task": "review 9 a resume, a revalidation, a stalled reader",
+      "track": "data",
+      "agent": "claude/data",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/data/B10/hold/hold.py",
+        ".temp/data/B10/hold/ssp-feed-r9",
+        "r9-storm",
+        "arrow_stock_depth_50*5+arrow_chain_50x1*5+json_stock_depth_50*3+opt1_json*6+chain_all*4+snapshot_stock_200_depth*3+stream_depth_50*5:stall+stream_mixed_50*3:stall",
+        "--waves",
+        "4",
+        "--gap",
+        "15",
+        "--limit",
+        "--cpu",
+        "50",
+        "--archive",
+        "archive-w23",
+        "--env",
+        "MALLOC_ARENA_MAX=1",
+        "--env",
+        "MALLOC_MMAP_THRESHOLD_=131072"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data",
+      "started": "2026-11-05T06:27:27.864Z",
+      "seconds": 93.297,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/data/.temp/data/tally/B10/2026-11-05T06-27-27-864Z-evidence-review_9_a_resume__a_revalidation__a_stalled_reader.log",
+        "sha256": "168a8ef319f740b2faf043419c26d7f3b35399279785b68c1ed4ccbd6c284854",
+        "bytes": 717
+      },
+      "note": "Final tree, same scope: four waves 15 s apart of 34 mixed requests, 8 of them maximal streams whose consumers stall"
     }
   ]
 }

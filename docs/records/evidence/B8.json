@@ -1298,6 +1298,119 @@
         "ignored": 0
       },
       "note": "rerun at the rebased tree, since main moved under the first green"
+    },
+    {
+      "id": "085ff942-3b83-47af-9b13-4f97daf47d06",
+      "task": "27 journeys: attribution, smile, benchmark, lots, delete",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/results/AnalysisTab.test.tsx --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-05T04:13:35.970Z",
+      "seconds": 4.349,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-05T04-13-35-970Z-red-27_journeys__attribution__smile__benchmark__lots__delete.log",
+        "sha256": "14a3f1c40ec911543f2179b74274387e488b58b1296fc04b9b18b3f85ca450a7",
+        "bytes": 1380
+      },
+      "summary": {
+        "passed": 25,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a rupee item read to four significant digits, seen first in the real attribution journey: -6300 ₹"
+    },
+    {
+      "id": "d7591189-6138-4589-9dac-90874ff587c3",
+      "task": "27 journeys: attribution, smile, benchmark, lots, delete",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run --maxWorkers=6"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard",
+      "started": "2026-11-05T04:26:03.500Z",
+      "seconds": 40.584,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/tally/B8/2026-11-05T04-26-03-500Z-green-27_journeys__attribution__smile__benchmark__lots__delete.log",
+        "sha256": "f87f6da507b297f755ab130177209aa9b4b97c837a42c7e01607fc87c9e9c766",
+        "bytes": 684
+      },
+      "summary": {
+        "passed": 998,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "typecheck and the whole Vitest suite on the final tree"
+    },
+    {
+      "id": "5546b845-b03e-485f-8020-2acef194434f",
+      "task": "27 journeys: attribution, smile, benchmark, lots, delete",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "--reporter=list"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/ui",
+      "started": "2026-11-05T04:23:33.000Z",
+      "seconds": 131,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/e2e-b-all2.log",
+        "sha256": "fc8922d4af9af2187d6e818c3629fa064739c9848b570cf765142937f3fd39b8",
+        "bytes": 19526
+      },
+      "summary": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Playwright suite on the tree that lands, real ssp-app and worker; arriving.spec.ts's 9e32163 changes pass for the first time"
+    },
+    {
+      "id": "be73f9a4-b8ae-47fc-a6b3-9d015061f4ac",
+      "task": "27 journeys: attribution, smile, benchmark, lots, delete",
+      "track": "dashboard",
+      "agent": "claude/dashboard",
+      "kind": "red",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/upkeep.spec.ts",
+        "-g",
+        "at 375 px",
+        "--reporter=list"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/ui",
+      "started": "2026-11-05T04:21:30.000Z",
+      "seconds": 20,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dashboard/.temp/dashboard/e2e-b-red-phone.log",
+        "sha256": "f0e6d7bae36b34c93c8cf1314818a6bdba81ec98e5bb3c30902e31ac19f7577d",
+        "bytes": 4222
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the phone journey with the grid tracks taken out: the Summary tab's document is 1090 px at a 375 px viewport, on its own assertion; the CSS restored after"
     }
   ]
 }

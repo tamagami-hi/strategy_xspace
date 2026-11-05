@@ -2,22 +2,23 @@
   "schema": 1,
   "track": "data",
   "current": {
+    "task": "review 9 a resume, a revalidation, a stalled reader",
     "from": "claude/data",
     "track": "data",
-    "at": "2026-11-05T01:16:23.351Z",
+    "at": "2026-11-05T06:32:01.487Z",
     "lines": [
-      "State at fea9448: B10 'review 6 the feed held within 256 MiB' landed at 569d3c9, 'review 7 a refused parameter inside the envelope' at fea9448. Only the B2 and B10 closes are left on this track.",
+      "State at 54c1326: B10 reviews 8 (b52a7f0) and 9 (54c1326) landed, every finding of .temp/reviews/b10-feed-memory.md but 8 (docs, due at the close). Only B2's and B10's closes are left on this track.",
       "",
-      "Design: held.rs weighs a request from its query. Up to shared_most (32 MiB) it takes that from a 64 MiB pool; past it, the one large lane; listings take only a slot. Hold outlives a departed client (the handler runs in a spawned task) and rides the body, narrowed to the body's bytes with the slot given back. page_bytes 32 to 12 MiB, candles pages too. Streams: 1 MiB pages of whole seconds, 1 MiB buffer, 8 in all, ticket shared with the reader. docker/feed.Dockerfile sets MALLOC_ARENA_MAX=1 and MALLOC_MMAP_THRESHOLD_=131072.",
+      "New, not in the review: hyper drops a body with its last frame, so a one-frame answer gave back its hold before a byte left. Held now gives 64 KiB frames.",
       "",
-      "Not proved: every number is from the synthetic day on falcon, not beonedge. The real day was not re-run. Budget in the worst case by summing limits: about 20 base + 64 pool + 52 large + 64 streams = 200 MiB; base 20 is an allowance for the real registry, not measured.",
-      "The allocator env lives only in the image: a binary run without it peaked 205.4 MiB on 12 maximal pages one at a time. Nothing in code or tests enforces the env.",
-      "At 0.5 CPU a burst still answers 429 to small readers: last-maximal 2 of 6 chain requests, last-slow 4 of 4, the storm all 16 chain_all. These are CPU waits past 10 s behind up to 4 readers, not memory. Streams take CPU outside the pool and the slots.",
-      "A stalled consumer keeps the large lane until its connection drops: nginx has proxy_buffering off, and its default send_timeout of 60 s is what bounds it. Read from the default, not tested.",
-      "A wide stream rescans the day per 1 MiB page: 50 stocks' depth is about 600 scans for a whole day.",
-      "A wide candles request holds the large lane for its whole read, which can be minutes.",
+      "Open, for the gate: a snapshot with a field unknown all day walks the whole day. Forced in a scratch build, four at once of 200 stocks with depth and 15 fields, CPUQuota=50%: no answer in 570 s, and the reads ran about 1,770 s, peak 84.7 MiB, holding the whole pool. Only candles_until checks Reading; single-day reads are not stopped. Not a memory risk. The fix would pass is_over through Walk to read_latest and the passes. b52a7f0's body says single-day reads end by themselves: true, but this is how long.",
+      "SIGTERM waits for running blocking reads: that is why the run above took 1,771 s to exit.",
+      "Candles past read_limit (900 s) answer 413 after spending it: a request the plan's spans allow can run out, at about 1.35 s a security-day on beonedge. Day-outer reads would cut that by the securities, and were left out.",
+      "The stall bound is 30 s without a byte written; a slow reader that keeps taking bytes is not cut.",
       "",
-      "Scratch: .temp/data/B10/hold has hold.py (the zsh Bash tool does not split $E: pass flags literally or use a bash script; true-flags.sh is the pattern), the raw jsonl, and candles/. Runs named rel12, rels, rels2, rels3, store.jsonl and a1m-p16 had their flags ignored or an old binary: do not quote them. true*.jsonl and the tally evidence logs are good. .temp/data/B2/synth has archive-w23 and cache-w23. The operator's clean loop may empty target/ when it passes 7 GiB."
+      "hold.py: ssp-feed-r9 is the landed tree; ssp-feed-r9x is scratch (per_token 8, read_latest never stops early), so its 156.3 MiB store storm has no early-stopping snapshots; do not quote it as the shipped binary. Development gate has one token, so the shipped binary cannot open 8 streams in hold.py. Not re-measured on beonedge: every number is the synthetic day on falcon.",
+      "",
+      "Close's doc lines (rule 21), feed-api-plan.md and manual feed-api.md: 90/94 (413 also a read out of time); 96/100 (envelope 400; a field named twice is refused); 135/139 (1 MiB buffer and pages); 145/149 (8 streams); 146/150 (12 MiB; candles pages end at 78,643 rows); 148/152 (pool, lane, 32 security-days, a failed parse weighs the most, 15-minute read limit, 30 s stall); 154/158 (304 takes no hold); 156/160 (a pass reads a column once; snapshot newest first)."
     ]
   },
   "history": [
@@ -95,6 +96,50 @@
         "Board oddities from the lock era: B2 review 1, review 2 and B10 review 4 may carry a record twice, because an mcp__tally__ call that said the lock was held had in fact saved it and I recorded it again. 10c carries a clippy exit 1 at 14:13Z, killed when the board restarted; the rerun at 14:15Z passed.",
         "",
         "Scratch: .temp/data/B2/beonedge holds the scripts and logs; .temp/data/tmp/wip is an 8.2 GiB copy with its own target, under tmp/, so it may be emptied, and the machine's new rule forbids keeping it as a build tree."
+      ]
+    },
+    {
+      "from": "claude/data",
+      "track": "data",
+      "at": "2026-11-05T01:16:23.351Z",
+      "lines": [
+        "State at fea9448: B10 'review 6 the feed held within 256 MiB' landed at 569d3c9, 'review 7 a refused parameter inside the envelope' at fea9448. Only the B2 and B10 closes are left on this track.",
+        "",
+        "Design: held.rs weighs a request from its query. Up to shared_most (32 MiB) it takes that from a 64 MiB pool; past it, the one large lane; listings take only a slot. Hold outlives a departed client (the handler runs in a spawned task) and rides the body, narrowed to the body's bytes with the slot given back. page_bytes 32 to 12 MiB, candles pages too. Streams: 1 MiB pages of whole seconds, 1 MiB buffer, 8 in all, ticket shared with the reader. docker/feed.Dockerfile sets MALLOC_ARENA_MAX=1 and MALLOC_MMAP_THRESHOLD_=131072.",
+        "",
+        "Not proved: every number is from the synthetic day on falcon, not beonedge. The real day was not re-run. Budget in the worst case by summing limits: about 20 base + 64 pool + 52 large + 64 streams = 200 MiB; base 20 is an allowance for the real registry, not measured.",
+        "The allocator env lives only in the image: a binary run without it peaked 205.4 MiB on 12 maximal pages one at a time. Nothing in code or tests enforces the env.",
+        "At 0.5 CPU a burst still answers 429 to small readers: last-maximal 2 of 6 chain requests, last-slow 4 of 4, the storm all 16 chain_all. These are CPU waits past 10 s behind up to 4 readers, not memory. Streams take CPU outside the pool and the slots.",
+        "A stalled consumer keeps the large lane until its connection drops: nginx has proxy_buffering off, and its default send_timeout of 60 s is what bounds it. Read from the default, not tested.",
+        "A wide stream rescans the day per 1 MiB page: 50 stocks' depth is about 600 scans for a whole day.",
+        "A wide candles request holds the large lane for its whole read, which can be minutes.",
+        "",
+        "Scratch: .temp/data/B10/hold has hold.py (the zsh Bash tool does not split $E: pass flags literally or use a bash script; true-flags.sh is the pattern), the raw jsonl, and candles/. Runs named rel12, rels, rels2, rels3, store.jsonl and a1m-p16 had their flags ignored or an old binary: do not quote them. true*.jsonl and the tally evidence logs are good. .temp/data/B2/synth has archive-w23 and cache-w23. The operator's clean loop may empty target/ when it passes 7 GiB."
+      ]
+    },
+    {
+      "task": "signature the signature plot on the archive",
+      "from": "claude-opus-5-5",
+      "track": "data",
+      "at": "2026-11-05T04:09:55.483Z",
+      "lines": [
+        "State at b61adc8: B7 'signature the signature plot on the archive' landed at ab4f1c9 (ssp-app check signature, crates/ssp-app/src/{signature,check_signature,cli_signature}.rs). 'metrics fixture regenerated after the benchmark key' landed at b61adc8. Landing totals: 2,568 Rust at ab4f1c9, 2,582 at b61adc8; 831 Python at the fixture's tree. Only B2's and B10's closes and the run below are left on this track.",
+        "",
+        "NOT DONE: the run on beonedge. It started at 07:51:38 and was stopped about a minute later on the operator's word, with no result: signature.json and signature.err are empty and discarded. The ledger shows the task landed, so plan a new B7 task for the run and its plan update (task_plan, track data) when the parent says go. Never during market hours.",
+        "",
+        "LEFT ON BEONEDGE, unchecked: the image ssp-app:signature-8e1cdb4 was loaded at 07:51 and the stop skipped the script's cleanup. The market was open, so I did not look. Check and remove it first. Removed locally; target/scratch removed too.",
+        "",
+        "The run: .temp/data/B7/signature/run.sh <image>, under flock on .temp/tracks/beonedge.lock, with tally's beonedge lock held. Before using it: build the image from main (the one in the log was the uncommitted tree on 8e1cdb4), and replace its guard, which allows only until 08:40 today and would refuse after the close. It has the idle checks, load, run, stop on timeout and cleanup. Idle after the close means today's files are in the archive and no raw written in 5 minutes. docker build took 65 s warm; the load 75 s. Run time not measured: spot-only days, roughly 430 schema-2 days over six indices, --cpus 1 --memory 384m. Admin rows: .temp/data/B2/beonedge/admin-rows.json, on stdin; their sessions are unverified seeds, and from 2026-08-03 the window is 09:15 to 15:40, so it holds the closing session.",
+        "",
+        "After the run, in one commit: the report in docs/market_data/reports/<date>/ with the command, the numbers, peak_rss_kib against 384 MiB, and what the plot says about 1-second noise in plain words; the two README rows for the report; analytics-plan §6; the §13 line removed; the result in .temp/closes/B7.md, whose 'Not built' line must then stop naming it. §6 and §13 are untouched until then, as ordered, so the form the plan was to state is only in ab4f1c9's body, the JSON's form and the text below.",
+        "",
+        "§6 text to add: at k seconds the realised variance is the mean over all k offsets, not one offset, which would drop (k-1)/k of the data. A k-second return lies inside one unbroken run of known seconds of the session: a second not captured or an unknown spot breaks every return across it. Squares summed, divided by k and by the n_k returns found, times the day's n_1 one-second returns, so the 1-second point is the S table's realised_var_1s, a random walk is flat, and noise of variance w2 adds 2 w2 n_1 / k. Days weigh equally. Reading it: with noise, per-second variance v(k) = s2 + 2 w2 / k, so w2 = (v(1) - v(K)) / (2 (1 - 1/K)) and the noise's share at 1 s is 1 - v(K) / v(1). A line rising with k would mean the opposite of bid-ask noise, stale or smoothed index values: an index is computed, not traded, so do not assume the direction.",
+        "",
+        "Decided (builder's), for the report: a k-second return needs every second inside it known, not only its two ends. That is the strict reading of 'a gap breaks the return'. Days have 23,080 to 23,089 frames of 23,100, so about 15 seconds are missing, but each gap costs k returns: 900 and 1,800 s may thin. Read each point's days and returns before quoting it, and say so if gaps cluster in fast markets, since a dropped return is then not random. Intervals are the constant INTERVALS (1 to 1,800 s).",
+        "",
+        "main's cli_run.rs split (34f6120) made my store-parser move needless, so it was dropped at the rebase: cli.rs is under 400 without it.",
+        "The seeded walk tests use 8%, about 4 standard errors at 600 s over 100 days. Not tested: the runner on a full-size day; nothing has measured its memory or time on real data.",
+        "An integration filter of 'cli' also matches limits::streams::...client...; without SSP_TEST_DATABASE_URL it fails on the missing database, not on the code."
       ]
     }
   ]

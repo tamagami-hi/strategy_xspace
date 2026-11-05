@@ -1037,6 +1037,17 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-05T01:08:08.594Z"
+    },
+    {
+      "id": "PRJ-10",
+      "group": "platform",
+      "section": "1. The platform",
+      "text": "**A check may read the finished archive on /srv/data at any time:** tickvault only saves data, so evidence need not wait for the close. PRJ-6's hold on the app's jobs is not touched.",
+      "since": "the operator, 2026-11-05",
+      "status": "decided, in force",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-05T04:25:52.549Z"
     }
   ],
   "replaced": [

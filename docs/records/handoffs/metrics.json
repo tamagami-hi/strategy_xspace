@@ -2,20 +2,21 @@
   "schema": 1,
   "track": "metrics",
   "current": {
+    "task": "smile 2 step, worker and figures",
     "from": "claude/metrics",
     "track": "metrics",
-    "at": "2026-11-05T00:56:17.538Z",
+    "at": "2026-11-05T04:06:03.044Z",
     "lines": [
-      "metrics track: ANA-11 part 2, the smile. Design stage only; no cargo run, nothing committed.",
-      "The design is uncommitted in this worktree: docs/engine/next/analytics-plan.md section 7, the smile's bullet and its sub-bullets. It goes in with task smile 1's commit.",
-      "COURSE CHANGE mid-design: the coordinator applied ANA-12 to the smile. No IV or smile file in a run's folder or the store; backtest::run untouched. An earlier in-run design (a run-level smile.parquet) was dropped: do not revive it.",
-      "ANA-12's text names Greeks only. The smile following it rests on the coordinator's message, so the operator may want the text widened; only the operator can.",
-      "Tasks in B7: smile 1 rows from a chain day (ready); smile 2 step, worker and figures (waits on engine's Rust step).",
-      "Engine's section 7 text did not exist when this was written: its worktree was clean at e69029f. Read it before smile 2, and fold the hand-off place and the job trigger into whatever it says.",
-      "Needed from engine's step: open each kept day once with bid and ask; call smile::day_rows; a hand-off the worker can read; the same PRJ-8 hold; a trigger keyed on job.json listing smile.",
-      "Traps found: supervisor clear() keeps only view/, so a hand-off written before the claim must be outside the folder or clear() must change. Any analysis request reuses the view's folder and replaces its outputs, so a separate smile kind would wipe full's report: that is why smile sits in analyses.FULL.",
-      "first_entry_ts is set in Sim::place (decided: now), the decision second, the same second vix_entry reads. Not the fill second.",
-      "Measured or worked without cargo: 438 ms per full day open on beonedge (A7, DayColumns::open over 41 days); nearest-strike error by python3 at 13% vol on a 50-point grid. day_rows' own time is -unverified until built."
+      "metrics track: ANA-11 part 2 is built. smile 1 at f77de72, smile 2 at 5c9574d, both recorded; ledger_check is clean; the smile's line is gone from analytics-plan section 13.",
+      "BROKEN ON MAIN, NOT THIS TRACK'S: test_rust_agreement.py::test_the_written_metrics_are_regenerated_when_what_made_them_changes. tests/python/fixtures/metrics/manifest.json is stale for on_capital.rs, report.rs, value.rs and generate/src/main.rs, all from 8e1cdb4 (validation's PSR). regenerate.py builds in target/scratch, a second build tree, so it was left for the parent. Landings run only cargo, so a landing never shows it.",
+      "LEFTOVER STASH: stash@{0} 'autostash', 21 files, is tally's own from this track's first smile 2 landing, which hit conflicts after engine's 5c1011b and data's ab4f1c9. It is a superseded copy of 5c9574d's work, not dropped because the brief forbids it. The stash list is now 6 long.",
+      "THAT LANDING: conflicts were in 7 files both tracks touch (inputs.py, child.py, analyses/__init__.py, test_analysis_kinds.py, RequestAnalysis.tsx, dashboard.md, analytics-plan.md). Both sides kept. Then a made commit on the branch, git rebase main, and land_run with no files: this avoided a second autostash conflict.",
+      "WHAT WAS NOT RUN: the whole worker suite after the final rebase. 829 passed before it (one test deselected, above); after it 80 focused tests and 114 UI results tests passed. No test runs route, step and worker end to end: tests/integration/app/market_read_smile.rs stops at the queued analysis job, and the worker's tests read rows Rust wrote, committed in tests/python/fixtures/smile.",
+      "NOT MEASURED: a smile on beonedge. day_rows' times in the plan are from f77de72 on fixture days, before sigma ATM moved to the forward (which solves fewer IVs, no ATM pair). Real-day reason counts are unknown: how often expiry-day rows read call_unreached or put_unreached is worth seeing at the close.",
+      "ADDED BEYOND THE DESIGN: view/smile.json (view, has_chain, days_kept, risk_free_rates, ssp_core_version), so a stock's needs index chain comes from Rust and the report names the rate rows; Reason::NoMarketData for a kept day that will not open.",
+      "child.subject_of now reads read_smile(folder, read_attributed(...)): each wrapper leaves the view alone when its files are absent.",
+      "ANA-12's text still names Greeks only; the smile following it rests on the parent's instruction, so only the operator can widen the text.",
+      "WAIT NOTE: pgrep -f on a pattern in your own command matches your own shell. Wait on the landing's output file instead."
     ]
   },
   "history": [
@@ -35,6 +36,45 @@
         "LANDING NOTE: task 3's landing was interrupted twice (the pause, then the memory guard), leaving 0b88a25 and 765c5cd on the branch. land refuses a made commit on a dirty tree, so each was undone with git reset --soft and landed again as one commit; their patches are .temp/metrics/task3-*.patch. stash@{0} is a stale track/engine autostash of 2026-11-03, untouched.",
         "RULE 9 STILL OPEN IN ONE PLACE: results/settings.rs keeps deny_unknown_fields on purpose (a request's typo must be refused). Production reads only risk_free_rates from view.json, so that strictness cannot break a rollback today; a future typed read of ViewRecord would.",
         "read_table is still strict on columns, so any new column on a stored parquet breaks the previous release: add a file, as path.parquet does."
+      ]
+    },
+    {
+      "from": "claude/metrics",
+      "track": "metrics",
+      "at": "2026-11-05T00:56:17.538Z",
+      "lines": [
+        "metrics track: ANA-11 part 2, the smile. Design stage only; no cargo run, nothing committed.",
+        "The design is uncommitted in this worktree: docs/engine/next/analytics-plan.md section 7, the smile's bullet and its sub-bullets. It goes in with task smile 1's commit.",
+        "COURSE CHANGE mid-design: the coordinator applied ANA-12 to the smile. No IV or smile file in a run's folder or the store; backtest::run untouched. An earlier in-run design (a run-level smile.parquet) was dropped: do not revive it.",
+        "ANA-12's text names Greeks only. The smile following it rests on the coordinator's message, so the operator may want the text widened; only the operator can.",
+        "Tasks in B7: smile 1 rows from a chain day (ready); smile 2 step, worker and figures (waits on engine's Rust step).",
+        "Engine's section 7 text did not exist when this was written: its worktree was clean at e69029f. Read it before smile 2, and fold the hand-off place and the job trigger into whatever it says.",
+        "Needed from engine's step: open each kept day once with bid and ask; call smile::day_rows; a hand-off the worker can read; the same PRJ-8 hold; a trigger keyed on job.json listing smile.",
+        "Traps found: supervisor clear() keeps only view/, so a hand-off written before the claim must be outside the folder or clear() must change. Any analysis request reuses the view's folder and replaces its outputs, so a separate smile kind would wipe full's report: that is why smile sits in analyses.FULL.",
+        "first_entry_ts is set in Sim::place (decided: now), the decision second, the same second vix_entry reads. Not the fill second.",
+        "Measured or worked without cargo: 438 ms per full day open on beonedge (A7, DayColumns::open over 41 days); nearest-strike error by python3 at 13% vol on a 50-point grid. day_rows' own time is -unverified until built."
+      ]
+    },
+    {
+      "task": "smile 1 rows from a chain day",
+      "from": "claude/metrics",
+      "track": "metrics",
+      "at": "2026-11-05T01:36:57.835Z",
+      "lines": [
+        "metrics track: ANA-11 part 2. smile 1 landed at f77de72 and is recorded; ledger_check is clean. smile 2 is not started and waits on engine's job step.",
+        "FOR SMILE 2, the call: smile::day_rows(&Arc<DayColumns>, entry_ts: Option<i64>, rates, sessions) -> Vec<Row>. The day must hold bid and ask. entry_ts is the view daily.parquet's first_entry_ts in ms. rates are tables::risk_free_rates read at job time, never the view's rows (the parent's check).",
+        "Moment::name and Reason::name give the strings the parquet's moment and unknown columns hold; nothing calls them outside tests yet.",
+        "DIFFERS FROM THE UNCOMMITTED DESIGN: a risk_free_rate_id column, so the report can record the row used (section 9). The hand-off is now view/smile.parquet in <view>-smile/, following engine's view/attribution.parquet, not /app/data/tmp. That also clears the old clear() trap, since clear() keeps view/.",
+        "Engine's uncommitted text, when read at 06:50, still took the rate from the view's own rows; the parent's check corrects it. Re-read engine's landed section 7 before smile 2 and align the job trigger and folder wording.",
+        "STILL TO CHANGE IN SMILE 2'S COMMIT: remove the smile's line from analytics-plan section 13, and the 'Not built: 13' on the section 7 bullet; add the data-model, http-api (kind smile), analytics-worker and dashboard lines.",
+        "The plan's 'What the report says' bullet still says the dashboard needs no code. Drawing needs none, but asking for kind smile needs a control: settle it with the attribution's control.",
+        "FINDING FOR THE PARENT: the butterfly follows the strike grid, because sigma ATM is the strike nearest the spot, not F. On smile.json the smile's own butterfly is 0.0023 to 0.0024; the rows read 0.0010 to 0.0013 at six days and -0.0001 to 0.0056 on expiry day. The risk reversal does not do this. Kept as designed and written into the plan; a change would have to leave atm_iv_open alone.",
+        "ANA-12's text names Greeks only. The smile following it rests on the parent's instruction, so only the operator can widen the text.",
+        "FramePricing::atm_iv is new in greeks.rs and market_row calls it, values unchanged, so the S table's ATM definition lives in one place. tests/unit/core/registry/market.rs gained a Side import because of it.",
+        "MEASURED: tests/unit/core/smile.rs with a temporary test, removed before landing; output kept in .temp/metrics/smile1-measure.txt. Unoptimised test build on falcon, 200 rounds. A release number was not taken, to avoid a second build tree. Real-day cost on beonedge is unmeasured.",
+        "Real fixture day NIFTY 2026-10-29 reads no_atm on its first row: fixture quotes are not arbitrage-consistent, so the worked values live in smile.json, not the archive fixtures.",
+        "tests/unit/core/smile_chain.rs has Frame (blanked, quoted, cut, at) to build chain frames from smile.json; smile 2's Rust tests can reuse it.",
+        "LANDING NOTE: bash .temp/tracks/tally-call.sh land_run with the JSON in .temp/metrics/land-smile-1.json, backgrounded; waiting on its pid with tail --pid worked without polling."
       ]
     }
   ]

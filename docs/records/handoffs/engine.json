@@ -2,19 +2,24 @@
   "schema": 1,
   "track": "engine",
   "current": {
-    "task": "ANA-11 greeks 1 exposure core and vollib fixture",
+    "task": "signature run on the archive and its report",
     "from": "claude/engine",
     "track": "engine",
-    "at": "2026-11-05T01:04:49.376Z",
+    "at": "2026-11-05T06:20:14.626Z",
     "lines": [
-      "ANA-11 Part 1, design stage only: no cargo run, nothing committed, no task claimed. The design is uncommitted in this worktree's docs/engine/next/analytics-plan.md (status line, section 1 code G, section 2 Exposure row, section 7 subsection, sections 9, 10, 12, 13). Keep it: it lands with the first build commit.",
-      "ANA-12 replaced the recording design: sim, backtest::run, spec, results and the store do not change. Greeks are worked out in a new attribution job, on request, in ssp-core::exposure. Greeks stay in Rust through ssp-core::greeks.",
-      "The parent checks the design and says when a Rust slot is free. Wait for that before any cargo. Three tasks are planned in B7, at most three commits.",
-      "First act of the build: before any code, take the SHA-256 of every file of example A's run at the current HEAD as a fixture (section 12, nothing that exists changes).",
-      "Also in the first task, from the coordinator: tests/fixtures/greeks/vollib.py and vollib.json, generated once with py_vollib, checking ssp-core::greeks incl. deep in and out of the money and the last day before expiry. black76.py already exists but is formulas alone, not vollib. Greeks are already built, so break the code by hand once (rule 12). A wing that fails is a finding, not a looser tolerance: inputs and Greeks pass through f32.",
-      "Build details not in the plan: analyses::job must filter kind = 'analysis' or it will find the attribution job; run_delete's HELD and remove only name kind 'analysis', and cited must leave out kind 'attribution'; queue.rs CLAIM lists the builder kinds three times; python jobs.NEWEST_MIGRATION goes to 5 in the same commit as migration 0005; runner.settle has no analysis mirror today, so Attribution needs one that leaves the row queued on done; attribution stays out of analyses.BUILT so FULL is unchanged; ViewRecord's RateUsed must become RiskFreeRateRow for frame_pricing.",
-      "Carried closing value: rebuild from the last captured LTP at or before the close, as Sim::carry_day marks it. A trial has no events.parquet, so holding_mark is only the test's oracle.",
-      "residual_sim.py and its output are in .temp/engine/ana-11/. It is a simulation with assumed noise, not a real day. The real-day residual at 60, 300 and 900 s by DTE comes from check run --attribution on beonedge under build-prompts section 1 item 7. The seeds hold no risk_free_rates row, so that evidence needs one."
+      "ANA-11's review is fixed: 1f6cf63 (findings 1, 2, 5, 6, 7 and the basis readings), 369f256 (findings 3, 4), 1e70453 (the report, §6, §13, the manual, two READMEs). At 1e70453: 2,600 Rust tests in the landing; 854 Python at 1f6cf63's tree, the last worker change. B7 core close is not run.",
+      "DOCS FOR THE CLOSE (rule 21), none written yet:",
+      "analytics-plan §7 'Unknown otherwise': add axis_untrusted (a schema-1 day holding an option) and gross_not_walked (a day's legs do not add to its gross); no_carried_value now covers any session the carry skipped, not only the day after an unopened one. §7 'What Rust hands the worker' says 'removed with it': view/ now goes once the worker's job is done. §7's smile para: its view/ goes the same way.",
+      "analytics-plan §7 'The worker': params.reading says why a basis is short; attribution.pct_slippage reads 'the view sets no slippage percentage' when none was set.",
+      "data-model §3's folder lines for <view>-attribution/ and <view>-smile/, and the storage line saying market_read's view/ is a few kilobytes counted by neither: it is gone after a done job. analytics-worker §2's table row for market_read and its outputs.",
+      "Build log B7: the signature result; Corrected: the first signature form (ab4f1c9) gave way to 369f256's; Decided: a carried value starts only the session after the one it closed on, and gross_not_walked. .temp/closes/B7.md's 'Not built' line still names the signature plot and much else that is built.",
+      "FOR THE GATE, not wrong numbers and not done:",
+      "1. ANA-12: a FAILED or CANCELLED market read keeps view/ (book.parquet, attribution.parquet, smile.parquet) until asked again or the run is deleted; the brief said once the report is written, and a failed job wrote none. Two ends would need ssp-app too: a lease lapse and a queued analysis cancelled, both analysis::ended. The operator's call.",
+      "2. ANA-12: tables/attribution_book.parquet and tables/smile.parquet stay by the brief ('the analysis's own report and tables'): they hold the book's Greeks and IVs. No later step needs view/: a new request always runs market_read again, the routes read report.json, tables/, figures/, and manifest.json keeps the inputs' hashes.",
+      "3. Signature: realised_var_1s reads high on some indices and low on others. Whether a longer interval replaces it is not decided; nothing changed. The plan's w2 formula is not quoted for an index whose line ends above its start, since it would come out negative.",
+      "4. Attribution's real-day residual stays unmeasured, as the plan says: the operator will say how the rate is used. Nothing was run on real data and no rate was added anywhere.",
+      "Rule 12: sweep_delete's fix was written before its red; it was undone for the red run (recorded, 204 against 409) and restored. Signature's tests compiled against the new API with the old estimator behind it, so each failed on its assertion. tests/python/ssp_worker/analyses/test_smile.py has an import-order ruff error on lines this work did not touch.",
+      "beonedge: nothing of ours left, checked before and after; data's note of a leftover image is cleared. The run script is .temp/engine/B7/signature/run.sh (data's without the 08:40 and idle guards, 512m). ssh worked at 11:32, after the 11:09 timeout."
     ]
   },
   "history": [
@@ -158,6 +163,63 @@
         "e044733: a condition's edge is read from the day's first second, so a level true before the range enters only after it falls and rises. A time term beside a bar series does not rise at that time: scalars broadcast at the bar's samples (section 8), so such a level moves only when its bars close.",
         "RULE 12, for the reviews: the tests that passed in a red run during this session's later tasks were each broken by hand afterwards and failed (example B's three, the realised_vol pair, the skip_leg test, the two rising-edge tests, the intraday delivery test, the three saved-document tests, the square-off test, the trial enum test). Removing overall_risk's closed_all guard does not fail the square-off test: a leg's exit has already left the MTM, so that guard is uncovered by it. The list in the T9 hand-off still stands for task 8's and 9's reader and validation tests, not broken since.",
         "Machine: one cargo at a time, none beside a landing. land.sh in .temp/engine prints the real exit; a 'could not take the lock' after 15 minutes is a queue, land again."
+      ]
+    },
+    {
+      "task": "ANA-11 greeks 1 exposure core and vollib fixture",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-05T01:04:49.376Z",
+      "lines": [
+        "ANA-11 Part 1, design stage only: no cargo run, nothing committed, no task claimed. The design is uncommitted in this worktree's docs/engine/next/analytics-plan.md (status line, section 1 code G, section 2 Exposure row, section 7 subsection, sections 9, 10, 12, 13). Keep it: it lands with the first build commit.",
+        "ANA-12 replaced the recording design: sim, backtest::run, spec, results and the store do not change. Greeks are worked out in a new attribution job, on request, in ssp-core::exposure. Greeks stay in Rust through ssp-core::greeks.",
+        "The parent checks the design and says when a Rust slot is free. Wait for that before any cargo. Three tasks are planned in B7, at most three commits.",
+        "First act of the build: before any code, take the SHA-256 of every file of example A's run at the current HEAD as a fixture (section 12, nothing that exists changes).",
+        "Also in the first task, from the coordinator: tests/fixtures/greeks/vollib.py and vollib.json, generated once with py_vollib, checking ssp-core::greeks incl. deep in and out of the money and the last day before expiry. black76.py already exists but is formulas alone, not vollib. Greeks are already built, so break the code by hand once (rule 12). A wing that fails is a finding, not a looser tolerance: inputs and Greeks pass through f32.",
+        "Build details not in the plan: analyses::job must filter kind = 'analysis' or it will find the attribution job; run_delete's HELD and remove only name kind 'analysis', and cited must leave out kind 'attribution'; queue.rs CLAIM lists the builder kinds three times; python jobs.NEWEST_MIGRATION goes to 5 in the same commit as migration 0005; runner.settle has no analysis mirror today, so Attribution needs one that leaves the row queued on done; attribution stays out of analyses.BUILT so FULL is unchanged; ViewRecord's RateUsed must become RiskFreeRateRow for frame_pricing.",
+        "Carried closing value: rebuild from the last captured LTP at or before the close, as Sim::carry_day marks it. A trial has no events.parquet, so holding_mark is only the test's oracle.",
+        "residual_sim.py and its output are in .temp/engine/ana-11/. It is a simulation with assumed noise, not a real day. The real-day residual at 60, 300 and 900 s by DTE comes from check run --attribution on beonedge under build-prompts section 1 item 7. The seeds hold no risk_free_rates row, so that evidence needs one."
+      ]
+    },
+    {
+      "task": "ANA-11 greeks 2 attribution job and route",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-05T01:47:57.530Z",
+      "lines": [
+        "ANA-11 greeks 1 landed at 4d67ccb: ssp-core::exposure (Attribution as a DayPart, walk), the plan's design with the parent's corrections, vollib, the byte-identity fixture. The plan's section 13 line stays until the last commit.",
+        "greeks 2 in hand: job kind market_read (migration 0005, python NEWEST_MIGRATION 5 in the same commit), jobs/market_read.rs, exposure/step.rs (ViewPart, read_market, copying view.json, daily, trades beside the part's files so read_view works), route kind attribution with folder <view>-attribution, check run --attribution in check_attribution.rs.",
+        "Metrics hooks in at: jobs/market_read.rs read_view's match on kind, READS_MARKET, and impl ViewPart for its part.",
+        "greeks 3 after it: worker analyses/attribution.py kept out of BUILT, inputs.py reads view/attribution.parquet when present, figures, RequestAnalysis.tsx's kind, JobsPage label, and the docs named at the end of the plan's attribution section; remove the section 13 line then.",
+        "New test fixture example_a_run.sha256.json hashes every file of a run, so any track that changes a run's bytes on purpose must update it, and say so."
+      ]
+    },
+    {
+      "task": "ANA-11 greeks 3 worker, figures and dashboard",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-05T02:17:06.407Z",
+      "lines": [
+        "ANA-11 greeks 1 and 2 landed: 4d67ccb exposure core, 34f6120 market_read job, route, check run --attribution.",
+        "Metrics: the step is on main. Add its part in crates/ssp-app/src/jobs/market_read.rs: READS_MARKET and the kind test in read_view; impl ssp_core::exposure::step::ViewPart (dates, write) and walk::DayPart for the smile; folder <view>-smile comes from folder_name.",
+        "greeks 3 in hand: python/ssp_worker/analyses/attribution.py and figures/attribution.py are written and untracked; inputs.py still needs ATTRIBUTION, BOOK_ROW, Attribution and read_view; analyses/__init__.py an asked-for tuple outside FULL; worker_files.rs the Rust-written fixture base-attribution; RequestAnalysis.tsx and JobsPage.tsx; docs script .temp/engine/ana-11/docs3.py.",
+        "The worker fixture example_a_run.sha256.json hashes every file of a run: a track that changes a run bytes on purpose updates it and says so.",
+        "check run --attribution is not run on beonedge: it needs a risk_free_rates row from the operator and tickvault idle."
+      ]
+    },
+    {
+      "task": "ANA-11 greeks 3 worker, figures and dashboard",
+      "from": "claude/engine",
+      "track": "engine",
+      "at": "2026-11-05T03:51:12.925Z",
+      "lines": [
+        "ANA-11 Part 1 built: 4d67ccb exposure core, 34f6120 market_read job and route and check run --attribution, 5c1011b worker, figures, dashboard. The three B7 tasks are landed; section 13 line gone. B7 core close is not run: it is arranged by the coordinator.",
+        "Still owed before the close: check run --attribution on beonedge for the real-day residual at 60, 300 and 900 s by DTE, which needs a risk_free_rates row from the operator and tickvault idle. A step that does better there replaces 300, recorded under Corrected. The simulated table in the plan is a simulation, not a measurement.",
+        "Metrics: smile 2 hooks in at jobs/market_read.rs read_view and READS_MARKET, impl ViewPart and DayPart; the worker side at analyses ASKED_FOR, and child.subject_of calls read_attributed, the place to add a smile reader.",
+        "FOR THE REVIEW: test_the_written_metrics_are_regenerated_when_what_made_them_changes fails on main since 8e1cdb4 (validation): on_capital.rs, report.rs, value.rs and generate/src/main.rs are stale against tests/python/fixtures/metrics/manifest.json. Landings run only cargo test, so it did not stop the landing. Not fixed: it is the validation track fixture. The fix is its regenerate.py.",
+        "Two green-labelled evidence records for greeks 3 exited 1 on that test, the second with a --deselect that did not match; the run at 03:43 with -k supersedes them and says so.",
+        "vollib finding, pinned by a test: price and rho leave the f32 input-rounding bound in 7 of 60 cases, at worst 2.1 times and Rs 0.0032; delta, gamma, theta, vega and IV hold on all 60 at worst 0.56. Nothing reads price or rho.",
+        "market_read view/ is counted by no storage figure, a few kilobytes, recorded in data-model. example_a_run.sha256.json hashes every file of a run: a track that changes a run bytes on purpose updates it and says so."
       ]
     }
   ]

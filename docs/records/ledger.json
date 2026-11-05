@@ -1369,15 +1369,16 @@
         {
           "id": "smile 1 rows from a chain day",
           "track": "metrics",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f77de72",
           "also": []
         },
         {
           "id": "smile 2 step, worker and figures",
           "track": "metrics",
-          "status": "planned",
-          "also": [],
-          "waits": "engine's Rust step of the analysis job (ANA-12), the one path that reads market data for attribution and the smile"
+          "status": "landed",
+          "commit": "5c9574d",
+          "also": []
         },
         {
           "id": "gap 9 a tick stops claiming at the hold",
@@ -1389,19 +1390,22 @@
         {
           "id": "ANA-11 greeks 1 exposure core and vollib fixture",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4d67ccb",
           "also": []
         },
         {
           "id": "ANA-11 greeks 2 attribution job and route",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "34f6120",
           "also": []
         },
         {
           "id": "ANA-11 greeks 3 worker, figures and dashboard",
           "track": "engine",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5c1011b",
           "also": []
         },
         {
@@ -1409,6 +1413,48 @@
           "track": "product",
           "status": "landed",
           "commit": "9340484",
+          "also": []
+        },
+        {
+          "id": "ANA-11 PSR against a benchmark",
+          "track": "validation",
+          "status": "landed",
+          "commit": "8e1cdb4",
+          "also": []
+        },
+        {
+          "id": "signature the signature plot on the archive",
+          "track": "data",
+          "status": "landed",
+          "commit": "ab4f1c9",
+          "also": []
+        },
+        {
+          "id": "metrics fixture regenerated after the benchmark key",
+          "track": "data",
+          "status": "landed",
+          "commit": "b61adc8",
+          "also": []
+        },
+        {
+          "id": "ANA-11 review 1 attribution unknowns and hand-off",
+          "track": "engine",
+          "status": "landed",
+          "commit": "1f6cf63",
+          "also": []
+        },
+        {
+          "id": "ANA-11 review 2 signature estimator",
+          "track": "engine",
+          "status": "landed",
+          "commit": "369f256",
+          "also": []
+        },
+        {
+          "id": "signature run on the archive and its report",
+          "track": "engine",
+          "status": "landed",
+          "commit": "1e70453",
           "also": []
         },
         {
@@ -1563,6 +1609,20 @@
           "track": "data",
           "status": "landed",
           "commit": "fea9448",
+          "also": []
+        },
+        {
+          "id": "review 8 the store's pass, a failed parse, a long read",
+          "track": "data",
+          "status": "landed",
+          "commit": "b52a7f0",
+          "also": []
+        },
+        {
+          "id": "review 9 a resume, a revalidation, a stalled reader",
+          "track": "data",
+          "status": "landed",
+          "commit": "54c1326",
           "also": []
         },
         {
@@ -1862,6 +1922,13 @@
           "also": []
         },
         {
+          "id": "27 journeys: attribution, smile, benchmark, lots, delete",
+          "track": "dashboard",
+          "status": "landed",
+          "commit": "11a0c96",
+          "also": []
+        },
+        {
           "id": "B8 close",
           "track": "dashboard",
           "status": "planned",
@@ -1981,6 +2048,22 @@
     {
       "commit": "e69029f",
       "note": "Stage B closes, phase 1: http-api, data-model, dashboard and the operating manual described as built"
+    },
+    {
+      "commit": "24e541b",
+      "note": "Stage B closes, documents: the plans as built for ANA-11, delete and PRJ-10"
+    },
+    {
+      "commit": "adcde7e",
+      "note": "Stage B closes, documents: the feed's limits as built after the second review"
+    },
+    {
+      "commit": "0b8adaa",
+      "note": "ruff format of the tests and fixture generators, before Stage B whole sweep"
+    },
+    {
+      "commit": "f1cace2",
+      "note": "I001 import sort of four worker tests, before Stage B whole sweep"
     }
   ]
 }
