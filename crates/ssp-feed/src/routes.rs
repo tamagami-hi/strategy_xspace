@@ -1,8 +1,8 @@
-use crate::envelope::{Failure, Meta, RequestId, answer};
+use crate::envelope::{Failure, Meta, Params, RequestId, answer};
 use crate::format::{Cell, ColumnKind, Format, JsonRows, Table, TableRow};
 use crate::http::{FeedState, blocking};
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
@@ -209,7 +209,7 @@ pub async fn seconds(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
     headers: HeaderMap,
-    Query(query): Query<SecondsQuery>,
+    Params(query): Params<SecondsQuery>,
 ) -> Response {
     let answered = async {
         let format = Format::of(query.format.as_deref(), &headers)?;
@@ -277,7 +277,7 @@ fn value_json(value: &FeedValue) -> Value {
 pub async fn snapshot(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Query(query): Query<SnapshotQuery>,
+    Params(query): Params<SnapshotQuery>,
 ) -> Response {
     let answered = async {
         let given = addresses(query.security_id.as_deref(), query.key.as_deref());

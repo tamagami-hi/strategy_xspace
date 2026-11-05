@@ -102,6 +102,27 @@ async fn raw(
 }
 
 #[tokio::test]
+async fn a_refused_parameter_answers_in_the_envelope_on_every_route() {
+    for path in [
+        "seconds?security_id=1&fields=spot_price",
+        "snapshot?security_id=1&fields=spot_price",
+        "candles?security_id=1&source=derived",
+        "chain?ts=2026-10-29T09:15:00%2B05:30",
+        "days?source=stocks",
+        "stream?security_id=1&fields=spot_price",
+        "instruments?limit=many",
+        "underlyings?from=2026-10-29&from=2026-10-30",
+        "instruments/%FF",
+    ] {
+        let (status, body) = fetch(open(), &v1(path)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(body["error"]["code"], "bad_request", "{path}");
+        assert!(body["error"]["message"].as_str().is_some(), "{path}");
+        assert!(body["error"]["request_id"].as_str().is_some(), "{path}");
+    }
+}
+
+#[tokio::test]
 async fn a_field_named_twice_is_refused_wherever_fields_are_asked_for() {
     for path in [
         format!("seconds?security_id=1&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),

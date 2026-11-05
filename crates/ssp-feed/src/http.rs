@@ -1,4 +1,4 @@
-use crate::envelope::{Failure, Meta, RequestId, answer};
+use crate::envelope::{Failure, Meta, Params, RequestId, answer};
 use crate::format::Format;
 use crate::gate::Gate;
 use crate::held::held;
@@ -8,7 +8,7 @@ use crate::stream::stream;
 use crate::stream_channel::{Consumer, Streams};
 use crate::{routes, routes_candles, routes_chain, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
-use axum::extract::{Query, Request, State};
+use axum::extract::{Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -236,7 +236,7 @@ fn day_json(row: &DayRow) -> Value {
 async fn days(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Query(query): Query<DaysQuery>,
+    Params(query): Params<DaysQuery>,
 ) -> Response {
     let answered = async {
         let feed = state.feed()?;

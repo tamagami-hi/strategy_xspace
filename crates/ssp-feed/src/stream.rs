@@ -1,11 +1,11 @@
-use crate::envelope::{Failure, RequestId};
+use crate::envelope::{Failure, Params, RequestId};
 use crate::format::Table;
 use crate::http::FeedState;
 use crate::routes::{addresses, asked_of, read_table, resolved};
 use crate::routes_chain::chain_json;
 use crate::stream_channel::{Consumer, Stop, Writer, channel_of};
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event, Sse};
 use axum::response::{IntoResponse, Response};
@@ -156,7 +156,7 @@ pub async fn stream(
     Extension(id): Extension<RequestId>,
     Extension(Consumer(name)): Extension<Consumer>,
     headers: HeaderMap,
-    Query(query): Query<StreamParams>,
+    Params(query): Params<StreamParams>,
 ) -> Response {
     let opened = async {
         let plan = plan_of(&state, &query)?;

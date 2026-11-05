@@ -1,9 +1,9 @@
-use crate::envelope::{Meta, RequestId};
+use crate::envelope::{Meta, Params, RequestId};
 use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
 use crate::http::{FeedState, blocking};
 use crate::routes::{addresses, page, resolved, respond, untrusted_allowed};
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
@@ -75,7 +75,7 @@ pub async fn candles(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
     headers: HeaderMap,
-    Query(query): Query<CandlesParams>,
+    Params(query): Params<CandlesParams>,
 ) -> Response {
     let answered = async {
         match query.source.as_deref() {

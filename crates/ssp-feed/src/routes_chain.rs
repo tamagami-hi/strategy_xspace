@@ -1,8 +1,8 @@
-use crate::envelope::{Meta, RequestId, answer};
+use crate::envelope::{Meta, Params, RequestId, answer};
 use crate::http::{FeedState, blocking};
 use crate::routes::{respond, untrusted_allowed};
 use axum::Extension;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -78,7 +78,7 @@ pub(crate) fn chain_json(chain: &ChainAnswer) -> Value {
 pub async fn chain(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Query(query): Query<ChainParams>,
+    Params(query): Params<ChainParams>,
 ) -> Response {
     let answered = async {
         let underlying = Underlying::from_name(&query.underlying).ok_or_else(|| {

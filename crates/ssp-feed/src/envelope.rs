@@ -1,7 +1,10 @@
 use axum::Json;
+use axum::extract::{FromRequestParts, Path, Query};
+use axum::http::request::Parts;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::json;
 use ssp_core::feed::FeedError;
 
@@ -87,6 +90,40 @@ impl Failure {
             message: "too many requests".to_string(),
             request_id: request_id.0.clone(),
             retry_after: Some(1),
+        }
+    }
+}
+
+fn refused(parts: &Parts, text: String) -> Failure {
+    let id = parts.extensions.get::<RequestId>().cloned();
+    Failure::of(
+        &FeedError::BadRequest(text),
+        &id.unwrap_or_else(RequestId::fresh),
+    )
+}
+
+pub struct Params<T>(pub T);
+
+impl<T: DeserializeOwned, S: Send + Sync> FromRequestParts<S> for Params<T> {
+    type Rejection = Failure;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
+        match Query::<T>::from_request_parts(parts, state).await {
+            Ok(Query(params)) => Ok(Self(params)),
+            Err(rejection) => Err(refused(parts, rejection.body_text())),
+        }
+    }
+}
+
+pub struct Segment(pub String);
+
+impl<S: Send + Sync> FromRequestParts<S> for Segment {
+    type Rejection = Failure;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
+        match Path::<String>::from_request_parts(parts, state).await {
+            Ok(Path(segment)) => Ok(Self(segment)),
+            Err(rejection) => Err(refused(parts, rejection.body_text())),
         }
     }
 }

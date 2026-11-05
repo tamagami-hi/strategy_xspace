@@ -1,9 +1,9 @@
-use crate::envelope::{Meta, RequestId, answer};
+use crate::envelope::{Meta, Params, RequestId, Segment, answer};
 use crate::http::{FeedState, blocking, date_of};
 use crate::refresh::catalogue;
 use crate::routes::{respond, untrusted_allowed};
 use axum::Extension;
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -24,7 +24,7 @@ pub struct UnderlyingsParams {
 pub async fn underlyings(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Query(query): Query<UnderlyingsParams>,
+    Params(query): Params<UnderlyingsParams>,
 ) -> Response {
     let answered = async {
         let asked = CatalogueQuery {
@@ -91,7 +91,7 @@ fn instrument_json(row: &InstrumentRow) -> Value {
 pub async fn instruments(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Query(query): Query<InstrumentsParams>,
+    Params(query): Params<InstrumentsParams>,
 ) -> Response {
     let answered = async {
         let after = query
@@ -124,7 +124,7 @@ pub async fn instruments(
 pub async fn instrument(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
-    Path(address): Path<String>,
+    Segment(address): Segment,
 ) -> Response {
     let answered = async {
         let (row, token) = state.feed()?.instrument(&address)?;
