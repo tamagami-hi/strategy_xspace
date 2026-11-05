@@ -1,3 +1,4 @@
+import atexit
 import hashlib
 import importlib.metadata
 import logging
@@ -176,5 +177,20 @@ def main(argv: list[str]) -> int:
     return 0
 
 
+def leave(code: int) -> None:
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
+def ended(argv: list[str]) -> int:
+    code = 1
+    try:
+        code = main(argv)
+        return code
+    finally:
+        atexit.register(leave, code)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    raise SystemExit(ended(sys.argv[1:]))

@@ -1,5 +1,7 @@
 import hashlib
 import json
+import subprocess
+import sys
 
 import plotly.graph_objects as go
 import pyarrow.parquet as pq
@@ -9,9 +11,16 @@ from conftest import RESULTS, RUN_ID, SEED, copy_view, run_child, write_job
 from ssp_worker.analyses import ANALYSES, Analysis
 from ssp_worker.child import run
 from ssp_worker.inputs import InputRefused
+from ssp_worker.supervisor import environment
 
 ITEM_FIELDS = {"value", "n", "ci", "method", "params", "seed", "unit"}
 INPUTS = ["job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"]
+
+FINALIZED = """
+import atexit, runpy
+atexit.register(print, "finalized")
+runpy.run_module("ssp_worker.child", run_name="__main__", alter_sys=True)
+"""
 
 
 def report_of(folder):
@@ -126,6 +135,23 @@ def test_another_seed_draws_another_null_with_the_same_observed_mean(tmp_path):
     assert tables[0] != tables[1]
     means = [report["items"]["permutation.mean_daily_net_pnl"] for report in reports]
     assert means[0] == means[1]
+
+
+def test_a_refused_child_leaves_before_arrow_can_hold_its_exit(folder):
+    write_job(folder)
+    (folder / "view" / "daily.parquet").unlink()
+    ran = subprocess.run(
+        [sys.executable, "-I", "-c", FINALIZED, str(folder)],
+        cwd=folder,
+        env=environment(folder),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert ran.returncode == 4
+    assert "finalized" not in ran.stdout
+    last = ran.stderr.strip().splitlines()[-1]
+    assert last == f"input refused: {folder / 'view' / 'daily.parquet'} is missing"
 
 
 def test_a_missing_input_exits_4_naming_it_and_writes_no_report(folder):
