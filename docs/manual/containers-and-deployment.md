@@ -203,23 +203,23 @@ A last container with the same mounts removes `/data/store/check-b2`, and the im
 
 `ssp-app check signature` measures how much microstructure noise 1-second sampling of an index's spot carries ([analytics-plan](../engine/next/analytics-plan.md) §6). It walks every archived index chain day one at a time, opening each with no column but its frames' seconds and spots, and reports the realised variance at 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900 and 1,800 seconds, averaged over the days. It writes nothing. `--admin` is `check run`'s rows file: only `market_sessions` is read, for the day's window. `--underlying`, `--from` and `--to` narrow it as they do `check decode`.
 
-The JSON on stdout gives `form`, the estimator in words; `underlyings`, each with `days_used`, `left_out` (each day's `date`, `reason` and `detail`: `axis_untrusted`, `refused`, `no_session` or `no_returns`) and `points` (`interval_seconds`, `days`, `returns`, `realised_variance`); `elapsed_ms` and `peak_rss_kib`. A point no day reached reads `realised_variance: null`, with `days: 0`. The exit is `0`, `1` when no day was used or the archive could not be listed, or `2` for a usage error.
+The JSON on stdout gives `form`, the estimator in words; `underlyings`, each with `days_used`, `left_out` (each day's `date`, `reason` and `detail`: `axis_untrusted`, `refused`, `no_session` or `no_returns`) and `points` (`interval_seconds`, `days`, `returns`, `realised_variance`); `elapsed_ms` and `peak_rss_kib`. Every point of an index averages the same days; `returns` counts the whole returns of that interval, and a point with none is still read from the runs' stub returns. An index with no usable day reads `realised_variance: null`, with `days: 0`. The exit is `0`, `1` when no day was used or the archive could not be listed, or `2` for a usage error.
 
 ```bash
 cargo run -q -p ssp-app -- check signature --archive tests/fixtures/archive --admin admin-rows.json --underlying NIFTY
 ```
 
-**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), the admin rows given on stdin:
+**On `beonedge`**, as `check decode` above (uid 10001, the archive read-only, no network), at any time, since a check may read the finished archive (PRJ-10), the admin rows given on stdin:
 
 ```bash
 docker run --rm --pull never --name ssp-check-signature --user 10001:10001 --network none --read-only --tmpfs /tmp \
-  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1 --memory 384m -i \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1 --memory 512m -i \
   -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro --entrypoint /bin/sh ssp-app:<tag> \
   -c 'cat > /tmp/admin-rows.json && exec ssp-app check signature --archive /data/archive --admin /tmp/admin-rows.json' \
   < admin-rows.json > signature.json
 ```
 
-The image goes afterwards. Use only `ssp-*` names (RULES.md rule 8).
+The image goes afterwards. [The report](../market_data/reports/2026-11-05/signature.md) has the run of 2026-11-05: the whole archive in 148 s at 30 MiB. Use only `ssp-*` names (RULES.md rule 8).
 
 ## Checking the market data API (`ssp-feed check`)
 

@@ -1,0 +1,1212 @@
+{
+  "archive": "/data/archive",
+  "admin": "/tmp/admin-rows.json",
+  "version": "0.1.0",
+  "date_from": null,
+  "date_to": null,
+  "form": "at k seconds, the mean over the k offsets of the realised variance on that offset's k-second grid; each grid runs from the first to the last second of each unbroken run of known seconds of the session, with its stub returns at both ends, so every one-second return counts once per offset and nothing is rescaled; returns counts the whole k-second returns; the days weigh equally and every point averages the same days",
+  "underlyings": [
+    {
+      "underlying": "BANKEX",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.000058040905371485485
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.00005527532170321087
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.00005220605017196326
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.000051139651223243265
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.000051564041531711924
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.000053440635060751114
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.000055882177278564093
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.000057692320043900394
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.00005893413084605913
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.000059952620392603336
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.00006020512162549256
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.00006182609512158857
+        }
+      ]
+    },
+    {
+      "underlying": "BANKNIFTY",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-07-23",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-29",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-30",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-03",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-04",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-05",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-06",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-07",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.00007277630454878037
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.00006011480369597058
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.00005307757541762235
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.000052896174497911193
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.00005399253411578594
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.0000550569970818941
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.0000555485813139752
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.00005572018456268325
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.00005543629499948366
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.00005589289471951507
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.000055959934202160336
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.00005770144888094072
+        }
+      ]
+    },
+    {
+      "underlying": "FINNIFTY",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-07-23",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-29",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-30",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-03",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-04",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-05",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-06",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-07",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.00006622310599691276
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.00005494155140551625
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.000050126748937112164
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.00005153919934130925
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.000053427506063553254
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.0000558522881413268
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.000057440464045158716
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.00005835410528349204
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.000058307497078536985
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.00005832893073307489
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.00005827659822203669
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.000059948185289314114
+        }
+      ]
+    },
+    {
+      "underlying": "MIDCPNIFTY",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.00005498266080821842
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.00005279221840343432
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.00005448734446828263
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.00005795733149871648
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.000060858327043933614
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.00006502858136377589
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.00006864234633450971
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.0000716179576002494
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.00007468797597274297
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.00007736953341948686
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.00007775706126480338
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.00008065124759720454
+        }
+      ]
+    },
+    {
+      "underlying": "NIFTY",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-07-23",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-29",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-30",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-03",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-04",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-05",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-06",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-07",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.00003752561426047549
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.000032933144918075686
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.00003205125628444192
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.0000342463933355274
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.00003616889922681354
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.00003872922266020574
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.00004047123809336792
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.000041303013153297056
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.00004208531131574485
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.00004272937094826461
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.000043215584938838535
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.0000456045557071325
+        }
+      ]
+    },
+    {
+      "underlying": "SENSEX",
+      "days_used": 44,
+      "left_out": [
+        {
+          "date": "2026-07-23",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-29",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-30",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-07-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-03",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-04",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-05",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-06",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-07",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-10",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-11",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-12",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-13",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-14",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-17",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-18",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-19",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-20",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-21",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-24",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-25",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-26",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-27",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-28",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        },
+        {
+          "date": "2026-08-31",
+          "reason": "axis_untrusted",
+          "detail": "a schema-1 day stays out of runs (SRC-7)"
+        }
+      ],
+      "points": [
+        {
+          "interval_seconds": 1,
+          "days": 44,
+          "returns": 1014805,
+          "realised_variance": 0.000036172971271036253
+        },
+        {
+          "interval_seconds": 2,
+          "days": 44,
+          "returns": 1014686,
+          "realised_variance": 0.00003481796520262916
+        },
+        {
+          "interval_seconds": 5,
+          "days": 44,
+          "returns": 1014329,
+          "realised_variance": 0.000034042724157947776
+        },
+        {
+          "interval_seconds": 10,
+          "days": 44,
+          "returns": 1013747,
+          "realised_variance": 0.00003496963724945122
+        },
+        {
+          "interval_seconds": 15,
+          "days": 44,
+          "returns": 1013167,
+          "realised_variance": 0.00003620412563549691
+        },
+        {
+          "interval_seconds": 30,
+          "days": 44,
+          "returns": 1011434,
+          "realised_variance": 0.00003865354733958467
+        },
+        {
+          "interval_seconds": 60,
+          "days": 44,
+          "returns": 1007988,
+          "realised_variance": 0.00004135980117212646
+        },
+        {
+          "interval_seconds": 120,
+          "days": 44,
+          "returns": 1001311,
+          "realised_variance": 0.000042749401273524764
+        },
+        {
+          "interval_seconds": 300,
+          "days": 44,
+          "returns": 982267,
+          "realised_variance": 0.00004369330345290249
+        },
+        {
+          "interval_seconds": 600,
+          "days": 44,
+          "returns": 951516,
+          "realised_variance": 0.00004440279808017038
+        },
+        {
+          "interval_seconds": 900,
+          "days": 44,
+          "returns": 921336,
+          "realised_variance": 0.00004485696658480538
+        },
+        {
+          "interval_seconds": 1800,
+          "days": 44,
+          "returns": 835311,
+          "realised_variance": 0.00004719651885053703
+        }
+      ]
+    }
+  ],
+  "elapsed_ms": 147186,
+  "peak_rss_kib": 30764
+}
