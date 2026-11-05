@@ -199,6 +199,28 @@ docker run --rm --pull never --name ssp-check-b2 --user 10001:10001 --network no
 
 A last container with the same mounts removes `/data/store/check-b2`, and the image goes afterwards. [B2's report](../market_data/reports/2026-11-04/b2-store.md) has the run of 2026-11-04, its encodings and its targets. Use only `ssp-*` names (RULES.md rule 8).
 
+## Measuring the signature plot (`ssp-app check signature`)
+
+`ssp-app check signature` measures how much microstructure noise 1-second sampling of an index's spot carries ([analytics-plan](../engine/next/analytics-plan.md) §6). It walks every archived index chain day one at a time, opening each with no column but its frames' seconds and spots, and reports the realised variance at 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900 and 1,800 seconds, averaged over the days. It writes nothing. `--admin` is `check run`'s rows file: only `market_sessions` is read, for the day's window. `--underlying`, `--from` and `--to` narrow it as they do `check decode`.
+
+The JSON on stdout gives `form`, the estimator in words; `underlyings`, each with `days_used`, `left_out` (each day's `date`, `reason` and `detail`: `axis_untrusted`, `refused`, `no_session` or `no_returns`) and `points` (`interval_seconds`, `days`, `returns`, `realised_variance`); `elapsed_ms` and `peak_rss_kib`. A point no day reached reads `realised_variance: null`, with `days: 0`. The exit is `0`, `1` when no day was used or the archive could not be listed, or `2` for a usage error.
+
+```bash
+cargo run -q -p ssp-app -- check signature --archive tests/fixtures/archive --admin admin-rows.json --underlying NIFTY
+```
+
+**On `beonedge`**, under the same conditions as `check decode` above (tickvault idle, uid 10001, the archive read-only, no network), the admin rows given on stdin:
+
+```bash
+docker run --rm --pull never --name ssp-check-signature --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1 --memory 384m -i \
+  -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro --entrypoint /bin/sh ssp-app:<tag> \
+  -c 'cat > /tmp/admin-rows.json && exec ssp-app check signature --archive /data/archive --admin /tmp/admin-rows.json' \
+  < admin-rows.json > signature.json
+```
+
+The image goes afterwards. Use only `ssp-*` names (RULES.md rule 8).
+
 ## Checking the market data API (`ssp-feed check`)
 
 `ssp-feed check` answers a file of request paths through the service's own router, with no database and no listener: [feed-api](feed-api.md) has its flags and its JSON. The admin rows are `check run`'s file, and `--cache` is left out to read every day from the archive.

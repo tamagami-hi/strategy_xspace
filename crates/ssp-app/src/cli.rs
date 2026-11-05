@@ -1,5 +1,7 @@
 pub use crate::cli_run::RunArgs;
 use crate::cli_run::parse_run;
+pub use crate::cli_signature::SignatureArgs;
+use crate::cli_signature::parse_signature;
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -18,6 +20,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \
                          --orientation <security|second> --limit-mib <n> \
+                         | check signature --archive <dir> --admin <file> \
+                         [--underlying <NAME>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | admin reset-password | admin set-email <email>]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +31,7 @@ pub enum Command {
     CheckRegister(RegisterArgs),
     CheckRun(RunArgs),
     CheckStore(StoreArgs),
+    CheckSignature(SignatureArgs),
     AdminResetPassword,
     AdminSetEmail(String),
 }
@@ -63,7 +68,7 @@ pub struct StoreArgs {
 pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
-    #[error("check needs what to check: decode, register, run or store")]
+    #[error("check needs what to check: decode, register, run, store or signature")]
     MissingCheck,
     #[error("unknown check: {0}")]
     UnknownCheck(String),
@@ -81,6 +86,8 @@ pub enum UsageError {
     MissingRunFlag(&'static str),
     #[error("check store needs {0}")]
     MissingStoreFlag(&'static str),
+    #[error("check signature needs --admin: a day's window is its session row")]
+    MissingSignatureAdmin,
     #[error("{flag} does not take {value}")]
     BadStoreValue { flag: &'static str, value: String },
     #[error("check register --data needs --admin: a market row needs the sessions and the rates")]
@@ -119,10 +126,11 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, UsageErr
 fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
     match args.next().as_deref() {
         None => Err(UsageError::MissingCheck),
-        Some("decode") => parse_decode(args).map(Command::CheckDecode),
+        Some("decode") => parse_decode(args, "decode").map(Command::CheckDecode),
         Some("register") => parse_register(args).map(Command::CheckRegister),
         Some("run") => parse_run(args).map(Command::CheckRun),
         Some("store") => parse_store(args).map(Command::CheckStore),
+        Some("signature") => parse_signature(args).map(Command::CheckSignature),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
     }
 }
@@ -144,7 +152,10 @@ fn parse_admin(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
     }
 }
 
-fn parse_decode(mut args: impl Iterator<Item = String>) -> Result<DecodeArgs, UsageError> {
+pub(crate) fn parse_decode(
+    mut args: impl Iterator<Item = String>,
+    check: &'static str,
+) -> Result<DecodeArgs, UsageError> {
     let mut archive = None;
     let mut underlying = None;
     let mut from = None;
@@ -165,7 +176,7 @@ fn parse_decode(mut args: impl Iterator<Item = String>) -> Result<DecodeArgs, Us
             _ => once(&mut to, date(name, value)?, name)?,
         }
     }
-    let archive = archive.ok_or(UsageError::MissingArchive("decode"))?;
+    let archive = archive.ok_or(UsageError::MissingArchive(check))?;
     if let (Some(from), Some(to)) = (from, to)
         && from > to
     {

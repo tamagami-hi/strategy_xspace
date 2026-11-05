@@ -41,6 +41,7 @@ mod builder;
 mod check;
 mod check_attribution;
 mod check_run;
+mod check_signature;
 mod check_store;
 mod console;
 mod copies;

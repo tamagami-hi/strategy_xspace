@@ -1,6 +1,7 @@
 use ssp_app::admin::console;
 use ssp_app::check;
 use ssp_app::check_run;
+use ssp_app::check_signature;
 use ssp_app::check_store;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
@@ -37,6 +38,10 @@ fn main() -> ExitCode {
         Ok(Command::CheckStore(args)) => {
             ExitCode::from(check_store::run_store(&args, &mut std::io::stdout().lock()))
         }
+        Ok(Command::CheckSignature(args)) => ExitCode::from(check_signature::run_signature(
+            &args,
+            &mut std::io::stdout().lock(),
+        )),
         Ok(Command::AdminResetPassword) => {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }
