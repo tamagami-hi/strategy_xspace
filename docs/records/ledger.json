@@ -2146,6 +2146,10 @@
     {
       "commit": "f975faf",
       "note": "tools/span-fetch: the daily NSE reports fetch of ANA-14, with ANA-15's zippedAt. One headed run on 2026-11-05 stored 14 of 14 reports, 48,961,305 bytes. Not installed on beonedge: the operator installs it."
+    },
+    {
+      "commit": "121dc0b",
+      "note": "C2 plan corrected for rows 53 to 57 (ANA-14 to ANA-18)"
     }
   ]
 }
