@@ -1,7 +1,7 @@
 import numpy as np
 import plotly.graph_objects as go
 
-from ssp_worker.figures.diagnostics import with_note
+from ssp_worker.figures.diagnostics import settled, with_note
 
 BINS = 40
 OBSERVED = "#d62728"
@@ -18,7 +18,7 @@ def vertical(where: float, color: str, dash: str = "solid") -> dict:
 
 
 def histogram(values, title, axis, counted, shapes, annotations, bins=BINS, note=None):
-    counts, edges = np.histogram(values, bins=bins)
+    counts, edges = np.histogram(settled(values), bins=bins)
     centres = (edges[:-1] + edges[1:]) / 2
     return go.Figure(
         go.Bar(

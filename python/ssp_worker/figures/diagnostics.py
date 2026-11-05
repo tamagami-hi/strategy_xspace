@@ -6,6 +6,15 @@ CURVE_POINTS = 200
 LINE = "#d62728"
 BAND = "#7f7f7f"
 NOTE_MARGIN = 130
+ROUNDING = 1e-12
+
+
+def settled(values: np.ndarray) -> np.ndarray:
+    if len(values) == 0:
+        return values
+    if not np.isclose(values.min(), values.max(), rtol=ROUNDING, atol=ROUNDING):
+        return values
+    return np.full(len(values), float(np.median(values)))
 
 
 def plain_layout(title: str, x: str, y: str) -> dict:
@@ -25,7 +34,7 @@ def with_note(layout: dict, note: str | None) -> dict:
 
 
 def normal_histogram(values: np.ndarray, title: str, axis: str) -> go.Figure:
-    counts, edges = np.histogram(values, bins="auto")
+    counts, edges = np.histogram(settled(values), bins="auto")
     width = float(edges[1] - edges[0])
     grid = np.linspace(edges[0], edges[-1], CURVE_POINTS)
     curve = stats.norm.pdf(grid, values.mean(), values.std(ddof=1))
