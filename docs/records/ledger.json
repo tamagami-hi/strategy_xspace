@@ -2105,6 +2105,10 @@
     {
       "commit": "142a47f",
       "note": "CLAUDE.md and the README say Stage B is through its gate."
+    },
+    {
+      "commit": "6d5a74a",
+      "note": "The last two lines say Stage B is through its gate."
     }
   ]
 }
