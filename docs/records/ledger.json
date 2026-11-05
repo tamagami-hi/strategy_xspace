@@ -2089,6 +2089,10 @@
     {
       "commit": "3ec1406",
       "note": "A market read's test waits for the read to begin: a race CI run 41993067758 found under coverage."
+    },
+    {
+      "commit": "7561da7",
+      "note": "compare answers nothing for identical series or an error not above zero: a rounding case CI run 42000372249 found."
     }
   ]
 }
