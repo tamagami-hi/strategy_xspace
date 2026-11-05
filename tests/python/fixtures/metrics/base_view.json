@@ -267,6 +267,12 @@
     "n": 8,
     "unit": "ratio"
   },
+  "psr_benchmark": {
+    "value": null,
+    "n": 8,
+    "unit": "ratio",
+    "needs": "benchmark"
+  },
   "min_trl": {
     "value": 11.157704253913908,
     "n": 8,
