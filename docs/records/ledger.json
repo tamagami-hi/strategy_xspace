@@ -2154,6 +2154,10 @@
     {
       "commit": "3bc75b7",
       "note": "SPAN fetch runs visibly on beonedge's own screen, after NSE refused headless"
+    },
+    {
+      "commit": "9f89249",
+      "note": "SPAN fetch moved to 21:00 Mon-Fri, after NSE publishes the day"
     }
   ]
 }
