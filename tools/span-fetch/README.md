@@ -16,7 +16,7 @@ node fetch.mjs --out <folder> [--date YYYY-MM-DD]
 
 ## What one run does
 
-Not everything is out when it runs: `.s` and the late reports arrive after the close, so a day takes two runs. One run does both jobs from its one zip:
+It runs at 21:00, after NSE has published the day, so a day is normally complete in one run. A file still late keeps the day partial, and the next run takes it from its own zip:
 
 1. It works out what is wanted: today's reports, plus what each `<date>.partial` folder still lacks. If today is complete and no partial day waits, it stops without a visit.
 2. It opens the page once, ticks those reports and uses the page's multi-file download.
@@ -52,7 +52,7 @@ After a failed page visit, `<out>/.last-failure/` holds the page's HTML and a sc
 
 The operator does this, or says to. `beonedge` is a desktop with a monitor, so the run is a real visible browser on that screen. `run-on-screen.sh` starts a throwaway `ssp-span-fetch` container from Playwright's image, which matches the pinned `playwright` 1.63.0 and brings its browser and Node 24, and hands it the desktop session's display and the graphics card. Without the graphics card the browser closed on NSE's page. The server's clock is IST, so the crontab line needs no time zone.
 
-**It needs the desktop session.** `beonedge` must be logged in on its own screen at 16:15. With no session the launcher says `no desktop session` and exits 1, so a reboot needs a login or automatic login. A locked screen has not been tried. **The screen is never replaced by a virtual one:** ANA-14 rules out anything that gets around bot protection, and if NSE refuses the visible browser too, the run stops and says so.
+**It needs the desktop session.** `beonedge` must be logged in on its own screen at 21:00. With no session the launcher says `no desktop session` and exits 1, so a reboot needs a login or automatic login. A locked screen has not been tried. **The screen is never replaced by a virtual one:** ANA-14 rules out anything that gets around bot protection, and if NSE refuses the visible browser too, the run stops and says so.
 
 The output goes in the app's own data folder, so the app needs no new mount: `/srv/dev_stack/STRATEGY_SPACE/data` is the app's `/app/data`, and the days land under `market/span/nse/`. The run is uid 1000, because the display is `beonedge`'s, and `data` is 10001:10001, mode 750, so uid 10001 makes that one folder once and opens it. The log sits above `data`, which `beonedge` cannot write inside.
 
@@ -80,10 +80,10 @@ One run by hand:
 /srv/dev_stack/STRATEGY_SPACE/span-fetch/run-on-screen.sh
 ```
 
-The crontab line, 16:15 IST, Monday to Friday:
+The crontab line, 21:00 IST, Monday to Friday. The day's last files come in the evening: the end-of-day `.s` file was created at 17:00 and 16:53 on 2026-11-04 and 2026-11-05, the F&O bhavcopy at 19:20 and 17:58, and the bhavcopy, `NSE_FO_contract` and `Contract_Delta` were still missing from the page at 18:11 on 2026-11-05 but listed by 19:02. Expiry days can run later, so 21:00 leaves room:
 
 ```
-15 16 * * 1-5 /srv/dev_stack/STRATEGY_SPACE/span-fetch/run-on-screen.sh >> /srv/dev_stack/STRATEGY_SPACE/span-fetch.log 2>&1
+0 21 * * 1-5 /srv/dev_stack/STRATEGY_SPACE/span-fetch/run-on-screen.sh >> /srv/dev_stack/STRATEGY_SPACE/span-fetch.log 2>&1
 ```
 
 A weekday holiday costs one page visit and writes one line to the log.
