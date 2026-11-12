@@ -38,7 +38,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **84%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 0%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **88%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 25%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 | B | B8 full dashboard | product+dashboard | 39 of 39 tasks landed |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
-| C | C3 first deploy | - | waits for the operator and the .env |
+| C | C3 first deploy | product | 3 of 4 tasks landed; C3 close, the operator's deploy: waits for the operator's .env, ship and first deploy of 0.1.1-dev.823.g966642fbb; the build log, checks record and CLAUDE.md line follow it |
 
-Tracks: data (`.temp/worktrees/data`, `track/data`); engine (`.temp/worktrees/engine`, `track/engine`); product (`.temp/worktrees/product`, `track/product`); analytics (`.temp/worktrees/analytics`, `track/analytics`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`); metrics (`.temp/worktrees/metrics`, `track/metrics`); validation (`.temp/worktrees/validation`, `track/validation`). Open questions: none; the next row is 53.
+Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
 <!-- /tally:standing -->
 
 ## Task map
