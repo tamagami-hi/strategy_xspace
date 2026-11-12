@@ -2162,6 +2162,10 @@
     {
       "commit": "88d3e3d",
       "note": "CLAUDE.md and RULES.md point at tally's new home, ~/PROJECTS/tally"
+    },
+    {
+      "commit": "b8d1a9b",
+      "note": "CLAUDE.md's ledger block refreshed by tally views claude"
     }
   ]
 }
