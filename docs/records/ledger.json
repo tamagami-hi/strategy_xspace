@@ -2158,6 +2158,10 @@
     {
       "commit": "9f89249",
       "note": "SPAN fetch moved to 21:00 Mon-Fri, after NSE publishes the day"
+    },
+    {
+      "commit": "88d3e3d",
+      "note": "CLAUDE.md and RULES.md point at tally's new home, ~/PROJECTS/tally"
     }
   ]
 }
