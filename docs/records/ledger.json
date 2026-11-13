@@ -2170,6 +2170,10 @@
     {
       "commit": "e920680",
       "note": "DEP-6 raised by the operator: the stack's caps to 7.5 cores and 9.25 GiB"
+    },
+    {
+      "commit": "91f9965",
+      "note": "CLAUDE.md's ledger block refreshed after C3's wait moved to 0.1.1-dev.838"
     }
   ]
 }
