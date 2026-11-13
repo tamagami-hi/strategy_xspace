@@ -1993,7 +1993,7 @@
           "track": "product",
           "status": "planned",
           "also": [],
-          "waits": "the operator's .env, ship and first deploy of 0.1.1-dev.823.g966642fbb; the build log, checks record and CLAUDE.md line follow it"
+          "waits": "the 15:45 deploy of 0.1.1-dev.838.g73d8b6d18 (built 2026-11-13 with DEP-6's raised caps; the .env placed by the operator); the build log, checks record and CLAUDE.md line follow it"
         }
       ]
     }
