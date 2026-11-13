@@ -55,7 +55,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 | B | B8 full dashboard | product+dashboard | 39 of 39 tasks landed |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
-| C | C3 first deploy | product | 3 of 4 tasks landed; C3 close, the operator's deploy: waits for the operator's .env, ship and first deploy of 0.1.1-dev.823.g966642fbb; the build log, checks record and CLAUDE.md line follow it |
+| C | C3 first deploy | product | 3 of 4 tasks landed; C3 close, the operator's deploy: waits for the 15:45 deploy of 0.1.1-dev.838.g73d8b6d18 (built 2026-11-13 with DEP-6's raised caps; the .env placed by the operator); the build log, checks record and CLAUDE.md line follow it |
 
 Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
 <!-- /tally:standing -->
