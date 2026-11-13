@@ -24,9 +24,9 @@
 # with every other site on the box) routes strategyspace.beonedge.in through the
 # host nginx to 127.0.0.1:47450, and /api/feed/ to 127.0.0.1:47451.
 #
-# This box also captures market data during the session (market-data-*). A
-# backtest must never starve that capture, so the four caps below add up to the
-# stack's 4 cores and 4 GiB (DEP-6, architecture §6). Never raise one unasked.
+# This box also captures market data during the session (market-data-*). No job
+# runs during it (PRJ-6), so the four caps below, 7.5 cores and 9.25 GiB in all
+# (DEP-6, architecture §6), are used after the close. Never raise one unasked.
 # ─────────────────────────────────────────────────────────────────────────────
 x-service: &service
   restart: unless-stopped
@@ -69,8 +69,8 @@ services:
       retries: 6
       start_period: 60s
     stop_grace_period: 60s
-    cpus: "0.5"
-    mem_limit: 512m
+    cpus: "1"
+    mem_limit: 1g
 
   app:
     <<: *service
@@ -128,8 +128,8 @@ services:
       - default
       - internal
     stop_grace_period: 30s
-    cpus: "1.5"
-    mem_limit: 1280m
+    cpus: "3"
+    mem_limit: 3g
 
   worker:
     <<: *service
@@ -154,8 +154,8 @@ services:
     networks:
       - internal
     stop_grace_period: 30s
-    cpus: "1.5"
-    mem_limit: 2g
+    cpus: "3"
+    mem_limit: 5g
 
   feed:
     <<: *service

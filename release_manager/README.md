@@ -87,7 +87,7 @@ If the health gate fails, the deploy **rolls back the images automatically** to 
 
 ## This box is shared
 
-The VPS also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` production stacks. Every docker command here is scoped to this compose project, its container name or its own `ssp-*` image tags. Nothing prunes globally. `cloudflared` is only reported on, never restarted, because a restart would drop every other site it carries. Deploys use the Tailscale alias `beonedge`, never the public SSH alias. The four containers' caps in compose add up to 4 cores and 4 GiB, so a backtest never starves the session's capture.
+The VPS also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` production stacks. Every docker command here is scoped to this compose project, its container name or its own `ssp-*` image tags. Nothing prunes globally. `cloudflared` is only reported on, never restarted, because a restart would drop every other site it carries. Deploys use the Tailscale alias `beonedge`, never the public SSH alias. The four containers' caps in compose add up to 7.5 cores and 9.25 GiB (DEP-6), used only after the close, since no job runs during the session (PRJ-6).
 
 ## Layout
 

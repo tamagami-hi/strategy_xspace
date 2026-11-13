@@ -181,28 +181,29 @@ The full plan is [accounts-and-access](../../completed/accounts/accounts-and-acc
 
 ## 6. Resources
 
-DEP-6 caps the stack at 4 cores and 4 GiB. The split, to be measured and adjusted by the build (rule 19), never raised without the operator (rule 8):
+DEP-6 caps the stack at 7.5 cores and 9.25 GiB, raised by the operator on 2026-11-13 from 4 cores and 4 GiB: at most three users, rarely at once, and no job during the session (PRJ-6), so the caps are used after the close. The split, to be measured and adjusted by the build (rule 19), never raised without the operator (rule 8):
 
 | Container | CPUs | Memory | Why |
 | --- | --- | --- | --- |
-| `ssp-app` | 1.5 | 1.25 GiB | builder runs, sweeps on a thread pool, transcodes, replays, adjustments |
-| `ssp-worker` | 1.5 | 2 GiB | the analyses (numpy, statsmodels); two at a time |
+| `ssp-app` | 3 | 3 GiB | builder runs, sweeps on a thread pool, transcodes, replays, adjustments |
+| `ssp-worker` | 3 | 5 GiB | the analyses (numpy, statsmodels); two at a time, each within 2,048 MiB of address space |
 | `ssp-feed` | 0.5 | 256 MiB | stateless reads |
-| `ssp-postgres` | 0.5 | 512 MiB | small tables; the bulk is Parquet |
+| `ssp-postgres` | 1 | 1 GiB | small tables; the bulk is Parquet |
 
-**Inside `ssp-app`'s 1.25 GiB** (1,280 MiB), the memory is budgeted per job, so the concurrency below fits it by construction ([simulator](../../engine/next/simulator.md) §2):
+**Inside `ssp-app`'s 3 GiB** (3,072 MiB), the memory is budgeted per job, so the concurrency below fits it by construction ([simulator](../../engine/next/simulator.md) §2):
 
 | What `ssp-app` holds | Memory |
 | --- | --- |
 | the process: the HTTP server, sessions, the registry and the catalogue in memory, the database pool, adjustments computed in a request | 96 MiB |
-| each builder job (a run, a sweep, a walk-forward or a `market_read`; `max_builder_jobs` = 2): at most two open days of 160 MiB each, held as shared read-only columns (`DayColumns`), and 64 MiB for the rest | 2 × 384 MiB |
+| each builder job (a run, a sweep, a walk-forward or a `market_read`; `max_builder_jobs` = 4): at most two open days of 160 MiB each, held as shared read-only columns (`DayColumns`), and 64 MiB for the rest | 4 × 384 MiB |
 | the one system job at a time (`registry_check`, which streams a day's axes and opens each new day's bid and ask columns for its market row; `transcode`, B2, which streams within it; `lot_refresh`, which streams its file and holds one entry per contract) | 96 MiB |
-| each live replay (one per user, two users now, PRJ-4): one open day, no prefetch | 2 × 160 MiB |
-| **total** | **1,280 MiB** |
+| each live replay (two per user, three users, PRJ-4): one open day, no prefetch | 6 × 160 MiB |
+| what is left, for a sweep's thread pool and the allocator | 384 MiB |
+| **total** | **3,072 MiB** |
 
 A1's `ChainDay` held a day's raw bytes whole (NIFTY's 442 to 585 MB), so one run with its prefetched day would have held about 1.2 GB; A3's `DayColumns` holds an index day's 10 to 14 columns in 90 to 131 MiB. The budget is checked where it is built: bytes per open day in A3's tests, the peak resident memory (`VmHWM`) of `ssp-app check run` at A7's evidence. Raising `max_builder_jobs` or `max_replays_per_user`, or a third user replaying at once, needs this table measured again first (rule 19), since the cap is never raised without the operator (rule 8).
 
-Concurrency, counted per kind: a user has at most one running `builder_run`, `sweep`, `walk_forward` or `market_read` (`max_jobs_per_user`), the rest queued in order; across users at most two of those (`max_builder_jobs`); `analysis` jobs count only against `max_analysis_jobs` (two), never against a user's one; the system jobs (`transcode`, `registry_check`, `lot_refresh`, no owner) run one at a time and count against no user; one live replay per user; none of them while the market is open (§3). The numbers are configuration (`SSP_MAX_*`, [data-model](data-model.md) §4), not code.
+Concurrency, counted per kind: a user may run all four `builder_run`, `sweep`, `walk_forward` or `market_read` jobs (`max_jobs_per_user`), the rest queued in order, and across users at most four of those run at once (`max_builder_jobs`), which is what the budget above counts; `analysis` jobs count only against `max_analysis_jobs` (two), never against a user's own; the system jobs (`transcode`, `registry_check`, `lot_refresh`, no owner) run one at a time and count against no user; two live replays per user; none of them while the market is open (§3). The numbers are configuration (`SSP_MAX_*`, [data-model](data-model.md) §4), not code.
 
 ## 7. What changes in `release_manager/`
 

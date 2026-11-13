@@ -11,12 +11,12 @@ cd /srv/dev_stack/STRATEGY_SPACE/strategy_space
 
 | Container | Image | CPUs | Memory | Network | Reachable from |
 | --- | --- | --- | --- | --- | --- |
-| `ssp-app` | `ssp-app:<version>` (shipped) | 1.5 | 1.25 GiB | `default`, `internal` | `127.0.0.1:47450` on the host; cloudflared → host nginx (`edge/`) → here |
-| `ssp-worker` | `ssp-worker:<version>` (shipped) | 1.5 | 2 GiB | `internal` | nothing: it claims `analysis` jobs from Postgres |
+| `ssp-app` | `ssp-app:<version>` (shipped) | 3 | 3 GiB | `default`, `internal` | `127.0.0.1:47450` on the host; cloudflared → host nginx (`edge/`) → here |
+| `ssp-worker` | `ssp-worker:<version>` (shipped) | 3 | 5 GiB | `internal` | nothing: it claims `analysis` jobs from Postgres |
 | `ssp-feed` | `ssp-feed:<version>` (shipped) | 0.5 | 256 MiB | `default`, `internal` | `127.0.0.1:47451` on the host; host nginx's `/api/feed/` → here |
-| `ssp-postgres` | `postgres:17.11-alpine`, pinned in the compose file, pulled here | 0.5 | 512 MiB | `internal` | `ssp-app`, `ssp-worker` and `ssp-feed` only |
+| `ssp-postgres` | `postgres:17.11-alpine`, pinned in the compose file, pulled here | 1 | 1 GiB | `internal` | `ssp-app`, `ssp-worker` and `ssp-feed` only |
 
-The caps add up to the stack's 4 cores and 4 GiB. `internal` has no way out; `default` is what lets `ssp-app` fetch Cloudflare's keys and the lot master from `images.dhan.co`, and `ssp-feed` fetch the keys.
+The caps add up to the stack's 7.5 cores and 9.25 GiB (DEP-6), used after the close. `internal` has no way out; `default` is what lets `ssp-app` fetch Cloudflare's keys and the lot master from `images.dhan.co`, and `ssp-feed` fetch the keys.
 
 | Mount | In | Host path | Access |
 | --- | --- | --- | --- |
