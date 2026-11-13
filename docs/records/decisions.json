@@ -267,10 +267,12 @@
       "id": "DEP-6",
       "group": "platform",
       "section": "4. Deployment and the edge",
-      "text": "**The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. No job runs during the F&O session (PRJ-6): bulk work and users' runs alike start after the close (was row 4; revised 2026-10-29 after PRJ-6).",
-      "since": "build 2026-10-28; accepted by the operator 2026-10-29",
-      "status": "in the compose file for one container; split across four in [architecture](next/architecture.md) §6",
-      "state": "other"
+      "text": "**The stack is capped at 7.5 cores and 9.25 GiB in all** (`ssp-app` 3 cores and 3 GiB, `ssp-worker` 3 and 5 GiB, `ssp-postgres` 1 and 1 GiB, `ssp-feed` 0.5 and 256 MiB), used after the close: no job runs during the F&O session (PRJ-6), so a backtest never starves the session capture on the same box. Raised on 2026-11-13 from 4 cores and 4 GiB, in the operator's words: \"this is a inhouse private app, we won't be having more than 3 users, and not all of them are going to use simultaneously, so you can go higher on per user workload and cpu utilization and ramp it up quite a bit\" (was row 4; revised 2026-10-29 after PRJ-6).",
+      "since": "build 2026-10-28; accepted by the operator 2026-10-29; raised by the operator 2026-11-13",
+      "status": "in the compose file; split across four in [architecture](next/architecture.md) §6",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-11-13T07:43:53.718Z"
     },
     {
       "id": "REL-1",
@@ -1274,6 +1276,13 @@
       "was": "\"Each Python run is its own process in the `ssp-worker` container: no network, the data mounted read-only, CPU, memory and time caps. Opening it to users outside the team waits on row 22.\"",
       "replaced": "2026-10-29, by PY-2",
       "why": "No user code runs (row 22 answered by ENG-2), so a per-run sandbox has nothing to contain."
+    },
+    {
+      "id": "DEP-6",
+      "group": "platform",
+      "was": "**The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. No job runs during the F&O session (PRJ-6): bulk work and users' runs alike start after the close (was row 4; revised 2026-10-29 after PRJ-6).",
+      "replaced": "2026-11-13, by DEP-6",
+      "why": "at most three users, rarely at once, and every job held until the close"
     }
   ]
 }
