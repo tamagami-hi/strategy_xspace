@@ -2182,6 +2182,10 @@
     {
       "commit": "ab9b1ed",
       "note": "CLAUDE.md's ledger block refreshed after C3's wait was brought up to 2026-11-19"
+    },
+    {
+      "commit": "3d9a1ec",
+      "note": "the old tally wrapper scripts were removed from .temp; RULES.md and CLAUDE.md name only the service"
     }
   ]
 }
