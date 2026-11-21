@@ -2186,6 +2186,10 @@
     {
       "commit": "3d9a1ec",
       "note": "the old tally wrapper scripts were removed from .temp; RULES.md and CLAUDE.md name only the service"
+    },
+    {
+      "commit": "b806b45",
+      "note": "RULES.md and CLAUDE.md name tally 0.9.3 and its operator verbs over MCP (decision_record, question_answer)"
     }
   ]
 }
