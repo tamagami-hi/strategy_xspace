@@ -41,4 +41,4 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 
 The cost and contract facts the simulator's admin tables are seeded from are the platform's: [indian-market-costs-and-contracts.md](../plans/reference/indian-market-costs-and-contracts.md).
 
-`reports/<date>/` takes what a backtest showed, never rewritten.
+`reports/<date>/` takes what a backtest or a check on `beonedge` showed, never rewritten: [the analysis child's address space](reports/2026-11-22/d4-address-space.md) (D4, 2026-11-22), what reserved it and what the pins give, over the operator's 84-day NIFTY run.
