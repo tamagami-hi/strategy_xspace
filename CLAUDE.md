@@ -37,16 +37,18 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - **The remote is [tamagami-hi/strategy_xspace](https://github.com/tamagami-hi/strategy_xspace)** (private, REL-4); the folder is `~/PROJECTS/strategy_xspace`. Commit to `main` when working alone, or to your track's branch `track/<name>`, landed on `main` by fast-forward (rule 16, REL-3); push only when the operator asks, never a `track/*` branch, and never change the repository's visibility (REL-4: private).
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
+- **Cycle 2, phase D** (from 2026-11-22, after v0.1.0's first run): **D2 is built** (`1abde34`, the `dashboard` track by opencode): the shared `VirtualTable` measures each row instead of assuming 30 px, so the new strategy page's instrument list and every other virtual list scroll steadily; a journey scrolls 230 rows at 1280 and 375 wide. **D3's plan is approved** ([dashboard-overhaul](docs/plans/next/dashboard-overhaul.md), `5231e1e`, with mockups): modern analytics, a grouped menu, the run result in eight category tabs, the builder with a section index, no `px` (UI-1). D1 (sign-in by user id, ACC-1) and D4 (the base view's analysis) are on the `product` track.
+
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **0%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 0%, stage D after the first run 0%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **9%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 0%, stage D after the first run 32%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
 | D | D1 sign-in by user id | product | 0 of 3 tasks landed; product next: 1 accounts unbound from a Google email |
-| D | D2 instrument list without flicker | dashboard | 0 of 2 tasks landed; dashboard next: 1 the instrument list scrolls steadily |
-| D | D3 dashboard overhaul | dashboard | 0 of 3 tasks landed; dashboard next: 1 the overhaul's plan; 2 the dashboard rebuilt to the plan: waits for the operator's approval of task 1's plan |
+| D | D2 instrument list without flicker | dashboard | 2 of 2 tasks landed |
+| D | D3 dashboard overhaul | dashboard | 1 of 3 tasks landed; dashboard next: 2 the dashboard rebuilt to the plan |
 | D | D4 the base view's analysis | product | 0 of 2 tasks landed; product next: 1 a full analysis within its address space |
 
 Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
