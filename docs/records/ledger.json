@@ -2190,6 +2190,10 @@
     {
       "commit": "b806b45",
       "note": "RULES.md and CLAUDE.md name tally 0.9.3 and its operator verbs over MCP (decision_record, question_answer)"
+    },
+    {
+      "commit": "311dc95",
+      "note": "fix(deps): lockfile only, url 2.5.9 and sqlx 0.9.1 with libsqlite3-sys 0.40, clearing the two advisories that failed CI run 45007518195"
     }
   ]
 }
