@@ -33,7 +33,7 @@ export interface LotRefreshFailed {
 }
 export type Reminder = RateStale | LotRefreshFailed
 export interface Me {
-  user: { id: string; username: string; email: string; role: 'admin' | 'user'; must_change_password: boolean }
+  user: { id: string; username: string; role: 'admin' | 'user'; must_change_password: boolean }
   csrf_token: string
   access_email: string
   session_expires_ts: number

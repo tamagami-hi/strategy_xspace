@@ -1,6 +1,8 @@
 # The dashboard overhaul: a plan
 
-D3's plan (phase D, after the first run). The operator used v0.1.0 on `beonedge` on 2026-11-22 and asked for "proper categorization" of the information and "a complete ui overhaul". This plan regroups what [the dashboard plan](dashboard.md) built, page by page, and gives it a new look. It changes no route, no payload and no figure: every number the dashboard shows today stays, in a place that says what kind of number it is. The operator approved it, with its mockups, on 2026-11-22; the defaults in §1 stand until they change one, and components stay plain CSS modules unless they take Radix Primitives.
+**Status: built in D3** (2026-11-22 and 2026-11-23, `7adc42e` to `727c2b6`, the `dashboard`, `builder`, `admin` and `product` tracks, [the build log record](../../records/buildlog.json) D3); [the dashboard](../../plans/next/dashboard.md) describes what is built. Where the build went past this plan, at the operator's word: the components stayed plain CSS modules (§1's open row); every chart of the run result sits once in the tab and section whose numbers it illustrates, so Statistics has no Charts group (§5); the controls each role sees are walked by a journey of their own; no page flickers or jumps; and no id is shown to a person where a name exists.
+
+D3's plan (phase D, after the first run). The operator used v0.1.0 on `beonedge` on 2026-11-22 and asked for "proper categorization" of the information and "a complete ui overhaul". This plan regroups what [the dashboard plan](../../plans/next/dashboard.md) built, page by page, and gives it a new look. It changes no route, no payload and no figure: every number the dashboard shows today stays, in a place that says what kind of number it is. The operator approved it, with its mockups, on 2026-11-22; the defaults in §1 stand until they change one, and components stay plain CSS modules unless they take Radix Primitives.
 
 ## 1. Decisions and defaults
 
@@ -9,7 +11,7 @@ D3's plan (phase D, after the first run). The operator used v0.1.0 on `beonedge`
 | Visual direction | **Modern analytics**: clean, calm, light and dark, room around the numbers | the operator, 2026-11-22 |
 | Sizes | **No fixed pixels** (UI-1): `rem`, `%`, `vw`/`vh`, `em`, `ch`, `fr`; a number a library needs in pixels is measured from the page | the operator, 2026-11-22 |
 | Navigation | a collapsible side menu, grouped, with an icon per item | default, the operator may change it |
-| Main device | desktop first; results, jobs and the replay readable on a phone in portrait | default, as [dashboard](dashboard.md) §10 |
+| Main device | desktop first; results, jobs and the replay readable on a phone in portrait | default, as [dashboard](../../plans/next/dashboard.md) §10 |
 | Builder | one page with a section index, not a wizard | default |
 | Headline numbers | Net P&L, Win rate, Profit factor, Maximum drawdown, Sharpe, Trades, Expectancy, Charges | default, the operator may change the eight |
 | Components | plain CSS modules and the existing libraries; menus, tabs, dialogs and tooltips written to the WAI-ARIA patterns | **open: the operator's**. The alternative is Radix Primitives (unstyled) for those five parts, one dependency in exchange for their keyboard and focus handling. Rule 13 prefers no new library |
@@ -66,7 +68,7 @@ Running and queued jobs as a strip of compact rows (a link to Jobs); **latest re
   | **Events** | today's tab, its kind filter a select with readable names |
 
   On a phone the tabs scroll sideways and every table keeps its pinned columns.
-- **What every number keeps** ([dashboard](dashboard.md) §2): its basis and interval, "needs capital", "excl. brokerage", absent shown as absent. Each tile has a one-line tooltip saying what the number is.
+- **What every number keeps** ([dashboard](../../plans/next/dashboard.md) §2): its basis and interval, "needs capital", "excl. brokerage", absent shown as absent. Each tile has a one-line tooltip saying what the number is.
 
 ## 6. The builder
 

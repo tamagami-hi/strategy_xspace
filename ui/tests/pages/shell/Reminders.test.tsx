@@ -13,7 +13,7 @@ const TOLD = 'The lot refresh failed at 2026-10-31 18:00: the file passed 268435
 function asUser(reminders: Reminder[]) {
   return () =>
     Response.json({
-      user: { id: 'u2', username: 'ben', email: 'ben@example.com', role: 'user', must_change_password: false },
+      user: { id: 'u2', username: 'ben', role: 'user', must_change_password: false },
       csrf_token: 'the-csrf',
       access_email: 'ben@example.com',
       session_expires_ts: 0,

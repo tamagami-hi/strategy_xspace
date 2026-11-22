@@ -18,7 +18,7 @@ export const CLOSED: MarketStatus = {
 export function signedIn(role: 'admin' | 'user' = 'user', mustChange = false): Route {
   return () =>
     Response.json({
-      user: { id: 'u1', username: 'ann', email: 'ann@example.com', role, must_change_password: mustChange },
+      user: { id: 'u1', username: 'ann', role, must_change_password: mustChange },
       csrf_token: 'the-csrf',
       access_email: 'ann@example.com',
       session_expires_ts: 0,

@@ -29,7 +29,7 @@ export function serve(routes: Record<string, Route>) {
 export function me(reminders: Reminder[] = []): Route {
   return () =>
     Response.json({
-      user: { id: 'u1', username: 'admin', email: 'admin@example.com', role: 'admin', must_change_password: false },
+      user: { id: 'u1', username: 'admin', role: 'admin', must_change_password: false },
       csrf_token: 'the-csrf',
       access_email: 'admin@example.com',
       session_expires_ts: 0,
