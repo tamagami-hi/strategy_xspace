@@ -44,10 +44,10 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 | --- | --- | --- | --- |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
-| D | D1 sign-in by user id | product | not started; no task covers D1.unbind, D1.docs |
-| D | D2 instrument list without flicker | dashboard | not started; no task covers D2.scroll |
-| D | D3 dashboard overhaul | dashboard | waits for a design plan the operator approves: how the information is categorised and how the new interface looks; no task covers D3.plan, D3.build |
-| D | D4 the base view's analysis | product | not started; no task covers D4.memory |
+| D | D1 sign-in by user id | product | 0 of 3 tasks landed; product next: 1 accounts unbound from a Google email |
+| D | D2 instrument list without flicker | dashboard | 0 of 2 tasks landed; dashboard next: 1 the instrument list scrolls steadily |
+| D | D3 dashboard overhaul | dashboard | 0 of 3 tasks landed; dashboard next: 1 the overhaul's plan; 2 the dashboard rebuilt to the plan: waits for the operator's approval of task 1's plan |
+| D | D4 the base view's analysis | product | 0 of 2 tasks landed; product next: 1 a full analysis within its address space |
 
 Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
 <!-- /tally:standing -->
