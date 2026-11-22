@@ -1,5 +1,5 @@
-import { type KeyboardEvent, useState } from 'react'
-import styles from '../../styles/admin.module.css'
+import { useState } from 'react'
+import { Dialog } from '../../components/Dialog'
 
 interface Asked {
   what: string
@@ -18,25 +18,26 @@ export function useConfirm() {
     asked?.act()
     setAsked(null)
   }
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      cancel()
-    }
-  }
   const question = asked && (
-    <div className={styles.confirmCover}>
-      <div role="alertdialog" aria-modal="true" aria-label="Confirm the change" className={styles.confirm} onKeyDown={onKeyDown}>
-        <p>{asked.what}</p>
-        <div className={styles.actions}>
-          <button type="button" onClick={confirm}>
+    <Dialog
+      alert
+      title="Confirm the change"
+      label="Confirm the change"
+      open
+      onClose={cancel}
+      actions={
+        <>
+          <button type="button" data-variant="primary" onClick={confirm}>
             Confirm
           </button>
-          <button type="button" autoFocus onClick={cancel}>
+          <button type="button" data-autofocus onClick={cancel}>
             Cancel
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p>{asked.what}</p>
+    </Dialog>
   )
   return { ask, question }
 }

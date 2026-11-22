@@ -27,3 +27,28 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel', { name: 'Trades' })).toHaveTextContent('showing trades')
   })
 })
+
+describe('Tabs, by the keyboard', () => {
+  it('moves between the tabs with the arrows, Home and End, keeping one in the tab order', async () => {
+    render(<Host />)
+    const summary = screen.getByRole('tab', { name: 'Summary' })
+    expect(summary).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: 'Trades' })).toHaveAttribute('tabindex', '-1')
+    summary.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Trades' })).toHaveFocus()
+    expect(screen.getByRole('tabpanel', { name: 'Trades' })).toHaveTextContent('showing trades')
+    await userEvent.keyboard('{ArrowRight}')
+    expect(summary).toHaveFocus()
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: 'Trades' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Home}')
+    expect(summary).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Trades' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'Trades' })).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('tabpanel').id,
+    )
+  })
+})

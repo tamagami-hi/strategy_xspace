@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react'
 import styles from '../styles/components.module.css'
 
 export function Tabs<T extends string>({
@@ -14,17 +14,42 @@ export function Tabs<T extends string>({
   onChoose: (tab: T) => void
   children: ReactNode
 }) {
+  const id = useId()
+  const list = useRef<HTMLDivElement>(null)
   const title = tabs.find(([tab]) => tab === chosen)?.[1]
+  function go(index: number) {
+    const [tab] = tabs[(index + tabs.length) % tabs.length]
+    onChoose(tab)
+    list.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.focus()
+  }
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    const at = tabs.findIndex(([tab]) => tab === chosen)
+    const moves: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }
+    if (event.key in moves) {
+      event.preventDefault()
+      go(moves[event.key])
+    }
+  }
   return (
     <div className={styles.tabs}>
-      <div role="tablist" aria-label={label} className={styles.tabList}>
+      <div ref={list} role="tablist" aria-label={label} className={styles.tabList} onKeyDown={onKey}>
         {tabs.map(([tab, name]) => (
-          <button key={tab} type="button" role="tab" aria-selected={tab === chosen} onClick={() => onChoose(tab)}>
+          <button
+            key={tab}
+            id={`${id}-${tab}`}
+            type="button"
+            role="tab"
+            data-tab={tab}
+            aria-selected={tab === chosen}
+            aria-controls={`${id}-panel`}
+            tabIndex={tab === chosen ? 0 : -1}
+            onClick={() => onChoose(tab)}
+          >
             {name}
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={title}>
+      <div key={chosen} id={`${id}-panel`} role="tabpanel" aria-label={title} tabIndex={0} className={styles.tabPanel}>
         {children}
       </div>
     </div>
