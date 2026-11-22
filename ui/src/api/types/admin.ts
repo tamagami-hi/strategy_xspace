@@ -89,7 +89,6 @@ export interface AccountIssued {
 }
 export interface AccountChange {
   active?: boolean
-  email?: string
   storage_quota_bytes?: number | null
 }
 export interface UserName {

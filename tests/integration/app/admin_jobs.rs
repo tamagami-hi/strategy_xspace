@@ -228,7 +228,7 @@ async fn usage_counts_each_users_storage_runs_sweeps_analyses_running_jobs_and_l
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let _alice = app.user(&admin, "alice").await;
-    app.create_user(&admin, "bob", "bob@example.com").await;
+    app.create_user(&admin, "bob").await;
     let alice = caller_of(&app, "alice").await.id;
     let strategy = insert_strategy(&app, alice, "straddle").await;
     let first = insert_run(&app, alice, strategy, "September").await;

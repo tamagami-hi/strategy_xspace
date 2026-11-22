@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, TestApp};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, TestApp};
 use reqwest::Method;
 use serde_json::json;
 use std::io::Write;
@@ -90,8 +90,8 @@ async fn reset_password_reads_it_twice_and_revokes_every_admin_session() {
         me_code(&app, &before).await,
         (401, Some("session_expired".to_string()))
     );
-    assert_eq!(login_status(&app, ADMIN_PASSWORD, ADMIN_EMAIL).await, 401);
-    assert_eq!(login_status(&app, NEW_PASSWORD, ADMIN_EMAIL).await, 200);
+    assert_eq!(login_status(&app, ADMIN_PASSWORD, ACCESS_EMAIL).await, 401);
+    assert_eq!(login_status(&app, NEW_PASSWORD, ACCESS_EMAIL).await, 200);
     assert_eq!(actions(&app).await, ["admin_cli_reset_password"]);
     app.stop().await;
 }
@@ -116,60 +116,24 @@ async fn reset_password_refuses_two_different_entries_or_a_weak_one() {
         assert!(ran.stderr.contains(message), "{}", ran.stderr);
     }
     assert_eq!(me_code(&app, &session).await.0, 200);
-    assert_eq!(login_status(&app, ADMIN_PASSWORD, ADMIN_EMAIL).await, 200);
+    assert_eq!(login_status(&app, ADMIN_PASSWORD, ACCESS_EMAIL).await, 200);
     assert!(actions(&app).await.is_empty());
     app.stop().await;
 }
 
 #[tokio::test]
-async fn set_email_rebinds_the_admin_and_revokes_its_sessions() {
-    let app = TestApp::start().await;
-    let before = app.admin().await;
-    let ran = console(&app, &["admin", "set-email", "New.Admin@Example.com"], "");
-    assert_eq!(ran.code, 0, "{}", ran.stderr);
-    assert!(
-        ran.stdout
-            .contains("the admin is bound to new.admin@example.com and its 1 session revoked"),
-        "{}",
-        ran.stdout
-    );
-    assert_eq!(
-        me_code(&app, &before).await,
-        (401, Some("session_expired".to_string()))
-    );
-    assert_eq!(login_status(&app, ADMIN_PASSWORD, ADMIN_EMAIL).await, 401);
-    assert_eq!(
-        login_status(&app, ADMIN_PASSWORD, "new.admin@example.com").await,
-        200
-    );
-    let detail: Option<String> = sqlx::query_scalar(
-        "select detail->>'email' from audit_events where action = 'admin_cli_set_email'",
-    )
-    .fetch_one(&app.pool)
-    .await
-    .unwrap();
-    assert_eq!(detail.as_deref(), Some("new.admin@example.com"));
-    app.stop().await;
-}
-
-#[tokio::test]
-async fn set_email_refuses_a_malformed_or_taken_email() {
+async fn set_email_is_no_admin_action_and_changes_nothing() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    app.create_user(&admin, "teammate", "teammate@example.com")
-        .await;
-    for (email, message) in [
-        ("not-an-email", "not-an-email is not an email address"),
-        (
-            "teammate@example.com",
-            "teammate@example.com is another account's",
-        ),
-    ] {
-        let ran = console(&app, &["admin", "set-email", email], "");
-        assert_eq!(ran.code, 1, "{email}: {}", ran.stderr);
-        assert!(ran.stderr.contains(message), "{}", ran.stderr);
-    }
+    let ran = console(&app, &["admin", "set-email", "new.admin@example.com"], "");
+    assert_eq!(ran.code, 2, "{}", ran.stderr);
+    assert!(
+        ran.stderr.contains("unknown admin action: set-email"),
+        "{}",
+        ran.stderr
+    );
     assert_eq!(me_code(&app, &admin).await.0, 200);
+    assert!(actions(&app).await.is_empty());
     app.stop().await;
 }
 
@@ -180,6 +144,6 @@ async fn a_password_given_as_an_argument_is_a_usage_error() {
     assert_eq!(ran.code, 2);
     assert!(ran.stderr.contains("takes no argument"), "{}", ran.stderr);
     assert!(!ran.stderr.contains(NEW_PASSWORD), "{}", ran.stderr);
-    assert_eq!(login_status(&app, ADMIN_PASSWORD, ADMIN_EMAIL).await, 200);
+    assert_eq!(login_status(&app, ADMIN_PASSWORD, ACCESS_EMAIL).await, 200);
     app.stop().await;
 }

@@ -45,7 +45,6 @@ fn main() -> ExitCode {
         Ok(Command::AdminResetPassword) => {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }
-        Ok(Command::AdminSetEmail(email)) => ExitCode::from(console::run_set_email(&email)),
         Err(error) => {
             eprintln!("ssp-app: {error}\n{USAGE}");
             ExitCode::from(check::USAGE_ERROR)

@@ -54,7 +54,7 @@ async fn only_the_owner_copies_even_when_a_run_is_shared_or_the_caller_is_admin(
 }
 
 #[tokio::test]
-async fn copies_require_access_a_live_bound_session_and_that_sessions_csrf() {
+async fn copies_require_access_a_live_session_and_that_sessions_csrf() {
     let world = world().await;
     let path = format!("{STRATEGIES}/{}/copy", world.source);
     let body = Some(json!({"grantee_username": "bob"}));
@@ -99,19 +99,8 @@ async fn copies_require_access_a_live_bound_session_and_that_sessions_csrf() {
     assert_eq!(snapshot(&world.app).await, before);
     let allowed = copy(&world.app, &world.alice.0, world.source, "bob", None).await;
     assert_eq!(allowed.status, 201, "{}", allowed.text);
-    let mismatched = world.alice.0.as_email("grace@example.com");
-    let refused = world.app.call(Method::POST, &path, &mismatched, body).await;
-    assert_eq!(
-        code(&refused),
-        (401, Some("identity_mismatch")),
-        "{}",
-        refused.text
-    );
-    assert_eq!(
-        copy(&world.app, &world.alice.0, world.source, "bob", None)
-            .await
-            .status,
-        401
-    );
+    let elsewhere = world.alice.0.as_email("grace@example.com");
+    let through_elsewhere = world.app.call(Method::POST, &path, &elsewhere, body).await;
+    assert_eq!(through_elsewhere.status, 201, "{}", through_elsewhere.text);
     world.app.stop().await;
 }

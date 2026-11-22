@@ -23,7 +23,6 @@ export function UserActions({ account, onIssued }: { account: AdminAccount; onIs
   const path = `/api/v1/admin/users/${account.id}`
   const change = useSend<AccountChange, AdminAccount>('PATCH', () => path, (input) => input, [usersKey])
   const reset = useSend<undefined, AccountIssued>('POST', () => `${path}/reset-password`, () => undefined, [usersKey])
-  const [email, setEmail] = useState(account.email)
   const [quota, setQuota] = useState(quotaGib(account))
   const name = account.username
 
@@ -38,11 +37,6 @@ export function UserActions({ account, onIssued }: { account: AdminAccount; onIs
           onIssued({ password: done.one_time_password, told: `The new password of ${done.user.username}, shown only now:` }),
       }),
     )
-  }
-  function rebind(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const bound = email.trim()
-    ask(`Rebind ${name} from ${account.email} to ${bound}: their sessions end at once.`, () => change.mutate({ email: bound }))
   }
   function setStorage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -66,13 +60,6 @@ export function UserActions({ account, onIssued }: { account: AdminAccount; onIs
           Reset the password of {name}
         </button>
       </div>
-      <form className={styles.tools} onSubmit={rebind} aria-label={`Rebind the email of ${name}`}>
-        <label>
-          Bound Google email
-          <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <button type="submit">Rebind the email</button>
-      </form>
       <form className={styles.tools} onSubmit={setStorage} aria-label={`Set the quota of ${name}`}>
         <label>
           Storage quota, GiB

@@ -42,7 +42,7 @@ impl ApiError {
         Self::new(
             StatusCode::UNAUTHORIZED,
             "invalid_credentials",
-            "the username or the password is wrong, or this account is bound to another email",
+            "the username or the password is wrong",
         )
     }
 
@@ -51,14 +51,6 @@ impl ApiError {
             StatusCode::UNAUTHORIZED,
             "session_expired",
             "no session is signed in",
-        )
-    }
-
-    pub fn identity_mismatch() -> Self {
-        Self::new(
-            StatusCode::UNAUTHORIZED,
-            "identity_mismatch",
-            "this account is bound to another Google email",
         )
     }
 

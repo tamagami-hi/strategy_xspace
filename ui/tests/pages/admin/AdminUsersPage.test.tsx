@@ -9,7 +9,6 @@ const GIB = 1024 ** 3
 const account = (username: string, mustChange: boolean) => ({
   id: username,
   username,
-  email: `${username}@example.com`,
   role: 'user',
   active: true,
   must_change_password: mustChange,
@@ -48,26 +47,26 @@ async function manage(routes: Record<string, Route>, username = 'ann') {
 }
 
 describe('AdminUsersPage', () => {
-  it('lists the accounts and creates one, showing its first password', async () => {
+  it('lists the accounts and creates one by its username alone, showing its first password', async () => {
     const { sent } = renderAt('/admin/users', {
       [`GET ${ACCOUNTS}`]: list(admin, account('newcomer', true)),
       'POST /api/v1/admin/users': json({ user: account('teammate', true), one_time_password: 'once-only-secret' }, 201),
     })
     expect(await screen.findByText('newcomer')).toBeInTheDocument()
     expect(screen.getByText('first password not changed')).toBeInTheDocument()
-    await screen.findByText('admin@example.com')
+    expect(screen.queryByRole('columnheader', { name: /email/i })).toBeNull()
+    expect(screen.queryByLabelText(/email/i)).toBeNull()
     await userEvent.type(screen.getByLabelText('Username'), 'teammate')
-    await userEvent.type(screen.getByLabelText('Google email'), 'teammate@example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Create the user' }))
     expect(changes(sent)).toEqual([])
-    await confirmChange('Create the account teammate, bound to teammate@example.com')
+    await confirmChange('Create the account teammate.')
     expect(await screen.findByText('once-only-secret')).toBeInTheDocument()
     expect(changes(sent)).toEqual([
       {
         method: 'POST',
         path: '/api/v1/admin/users',
         csrf: 'the-csrf',
-        body: { username: 'teammate', email: 'teammate@example.com' },
+        body: { username: 'teammate' },
       },
     ])
     await waitFor(() => expect(sent.filter((each) => each.path === ACCOUNTS)).toHaveLength(2))
@@ -88,9 +87,8 @@ describe('AdminUsersPage', () => {
       ),
     })
     await userEvent.type(await screen.findByLabelText('Username'), 'x')
-    await userEvent.type(screen.getByLabelText('Google email'), 'x@example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Create the user' }))
-    await confirmChange('x@example.com')
+    await confirmChange('Create the account x.')
     expect(await screen.findByText('the account is refused')).toBeInTheDocument()
     expect(screen.getByText('username: 3 to 32 characters')).toBeInTheDocument()
   })
@@ -152,27 +150,11 @@ describe('AdminUsersPage', () => {
     expect(changes(sent)[0].path).toBe('/api/v1/admin/users/ann/reset-password')
   })
 
-  it('rebinds the email, naming both', async () => {
-    const { sent } = await manage({
-      [`GET ${ACCOUNTS}`]: list(account('ann', false)),
-      'PATCH /api/v1/admin/users/ann': json(account('ann', false)),
-    })
-    await userEvent.clear(screen.getByLabelText('Bound Google email'))
-    await userEvent.type(screen.getByLabelText('Bound Google email'), 'ann@gmail.example')
-    await userEvent.click(screen.getByRole('button', { name: 'Rebind the email' }))
-    await confirmChange('Rebind ann from ann@example.com to ann@gmail.example: their sessions end at once')
-    await waitFor(() => expect(changes(sent)).toHaveLength(1))
-    expect(changes(sent)[0].body).toEqual({ email: 'ann@gmail.example' })
-  })
-
-  it('shows the refusal of an email that is taken', async () => {
-    await manage({
-      [`GET ${ACCOUNTS}`]: list(account('ann', false)),
-      'PATCH /api/v1/admin/users/ann': json({ error: { code: 'conflict', message: 'a@b.c is another account\'s' } }, 409),
-    })
-    await userEvent.click(screen.getByRole('button', { name: 'Rebind the email' }))
-    await confirmChange('Rebind ann')
-    expect(await screen.findByRole('alert')).toHaveTextContent("a@b.c is another account's")
+  it('offers no email to bind or rebind when managing an account', async () => {
+    await manage({ [`GET ${ACCOUNTS}`]: list(account('ann', false)) })
+    expect(screen.getByRole('group', { name: 'Manage ann' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/email/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /email/i })).toBeNull()
   })
 
   it('sets a storage quota typed in GiB as whole bytes', async () => {

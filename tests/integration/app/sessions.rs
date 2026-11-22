@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, Reply, TestApp};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, Reply, TestApp};
 use reqwest::Method;
 use serde_json::json;
 use ssp_app::auth::token::sha256;
@@ -26,7 +26,7 @@ async fn only_the_hash_of_the_session_id_is_stored() {
     assert_eq!(rows[0].0, sha256(&cookie));
     assert_eq!(rows[0].0.len(), 32);
     assert_eq!(Some(rows[0].1.clone()), admin.csrf);
-    assert_eq!(rows[0].2, ADMIN_EMAIL);
+    assert_eq!(rows[0].2, ACCESS_EMAIL);
     let leaked: i64 = sqlx::query_scalar(
         "select count(*) from sessions where position($1 in csrf_token || access_email \
          || coalesce(user_agent, '') || encode(id_hash, 'escape')) > 0",
@@ -47,7 +47,7 @@ async fn me_answers_the_user_the_csrf_token_and_when_the_session_ends() {
     assert_eq!(reply.status, 200);
     assert_eq!(reply.body["user"]["username"], ADMIN_USERNAME);
     assert_eq!(reply.body["csrf_token"].as_str(), admin.csrf.as_deref());
-    assert_eq!(reply.body["access_email"], ADMIN_EMAIL);
+    assert_eq!(reply.body["access_email"], ACCESS_EMAIL);
     let ends = app.clock.now_at(Duration::days(7));
     assert_eq!(
         reply.body["session_expires_ts"].as_i64(),
@@ -71,24 +71,24 @@ async fn a_session_ends_seven_days_after_it_began() {
 }
 
 #[tokio::test]
-async fn a_session_used_with_another_access_email_is_revoked() {
+async fn a_session_goes_on_through_another_access_email() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let elsewhere = admin.as_email("someone.else@example.com");
+    let through_elsewhere = me(&app, &elsewhere).await;
+    assert_eq!(through_elsewhere.status, 200, "{}", through_elsewhere.text);
+    assert_eq!(through_elsewhere.body["user"]["username"], ADMIN_USERNAME);
     assert_eq!(
-        code(&me(&app, &elsewhere).await),
-        (401, Some("identity_mismatch"))
+        through_elsewhere.body["access_email"],
+        "someone.else@example.com"
     );
-    assert_eq!(
-        code(&me(&app, &admin).await),
-        (401, Some("session_expired"))
-    );
+    assert_eq!(me(&app, &admin).await.status, 200);
     let revoked: i64 =
         sqlx::query_scalar("select count(*) from sessions where revoked_at is not null")
             .fetch_one(&app.pool)
             .await
             .unwrap();
-    assert_eq!(revoked, 1);
+    assert_eq!(revoked, 0);
     app.stop().await;
 }
 
@@ -131,9 +131,7 @@ async fn a_state_changing_request_needs_this_sessions_csrf_token() {
 async fn a_first_password_blocks_every_route_but_me_change_password_and_logout() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    let (_, one_time) = app
-        .create_user(&admin, "newcomer", "newcomer@example.com")
-        .await;
+    let (_, one_time) = app.create_user(&admin, "newcomer").await;
     let first = app
         .login("newcomer", &one_time, "newcomer@example.com")
         .await;
@@ -217,12 +215,12 @@ async fn a_password_change_revokes_the_users_other_sessions() {
         .call(
             Method::POST,
             "/api/v1/auth/login",
-            &Auth::email(ADMIN_EMAIL),
+            &Auth::email(ACCESS_EMAIL),
             Some(old),
         )
         .await;
     assert_eq!(login.status, 401);
-    app.login(ADMIN_USERNAME, "a brand new password", ADMIN_EMAIL)
+    app.login(ADMIN_USERNAME, "a brand new password", ACCESS_EMAIL)
         .await;
     app.stop().await;
 }

@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, JOB_TICK, START, TestClock};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, JOB_TICK, START, TestClock};
 use crate::db::TestDatabase;
 use sqlx::PgPool;
 use ssp_app::Runtime;
@@ -20,11 +20,10 @@ fn config(database: &TestDatabase, data: &tempfile::TempDir, days: Option<&str>)
         "SSP_DATABASE_URL" => Some(database.url.clone()),
         "SSP_HTTP_ADDR" => Some("127.0.0.1:0".into()),
         "SSP_REQUIRE_ACCESS" => Some("false".into()),
-        "SSP_DEV_ACCESS_EMAIL" => Some(ADMIN_EMAIL.into()),
+        "SSP_DEV_ACCESS_EMAIL" => Some(ACCESS_EMAIL.into()),
         "SSP_HOME" | "SSP_APP_DATA_DIR" => Some(data.path().display().to_string()),
         "SSP_ADMIN_USERNAME" => Some(ADMIN_USERNAME.into()),
         "SSP_ADMIN_PASSWORD" => Some(ADMIN_PASSWORD.into()),
-        "SSP_ADMIN_EMAIL" => Some(ADMIN_EMAIL.into()),
         "SSP_AUDIT_DAYS" => days.map(str::to_string),
         _ => None,
     })

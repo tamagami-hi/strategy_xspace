@@ -56,7 +56,6 @@ async fn configured_on_a_fresh_database_it_migrates_and_answers_ok() {
         "SSP_HTTP_ADDR" => Some("127.0.0.1:47450".to_string()),
         "SSP_ADMIN_USERNAME" => Some("admin".to_string()),
         "SSP_ADMIN_PASSWORD" => Some("the admin's password".to_string()),
-        "SSP_ADMIN_EMAIL" => Some("admin@example.com".to_string()),
         _ => None,
     })
     .unwrap();

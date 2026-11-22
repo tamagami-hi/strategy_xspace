@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_USERNAME, Auth, Reply, TestApp};
+use crate::app::{ADMIN_USERNAME, Auth, Reply, TestApp};
 use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -93,33 +93,21 @@ async fn a_disabled_account_loses_every_session_at_once_and_an_enabled_one_signs
 }
 
 #[tokio::test]
-async fn a_rebound_email_revokes_the_sessions_and_only_the_new_email_signs_in() {
+async fn an_email_in_a_change_changes_nothing_and_ends_no_session() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let session = app.user(&admin, "mover").await;
     let user = id_of(&app, "mover").await;
-    let password = "mover's own password";
-    let moved = patch(&app, &admin, user, json!({"email": " Moved@Example.com "})).await;
-    assert_eq!(moved.status, 200, "{}", moved.text);
-    assert_eq!(moved.body["email"], "moved@example.com");
-    assert_eq!(moved.body["active"], true);
-    assert_eq!(live_sessions(&app, user).await, 0);
+    let moved = patch(&app, &admin, user, json!({"email": "moved@example.com"})).await;
     assert_eq!(
-        code(&me(&app, &session).await),
-        (401, Some("session_expired"))
+        code(&moved),
+        (400, Some("validation_failed")),
+        "{}",
+        moved.text
     );
-    let old = login_as(&app, "mover", password, "mover@example.com").await;
-    assert_eq!(code(&old), (401, Some("invalid_credentials")));
-    app.login("mover", password, "moved@example.com").await;
-    let events = audited(&app, "user_email_changed").await;
-    assert_eq!(events.len(), 1);
-    assert_eq!(
-        events[0].2,
-        Some(json!({"email": "moved@example.com", "was": "mover@example.com"}))
-    );
-    let again = patch(&app, &admin, user, json!({"email": "moved@example.com"})).await;
-    assert_eq!(again.status, 200, "{}", again.text);
-    assert_eq!(audited(&app, "user_email_changed").await.len(), 1);
+    assert_eq!(live_sessions(&app, user).await, 1);
+    assert_eq!(me(&app, &session).await.status, 200);
+    assert!(audited(&app, "user_email_changed").await.is_empty());
     app.stop().await;
 }
 
@@ -178,7 +166,7 @@ async fn a_reset_password_is_shown_once_revokes_the_sessions_and_must_be_changed
 async fn a_personal_quota_is_set_kept_cleared_and_audited_once_per_change() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    app.create_user(&admin, "bob", "bob@example.com").await;
+    app.create_user(&admin, "bob").await;
     let bob = id_of(&app, "bob").await;
     let set = patch(&app, &admin, bob, json!({"storage_quota_bytes": 5_000})).await;
     assert_eq!(set.status, 200, "{}", set.text);
@@ -219,7 +207,7 @@ async fn a_personal_quota_is_set_kept_cleared_and_audited_once_per_change() {
 async fn a_quota_that_is_no_whole_byte_count_is_refused_and_changes_nothing() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    app.create_user(&admin, "bob", "bob@example.com").await;
+    app.create_user(&admin, "bob").await;
     let bob = id_of(&app, "bob").await;
     for bad in [json!(-1), json!(1.5), json!("1"), json!(u64::MAX)] {
         let body = json!({"storage_quota_bytes": bad});
@@ -239,10 +227,7 @@ async fn the_admins_own_account_changes_only_on_the_console() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let me_id = id_of(&app, ADMIN_USERNAME).await;
-    for body in [
-        json!({"active": false}),
-        json!({"email": "elsewhere@example.com"}),
-    ] {
+    for body in [json!({"active": false}), json!({"storage_quota_bytes": 1})] {
         let reply = patch(&app, &admin, me_id, body).await;
         assert_eq!(code(&reply), (409, Some("conflict")), "{}", reply.text);
     }
@@ -252,7 +237,7 @@ async fn the_admins_own_account_changes_only_on_the_console() {
     );
     let still = me(&app, &admin).await;
     assert_eq!(still.status, 200);
-    assert_eq!(still.body["user"]["email"], ADMIN_EMAIL);
+    assert_eq!(still.body["user"]["username"], ADMIN_USERNAME);
     app.stop().await;
 }
 
@@ -260,18 +245,11 @@ async fn the_admins_own_account_changes_only_on_the_console() {
 async fn a_change_is_refused_with_its_path_a_conflict_or_not_found() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    app.create_user(&admin, "taken", "taken@example.com").await;
-    let (account, _) = app
-        .create_user(&admin, "someone", "someone@example.com")
-        .await;
+    let (account, _) = app.create_user(&admin, "someone").await;
     let user: Uuid = account["id"].as_str().unwrap().parse().unwrap();
     let empty = patch(&app, &admin, user, json!({})).await;
     assert_eq!(code(&empty), (400, Some("validation_failed")));
-    let bad = patch(&app, &admin, user, json!({"email": "nowhere"})).await;
-    assert_eq!(code(&bad), (400, Some("validation_failed")));
-    assert_eq!(bad.body["error"]["details"][0]["path"], "email");
-    let taken = patch(&app, &admin, user, json!({"email": "taken@example.com"})).await;
-    assert_eq!(code(&taken), (409, Some("conflict")));
+    assert_eq!(empty.body["error"]["details"][0]["path"], "active");
     let garbled = patch(&app, &admin, user, json!({"active": "no"})).await;
     assert_eq!(code(&garbled), (400, Some("bad_request")));
     let missing = Uuid::now_v7();

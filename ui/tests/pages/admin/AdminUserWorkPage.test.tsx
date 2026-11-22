@@ -12,7 +12,6 @@ const page = (items: unknown[], next: string | null = null, total = items.length
 const ann = {
   id: 'u2',
   username: 'ann',
-  email: 'ann@example.com',
   role: 'user',
   active: true,
   must_change_password: false,

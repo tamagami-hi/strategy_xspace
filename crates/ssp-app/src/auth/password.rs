@@ -16,7 +16,7 @@ pub enum PasswordProblem {
     TooShort,
     #[error("a password has at most 256 characters")]
     TooLong,
-    #[error("a password may not be the username or the email's local part")]
+    #[error("a password may not be the username")]
     NamesTheAccount,
 }
 
@@ -61,7 +61,7 @@ pub fn dummy_hash() -> &'static str {
     &DUMMY
 }
 
-pub fn check_rule(password: &str, username: &str, email: &str) -> Result<(), PasswordProblem> {
+pub fn check_rule(password: &str, username: &str) -> Result<(), PasswordProblem> {
     let chars = password.chars().count();
     if chars < MIN_CHARS {
         return Err(PasswordProblem::TooShort);
@@ -69,9 +69,7 @@ pub fn check_rule(password: &str, username: &str, email: &str) -> Result<(), Pas
     if chars > MAX_CHARS {
         return Err(PasswordProblem::TooLong);
     }
-    let local_part = email.split('@').next().unwrap_or_default();
-    let lowered = password.to_lowercase();
-    if lowered == username.to_lowercase() || lowered == local_part.to_lowercase() {
+    if password.to_lowercase() == username.to_lowercase() {
         return Err(PasswordProblem::NamesTheAccount);
     }
     Ok(())

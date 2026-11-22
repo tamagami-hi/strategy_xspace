@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, START, base_vars};
+use crate::app::{ADMIN_PASSWORD, ADMIN_USERNAME, START, base_vars};
 use crate::db::TestDatabase;
 use crate::keys::Jwks;
 use ssp_app::auth::password;
@@ -10,13 +10,12 @@ fn seed(password: &str) -> AdminSeed {
     AdminSeed {
         username: Some(ADMIN_USERNAME.to_string()),
         password: Some(Secret(password.to_string())),
-        email: Some(ADMIN_EMAIL.to_string()),
     }
 }
 
-async fn admins(pool: &sqlx::PgPool) -> Vec<(String, String, String, bool, String)> {
+async fn admins(pool: &sqlx::PgPool) -> Vec<(String, String, bool, String)> {
     sqlx::query_as(
-        "select username, email, role, must_change_password, password_hash from users order by id",
+        "select username, role, must_change_password, password_hash from users order by id",
     )
     .fetch_all(pool)
     .await
@@ -34,15 +33,10 @@ async fn the_first_start_seeds_the_admin_from_the_environment() {
     );
     let rows = admins(&pool).await;
     assert_eq!(rows.len(), 1);
-    let (username, email, role, must_change, hash) = &rows[0];
+    let (username, role, must_change, hash) = &rows[0];
     assert_eq!(
-        (
-            username.as_str(),
-            email.as_str(),
-            role.as_str(),
-            *must_change
-        ),
-        (ADMIN_USERNAME, ADMIN_EMAIL, "admin", false)
+        (username.as_str(), role.as_str(), *must_change),
+        (ADMIN_USERNAME, "admin", false)
     );
     assert!(
         hash.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"),
@@ -120,20 +114,27 @@ async fn start_refused(changes: &[(&'static str, Option<&str>)]) -> String {
 
 #[tokio::test]
 async fn a_missing_admin_variable_on_the_first_start_refuses_to_start() {
-    let error = start_refused(&[("SSP_ADMIN_PASSWORD", None), ("SSP_ADMIN_EMAIL", None)]).await;
+    let error = start_refused(&[("SSP_ADMIN_USERNAME", None), ("SSP_ADMIN_PASSWORD", None)]).await;
     assert_eq!(
         error,
-        "no admin account exists, and SSP_ADMIN_PASSWORD, SSP_ADMIN_EMAIL must be set to seed it"
+        "no admin account exists, and SSP_ADMIN_USERNAME, SSP_ADMIN_PASSWORD must be set to seed it"
     );
 }
 
 #[tokio::test]
-async fn a_short_admin_password_or_a_malformed_email_refuses_to_start() {
+async fn a_short_admin_password_or_one_naming_the_admin_refuses_to_start() {
     let short = start_refused(&[("SSP_ADMIN_PASSWORD", Some("too short"))]).await;
     assert_eq!(
         short,
         "SSP_ADMIN_PASSWORD is refused: a password needs at least 12 characters"
     );
-    let email = start_refused(&[("SSP_ADMIN_EMAIL", Some("not-an-email"))]).await;
-    assert_eq!(email, "SSP_ADMIN_EMAIL is not an email address");
+    let named = start_refused(&[
+        ("SSP_ADMIN_USERNAME", Some("operatoruser")),
+        ("SSP_ADMIN_PASSWORD", Some("OperatorUser")),
+    ])
+    .await;
+    assert_eq!(
+        named,
+        "SSP_ADMIN_PASSWORD is refused: a password may not be the username"
+    );
 }

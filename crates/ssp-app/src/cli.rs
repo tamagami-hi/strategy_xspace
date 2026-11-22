@@ -22,7 +22,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --orientation <security|second> --limit-mib <n> \
                          | check signature --archive <dir> --admin <file> \
                          [--underlying <NAME>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
-                         | admin reset-password | admin set-email <email>]";
+                         | admin reset-password]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -33,7 +33,6 @@ pub enum Command {
     CheckStore(StoreArgs),
     CheckSignature(SignatureArgs),
     AdminResetPassword,
-    AdminSetEmail(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,12 +100,10 @@ pub enum UsageError {
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
     FromAfterTo { from: Date, to: Date },
-    #[error("admin needs what to do: reset-password or set-email")]
+    #[error("admin needs what to do: reset-password")]
     MissingAdminAction,
     #[error("unknown admin action: {0}")]
     UnknownAdminAction(String),
-    #[error("unexpected argument: {0}")]
-    UnexpectedArgument(String),
     #[error("admin reset-password takes no argument: the password is typed at its prompt")]
     PasswordArgument,
 }
@@ -136,19 +133,11 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
 }
 
 fn parse_admin(mut args: impl Iterator<Item = String>) -> Result<Command, UsageError> {
-    let command = match args.next().as_deref() {
-        None => return Err(UsageError::MissingAdminAction),
-        Some("reset-password") => Command::AdminResetPassword,
-        Some("set-email") => {
-            let email = args.next().ok_or(UsageError::MissingValue("set-email"))?;
-            Command::AdminSetEmail(email)
-        }
-        Some(other) => return Err(UsageError::UnknownAdminAction(other.to_string())),
-    };
-    match args.next() {
-        Some(_) if command == Command::AdminResetPassword => Err(UsageError::PasswordArgument),
-        Some(extra) => Err(UsageError::UnexpectedArgument(extra)),
-        None => Ok(command),
+    match args.next().as_deref() {
+        None => Err(UsageError::MissingAdminAction),
+        Some("reset-password") if args.next().is_some() => Err(UsageError::PasswordArgument),
+        Some("reset-password") => Ok(Command::AdminResetPassword),
+        Some(other) => Err(UsageError::UnknownAdminAction(other.to_string())),
     }
 }
 

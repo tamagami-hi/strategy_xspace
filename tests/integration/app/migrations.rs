@@ -139,6 +139,43 @@ async fn a_release_starts_on_the_schema_its_successor_migrated() {
     database.drop(Some(pool)).await;
 }
 
+async fn account_without_an_email(pool: &PgPool, username: &str) -> Result<Uuid, sqlx::Error> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into users (id, username, role, password_hash, must_change_password, active)
+         values ($1, $2, 'user', 'argon2id-hash', true, true)",
+    )
+    .bind(id)
+    .bind(username)
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+#[tokio::test]
+async fn an_account_made_without_an_email_reads_as_the_previous_release_reads_it() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let mut fillers = Vec::new();
+    for username in ["ann", "bob"] {
+        let made = account_without_an_email(&pool, username).await;
+        assert!(made.is_ok(), "{username}: {:?}", made.err());
+        let filler: String = sqlx::query_scalar("select email from users where id = $1")
+            .bind(made.unwrap())
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!(
+            !filler.contains('@'),
+            "{filler} could match an Access email"
+        );
+        fillers.push(filler);
+    }
+    assert_ne!(fillers[0], fillers[1]);
+    let previous = user(&pool, "veteran").await;
+    assert!(previous.is_ok(), "{:?}", previous.err());
+    database.drop(Some(pool)).await;
+}
+
 #[tokio::test]
 async fn a_strategy_version_is_never_updated() {
     let (database, pool) = TestDatabase::migrated().await;

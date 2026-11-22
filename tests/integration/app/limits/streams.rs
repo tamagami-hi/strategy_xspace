@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::ADMIN_EMAIL;
+use crate::app::ACCESS_EMAIL;
 use std::time::Duration as Wait;
 
 async fn open(app: &TestApp, auth: &Auth) -> reqwest::Response {
@@ -66,7 +66,7 @@ async fn another_session_has_its_own_stream_slots_and_unauthenticated_opens_take
     let first = app.admin().await;
     let second = app.admin().await;
     let streams = four(&app, &first).await;
-    assert_eq!(open(&app, &Auth::email(ADMIN_EMAIL)).await.status(), 401);
+    assert_eq!(open(&app, &Auth::email(ACCESS_EMAIL)).await.status(), 401);
     assert_eq!(
         open(
             &app,

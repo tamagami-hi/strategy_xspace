@@ -292,23 +292,16 @@ fn admin_reset_password_takes_no_argument_so_no_password_is_ever_one() {
 }
 
 #[test]
-fn admin_set_email_takes_exactly_the_email() {
+fn admin_set_email_is_no_action_since_no_account_holds_an_email() {
     assert_eq!(
-        parsed(&["admin", "set-email", "Ops@Example.com"]),
-        Ok(Command::AdminSetEmail("Ops@Example.com".to_string()))
+        parsed(&["admin", "set-email", "ops@example.com"]),
+        Err(UsageError::UnknownAdminAction("set-email".to_string()))
     );
-    assert_eq!(
-        parsed(&["admin", "set-email"]),
-        Err(UsageError::MissingValue("set-email"))
-    );
-    assert_eq!(
-        parsed(&["admin", "set-email", "a@b.com", "c@d.com"]),
-        Err(UsageError::UnexpectedArgument("c@d.com".to_string()))
-    );
+    assert!(!USAGE.contains("set-email"));
 }
 
 #[test]
-fn admin_alone_or_with_another_word_names_its_two_actions() {
+fn admin_alone_or_with_another_word_names_its_one_action() {
     assert_eq!(parsed(&["admin"]), Err(UsageError::MissingAdminAction));
     assert_eq!(
         parsed(&["admin", "delete"]),
@@ -316,9 +309,7 @@ fn admin_alone_or_with_another_word_names_its_two_actions() {
     );
     assert_eq!(
         UsageError::MissingAdminAction.to_string(),
-        "admin needs what to do: reset-password or set-email"
+        "admin needs what to do: reset-password"
     );
-    for words in ["admin reset-password", "admin set-email <email>"] {
-        assert!(USAGE.contains(words), "{words}");
-    }
+    assert!(USAGE.contains("admin reset-password"));
 }

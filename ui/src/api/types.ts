@@ -42,7 +42,6 @@ export interface Me {
 export interface Account {
   id: string
   username: string
-  email: string
   role: string
   active: boolean
   must_change_password: boolean

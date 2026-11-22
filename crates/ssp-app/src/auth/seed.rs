@@ -1,5 +1,5 @@
 use crate::auth::password;
-use crate::auth::rules::{valid_email, valid_username};
+use crate::auth::rules::valid_username;
 use crate::config::AdminSeed;
 use crate::db::audit::{self, AuditEvent};
 use crate::db::users::{self, ADMIN, NewUser};
@@ -18,19 +18,16 @@ pub async fn seed_admin(
     seed: &AdminSeed,
     now: OffsetDateTime,
 ) -> anyhow::Result<Seeded> {
-    let any_set = seed.username.is_some() || seed.password.is_some() || seed.email.is_some();
+    let any_set = seed.username.is_some() || seed.password.is_some();
     if users::admin_exists(pool).await? {
         return Ok(Seeded::Existing {
             variables_ignored: any_set,
         });
     }
-    let (Some(username), Some(password), Some(email)) =
-        (&seed.username, &seed.password, &seed.email)
-    else {
+    let (Some(username), Some(password)) = (&seed.username, &seed.password) else {
         let missing: Vec<&str> = [
             ("SSP_ADMIN_USERNAME", seed.username.is_none()),
             ("SSP_ADMIN_PASSWORD", seed.password.is_none()),
-            ("SSP_ADMIN_EMAIL", seed.email.is_none()),
         ]
         .into_iter()
         .filter_map(|(name, absent)| absent.then_some(name))
@@ -41,14 +38,10 @@ pub async fn seed_admin(
         );
     };
     let username = username.to_lowercase();
-    let email = email.to_lowercase();
     if !valid_username(&username) {
         bail!("SSP_ADMIN_USERNAME is not a username: 3 to 32 of a-z, 0-9, '.', '_' and '-'");
     }
-    if !valid_email(&email) {
-        bail!("SSP_ADMIN_EMAIL is not an email address");
-    }
-    if let Err(problem) = password::check_rule(&password.0, &username, &email) {
+    if let Err(problem) = password::check_rule(&password.0, &username) {
         bail!("SSP_ADMIN_PASSWORD is refused: {problem}");
     }
     let secret = password.0.clone();
@@ -58,7 +51,6 @@ pub async fn seed_admin(
         &mut transaction,
         &NewUser {
             username: &username,
-            email: &email,
             role: ADMIN,
             password_hash: &hash,
             must_change_password: false,

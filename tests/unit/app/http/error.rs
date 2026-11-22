@@ -8,7 +8,7 @@ fn an_error_answers_its_status_and_the_envelope() {
         error.body(),
         json!({"error": {
             "code": "invalid_credentials",
-            "message": "the username or the password is wrong, or this account is bound to another email"
+            "message": "the username or the password is wrong"
         }})
     );
 }
@@ -61,7 +61,6 @@ fn only_an_internal_error_carries_a_request_id() {
 fn each_code_has_the_status_the_api_names() {
     let cases = [
         (ApiError::session_expired(), 401, "session_expired"),
-        (ApiError::identity_mismatch(), 401, "identity_mismatch"),
         (ApiError::account_disabled(), 401, "account_disabled"),
         (ApiError::csrf(), 403, "csrf"),
         (

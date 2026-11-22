@@ -42,7 +42,6 @@ pub struct PasswordChange {
 pub struct UserView {
     pub id: Uuid,
     pub username: String,
-    pub email: String,
     pub role: String,
     pub must_change_password: bool,
 }
@@ -52,7 +51,6 @@ impl UserView {
         Self {
             id: user.id,
             username: user.username.clone(),
-            email: user.email.clone(),
             role: user.role.clone(),
             must_change_password: user.must_change_password,
         }
@@ -62,7 +60,6 @@ impl UserView {
 pub fn accepts(
     candidate: Option<&UserRow>,
     password: &str,
-    access_email: &str,
     verify: impl FnOnce(&str, &str) -> bool,
 ) -> bool {
     let hash: &str = match candidate {
@@ -70,7 +67,7 @@ pub fn accepts(
         None => password::dummy_hash(),
     };
     let matches = verify(password, hash);
-    candidate.is_some_and(|user| matches && user.active && user.email == access_email)
+    candidate.is_some_and(|user| matches && user.active)
 }
 
 pub async fn identity(AccessEmail(email): AccessEmail) -> Json<Value> {
@@ -90,14 +87,8 @@ pub async fn login(
     let locked = attempts::locked(&pool, &username, address, now).await?;
     let found = users::by_username(&pool, &username).await?;
     let candidate = found.filter(|_| !locked);
-    let email = access_email.clone();
     let (accepted, candidate, rehashed) = tokio::task::spawn_blocking(move || {
-        let accepted = accepts(
-            candidate.as_ref(),
-            &credentials.password,
-            &email,
-            password::verify,
-        );
+        let accepted = accepts(candidate.as_ref(), &credentials.password, password::verify);
         let rehashed = candidate
             .as_ref()
             .filter(|user| accepted && password::needs_rehash(&user.password_hash))
@@ -217,7 +208,7 @@ pub async fn change_password(
 ) -> Result<StatusCode, ApiError> {
     let pool = state.pool()?;
     let user = signed.user.clone();
-    password::check_rule(&change.new_password, &user.username, &user.email)
+    password::check_rule(&change.new_password, &user.username)
         .map_err(|problem| refused("new_password", problem))?;
     let new_hash = tokio::task::spawn_blocking(move || {
         password::verify(&change.current_password, &user.password_hash)

@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_PASSWORD, Auth, Reply, TestApp};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, Auth, Reply, TestApp};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::Method;
@@ -225,7 +225,7 @@ async fn actor_filters_use_attempted_usernames_including_failed_sign_ins_with_no
     let failure = &items(&failures)[0];
     assert!(failure["actor_id"].is_null());
     assert_eq!(failure["actor_username"], "teammate");
-    assert_eq!(failure["access_email"], "teammate@example.com");
+    assert_eq!(failure["access_email"], ACCESS_EMAIL);
     assert_eq!(failure["address"], "192.0.2.9");
     let actor = get(&app, &admin, "?actor=teammate").await;
     assert_eq!(items(&actor).len(), 4);

@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME};
 
 #[tokio::test]
 async fn a_session_has_exactly_forty_requests_and_refills_one_every_fifty_milliseconds() {
@@ -46,7 +46,7 @@ async fn concurrent_requests_cannot_spend_more_than_the_session_burst() {
     for _ in 0..50 {
         let request = reqwest::Client::new()
             .get(app.url("/api/v1/auth/identity"))
-            .header("cf-access-jwt-assertion", app.token(ADMIN_EMAIL))
+            .header("cf-access-jwt-assertion", app.token(ACCESS_EMAIL))
             .header(
                 "cookie",
                 format!("ssp_session={}", auth.cookie.as_ref().unwrap()),
@@ -97,7 +97,7 @@ async fn exhausted_buckets_do_not_replace_access_session_csrf_or_login_checks() 
         .call(
             Method::GET,
             "/api/v1/auth/me",
-            &Auth::email(ADMIN_EMAIL),
+            &Auth::email(ACCESS_EMAIL),
             None,
         )
         .await;
@@ -110,7 +110,7 @@ async fn exhausted_buckets_do_not_replace_access_session_csrf_or_login_checks() 
             .call(
                 Method::POST,
                 "/api/v1/auth/login",
-                &Auth::email(ADMIN_EMAIL),
+                &Auth::email(ACCESS_EMAIL),
                 Some(json!({"username": ADMIN_USERNAME, "password": "incorrect password"})),
             )
             .await;
@@ -123,7 +123,7 @@ async fn exhausted_buckets_do_not_replace_access_session_csrf_or_login_checks() 
         .call(
             Method::POST,
             "/api/v1/auth/login",
-            &Auth::email(ADMIN_EMAIL),
+            &Auth::email(ACCESS_EMAIL),
             Some(json!({"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})),
         )
         .await;
@@ -131,15 +131,13 @@ async fn exhausted_buckets_do_not_replace_access_session_csrf_or_login_checks() 
         (reply.status, reply.body["error"]["code"].as_str()),
         (401, Some("invalid_credentials"))
     );
-    let mismatch = auth.as_email("someone.else@example.com");
+    let expired = Auth {
+        cookie: Some("not-a-session".to_string()),
+        ..auth.clone()
+    };
     let reply = app
-        .call(Method::GET, "/api/v1/auth/me", &mismatch, None)
+        .call(Method::GET, "/api/v1/auth/me", &expired, None)
         .await;
-    assert_eq!(
-        (reply.status, reply.body["error"]["code"].as_str()),
-        (401, Some("identity_mismatch"))
-    );
-    let reply = app.call(Method::GET, "/api/v1/auth/me", &auth, None).await;
     assert_eq!(
         (reply.status, reply.body["error"]["code"].as_str()),
         (401, Some("session_expired"))

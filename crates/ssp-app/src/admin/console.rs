@@ -1,11 +1,9 @@
 use crate::auth::password::{self, PasswordProblem};
-use crate::auth::rules::valid_email;
 use crate::config::AppConfig;
 use crate::db::audit::{self, AuditEvent};
 use crate::db::sessions;
 use crate::db::users::{self, UserRow};
 use rustix::termios::{LocalModes, OptionalActions, tcgetattr, tcsetattr};
-use serde_json::json;
 use sqlx::PgPool;
 use std::io::{self, BufRead, IsTerminal, Write};
 use time::OffsetDateTime;
@@ -25,10 +23,6 @@ pub enum ConsoleError {
     Mismatch,
     #[error("{0}")]
     Rule(PasswordProblem),
-    #[error("{0} is not an email address")]
-    BadEmail(String),
-    #[error("{0} is another account's")]
-    EmailTaken(String),
     #[error(transparent)]
     Io(#[from] io::Error),
     #[error(transparent)]
@@ -55,17 +49,6 @@ pub fn run_reset_password(input: &mut impl BufRead) -> u8 {
     }))
 }
 
-pub fn run_set_email(email: &str) -> u8 {
-    finish(block_on(async {
-        let pool = connect().await?;
-        let admin = admin(&pool).await?;
-        let (email, revoked) = set_email(&pool, &admin, email, OffsetDateTime::now_utc()).await?;
-        Ok(format!(
-            "the admin is bound to {email} and its {revoked} session revoked"
-        ))
-    }))
-}
-
 pub async fn reset_password(
     pool: &PgPool,
     admin: &UserRow,
@@ -79,7 +62,7 @@ pub async fn reset_password(
     if first != second {
         return Err(ConsoleError::Mismatch);
     }
-    password::check_rule(first, &admin.username, &admin.email).map_err(ConsoleError::Rule)?;
+    password::check_rule(first, &admin.username).map_err(ConsoleError::Rule)?;
     let secret = first.to_string();
     let hash = tokio::task::spawn_blocking(move || password::hash(&secret))
         .await
@@ -89,7 +72,7 @@ pub async fn reset_password(
     let revoked = sessions::revoke_all_but(&mut transaction, admin.id, None, now).await?;
     audit::record(
         &mut transaction,
-        &event(admin, "admin_cli_reset_password", None),
+        &event(admin, "admin_cli_reset_password"),
         now,
     )
     .await?;
@@ -97,45 +80,11 @@ pub async fn reset_password(
     Ok(revoked)
 }
 
-pub async fn set_email(
-    pool: &PgPool,
-    admin: &UserRow,
-    email: &str,
-    now: OffsetDateTime,
-) -> Result<(String, u64), ConsoleError> {
-    let email = email.trim().to_lowercase();
-    if !valid_email(&email) {
-        return Err(ConsoleError::BadEmail(email));
-    }
-    let mut transaction = pool.begin().await?;
-    match users::set_email(&mut transaction, admin.id, &email, now).await {
-        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            return Err(ConsoleError::EmailTaken(email));
-        }
-        other => other?,
-    }
-    let revoked = sessions::revoke_all_but(&mut transaction, admin.id, None, now).await?;
-    let detail = json!({ "email": email });
-    audit::record(
-        &mut transaction,
-        &event(admin, "admin_cli_set_email", Some(detail)),
-        now,
-    )
-    .await?;
-    transaction.commit().await?;
-    Ok((email, revoked))
-}
-
-fn event<'a>(
-    admin: &'a UserRow,
-    action: &'a str,
-    detail: Option<serde_json::Value>,
-) -> AuditEvent<'a> {
+fn event<'a>(admin: &'a UserRow, action: &'a str) -> AuditEvent<'a> {
     AuditEvent {
         action,
         target_kind: Some("user"),
         target_id: Some(admin.id.to_string()),
-        detail,
         ..AuditEvent::default()
     }
 }

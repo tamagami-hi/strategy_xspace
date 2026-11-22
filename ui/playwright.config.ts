@@ -22,7 +22,7 @@ export default defineConfig({
     env: {
       SSP_HTTP_ADDR: '127.0.0.1:31450',
       SSP_SECOND_HTTP_ADDR: '127.0.0.1:31451',
-      SSP_SECOND_ACCESS_EMAIL: 'second@strategyspace.test',
+      SSP_SECOND_ACCESS_EMAIL: 'e2e@strategyspace.test',
       SSP_HOME: repository,
       SSP_ARCHIVE_DIR: `${repository}tests/fixtures/examples`,
       SSP_LOT_MASTER_URL: 'http://127.0.0.1:31452/api-scrip-master-detailed.csv',
@@ -30,7 +30,6 @@ export default defineConfig({
       SSP_DEV_ACCESS_EMAIL: 'e2e@strategyspace.test',
       SSP_ADMIN_USERNAME: 'e2e-admin',
       SSP_ADMIN_PASSWORD: 'the end-to-end admin password',
-      SSP_ADMIN_EMAIL: 'e2e@strategyspace.test',
       SSP_LOG: 'info',
     },
   },

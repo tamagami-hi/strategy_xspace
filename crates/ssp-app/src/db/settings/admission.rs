@@ -9,7 +9,6 @@ use uuid::Uuid;
 #[derive(FromRow)]
 pub struct Account {
     pub active: bool,
-    pub identity_matches: bool,
     pub quota: Option<i64>,
 }
 
@@ -103,11 +102,10 @@ pub async fn account(
     caller: &Caller,
 ) -> sqlx::Result<Option<Account>> {
     sqlx::query_as(
-        "select active, email = $2 as identity_matches, storage_quota_bytes as quota \
-         from users where id = $1 for no key update",
+        "select active, storage_quota_bytes as quota from users where id = $1 \
+         for no key update",
     )
     .bind(caller.id)
-    .bind(&caller.access_email)
     .fetch_optional(connection)
     .await
 }

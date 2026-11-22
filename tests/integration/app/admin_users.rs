@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_USERNAME, TestApp};
+use crate::app::{ACCESS_EMAIL, ADMIN_USERNAME, TestApp};
 use reqwest::Method;
 use serde_json::json;
 use ssp_app::auth::password;
@@ -7,11 +7,9 @@ use ssp_app::auth::password;
 async fn the_admin_creates_a_user_who_signs_in_once_with_the_one_time_password() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    let (user, one_time) = app
-        .create_user(&admin, " Teammate ", "Teammate@Example.com")
-        .await;
+    let (user, one_time) = app.create_user(&admin, " Teammate ").await;
     assert_eq!(user["username"], "teammate");
-    assert_eq!(user["email"], "teammate@example.com");
+    assert_eq!(user.get("email"), None);
     assert_eq!(user["role"], "user");
     assert_eq!(user["active"], true);
     assert_eq!(user["must_change_password"], true);
@@ -22,9 +20,7 @@ async fn the_admin_creates_a_user_who_signs_in_once_with_the_one_time_password()
             .await
             .unwrap();
     assert!(password::verify(&one_time, &hash));
-    let first = app
-        .login("teammate", &one_time, "teammate@example.com")
-        .await;
+    let first = app.login("teammate", &one_time, ACCESS_EMAIL).await;
     let me = app.call(Method::GET, "/api/v1/auth/me", &first, None).await;
     assert_eq!(me.body["user"]["must_change_password"], true);
     let audited: (String, String, Option<String>) = sqlx::query_as(
@@ -58,7 +54,7 @@ async fn a_user_on_an_admin_route_is_forbidden() {
         (list.status, list.body["error"]["code"].as_str()),
         (403, Some("forbidden"))
     );
-    let body = json!({"username": "sneaky", "email": "sneaky@example.com"});
+    let body = json!({"username": "sneaky"});
     let create = app
         .call(Method::POST, "/api/v1/admin/users", &user, Some(body))
         .await;
@@ -67,14 +63,13 @@ async fn a_user_on_an_admin_route_is_forbidden() {
 }
 
 #[tokio::test]
-async fn a_taken_username_or_email_is_a_conflict() {
+async fn a_taken_username_is_a_conflict() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    app.create_user(&admin, "teammate", "teammate@example.com")
-        .await;
+    app.create_user(&admin, "teammate").await;
     for body in [
-        json!({"username": "teammate", "email": "other@example.com"}),
-        json!({"username": "other", "email": "teammate@example.com"}),
+        json!({"username": "teammate"}),
+        json!({"username": " TeamMate "}),
     ] {
         let reply = app
             .call(Method::POST, "/api/v1/admin/users", &admin, Some(body))
@@ -88,10 +83,10 @@ async fn a_taken_username_or_email_is_a_conflict() {
 }
 
 #[tokio::test]
-async fn a_malformed_username_and_email_are_refused_with_their_paths() {
+async fn a_malformed_username_is_refused_with_its_path() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    let body = json!({"username": "x", "email": "nowhere"});
+    let body = json!({"username": "x"});
     let reply = app
         .call(Method::POST, "/api/v1/admin/users", &admin, Some(body))
         .await;
@@ -103,13 +98,13 @@ async fn a_malformed_username_and_email_are_refused_with_their_paths() {
         .iter()
         .map(|detail| detail["path"].as_str().unwrap())
         .collect();
-    assert_eq!(paths, ["username", "email"]);
+    assert_eq!(paths, ["username"]);
     let missing = app
         .call(
             Method::POST,
             "/api/v1/admin/users",
             &admin,
-            Some(json!({"username": "x"})),
+            Some(json!({"email": "teammate@example.com"})),
         )
         .await;
     assert_eq!(missing.status, 400);
@@ -122,8 +117,7 @@ async fn the_admin_lists_the_accounts_a_page_at_a_time() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     for name in ["first", "second", "third"] {
-        app.create_user(&admin, name, &format!("{name}@example.com"))
-            .await;
+        app.create_user(&admin, name).await;
     }
     let first = app
         .call(Method::GET, "/api/v1/admin/users?limit=2", &admin, None)
@@ -157,8 +151,7 @@ async fn rows_inserted_between_pages_neither_repeat_nor_skip_a_row_the_cursor_pa
     let app = TestApp::start().await;
     let admin = app.admin().await;
     for name in ["first", "second", "third", "fourth"] {
-        app.create_user(&admin, name, &format!("{name}@example.com"))
-            .await;
+        app.create_user(&admin, name).await;
     }
     let page = async |cursor: Option<&str>| {
         let path = match cursor {
@@ -180,13 +173,13 @@ async fn rows_inserted_between_pages_neither_repeat_nor_skip_a_row_the_cursor_pa
     };
     let (mut seen, mut cursor) = page(None).await;
     assert_eq!(seen, ["admin", "first"]);
-    let (early, _) = app.create_user(&admin, "early", "early@example.com").await;
+    let (early, _) = app.create_user(&admin, "early").await;
     sqlx::query("update users set created_at = created_at - interval '1 day' where id = $1")
         .bind(early["id"].as_str().unwrap().parse::<uuid::Uuid>().unwrap())
         .execute(&app.pool)
         .await
         .unwrap();
-    app.create_user(&admin, "late", "late@example.com").await;
+    app.create_user(&admin, "late").await;
     while let Some(next) = cursor {
         let (names, after) = page(Some(&next)).await;
         seen.extend(names);

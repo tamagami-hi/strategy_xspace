@@ -10,7 +10,6 @@ pub const USER: &str = "user";
 pub struct UserRow {
     pub id: Uuid,
     pub username: String,
-    pub email: String,
     pub role: String,
     pub password_hash: String,
     pub must_change_password: bool,
@@ -29,7 +28,6 @@ impl UserRow {
 #[derive(Debug, Clone)]
 pub struct NewUser<'a> {
     pub username: &'a str,
-    pub email: &'a str,
     pub role: &'a str,
     pub password_hash: &'a str,
     pub must_change_password: bool,
@@ -37,7 +35,7 @@ pub struct NewUser<'a> {
 
 #[derive(Debug, thiserror::Error)]
 pub enum InsertError {
-    #[error("the username or the email is taken")]
+    #[error("the username is taken")]
     Taken,
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -45,7 +43,7 @@ pub enum InsertError {
 
 macro_rules! user_columns {
     () => {
-        "id, username, email, role, password_hash, must_change_password, active, \
+        "id, username, role, password_hash, must_change_password, active, \
          storage_quota_bytes, created_at, last_login_at"
     };
 }
@@ -62,14 +60,13 @@ pub async fn insert(
     at: OffsetDateTime,
 ) -> Result<UserRow, InsertError> {
     let inserted = sqlx::query_as(concat!(
-        "insert into users (id, username, email, role, password_hash, must_change_password, \
-         active, created_at, updated_at) values ($1, $2, $3, $4, $5, $6, true, $7, $7) \
+        "insert into users (id, username, role, password_hash, must_change_password, \
+         active, created_at, updated_at) values ($1, $2, $3, $4, $5, true, $6, $6) \
          returning ",
         user_columns!()
     ))
     .bind(Uuid::now_v7())
     .bind(user.username)
-    .bind(user.email)
     .bind(user.role)
     .bind(user.password_hash)
     .bind(user.must_change_password)
@@ -112,21 +109,6 @@ pub async fn the_admin(pool: &PgPool) -> sqlx::Result<Option<UserRow>> {
     ))
     .fetch_optional(pool)
     .await
-}
-
-pub async fn set_email(
-    connection: &mut PgConnection,
-    id: Uuid,
-    email: &str,
-    at: OffsetDateTime,
-) -> sqlx::Result<()> {
-    sqlx::query("update users set email = $2, updated_at = $3 where id = $1")
-        .bind(id)
-        .bind(email)
-        .bind(at)
-        .execute(connection)
-        .await?;
-    Ok(())
 }
 
 pub async fn set_quota(

@@ -191,7 +191,7 @@ fn a_switch_that_is_neither_true_nor_false_is_refused() {
 }
 
 #[test]
-fn the_admin_seed_and_session_days_are_read() {
+fn the_admin_seed_and_session_days_are_read_and_an_admin_email_is_not() {
     let config = AppConfig::from_lookup(lookup(&with(&[
         ("SSP_ADMIN_USERNAME", "operator"),
         ("SSP_ADMIN_PASSWORD", "a long enough password"),
@@ -204,7 +204,6 @@ fn the_admin_seed_and_session_days_are_read() {
         AdminSeed {
             username: Some("operator".to_string()),
             password: Some(Secret("a long enough password".to_string())),
-            email: Some("beonedgellp@gmail.com".to_string()),
         }
     );
     assert_eq!(config.session_days, 3);

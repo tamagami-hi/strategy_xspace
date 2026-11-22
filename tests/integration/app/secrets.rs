@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, base_vars, session_cookie};
+use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, base_vars, session_cookie};
 use crate::db::TestDatabase;
 use crate::keys::{Jwks, other_pair, sign};
 use crate::process::{Service, free_address};
@@ -24,7 +24,7 @@ impl Script {
         session: Option<(&str, &str)>,
     ) -> reqwest::Response {
         let now = time::OffsetDateTime::now_utc().unix_timestamp();
-        let jwt = self.jwks.token(ADMIN_EMAIL, now);
+        let jwt = self.jwks.token(ACCESS_EMAIL, now);
         self.jwts.push(jwt.clone());
         let url = format!("http://{}{path}", self.addr);
         let mut request = match body {
@@ -130,7 +130,7 @@ async fn no_log_line_or_row_holds_a_password_a_hash_a_token_or_a_jwt() {
     let forged = sign(
         "team-key-1",
         other_pair(),
-        &script.jwks.claims(ADMIN_EMAIL, now),
+        &script.jwks.claims(ACCESS_EMAIL, now),
     );
     let marker = script
         .http

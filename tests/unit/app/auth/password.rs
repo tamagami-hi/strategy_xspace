@@ -57,7 +57,7 @@ fn the_dummy_hash_is_a_real_hash_that_nothing_matches() {
 
 #[test]
 fn the_rule_takes_12_to_256_characters() {
-    let rule = |password: &str| check_rule(password, "operator", "ops@example.com");
+    let rule = |password: &str| check_rule(password, "operator");
     assert_eq!(
         rule("eleven chars"[..11].as_ref()),
         Err(PasswordProblem::TooShort)
@@ -69,25 +69,19 @@ fn the_rule_takes_12_to_256_characters() {
 }
 
 #[test]
-fn the_rule_refuses_the_username_or_the_emails_local_part() {
+fn the_rule_refuses_the_username_in_any_case() {
     assert_eq!(
-        check_rule("operatoruser", "OperatorUser", "x@example.com"),
+        check_rule("operatoruser", "OperatorUser"),
         Err(PasswordProblem::NamesTheAccount)
     );
-    assert_eq!(
-        check_rule("BeOnEdgeLLP1", "operator", "beonedgellp1@gmail.com"),
-        Err(PasswordProblem::NamesTheAccount)
-    );
-    assert_eq!(
-        check_rule("operatoruser2", "operatoruser", "x@example.com"),
-        Ok(())
-    );
+    assert_eq!(check_rule("operatoruser2", "operatoruser"), Ok(()));
+    assert_eq!(check_rule("BeOnEdgeLLP1", "operator"), Ok(()));
 }
 
 #[test]
 fn a_one_time_password_passes_the_rule_and_is_new_each_time() {
     let first = one_time();
     assert_eq!(first.len(), 24);
-    assert_eq!(check_rule(&first, "someone", "someone@example.com"), Ok(()));
+    assert_eq!(check_rule(&first, "someone"), Ok(()));
     assert_ne!(first, one_time());
 }

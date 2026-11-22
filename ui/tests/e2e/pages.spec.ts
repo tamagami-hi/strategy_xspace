@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
   ADMIN,
-  SECOND_EMAIL,
   buildAndRun,
   closeTheSessionToday,
   csrfOf,
@@ -21,7 +20,6 @@ test('an admin creates a user, who must change the password at first sign-in', a
   await page.getByRole('link', { name: 'People' }).click()
   const form = page.getByRole('form', { name: 'Create a user' })
   await form.getByLabel('Username').fill(SECOND.username)
-  await form.getByLabel('Google email').fill(SECOND_EMAIL)
   await form.getByRole('button', { name: 'Create the user' }).click()
   await page.getByRole('alertdialog').getByRole('button').first().click()
   SECOND.password = (await page.locator('code').textContent()) ?? ''

@@ -143,10 +143,6 @@ async fn authenticate(
     if !session.live_at(now) {
         return Err(ApiError::session_expired());
     }
-    if user.email != access_email {
-        sessions::revoke(pool, &id_hash, now).await?;
-        return Err(ApiError::identity_mismatch());
-    }
     if changes_state(&parts.method) {
         let sent = header_text(&parts.headers, CSRF_HEADER).unwrap_or_default();
         if verify_slices_are_equal(sent.as_bytes(), session.csrf_token.as_bytes()).is_err() {

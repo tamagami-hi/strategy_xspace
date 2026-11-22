@@ -11,7 +11,6 @@ import { type Issued, UserActions } from './UserActions'
 import { WideTable } from './WideTable'
 interface NewAccount {
   username: string
-  email: string
 }
 function stateText(account: AdminAccount) {
   if (!account.active) {
@@ -30,7 +29,6 @@ function AccountLine({ account, onManage }: { account: AdminAccount; onManage: (
           {account.username}
         </Link>
       </td>
-      <td>{account.email}</td>
       <td>{account.role}</td>
       <td>{stateText(account)}</td>
       <td>{account.last_login_ts === null ? '' : istDateTime(account.last_login_ts)}</td>
@@ -56,8 +54,8 @@ export function AdminUsersPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const input = { username: field(form, 'username'), email: field(form, 'email') }
-    ask(`Create the account ${input.username}, bound to ${input.email}.`, () =>
+    const input = { username: field(form, 'username') }
+    ask(`Create the account ${input.username}.`, () =>
       create.mutate(input, {
         onSuccess: (done) =>
           setIssued({
@@ -77,10 +75,6 @@ export function AdminUsersPage() {
           Username
           <input name="username" required />
         </label>
-        <label>
-          Google email
-          <input name="email" type="email" required />
-        </label>
         <button type="submit" disabled={create.isPending}>
           Create the user
         </button>
@@ -95,7 +89,6 @@ export function AdminUsersPage() {
         <thead>
           <tr>
             <th>Username</th>
-            <th>Email</th>
             <th>Role</th>
             <th>State</th>
             <th>Last sign-in</th>

@@ -1,4 +1,4 @@
-use crate::app::{ADMIN_EMAIL, Auth, TestApp};
+use crate::app::{ACCESS_EMAIL, Auth, TestApp};
 use crate::keys::{FEED_AUDIENCE, jwk, other_pair, sign, team_pair};
 use crate::route_table::routes;
 use reqwest::Method;
@@ -48,7 +48,7 @@ async fn every_route_and_the_dashboard_refuse_a_request_without_a_valid_access_j
 #[tokio::test]
 async fn every_route_but_login_and_identity_refuses_a_request_without_a_session() {
     let app = TestApp::start().await;
-    let access_only = Auth::email(ADMIN_EMAIL);
+    let access_only = Auth::email(ACCESS_EMAIL);
     for (verb, path) in routes() {
         if !behind_a_session(&path) {
             continue;
@@ -80,13 +80,13 @@ async fn every_route_but_login_and_identity_refuses_a_request_without_a_session(
 async fn a_token_for_the_feeds_audience_or_another_teams_key_is_refused() {
     let app = TestApp::start().await;
     let now = app.clock.now_unix();
-    let mut feed = app.jwks.claims(ADMIN_EMAIL, now);
+    let mut feed = app.jwks.claims(ACCESS_EMAIL, now);
     feed["aud"] = json!([FEED_AUDIENCE]);
     let feed_token = sign("team-key-1", team_pair(), &feed);
     let forged = sign(
         "team-key-1",
         other_pair(),
-        &app.jwks.claims(ADMIN_EMAIL, now),
+        &app.jwks.claims(ACCESS_EMAIL, now),
     );
     for token in [feed_token, forged] {
         let reply = app
@@ -116,11 +116,11 @@ async fn keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute() {
             reply.status
         }
     };
-    assert_eq!(identity(app.token(ADMIN_EMAIL)).await, 200);
+    assert_eq!(identity(app.token(ACCESS_EMAIL)).await, 200);
     assert_eq!(app.jwks.hits(), 1);
-    assert_eq!(identity(app.token(ADMIN_EMAIL)).await, 200);
+    assert_eq!(identity(app.token(ACCESS_EMAIL)).await, 200);
     assert_eq!(app.jwks.hits(), 1);
-    let claims = app.jwks.claims(ADMIN_EMAIL, app.clock.now_unix());
+    let claims = app.jwks.claims(ACCESS_EMAIL, app.clock.now_unix());
     let rotated = || sign("team-key-2", other_pair(), &claims);
     app.jwks
         .serve(json!({"keys": [jwk("team-key-1", team_pair()), jwk("team-key-2", other_pair())]}));
@@ -130,7 +130,7 @@ async fn keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute() {
     assert_eq!(identity(rotated()).await, 401);
     assert_eq!(app.jwks.hits(), 1);
     app.clock.advance(Duration::seconds(1));
-    let claims = app.jwks.claims(ADMIN_EMAIL, app.clock.now_unix());
+    let claims = app.jwks.claims(ACCESS_EMAIL, app.clock.now_unix());
     let fresh = sign("team-key-2", other_pair(), &claims);
     assert_eq!(identity(fresh).await, 200);
     assert_eq!(app.jwks.hits(), 2);
@@ -138,7 +138,7 @@ async fn keys_are_fetched_for_an_unknown_kid_at_most_once_a_minute() {
 }
 
 #[tokio::test]
-async fn every_route_behind_a_session_refuses_it_with_another_access_email() {
+async fn no_route_behind_a_session_refuses_it_for_another_access_email() {
     let app = TestApp::start().await;
     for (verb, path) in routes() {
         if !behind_a_session(&path) {
@@ -146,14 +146,8 @@ async fn every_route_behind_a_session_refuses_it_with_another_access_email() {
         }
         let session = app.admin().await;
         let elsewhere = session.as_email("someone.else@example.com");
-        let reply = app
-            .call(method(verb), &path, &elsewhere, Some(json!({})))
-            .await;
-        assert_eq!(
-            (reply.status, reply.body["error"]["code"].as_str()),
-            (401, Some("identity_mismatch")),
-            "{verb} {path}"
-        );
+        let status = app.status(method(verb), &path, &elsewhere, json!({})).await;
+        assert_ne!(status, 401, "{verb} {path}");
     }
     app.stop().await;
 }

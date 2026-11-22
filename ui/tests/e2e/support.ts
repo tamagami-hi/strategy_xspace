@@ -2,7 +2,6 @@ import { type Browser, type Page, expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 export const SECOND_ORIGIN = 'http://127.0.0.1:31451'
-export const SECOND_EMAIL = 'second@strategyspace.test'
 export const LOT_MASTER_ORIGIN = 'http://127.0.0.1:31452'
 
 const TEST_RATE = {

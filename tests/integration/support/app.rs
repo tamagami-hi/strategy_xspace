@@ -18,7 +18,7 @@ use tokio::task::JoinHandle;
 
 pub const ADMIN_USERNAME: &str = "admin";
 pub const ADMIN_PASSWORD: &str = "the admin's password";
-pub const ADMIN_EMAIL: &str = "admin@example.com";
+pub const ACCESS_EMAIL: &str = "admin@example.com";
 pub const START: OffsetDateTime = datetime!(2026-10-31 18:00:00 +05:30);
 pub const JOB_TICK: std::time::Duration = std::time::Duration::from_millis(200);
 
@@ -107,7 +107,6 @@ pub fn base_vars(database_url: &str, jwks: &Jwks, data: &str) -> HashMap<&'stati
         ("SSP_ACCESS_AUD", AUDIENCE.to_string()),
         ("SSP_ADMIN_USERNAME", ADMIN_USERNAME.to_string()),
         ("SSP_ADMIN_PASSWORD", ADMIN_PASSWORD.to_string()),
-        ("SSP_ADMIN_EMAIL", ADMIN_EMAIL.to_string()),
     ])
 }
 
@@ -239,6 +238,11 @@ impl TestApp {
         self.send(request).await
     }
 
+    pub async fn status(&self, method: Method, path: &str, auth: &Auth, body: Value) -> u16 {
+        let request = self.signed(method, path, auth).json(&body);
+        request.send().await.unwrap().status().as_u16()
+    }
+
     pub async fn bytes(&self, path: &str, auth: &Auth) -> (u16, HeaderMap, Vec<u8>) {
         let response = self.signed(Method::GET, path, auth).send().await.unwrap();
         let status = response.status().as_u16();
@@ -299,12 +303,12 @@ impl TestApp {
     }
 
     pub async fn admin(&self) -> Auth {
-        self.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_EMAIL)
+        self.login(ADMIN_USERNAME, ADMIN_PASSWORD, ACCESS_EMAIL)
             .await
     }
 
-    pub async fn create_user(&self, admin: &Auth, username: &str, email: &str) -> (Value, String) {
-        let body = serde_json::json!({"username": username, "email": email});
+    pub async fn create_user(&self, admin: &Auth, username: &str) -> (Value, String) {
+        let body = serde_json::json!({"username": username});
         let reply = self
             .call(Method::POST, "/api/v1/admin/users", admin, Some(body))
             .await;
@@ -317,9 +321,8 @@ impl TestApp {
     }
 
     pub async fn user(&self, admin: &Auth, username: &str) -> Auth {
-        let email = format!("{username}@example.com");
-        let (_, one_time) = self.create_user(admin, username, &email).await;
-        let first = self.login(username, &one_time, &email).await;
+        let (_, one_time) = self.create_user(admin, username).await;
+        let first = self.login(username, &one_time, ACCESS_EMAIL).await;
         let password = format!("{username}'s own password");
         let change = serde_json::json!({"current_password": one_time, "new_password": password});
         let reply = self

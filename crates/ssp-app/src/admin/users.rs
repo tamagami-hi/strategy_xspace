@@ -1,6 +1,6 @@
 use crate::auth::login::{actor_event, detail, unix_ms};
 use crate::auth::password;
-use crate::auth::rules::{valid_email, valid_username};
+use crate::auth::rules::valid_username;
 use crate::auth::session::{Admin, SignedIn};
 use crate::db::audit;
 use crate::db::page::{Page, PageQuery, PageRequest};
@@ -22,7 +22,6 @@ use uuid::Uuid;
 #[derive(Debug, Deserialize)]
 pub struct NewAccount {
     pub username: String,
-    pub email: String,
 }
 
 fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, D::Error> {
@@ -32,7 +31,6 @@ fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, 
 #[derive(Debug, Deserialize)]
 pub struct AccountChange {
     pub active: Option<bool>,
-    pub email: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub storage_quota_bytes: Option<Value>,
 }
@@ -41,7 +39,6 @@ pub struct AccountChange {
 pub struct AccountView {
     pub id: Uuid,
     pub username: String,
-    pub email: String,
     pub role: String,
     pub active: bool,
     pub must_change_password: bool,
@@ -57,7 +54,6 @@ impl AccountView {
             created_ts: unix_ms(user.created_at),
             last_login_ts: user.last_login_at.map(unix_ms),
             username: user.username,
-            email: user.email,
             role: user.role,
             active: user.active,
             must_change_password: user.must_change_password,
@@ -90,23 +86,18 @@ pub async fn create(
     Body(account): Body<NewAccount>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let username = account.username.trim().to_lowercase();
-    let email = account.email.trim().to_lowercase();
-    let mut problems = Vec::new();
     if !valid_username(&username) {
-        problems.push(detail("username", "3 to 32 of a-z, 0-9, '.', '_' and '-'"));
-    }
-    if !valid_email(&email) {
-        problems.push(detail("email", "not an email address"));
-    }
-    if !problems.is_empty() {
-        return Err(ApiError::validation("the account is refused", problems));
+        let problem = detail("username", "3 to 32 of a-z, 0-9, '.', '_' and '-'");
+        return Err(ApiError::validation(
+            "the account is refused",
+            vec![problem],
+        ));
     }
     let (one_time, hash) = one_time_password().await?;
     let now = state.clock.now();
     let mut transaction = state.pool()?.begin().await?;
     let new_user = NewUser {
         username: &username,
-        email: &email,
         role: USER,
         password_hash: &hash,
         must_change_password: true,
@@ -114,7 +105,7 @@ pub async fn create(
     let user = match users::insert(&mut transaction, &new_user, now).await {
         Ok(user) => user,
         Err(InsertError::Taken) => {
-            return Err(ApiError::conflict("the username or the email is taken"));
+            return Err(ApiError::conflict("the username is taken"));
         }
         Err(InsertError::Database(error)) => return Err(error.into()),
     };
@@ -144,8 +135,7 @@ async fn one_time_password() -> Result<(String, String), ApiError> {
 
 fn console_only() -> ApiError {
     ApiError::conflict(
-        "the admin's own account changes only on the VPS: ssp-app admin set-email or \
-         ssp-app admin reset-password",
+        "the admin's own account changes only on the VPS: ssp-app admin reset-password",
     )
 }
 
@@ -197,55 +187,29 @@ pub async fn change(
     Ids(id): Ids<Uuid>,
     Body(change): Body<AccountChange>,
 ) -> Result<Json<AccountView>, ApiError> {
-    let email = change
-        .email
-        .as_deref()
-        .map(|email| email.trim().to_lowercase());
     let quota = change
         .storage_quota_bytes
         .as_ref()
         .map(asked_quota)
         .transpose()?;
-    if change.active.is_none() && email.is_none() && quota.is_none() {
-        let problem = detail("active", "send active, email or storage_quota_bytes");
-        return Err(ApiError::validation("the change is refused", vec![problem]));
-    }
-    if email.as_deref().is_some_and(|email| !valid_email(email)) {
-        let problem = detail("email", "not an email address");
+    if change.active.is_none() && quota.is_none() {
+        let problem = detail("active", "send active or storage_quota_bytes");
         return Err(ApiError::validation("the change is refused", vec![problem]));
     }
     let user = other_account(&state, id).await?;
     let now = state.clock.now();
     let mut transaction = state.pool()?.begin().await?;
-    let mut revoke = false;
     if let Some(active) = change.active.filter(|active| *active != user.active) {
         users::set_active(&mut transaction, id, active, now).await?;
-        revoke |= !active;
+        if !active {
+            sessions::revoke_all_but(&mut transaction, id, None, now).await?;
+        }
         let action = if active {
             "user_enabled"
         } else {
             "user_disabled"
         };
         record(&mut transaction, &admin, action, id, None, now).await?;
-    }
-    if let Some(email) = email.filter(|email| *email != user.email) {
-        match users::set_email(&mut transaction, id, &email, now).await {
-            Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-                return Err(ApiError::conflict(format!("{email} is another account's")));
-            }
-            other => other?,
-        }
-        revoke = true;
-        let moved = json!({ "email": email, "was": user.email });
-        record(
-            &mut transaction,
-            &admin,
-            "user_email_changed",
-            id,
-            Some(moved),
-            now,
-        )
-        .await?;
     }
     if let Some(quota) = quota.filter(|quota| *quota != user.storage_quota_bytes) {
         users::set_quota(&mut transaction, id, quota, now).await?;
@@ -259,9 +223,6 @@ pub async fn change(
             now,
         )
         .await?;
-    }
-    if revoke {
-        sessions::revoke_all_but(&mut transaction, id, None, now).await?;
     }
     transaction.commit().await?;
     Ok(Json(reread(&state, id).await?))

@@ -20,9 +20,6 @@ pub async fn admit(
     if !account.active {
         return Err(ApiError::account_disabled());
     }
-    if !account.identity_matches {
-        return Err(ApiError::identity_mismatch());
-    }
     let session = sessions::locked(connection, &caller, &signed.session.id_hash)
         .await?
         .ok_or_else(ApiError::session_expired)?;

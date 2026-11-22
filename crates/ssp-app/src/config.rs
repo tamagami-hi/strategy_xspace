@@ -46,7 +46,6 @@ pub enum AccessMode {
 pub struct AdminSeed {
     pub username: Option<String>,
     pub password: Option<Secret>,
-    pub email: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -244,7 +243,6 @@ impl AppConfig {
             admin: AdminSeed {
                 username: get("SSP_ADMIN_USERNAME"),
                 password: get("SSP_ADMIN_PASSWORD").map(Secret),
-                email: get("SSP_ADMIN_EMAIL"),
             },
             session_days,
             audit_days,

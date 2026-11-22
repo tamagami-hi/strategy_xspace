@@ -5,9 +5,7 @@ async fn audit_requires_access_a_live_session_an_admin_and_a_changed_first_passw
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let user = app.user(&admin, "teammate").await;
-    let (_, password) = app
-        .create_user(&admin, "first-login", "first@example.com")
-        .await;
+    let (_, password) = app.create_user(&admin, "first-login").await;
     let first = app
         .login("first-login", &password, "first@example.com")
         .await;
@@ -36,10 +34,8 @@ async fn audit_requires_access_a_live_session_an_admin_and_a_changed_first_passw
         .unwrap();
     let disabled = get(&app, &user, "").await;
     assert_eq!(code(&disabled), (401, Some("account_disabled")));
-    let mismatch = get(&app, &admin.as_email("teammate@example.com"), "").await;
-    assert_eq!(code(&mismatch), (401, Some("identity_mismatch")));
-    let revoked = get(&app, &admin, "").await;
-    assert_eq!(code(&revoked), (401, Some("session_expired")));
+    let elsewhere = get(&app, &admin.as_email("teammate@example.com"), "").await;
+    assert_eq!(elsewhere.status, 200, "{}", elsewhere.text);
     let admin = app.admin().await;
     let mut wrong_csrf = admin.clone();
     wrong_csrf.csrf = user.csrf;

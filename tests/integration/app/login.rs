@@ -1,5 +1,5 @@
 use crate::app::{
-    ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, Reply, TestApp, session_cookie,
+    ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, Auth, Reply, TestApp, session_cookie,
 };
 use reqwest::Method;
 use serde_json::json;
@@ -21,35 +21,70 @@ fn from(address: &str, email: &str) -> Auth {
     }
 }
 
+async fn made_by_the_admin(app: &TestApp, admin: &Auth, username: &str) -> String {
+    let body = json!({"username": username});
+    let reply = app
+        .call(Method::POST, "/api/v1/admin/users", admin, Some(body))
+        .await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    reply.body["one_time_password"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
 #[tokio::test]
-async fn the_four_failure_causes_answer_byte_identical_responses() {
+async fn two_accounts_the_admin_made_sign_in_one_after_the_other_through_one_access_email() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    let (_, one_time) = app
-        .create_user(&admin, "disabled", "disabled@example.com")
-        .await;
+    let company = Auth::email(ACCESS_EMAIL);
+    for username in ["ann", "bob"] {
+        let one_time = made_by_the_admin(&app, &admin, username).await;
+        let reply = attempt(&app, username, &one_time, &company).await;
+        assert_eq!(reply.status, 200, "{username}: {}", reply.text);
+        assert_eq!(reply.body["user"]["username"], username);
+        let signed = Auth {
+            cookie: session_cookie(&reply.headers),
+            ..company.clone()
+        };
+        let me = app
+            .call(Method::GET, "/api/v1/auth/me", &signed, None)
+            .await;
+        assert_eq!(me.status, 200, "{username}: {}", me.text);
+        assert_eq!(me.body["user"]["username"], username);
+        assert_eq!(me.body["access_email"], ACCESS_EMAIL);
+    }
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_admin_signs_in_through_whichever_access_email_comes_through() {
+    let app = TestApp::start().await;
+    let elsewhere = Auth::email("someone.else@example.com");
+    let reply = attempt(&app, ADMIN_USERNAME, ADMIN_PASSWORD, &elsewhere).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let access: String = sqlx::query_scalar("select access_email from sessions")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(access, "someone.else@example.com");
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_three_failure_causes_answer_byte_identical_responses() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    let one_time = made_by_the_admin(&app, &admin, "disabled").await;
     sqlx::query("update users set active = false where username = 'disabled'")
         .execute(&app.pool)
         .await
         .unwrap();
-    let access = Auth::email(ADMIN_EMAIL);
+    let access = Auth::email(ACCESS_EMAIL);
     let replies = [
         attempt(&app, "nobody", ADMIN_PASSWORD, &access).await,
         attempt(&app, ADMIN_USERNAME, "a wrong password!", &access).await,
-        attempt(
-            &app,
-            "disabled",
-            &one_time,
-            &Auth::email("disabled@example.com"),
-        )
-        .await,
-        attempt(
-            &app,
-            ADMIN_USERNAME,
-            ADMIN_PASSWORD,
-            &Auth::email("other@example.com"),
-        )
-        .await,
+        attempt(&app, "disabled", &one_time, &access).await,
     ];
     for reply in &replies {
         assert_eq!(reply.status, 401);
@@ -65,14 +100,14 @@ async fn the_four_failure_causes_answer_byte_identical_responses() {
         .fetch_one(&app.pool)
         .await
         .unwrap();
-    assert_eq!(failures, 4);
+    assert_eq!(failures, 3);
     app.stop().await;
 }
 
 #[tokio::test]
 async fn a_login_sets_a_strict_secure_cookie_for_seven_days_and_answers_the_csrf_token() {
     let app = TestApp::start().await;
-    let reply = attempt(&app, " Admin ", ADMIN_PASSWORD, &Auth::email(ADMIN_EMAIL)).await;
+    let reply = attempt(&app, " Admin ", ADMIN_PASSWORD, &Auth::email(ACCESS_EMAIL)).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
     let set_cookie = reply.headers.get("set-cookie").unwrap().to_str().unwrap();
     let value = session_cookie(&reply.headers).unwrap();
@@ -83,13 +118,10 @@ async fn a_login_sets_a_strict_secure_cookie_for_seven_days_and_answers_the_csrf
     assert_eq!(value.len(), 43);
     let user = &reply.body["user"];
     assert_eq!(
-        (
-            user["username"].as_str(),
-            user["email"].as_str(),
-            user["role"].as_str()
-        ),
-        (Some("admin"), Some(ADMIN_EMAIL), Some("admin"))
+        (user["username"].as_str(), user["role"].as_str()),
+        (Some("admin"), Some("admin"))
     );
+    assert_eq!(user.get("email"), None);
     assert_eq!(user["must_change_password"], false);
     assert_eq!(reply.body["csrf_token"].as_str().unwrap().len(), 43);
     app.stop().await;
@@ -98,7 +130,7 @@ async fn a_login_sets_a_strict_secure_cookie_for_seven_days_and_answers_the_csrf
 #[tokio::test]
 async fn five_failures_lock_a_username_for_fifteen_minutes() {
     let app = TestApp::start().await;
-    let access = Auth::email(ADMIN_EMAIL);
+    let access = Auth::email(ACCESS_EMAIL);
     for _ in 0..4 {
         assert_eq!(
             attempt(&app, ADMIN_USERNAME, "wrong password!", &access)
@@ -152,7 +184,7 @@ async fn five_failures_lock_a_username_for_fifteen_minutes() {
 #[tokio::test]
 async fn twenty_failures_from_one_address_block_it_for_fifteen_minutes() {
     let app = TestApp::start().await;
-    let attacker = from("203.0.113.7", ADMIN_EMAIL);
+    let attacker = from("203.0.113.7", ACCESS_EMAIL);
     for index in 0..19 {
         let username = format!("guess{index}");
         assert_eq!(
@@ -180,7 +212,7 @@ async fn twenty_failures_from_one_address_block_it_for_fifteen_minutes() {
             .status,
         401
     );
-    let elsewhere = from("198.51.100.4", ADMIN_EMAIL);
+    let elsewhere = from("198.51.100.4", ACCESS_EMAIL);
     assert_eq!(
         attempt(&app, ADMIN_USERNAME, ADMIN_PASSWORD, &elsewhere)
             .await
@@ -207,7 +239,7 @@ async fn twenty_failures_from_one_address_block_it_for_fifteen_minutes() {
 #[tokio::test]
 async fn sign_ins_and_failures_are_audited_with_the_username_tried() {
     let app = TestApp::start().await;
-    let access = from("192.0.2.9", ADMIN_EMAIL);
+    let access = from("192.0.2.9", ACCESS_EMAIL);
     attempt(&app, "nobody", "wrong password!", &access).await;
     attempt(&app, ADMIN_USERNAME, ADMIN_PASSWORD, &access).await;
     let rows: Vec<Audited> = sqlx::query_as(
@@ -221,7 +253,7 @@ async fn sign_ins_and_failures_are_audited_with_the_username_tried() {
         (
             action.to_string(),
             Some(username.to_string()),
-            Some(ADMIN_EMAIL.to_string()),
+            Some(ACCESS_EMAIL.to_string()),
             Some("192.0.2.9".to_string()),
             actor,
         )
