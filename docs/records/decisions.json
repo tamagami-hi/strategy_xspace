@@ -169,12 +169,23 @@
       "id": "ACC-1",
       "group": "platform",
       "section": "3a. Accounts and access",
-      "text": "**Two sign-ins, one after the other:** Cloudflare Access with Google, which admits only the team's emails, then the app's own login with a username and password. Each account is bound to one Google email, and the app refuses a session whose Access email is not that account's. An app session lasts 7 days.",
-      "since": "the operator, 2026-10-29",
-      "status": "in force: `ssp-core::access` checks the Access JWT, then the app's own login, each account bound to one email, with sessions of `SSP_SESSION_DAYS` days (7 by default) (A6, `12310c2`): [accounts-and-access](../completed/accounts/accounts-and-access.md) §2",
-      "state": "in force",
-      "by": "claude/closes",
-      "on": "2026-11-05T07:14:25.557Z"
+      "text": "**Two sign-ins, one after the other:** Cloudflare Access with the company's one Google account, then the app's own login with a user id and password the admin creates. Accounts are not bound to a Google email each, and the app does not check the Access email against the account; every user signs in through the same company account. An app session lasts 7 days.",
+      "since": "2026-11-22",
+      "status": "decided, not built: today `ssp-core::access` and the app's login bind each account to one email and refuse a session whose Access email differs (A6, `12310c2`); the next cycle removes that binding",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-22T16:42:11.700Z",
+      "said": "my initial thought was to use only one gmail to access the domain strategyspace and the login to the user id's created from the admin panel, but the system needs per user separate user emails binded with their own gmail. which i don't want because this is a company software and i don't want to add separate email checks only different user id's and their password.",
+      "via": {
+        "session": "33574b59-e525-4b59-980a-46ec384fb238",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "Any account the admin creates signs in behind the company's one Access account with only its user id and password.",
+        "No account needs or stores a Google email of its own, and no request is refused for its Access email differing from the account's.",
+        "Access still admits only the team's Google account, and every route but /health still needs a verified Access sign-in."
+      ]
     },
     {
       "id": "ACC-2",
@@ -1283,6 +1294,13 @@
       "was": "**The stack is capped at 4 cores and 4 GiB in all,** half the box's cores, so a backtest never starves the session capture on the same box. No job runs during the F&O session (PRJ-6): bulk work and users' runs alike start after the close (was row 4; revised 2026-10-29 after PRJ-6).",
       "replaced": "2026-11-13, by DEP-6",
       "why": "at most three users, rarely at once, and every job held until the close"
+    },
+    {
+      "id": "ACC-1",
+      "group": "platform",
+      "was": "**Two sign-ins, one after the other:** Cloudflare Access with Google, which admits only the team's emails, then the app's own login with a username and password. Each account is bound to one Google email, and the app refuses a session whose Access email is not that account's. An app session lasts 7 days.",
+      "replaced": "2026-11-22, by ACC-1",
+      "why": "The operator, after the first run on 2026-11-22: StrategySpace is company software, reached through one company Google account, and its users are told apart by the app's own user ids and passwords, not by a Google email each."
     }
   ]
 }

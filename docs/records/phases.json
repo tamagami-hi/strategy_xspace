@@ -20,6 +20,17 @@
       },
       "summary": "closed with cycle 1",
       "commit": "08fbc42"
+    },
+    {
+      "id": "D",
+      "name": "after the first run",
+      "weight": 40,
+      "goal": "Fix what the operator found in v0.1.0's first run, shipped as 0.1.x patches: sign-in by user id and password alone (ACC-1), the new strategy page's flickering instrument list, the dashboard overhauled with its information categorised, and the base view's analysis that hit its memory limit.",
+      "openedAt": "2026-11-22T16:42:24.549Z",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
     }
   ]
 }

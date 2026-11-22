@@ -19,7 +19,95 @@
       "weight": 33,
       "waits": "the operator",
       "tasks": []
+    },
+    {
+      "id": "D1",
+      "stage": "D",
+      "group": "platform",
+      "name": "sign-in by user id",
+      "track": "product",
+      "weight": 20,
+      "delivers": [
+        {
+          "id": "D1.unbind",
+          "what": "accounts no longer bound to a Google email: the Access email is not checked against the account, and the admin creates users with a user id and password only (ACC-1)",
+          "paths": [
+            "crates/ssp-core/src/access",
+            "crates/ssp-app/src/auth",
+            "crates/ssp-app/src/admin"
+          ]
+        },
+        {
+          "id": "D1.docs",
+          "what": "accounts-and-access, http-api, data-model and the manual describe the new sign-in"
+        }
+      ],
+      "tasks": []
+    },
+    {
+      "id": "D2",
+      "stage": "D",
+      "group": "platform",
+      "name": "instrument list without flicker",
+      "track": "dashboard",
+      "weight": 15,
+      "delivers": [
+        {
+          "id": "D2.scroll",
+          "what": "the new strategy page's instrument list scrolls without flickering or the other issues the operator saw, proven by a journey that scrolls it",
+          "paths": [
+            "ui/src"
+          ]
+        }
+      ],
+      "tasks": []
+    },
+    {
+      "id": "D3",
+      "stage": "D",
+      "group": "platform",
+      "name": "dashboard overhaul",
+      "track": "dashboard",
+      "weight": 50,
+      "waits": "a design plan the operator approves: how the information is categorised and how the new interface looks",
+      "delivers": [
+        {
+          "id": "D3.plan",
+          "what": "the overhaul's plan: the information grouped into categories, the pages and navigation, the visual design"
+        },
+        {
+          "id": "D3.build",
+          "what": "the dashboard rebuilt to that plan, every existing journey kept or replaced",
+          "paths": [
+            "ui/src"
+          ]
+        }
+      ],
+      "tasks": []
+    },
+    {
+      "id": "D4",
+      "stage": "D",
+      "group": "engine",
+      "name": "the base view's analysis",
+      "track": "product",
+      "weight": 15,
+      "delivers": [
+        {
+          "id": "D4.memory",
+          "what": "a full analysis of an 84-day view completes within its address-space limit every time, measured on beonedge (rule 19), and a failed one still writes a partial report",
+          "paths": [
+            "python/ssp_worker"
+          ]
+        }
+      ],
+      "tasks": []
     }
   ],
-  "other": []
+  "other": [
+    {
+      "commit": "804d57d",
+      "note": "docs: CLAUDE.md's ledger block for cycle 2 (C1, C2 carried; phase D added)"
+    }
+  ]
 }
