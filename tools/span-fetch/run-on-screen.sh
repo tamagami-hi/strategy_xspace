@@ -14,12 +14,20 @@ if [ -z "$display" ] || [ ! -r "$xauthority" ]; then
   exit 1
 fi
 
+first() { if [ -e "$1" ]; then printf '%s\n' "$1"; fi; }
+card=$(first /dev/dri/card*)
+render=$(first /dev/dri/renderD*)
+if [ -z "$card" ] || [ -z "$render" ]; then
+  echo "span-fetch: no graphics card in /dev/dri, so nothing was fetched" >&2
+  exit 1
+fi
+
 exec docker run --rm --name ssp-span-fetch --init \
   --cpus 2 --memory 2g --shm-size=1g \
   --user "$uid:$(id -g)" \
   --device /dev/dri \
-  --group-add "$(stat -c %g /dev/dri/card0)" \
-  --group-add "$(stat -c %g /dev/dri/renderD128)" \
+  --group-add "$(stat -c %g "$card")" \
+  --group-add "$(stat -c %g "$render")" \
   -e HOME=/tmp -e DISPLAY="$display" -e XAUTHORITY=/tmp/xauth \
   -v "$xauthority:/tmp/xauth:ro" \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
