@@ -2,7 +2,7 @@ import styles from '../styles/builder.module.css'
 import { BreakoutFields } from './BreakoutFields'
 import { type Draft, type EntryKind, type LegDraft, toDocument } from './draft'
 import { ExpressionField } from './ExpressionField'
-import { Choose, Numeric, Section } from './fields'
+import { Choose, Numeric, SectionFor } from './fields'
 import type { FormProps } from './TimingSection'
 
 const KINDS: readonly (readonly [EntryKind, string])[] = [
@@ -39,38 +39,10 @@ function Condition({ draft, update, spec }: Pick<FormProps, 'draft' | 'update'> 
   )
 }
 
-function Exits({ draft, update, spec }: Pick<FormProps, 'draft' | 'update'> & { spec: unknown }) {
-  const change = (index: number, expr: string) =>
-    update({ exits: draft.exits.map((each, at) => (at === index ? { ...each, expr } : each)) })
-  return (
-    <>
-      {draft.exits.map((each, index) => (
-        <div key={index} className={styles.row}>
-          <ExpressionField
-            label={`Exit condition ${index + 1}`}
-            value={each.expr}
-            onChange={(expr) => change(index, expr)}
-            spec={spec}
-            path={`/exit_conditions/${index}/expr`}
-          />
-          <button type="button" onClick={() => update({ exits: draft.exits.filter((_, at) => at !== index) })}>
-            Remove exit condition {index + 1}
-          </button>
-        </div>
-      ))}
-      <div className={styles.row}>
-        <button type="button" onClick={() => update({ exits: [...draft.exits, { expr: '', exit: 'all' }] })}>
-          Add an exit condition
-        </button>
-      </div>
-    </>
-  )
-}
-
 export function EntrySection({ draft, update, issues }: FormProps) {
   const spec = toDocument(draft)
   return (
-    <Section title="Entry condition" prefix={['/entry', '/exit_conditions']} issues={issues}>
+    <SectionFor of="entry" issues={issues}>
       <div role="radiogroup" aria-label="Entry condition" className={styles.row}>
         {KINDS.map(([kind, text]) => (
           <label key={kind}>
@@ -104,7 +76,6 @@ export function EntrySection({ draft, update, issues }: FormProps) {
       )}
       {draft.entryKind === 'range_breakout' && <BreakoutFields draft={draft} update={update} />}
       {draft.entryKind === 'condition' && <Condition draft={draft} update={update} spec={spec} />}
-      <Exits draft={draft} update={update} spec={spec} />
-    </Section>
+    </SectionFor>
   )
 }

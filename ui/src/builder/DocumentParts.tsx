@@ -41,6 +41,24 @@ export function Valid({ validated }: { validated: Validated }) {
   )
 }
 
+export function Verdict({
+  failed,
+  validated,
+  checking,
+}: {
+  failed: Error | null
+  validated: Validated | undefined
+  checking: boolean
+}) {
+  if (failed) {
+    return <Refusal error={failed} />
+  }
+  if (validated) {
+    return <Valid validated={validated} />
+  }
+  return <p className={styles.note}>{checking ? 'Asking the server…' : 'Not checked since the last change: Validate asks the server.'}</p>
+}
+
 type Copying = 'idle' | 'copied' | 'refused'
 
 export function JsonPreview({ spec, open = false }: { spec: unknown; open?: boolean }) {

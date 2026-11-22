@@ -38,6 +38,7 @@ const ROUTES = {
 
 async function opened(routes = {}) {
   const rendered = renderAt('/strategies/s1', { 'GET /api/v1/auth/me': signedIn('user'), ...ROUTES, ...routes })
+  await userEvent.click(await screen.findByRole('tab', { name: 'Hold-out' }))
   const panel = await screen.findByRole('group', { name: 'Hold-out' })
   await within(panel).findByRole('button', { name: /hold-out/ })
   return { ...rendered, panel: within(panel) }
@@ -133,6 +134,7 @@ describe('the hold-out', () => {
       ...ROUTES,
       [`GET ${STRATEGY}/holdout`]: json({ ...LOCKED, spent_ts: Date.UTC(2026, 9, 30), spent_run_id: 'r9' }),
     })
+    await userEvent.click(await screen.findByRole('tab', { name: 'Hold-out' }))
     const panel = within(await screen.findByRole('group', { name: 'Hold-out' }))
     expect(await panel.findByText('Spent: 2026-10-01 to 2026-10-28, once.')).toBeInTheDocument()
     expect(panel.getByRole('link', { name: 'The run it went on' })).toHaveAttribute('href', '/runs/r9')

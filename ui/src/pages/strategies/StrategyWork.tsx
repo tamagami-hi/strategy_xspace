@@ -1,0 +1,77 @@
+import { Link } from '@tanstack/react-router'
+import type { RunSummary } from '../../api/types/runs'
+import type { Sweep } from '../../api/types/sweeps'
+import { Card } from '../../components/Card'
+import { FailedRead } from '../../components/FailedRead'
+import { type Column, VirtualTable } from '../../components/VirtualTable'
+import styles from '../../styles/builder.module.css'
+import { RUN_NAME, RUN_STATUS, headlineColumns } from '../runs/runColumns'
+import { useStrategyRuns, useStrategySweeps } from './useStrategyWork'
+
+const RUN_COLUMNS: Column<RunSummary>[] = [
+  RUN_NAME,
+  { key: 'version', header: 'Version', cell: (run) => run.strategy.version },
+  { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
+  ...RUN_STATUS,
+  ...headlineColumns<RunSummary>(),
+]
+
+const SWEEP_KINDS: Record<Sweep['kind'], string> = { grid: 'Grid sweep', random: 'Random sweep', walk_forward: 'Walk-forward' }
+
+const SWEEP_COLUMNS: Column<Sweep>[] = [
+  {
+    key: 'sweep',
+    header: 'Sweep',
+    cell: (sweep) => (
+      <Link to="/sweeps/$id" params={{ id: sweep.id }}>
+        {SWEEP_KINDS[sweep.kind]}, version {sweep.strategy.version}
+      </Link>
+    ),
+  },
+  { key: 'status', header: 'Status', cell: (sweep) => sweep.status },
+  { key: 'trials', header: 'Trials done', cell: (sweep) => `${sweep.trials_done} of ${sweep.trials_total}` },
+  { key: 'objective', header: 'Objective', cell: (sweep) => sweep.objective },
+]
+
+function Runs({ id }: { id: string }) {
+  const runs = useStrategyRuns(id)
+  if (runs.isError) {
+    return <FailedRead what="The runs of this strategy" error={runs.error} />
+  }
+  if (runs.isPending) {
+    return <p className={styles.note}>Reading the runs…</p>
+  }
+  return <VirtualTable label="Runs of this strategy" columns={RUN_COLUMNS} rows={runs.data} rowKey={(run) => run.id} empty="No run of this strategy yet" />
+}
+
+function Sweeps({ id }: { id: string }) {
+  const sweeps = useStrategySweeps(id)
+  if (sweeps.isError) {
+    return <FailedRead what="The sweeps of this strategy" error={sweeps.error} />
+  }
+  if (sweeps.isPending) {
+    return <p className={styles.note}>Reading the sweeps…</p>
+  }
+  return (
+    <VirtualTable
+      label="Sweeps of this strategy"
+      columns={SWEEP_COLUMNS}
+      rows={sweeps.data}
+      rowKey={(sweep) => sweep.id}
+      empty="No sweep of this strategy yet"
+    />
+  )
+}
+
+export function StrategyWork({ id }: { id: string }) {
+  return (
+    <div className={styles.work}>
+      <Card title="Runs">
+        <Runs id={id} />
+      </Card>
+      <Card title="Sweeps">
+        <Sweeps id={id} />
+      </Card>
+    </div>
+  )
+}

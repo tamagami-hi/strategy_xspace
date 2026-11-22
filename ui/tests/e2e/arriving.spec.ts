@@ -166,6 +166,7 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
   await page.getByLabel('Name', { exact: true }).fill('the swept straddle')
   await declareParameter(page, 1, 'sl_pct', '25', '20 30')
   await declareParameter(page, 2, 'mtm_stop', '-600000', '-600000 -900000')
+  await page.getByRole('group', { name: 'Leg 1' }).getByRole('button', { name: 'Stops, targets and re-entry' }).click()
   await page
     .getByRole('group', { name: 'Leg 1' })
     .getByRole('combobox', { name: 'Stop-loss value: set to' })
@@ -264,6 +265,7 @@ test('a BTST walk-forward keeps its embargo and says what it purged', async ({ p
   await page.getByRole('combobox', { name: 'Strategy type' }).selectOption('btst')
   await page.getByLabel('Exit next day at').fill('09:16:00')
   await declareParameter(page, 1, 'sl_pct', '25', '20 30')
+  await page.getByRole('group', { name: 'Leg 1' }).getByRole('button', { name: 'Stops, targets and re-entry' }).click()
   await page
     .getByRole('group', { name: 'Leg 1' })
     .getByRole('combobox', { name: 'Stop-loss value: set to' })
@@ -310,6 +312,7 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   await buildAndRun(page, 'the held straddle')
   await page.getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the held straddle', exact: true }).first().click()
+  await page.getByRole('tab', { name: 'Hold-out' }).click()
   const holdout = page.getByRole('group', { name: 'Hold-out' })
   await holdout.getByLabel('Hold-out from').fill('2026-10-27')
   await holdout.getByLabel('Hold-out to').fill(DAY)
@@ -322,6 +325,7 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   await expect(page.getByRole('alert')).toContainText(/hold-out|2026-10-27/i)
 
   await page.goBack()
+  await page.getByRole('tab', { name: 'Hold-out' }).click()
   const locked = page.getByRole('group', { name: 'Hold-out' })
   await locked.getByRole('button', { name: 'Spend the hold-out' }).click()
   await locked.getByRole('button', { name: 'Yes, spend it' }).click()

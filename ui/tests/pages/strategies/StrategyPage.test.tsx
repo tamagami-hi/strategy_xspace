@@ -46,22 +46,42 @@ async function opened(routes = {}, path = '/strategies/s1') {
   return rendered
 }
 
+async function tab(name: string) {
+  await userEvent.click(screen.getByRole('tab', { name }))
+}
+
+async function action(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+  await userEvent.click(screen.getByRole('menuitem', { name }))
+}
+
 describe('a strategy version', () => {
-  it('opens the latest version, read-only, and lists the versions', async () => {
+  it('opens the latest version read-only, in plain words and as its document, and lists the versions', async () => {
     await opened()
     expect(screen.getByText('sells both sides')).toBeInTheDocument()
-    expect(await screen.findByLabelText('Name')).toBeDisabled()
-    expect(screen.getByLabelText('Name')).toHaveValue('the straddle')
+    expect(screen.getByRole('heading', { name: 'Version 2' })).toBeInTheDocument()
+    expect(screen.getByText(/^Sell 1 lot ATM CE and sell 1 lot ATM PE on NIFTY at 09:20\./)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Version shown')).toHaveValue('2')
+    await tab('Versions')
     const versions = within(screen.getByRole('list', { name: 'Versions' }))
     expect(versions.getByRole('link', { name: /Version 1/ })).toHaveAttribute('href', '/strategies/s1/v/1')
     expect(versions.getByRole('link', { name: /Version 2/ })).toHaveAttribute('aria-current', 'page')
+    await tab('Definition')
     expect(preview()).toEqual(DOCUMENT)
+  })
+
+  it('picks the version shown', async () => {
+    const { router } = await opened({ [`GET ${STRATEGY}/versions/1`]: stored(1, { ...DOCUMENT, name: 'older' }) })
+    await userEvent.selectOptions(screen.getByLabelText('Version shown'), '1')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/strategies/s1/v/1'))
+    expect(await screen.findByRole('heading', { name: 'Version 1' })).toBeInTheDocument()
   })
 
   it('opens the version the path names', async () => {
     await opened({ [`GET ${STRATEGY}/versions/1`]: stored(1, { ...DOCUMENT, name: 'older' }) }, '/strategies/s1/v/1')
-    expect(await screen.findByLabelText('Name')).toHaveValue('older')
-    expect(screen.getByRole('heading', { name: 'Version 1' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Version 1' })).toBeInTheDocument()
+    expect(preview().name).toBe('older')
   })
 
   it('links to run setup and sweep setup of the version shown', async () => {
@@ -93,8 +113,8 @@ describe('a strategy version', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
     await userEvent.type(screen.getByLabelText('Name'), ' more')
     await userEvent.click(screen.getByRole('button', { name: 'Discard the draft' }))
-    expect(screen.getByLabelText('Name')).toHaveValue('the straddle')
-    expect(screen.getByLabelText('Name')).toBeDisabled()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(preview().name).toBe('the straddle')
   })
 
   it('shows what the form cannot hold as JSON, read-only, naming it and offering no edit', async () => {
@@ -122,6 +142,7 @@ describe('a strategy version', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('/legs/0/lots: lots is a whole number')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
     expect(within(screen.getByRole('group', { name: 'Leg 1' })).getByLabelText('Lots')).toHaveAttribute('aria-invalid', 'true')
   })
 
@@ -134,7 +155,9 @@ describe('a strategy version', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
     expect(await screen.findByRole('status')).toHaveTextContent('W_SLIPPAGE_UNSET: the slippage is unset')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
     expect(screen.getByRole('list', { name: 'Execution: warnings' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Execution, has a warning' })).toBeInTheDocument()
   })
 
   it('copies the JSON', async () => {
@@ -162,6 +185,7 @@ describe('a strategy version', () => {
 describe('giving a copy and keeping the strategy', () => {
   it('gives a chosen version to a username', async () => {
     const { sent } = await opened({ [`POST ${STRATEGY}/copy`]: json({ strategy_id: 's2', version: 1 }, 201) })
+    await tab('Sharing')
     const give = within(screen.getByRole('group', { name: 'Give a copy' }))
     await userEvent.type(give.getByLabelText('Username'), 'bob')
     await userEvent.selectOptions(give.getByLabelText('Version'), '1')
@@ -174,6 +198,7 @@ describe('giving a copy and keeping the strategy', () => {
 
   it('says when no such user exists', async () => {
     await opened({ [`POST ${STRATEGY}/copy`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
+    await tab('Sharing')
     const give = within(screen.getByRole('group', { name: 'Give a copy' }))
     await userEvent.type(give.getByLabelText('Username'), 'nobody')
     await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
@@ -188,7 +213,7 @@ describe('giving a copy and keeping the strategy', () => {
 
   it('archives the strategy and brings it back', async () => {
     const { sent } = await opened({ [`PATCH ${STRATEGY}`]: json({ ...DETAIL, archived: true }) })
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    await action('Archive')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', body: { archived: true } })
   })
@@ -199,7 +224,7 @@ describe('giving a copy and keeping the strategy', () => {
       [`PATCH ${STRATEGY}`]: json(DETAIL),
     })
     expect(screen.getByText('Archived')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Bring back' }))
+    await action('Bring back')
     await waitFor(() => expect(changes(sent)[0]).toMatchObject({ body: { archived: false } }))
   })
 
@@ -208,12 +233,12 @@ describe('giving a copy and keeping the strategy', () => {
       [`DELETE ${STRATEGY}`]: () => new Response(null, { status: 204 }),
       'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await action('Delete')
     expect(changes(sent)).toEqual([])
-    expect(screen.getByText('Delete the straddle for good?')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: 'Delete the straddle for good?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
-    expect(screen.queryByText('Delete the straddle for good?')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await action('Delete')
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/strategies'))
     expect(changes(sent)).toEqual([{ method: 'DELETE', path: STRATEGY, csrf: 'the-csrf', body: undefined }])
@@ -223,15 +248,16 @@ describe('giving a copy and keeping the strategy', () => {
     await opened({
       [`DELETE ${STRATEGY}`]: json({ error: { code: 'conflict', message: 'a run cites this strategy: archive it instead' } }, 409),
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await action('Delete')
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('a run cites this strategy: archive it instead')
+    const dialog = within(screen.getByRole('alertdialog'))
+    expect(await dialog.findByRole('alert')).toHaveTextContent('a run cites this strategy: archive it instead')
   })
 })
 
 describe("an admin on a strategy", () => {
   const OWN_LIST = 'GET /api/v1/strategies?archived=true&limit=500'
-  const CONTROLS = ['Give a copy', 'Archive', 'Delete', 'Edit as version 3', 'Lock a hold-out']
+  const CONTROLS = ['More actions', 'Edit as version 3']
   const asAdmin = (own: unknown[]) => ({
     'GET /api/v1/auth/me': signedIn('admin'),
     [OWN_LIST]: json({ items: own, next_cursor: null, total: own.length }),
@@ -247,11 +273,17 @@ describe("an admin on a strategy", () => {
     expect(screen.queryByRole('link', { name: 'Set up a run' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Set up a sweep' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('The document as JSON')).toBeInTheDocument()
+    await tab('Hold-out')
+    expect(await screen.findByText('No hold-out is locked.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lock a hold-out' })).not.toBeInTheDocument()
+    await tab('Sharing')
+    expect(screen.getByText('Only its owner gives copies.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Give a copy' })).not.toBeInTheDocument()
   })
 
   it('leaves every control on the admin own strategy', async () => {
     await opened(asAdmin([{ id: 's1' }]))
-    expect(await screen.findByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    await action('Archive')
     expect(screen.getByRole('button', { name: 'Edit as version 3' })).toBeInTheDocument()
     expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
   })
@@ -259,13 +291,13 @@ describe("an admin on a strategy", () => {
   it('holds the controls back until it knows whose the strategy is', async () => {
     const { sent } = await opened({ ...asAdmin([]), [OWN_LIST]: () => new Promise(() => {}) as never })
     expect(sent.some((each) => each.path.includes('archived=true'))).toBe(true)
-    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
   })
 
   it('never asks the list for a user, who can only reach their own', async () => {
     const { sent } = await opened()
-    expect(await screen.findByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument()
     expect(sent.some((each) => each.path.includes('archived=true'))).toBe(false)
   })
 })

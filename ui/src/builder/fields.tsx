@@ -1,17 +1,19 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
+import { type SectionKey, isWarning, ownIssues, sectionOf } from './sections'
 import { bound, boundName } from './values'
 
 export interface FieldState {
   issues: Problem[]
   parameters: string[]
+  sectionIds: string
 }
 
-export const FieldContext = createContext<FieldState>({ issues: [], parameters: [] })
+export const FieldContext = createContext<FieldState>({ issues: [], parameters: [], sectionIds: 'builder' })
 
-export function isWarning(issue: Problem) {
-  return (issue.code ?? issue.problem ?? '').startsWith('W_')
+export function sectionId(prefix: string, key: SectionKey) {
+  return `${prefix}-${key}`
 }
 
 function useMarked(path: string | undefined) {
@@ -23,25 +25,11 @@ function useMarked(path: string | undefined) {
   return issues.some((issue) => !isWarning(issue) && named(issue)) ? true : undefined
 }
 
-export function Section({
-  title,
-  prefix,
-  issues,
-  children,
-}: {
-  title: string
-  prefix: string | readonly string[]
-  issues: Problem[]
-  children: ReactNode
-}) {
-  const prefixes = typeof prefix === 'string' ? [prefix] : prefix
-  const own = issues.filter((issue) => prefixes.some((each) => issue.path?.startsWith(each)))
+function IssueLists({ title, own }: { title: string; own: Problem[] }) {
   const problems = own.filter((issue) => !isWarning(issue))
   const warnings = own.filter(isWarning)
   return (
-    <fieldset className={styles.section} aria-invalid={problems.length > 0}>
-      <legend>{title}</legend>
-      {children}
+    <>
       {problems.length > 0 && (
         <ul className={styles.issues} aria-label={`${title}: problems`}>
           {problems.map((issue, index) => (
@@ -60,7 +48,47 @@ export function Section({
           ))}
         </ul>
       )}
+    </>
+  )
+}
+
+export function Section({
+  title,
+  prefix,
+  issues,
+  id,
+  children,
+}: {
+  title: string
+  prefix: string | readonly string[]
+  issues: Problem[]
+  id?: string
+  children: ReactNode
+}) {
+  const own = ownIssues(issues, typeof prefix === 'string' ? [prefix] : prefix)
+  return (
+    <fieldset
+      id={id}
+      tabIndex={id === undefined ? undefined : -1}
+      className={styles.section}
+      aria-invalid={own.some((issue) => !isWarning(issue))}
+    >
+      <legend className={styles.sectionHead}>
+        <h2>{title}</h2>
+      </legend>
+      {children}
+      <IssueLists title={title} own={own} />
     </fieldset>
+  )
+}
+
+export function SectionFor({ of, issues, children }: { of: SectionKey; issues: Problem[]; children: ReactNode }) {
+  const { sectionIds } = useContext(FieldContext)
+  const { title, prefixes } = sectionOf(of)
+  return (
+    <Section title={title} prefix={prefixes} issues={issues} id={sectionId(sectionIds, of)}>
+      {children}
+    </Section>
   )
 }
 

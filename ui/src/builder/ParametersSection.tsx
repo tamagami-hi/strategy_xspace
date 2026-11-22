@@ -1,6 +1,8 @@
 import styles from '../styles/builder.module.css'
+import { HelpLine } from './Disclosure'
 import { type ParameterDraft, parameter } from './draft'
-import { Choose, Section, Text } from './fields'
+import { Choose, SectionFor, Text } from './fields'
+import { repeatedNames } from './sections'
 import type { FormProps } from './TimingSection'
 
 const SWEEPS = [
@@ -41,20 +43,16 @@ function Row({
   )
 }
 
-function repeated(list: ParameterDraft[]) {
-  const names = list.map((each) => each.name).filter((name) => name !== '')
-  return [...new Set(names.filter((name, index) => names.indexOf(name) !== index))]
-}
-
 export function ParametersSection({ draft, update, issues }: FormProps) {
   const change = (index: number) => (patch: Partial<ParameterDraft>) =>
     update({ parameters: draft.parameters.map((each, at) => (at === index ? { ...each, ...patch } : each)) })
   return (
-    <Section title="Parameters" prefix="/parameters" issues={issues}>
-      <p className={styles.note}>
-        Sweeps vary these and nothing else. A value is in the unit of the fields it sets: a percent, a time as HH:MM:SS, or paise
-        where the document holds paise.
-      </p>
+    <SectionFor of="parameters" issues={issues}>
+      <HelpLine
+        about="parameters"
+        short="Sweeps vary these and nothing else."
+        rest="A value is in the unit of the fields it sets: a percent, a time as HH:MM:SS, or paise where the document holds paise."
+      />
       {draft.parameters.map((each, index) => (
         <Row
           key={index}
@@ -64,7 +62,7 @@ export function ParametersSection({ draft, update, issues }: FormProps) {
           remove={() => update({ parameters: draft.parameters.filter((_, at) => at !== index) })}
         />
       ))}
-      {repeated(draft.parameters).map((name) => (
+      {repeatedNames(draft.parameters).map((name) => (
         <p key={name} className={styles.problem}>
           Two parameters are named {name}: the document keeps only the last.
         </p>
@@ -74,6 +72,6 @@ export function ParametersSection({ draft, update, issues }: FormProps) {
           Add a parameter
         </button>
       </div>
-    </Section>
+    </SectionFor>
   )
 }

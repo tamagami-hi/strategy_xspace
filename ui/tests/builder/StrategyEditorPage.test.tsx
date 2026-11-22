@@ -13,6 +13,11 @@ function preview() {
   return JSON.parse(screen.getByLabelText('The document as JSON').textContent ?? '{}')
 }
 
+async function more(name: string) {
+  const section = within(screen.getByRole('group', { name }))
+  await userEvent.click(section.getByRole('button', { name: /^More options/ }))
+}
+
 describe('the strategy builder', () => {
   it('validates the straddle it starts from and lists the warnings', async () => {
     const { sent } = renderAt('/strategies/new', {
@@ -52,6 +57,9 @@ describe('the strategy builder', () => {
       await userEvent.clear(field)
       await userEvent.type(field, text)
     }
+    for (const name of ['Timing', 'Exits and risk', 'Execution']) {
+      await more(name)
+    }
     await typeInto('Description', 'two legs')
     fireEvent.change(screen.getByLabelText('Enters at'), { target: { value: '09:25:00' } })
     fireEvent.change(screen.getByLabelText('Exit time'), { target: { value: '15:00:00' } })
@@ -67,6 +75,7 @@ describe('the strategy builder', () => {
     await userEvent.selectOptions(screen.getByLabelText('Strikes chosen by'), 'mid')
     await userEvent.selectOptions(screen.getByLabelText('A leg that cannot be resolved'), 'skip_leg')
     const leg = within(screen.getByRole('group', { name: 'Leg 2' }))
+    await userEvent.click(leg.getByRole('button', { name: 'Stops, targets and re-entry' }))
     await userEvent.selectOptions(leg.getByLabelText('Action'), 'buy')
     await userEvent.selectOptions(leg.getByLabelText('Option'), 'CE')
     await typeInto('Lots', '2', leg)
@@ -125,6 +134,7 @@ describe('the strategy builder', () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
     await screen.findAllByRole('radio', { name: 'NIFTY' })
     expect(screen.queryByLabelText('Every DTE')).toBeInTheDocument()
+    await more('Filters')
     const chips = within(screen.getByRole('group', { name: 'DTE' }))
     const further = () => screen.getByLabelText('Further DTEs, 7 to 40')
     expect(chips.getAllByRole('checkbox').map((box) => (box as HTMLInputElement).checked)).toEqual(Array(7).fill(true))
@@ -150,6 +160,7 @@ describe('the strategy builder', () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
     await screen.findAllByRole('radio', { name: 'NIFTY' })
     expect(preview().filters.excluded_dates).toBeNull()
+    await more('Filters')
     await userEvent.type(screen.getByLabelText('Excluded dates'), '2026-08-15, 2026-01-26 2026-02-30')
     expect(preview().filters.excluded_dates).toEqual(['2026-01-26', '2026-02-30', '2026-08-15'])
     expect(screen.queryByText('Not a date: 2026-02-30. Write each as YYYY-MM-DD.')).toBeInTheDocument()

@@ -1,11 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useChangeStrategy, useDeleteStrategy, useGiveCopy } from '../../api/queries/strategies'
+import { useGiveCopy } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
-import { Confirm } from './Confirm'
 
 export function GiveCopy({ detail, version }: { detail: StrategyFull; version: number }) {
   const give = useGiveCopy(detail.id)
@@ -30,27 +28,5 @@ export function GiveCopy({ detail, version }: { detail: StrategyFull; version: n
       {give.isSuccess && <p role="status">{`${give.variables.grantee_username} has a copy of version ${give.variables.version}.`}</p>}
       <Refusal error={give.error} />
     </fieldset>
-  )
-}
-
-export function KeepOrDelete({ detail }: { detail: StrategyFull }) {
-  const change = useChangeStrategy(detail.id)
-  const remove = useDeleteStrategy(detail.id)
-  const navigate = useNavigate()
-  return (
-    <>
-      <div className={styles.actions}>
-        <button type="button" disabled={change.isPending} onClick={() => change.mutate({ archived: !detail.archived })}>
-          {detail.archived ? 'Bring back' : 'Archive'}
-        </button>
-        <Confirm
-          action="Delete"
-          question={`Delete ${detail.name} for good?`}
-          yes="Yes, delete"
-          onYes={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: '/strategies' }) })}
-        />
-      </div>
-      <Refusal error={change.error ?? remove.error} />
-    </>
   )
 }

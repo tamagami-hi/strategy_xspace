@@ -1,7 +1,10 @@
 import styles from '../styles/builder.module.css'
-import { CheckOn, Choose, Numeric, Section } from './fields'
+import { MoreOptions } from './Disclosure'
+import { type Draft, straddle } from './draft'
+import { ExitConditions } from './ExitConditions'
+import { CheckOn, Choose, Numeric, SectionFor } from './fields'
 import { HybridStop } from './HybridStop'
-import { REENTRIES, REENTRY_ON } from './LegRows'
+import { REENTRIES, REENTRY_ON } from './LegRow'
 import type { FormProps } from './TimingSection'
 
 const STOP_UNITS = [
@@ -92,18 +95,42 @@ function Reentry({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
   )
 }
 
+const MORE_FIELDS: readonly (keyof Draft)[] = [
+  'overallTrailX',
+  'overallTrailY',
+  'overallLockAt',
+  'overallLockProfit',
+  'overallTrailEvery',
+  'overallTrailBy',
+  'hybridMode',
+  'dailyMaxLoss',
+  'dailyMaxProfit',
+  'overallCheckOn',
+  'overallReentryKind',
+  'squareOff',
+  'trailToBreakeven',
+]
+
+function moreSet(draft: Draft) {
+  const start = straddle()
+  return MORE_FIELDS.some((field) => draft[field] !== start[field])
+}
+
 export function OverallSection({ draft, update, issues }: FormProps) {
   return (
-    <Section title="Overall" prefix={['/overall_risk', '/overall_reentry', '/leg_settings']} issues={issues}>
+    <SectionFor of="exits" issues={issues}>
       <StopAndTarget draft={draft} update={update} />
-      <TrailAndLock draft={draft} update={update} />
-      <HybridStop draft={draft} update={update} />
-      <Limits draft={draft} update={update} />
-      <Reentry draft={draft} update={update} />
-      <div className={styles.row}>
-        <Choose label="A leg's stop or target squares off" value={draft.squareOff} options={SQUARE_OFF} onChange={(squareOff) => update({ squareOff })} />
-        <Choose label="Trail to breakeven" value={draft.trailToBreakeven} options={BREAKEVEN} onChange={(trailToBreakeven) => update({ trailToBreakeven })} />
-      </div>
-    </Section>
+      <ExitConditions draft={draft} update={update} />
+      <MoreOptions holds="trailing, the hybrid stop, daily limits, re-entry, square-off" isSet={moreSet(draft)}>
+        <TrailAndLock draft={draft} update={update} />
+        <HybridStop draft={draft} update={update} />
+        <Limits draft={draft} update={update} />
+        <Reentry draft={draft} update={update} />
+        <div className={styles.row}>
+          <Choose label="A leg's stop or target squares off" value={draft.squareOff} options={SQUARE_OFF} onChange={(squareOff) => update({ squareOff })} />
+          <Choose label="Trail to breakeven" value={draft.trailToBreakeven} options={BREAKEVEN} onChange={(trailToBreakeven) => update({ trailToBreakeven })} />
+        </div>
+      </MoreOptions>
+    </SectionFor>
   )
 }

@@ -1,12 +1,26 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { useStoredVersion, useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
+import { useState } from 'react'
+import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
+import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
+import { DefinitionTab } from './Definition'
 import { HoldoutPanel } from './HoldoutPanel'
-import { GiveCopy, KeepOrDelete } from './StrategyActions'
-import { VersionPanel } from './VersionPanel'
+import { GiveCopy } from './StrategyActions'
+import { StrategyHeader } from './StrategyHeader'
+import { StrategyWork } from './StrategyWork'
+
+type StrategyTab = 'definition' | 'versions' | 'runs' | 'holdout' | 'sharing'
+
+const TABS: readonly (readonly [StrategyTab, string])[] = [
+  ['definition', 'Definition'],
+  ['versions', 'Versions'],
+  ['runs', 'Runs'],
+  ['holdout', 'Hold-out'],
+  ['sharing', 'Sharing'],
+]
 
 function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
   return (
@@ -27,48 +41,25 @@ function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
   )
 }
 
-function Heading({ detail, shown, owner }: { detail: StrategyFull; shown: number; owner: boolean }) {
-  const search = { strategy: detail.id, version: shown }
-  return (
-    <>
-      <h2>{detail.name}</h2>
-      {detail.description && <p>{detail.description}</p>}
-      {detail.archived && <p className={styles.note}>Archived</p>}
-      {detail.copied_from && (
-        <p className={styles.note}>
-          A copy of version {detail.copied_from.version} from {detail.copied_from.owner_username ?? 'an account now gone'}
-        </p>
-      )}
-      <Versions detail={detail} shown={shown} />
-      {owner && (
-        <div className={styles.actions}>
-          <Link to="/runs/new" search={search}>
-            Set up a run
-          </Link>
-          <Link to="/sweeps/new" search={search}>
-            Set up a sweep
-          </Link>
-        </div>
-      )}
-      <h3>Version {shown}</h3>
-    </>
-  )
+function Sharing({ detail, shown, owner }: { detail: StrategyFull; shown: number; owner: boolean }) {
+  return owner ? <GiveCopy key={shown} detail={detail} version={shown} /> : <p className={styles.note}>Only its owner gives copies.</p>
 }
 
 function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
-  const stored = useStoredVersion(detail.id, shown)
   const access = useStrategyAccess(detail.id)
   const owner = access === 'owner'
+  const [tab, setTab] = useState<StrategyTab>('definition')
   return (
     <>
-      <Heading detail={detail} shown={shown} owner={owner} />
+      <StrategyHeader detail={detail} shown={shown} owner={owner} />
       {access === 'admin' && <p className={styles.note}>Opened as the admin, read-only: this is another user's strategy</p>}
-      {stored.isPending && <p className={styles.note}>Reading the version…</p>}
-      <Refusal error={stored.error} />
-      {stored.data && <VersionPanel key={shown} detail={detail} stored={stored.data} canEdit={owner} />}
-      {owner && <GiveCopy key={`copy ${shown}`} detail={detail} version={shown} />}
-      <HoldoutPanel key={`holdout ${shown}`} detail={detail} version={shown} canChange={owner} />
-      {owner && <KeepOrDelete detail={detail} />}
+      <Tabs label="The strategy" tabs={TABS} chosen={tab} onChoose={setTab}>
+        {tab === 'definition' && <DefinitionTab key={shown} detail={detail} shown={shown} canEdit={owner} />}
+        {tab === 'versions' && <Versions detail={detail} shown={shown} />}
+        {tab === 'runs' && <StrategyWork id={detail.id} />}
+        {tab === 'holdout' && <HoldoutPanel key={shown} detail={detail} version={shown} canChange={owner} />}
+        {tab === 'sharing' && <Sharing detail={detail} shown={shown} owner={owner} />}
+      </Tabs>
     </>
   )
 }

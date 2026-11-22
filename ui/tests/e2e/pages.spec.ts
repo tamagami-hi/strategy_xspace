@@ -141,6 +141,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   expect(entered.status()).toBe(201)
   await page.getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the pages straddle' }).first().click()
+  await page.getByRole('tab', { name: 'Sharing' }).click()
   const give = page.getByRole('group', { name: 'Give a copy' })
   await give.getByLabel('Username').fill(SECOND.username)
   await give.getByRole('button', { name: 'Give a copy' }).click()

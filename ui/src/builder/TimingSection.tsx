@@ -1,7 +1,8 @@
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
-import { type Draft, waits } from './draft'
-import { Choose, Numeric, Section, Text } from './fields'
+import { HelpLine, MoreOptions } from './Disclosure'
+import { type Draft, straddle, waits } from './draft'
+import { Choose, Numeric, SectionFor, Text } from './fields'
 
 export interface FormProps {
   draft: Draft
@@ -72,42 +73,39 @@ function EntrySwitch({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
       {draft.entry === 'at' ? (
         <>
           <Numeric label="Enters at" type="time" value={draft.at} onChange={(at) => update({ at })} path="/timing/entry/at" />
-          <p className={styles.note}>
-            Enters at that second, or the first captured second within 60 s after it; otherwise no entry that day.
-          </p>
+          <HelpLine
+            about="entering at a time"
+            short="At that second, or soon after it."
+            rest="Enters at that second, or the first captured second within 60 s after it; otherwise no entry that day."
+          />
           {waits(draft) && <p className={styles.problem}>E_ENTRY_WINDOW: an entry that waits needs a range.</p>}
         </>
       ) : (
         <>
           <Numeric label="From" type="time" value={draft.from} onChange={(from) => update({ from })} path="/timing/entry/between/0" />
           <Numeric label="To" type="time" value={draft.to} onChange={(to) => update({ to })} path="/timing/entry/between/1" />
-          <p className={styles.note}>Enters at the first second its conditions hold; no entry that day if they never do.</p>
+          <HelpLine
+            about="entering within a range"
+            short="At the first second its conditions hold."
+            rest="Enters at the first second its conditions hold; no entry that day if they never do."
+          />
         </>
       )}
     </>
   )
 }
 
+function sessionChanged(draft: Draft) {
+  const start = straddle()
+  return (
+    draft.sessionStart !== start.sessionStart || draft.sessionEnd !== start.sessionEnd || draft.noReentryAfter !== start.noReentryAfter
+  )
+}
+
 export function TimingSection({ draft, update, issues }: FormProps) {
   return (
-    <Section title="Timing" prefix={['/timing', '/session', '/strategy_type']} issues={issues}>
+    <SectionFor of="timing" issues={issues}>
       <Holding draft={draft} update={update} />
-      <div className={styles.row}>
-        <Text
-          label="Session starts"
-          type="time"
-          value={draft.sessionStart}
-          onChange={(sessionStart) => update({ sessionStart })}
-          path="/session/start"
-        />
-        <Text
-          label="Session ends"
-          type="time"
-          value={draft.sessionEnd}
-          onChange={(sessionEnd) => update({ sessionEnd })}
-          path="/session/end"
-        />
-      </div>
       <EntrySwitch draft={draft} update={update} />
       {draft.holding === 'intraday' && (
         <Numeric
@@ -118,13 +116,31 @@ export function TimingSection({ draft, update, issues }: FormProps) {
           path="/timing/exit_time"
         />
       )}
-      <Numeric
-        label="No re-entry after"
-        type="time"
-        value={draft.noReentryAfter}
-        onChange={(noReentryAfter) => update({ noReentryAfter })}
-        path="/timing/no_reentry_after"
-      />
-    </Section>
+      <MoreOptions holds="the session's hours, no re-entry after" isSet={sessionChanged(draft)}>
+        <div className={styles.row}>
+          <Text
+            label="Session starts"
+            type="time"
+            value={draft.sessionStart}
+            onChange={(sessionStart) => update({ sessionStart })}
+            path="/session/start"
+          />
+          <Text
+            label="Session ends"
+            type="time"
+            value={draft.sessionEnd}
+            onChange={(sessionEnd) => update({ sessionEnd })}
+            path="/session/end"
+          />
+        </div>
+        <Numeric
+          label="No re-entry after"
+          type="time"
+          value={draft.noReentryAfter}
+          onChange={(noReentryAfter) => update({ noReentryAfter })}
+          path="/timing/no_reentry_after"
+        />
+      </MoreOptions>
+    </SectionFor>
   )
 }

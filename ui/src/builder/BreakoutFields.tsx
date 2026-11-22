@@ -1,4 +1,5 @@
 import styles from '../styles/builder.module.css'
+import { MoreOptions } from './Disclosure'
 import type { BreakoutDraft, Draft } from './draft'
 import { CheckOn, Chips, Choose, Numeric } from './fields'
 
@@ -53,6 +54,11 @@ function Source({ breakout, change, ids }: { breakout: BreakoutDraft; change: (p
   )
 }
 
+function breakoutSet(breakout: BreakoutDraft) {
+  const opens = breakout.onHigh.length + breakout.onLow.length > 0
+  return breakout.bufferKind !== 'none' || breakout.checkOn !== 'ltp' || opens || breakout.stopAtRange
+}
+
 export function BreakoutFields({ draft, update }: { draft: Draft; update: (patch: Partial<Draft>) => void }) {
   const { breakout } = draft
   const change = (patch: Partial<BreakoutDraft>) => update({ breakout: { ...breakout, ...patch } })
@@ -70,28 +76,32 @@ export function BreakoutFields({ draft, update }: { draft: Draft; update: (patch
       </div>
       <div className={styles.row}>
         <Choose label="Breakout counts on" value={breakout.side} options={SIDES} onChange={(side) => change({ side })} path={`${PATH}/breakout`} />
-        <Choose label="Buffer" value={breakout.bufferKind} options={BUFFERS} onChange={(bufferKind) => change({ bufferKind })} />
-        {breakout.bufferKind !== 'none' && (
-          <Numeric label="Buffer value" value={breakout.buffer} onChange={(buffer) => change({ buffer })} path={`${PATH}/buffer`} />
-        )}
-        <CheckOn
-          label="Breakout checked on"
-          kind={breakout.checkOn}
-          timeframe={breakout.checkTimeframe}
-          onKind={(checkOn) => change({ checkOn })}
-          onTimeframe={(checkTimeframe) => change({ checkTimeframe })}
-        />
       </div>
-      <Chips label="On high, opens" all={ids} chosen={breakout.onHigh} onChange={(onHigh) => change({ onHigh })} />
-      <Chips label="On low, opens" all={ids} chosen={breakout.onLow} onChange={(onLow) => change({ onLow })} />
-      <label>
-        <input
-          type="checkbox"
-          checked={breakout.stopAtRange}
-          onChange={(event) => change({ stopAtRange: event.target.checked })}
-        />
-        Stop at the opposite end of the range
-      </label>
+      <MoreOptions holds="a buffer, what checks it, the legs each side opens" isSet={breakoutSet(breakout)}>
+        <div className={styles.row}>
+          <Choose label="Buffer" value={breakout.bufferKind} options={BUFFERS} onChange={(bufferKind) => change({ bufferKind })} />
+          {breakout.bufferKind !== 'none' && (
+            <Numeric label="Buffer value" value={breakout.buffer} onChange={(buffer) => change({ buffer })} path={`${PATH}/buffer`} />
+          )}
+          <CheckOn
+            label="Breakout checked on"
+            kind={breakout.checkOn}
+            timeframe={breakout.checkTimeframe}
+            onKind={(checkOn) => change({ checkOn })}
+            onTimeframe={(checkTimeframe) => change({ checkTimeframe })}
+          />
+        </div>
+        <Chips label="On high, opens" all={ids} chosen={breakout.onHigh} onChange={(onHigh) => change({ onHigh })} />
+        <Chips label="On low, opens" all={ids} chosen={breakout.onLow} onChange={(onLow) => change({ onLow })} />
+        <label>
+          <input
+            type="checkbox"
+            checked={breakout.stopAtRange}
+            onChange={(event) => change({ stopAtRange: event.target.checked })}
+          />
+          Stop at the opposite end of the range
+        </label>
+      </MoreOptions>
     </>
   )
 }
