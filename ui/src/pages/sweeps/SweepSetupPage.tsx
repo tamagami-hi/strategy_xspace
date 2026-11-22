@@ -4,6 +4,7 @@ import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
 import type { SetupSpec } from '../../api/types/runs'
 import { FailedRead } from '../../components/FailedRead'
+import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
@@ -41,8 +42,8 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       </p>
     )
   }
-  if (!setup.spec || !strategy || !version) {
-    return <p className={styles.note}>Reading the strategy…</p>
+  if (!setup.spec || !strategy || !version || setup.reading) {
+    return <PendingHeader title="Reading the strategy…" actions />
   }
   const spec: SetupSpec = setup.spec
   const plan = planOf(spec)

@@ -30,10 +30,11 @@ export function useAnalysis(id: string) {
   })
 }
 
-export function useReport(id: string) {
+export function useReport(id: string, enabled = true) {
   return useQuery({
     queryKey: ['analyses', id, 'report'],
     queryFn: () => getJson<AnalysisReport>(`/api/v1/analyses/${id}/report`),
+    enabled,
   })
 }
 

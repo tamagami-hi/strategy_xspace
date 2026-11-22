@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ACCEPTED_NO_DTE, useCreateRun } from '../../api/queries/runs'
 import { FailedRead } from '../../components/FailedRead'
+import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
@@ -41,8 +42,8 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       </p>
     )
   }
-  if (!spec || !strategy || !version) {
-    return <p className={styles.note}>Reading the strategy…</p>
+  if (!spec || !strategy || !version || setup.reading) {
+    return <PendingHeader title="Reading the strategy…" actions />
   }
   const namePlaceholder = `${strategy.name}, ${range?.from ?? ''} to ${range?.to ?? ''}`
   function start() {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCatalogue, usePlanChoices, useStrategy, useVersion, useWarnings } from '../../api/queries/runs'
+import { isFirstRead } from '../../api/queries/firstRead'
 import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
@@ -71,5 +72,6 @@ export function useSetup(search: { strategy: string; version?: number }) {
     closes: market.data?.session_open && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
     fields: () => (range ? fieldsOf(form, range, capital.paise) : null),
     trouble: strategy.error ?? version.error,
+    reading: [everything, asked, plans, market].some(isFirstRead),
   }
 }

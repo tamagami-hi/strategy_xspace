@@ -5,6 +5,7 @@ import { getJson, sendJson } from '../client'
 import type { Page } from '../types'
 import type { Axes, Surface, Sweep, SweepBody, SweepCreated, Trial } from '../types/sweeps'
 import { useToken } from './admin'
+import { keptFor } from './kept'
 import { ACTIVE, everyItem, jobsKey } from './runs'
 
 const SWEEP_POLL_MS = 2_000
@@ -62,6 +63,7 @@ export function useSurface(id: string, axes: Axes) {
     queryKey: ['sweeps', id, 'surface', axes],
     queryFn: () => getJson<Surface>(`/api/v1/sweeps/${id}/surface?${query}`),
     enabled: axes.x !== axes.y,
+    placeholderData: keptFor(id),
   })
 }
 

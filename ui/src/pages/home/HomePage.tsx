@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { isFirstRead } from '../../api/queries/firstRead'
 import { useEquity } from '../../api/queries/results'
 import { ACTIVE, useJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
 import { useStrategies } from '../../api/queries/strategies'
@@ -159,6 +160,7 @@ function RecentStrategies() {
 
 export function HomePage() {
   const navigate = useNavigate()
+  const reading = [useJobs(), useRunList(), useSharedRuns(), useStrategies()].some(isFirstRead)
   return (
     <section className={styles.page} aria-label="Overview">
       <PageHeader
@@ -174,12 +176,18 @@ export function HomePage() {
           </>
         }
       />
-      <ActiveJobs />
-      <LatestResults />
-      <div className={styles.pair}>
-        <RecentStrategies />
-        <SharedNew />
-      </div>
+      {reading ? (
+        <p className={styles.note}>Reading the overview…</p>
+      ) : (
+        <>
+          <ActiveJobs />
+          <LatestResults />
+          <div className={styles.pair}>
+            <RecentStrategies />
+            <SharedNew />
+          </div>
+        </>
+      )}
     </section>
   )
 }

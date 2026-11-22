@@ -1,0 +1,124 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { meKey } from '../../src/api/queries/admin'
+import { metrics } from '../results/fixtures'
+import { resetCharts } from '../results/plotting'
+import { RUN, runRoutes, viewRoutes } from '../results/serveRun'
+import { type Route, json, me } from './admin/serve'
+import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page, run } from './runs/fixtures'
+import { renderAt, signedOut } from '../support/routed'
+
+vi.mock('lightweight-charts', async () => (await import('../results/plotting')).fakeCharts())
+vi.mock('../../src/charts/PlotlyFigure', async () => (await import('../results/plotting')).fakeFigure())
+
+function held(route: Route) {
+  let answer: () => void = () => undefined
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  const later: Route = (body) => answered.then(() => route(body)) as unknown as Response
+  return { later, answer: () => answer() }
+}
+
+const ADJUSTED = {
+  slippage_pct_ppb: 15000000,
+  slippage_scope: 'every_fill',
+  vix: null,
+  dte: null,
+  weekdays: null,
+  excluded_dates: null,
+  regimes: null,
+}
+
+describe('pages that keep still while they read', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it('draws the shell only once the session is known, so nothing it holds moves when the menu arrives', async () => {
+    const session = held(me())
+    renderAt('/jobs', { 'GET /api/v1/auth/me': session.later, [JOBS_PATH]: json(page([])) })
+    expect(await screen.findByText('Checking the session…')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('main')).not.toBeInTheDocument()
+    session.answer()
+    expect(await screen.findByRole('navigation', { name: 'Pages' })).toBeInTheDocument()
+    expect(screen.queryByText('Checking the session…')).not.toBeInTheDocument()
+  })
+
+  it('still sends a signed-out visit to the login page, asking for the session once', async () => {
+    const { router, sent } = renderAt('/', { 'GET /api/v1/auth/me': signedOut, 'GET /api/v1/auth/identity': json({ access_email: null }) })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(sent.filter((each) => each.path === '/api/v1/auth/me').length).toBeLessThanOrEqual(2)
+  })
+
+  it('keeps the page when a re-read of the session is refused as too many, and still leaves on a 401', async () => {
+    let answer: Route = me()
+    const { client, router } = renderAt('/jobs', { 'GET /api/v1/auth/me': (body) => answer(body), [JOBS_PATH]: json(page([])) })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Jobs' })).toBeInTheDocument()
+    answer = json({ error: { code: 'rate_limited', message: 'too many requests' } }, 429)
+    await act(() => client.refetchQueries({ queryKey: meKey }))
+    await waitFor(() => expect(client.getQueryState(meKey)?.status).toBe('error'))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.getByRole('heading', { level: 1, name: 'Jobs' })).toBeInTheDocument()
+    expect(screen.queryByText('too many requests')).not.toBeInTheDocument()
+    answer = signedOut
+    await act(() => client.refetchQueries({ queryKey: meKey }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  })
+
+  it('shows the overview cards together once every list they show is read', async () => {
+    const runs = held(json(page([run('r1')])))
+    renderAt('/', {
+      [JOBS_PATH]: json(page([])),
+      [RUNS_PATH]: runs.later,
+      [SHARED_PATH]: json(page([])),
+      [STRATEGIES_PATH]: json(page([])),
+    })
+    expect(await screen.findByText('Reading the overview…')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Running and queued' })).not.toBeInTheDocument()
+    runs.answer()
+    expect(await screen.findByRole('region', { name: 'Latest results' })).toBeInTheDocument()
+    for (const name of ['Running and queued', 'Edited most recently', 'Shared with you']) {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument()
+    }
+    expect(screen.queryByText('Reading the overview…')).not.toBeInTheDocument()
+  })
+
+  it("titles a run's page while it is read, and shows its view only with the view's numbers", async () => {
+    const shown = held(json({ view: 'base', metrics: metrics(-346903, 13) }))
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/metrics?adjustment=base`]: shown.later }))
+    expect(await screen.findByText('Reading the view…')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Run result' })).not.toBeInTheDocument()
+    shown.answer()
+    expect(await screen.findByRole('tablist', { name: 'Run result' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Net P&L' })).toBeInTheDocument()
+  })
+
+  it('keeps the numbers shown while the next view of the same run is read', async () => {
+    const next = held(json({ view: 'a1', metrics: metrics(-1041001, 7) }))
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        ...viewRoutes('a1', -1041001, 7),
+        [`GET ${RUN}/metrics?adjustment=a1`]: next.later,
+        [`GET ${RUN}/adjustments`]: json({
+          current_adjustment_id: null,
+          items: [{ adjustment_id: 'a1', settings: ADJUSTED, created_ts: 0, created_by: 'ann', metrics: metrics(-1041001, 7) }],
+        }),
+      }),
+    )
+    const net = () => within(screen.getByRole('group', { name: 'Net P&L' }))
+    expect(await screen.findByRole('group', { name: 'Net P&L' })).toBeInTheDocument()
+    expect(net().getByText('-₹3,469.03')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /^slippage 1\.5%/ }))
+    expect(net().getByText('-₹3,469.03')).toBeInTheDocument()
+    expect(screen.queryByText('Reading the view…')).not.toBeInTheDocument()
+    next.answer()
+    await waitFor(() => expect(net().getByText('-₹10,410.01')).toBeInTheDocument())
+  })
+})

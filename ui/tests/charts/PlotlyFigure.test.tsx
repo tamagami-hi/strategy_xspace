@@ -24,3 +24,31 @@ describe('PlotlyFigure', () => {
     expect(plotly.purge).toHaveBeenCalledOnce()
   })
 })
+
+describe('PlotlyFigure while its figure is read', () => {
+  beforeEach(() => {
+    plotly.react.mockClear()
+    plotly.purge.mockClear()
+  })
+
+  it('keeps its box before the figure arrives, then draws into the same box', async () => {
+    const { rerender } = render(<PlotlyFigure label="Daily" figure={undefined} />)
+    const box = screen.getByRole('img', { name: 'Daily' })
+    expect(box).toHaveAttribute('aria-busy', 'true')
+    expect(plotly.react).not.toHaveBeenCalled()
+    rerender(<PlotlyFigure label="Daily" figure={{ data: [{ type: 'bar' }] }} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
+    expect(plotly.react.mock.calls[0][0]).toBe(box)
+    expect(box).not.toHaveAttribute('aria-busy')
+  })
+
+  it('draws a changed figure in place, wiping the plot only when it leaves the page', async () => {
+    const { rerender, unmount } = render(<PlotlyFigure label="Daily" figure={{ data: [{ type: 'bar', y: [1] }] }} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
+    rerender(<PlotlyFigure label="Daily" figure={{ data: [{ type: 'bar', y: [2] }] }} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledTimes(2))
+    expect(plotly.purge).not.toHaveBeenCalled()
+    unmount()
+    expect(plotly.purge).toHaveBeenCalledOnce()
+  })
+})

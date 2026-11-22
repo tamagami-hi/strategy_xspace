@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { ACTIVE } from '../../api/queries/runs'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { PendingHeader } from '../../components/PendingHeader'
 import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
 import resultStyles from '../../styles/results.module.css'
@@ -125,7 +126,7 @@ export function SweepResultPage() {
     )
   }
   if (!sweep.data) {
-    return <p className={resultStyles.note}>Reading the sweep…</p>
+    return <PendingHeader title="Reading the sweep…" meta />
   }
   return (
     <section className={styles.page} aria-label="Sweep result">

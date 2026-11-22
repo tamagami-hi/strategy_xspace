@@ -7,7 +7,7 @@ const HEIGHT = 28
 export function Sparkline({ label, values }: { label: string; values: (number | null)[] }) {
   const known = values.filter((value): value is number => value !== null)
   if (known.length < 2) {
-    return null
+    return <div className={styles.spark} aria-hidden="true" />
   }
   const low = Math.min(...known)
   const span = Math.max(...known) - low || 1

@@ -1,8 +1,10 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useMe } from '../../api/queries/admin'
+import { isFirstRead } from '../../api/queries/firstRead'
 import { Drawer } from '../../components/Drawer'
 import { CollapseIcon, ExpandIcon, MenuIcon } from '../../components/icons'
+import homeStyles from '../../styles/home.module.css'
 import styles from '../../styles/shell.module.css'
 import { JobIndicator } from './JobIndicator'
 import { HeaderSlot } from './PageHeader'
@@ -64,6 +66,9 @@ export function AppShell() {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const { pathname } = useLocation()
   useEffect(() => setDrawer(false), [pathname])
+  if (isFirstRead(me)) {
+    return <p className={homeStyles.note}>Checking the session…</p>
+  }
   return (
     <div className={user ? styles.shell : styles.bare} data-collapsed={(user && collapsed) || undefined}>
       {user && (

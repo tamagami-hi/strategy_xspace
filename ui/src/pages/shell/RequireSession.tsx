@@ -8,11 +8,11 @@ export function RequireSession() {
   if (me.isPending) {
     return <p className={styles.note}>Checking the session…</p>
   }
-  if (me.isError) {
-    if (me.error instanceof ApiError && me.error.status === 401) {
-      return <Navigate to="/login" />
-    }
-    return <p className={styles.problem}>{me.error.message}</p>
+  if (me.error instanceof ApiError && me.error.status === 401) {
+    return <Navigate to="/login" />
+  }
+  if (me.data === undefined) {
+    return <p className={styles.problem}>{me.error?.message}</p>
   }
   if (me.data.user.must_change_password) {
     return <Navigate to="/change-password" />

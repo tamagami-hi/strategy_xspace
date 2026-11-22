@@ -3,6 +3,7 @@ import { getJson, sendJson } from '../client'
 import type { Catalogue, Items, Page, PlanRow, RunCreated, StrategyDetail, Validated } from '../types'
 import type { JobRow, JobTarget, MarketDay, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
 import { useSend, useToken } from './admin'
+import { keptFor } from './kept'
 import { type Range, strategiesKey } from './strategies'
 
 export const jobsKey = ['jobs']
@@ -46,6 +47,7 @@ export function useCatalogue(range: Range | null, includeUntrusted: boolean) {
     queryKey: ['market', 'underlyings', range?.from, range?.to, includeUntrusted],
     queryFn: () => getJson<Catalogue>(`/api/v1/market/underlyings?from=${range?.from}&to=${range?.to}${untrusted}`),
     enabled: range !== null,
+    placeholderData: keptFor('underlyings'),
   })
 }
 

@@ -19,23 +19,39 @@ function themed(layout: object | undefined) {
   }
 }
 
-export function PlotlyFigure({ label, figure }: { label: string; figure: Figure }) {
+function plotly() {
+  return import('plotly.js-dist-min').then((loaded) => loaded.default)
+}
+
+type Plotly = Awaited<ReturnType<typeof plotly>>
+
+export function PlotlyFigure({ label, figure }: { label: string; figure: Figure | undefined }) {
   const node = useRef<HTMLDivElement>(null)
+  const drawer = useRef<Plotly | null>(null)
+  useEffect(() => {
+    const target = node.current
+    return () => {
+      if (target) {
+        drawer.current?.purge(target)
+      }
+    }
+  }, [])
   useEffect(() => {
     const target = node.current
     let left = false
-    let purge: (() => void) | null = null
-    void import('plotly.js-dist-min').then(({ default: Plotly }) => {
-      if (left || !target) {
-        return
-      }
-      void Plotly.react(target, figure.data, themed(figure.layout), CONFIG)
-      purge = () => Plotly.purge(target)
-    })
+    if (target && figure) {
+      void plotly().then((Plotly) => {
+        if (!left) {
+          drawer.current = Plotly
+          void Plotly.react(target, figure.data, themed(figure.layout), CONFIG)
+        }
+      })
+    }
     return () => {
       left = true
-      purge?.()
     }
   }, [figure])
-  return <div ref={node} role="img" aria-label={label} className={styles.figure} />
+  return (
+    <div ref={node} role="img" aria-label={label} aria-busy={figure === undefined || undefined} className={styles.figure} />
+  )
 }

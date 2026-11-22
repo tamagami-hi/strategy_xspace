@@ -32,6 +32,15 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, null, fallback)
 }
 
+const FIRST_SERVER_ERROR = 500
+const TOO_MANY_REQUESTS = 429
+const READS_RETRIED = 2
+
+export function mayRetry(failures: number, error: Error) {
+  const passing = !(error instanceof ApiError) || error.status >= FIRST_SERVER_ERROR || error.status === TOO_MANY_REQUESTS
+  return passing && failures < READS_RETRIED
+}
+
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',

@@ -1,0 +1,11 @@
+.reservedAction {
+  display: inline-block;
+  min-height: 2.25rem;
+}
+.reserved {
+  display: contents;
+  visibility: hidden;
+}
+.shown {
+  display: contents;
+}

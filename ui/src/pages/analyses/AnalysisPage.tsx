@@ -1,8 +1,10 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { useAnalysis } from '../../api/queries/analyses'
+import { useAnalysis, useReport } from '../../api/queries/analyses'
+import { isFirstRead } from '../../api/queries/firstRead'
 import { useRun } from '../../api/queries/results'
 import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
+import { PendingHeader } from '../../components/PendingHeader'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -66,8 +68,9 @@ function viewText({ subject_kind: kind, adjustment_id: adjustment, seed }: Analy
 export function AnalysisPage() {
   const { id } = useParams({ from: '/signed/analyses/$id' })
   const analysis = useAnalysis(id)
-  if (analysis.isPending) {
-    return <p className={styles.note}>Reading the analysis…</p>
+  const report = useReport(id, analysis.data?.status === 'done')
+  if (analysis.isPending || isFirstRead(report)) {
+    return <PendingHeader title="Reading the analysis…" meta />
   }
   if (analysis.isError) {
     return (

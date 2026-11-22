@@ -4,6 +4,7 @@ import { useChangeStrategy, useDeleteStrategy } from '../../api/queries/strategi
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { Dialog } from '../../components/Dialog'
+import { Reserved } from '../../components/Reserved'
 import { MoreIcon } from '../../components/icons'
 import { Menu } from '../../components/Menu'
 import { istDateTime } from '../../format/time'
@@ -103,7 +104,17 @@ function Meta({ detail }: { detail: StrategyFull }) {
   )
 }
 
-export function StrategyHeader({ detail, shown, owner }: { detail: StrategyFull; shown: number; owner: boolean }) {
+export function StrategyHeader({
+  detail,
+  shown,
+  owner,
+  checking,
+}: {
+  detail: StrategyFull
+  shown: number
+  owner: boolean
+  checking: boolean
+}) {
   const search = { strategy: detail.id, version: shown }
   return (
     <PageHeader
@@ -112,8 +123,8 @@ export function StrategyHeader({ detail, shown, owner }: { detail: StrategyFull;
       actions={
         <>
           <VersionPicker detail={detail} shown={shown} />
-          {owner && (
-            <>
+          {(owner || checking) && (
+            <Reserved until={checking}>
               <Link to="/runs/new" search={search} data-variant="primary">
                 Set up a run
               </Link>
@@ -121,7 +132,7 @@ export function StrategyHeader({ detail, shown, owner }: { detail: StrategyFull;
                 Set up a sweep
               </Link>
               <OwnerActions detail={detail} />
-            </>
+            </Reserved>
           )}
         </>
       }

@@ -16,6 +16,7 @@ import type {
   TradesPage,
 } from '../types'
 import { useMe, useToken } from './admin'
+import { keptFor } from './kept'
 import { jobsKey } from './runs'
 
 const RUN_POLL_MS = 2_000
@@ -118,6 +119,7 @@ export function useMetrics(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'metrics', view],
     queryFn: () => getJson<{ view: string; metrics: Metrics }>(`/api/v1/runs/${id}/metrics?adjustment=${view}`),
     enabled: done,
+    placeholderData: keptFor(id),
   })
 }
 
@@ -126,6 +128,7 @@ export function useDaily(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'daily', view],
     queryFn: () => getJson<{ view: string; days: DayRow[] }>(`/api/v1/runs/${id}/daily?adjustment=${view}`),
     enabled: done,
+    placeholderData: keptFor(id),
   })
 }
 
@@ -134,6 +137,7 @@ export function useEquity(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'equity', view],
     queryFn: () => getJson<EquityCurve>(`/api/v1/runs/${id}/equity?adjustment=${view}`),
     enabled: done,
+    placeholderData: keptFor(id),
   })
 }
 
@@ -158,6 +162,7 @@ export function useTradePages(id: string, view: string, filters: TradeFilters) {
     queryFn: ({ pageParam }) => getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
+    placeholderData: keptFor(id),
   })
 }
 
@@ -174,6 +179,7 @@ export function useEventPages(id: string, filters: EventFilters) {
     queryFn: ({ pageParam }) => getJson<Page<EventRow>>(`/api/v1/runs/${id}/events?${eventsQuery(filters, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
+    placeholderData: keptFor(id),
   })
 }
 
@@ -182,6 +188,7 @@ export function useBreakdown(id: string, view: string, by: BreakdownBy) {
     queryKey: ['runs', id, 'breakdown', view, by],
     queryFn: () =>
       getJson<{ by: BreakdownBy; rows: BreakdownRow[] }>(`/api/v1/runs/${id}/breakdown?adjustment=${view}&by=${by}`),
+    placeholderData: keptFor(id),
   })
 }
 

@@ -1,10 +1,13 @@
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
-import { type Access, useAccess, useRun } from '../../api/queries/results'
+import { isFirstRead } from '../../api/queries/firstRead'
+import { type Access, useAccess, useAdjustments, useRun } from '../../api/queries/results'
 import type { RunDetail } from '../../api/types'
 import { Dialog } from '../../components/Dialog'
 import { Menu } from '../../components/Menu'
 import { MoreIcon } from '../../components/icons'
+import { PendingHeader } from '../../components/PendingHeader'
+import { Reserved } from '../../components/Reserved'
 import { partOf } from '../../format/counts'
 import { RunView, type RunViewState, ViewActions, useRunView } from '../../results/RunView'
 import { SharePanel } from '../../results/SharePanel'
@@ -59,7 +62,11 @@ function Header({ detail, access, state }: { detail: RunDetail; access: Access; 
       actions={
         <>
           {state && <ViewActions state={state} />}
-          {access === 'owner' && <OwnerActions detail={detail} />}
+          {(access === 'owner' || access === 'checking') && (
+            <Reserved until={access === 'checking'}>
+              <OwnerActions detail={detail} />
+            </Reserved>
+          )}
         </>
       }
     />
@@ -78,6 +85,10 @@ function Done({ detail, access }: { detail: RunDetail; access: Access }) {
 
 function Result({ detail }: { detail: RunDetail }) {
   const access = useAccess(detail)
+  const adjustments = useAdjustments(detail.id, detail.status === 'done')
+  if (isFirstRead(adjustments)) {
+    return <PendingHeader title="Reading the run…" meta actions />
+  }
   return (
     <section className={styles.page} aria-label="Run result">
       {detail.status === 'done' ? (
@@ -100,7 +111,7 @@ export function RunResultPage() {
   const { id } = useParams({ from: '/signed/runs/$id' })
   const run = useRun(id)
   if (run.isPending) {
-    return <p className={styles.note}>Reading the run…</p>
+    return <PendingHeader title="Reading the run…" meta actions />
   }
   if (run.isError) {
     return (

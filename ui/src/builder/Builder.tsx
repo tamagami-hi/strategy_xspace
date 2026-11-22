@@ -1,6 +1,9 @@
 import { type ReactNode, useId } from 'react'
+import { isFirstRead } from '../api/queries/firstRead'
+import { useUnderlyings } from '../api/queries/strategies'
 import type { Problem } from '../api/types'
 import { SectionIndex } from '../components/SectionIndex'
+import notes from '../styles/builder.module.css'
 import styles from '../styles/builderLayout.module.css'
 import { BuilderForm, type FormProps } from './BuilderForm'
 import type { Draft } from './draft'
@@ -37,6 +40,10 @@ export function Summary({ draft, verdict, actions }: { draft: Draft; verdict: Re
 
 export function Builder({ summary, below, ...props }: FormProps & { summary: ReactNode; below?: ReactNode }) {
   const ids = useId()
+  const catalogue = useUnderlyings()
+  if (isFirstRead(catalogue)) {
+    return <p className={notes.note}>Reading what can be backtested…</p>
+  }
   return (
     <div className={styles.builder}>
       <div className={styles.indexColumn}>

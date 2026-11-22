@@ -30,7 +30,7 @@ function AnalysisFigure({ id, figure }: { id: string; figure: SweepFigure }) {
           {drawn.error.message}
         </p>
       )}
-      {drawn.data && <PlotlyFigure label={figure.title} figure={drawn.data} />}
+      {!drawn.isError && <PlotlyFigure label={figure.title} figure={drawn.data} />}
     </figure>
   )
 }

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { isFirstRead } from '../api/queries/firstRead'
 import { type Access, useAdjustments, useDaily, useMetrics } from '../api/queries/results'
 import { useVersion } from '../api/queries/runs'
 import type { Applied, RunDetail } from '../api/types'
 import { Drawer } from '../components/Drawer'
 import { FailedRead } from '../components/FailedRead'
+import { Reserved } from '../components/Reserved'
 import { Tabs } from '../components/Tabs'
 import { AdjustIcon } from '../components/icons'
 import styles from '../styles/results.module.css'
@@ -59,6 +61,7 @@ export function useRunView(detail: RunDetail, access: Access) {
   return {
     detail,
     owner,
+    checking: access === 'checking',
     applied,
     kept,
     adjusting,
@@ -85,11 +88,13 @@ export function ViewActions({ state }: { state: RunViewState }) {
   return (
     <>
       <ViewPicker run={state.detail.id} view={state.view} onView={state.show} />
-      {state.owner && (
-        <button type="button" aria-haspopup="dialog" onClick={() => state.setAdjusting(true)}>
-          <AdjustIcon />
-          Adjust
-        </button>
+      {(state.owner || state.checking) && (
+        <Reserved until={state.checking}>
+          <button type="button" aria-haspopup="dialog" onClick={() => state.setAdjusting(true)}>
+            <AdjustIcon />
+            Adjust
+          </button>
+        </Reserved>
       )}
     </>
   )
@@ -128,6 +133,14 @@ export function RunView({ state }: { state: RunViewState }) {
     days: days ?? null,
     trials,
     benchmarkSharpe: detail.benchmark_sharpe,
+  }
+  if (isFirstRead(metrics) || isFirstRead(daily)) {
+    return (
+      <>
+        {owner && <AdjustDrawer state={state} />}
+        <p className={styles.note}>Reading the view…</p>
+      </>
+    )
   }
   return (
     <>

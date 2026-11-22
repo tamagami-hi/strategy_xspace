@@ -130,7 +130,7 @@ export function FigureBody({ id, name }: { id: string; name: string }) {
   return (
     <>
       <Problems error={figure.error} />
-      {figure.data && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
+      {!figure.error && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
     </>
   )
 }

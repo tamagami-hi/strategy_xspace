@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
+import { PendingHeader } from '../../components/PendingHeader'
 import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
@@ -56,7 +57,7 @@ function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const [tab, setTab] = useState<StrategyTab>('definition')
   return (
     <>
-      <StrategyHeader detail={detail} shown={shown} owner={owner} />
+      <StrategyHeader detail={detail} shown={shown} owner={owner} checking={access === 'checking'} />
       {access === 'admin' && <p className={styles.note}>{adminNote(detail.owner_username, 'strategy')}</p>}
       <Tabs label="The strategy" tabs={TABS} chosen={tab} onChoose={setTab}>
         {tab === 'definition' && <DefinitionTab key={shown} detail={detail} shown={shown} canEdit={owner} />}
@@ -74,7 +75,7 @@ export function StrategyPage() {
   const detail = useStrategyDetail(id)
   return (
     <section className={styles.page} aria-label="Strategy">
-      {detail.isPending && <p className={styles.note}>Reading the strategy…</p>}
+      {detail.isPending && <PendingHeader title="Reading the strategy…" actions />}
       <Refusal error={detail.error} />
       {detail.data && (
         <Shown detail={detail.data} shown={version === undefined ? detail.data.latest_version : Number(version)} />

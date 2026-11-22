@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useAnalysis, useRequestAnalysis } from '../api/queries/analyses'
 import { useMarketStatus } from '../api/queries/session'
 import type { Applied, RunAnalysis, RunDetail } from '../api/types'
+import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { Card } from '../components/Card'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
@@ -83,6 +84,9 @@ function FromSuite({
 }) {
   const analysis = useAnalysis(suite.analysis_id)
   const status = analysis.data?.status ?? suite.status
+  if (analysis.isPending && suite.status === 'done') {
+    return <PlotlyFigure label={figureTitle(name)} figure={undefined} />
+  }
   if (analysis.data?.status === 'done' && analysis.data.figures.includes(name)) {
     return <FigureBody id={suite.analysis_id} name={name} />
   }
