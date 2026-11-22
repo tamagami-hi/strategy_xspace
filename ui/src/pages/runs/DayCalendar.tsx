@@ -67,7 +67,19 @@ function Month({ month, days, from, to }: { month: string; days: Map<string, Mar
   )
 }
 
-export function DayCalendar({ label, days, from, to }: { label: string; days: MarketDay[]; from: string; to: string }) {
+export function DayCalendar({
+  label,
+  days,
+  from,
+  to,
+  shown = true,
+}: {
+  label: string
+  days: MarketDay[]
+  from: string
+  to: string
+  shown?: boolean
+}) {
   const inRange = days.filter((day) => day.date >= from && day.date <= to)
   const months = [...new Set(inRange.map((day) => day.date.slice(0, 7)))].toSorted()
   const held = new Map(inRange.map((day) => [day.date, day]))
@@ -76,10 +88,12 @@ export function DayCalendar({ label, days, from, to }: { label: string; days: Ma
       <p className={styles.note}>
         {label}: {inRange.length === 0 ? 'no day' : counted(inRange.length, 'days')} in the archive in this range
       </p>
-      <div className={styles.calendar}>
-        {months.map((month) => (
-          <Month key={month} month={month} days={held} from={from} to={to} />
-        ))}
+      <div hidden={!shown}>
+        <div className={styles.calendar}>
+          {months.map((month) => (
+            <Month key={month} month={month} days={held} from={from} to={to} />
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -90,11 +104,11 @@ function folderOf(source: string) {
   return { index: `INDICES/${name}`, index_fno: 'INDICES_FnO', stocks: 'STOCKS' }[kind] ?? source
 }
 
-export function SourceCalendar({ source, from, to }: { source: string; from: string; to: string }) {
+export function SourceCalendar({ source, from, to, shown }: { source: string; from: string; to: string; shown: boolean }) {
   const days = useMarketDays(source)
   const folder = folderOf(source)
   if (days.isError) {
     return <p className={styles.note}>The archive's days could not be read: {folder}</p>
   }
-  return days.data ? <DayCalendar label={folder} days={days.data.days} from={from} to={to} /> : null
+  return days.data ? <DayCalendar label={folder} days={days.data.days} from={from} to={to} shown={shown} /> : null
 }

@@ -1,4 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useId, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useStrategies } from '../../api/queries/strategies'
 import type { Problem } from '../../api/types'
@@ -6,9 +7,11 @@ import type { SetupSpec } from '../../api/types/runs'
 import { Choose, Section, Text } from '../../builder/fields'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
+import layout from '../../styles/setup.module.css'
 import { filtersText, slippageText } from './baseView'
 import { SourceCalendar } from './DayCalendar'
 import { type Backing, type RunForm, benchmarkOf, daySources, underlyingOf } from './setup'
+import { SETUP_TITLES, setupId } from './setupSections'
 import type { DteQuestion } from './useSetup'
 
 const BENCHMARK_NOTE =
@@ -22,7 +25,7 @@ function instrumentText(name: string, instrument: Backing['instruments'][number]
 export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: (change: Partial<RunForm>) => void }) {
   const { problem } = benchmarkOf(form.benchmark)
   return (
-    <Section title="The benchmark" prefix="/benchmark" issues={[]}>
+    <Section title={SETUP_TITLES.benchmark} prefix="/benchmark" issues={[]} id={setupId('benchmark')}>
       <Text label="Benchmark Sharpe, annualised" value={form.benchmark} onChange={(benchmark) => onChange({ benchmark })} />
       <p className={styles.note}>{BENCHMARK_NOTE}</p>
       {problem && <p className={styles.problem}>{problem}</p>}
@@ -44,8 +47,10 @@ export function RangeSection({
   found: Backing
 }) {
   const left = found.untrustedDays ?? []
+  const [shown, setShown] = useState(false)
+  const calendar = useId()
   return (
-    <Section title="The range" prefix="/range" issues={[]}>
+    <Section title={SETUP_TITLES.range} prefix="/range" issues={[]} id={setupId('range')}>
       <div className={styles.row}>
         <label>
           From
@@ -69,8 +74,25 @@ export function RangeSection({
           {instrumentText(underlyingOf(spec).name, instrument)}
         </p>
       ))}
-      {range &&
-        daySources(spec).map((source) => <SourceCalendar key={source} source={source} from={range.from} to={range.to} />)}
+      {range && (
+        <>
+          <button
+            type="button"
+            data-variant="ghost"
+            className={layout.fold}
+            aria-expanded={shown}
+            aria-controls={calendar}
+            onClick={() => setShown(!shown)}
+          >
+            Show the calendar
+          </button>
+          <div id={calendar}>
+            {daySources(spec).map((source) => (
+              <SourceCalendar key={source} source={source} from={range.from} to={range.to} shown={shown} />
+            ))}
+          </div>
+        </>
+      )}
       {left.length > 0 && (
         <>
           <p className={styles.note}>Left out, their strike axis may be wrong (row 28): {left.join(', ')}</p>
@@ -90,7 +112,7 @@ export function RangeSection({
 
 export function BaseViewSection({ spec }: { spec: SetupSpec }) {
   return (
-    <Section title="The base view" prefix="/base" issues={[]}>
+    <Section title={SETUP_TITLES.base} prefix="/base" issues={[]} id={setupId('base')}>
       <p className={styles.plain}>
         {filtersText(spec.filters)}; {slippageText(spec.slippage.pct_of_premium)}
       </p>
@@ -105,7 +127,7 @@ export function BaseViewSection({ spec }: { spec: SetupSpec }) {
 
 export function DteSection({ question }: { question: DteQuestion }) {
   return (
-    <Section title="The DTE filter" prefix="/filters/dte" issues={[]}>
+    <Section title={SETUP_TITLES.dte} prefix="/filters/dte" issues={[]} id={setupId('dte')}>
       <p role="note" className={styles.warning}>
         {question.message}
       </p>

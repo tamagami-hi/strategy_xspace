@@ -105,8 +105,9 @@ describe('run setup: the range', () => {
         ],
       }),
     })
-    const october = await screen.findByRole('table', { name: 'October 2026' })
-    expect(screen.getByText('INDICES/NIFTY: 2 days in the archive in this range')).toBeInTheDocument()
+    expect(await screen.findByText('INDICES/NIFTY: 2 days in the archive in this range')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Show the calendar' }))
+    const october = screen.getByRole('table', { name: 'October 2026' })
     expect(within(october).getByRole('cell', { name: '2026-10-19, in the archive' })).toBeInTheDocument()
     expect(within(october).getByRole('cell', { name: '2026-10-20, in the archive, strike axis untrusted' })).toBeInTheDocument()
   })

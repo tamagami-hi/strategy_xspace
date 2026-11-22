@@ -3,6 +3,7 @@ import type { DataMode, RunFillModel } from '../../api/types/runs'
 import { Choose, Section, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
 import { type RunForm, capitalOf } from './setup'
+import { SETUP_TITLES, setupId } from './setupSections'
 
 const NO_CANDLES = 'no candle data yet'
 const MODES: [DataMode, string][] = [
@@ -101,7 +102,7 @@ export function RunFields({
     ...plans.map((row) => [String(row.id), `${row.name}, ${row.instrument_kind}, from ${row.effective_from}`] as const),
   ]
   return (
-    <Section title="The run" prefix="/run" issues={[]}>
+    <Section title={SETUP_TITLES.run} prefix="/run" issues={[]} id={setupId('run')}>
       <label>
         Run name
         <input value={form.name} placeholder={namePlaceholder} onChange={(event) => onChange({ name: event.target.value })} />
