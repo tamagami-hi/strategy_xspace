@@ -38,24 +38,16 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - The operator often drives sessions from a phone. Use `release_manager/status.sh --do <op>` (never the interactive menu) and keep replies short.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **89%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 33%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **0%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 0%, stage D after the first run 0%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
-| A | A0-A7 the thin slice | all | built |
-| B | B1 matrix reader | data | built |
-| B | B3 matrix registry | data | built |
-| B | B6 Python worker | product | built |
-| B | B4 simulator | data+engine+product+metrics | 35 of 35 tasks landed |
-| B | B9 accounts and admin | product | 21 of 21 tasks landed |
-| B | B2 replay store | data+product | 18 of 18 tasks landed |
-| B | B5 full builder | engine+product | 24 of 24 tasks landed |
-| B | B7 analytics | engine+product+metrics+validation+analytics+data | 99 of 99 tasks landed |
-| B | B10 market data API | data | 22 of 22 tasks landed |
-| B | B8 full dashboard | product+dashboard | 39 of 39 tasks landed |
 | C | C1 candles | - | waits for tickvault's candle files |
 | C | C2 SPAN margin | - | waits for the operator |
-| C | C3 first deploy | product | 4 of 4 tasks landed; C3 close, the operator's deploy: 1 parked |
+| D | D1 sign-in by user id | product | not started; no task covers D1.unbind, D1.docs |
+| D | D2 instrument list without flicker | dashboard | not started; no task covers D2.scroll |
+| D | D3 dashboard overhaul | dashboard | waits for a design plan the operator approves: how the information is categorised and how the new interface looks; no task covers D3.plan, D3.build |
+| D | D4 the base view's analysis | product | not started; no task covers D4.memory |
 
 Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
 <!-- /tally:standing -->
