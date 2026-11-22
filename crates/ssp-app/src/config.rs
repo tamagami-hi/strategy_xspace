@@ -10,6 +10,7 @@ pub const DEFAULT_HOME: &str = "/app";
 pub const DEFAULT_SESSION_DAYS: i64 = 7;
 pub const DEFAULT_AUDIT_DAYS: i64 = 365;
 pub const DEFAULT_TRIALS_PER_SWEEP: i64 = 5000;
+pub const DEFAULT_REPLAYS_PER_USER: i64 = 1;
 
 pub const DEFAULT_LIMITS: Limits = Limits {
     jobs_per_user: 1,
@@ -219,7 +220,7 @@ impl AppConfig {
         let replays_per_user = limit(
             "SSP_MAX_REPLAYS_PER_USER",
             "max_replays_per_user",
-            resources::REPLAYS_PER_USER,
+            DEFAULT_REPLAYS_PER_USER,
         )?;
         let trials_per_sweep = limit(
             "SSP_MAX_TRIALS_PER_SWEEP",

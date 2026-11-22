@@ -208,10 +208,10 @@ async fn invalid_values_unknown_keys_cache_writes_and_resource_violations_leave_
         assert_eq!(reply.body["error"]["details"][0]["path"], "value");
     }
     for (key, value) in [
-        ("max_builder_jobs", json!(3)),
+        ("max_builder_jobs", json!(5)),
         ("max_analysis_jobs", json!(3)),
-        ("max_replays_per_user", json!(2)),
-        ("max_jobs_per_user", json!(3)),
+        ("max_replays_per_user", json!(3)),
+        ("max_jobs_per_user", json!(5)),
         ("default_user_quota_bytes", json!(-1)),
         ("default_user_quota_bytes", json!(u64::MAX)),
         ("cache_budget_gib", json!(100)),

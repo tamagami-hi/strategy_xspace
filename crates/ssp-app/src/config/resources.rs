@@ -1,13 +1,14 @@
-const APP_MEMORY_MIB: i64 = 1280;
+const APP_MEMORY_MIB: i64 = 3072;
 const PROCESS_MEMORY_MIB: i64 = 96;
 const SYSTEM_MEMORY_MIB: i64 = 96;
-const REPLAY_USERS: i64 = 2;
+const POOL_MEMORY_MIB: i64 = 384;
+const REPLAY_USERS: i64 = 3;
 const REPLAY_MEMORY_MIB: i64 = 160;
 const BUILDER_MEMORY_MIB: i64 = 384;
-const WORKER_MEMORY_MIB: i64 = 2048;
-const ANALYSIS_MEMORY_MIB: i64 = 1024;
+const WORKER_MEMORY_MIB: i64 = 5120;
+const ANALYSIS_MEMORY_MIB: i64 = 2048;
 
-pub const REPLAYS_PER_USER: i64 = 1;
+pub const REPLAYS_PER_USER: i64 = 2;
 pub const MOST_REPLAYS: usize = (REPLAY_USERS * REPLAYS_PER_USER) as usize;
 
 pub fn maximum(key: &str) -> Option<i64> {
@@ -16,6 +17,7 @@ pub fn maximum(key: &str) -> Option<i64> {
             (APP_MEMORY_MIB
                 - PROCESS_MEMORY_MIB
                 - SYSTEM_MEMORY_MIB
+                - POOL_MEMORY_MIB
                 - REPLAY_USERS * REPLAYS_PER_USER * REPLAY_MEMORY_MIB)
                 / BUILDER_MEMORY_MIB,
         ),

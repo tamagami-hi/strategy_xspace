@@ -62,12 +62,27 @@ fn limits_reject_null_strings_floats_booleans_nonpositive_and_overflow() {
 }
 
 #[test]
+fn concurrency_reaches_the_measured_resource_allocation() {
+    for (key, value) in [
+        ("max_builder_jobs", 4),
+        ("max_analysis_jobs", 2),
+        ("max_replays_per_user", 2),
+    ] {
+        assert_eq!(check(key, json!(value)).unwrap(), json!(value), "{key}");
+    }
+    assert_eq!(
+        checked("max_jobs_per_user", json!(4), Some(4), Some(1)).unwrap(),
+        json!(4)
+    );
+}
+
+#[test]
 fn concurrency_never_exceeds_the_measured_resource_allocation() {
     for (key, value) in [
-        ("max_builder_jobs", 3),
+        ("max_builder_jobs", 5),
         ("max_analysis_jobs", 3),
-        ("max_replays_per_user", 2),
-        ("max_jobs_per_user", 3),
+        ("max_replays_per_user", 3),
+        ("max_jobs_per_user", 5),
     ] {
         let result = check(key, json!(value));
         assert!(result.is_err(), "accepted {key}={value}");

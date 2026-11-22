@@ -305,10 +305,10 @@ fn replay_and_trial_limits_use_only_the_planned_operational_defaults() {
 #[test]
 fn resource_limits_cannot_be_raised_without_a_new_measured_allocation() {
     for (name, value) in [
-        ("SSP_MAX_BUILDER_JOBS", "3"),
+        ("SSP_MAX_BUILDER_JOBS", "5"),
         ("SSP_MAX_ANALYSIS_JOBS", "3"),
-        ("SSP_MAX_REPLAYS_PER_USER", "2"),
-        ("SSP_MAX_JOBS_PER_USER", "3"),
+        ("SSP_MAX_REPLAYS_PER_USER", "3"),
+        ("SSP_MAX_JOBS_PER_USER", "5"),
     ] {
         assert!(
             AppConfig::from_lookup(lookup(&[(name, value)])).is_err(),
@@ -320,6 +320,26 @@ fn resource_limits_cannot_be_raised_without_a_new_measured_allocation() {
         ("SSP_MAX_BUILDER_JOBS", "1"),
     ];
     assert!(AppConfig::from_lookup(lookup(&values)).is_err());
+}
+
+#[test]
+fn the_measured_allocation_admits_four_builder_jobs_two_analyses_and_two_replays_each() {
+    let config = AppConfig::from_lookup(lookup(&with(&[
+        ("SSP_MAX_JOBS_PER_USER", "4"),
+        ("SSP_MAX_BUILDER_JOBS", "4"),
+        ("SSP_MAX_ANALYSIS_JOBS", "2"),
+        ("SSP_MAX_REPLAYS_PER_USER", "2"),
+    ])))
+    .unwrap();
+    assert_eq!(
+        (
+            config.limits.jobs_per_user,
+            config.limits.builder_jobs,
+            config.limits.analysis_jobs,
+            config.replays_per_user
+        ),
+        (4, 4, 2, 2)
+    );
 }
 
 #[test]
