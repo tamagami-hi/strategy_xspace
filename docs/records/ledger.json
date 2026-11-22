@@ -42,7 +42,63 @@
           "what": "accounts-and-access, http-api, data-model and the manual describe the new sign-in"
         }
       ],
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 accounts unbound from a Google email",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "brief": "ACC-1 as replaced on 2026-11-22: every user signs in through the company's one Access account, then the app's own login with a user id and password. Remove the binding: login (crates/ssp-app/src/auth/login.rs) and the session checks no longer compare the Access email with the account's; the admin creates and edits users without an email; the seed no longer needs SSP_ADMIN_EMAIL; the password rule stops reading the email's local part. Access itself stays: every route but /health still needs a verified Access JWT (gate.rs), and sessions and the audit log may keep recording the Access email as who came through Access. Schema: users.email is `not null unique` (migrations/0001_init.sql). A release must start on its successor's schema (617374f, tests/integration/app/migrations.rs), so the previous release must still run after this migration: choose the change that keeps a rollback working and record the choice in one line (rule 10). Tests first (rule 12); the existing tests that assert the refusal of a mismatched email are replaced, never weakened in place.",
+          "paths": [
+            "crates/ssp-app/src/auth",
+            "crates/ssp-app/src/admin",
+            "crates/ssp-app/src/db",
+            "crates/ssp-core/src/access",
+            "migrations",
+            "tests/unit/app",
+            "tests/integration/app",
+            "ui/src/pages/admin",
+            "release_manager/stacks/strategy_space/.env.example"
+          ],
+          "covers": [
+            "D1.unbind"
+          ],
+          "cites": [
+            "ACC-1"
+          ],
+          "accept": [
+            "Two accounts the admin made sign in, one after the other, through the same Access email, each with only its user id and password.",
+            "No route refuses a request because its Access email differs from the account's, and creating a user needs no email.",
+            "Every route but /health still refuses a request without a verified Access sign-in.",
+            "The previous release still starts on the migrated schema (the migrations test).",
+            "cargo test --workspace --locked, clippy -D warnings and fmt pass; coverage stays above 80%."
+          ]
+        },
+        {
+          "id": "2 the sign-in's documents",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "brief": "The documents describe the new sign-in by the milestone's end (rule 21): docs/completed/accounts/accounts-and-access.md, docs/plans/next/http-api.md, docs/plans/next/data-model.md, docs/manual (the admin's user pages) and .env.example's comments on SSP_ADMIN_EMAIL; ACC-1's status line to built.",
+          "paths": [
+            "docs",
+            "release_manager/stacks/strategy_space/.env.example"
+          ],
+          "covers": [
+            "D1.docs"
+          ],
+          "cites": [
+            "ACC-1"
+          ]
+        },
+        {
+          "id": "D1 close",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "brief": "The build log's D1 section (buildlog_append, group platform) and CLAUDE.md's line; the operator decides when it ships, as a 0.1.x patch."
+        }
+      ]
     },
     {
       "id": "D2",
@@ -60,7 +116,36 @@
           ]
         }
       ],
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 the instrument list scrolls steadily",
+          "track": "dashboard",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator, after the first run: on the new strategy page, scrolling the instrument list flickered and had other issues. The list is ui/src/builder/UnderlyingPicker.tsx over the shared ui/src/components/VirtualTable.tsx (@tanstack/react-virtual), which assumes every row is exactly 30 px (estimateSize, no measureElement) and pads with spacer rows. Rows taller than that, a radio and wrapped text, put the virtualizer's offsets out of step with the DOM. Check that first, then fix the class (rule 17): VirtualTable is shared by the trades, days, events, store-days, admin events and shared lists, so the fix holds for all of them. Reproduce at phone width too. A journey scrolls the list over the real catalogue and checks rows stay in order without jumps.",
+          "paths": [
+            "ui/src/components",
+            "ui/src/builder",
+            "ui/src/styles",
+            "ui/tests"
+          ],
+          "covers": [
+            "D2.scroll"
+          ],
+          "accept": [
+            "Scrolling the instrument list from top to bottom and back shows every row once, in order, with no row jumping or blanking, on desktop and at 375 px.",
+            "The other VirtualTable lists keep working; their tests and journeys pass.",
+            "npm run typecheck, the Vitest coverage and the end-to-end journeys pass."
+          ]
+        },
+        {
+          "id": "D2 close",
+          "track": "dashboard",
+          "status": "planned",
+          "also": [],
+          "brief": "The build log's D2 section (buildlog_append, group platform) and CLAUDE.md's line."
+        }
+      ]
     },
     {
       "id": "D3",
@@ -83,7 +168,42 @@
           ]
         }
       ],
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 the overhaul's plan",
+          "track": "dashboard",
+          "status": "planned",
+          "also": [],
+          "brief": "With the operator: what the information is and how it groups into categories (the operator, after the first run: 'there are a lot of info here but i need proper categorization'), the pages and the navigation, and the visual design, written as a plan in docs/plans/next/ and approved by the operator before any build.",
+          "paths": [
+            "docs/plans/next"
+          ],
+          "covers": [
+            "D3.plan"
+          ]
+        },
+        {
+          "id": "2 the dashboard rebuilt to the plan",
+          "track": "dashboard",
+          "status": "planned",
+          "also": [],
+          "waits": "the operator's approval of task 1's plan",
+          "brief": "The dashboard rebuilt to the approved plan; every journey kept or replaced, never dropped silently.",
+          "paths": [
+            "ui"
+          ],
+          "covers": [
+            "D3.build"
+          ]
+        },
+        {
+          "id": "D3 close",
+          "track": "dashboard",
+          "status": "planned",
+          "also": [],
+          "brief": "The build log's D3 section (group platform), dashboard.md and CLAUDE.md's line."
+        }
+      ]
     },
     {
       "id": "D4",
@@ -101,13 +221,45 @@
           ]
         }
       ],
-      "tasks": []
+      "tasks": [
+        {
+          "id": "1 a full analysis within its address space",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "brief": "On beonedge on 2026-11-22 the base view's full analysis (16 analyses over an 84-day NIFTY run) died after 3 s at RLIMIT_AS 2,048 MiB, the worker's first job since start, while the same analyses of the same run completed twice for adjusted views. B7 saw the same intermittent reservation at 1,024 MiB (docs/engine/build-log.md). Find what reserves the address space (thread pools, allocator arenas, a library's first-use cache), measure VmPeak of the child over an 84-day view several times (rule 19, with the command), and make it fit every time, by pinning what reserves or by a measured limit (architecture §6 budgets two analyses of 2,048 MiB in the worker's 5 GiB; raising it is the operator's). Second: python/ssp_worker/child.py re-raises MemoryError and exits before report.json is written, so a failed analysis leaves no report: the analyses that finished must still be written, with the report partial and the failure named. Read the run's view on beonedge only through `docker exec ssp-worker` (rule 8), never write there.",
+          "paths": [
+            "python/ssp_worker",
+            "tests/python/ssp_worker",
+            "release_manager/stacks/strategy_space/compose.strategy_space.yml"
+          ],
+          "covers": [
+            "D4.memory"
+          ],
+          "accept": [
+            "A full analysis of an 84-day view completes within its limit in at least 10 runs in a row, the first after a fresh worker start included, VmPeak recorded with the command.",
+            "An analysis stopped by its memory limit writes report.json with status partial, the analyses that finished and the one that failed.",
+            "pytest with coverage above 80% and ruff pass."
+          ]
+        },
+        {
+          "id": "D4 close",
+          "track": "product",
+          "status": "planned",
+          "also": [],
+          "brief": "The build log's D4 section (buildlog_append, group engine) and CLAUDE.md's line."
+        }
+      ]
     }
   ],
   "other": [
     {
       "commit": "804d57d",
       "note": "docs: CLAUDE.md's ledger block for cycle 2 (C1, C2 carried; phase D added)"
+    },
+    {
+      "commit": "cd8cd4d",
+      "note": "docs: CLAUDE.md's ledger block with phase D's tasks planned"
     }
   ]
 }

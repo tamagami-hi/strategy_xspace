@@ -181,6 +181,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-11-22T16:43:39.859Z"
+      },
       "accept": [
         "Any account the admin creates signs in behind the company's one Access account with only its user id and password.",
         "No account needs or stores a Google email of its own, and no request is refused for its Access email differing from the account's.",
