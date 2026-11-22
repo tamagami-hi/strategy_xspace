@@ -29,6 +29,7 @@ import { StrategyEditorPage } from './pages/strategies/StrategyEditorPage'
 import { StrategyListPage } from './pages/strategies/StrategyListPage'
 import { StrategyPage } from './pages/strategies/StrategyPage'
 import { SweepResultPage } from './pages/sweeps/SweepResultPage'
+import { SweepListPage } from './pages/sweeps/SweepListPage'
 import { SweepSetupPage } from './pages/sweeps/SweepSetupPage'
 const rootRoute = createRootRoute({ component: AppShell })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
@@ -99,6 +100,7 @@ const pageRoutes = [
   ['/jobs', JobsPage],
   ['/runs', RunListPage],
   ['/shared', SharedWithMePage],
+  ['/sweeps', SweepListPage],
   ['/strategies', StrategyListPage],
   ['/strategies/new', StrategyEditorPage],
 ] as const

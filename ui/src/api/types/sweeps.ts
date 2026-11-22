@@ -54,6 +54,7 @@ export interface Sweep {
   best_trial: Trial | null
   analysis_id: string | null
   validation?: Validation | null
+  run_fields?: { name: string; date_from: string; date_to: string }
 }
 export interface Axes {
   x: string

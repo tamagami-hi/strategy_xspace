@@ -1,54 +1,63 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useRunList } from '../../api/queries/runs'
+import { ACTIVE, useRunList } from '../../api/queries/runs'
 import type { RunSummary } from '../../api/types/runs'
-import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { type ListFilter, ListView } from '../../components/ListView'
+import { Menu } from '../../components/Menu'
+import type { Column } from '../../components/VirtualTable'
+import { MoreIcon } from '../../components/icons'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
+import { PageHeader } from '../shell/PageHeader'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from './runColumns'
 
-const PAGE_SIZE = 50
 const MOST_COMPARED = 6
+
+const FILTERS: readonly ListFilter<RunSummary>[] = [
+  { name: 'Finished', keeps: (run) => run.status === 'done' },
+  { name: 'Running or queued', keeps: (run) => ACTIVE.includes(run.status) },
+  { name: 'Failed or cancelled', keeps: (run) => run.status === 'failed' || run.status === 'cancelled' },
+]
 
 function toggled(chosen: string[], id: string) {
   return chosen.includes(id) ? chosen.filter((each) => each !== id) : [...chosen, id]
 }
 
-function Paging({ total, page, onPage }: { total: number; page: number; onPage: (page: number) => void }) {
-  if (total === 0) {
-    return null
-  }
-  const first = page * PAGE_SIZE + 1
-  const last = Math.min(first + PAGE_SIZE - 1, total)
-  return (
-    <div className={styles.row}>
-      <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}>
-        Newer
-      </button>
-      <span className={styles.note}>
-        Runs {first} to {last} of {total}
-      </span>
-      <button type="button" disabled={last === total} onClick={() => onPage(page + 1)}>
-        Older
-      </button>
-    </div>
-  )
-}
-
 function CompareLink({ chosen }: { chosen: string[] }) {
   if (chosen.length < 2) {
-    return <p className={styles.note}>Choose up to {MOST_COMPARED} finished runs to compare them</p>
+    return <span className={styles.note}>Tick up to {MOST_COMPARED} finished runs to compare them</span>
   }
   return (
-    <Link to="/compare" search={{ runs: chosen.join(',') }}>
+    <Link to="/compare" search={{ runs: chosen.join(',') }} data-variant="primary">
       Compare {counted(chosen.length, 'runs')}
     </Link>
   )
 }
 
+function RowActions({ run }: { run: RunSummary }) {
+  const navigate = useNavigate()
+  return (
+    <Menu
+      label={`Actions for ${run.name}`}
+      button={<MoreIcon />}
+      items={[
+        { label: 'Open the result', onSelect: () => void navigate({ to: '/runs/$id', params: { id: run.id } }) },
+        {
+          label: 'Set up another run of this version',
+          onSelect: () =>
+            void navigate({ to: '/runs/new', search: { strategy: run.strategy.id, version: run.strategy.version } }),
+        },
+        {
+          label: 'Open the strategy',
+          onSelect: () => void navigate({ to: '/strategies/$id', params: { id: run.strategy.id } }),
+        },
+      ]}
+    />
+  )
+}
+
 export function RunListPage() {
   const runs = useRunList()
-  const [page, setPage] = useState(0)
   const [chosen, setChosen] = useState<string[]>([])
   const rows = runs.data ?? []
   const columns: Column<RunSummary>[] = [
@@ -70,25 +79,29 @@ export function RunListPage() {
     ...headlineColumns<RunSummary>(),
     { key: 'strategy', header: 'Strategy', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
     { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
+    { key: 'actions', header: '', cell: (run) => <RowActions run={run} /> },
   ]
   return (
     <section className={styles.page} aria-label="Runs">
-      <h2>Your runs</h2>
-      <p className={styles.note}>Newest first; each figure is the run's base view</p>
+      <PageHeader
+        title="Runs"
+        meta={<span>Newest first; each figure is the run's base view</span>}
+        actions={<CompareLink chosen={chosen} />}
+      />
       {runs.isError && (
         <p role="alert" className={styles.problem}>
           {runs.error.message}
         </p>
       )}
-      <CompareLink chosen={chosen} />
-      <VirtualTable
+      <ListView
         label="Runs"
         columns={columns}
-        rows={rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)}
+        rows={rows}
         rowKey={(run) => run.id}
+        searchText={(run) => `${run.name} ${run.strategy.name}`}
+        filters={FILTERS}
         empty={runs.isPending ? 'Reading the runs…' : 'No run yet'}
       />
-      <Paging total={rows.length} page={page} onPage={setPage} />
     </section>
   )
 }

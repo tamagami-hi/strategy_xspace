@@ -20,7 +20,7 @@ function Comparison({ first, second }: { first: RunDetail; second: RunDetail }) 
     request.mutate({ subject_kind: 'compare', subject_ids: [first.id, second.id], kind: 'full', parameters: {} })
   }
   return (
-    <section aria-label="The Sharpe ratios compared" className={styles.trades}>
+    <section aria-label="The Sharpe ratios compared" className={styles.panel}>
       <h3>The Sharpe ratios compared</h3>
       <p className={styles.note}>
         The daily Sharpe ratio of {named(first)} less that of {named(second)}, over the days they share, each under its

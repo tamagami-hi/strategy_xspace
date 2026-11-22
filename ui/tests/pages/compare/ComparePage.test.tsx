@@ -151,6 +151,41 @@ describe('the compare page', () => {
       ...runRoutes(),
       [COMPARE]: json({ error: { code: 'validation_failed', message: 'at most six runs' } }, 400),
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent('at most six runs')
+    expect(await screen.findByText(/at most six runs/)).toBeInTheDocument()
+  })
+
+  it('picks the runs on its own page: adds a finished run and takes one away', async () => {
+    const { router } = renderAt('/compare?runs=r1', {
+      ...runRoutes(),
+      'GET /api/v1/runs?limit=500': json({
+        items: [
+          { ...listed('r1'), status: 'done' },
+          { ...listed('r2'), status: 'done' },
+          { ...listed('r3'), status: 'running' },
+        ],
+        next_cursor: null,
+        total: 3,
+      }),
+    })
+    const picker = await screen.findByRole('group', { name: 'The runs compared' })
+    const add = within(picker).getByLabelText('Add a run')
+    await waitFor(() => expect(within(add).getAllByRole('option').map((option) => option.textContent)).toEqual(['choose a finished run', 'run r2']))
+    await userEvent.selectOptions(add, 'r2')
+    await waitFor(() => expect(router.state.location.search).toEqual({ runs: 'r1,r2' }))
+    await userEvent.click(within(picker).getByRole('button', { name: 'Remove run r1' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ runs: 'r2' }))
   })
 })
+
+function listed(id: string) {
+  return {
+    id,
+    name: `run ${id}`,
+    strategy: { id: 's1', name: 'straddle', version: 1 },
+    date_from: '2026-10-19',
+    date_to: '2026-10-28',
+    days_done: 7,
+    days_total: 7,
+    metrics: null,
+  }
+}

@@ -19,6 +19,14 @@ export function useLifetimeTrials(strategy: string) {
   })
 }
 
+export function useSweepList() {
+  return useQuery({
+    queryKey: ['sweeps', 'list'],
+    queryFn: async () => (await everyItem<Sweep>('/api/v1/sweeps?limit=500')).toReversed(),
+    refetchInterval: (query) => (query.state.data?.some((sweep) => ACTIVE.includes(sweep.status)) ? SWEEP_POLL_MS : false),
+  })
+}
+
 export function useCreateSweep() {
   const token = useToken()
   const client = useQueryClient()

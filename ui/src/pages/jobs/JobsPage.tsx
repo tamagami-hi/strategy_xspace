@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { cancelPath, useCancelJob, useJobs } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
-import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { type ListFilter, ListView } from '../../components/ListView'
+import { Menu } from '../../components/Menu'
+import type { Column } from '../../components/VirtualTable'
+import { MoreIcon } from '../../components/icons'
 import { partOf } from '../../format/counts'
 import { istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { Problems } from '../admin/Problems'
+import { PageHeader } from '../shell/PageHeader'
 
 const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
@@ -74,7 +78,7 @@ function timeOr(ts: number | null, absent: string) {
   return ts === null ? absent : istDateTime(ts)
 }
 
-function Subject({ job }: { job: JobRow }) {
+export function Subject({ job }: { job: JobRow }) {
   const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
   if (run) {
     return (
@@ -105,6 +109,17 @@ export const JOB_SUMMARY: Column<JobRow>[] = [
 ]
 export const JOB_NOTE: Column<JobRow> = { key: 'note', header: 'Note', cell: noteOf }
 
+const FILTERS: readonly ListFilter<JobRow>[] = [
+  { name: 'Running', keeps: (job) => job.status === 'running' || job.status === 'claimed' },
+  { name: 'Queued', keeps: (job) => job.status === 'queued' },
+  { name: 'Done', keeps: (job) => job.status === 'done' },
+  { name: 'Failed or cancelled', keeps: (job) => job.status === 'failed' || job.status === 'cancelled' },
+]
+
+function searchText(job: JobRow) {
+  return [kindName(job.kind), job.status, noteOf(job)].join(' ')
+}
+
 export function JobsPage() {
   const jobs = useJobs()
   const cancel = useCancelJob()
@@ -116,15 +131,17 @@ export function JobsPage() {
     { key: 'duration', header: 'Duration', cell: (job) => durationText(job, Date.now()) },
     JOB_NOTE,
     {
-      key: 'cancel',
+      key: 'actions',
       header: '',
       cell: (job) => {
         const path = cancelPath(job)
         return (
           path && (
-            <button type="button" onClick={() => cancel.mutate(path)}>
-              Cancel
-            </button>
+            <Menu
+              label={`Actions for the ${kindName(job.kind).toLowerCase()} of ${istDateTime(job.created_ts)}`}
+              button={<MoreIcon />}
+              items={[{ label: 'Cancel', danger: true, onSelect: () => cancel.mutate(path) }]}
+            />
           )
         )
       },
@@ -132,18 +149,20 @@ export function JobsPage() {
   ]
   return (
     <section className={styles.page} aria-label="Jobs">
-      <h2>Your jobs</h2>
+      <PageHeader title="Jobs" />
       {jobs.isError && (
         <p role="alert" className={styles.problem}>
           {jobs.error.message}
         </p>
       )}
       <Problems error={cancel.error} />
-      <VirtualTable
+      <ListView
         label="Jobs"
         columns={columns}
         rows={jobs.data?.items ?? []}
         rowKey={(job) => job.job_id}
+        searchText={searchText}
+        filters={FILTERS}
         empty="No job yet"
       />
     </section>

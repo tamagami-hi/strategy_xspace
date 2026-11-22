@@ -11,6 +11,7 @@ import {
   RunsIcon,
   SharedIcon,
   StrategiesIcon,
+  SweepsIcon,
   SystemIcon,
 } from '../../components/icons'
 import styles from '../../styles/shell.module.css'
@@ -19,6 +20,7 @@ type Path =
   | '/'
   | '/strategies'
   | '/runs'
+  | '/sweeps'
   | '/compare'
   | '/replay'
   | '/jobs'
@@ -49,6 +51,7 @@ export const MENU: readonly { group: string; admin?: boolean; items: readonly It
     group: 'Test',
     items: [
       { to: '/runs', name: 'Runs', icon: <RunsIcon /> },
+      { to: '/sweeps', name: 'Sweeps', icon: <SweepsIcon /> },
       { to: '/compare', name: 'Compare', icon: <CompareIcon /> },
       { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
     ],

@@ -64,19 +64,34 @@ describe('the run list', () => {
     expect(names).toEqual(['run r2', 'run r1'])
   })
 
-  it('shows fifty runs to a page and pages through the rest', async () => {
-    renderAt('/runs', { [RUNS_PATH]: json(page(many(60))) })
-    expect(await screen.findByText('Runs 1 to 50 of 60')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Newer' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Older' }))
-    expect(screen.getByText('Runs 51 to 60 of 60')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'run r10' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Older' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Newer' }))
-    expect(screen.getByRole('link', { name: 'run r60' })).toBeInTheDocument()
+  it('narrows the runs by a search of name and strategy, and by status chips', async () => {
+    renderAt('/runs', {
+      [RUNS_PATH]: json(page([run('r1'), run('r2', { status: 'running', metrics: null }), run('r3', { status: 'failed' })])),
+    })
+    const table = await screen.findByRole('table', { name: 'Runs' })
+    const shown = () => within(table).queryAllByRole('link', { name: /^run r/ }).map((link) => link.textContent)
+    await waitFor(() => expect(shown()).toEqual(['run r3', 'run r2', 'run r1']))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Filters' })).getByRole('button', { name: 'Running or queued' }))
+    expect(shown()).toEqual(['run r2'])
+    await userEvent.click(screen.getByRole('button', { name: 'Running or queued' }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search runs' }), 'r1')
+    expect(shown()).toEqual(['run r1'])
   })
 
-  it('links to a comparison of the runs chosen, up to six, keeping them across pages', async () => {
+  it('offers the result, another run and the strategy from a row menu', async () => {
+    const { router } = renderAt('/runs', { [RUNS_PATH]: json(page([run('r1')])) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for run r1' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Open the result',
+      'Set up another run of this version',
+      'Open the strategy',
+    ])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Set up another run of this version' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs/new'))
+    expect(router.state.location.search).toEqual({ strategy: 's1', version: 2 })
+  })
+
+  it('links to a comparison of the runs chosen, up to six, keeping them through a search', async () => {
     renderAt('/runs', { [RUNS_PATH]: json(page(many(60))) })
     expect(await screen.findByRole('checkbox', { name: 'Compare run r60' })).toBeEnabled()
     expect(screen.queryByRole('link', { name: /^Compare \d/ })).not.toBeInTheDocument()
@@ -91,8 +106,8 @@ describe('the run list', () => {
     expect(screen.getByRole('link', { name: 'Compare 6 runs' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Compare run r54' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'Compare run r60' })).toBeEnabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Older' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Newer' }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search runs' }), 'r1')
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search runs' }))
     expect(screen.getByRole('checkbox', { name: 'Compare run r60' })).toBeChecked()
   })
 

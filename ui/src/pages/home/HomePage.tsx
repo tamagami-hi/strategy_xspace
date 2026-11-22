@@ -1,114 +1,136 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import type { Key, ReactNode } from 'react'
-import { useHealth } from '../../api/queries/health'
+import type { ReactNode } from 'react'
+import { useMe } from '../../api/queries/admin'
+import { useEquity } from '../../api/queries/results'
 import { ACTIVE, useJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
 import { useStrategies } from '../../api/queries/strategies'
-import type { StrategySummary } from '../../api/types'
-import type { RunSummary, SharedRun } from '../../api/types/runs'
-import { type Column, VirtualTable } from '../../components/VirtualTable'
+import type { RunSummary } from '../../api/types/runs'
+import { Sparkline } from '../../charts/Sparkline'
+import { Card } from '../../components/Card'
 import { istDateTime } from '../../format/time'
-import health from '../../styles/home.module.css'
-import styles from '../../styles/runs.module.css'
-import { JOB_NOTE, JOB_SUMMARY } from '../jobs/JobsPage'
-import { RUN_NAME, RUN_STATUS, headlineColumns } from '../runs/runColumns'
-import { SHARED_RUN } from '../shared/SharedWithMePage'
+import { HEADLINE } from '../../results/categories'
+import { metricTiles } from '../../results/tileViews'
+import styles from '../../styles/home.module.css'
+import { noteOf, progressText, kindName, Subject } from '../jobs/JobsPage'
 import { PageHeader } from '../shell/PageHeader'
+import { ServiceHealth } from '../shell/ServiceHealth'
+import { newSince, seenShared } from '../shared/SharedWithMePage'
 
-const LAST_RUNS = 10
+const LATEST_RESULTS = 6
 const RECENT_STRATEGIES = 5
 
-const RUN_COLUMNS = [RUN_NAME, ...RUN_STATUS, ...headlineColumns<RunSummary>()]
-const SHARED_COLUMNS = [...SHARED_RUN, ...headlineColumns<SharedRun>()]
-const JOB_COLUMNS = [...JOB_SUMMARY, JOB_NOTE]
-const STRATEGY_COLUMNS: Column<StrategySummary>[] = [
-  {
-    key: 'name',
-    header: 'Strategy',
-    cell: (row) => (
-      <Link to="/strategies/$id" params={{ id: row.id }}>
-        {row.name}
-      </Link>
-    ),
-  },
-  { key: 'version', header: 'Latest version', cell: (row) => row.latest_version },
-  { key: 'runs', header: 'Runs', cell: (row) => row.runs },
-  { key: 'edited', header: 'Edited', cell: (row) => istDateTime(row.updated_ts) },
-]
-
-function List<Row>({
-  title,
-  query,
-  rows,
-  columns,
-  rowKey,
-  empty,
-  more,
-}: {
-  title: string
-  query: UseQueryResult<unknown>
-  rows: Row[]
-  columns: Column<Row>[]
-  rowKey: (row: Row) => Key
-  empty: string
-  more?: ReactNode
-}) {
-  return (
-    <section className={styles.group} aria-label={title}>
-      <h3>{title}</h3>
-      {query.isError && (
-        <p role="alert" className={styles.problem}>
-          {query.error.message}
-        </p>
-      )}
-      {query.isSuccess && <VirtualTable label={title} columns={columns} rows={rows} rowKey={rowKey} empty={empty} />}
-      {more}
-    </section>
-  )
+function Failed({ query }: { query: UseQueryResult<unknown> }) {
+  return query.isError ? (
+    <p role="alert" className={styles.problem}>
+      {query.error.message}
+    </p>
+  ) : null
 }
 
 function ActiveJobs() {
   const jobs = useJobs()
   const rows = (jobs.data?.items ?? []).filter((job) => ACTIVE.includes(job.status))
   return (
-    <List
-      title="Running and queued"
-      query={jobs}
-      rows={rows}
-      columns={JOB_COLUMNS}
-      rowKey={(job) => job.job_id}
-      empty="Nothing is running or queued"
-      more={<Link to="/jobs">Every job</Link>}
-    />
+    <Card title="Running and queued" actions={<Link to="/jobs">Every job</Link>}>
+      <Failed query={jobs} />
+      {jobs.isSuccess && rows.length === 0 && <p className={styles.note}>Nothing is running or queued</p>}
+      {rows.length > 0 && (
+        <ul className={styles.strip} aria-label="Running and queued">
+          {rows.map((job) => (
+            <li key={job.job_id}>
+              <span className={styles.kind}>{kindName(job.kind)}</span>
+              <Subject job={job} />
+              <span data-status={job.status} className={styles.status}>
+                {job.status}
+              </span>
+              <span className={styles.note}>{[progressText(job), noteOf(job)].filter(Boolean).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   )
 }
 
-function LastRuns() {
+function ResultCard({ run }: { run: RunSummary }) {
+  const equity = useEquity(run.id, 'base', true)
+  const values = (equity.data?.points ?? []).map((point) => point.equity_paise)
+  return (
+    <article className={styles.result} aria-label={run.name}>
+      <div className={styles.resultHead}>
+        <Link to="/runs/$id" params={{ id: run.id }} className={styles.resultName}>
+          {run.name}
+        </Link>
+        <span className={styles.note}>
+          {run.strategy.name}, version {run.strategy.version} · {run.date_from} to {run.date_to}
+        </span>
+      </div>
+      <Sparkline label={`Equity of ${run.name}`} values={values} />
+      {run.metrics ? (
+        <dl className={styles.numbers}>
+          {metricTiles(HEADLINE, run.metrics).map((tile) => (
+            <div key={tile.label}>
+              <dt>{tile.label}</dt>
+              <dd data-tone={tile.tone}>{tile.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className={styles.note}>No metrics yet</p>
+      )}
+    </article>
+  )
+}
+
+function LatestResults() {
   const runs = useRunList()
+  const done = (runs.data ?? []).filter((run) => run.status === 'done').slice(0, LATEST_RESULTS)
   return (
-    <List
-      title="Last ten runs"
-      query={runs}
-      rows={(runs.data ?? []).slice(0, LAST_RUNS)}
-      columns={RUN_COLUMNS}
-      rowKey={(run) => run.id}
-      empty="No run yet"
-      more={<Link to="/runs">Every run</Link>}
-    />
+    <Card title="Latest results" description="Each run's base view" actions={<Link to="/runs">Every run</Link>}>
+      <Failed query={runs} />
+      {runs.isSuccess && done.length === 0 && <p className={styles.note}>No run yet</p>}
+      {done.length > 0 && (
+        <div className={styles.results}>
+          {done.map((run) => (
+            <ResultCard key={run.id} run={run} />
+          ))}
+        </div>
+      )}
+    </Card>
   )
 }
 
-function SharedRuns() {
-  const shared = useSharedRuns()
+function Listed({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <List
-      title="Shared with you"
-      query={shared}
-      rows={(shared.data ?? []).slice(0, LAST_RUNS)}
-      columns={SHARED_COLUMNS}
-      rowKey={(run) => run.run_id}
-      empty="Nothing is shared with you"
-    />
+    <ul className={styles.list} aria-label={label}>
+      {children}
+    </ul>
+  )
+}
+
+function SharedNew() {
+  const shared = useSharedRuns()
+  const fresh = newSince(shared.data ?? [], seenShared())
+  return (
+    <Card title="Shared with you" description="New since your last visit" actions={<Link to="/shared">Everything shared</Link>}>
+      <Failed query={shared} />
+      {shared.isSuccess && fresh.length === 0 && <p className={styles.note}>Nothing new is shared with you</p>}
+      {fresh.length > 0 && (
+        <Listed label="Shared with you">
+          {fresh.map((run) => (
+            <li key={run.run_id}>
+              <Link to="/runs/$id" params={{ id: run.run_id }}>
+                {run.name}
+              </Link>
+              <span className={styles.note}>
+                from {run.owner.username}, {istDateTime(run.shared_ts)}
+              </span>
+            </li>
+          ))}
+        </Listed>
+      )}
+    </Card>
   )
 }
 
@@ -116,38 +138,32 @@ function RecentStrategies() {
   const strategies = useStrategies()
   const rows = (strategies.data?.items ?? []).toSorted((left, right) => right.updated_ts - left.updated_ts)
   return (
-    <List
-      title="Edited most recently"
-      query={strategies}
-      rows={rows.slice(0, RECENT_STRATEGIES)}
-      columns={STRATEGY_COLUMNS}
-      rowKey={(row) => row.id}
-      empty="No strategy yet"
-    />
-  )
-}
-
-function Health() {
-  const service = useHealth()
-  if (service.isPending) {
-    return <p className={health.note}>Checking the service…</p>
-  }
-  if (service.isError) {
-    return <p className={health.problem}>Service unreachable</p>
-  }
-  return (
-    <section className={health.health} aria-label="Service health">
-      <p>Service: {service.data.status}</p>
-      <p>Database: {service.data.db}</p>
-      <p className={health.note}>Version {service.data.version}</p>
-    </section>
+    <Card title="Edited most recently" actions={<Link to="/strategies">Every strategy</Link>}>
+      <Failed query={strategies} />
+      {strategies.isSuccess && rows.length === 0 && <p className={styles.note}>No strategy yet</p>}
+      {rows.length > 0 && (
+        <Listed label="Edited most recently">
+          {rows.slice(0, RECENT_STRATEGIES).map((row) => (
+            <li key={row.id}>
+              <Link to="/strategies/$id" params={{ id: row.id }}>
+                {row.name}
+              </Link>
+              <span className={styles.note}>
+                version {row.latest_version} · {istDateTime(row.updated_ts)}
+              </span>
+            </li>
+          ))}
+        </Listed>
+      )}
+    </Card>
   )
 }
 
 export function HomePage() {
   const navigate = useNavigate()
+  const me = useMe()
   return (
-    <section className={styles.page} aria-label="Home">
+    <section className={styles.page} aria-label="Overview">
       <PageHeader
         title="Overview"
         actions={
@@ -162,10 +178,12 @@ export function HomePage() {
         }
       />
       <ActiveJobs />
-      <LastRuns />
-      <SharedRuns />
-      <RecentStrategies />
-      <Health />
+      <LatestResults />
+      <div className={styles.pair}>
+        <RecentStrategies />
+        <SharedNew />
+      </div>
+      {me.data?.user.role === 'admin' && <ServiceHealth />}
     </section>
   )
 }

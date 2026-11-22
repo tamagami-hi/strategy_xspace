@@ -1,16 +1,19 @@
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useCompare } from '../../api/queries/analyses'
 import { useAdjustments, useRun } from '../../api/queries/results'
+import { useRunList } from '../../api/queries/runs'
 import type { ComparedRun, Comparison } from '../../api/types/analyses'
 import { Choose } from '../../builder/fields'
 import { CompareEquity } from '../../charts/CompareEquity'
 import { correlationText, pairsOf } from '../../results/correlation'
 import { settingsText } from '../../results/panelState'
 import { metricOf, valueText } from '../../results/Tiles'
+import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
 import { Problems } from '../admin/Problems'
+import { PageHeader } from '../shell/PageHeader'
 import { CompareSharpe } from './CompareSharpe'
 
 const MAX_RUNS = 6
@@ -145,13 +148,53 @@ function Compared({ ids }: { ids: string[] }) {
       <Problems error={compare.error} />
       {compare.data && (
         <>
-          <HeadlineTable runs={compare.data.runs} />
-          <CompareEquity comparison={compare.data} />
-          <CorrelationTable comparison={compare.data} />
+          <Card title="Headline metrics" label="The headline metrics">
+            <HeadlineTable runs={compare.data.runs} />
+          </Card>
+          <div className={styles.charts}>
+            <Card title="Equity" description="Each run's net P&L added up over the range.">
+              <CompareEquity comparison={compare.data} />
+            </Card>
+            <Card title="Correlation" description="How the runs' daily P&L moved together.">
+              <CorrelationTable comparison={compare.data} />
+            </Card>
+          </div>
         </>
       )}
       {ids.length === PAIR && <CompareSharpe key={ids.join(' ')} first={ids[0]} second={ids[1]} />}
     </>
+  )
+}
+
+function RunPicker({ ids }: { ids: string[] }) {
+  const navigate = useNavigate()
+  const runs = useRunList()
+  const finished = (runs.data ?? []).filter((run) => run.status === 'done')
+  const nameOf = (id: string) => finished.find((run) => run.id === id)?.name ?? id
+  const choose = (next: string[]) => void navigate({ to: '/compare', search: { runs: next.length > 0 ? next.join(',') : undefined } })
+  const left = finished.filter((run) => !ids.includes(run.id))
+  return (
+    <div role="group" aria-label="The runs compared" className={styles.toolbar}>
+      {ids.map((id) => (
+        <Chip key={id} label={nameOf(id)} onRemove={() => choose(ids.filter((each) => each !== id))} />
+      ))}
+      <label className={styles.pickRun}>
+        Add a run
+        <select
+          value=""
+          disabled={ids.length >= MAX_RUNS || left.length === 0}
+          onChange={(event) => event.target.value && choose([...ids, event.target.value])}
+        >
+          <option value="">{ids.length >= MAX_RUNS ? 'six runs chosen' : 'choose a finished run'}</option>
+          {left.map((run) => (
+            <option key={run.id} value={run.id}>
+              {run.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <FailedRead what="The runs" error={runs.error} />
+    </div>
   )
 }
 
@@ -160,13 +203,14 @@ export function ComparePage() {
   const { ids, leftOut } = compareIds(runs)
   return (
     <section aria-label="Compare" className={styles.page}>
-      <h2>Compare</h2>
+      <PageHeader title="Compare" meta={<span>Up to six finished runs, each under the view chosen for it</span>} />
+      <RunPicker ids={ids} />
       {leftOut > 0 && <p className={styles.note}>Compare holds six runs: {leftOut} left out.</p>}
       {ids.length > 1 ? (
         <Compared ids={ids} />
       ) : (
         <p className={styles.note}>
-          Compare needs at least two runs: pick them from <Link to="/runs">the run list</Link>.
+          Compare needs at least two runs: add them above, or tick them on <Link to="/runs">the run list</Link>.
         </p>
       )}
     </section>

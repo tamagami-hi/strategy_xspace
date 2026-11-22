@@ -31,7 +31,7 @@ describe('the market-hours banner', () => {
 const GROUPS = {
   Overview: ['Overview'],
   Build: ['Strategies'],
-  Test: ['Runs', 'Compare', 'Replay'],
+  Test: ['Runs', 'Sweeps', 'Compare', 'Replay'],
   Activity: ['Jobs', 'Shared with me'],
 }
 const ADMIN_GROUP = {
@@ -231,6 +231,7 @@ describe('the shell around every page', () => {
 describe('the routes of the dashboard', () => {
   it.each([
     '/runs',
+    '/sweeps',
     '/shared',
     '/replay',
     '/compare?runs=a,b',

@@ -22,6 +22,11 @@ const JOBS = [
   job('6', { status: 'failed', error: 'the run was stopped' }),
 ]
 
+async function cancelOne() {
+  await userEvent.click((await screen.findAllByRole('button', { name: /^Actions for the / }))[0])
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Cancel' }))
+}
+
 function cellsOf(rows: HTMLElement[]) {
   return rows.map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent)).filter((cells) => cells.length > 0)
 }
@@ -41,13 +46,14 @@ describe('the jobs list', () => {
     const waiting = [created, 'not started', 'not finished', '']
     const [running] = cellsOf(screen.getAllByRole('row')).filter((cells) => cells[3] === '3 of 7 days')
     expect(running.slice(0, 7)).toEqual(['Run', 'The run', 'running', '3 of 7 days', created, started, 'not finished'])
-    expect(running[9]).toBe('Cancel')
+    expect(running[9]).toBe('')
+    expect(screen.getAllByRole('button', { name: /^Actions for the run of / })).toHaveLength(3)
     expect(cellsOf(screen.getAllByRole('row')).filter((cells) => cells !== running && cells[2] !== 'running')).toEqual([
       ['Run', 'The run', 'failed', '', ...waiting, 'the run was stopped', ''],
       ['Analysis', '', 'queued', '', ...waiting, '', ''],
       ['Run', 'Results', 'done', '6 of 7 days traded', created, started, finished, '2 min 05 s', '', ''],
-      ['Run', 'The run', 'queued', '', ...waiting, 'requeued at the open', 'Cancel'],
-      ['Run', 'The run', 'queued', '', ...waiting, 'starts after 15:40', 'Cancel'],
+      ['Run', 'The run', 'queued', '', ...waiting, 'requeued at the open', ''],
+      ['Run', 'The run', 'queued', '', ...waiting, 'starts after 15:40', ''],
     ])
   })
 
@@ -86,7 +92,7 @@ describe('the jobs list', () => {
       [JOBS_PATH]: json(page([JOBS[0]])),
       'POST /api/v1/runs/run-1/cancel': json({ run_id: 'run-1', cancelled: true }, 202),
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await cancelOne()
     expect(changes(sent)).toEqual([
       { method: 'POST', path: '/api/v1/runs/run-1/cancel', csrf: 'the-csrf', body: undefined },
     ])
@@ -97,7 +103,7 @@ describe('the jobs list', () => {
       [JOBS_PATH]: json(page([job('1', { kind, target: { sweep_id: 'w1' }, status: 'claimed' })])),
       'POST /api/v1/sweeps/w1/cancel': json({ sweep_id: 'w1', cancelled: false }, 202),
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await cancelOne()
     expect(changes(sent)).toEqual([
       { method: 'POST', path: '/api/v1/sweeps/w1/cancel', csrf: 'the-csrf', body: undefined },
     ])
@@ -114,7 +120,7 @@ describe('the jobs list', () => {
       ),
     })
     await screen.findByRole('cell', { name: 'Registry check' })
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
   })
 
   it('shows why a cancel was refused', async () => {
@@ -122,7 +128,7 @@ describe('the jobs list', () => {
       [JOBS_PATH]: json(page([JOBS[0]])),
       'POST /api/v1/runs/run-1/cancel': json({ error: { code: 'conflict', message: 'the run has already finished' } }, 409),
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await cancelOne()
     expect(await screen.findByRole('alert')).toHaveTextContent('the run has already finished')
   })
 
