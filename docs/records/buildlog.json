@@ -333,6 +333,88 @@
         "11a0c96",
         "4c4a60f"
       ]
+    },
+    {
+      "group": "platform",
+      "milestone": "C3",
+      "title": "first deploy",
+      "date": "2026-11-22",
+      "markdown": "",
+      "commits": [
+        "617374f",
+        "67f4fea",
+        "966642f",
+        "e920680",
+        "311dc95",
+        "feb2d94",
+        "e2e253b"
+      ],
+      "built": "The stack's first deploy to `beonedge`, on the operator's go of 2026-11-22: `0.1.1-dev.852.g3bb63259c`, four containers (`ssp-app`, `ssp-worker`, `ssp-feed`, `ssp-postgres`) under DEP-6's caps of 7.5 cores and 9.25 GiB, behind the Access application at `https://strategyspace.beonedge.in`. Before it, C3's three tasks: a release starts on its successor's schema (`617374f`), `release_manager` ships three images and runs four containers (`67f4fea`), and the guide, the manual and CI's ShellCheck (`966642f`); DEP-6's caps in compose (`e920680`).",
+      "verified": [
+        {
+          "what": "the deploy's health gate",
+          "check": "release_manager/status.sh --do deploy --yes --bundle …0.1.1-dev.852.g3bb63259c-20261122T124528Z; app /health ok with db ok, feed /health unconfigured (SSP_FEED_ACCESS_AUD empty, as the .env.example says), all four containers running, recorded active, the tunnel's origin answering",
+          "totals": {
+            "containers": 4,
+            "status": "active"
+          }
+        },
+        {
+          "what": "Access on the hostname",
+          "check": "curl https://strategyspace.beonedge.in/ answered 302 to the team's cloudflareaccess.com login; the placeholder container was removed and its page kept in release_manager/stacks/strategy_space/placeholder/",
+          "totals": {
+            "http": 302
+          }
+        },
+        {
+          "what": "the first registry_check over the whole archive",
+          "check": "ssp-app's log: 636 source-days registered on 84 dates, 14,595 new keys, 0 refused, 0 unclassified, 480 market rows; then transcode of 84 days into the replay store, /health store_days 84",
+          "totals": {
+            "source_days": 636,
+            "dates": 84,
+            "keys": 14595,
+            "refused": 0,
+            "store_days": 84
+          }
+        },
+        {
+          "what": "the operator's own run",
+          "check": "signed in as the admin on the hostname, ran a NIFTY backtest over the archive's 84 days and its analyses: the worker finished two of three full analyses (19:02 and 19:05 IST); the base view's analysis failed (see open)",
+          "totals": {
+            "analyses_done": 2,
+            "analyses_failed": 1
+          }
+        },
+        {
+          "what": "memory under that load (rule 19)",
+          "check": "each container's cgroup memory.peak and memory.stat on beonedge after the run: ssp-app peak 3,072 MiB of which 206 MiB anon and 2,776 MiB reclaimable page cache from the transcode, oom_kill 0; ssp-worker peak 386.5 MiB; ssp-feed 9.5 MiB anon, the rest page cache; ssp-postgres peak 112.2 MiB",
+          "totals": {
+            "app_anon_mib": 206,
+            "worker_peak_mib": 386.5,
+            "postgres_peak_mib": 112.2,
+            "oom_kills": 0
+          }
+        },
+        {
+          "what": "the code at the deploy",
+          "check": "cargo test --workspace --locked against a fresh ssp-test-postgres, then CI",
+          "totals": {
+            "passed": 2615,
+            "failed": 0
+          }
+        }
+      ],
+      "corrected": [
+        "CI run 45007518195 failed cargo audit on RUSTSEC-2026-0459 (libsqlite3-sys, only in the lockfile) and RUSTSEC-2026-0592 (url): sqlx 0.9.1, libsqlite3-sys 0.40 and url 2.5.9, lockfile only (`311dc95`).",
+        "The first deploy, of 0.1.1-dev.850, failed its health gate: e920680 had raised compose and architecture §6 to DEP-6 but left `config::resources` at the old 1,280 MiB, so SSP_MAX_JOBS_PER_USER=4 was refused. The budget now follows §6: four builder jobs, two analyses of 2,048 MiB, two replays per user, six in all (`feb2d94`).",
+        "The second deploy failed on the operator's .env (SSP_ADMIN_PASSWORD under 12 characters); the operator corrected it and the same bundle deployed.",
+        "CI run 45024820420 failed one journey on a bare getByRole('img') in the sweep's heatmap, a strict-mode race with Plotly's toolbar; it now names the figure (`e2e253b`)."
+      ],
+      "open": [
+        "The base view's full analysis of the operator's run failed after 3 s at its 2,048 MiB address-space limit (RLIMIT_AS), the worker's first job since start, while the same 16 analyses over the same 84 days completed twice for adjusted views; it left no report.json. B7 saw the same intermittent reservation at the old 1,024 MiB.",
+        "The feed answers only /health until SSP_FEED_ACCESS_AUD is set, when its first consumer connects (ACC-4); candles are unconfigured until C1.",
+        "The operator's findings from the first run go to the next cycle: the information needs categorising, the new strategy page's instrument list flickers while scrolling, the sign-in model (one company Google account for Access, app users by id and password), and a complete overhaul of the dashboard."
+      ]
     }
   ]
 }

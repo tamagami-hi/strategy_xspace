@@ -1991,9 +1991,23 @@
         {
           "id": "C3 close, the operator's deploy",
           "track": "product",
-          "status": "planned",
-          "also": [],
-          "waits": "the operator's go for the deploy of 0.1.1-dev.838.g73d8b6d18 (built 2026-11-13 with DEP-6's raised caps; the .env placed by the operator; not deployed as of 2026-11-19, the placeholder still on 47450); the build log, checks record and CLAUDE.md line follow it"
+          "status": "landed",
+          "commit": "954f024",
+          "also": [
+            "311dc95",
+            "e2e253b",
+            "feb2d94"
+          ],
+          "deferred": [
+            {
+              "what": "the code-check record's refresh, stale since 7561da7 (docs/records/checks.json)",
+              "parked": {
+                "why": "the operator, 2026-11-22: \"no need to check ci yet, once i am satisfied with the build we will do ci checks before deploying\"",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-11-22T16:40:30.461Z"
         }
       ]
     }
