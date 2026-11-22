@@ -1,9 +1,10 @@
 import { ACTIVE } from '../../api/queries/runs'
 import type { Sweep } from '../../api/types/sweeps'
 import type { AdjustedPValue, Validation, ValidationScope } from '../../api/types/validation'
+import { Card } from '../../components/Card'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
 import resultStyles from '../../styles/results.module.css'
-import styles from '../../styles/runs.module.css'
+import styles from '../../styles/sweepResult.module.css'
 import { FAMILY, type Unit, basisText, bestText, figureRows, flatText, reasonText, scopeText, trialsText } from './isItRealText'
 
 const HEADERS = ['Figure', 'Value', 'Against', 'Detail', 'Trials']
@@ -39,10 +40,10 @@ function AdjustedPValues({ scope }: { scope: ValidationScope }) {
   const figure = scope.adjusted_p_values
   const label = `Adjusted p-values, ${scopeName(scope)}`
   if (figure.value === null) {
-    return <p className={styles.note}>{`Adjusted p-values: ${reasonText(figure.unknown)}. ${trialsText(figure, FAMILY)}`}</p>
+    return <p className={resultStyles.note}>{`Adjusted p-values: ${reasonText(figure.unknown)}. ${trialsText(figure, FAMILY)}`}</p>
   }
   return (
-    <details>
+    <details className={styles.pValues}>
       <summary>{`Adjusted p-values, ${trialsText(figure, FAMILY)}`}</summary>
       <VirtualTable label={label} columns={P_COLUMNS} rows={figure.value} rowKey={(row) => row.trial_index} />
     </details>
@@ -53,11 +54,11 @@ function Scope({ scope, unit }: { scope: ValidationScope; unit: Unit }) {
   const name = scopeName(scope)
   const flat = flatText(scope.flat_trials)
   return (
-    <div role="group" aria-label={name} className={styles.page}>
-      <h4>{name}</h4>
-      <p className={styles.note}>{scopeText(scope)}</p>
-      <p className={styles.note}>{bestText(scope.best, unit)}</p>
-      {flat && <p className={styles.note}>{flat}</p>}
+    <Card title={name} description={scopeText(scope)}>
+      <div className={styles.readings}>
+        <p className={resultStyles.note}>{bestText(scope.best, unit)}</p>
+        {flat && <p className={resultStyles.note}>{flat}</p>}
+      </div>
       <div className={resultStyles.wide}>
         <table aria-label={`Figures, ${name}`} className={resultStyles.metrics}>
           <thead>
@@ -81,14 +82,14 @@ function Scope({ scope, unit }: { scope: ValidationScope; unit: Unit }) {
         </table>
       </div>
       <AdjustedPValues scope={scope} />
-    </div>
+    </Card>
   )
 }
 
 function Figures({ validation, unit }: { validation: Validation; unit: Unit }) {
   return (
     <>
-      <p className={styles.note}>{basisText(validation.sharpe_basis)}</p>
+      <p className={resultStyles.note}>{basisText(validation.sharpe_basis)}</p>
       {validation.scopes.map((scope) => (
         <Scope key={scope.window ?? 'sweep'} scope={scope} unit={unit} />
       ))}
@@ -99,12 +100,11 @@ function Figures({ validation, unit }: { validation: Validation; unit: Unit }) {
 export function IsItReal({ sweep }: { sweep: Sweep }) {
   const { validation } = sweep
   return (
-    <section aria-label="Is it real" className={styles.page}>
-      <h3>Is it real</h3>
+    <section aria-label="Is it real" className={styles.stack}>
       {validation ? (
         <Figures validation={validation} unit={unitOf(sweep, validation.objective)} />
       ) : (
-        <p className={styles.note}>{absentText(sweep)}</p>
+        <p className={resultStyles.note}>{absentText(sweep)}</p>
       )}
     </section>
   )

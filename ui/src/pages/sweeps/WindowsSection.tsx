@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { Card } from '../../components/Card'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
-import styles from '../../styles/runs.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
 import { DROPPED_HEADER, PURGE_HEADER, embargoText, purgedText } from './purgeText'
@@ -65,9 +65,7 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
     { key: 'dropped', header: DROPPED_HEADER, cell: (row) => purgedText(row.outOfSample) },
   ]
   return (
-    <section className={styles.group} aria-label="The walk-forward windows">
-      <h3>The walk-forward windows</h3>
-      <p className={styles.note}>{embargoText(sweep.split)}</p>
+    <Card title="The walk-forward windows" description={embargoText(sweep.split)}>
       <VirtualTable
         label="Walk-forward windows"
         columns={columns}
@@ -75,6 +73,6 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
         rowKey={(row) => row.window}
         empty="No window is finished yet"
       />
-    </section>
+    </Card>
   )
 }

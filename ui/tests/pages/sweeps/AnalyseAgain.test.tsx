@@ -5,6 +5,7 @@ import { changes, json } from '../admin/serve'
 import { page } from '../runs/fixtures'
 import { renderAt, signedIn } from '../../support/routed'
 import { SWEEP, trial } from './fixtures'
+import { openTab } from './tabs'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
 vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
@@ -37,6 +38,27 @@ function routes(patch: object = {}) {
   }
 }
 
+function opener() {
+  return within(screen.getByRole('region', { name: 'The analysis' })).queryByRole('button', FORM)
+}
+
+async function openForm() {
+  await openTab('Analysis')
+  await screen.findByRole('region', { name: 'The analysis' })
+  await waitFor(() => expect(opener()).toBeInTheDocument())
+  await userEvent.click(opener() as HTMLElement)
+  const dialog = await screen.findByRole('dialog', { name: 'Analyse the sweep again' })
+  return within(dialog).getByRole('group', FORM)
+}
+
+async function refused(settled: () => void) {
+  await openTab('Analysis')
+  await screen.findByRole('region', { name: 'The analysis' })
+  await waitFor(settled)
+  expect(opener()).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', FORM)).not.toBeInTheDocument()
+}
+
 function ownStrategies(ids: string[]) {
   return json({ items: ids.map((id) => ({ id, name: 'straddle' })), next_cursor: null, total: ids.length })
 }
@@ -50,7 +72,7 @@ describe('analysing a sweep again', () => {
       [ANALYSES]: json({ analysis_id: 'a2', job_id: 'j2', starts_after_ts: CLOSE }, 202),
       [SECOND]: json({ status: 'queued', starts_after_ts: CLOSE, summary: null, figures: [], tables: [] }),
     })
-    const form = await screen.findByRole('group', FORM)
+    const form = await openForm()
     expect(within(within(form).getByLabelText('Kind')).getAllByRole('option').map((each) => each.textContent)).toEqual(['full', 'validation'])
     await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'validation')
     await userEvent.click(within(form).getByRole('button', { name: 'Analyse again' }))
@@ -69,7 +91,7 @@ describe('analysing a sweep again', () => {
 
   it('says the new analysis replaces the earlier one', async () => {
     renderAt(PATH, routes())
-    const form = await screen.findByRole('group', FORM)
+    const form = await openForm()
     expect(form).toHaveTextContent("It replaces the sweep's earlier outputs")
   })
 
@@ -78,27 +100,25 @@ describe('analysing a sweep again', () => {
       ...routes(),
       [ANALYSES]: json({ error: { code: 'conflict', message: 'an analysis of this view is running' } }, 409),
     })
-    const form = await screen.findByRole('group', FORM)
+    const form = await openForm()
     await userEvent.click(within(form).getByRole('button', { name: 'Analyse again' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('an analysis of this view is running')
   })
 
   it('is not offered until the sweep is done', async () => {
     renderAt(PATH, routes({ status: 'running', trials_done: 2, best_trial: null }))
-    await screen.findByRole('table', { name: 'Trials' })
-    expect(screen.queryByRole('group', FORM)).not.toBeInTheDocument()
+    await refused(() => expect(screen.getByText('The analysis comes when the sweep is done.')).toBeInTheDocument())
   })
 
   it("is not offered to an admin reading another user's sweep, whose request would be refused", async () => {
-    renderAt(PATH, { ...routes(), 'GET /api/v1/auth/me': signedIn('admin'), [OWN_STRATEGIES]: ownStrategies(['theirs']) })
-    await screen.findByRole('table', { name: 'Trials' })
+    const { sent } = renderAt(PATH, { ...routes(), 'GET /api/v1/auth/me': signedIn('admin'), [OWN_STRATEGIES]: ownStrategies(['theirs']) })
+    await refused(() => expect(sent.some((each) => `GET ${each.path}` === OWN_STRATEGIES)).toBe(true))
     await waitFor(() => expect(screen.queryByText('Reading the sweep…')).not.toBeInTheDocument())
-    expect(screen.queryByRole('group', FORM)).not.toBeInTheDocument()
   })
 
   it("is offered to an admin on a sweep of the admin's own", async () => {
     renderAt(PATH, { ...routes(), 'GET /api/v1/auth/me': signedIn('admin'), [OWN_STRATEGIES]: ownStrategies(['s1']) })
-    expect(await screen.findByRole('group', FORM)).toBeInTheDocument()
+    expect(await openForm()).toBeInTheDocument()
   })
 })
 
@@ -108,6 +128,7 @@ describe("a sweep's failed analysis", () => {
       ...routes({ analysis_id: 'a1' }),
       [ANALYSIS]: json({ status: 'failed', starts_after_ts: null, summary: { error: 'the child passed its memory limit' }, figures: [], tables: [] }),
     })
+    await openTab('Analysis')
     expect(await screen.findByRole('alert')).toHaveTextContent('the child passed its memory limit')
   })
 })

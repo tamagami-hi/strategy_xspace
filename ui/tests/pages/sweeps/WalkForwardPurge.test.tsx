@@ -8,6 +8,7 @@ import { page } from '../runs/fixtures'
 import { RANGE, strategyRoutes } from '../runs/setupFixtures'
 import { renderAt } from '../../support/routed'
 import { PARAMETERS, SWEEP, trial } from './fixtures'
+import { openTab } from './tabs'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
 vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
@@ -135,15 +136,18 @@ describe('a walk-forward of a held strategy, set up', () => {
 describe('a walk-forward of a held strategy, read', () => {
   it('names the embargo of the split', async () => {
     renderAt(PATH, resultRoutes())
+    await openTab('Walk-forward')
     const section = await screen.findByRole('region', { name: 'The walk-forward windows' })
     expect(within(section).getByText('Embargo: 1 session between each in-sample and its out-of-sample')).toBeInTheDocument()
   })
 
   it('says an embargo of no sessions, and says a split kept before embargoes is unknown', async () => {
     const { view } = renderAt(PATH, resultRoutes({ ...SPLIT, embargo_sessions: 0 }))
+    await openTab('Walk-forward')
     expect(await screen.findByText('Embargo: 0 sessions')).toBeInTheDocument()
     view.unmount()
     renderAt(PATH, resultRoutes(SPLIT))
+    await openTab('Walk-forward')
     expect(await screen.findByText('Embargo: unknown, this walk-forward was kept before its split named one')).toBeInTheDocument()
   })
 
@@ -166,6 +170,7 @@ describe('a walk-forward of a held strategy, read', () => {
 
   it("shows the chosen trial's purge label in its window", async () => {
     renderAt(PATH, resultRoutes())
+    await openTab('Walk-forward')
     const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toContain(HEADER)
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('2 trades purged at the split')
@@ -173,6 +178,7 @@ describe('a walk-forward of a held strategy, read', () => {
 
   it("shows what each window dropped at its end, and unknown for one kept with no count", async () => {
     renderAt(PATH, resultRoutes())
+    await openTab('Walk-forward')
     const table = await screen.findByRole('table', { name: 'Walk-forward windows' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
     const dropped = within(table)
@@ -184,40 +190,48 @@ describe('a walk-forward of a held strategy, read', () => {
 
   it('shows the count of trades dropped beside the stitched figures, a real 0 as 0', async () => {
     const { view } = renderAt(PATH, done(report({ embargo_sessions: 1, purge: PURGED, trades_dropped: 3 })))
+    await openTab('Analysis')
     const analysis = await screen.findByRole('region', { name: 'The analysis' })
     expect(await within(analysis).findByText(`${DROPPED}: 3`)).toBeInTheDocument()
     view.unmount()
     renderAt(PATH, done(report({ embargo_sessions: 0, purge: PURGED, trades_dropped: 0 })))
+    await openTab('Analysis')
     expect(await screen.findByText(`${DROPPED}: 0`)).toBeInTheDocument()
   })
 
   it('says a report with no count leaves it unknown, never 0', async () => {
     const unknown = `${DROPPED}: unknown, the report does not count them`
     const { view } = renderAt(PATH, done(report({ embargo_sessions: 1, purge: KEPT_PURGE })))
+    await openTab('Analysis')
     expect(await screen.findByText(unknown)).toBeInTheDocument()
     view.unmount()
     renderAt(PATH, done(report({ embargo_sessions: 1, purge: PURGED, trades_dropped: null })))
+    await openTab('Analysis')
     expect(await screen.findByText(unknown)).toBeInTheDocument()
   })
 
   it("reads the report's purge, even when the stitched figures are unknown", async () => {
     renderAt(PATH, done(report({ reason: 'a day of unknown P&L', embargo_sessions: 1, purge: PURGED })))
+    await openTab('Analysis')
     const analysis = await screen.findByRole('region', { name: 'The analysis' })
     expect(await within(analysis).findByText(`Purge: ${PURGED}`)).toBeInTheDocument()
   })
 
   it("reads a report's purge in the words it was kept with", async () => {
     renderAt(PATH, done(report({ embargo_sessions: 1, purge: KEPT_PURGE })))
+    await openTab('Analysis')
     expect(await screen.findByText(`Purge: ${KEPT_PURGE}`)).toBeInTheDocument()
   })
 
   it('says a report that does not name the purge leaves it unknown', async () => {
     renderAt(PATH, done(report({ reason: 'a day of unknown P&L' })))
+    await openTab('Analysis')
     expect(await screen.findByText('Purge: unknown, the report does not name it')).toBeInTheDocument()
   })
 
   it('shows why the report could not be read', async () => {
     renderAt(PATH, done(json({ error: { code: 'internal', message: 'the report could not be read' } }, 500)))
+    await openTab('Analysis')
     expect(await screen.findByRole('alert')).toHaveTextContent('the report could not be read')
   })
 
@@ -227,8 +241,12 @@ describe('a walk-forward of a held strategy, read', () => {
       [ANALYSIS]: json({ status: 'done', starts_after_ts: null, summary: null, figures: [], tables: [] }),
     })
     await screen.findByRole('table', { name: 'Trials' })
+    expect(screen.queryByRole('tab', { name: 'Walk-forward' })).not.toBeInTheDocument()
     expect(screen.queryByText(/^Embargo:/)).not.toBeInTheDocument()
-    expect(sent.some((each) => each.path.endsWith('/report'))).toBe(false)
     expect(within(screen.getByRole('table', { name: 'Trials' })).queryByRole('columnheader', { name: HEADER })).not.toBeInTheDocument()
+    await openTab('Analysis')
+    await screen.findByRole('link', { name: 'Open this analysis' })
+    await waitFor(() => expect(screen.queryByText('Reading the analysis…')).not.toBeInTheDocument())
+    expect(sent.some((each) => each.path.endsWith('/report'))).toBe(false)
   })
 })

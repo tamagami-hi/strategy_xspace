@@ -3,8 +3,10 @@ import { useSurface } from '../../api/queries/sweeps'
 import type { Axes, Surface, Sweep } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
+import { Card } from '../../components/Card'
 import { valueText } from '../../results/Tiles'
-import styles from '../../styles/runs.module.css'
+import resultStyles from '../../styles/results.module.css'
+import styles from '../../styles/sweepResult.module.css'
 import { OBJECTIVES, objectiveOf } from './objectives'
 import { parametersText } from './trialText'
 
@@ -37,22 +39,22 @@ function Heatmap({ id, axes }: { id: string; axes: Axes }) {
   const label = objectiveOf(axes.metric)?.label ?? axes.metric
   const figure = useMemo(() => surface.data && surfaceFigure(surface.data, label), [surface.data, label])
   if (axes.x === axes.y) {
-    return <p className={styles.note}>Choose two different parameters</p>
+    return <p className={resultStyles.note}>Choose two different parameters</p>
   }
   if (surface.isError) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {surface.error.message}
       </p>
     )
   }
   if (!figure || !surface.data) {
-    return <p className={styles.note}>Reading the surface…</p>
+    return <p className={resultStyles.note}>Reading the surface…</p>
   }
   return (
     <>
       <PlotlyFigure label={`${label} by ${axes.x} and ${axes.y}`} figure={figure} />
-      <p className={styles.note}>Others fixed at the best trial: {parametersText(surface.data.fixed) || 'none'}</p>
+      <p className={resultStyles.note}>Others fixed at the best trial: {parametersText(surface.data.fixed) || 'none'}</p>
     </>
   )
 }
@@ -63,13 +65,12 @@ export function SurfaceSection({ sweep }: { sweep: Sweep }) {
   const choices = names.map((name) => [name, name] as const)
   const metrics = OBJECTIVES.map((each) => [each.key, each.label] as const)
   return (
-    <section className={styles.group} aria-label="The parameter heatmap">
-      <h3>The parameter heatmap</h3>
+    <Card title="The parameter heatmap" description="The objective, or another metric, over two parameters that vary">
       {names.length < 2 ? (
-        <p className={styles.note}>A heatmap needs two parameters that vary</p>
+        <p className={resultStyles.note}>A heatmap needs two parameters that vary</p>
       ) : (
         <>
-          <div className={styles.fields}>
+          <div className={styles.controls}>
             <Choose label="Across" value={axes.x} options={choices} onChange={(x) => setAxes({ ...axes, x })} />
             <Choose label="Down" value={axes.y} options={choices} onChange={(y) => setAxes({ ...axes, y })} />
             <Choose label="Metric" value={axes.metric} options={metrics} onChange={(metric) => setAxes({ ...axes, metric })} />
@@ -77,6 +78,6 @@ export function SurfaceSection({ sweep }: { sweep: Sweep }) {
           <Heatmap id={sweep.id} axes={axes} />
         </>
       )}
-    </section>
+    </Card>
   )
 }

@@ -276,8 +276,8 @@ describe("CPCV's paths", () => {
   it('shows one set of paths per window of a walk-forward', () => {
     const later = scope({ window: 1, cpcv_paths: own({ ...PATHS, median: 0.2 }) })
     const page = show(validated([scope({ window: 0 }), later]), { kind: 'walk_forward' })
-    expect(row(within(page.getByRole('group', { name: 'Window 0' })), CPCV)[1]).toBe('median Sharpe 1.000 a year')
-    expect(row(within(page.getByRole('group', { name: 'Window 1' })), CPCV)[1]).toBe('median Sharpe 2.000 a year')
+    expect(row(within(page.getByRole('region', { name: 'Window 0' })), CPCV)[1]).toBe('median Sharpe 1.000 a year')
+    expect(row(within(page.getByRole('region', { name: 'Window 1' })), CPCV)[1]).toBe('median Sharpe 2.000 a year')
   })
 
   it('says a sweep kept before this figure has none, and shows the rest', () => {
@@ -379,9 +379,9 @@ describe('flat trials (VAL-5)', () => {
 describe('a walk-forward', () => {
   it('shows one scope per window', () => {
     const page = show(validated([scope({ window: 0 }), scope({ window: 1, trials_total: 3 })]), { kind: 'walk_forward' })
-    expect(page.getByRole('group', { name: 'Window 0' })).toBeInTheDocument()
-    const second = within(page.getByRole('group', { name: 'Window 1' }))
+    expect(page.getByRole('region', { name: 'Window 0' })).toBeInTheDocument()
+    const second = within(page.getByRole('region', { name: 'Window 1' }))
     expect(second.getByText(/^3 trials; /)).toBeInTheDocument()
-    expect(page.queryByRole('group', { name: 'This sweep' })).not.toBeInTheDocument()
+    expect(page.queryByRole('region', { name: 'This sweep' })).not.toBeInTheDocument()
   })
 })

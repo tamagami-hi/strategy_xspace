@@ -2,11 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
-import { type Column, VirtualTable } from '../../components/VirtualTable'
-import styles from '../../styles/runs.module.css'
+import { Card } from '../../components/Card'
+import { type ListFilter, ListView } from '../../components/ListView'
+import type { Column } from '../../components/VirtualTable'
+import styles from '../../styles/sweepResult.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
 import { PURGE_HEADER, purgedText } from './purgeText'
+import { parametersText } from './trialText'
 
 const ORDERS = [
   ['highest first', 'highest first'],
@@ -14,9 +17,9 @@ const ORDERS = [
 ] as const
 type Order = (typeof ORDERS)[number][0]
 
-type MetricColumn = [key: string, label: string, basis: string]
+export type MetricColumn = readonly [key: string, label: string, basis: string]
 
-const HEADLINES: MetricColumn[] = [
+const HEADLINES: readonly MetricColumn[] = [
   ['net_pnl', 'Net P&L', 'days'],
   ['trades', 'Trades', ''],
   ['win_rate', 'Win rate', 'trades'],
@@ -26,7 +29,12 @@ const METRIC = 'metric:'
 const PARAMETER = 'param:'
 const TRIAL = 'trial'
 
-function metricsShown(objective: string) {
+const SAMPLES: readonly ListFilter<Trial>[] = [
+  { name: 'In sample', keeps: (trial) => trial.is_oos === false },
+  { name: 'Out of sample', keeps: (trial) => trial.is_oos === true },
+]
+
+export function metricsShown(objective: string): readonly MetricColumn[] {
   const known = objectiveOf(objective)
   const extra: MetricColumn[] = known && !HEADLINES.some(([key]) => key === objective) ? [[known.key, known.label, known.basis]] : []
   return [...extra, ...HEADLINES]
@@ -53,7 +61,7 @@ export function sortedTrials(trials: Trial[], key: string, order: Order) {
   })
 }
 
-function columnsOf(sweep: Sweep, metrics: MetricColumn[]) {
+function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
   const walkForward: Column<Trial>[] = [
     { key: 'window', header: 'Window', cell: (trial) => trial.window },
     { key: 'sample', header: 'Sample', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
@@ -85,6 +93,10 @@ function columnsOf(sweep: Sweep, metrics: MetricColumn[]) {
   return columns
 }
 
+function searchTextOf(trial: Trial) {
+  return `Trial ${trial.trial_index} ${parametersText(trial.parameters)}`
+}
+
 export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] }) {
   const metrics = metricsShown(sweep.objective)
   const minimise = objectiveOf(sweep.objective)?.direction === 'minimise'
@@ -96,19 +108,22 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
     ...metrics.map(([key, label]) => [`${METRIC}${key}`, label] as const),
   ]
   return (
-    <section className={styles.group} aria-label="The trials">
-      <h3>The trials</h3>
-      <div className={styles.fields}>
-        <Choose label="Sort by" value={sort} options={choices} onChange={setSort} />
-        <Choose label="Order" value={order} options={ORDERS} onChange={setOrder} />
-      </div>
-      <VirtualTable
+    <Card title="The trials">
+      <ListView
         label="Trials"
         columns={columnsOf(sweep, metrics)}
         rows={sortedTrials(trials, sort, order)}
         rowKey={(trial) => trial.trial_index}
+        searchText={searchTextOf}
+        filters={sweep.kind === 'walk_forward' ? SAMPLES : []}
         empty="No trial is finished yet"
+        tools={
+          <div className={styles.controls}>
+            <Choose label="Sort by" value={sort} options={choices} onChange={setSort} />
+            <Choose label="Order" value={order} options={ORDERS} onChange={setOrder} />
+          </div>
+        }
       />
-    </section>
+    </Card>
   )
 }

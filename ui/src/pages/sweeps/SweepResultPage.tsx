@@ -1,21 +1,34 @@
-import { Link, useParams } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
+import { type ReactNode, useState } from 'react'
 import { ACTIVE } from '../../api/queries/runs'
-import { useStrategyAccess } from '../../api/queries/strategies'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
-import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
-import styles from '../../styles/runs.module.css'
-import { MetricCell } from '../runs/runColumns'
+import resultStyles from '../../styles/results.module.css'
+import styles from '../../styles/sweepResult.module.css'
+import { PageHeader } from '../shell/PageHeader'
+import { BestTrial } from './BestTrial'
 import { IsItReal } from './IsItReal'
 import { objectiveOf, objectiveText } from './objectives'
 import { SurfaceSection } from './SurfaceSection'
 import { SweepAnalysis } from './SweepAnalysis'
-import { parametersText } from './trialText'
 import { TrialTable } from './TrialTable'
 import { WindowsSection } from './WindowsSection'
 
-const DONE = 'done'
+const TABS = [
+  ['summary', 'Summary'],
+  ['walk-forward', 'Walk-forward'],
+  ['real', 'Is it real'],
+  ['heatmap', 'Heatmap'],
+  ['analysis', 'Analysis'],
+] as const
+
+type Tab = (typeof TABS)[number][0]
+
+function tabsOf(sweep: Sweep) {
+  return sweep.kind === 'walk_forward' ? TABS : TABS.filter(([tab]) => tab !== 'walk-forward')
+}
 
 function kindText(sweep: Sweep) {
   const search = sweep.search === 'random' ? 'random search' : 'grid search'
@@ -28,52 +41,77 @@ function summaryText(sweep: Sweep) {
   return `${kindText(sweep)} by ${ranked}: ${sweep.status}, ${partOf(sweep.trials_done, sweep.trials_total, 'trials')}`
 }
 
-function BestTrial({ trial, objective }: { trial: Trial; objective: string }) {
-  return (
-    <div role="group" aria-label="Best trial" className={styles.tile}>
-      <span className={styles.note}>Best trial</span>
-      <span>
-        Trial {trial.trial_index}: {parametersText(trial.parameters)}
-      </span>
-      <strong>
-        <MetricCell metric={trial.metrics?.[objective]} basis={objectiveOf(objective)?.basis ?? ''} />
-      </strong>
-      <Link to="/runs/$id" params={{ id: trial.run_id }}>
-        Open the run
-      </Link>
-    </div>
-  )
-}
-
 function lifetimeText(trials: number | null) {
   return trials === null
     ? "The strategy's lifetime trial count is not known yet; the deflated Sharpe ratio counts every trial"
     : `The strategy has ${counted(trials, 'trials')} in its lifetime; the deflated Sharpe ratio counts every one`
 }
 
-function Trials({ sweep }: { sweep: Sweep }) {
+function WithTrials({ sweep, children }: { sweep: Sweep; children: (trials: Trial[]) => ReactNode }) {
   const trials = useTrials(sweep.id, ACTIVE.includes(sweep.status))
   if (trials.isError) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {trials.error.message}
       </p>
     )
   }
   if (!trials.data) {
-    return <p className={styles.note}>Reading the trials…</p>
+    return <p className={resultStyles.note}>Reading the trials…</p>
   }
+  return children(trials.data)
+}
+
+function Summary({ sweep }: { sweep: Sweep }) {
   return (
     <>
-      <TrialTable sweep={sweep} trials={trials.data} />
-      {sweep.kind === 'walk_forward' && <WindowsSection trials={trials.data} sweep={sweep} />}
+      {sweep.best_trial && <BestTrial trial={sweep.best_trial} objective={sweep.objective} />}
+      <WithTrials sweep={sweep}>{(trials) => <TrialTable sweep={sweep} trials={trials} />}</WithTrials>
     </>
   )
 }
 
-function AnalyseAgain({ sweep }: { sweep: Sweep }) {
-  const access = useStrategyAccess(sweep.strategy.id)
-  return access === 'owner' && sweep.status === DONE ? <AnalyseSweepAgain sweep={sweep.id} /> : null
+function Header({ sweep }: { sweep: Sweep }) {
+  const range = sweep.run_fields
+  return (
+    <PageHeader
+      title={`Sweep of ${sweep.strategy.name}, version ${sweep.strategy.version}`}
+      meta={
+        <>
+          <span>{summaryText(sweep)}</span>
+          {range && (
+            <span>
+              {range.date_from} to {range.date_to}
+            </span>
+          )}
+        </>
+      }
+    />
+  )
+}
+
+function Result({ sweep }: { sweep: Sweep }) {
+  const [tab, setTab] = useState<Tab>('summary')
+  return (
+    <>
+      <Header sweep={sweep} />
+      <div className={styles.lines}>
+        <p className={resultStyles.note}>Each figure is a trial's base view; a trial opens as a run, where it can be adjusted</p>
+        <p role="note" className={styles.caution}>
+          {lifetimeText(sweep.lifetime_trials)}
+        </p>
+      </div>
+      <Tabs label="Sweep result" tabs={tabsOf(sweep)} chosen={tab} onChoose={setTab}>
+        {tab === 'summary' && <Summary sweep={sweep} />}
+        {tab === 'walk-forward' && (
+          <WithTrials sweep={sweep}>{(trials) => <WindowsSection trials={trials} sweep={sweep} />}</WithTrials>
+        )}
+        {tab === 'real' && <IsItReal sweep={sweep} />}
+        {tab === 'heatmap' && <SurfaceSection sweep={sweep} />}
+        {tab === 'analysis' && <SweepAnalysis sweep={sweep} />}
+      </Tabs>
+    </>
+  )
 }
 
 export function SweepResultPage() {
@@ -81,31 +119,17 @@ export function SweepResultPage() {
   const sweep = useSweep(id)
   if (sweep.isError) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {sweep.error.message}
       </p>
     )
   }
   if (!sweep.data) {
-    return <p className={styles.note}>Reading the sweep…</p>
+    return <p className={resultStyles.note}>Reading the sweep…</p>
   }
-  const detail = sweep.data
   return (
     <section className={styles.page} aria-label="Sweep result">
-      <h2>
-        Sweep of {detail.strategy.name}, version {detail.strategy.version}
-      </h2>
-      <p className={styles.view}>{summaryText(detail)}</p>
-      <p className={styles.note}>Each figure is a trial's base view; a trial opens as a run, where it can be adjusted</p>
-      <p role="note" className={styles.warning}>
-        {lifetimeText(detail.lifetime_trials)}
-      </p>
-      {detail.best_trial && <BestTrial trial={detail.best_trial} objective={detail.objective} />}
-      <Trials sweep={detail} />
-      <IsItReal sweep={detail} />
-      <SurfaceSection sweep={detail} />
-      <SweepAnalysis id={detail.analysis_id} sweepStatus={detail.status} walkForward={detail.kind === 'walk_forward'} />
-      <AnalyseAgain sweep={detail} />
+      <Result sweep={sweep.data} />
     </section>
   )
 }

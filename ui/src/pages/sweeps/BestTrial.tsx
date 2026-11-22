@@ -1,0 +1,51 @@
+import { Link } from '@tanstack/react-router'
+import type { Trial } from '../../api/types/sweeps'
+import { Card } from '../../components/Card'
+import { counted } from '../../format/counts'
+import { EXCL_BROKERAGE, NOT_YET, TileGrid, type TileView, valueText } from '../../results/Tiles'
+import { TIPS } from '../../results/tips'
+import { type MetricColumn, metricsShown } from './TrialTable'
+import { parametersText } from './trialText'
+
+const OBJECTIVE_LINE = "the sweep's objective"
+const SIGNED = new Set(['net_pnl', 'gross_pnl', 'net_pnl_per_lot', 'expectancy_trade', 'expectancy_day', 'avg_day'])
+
+function toneOf(key: string, value: number | null): TileView['tone'] {
+  if (!SIGNED.has(key) || typeof value !== 'number' || value === 0) {
+    return undefined
+  }
+  return value > 0 ? 'gain' : 'loss'
+}
+
+function tileOf(trial: Trial, [key, label, basis]: MetricColumn, objective: string): TileView {
+  const metric = trial.metrics?.[key]
+  const brokerage = key === 'net_pnl' && trial.metrics?.labels.includes(EXCL_BROKERAGE)
+  const more = [key === objective ? OBJECTIVE_LINE : null, brokerage ? EXCL_BROKERAGE : null]
+  if (metric === undefined) {
+    return { label, value: NOT_YET, sample: '', more, tip: TIPS[key] }
+  }
+  return {
+    label,
+    value: valueText(metric),
+    sample: basis === '' ? '' : counted(metric.n, basis),
+    more,
+    tip: TIPS[key],
+    tone: toneOf(key, metric.value),
+  }
+}
+
+export function BestTrial({ trial, objective }: { trial: Trial; objective: string }) {
+  return (
+    <Card
+      title="Best trial"
+      description={`Trial ${trial.trial_index}: ${parametersText(trial.parameters)}`}
+      actions={
+        <Link to="/runs/$id" params={{ id: trial.run_id }}>
+          Open the run
+        </Link>
+      }
+    >
+      <TileGrid label="The best trial's numbers" views={metricsShown(objective).map((line) => tileOf(trial, line, objective))} />
+    </Card>
+  )
+}

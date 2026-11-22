@@ -1,28 +1,45 @@
+import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { ACTIVE } from '../../api/queries/runs'
+import { useStrategyAccess } from '../../api/queries/strategies'
 import { useFigure } from '../../api/queries/sweeps'
+import type { Sweep } from '../../api/types/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
+import { Card } from '../../components/Card'
+import { Dialog } from '../../components/Dialog'
 import { endedText, noAnalysisText, unfinishedText } from '../../results/analysisStatus'
-import styles from '../../styles/runs.module.css'
+import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
+import resultStyles from '../../styles/results.module.css'
+import styles from '../../styles/sweepResult.module.css'
 import { droppedReading, purgeReading } from './purgeText'
+import { type FigureGroup, type SweepFigure, WALK_FORWARD_GROUP, figureGroups } from './sweepFigures'
 
-function AnalysisFigure({ id, name }: { id: string; name: string }) {
-  const figure = useFigure(id, name)
-  if (figure.isError) {
-    return (
-      <p role="alert" className={styles.problem}>
-        {figure.error.message}
-      </p>
-    )
-  }
-  return figure.data ? <PlotlyFigure label={name} figure={figure.data} /> : null
+const DONE = 'done'
+
+function AnalysisFigure({ id, figure }: { id: string; figure: SweepFigure }) {
+  const drawn = useFigure(id, figure.name)
+  return (
+    <figure className={styles.figure}>
+      <figcaption>
+        <h3>{figure.title}</h3>
+        {figure.line && <p>{figure.line}</p>}
+      </figcaption>
+      {drawn.isError && (
+        <p role="alert" className={resultStyles.problem}>
+          {drawn.error.message}
+        </p>
+      )}
+      {drawn.data && <PlotlyFigure label={figure.title} figure={drawn.data} />}
+    </figure>
+  )
 }
 
 function PurgeReading({ id }: { id: string }) {
   const report = useReport(id)
   if (report.isError) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {report.error.message}
       </p>
     )
@@ -31,45 +48,60 @@ function PurgeReading({ id }: { id: string }) {
     return null
   }
   return (
-    <>
-      <p className={styles.note}>{purgeReading(report.data)}</p>
-      <p className={styles.note}>{droppedReading(report.data)}</p>
-    </>
+    <div className={styles.readings}>
+      <p className={resultStyles.note}>{purgeReading(report.data)}</p>
+      <p className={resultStyles.note}>{droppedReading(report.data)}</p>
+    </div>
   )
 }
 
-function Report({ id, walkForward }: { id: string; walkForward: boolean }) {
+function Group({ id, group }: { id: string; group: FigureGroup }) {
+  return (
+    <Card title={group.title} description={group.about}>
+      {group.title === WALK_FORWARD_GROUP && <PurgeReading id={id} />}
+      {group.figures.length > 0 && (
+        <div className={styles.figures}>
+          {group.figures.map((figure) => (
+            <AnalysisFigure key={figure.name} id={id} figure={figure} />
+          ))}
+        </div>
+      )}
+    </Card>
+  )
+}
+
+function Report({ id, sweep }: { id: string; sweep: Sweep }) {
   const analysis = useAnalysis(id)
   if (analysis.isError) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {analysis.error.message}
       </p>
     )
   }
   if (!analysis.data) {
-    return <p className={styles.note}>Reading the analysis…</p>
+    return <p className={resultStyles.note}>Reading the analysis…</p>
   }
   const { status, starts_after_ts: starts, summary, figures } = analysis.data
   const ended = endedText(status, summary)
   if (ended !== null) {
     return (
-      <p role="alert" className={styles.problem}>
+      <p role="alert" className={resultStyles.problem}>
         {ended}
       </p>
     )
   }
   const unfinished = unfinishedText(status, starts)
   if (unfinished !== null) {
-    return <p className={styles.note}>{unfinished}</p>
+    return <p className={resultStyles.note}>{unfinished}</p>
   }
   const failed = summary?.failed ?? []
+  const groups = figureGroups(figures, Object.keys(sweep.parameters), sweep.kind === 'walk_forward')
   return (
     <>
-      {failed.length > 0 && <p className={styles.problem}>A partial report: {failed.join(', ')} failed</p>}
-      {walkForward && <PurgeReading id={id} />}
-      {figures.map((name) => (
-        <AnalysisFigure key={name} id={id} name={name} />
+      {failed.length > 0 && <p className={resultStyles.problem}>A partial report: {failed.join(', ')} failed</p>}
+      {groups.map((group) => (
+        <Group key={group.title} id={id} group={group} />
       ))}
     </>
   )
@@ -79,14 +111,41 @@ function absentText(sweepStatus: string) {
   if (ACTIVE.includes(sweepStatus)) {
     return 'The analysis comes when the sweep is done.'
   }
-  return sweepStatus === 'done' ? noAnalysisText('sweep') : 'This sweep did not finish, so it has no analysis.'
+  return sweepStatus === DONE ? noAnalysisText('sweep') : 'This sweep did not finish, so it has no analysis.'
 }
 
-export function SweepAnalysis({ id, sweepStatus, walkForward }: { id: string | null; sweepStatus: string; walkForward: boolean }) {
+function AnalyseAgain({ sweep }: { sweep: Sweep }) {
+  const access = useStrategyAccess(sweep.strategy.id)
+  const [open, setOpen] = useState(false)
+  if (access !== 'owner' || sweep.status !== DONE) {
+    return null
+  }
   return (
-    <section className={styles.group} aria-label="The analysis">
-      <h3>The analysis</h3>
-      {id === null ? <p className={styles.note}>{absentText(sweepStatus)}</p> : <Report id={id} walkForward={walkForward} />}
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Analyse again
+      </button>
+      <Dialog title="Analyse the sweep again" open={open} onClose={() => setOpen(false)}>
+        <AnalyseSweepAgain sweep={sweep.id} />
+      </Dialog>
+    </>
+  )
+}
+
+export function SweepAnalysis({ sweep }: { sweep: Sweep }) {
+  const id = sweep.analysis_id
+  return (
+    <section aria-label="The analysis" className={styles.stack}>
+      <div className={styles.bar}>
+        <h2>The worker's analysis</h2>
+        {id !== null && (
+          <Link to="/analyses/$id" params={{ id }}>
+            Open this analysis
+          </Link>
+        )}
+        <AnalyseAgain sweep={sweep} />
+      </div>
+      {id === null ? <p className={resultStyles.note}>{absentText(sweep.status)}</p> : <Report id={id} sweep={sweep} />}
     </section>
   )
 }

@@ -8,6 +8,8 @@ let runPath = ''
 
 const SOME_FILLS = /[1-9][\d,]* fills? · excl\. brokerage/
 const NOT_ZERO_RUPEES = /^₹[\d,.]*[1-9]/
+const PHONE = { width: 375, height: 812 }
+const SWEEP_TABS = ['Summary', 'Walk-forward', 'Is it real', 'Heatmap', 'Analysis']
 
 const FIGURES = [
   'Deflated Sharpe ratio',
@@ -22,7 +24,7 @@ const FIGURES = [
 ]
 
 async function readsAsFigures(page: Page, scope: string) {
-  const block = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: scope })
+  const block = page.getByRole('region', { name: 'Is it real' }).getByRole('region', { name: scope })
   const table = block.getByRole('table', { name: `Figures, ${scope}` })
   for (const name of FIGURES) {
     const cells = await table
@@ -35,6 +37,18 @@ async function readsAsFigures(page: Page, scope: string) {
   }
   await expect(block.getByText(/Best trial: /)).toBeVisible()
   await expect(block.getByText(/\d+ trials; .* sessions/)).toBeVisible()
+}
+
+async function openTab(page: Page, name: string) {
+  await page.getByRole('tab', { name }).click()
+  await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+}
+
+async function noAlertInAnyTab(page: Page) {
+  for (const tab of await page.getByRole('tab').allTextContents()) {
+    await openTab(page, tab)
+    await expect(page.getByRole('alert'), tab).toHaveCount(0)
+  }
 }
 
 test('a leg is added from the option chain, kept as a rule, and the document validates', async ({ page }) => {
@@ -182,12 +196,15 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
   await expect(sweep).toContainText('done', { timeout: 90_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Best trial' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Best trial' }).getByRole('group', { name: 'Net P&L' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Trials' }).getByRole('row')).toHaveCount(5)
+  await openTab(page, 'Heatmap')
   const heatmap = page.getByRole('region', { name: 'The parameter heatmap' })
   await expect(heatmap.getByRole('img', { name: 'Net P&L by mtm_stop and sl_pct' })).toBeVisible()
+  await openTab(page, 'Is it real')
   await expect(page.getByText('Sharpe ratios here are of the P&L, with no risk-free rate deducted.')).toBeVisible()
   await readsAsFigures(page, 'This sweep')
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await noAlertInAnyTab(page)
 })
 
 test('a walk-forward runs its windows, in-sample against out-of-sample', async ({ page }) => {
@@ -211,13 +228,34 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
   await expect(sweep).toContainText('done', { timeout: 120_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
-  await expect(page.getByRole('region', { name: /[Ww]indows/ })).toBeVisible()
-  const windows = page.getByRole('region', { name: 'Is it real' }).getByRole('group', { name: /^Window \d+$/ })
+  await openTab(page, 'Walk-forward')
+  await expect(page.getByRole('region', { name: 'The walk-forward windows' })).toBeVisible()
+  await openTab(page, 'Is it real')
+  const windows = page.getByRole('region', { name: 'Is it real' }).getByRole('region', { name: /^Window \d+$/ })
   await expect(windows).toHaveCount(2)
   for (const name of await windows.getByRole('heading').allTextContents()) {
     await readsAsFigures(page, name)
   }
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await noAlertInAnyTab(page)
+})
+
+test('at 375 px the sweep result keeps to the screen in each of its tabs', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await page.goto('/jobs')
+  await page
+    .getByRole('row', { name: /^Walk-forward / })
+    .first()
+    .getByRole('link')
+    .first()
+    .click()
+  await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
+  await page.setViewportSize(PHONE)
+  for (const tab of SWEEP_TABS) {
+    await openTab(page, tab)
+    await page.waitForLoadState('networkidle')
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(width, `the ${tab} tab`).toBeLessThanOrEqual(PHONE.width)
+  }
 })
 
 test('a sweep is analysed again', async ({ page }) => {
@@ -230,11 +268,13 @@ test('a sweep is analysed again', async ({ page }) => {
     .getByRole('link')
     .first()
     .click()
-  const again = page.getByRole('group', { name: 'Analyse again' })
+  await openTab(page, 'Analysis')
+  const analysis = page.getByRole('region', { name: 'The analysis' })
+  await analysis.getByRole('button', { name: 'Analyse again' }).click()
+  const again = page.getByRole('dialog', { name: 'Analyse the sweep again' }).getByRole('group', { name: 'Analyse again' })
   await again.getByLabel('Kind').selectOption('validation')
   await again.getByRole('button', { name: 'Analyse again' }).click()
   await expect(again.getByText(/^analysis requested/)).toBeVisible()
-  const analysis = page.getByRole('region', { name: 'The analysis' })
   await expect(analysis.getByText(/^analysis (queued|running)/)).toHaveCount(0, { timeout: 90_000 })
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -292,17 +332,19 @@ test('a BTST walk-forward keeps its embargo and says what it purged', async ({ p
   const walked = page.getByRole('row', { name: /^Walk-forward / }).first()
   await expect(walked).toContainText('done', { timeout: 180_000 })
   await walked.getByRole('link').first().click()
+  await openTab(page, 'Walk-forward')
   const windows = page.getByRole('region', { name: 'The walk-forward windows' })
   await expect(windows.getByText('Embargo: 1 session between each in-sample and its out-of-sample')).toBeVisible()
   await expect(
     windows.getByRole('cell', { name: /^\d+ trades? held out from the first spanning trade's decision on$/ }).first(),
   ).toBeVisible()
+  await openTab(page, 'Analysis')
   const analysis = page.getByRole('region', { name: 'The analysis' })
   await expect(
     analysis.getByText(/^Purge: everything entered at or after the first spanning trade's decision is held out/),
   ).toBeVisible({ timeout: 60_000 })
   await expect(analysis.getByText(/^Trades dropped at the tested windows' ends: \d+$/)).toBeVisible()
-  await expect(analysis.getByRole('img', { name: 'walk_forward_equity' })).toBeVisible()
+  await expect(analysis.getByRole('img', { name: 'Stitched out-of-sample equity' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
