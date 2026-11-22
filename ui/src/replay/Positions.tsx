@@ -38,6 +38,7 @@ export function Positions({
 }) {
   return (
     <section className={styles.panel} aria-label="Positions and P&L">
+      <h2>Positions and P&amp;L</h2>
       <div className={styles.tiles}>
         <Tile label="Realised" value={money(pnl?.realised_paise)} />
         <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />

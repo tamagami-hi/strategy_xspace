@@ -36,7 +36,7 @@ const ROUTES = {
 describe('the analysis page', () => {
   it('names its kind, its subject, its seed and its tables, and draws it', async () => {
     renderAt('/analyses/an1', ROUTES)
-    expect(await screen.findByRole('heading', { name: 'Analysis: monte_carlo' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Analysis: Monte Carlo' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'r1' })).toHaveAttribute('href', '/runs/r1')
     expect(screen.getByText('Of an adjustment, seed 42')).toBeInTheDocument()
     expect(await screen.findByRole('table', { name: 'The analysis in numbers' })).toBeInTheDocument()
@@ -67,7 +67,7 @@ describe('the analysis page', () => {
     })
     expect(await screen.findByRole('link', { name: 'r1' })).toHaveAttribute('href', '/runs/r1')
     expect(screen.getByRole('link', { name: 'r2' })).toHaveAttribute('href', '/runs/r2')
-    expect(screen.getByRole('link', { name: 'r1' }).closest('p')).toHaveTextContent('Runs r1 and r2')
+    expect(screen.getByRole('link', { name: 'r1' }).closest('span')).toHaveTextContent('Runs r1 and r2')
     expect(screen.getByText("Of each run's base view, seed 42")).toBeInTheDocument()
   })
 

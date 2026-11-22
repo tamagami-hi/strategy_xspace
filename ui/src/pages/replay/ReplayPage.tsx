@@ -6,6 +6,7 @@ import { isMarketOpen, useReplaySession } from '../../replay/useReplaySession'
 import { closeText } from '../../replay/useStrategyChoice'
 import styles from '../../styles/replay.module.css'
 import { Problems } from '../admin/Problems'
+import { PageHeader } from '../shell/PageHeader'
 
 function OpenProblem({ error }: { error: Error | null }) {
   const market = useMarketStatus(true)
@@ -15,8 +16,8 @@ function OpenProblem({ error }: { error: Error | null }) {
   const closes = market.data?.session_open ? market.data.closes_ts : null
   return (
     <p role="alert" className={styles.problem}>
-      The market is open, so a strategy cannot be attached until {closeText(closes)}. The day can still be watched without
-      one.
+      The market is open, so a strategy cannot be attached until {closeText(closes)}. The day can still be watched
+      without one.
     </p>
   )
 }
@@ -26,7 +27,7 @@ export function ReplayPage() {
   const replay = useReplaySession()
   return (
     <section className={styles.page} aria-label="Replay">
-      <h2>Replay</h2>
+      <PageHeader title="Replay" meta={<span>One day, watched second by second</span>} />
       <OpenForm search={search} busy={replay.busy} onOpen={replay.open} />
       {replay.note && (
         <p role="status" className={styles.note}>

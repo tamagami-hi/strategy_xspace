@@ -3,6 +3,16 @@ import { useAnalysis } from '../../api/queries/analyses'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
+import { PageHeader } from '../shell/PageHeader'
+
+const KIND_NAMES: Record<string, string> = {
+  full: 'the full suite',
+  validation: 'validation',
+  monte_carlo: 'Monte Carlo',
+  regimes: 'regimes',
+  attribution: 'P&L attribution',
+  smile: 'the smile',
+}
 
 function RunLink({ id }: { id: string }) {
   return (
@@ -15,13 +25,13 @@ function RunLink({ id }: { id: string }) {
 function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail: AnalysisDetail }) {
   if (kind === 'compare') {
     return (
-      <p className={styles.note}>
+      <span>
         Runs <RunLink id={ids[0]} /> and <RunLink id={ids[1]} />
-      </p>
+      </span>
     )
   }
   return (
-    <p className={styles.note}>
+    <span>
       {kind === 'sweep' ? 'Sweep ' : 'Run '}
       {ids.map((id) =>
         kind === 'sweep' ? (
@@ -32,7 +42,7 @@ function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail:
           <RunLink key={id} id={id} />
         ),
       )}
-    </p>
+    </span>
   )
 }
 
@@ -58,9 +68,16 @@ export function AnalysisPage() {
   const detail = analysis.data
   return (
     <section aria-label="Analysis" className={styles.page}>
-      <h2>Analysis: {detail.kind}</h2>
-      <Subject detail={detail} />
-      <p className={styles.note}>{viewText(detail)}</p>
+      <PageHeader
+        title={`Analysis: ${KIND_NAMES[detail.kind] ?? detail.kind}`}
+        meta={
+          <>
+            <Subject detail={detail} />
+            <span>{viewText(detail)}</span>
+            <span>{detail.status}</span>
+          </>
+        }
+      />
       <AnalysisView id={id} listed={null} starts={null} canAgain={false} />
       {detail.tables.length > 0 && <p className={styles.note}>Tables: {detail.tables.join(', ')}</p>}
     </section>

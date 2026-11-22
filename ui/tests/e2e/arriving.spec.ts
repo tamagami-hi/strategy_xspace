@@ -150,9 +150,11 @@ test('the replay reads the chart and the chain at the second shown', async ({ pa
   await page.getByRole('button', { name: 'Watch the day' }).click()
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
   await page.getByRole('button', { name: 'Step one second' }).click()
-  const chain = page.getByRole('region', { name: 'The option chain at this second' })
-  await chain.getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Show the option chain' }).click()
+  const chain = page.getByRole('dialog', { name: 'The option chain at this second' })
   await expect(chain.getByRole('table', { name: 'Option chain' })).toBeVisible()
+  await chain.getByRole('button', { name: 'Close' }).click()
+  await expect(chain).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 

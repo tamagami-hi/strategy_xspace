@@ -30,9 +30,12 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
   return (
     <div className={styles.viewer}>
       <div className={styles.wide}>
-        <p className={styles.view}>
-          Watching {date}, {underlying}, {attached ? `with ${attached}` : 'without a strategy'}
-        </p>
+        <div className={styles.viewBar}>
+          <p className={styles.view}>
+            Watching {date}, {underlying}, {attached ? `with ${attached}` : 'without a strategy'}
+          </p>
+          <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+        </div>
         <Clock ts={position} state={state} />
         {view.error && (
           <p role="alert" className={styles.problem}>
@@ -74,12 +77,12 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
         {attached ? (
           <Positions positions={state?.positions ?? []} pnl={state?.pnl ?? null} fills={view.fills.length} />
         ) : (
-          <p className={styles.note}>No strategy is attached, so there are no positions or P&amp;L.</p>
+          <p className={styles.panel}>No strategy is attached, so there are no positions or P&amp;L.</p>
         )}
-        <EventLog fills={view.fills} events={view.events} crossed={view.crossed} />
-      </div>
-      <div className={styles.wide}>
-        <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+        <section className={styles.panel} aria-label="The strategy's events">
+          <h2>Events</h2>
+          <EventLog fills={view.fills} events={view.events} crossed={view.crossed} />
+        </section>
       </div>
     </div>
   )

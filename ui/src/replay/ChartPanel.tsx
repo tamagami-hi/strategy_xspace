@@ -81,6 +81,7 @@ export function ChartPanel({
   const marks = useMemo(() => marksOf(fills, choice.security), [fills, choice.security])
   return (
     <section className={styles.panel} aria-label="Chart">
+      <h2>Chart</h2>
       <div className={styles.row}>
         <Choose
           label="Timeframe"

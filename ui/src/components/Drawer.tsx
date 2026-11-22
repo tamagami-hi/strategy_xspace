@@ -7,12 +7,14 @@ import { useFocusTrap } from './useFocusTrap'
 export function Drawer({
   label,
   side = 'right',
+  wide = false,
   open,
   onClose,
   children,
 }: {
   label: string
   side?: 'left' | 'right'
+  wide?: boolean
   open: boolean
   onClose: () => void
   children: ReactNode
@@ -24,7 +26,15 @@ export function Drawer({
   }
   return createPortal(
     <div className={styles.overlay} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={label} className={styles.drawer} data-side={side}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className={styles.drawer}
+        data-side={side}
+        data-wide={wide || undefined}
+      >
         <div className={styles.drawerHead}>
           <h2>{label}</h2>
           <button type="button" data-variant="ghost" aria-label="Close" onClick={onClose}>

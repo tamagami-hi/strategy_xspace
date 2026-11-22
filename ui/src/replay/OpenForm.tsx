@@ -60,7 +60,8 @@ export function OpenForm({
     }
   }
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <form className={styles.form} aria-label="Open a day" onSubmit={submit}>
+      <h2>Open a day</h2>
       <div className={styles.row}>
         <label>
           Underlying
@@ -88,7 +89,7 @@ export function OpenForm({
       <StrategyPicker choice={choice} fromRun={search.run !== undefined} />
       <Problems error={catalogue.error ?? days.error} />
       <div>
-        <button type="submit" disabled={!usable || !ready || busy}>
+        <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>
           Watch the day
         </button>
       </div>

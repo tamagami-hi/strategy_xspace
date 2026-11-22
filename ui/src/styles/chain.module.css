@@ -6,7 +6,7 @@
 .note {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .scroller {
   overflow: auto;
@@ -17,7 +17,7 @@
 }
 .table {
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   width: 100%;
 }
 .table th,
