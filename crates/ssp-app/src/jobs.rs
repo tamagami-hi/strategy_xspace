@@ -1,6 +1,7 @@
 pub mod analysis;
 pub mod builder;
 pub mod charged;
+pub mod fields;
 pub mod hold;
 pub mod kind;
 pub mod lot_master;

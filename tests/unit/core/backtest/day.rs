@@ -49,7 +49,7 @@ impl Fixture {
                 name: "flat 20",
                 rows: plans(),
             }),
-            model: Model::NextTouch,
+            model: Model::NEXT_TOUCH,
             in_run: None,
             risk_free_rates: &[],
             prior_range: None,

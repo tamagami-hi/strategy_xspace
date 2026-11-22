@@ -34,6 +34,8 @@ pub struct SpendBody {
     pub data_mode: String,
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
+    #[serde(default)]
+    pub fill_delay_seconds: Option<i64>,
     pub capital_paise: Option<i64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: Option<bool>,
@@ -115,6 +117,7 @@ fn run_body(body: SpendBody, row: &HoldoutRow) -> NewRunBody {
         data_mode: body.data_mode,
         bar_timeframe: body.bar_timeframe,
         fill_model: body.fill_model,
+        fill_delay_seconds: body.fill_delay_seconds,
         capital_paise: body.capital_paise,
         benchmark_sharpe: None,
         brokerage_plan_id: body.brokerage_plan_id,

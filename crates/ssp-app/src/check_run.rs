@@ -226,6 +226,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         data_mode: DataMode::PerSecond,
         bar_timeframe: None,
         fill_model: FillModel::NextTouch,
+        fill_delay_seconds: None,
         capital_paise: None,
         benchmark_sharpe: None,
         include_untrusted_days: false,

@@ -273,3 +273,40 @@ async fn a_run_names_a_known_data_mode() {
     assert_eq!(sqlstate(refused), CHECK_VIOLATION);
     database.drop(Some(pool)).await;
 }
+
+#[tokio::test]
+async fn a_run_stored_with_a_fill_delay_reads_as_the_previous_release_reads_it() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "ann").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    let delayed = run(&pool, owner, strategy, "per_second").await.unwrap();
+    sqlx::query("update runs set fill_delay_seconds = 5 where id = $1")
+        .bind(delayed)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let previous = run(&pool, owner, strategy, "per_second").await.unwrap();
+    let read: Vec<(Uuid, String)> = sqlx::query_as(
+        "select r.id, r.fill_model from runs r join users u on u.id = r.owner_id
+         where r.id = any($1) order by r.id",
+    )
+    .bind(vec![delayed, previous])
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(read.len(), 2);
+    assert!(read.iter().all(|(_, model)| model == "next_touch"));
+    let stored: Option<i32> =
+        sqlx::query_scalar("select fill_delay_seconds from runs where id = $1")
+            .bind(previous)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, None);
+    let negative = sqlx::query("update runs set fill_delay_seconds = -1 where id = $1")
+        .bind(delayed)
+        .execute(&pool)
+        .await;
+    assert_eq!(sqlstate(negative.unwrap_err()), CHECK_VIOLATION);
+    database.drop(Some(pool)).await;
+}

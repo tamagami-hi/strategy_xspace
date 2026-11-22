@@ -300,7 +300,7 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
                 charges: &[],
                 plan: None,
             },
-            model: Model::NextTouch,
+            model: Model::NEXT_TOUCH,
         },
         "M&M",
         1,

@@ -46,6 +46,7 @@ mod check_store;
 mod console;
 mod copies;
 mod feed_role;
+mod fill_delay;
 mod hold;
 mod holdouts;
 mod holdouts_in_flight;

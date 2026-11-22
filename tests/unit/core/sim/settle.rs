@@ -156,7 +156,7 @@ fn expiry_book(date: Date, side: Side) -> (Sim<'static>, Script, u64, u64) {
             exchange: crate::exchange::Exchange::Nse,
             close_second: close,
             tables: tables(false),
-            model: Model::NextTouch,
+            model: Model::NEXT_TOUCH,
         },
         "NIFTY",
         1,

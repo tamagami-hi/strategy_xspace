@@ -12,6 +12,7 @@ export interface RunForm {
   dataMode: DataMode
   barTimeframe: string
   fillModel: RunFillModel
+  fillDelay: string
   capital: string
   benchmark: string
   plan: string
@@ -24,6 +25,7 @@ export const EMPTY_FORM: RunForm = {
   dataMode: 'per_second',
   barTimeframe: '',
   fillModel: 'next_touch',
+  fillDelay: '1',
   capital: '',
   benchmark: '',
   plan: '',
@@ -105,6 +107,25 @@ export function capitalOf(text: string) {
     : { paise: null, problem: 'Capital is a positive number of rupees' }
 }
 
+export function isTouch(model: RunFillModel) {
+  return model === 'next_touch' || model === 'same_touch'
+}
+
+export function delayOf(form: Pick<RunForm, 'fillModel' | 'fillDelay'>) {
+  if (!isTouch(form.fillModel)) {
+    return { seconds: null, problem: null }
+  }
+  const trimmed = form.fillDelay.trim()
+  const seconds = Number(trimmed)
+  return /^\d+$/.test(trimmed) && Number.isSafeInteger(seconds) && seconds <= 2_147_483_647
+    ? { seconds, problem: null }
+    : { seconds: null, problem: 'The fill delay is a whole number of seconds, 0 or more' }
+}
+
+export function touchAfter(text: string): Partial<RunForm> {
+  return { fillDelay: text, fillModel: text.trim() === '0' ? 'same_touch' : 'next_touch' }
+}
+
 export function benchmarkOf(text: string) {
   const trimmed = text.trim()
   const value = Number(trimmed)
@@ -121,6 +142,7 @@ export function fieldsOf(form: RunForm, range: Range, capital: number | null): R
     data_mode: form.dataMode,
     bar_timeframe: form.dataMode === 'per_second' ? null : form.barTimeframe,
     fill_model: form.fillModel,
+    fill_delay_seconds: delayOf(form).seconds,
     capital_paise: capital,
     brokerage_plan_id: form.plan === '' ? null : Number(form.plan),
     include_untrusted_days: form.includeUntrusted,

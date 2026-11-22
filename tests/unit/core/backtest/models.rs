@@ -55,3 +55,84 @@ fn a_next_bar_open_run_is_refused_as_an_ohlc_runs_model() {
     );
     assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0);
 }
+
+fn delayed(model: FillModel, delay: Option<u32>) -> (Vec<Fill>, RunRecord, bool) {
+    let day = date!(2026 - 10 - 26);
+    let mut asked = fields(day, day);
+    asked.fill_model = model;
+    asked.fill_delay_seconds = delay;
+    let (folder, summary) = Bench::examples().run(&example(), asked);
+    let optimistic = summary
+        .unwrap()
+        .metrics
+        .labels
+        .contains(&OPTIMISTIC_FILLS.to_string());
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let record: RunRecord = read_json(&folder.path().join(RUN_FILE)).unwrap();
+    (fills, record, optimistic)
+}
+
+#[test]
+fn a_fill_delay_of_zero_or_one_gives_same_touch_s_and_next_touch_s_fills_exactly() {
+    let (zero, record, optimistic) = delayed(FillModel::NextTouch, Some(0));
+    let (same, plain, _) = delayed(FillModel::SameTouch, None);
+    assert_eq!(zero, same);
+    assert!(optimistic);
+    assert_eq!(
+        (record.fill_delay_seconds, plain.fill_delay_seconds),
+        (Some(0), None)
+    );
+    let (one, record, optimistic) = delayed(FillModel::SameTouch, Some(1));
+    let (next, plain, _) = delayed(FillModel::NextTouch, None);
+    assert_eq!(one, next);
+    assert!(!optimistic);
+    assert_eq!(
+        (record.fill_delay_seconds, plain.fill_delay_seconds),
+        (Some(1), None)
+    );
+}
+
+#[test]
+fn a_fill_delay_of_two_or_five_fills_example_a_s_entries_at_the_next_second_captured_after_it() {
+    let day = date!(2026 - 10 - 26);
+    let decided = unix_second(day, time!(09:20:00)) as i64 * 1000;
+    let filled = unix_second(day, time!(09:24:12)) as i64 * 1000;
+    for (delay, late) in [(2, 250), (5, 247)] {
+        let (fills, record, optimistic) = delayed(FillModel::NextTouch, Some(delay));
+        let entries: Vec<_> = fills[..2]
+            .iter()
+            .map(|f| {
+                (
+                    f.decision_ts,
+                    f.ts,
+                    f.leg,
+                    f.fill_price,
+                    f.fill_delay_seconds,
+                )
+            })
+            .collect();
+        assert_eq!(
+            entries,
+            [
+                (decided, filled, 0, 9_140, late),
+                (decided, filled, 1, 10_570, late)
+            ],
+            "delay {delay}"
+        );
+        assert_eq!(record.fill_delay_seconds, Some(delay));
+        assert!(!optimistic);
+    }
+}
+
+#[test]
+fn a_delay_on_an_ltp_run_is_refused_as_a_touch_model_s() {
+    let day = date!(2026 - 10 - 26);
+    let mut asked = fields(day, day);
+    asked.fill_model = FillModel::Ltp;
+    asked.fill_delay_seconds = Some(2);
+    let (_, result) = Bench::examples().run(&example(), asked);
+    assert!(
+        matches!(&result, Err(RunError::Unsupported(message)) if message.contains("SIM-12")),
+        "{result:?}"
+    );
+}

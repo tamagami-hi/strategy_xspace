@@ -68,6 +68,8 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
             bar_timeframe text null check (bar_timeframe in ('1m','3m','5m','10m','15m','30m','60m','1d')),
                                                       -- required for ohlc and hybrid, null for per_second
             fill_model text check (fill_model in ('next_touch','same_touch','ltp','next_bar_open')),   -- SIM-1, simulator §4
+            fill_delay_seconds integer null check (fill_delay_seconds >= 0),   -- SIM-12 (migration 0008): a touch model's delay,
+                                                      -- 0 stored as same_touch, any other as next_touch; null reads as the model's own
             capital_paise bigint null,                -- ANA-7: entered per run, null = P&L-only metrics
             brokerage_plan_id bigint null references brokerage_plans(id),   -- null: net P&L is labelled "excl. brokerage"
             include_untrusted_days bool default false,   -- row 28: schema-1 index days are left out unless asked for
@@ -136,7 +138,7 @@ sweeps        id, owner_id, strategy_id, strategy_version int,
               samples int null, seed numeric(20,0) null,   -- random search only; the seed is stored, never drawn again
               split jsonb null,                      -- walk-forward: in/out-of-sample windows, anchored or rolling, cpcv_groups and embargo_sessions
               objective text,                        -- a metric key marked "objective" in analytics-plan §2
-              run_fields jsonb,                      -- data_mode, bar_timeframe, fill_model, capital, brokerage plan, range
+              run_fields jsonb,                      -- data_mode, bar_timeframe, fill_model, fill_delay_seconds, capital, brokerage plan, range
               trials_total int, trials_done int, status text, created_at, finished_at,
               results_bytes bigint null              -- what the sweep's own files hold, written when it ends
               -- each trial is a runs row (kind = 'trial', sweep_id, trial_index, parameters), kept even when it failed

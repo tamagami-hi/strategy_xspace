@@ -191,7 +191,7 @@ fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() 
         registry: &bench.registry,
         tables: bench.tables(),
         brokerage: None,
-        model: Model::NextTouch,
+        model: Model::NEXT_TOUCH,
         in_run: None,
         risk_free_rates: &[],
         prior_range: None,

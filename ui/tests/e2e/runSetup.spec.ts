@@ -43,3 +43,21 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/jobs$/)
   })
 }
+
+test('run setup sends the fill delay beside the fill model, 0 being the same touch', async ({ page }) => {
+  await saveAndSetUp(page, 'the delayed straddle')
+  const delay = page.getByLabel('Fill delay, seconds')
+  await expect(delay).toHaveValue('1')
+  await delay.fill('0')
+  await expect(page.getByRole('radio', { name: "the same second's bid or ask, optimistic" })).toBeChecked()
+  await delay.fill('-1')
+  await expect(page.getByText('The fill delay is a whole number of seconds, 0 or more')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled()
+  await delay.fill('2')
+  await expect(page.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
+  const posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/runs'))
+  await page.getByRole('button', { name: 'Start' }).click()
+  const body = (await posted).postDataJSON()
+  expect([body.fill_model, body.fill_delay_seconds]).toEqual(['next_touch', 2])
+  await expect(page).toHaveURL(/\/jobs$/)
+})

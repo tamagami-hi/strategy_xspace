@@ -266,6 +266,7 @@ pub fn fields(from: Date, to: Date) -> RunFields {
         data_mode: DataMode::PerSecond,
         bar_timeframe: None,
         fill_model: FillModel::NextTouch,
+        fill_delay_seconds: None,
         capital_paise: Some(50_000_000),
         benchmark_sharpe: None,
         include_untrusted_days: false,

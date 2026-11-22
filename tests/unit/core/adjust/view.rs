@@ -260,7 +260,7 @@ fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() 
             close_second: SECOND_0 + 1_000,
             exchange: Exchange::Nse,
             tables: tables(false),
-            model: crate::sim::fill::Model::NextTouch,
+            model: crate::sim::fill::Model::NEXT_TOUCH,
         },
         "NIFTY",
         1,

@@ -32,7 +32,7 @@ fn option_book_with_tables<'a>(
             exchange: crate::exchange::Exchange::Nse,
             close_second: close,
             tables: charges,
-            model: Model::NextTouch,
+            model: Model::NEXT_TOUCH,
         },
         "NIFTY",
         1,

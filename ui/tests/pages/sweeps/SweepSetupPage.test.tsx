@@ -148,6 +148,7 @@ describe('the sweep form', () => {
           data_mode: 'per_second',
           bar_timeframe: null,
           fill_model: 'next_touch',
+          fill_delay_seconds: 1,
           capital_paise: 50000000,
           brokerage_plan_id: null,
           include_untrusted_days: false,

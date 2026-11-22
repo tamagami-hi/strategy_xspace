@@ -38,7 +38,7 @@ fn a_limit_rests_until_a_touch_at_or_better_than_it_and_fills_at_that_touch() {
     script.quote(PE, OPEN, 9_800, 9_780, 9_820);
     script.quote(PE, OPEN + 1, 9_700, 9_690, 9_710);
     script.quote(PE, OPEN + 2, 9_660, 9_650, 9_670);
-    let mut sim = make(Model::NextTouch);
+    let mut sim = make(Model::NEXT_TOUCH);
     script.at_now(OPEN);
     let sell = Intent::Limit {
         price_paise: 10_200,
@@ -61,10 +61,10 @@ fn a_limit_rests_until_a_touch_at_or_better_than_it_and_fills_at_that_touch() {
 #[test]
 fn a_limit_is_judged_from_the_second_each_model_first_prices_at() {
     for (model, limit, at, price) in [
-        (Model::NextTouch, 10_100, OPEN + 1, 10_140),
-        (Model::SameTouch, 10_100, OPEN, 10_150),
+        (Model::NEXT_TOUCH, 10_100, OPEN + 1, 10_140),
+        (Model::SAME_TOUCH, 10_100, OPEN, 10_150),
         (Model::Ltp, 10_100, OPEN, 10_170),
-        (Model::SameTouch, 10_160, OPEN + 2, 10_170),
+        (Model::SAME_TOUCH, 10_160, OPEN + 2, 10_170),
     ] {
         let mut script = Script::default();
         script.quote(CE, OPEN, 10_170, 10_150, 10_190);
@@ -115,7 +115,7 @@ fn a_stop_triggers_when_its_price_reaches_the_level_and_fills_as_market_one_seco
         (TriggerOn::Ltp, OPEN + 7, 12_060),
         (TriggerOn::Touch, OPEN + 6, 12_010),
     ] {
-        let day = short_with_stop(&mut Script::default(), Model::NextTouch, on);
+        let day = short_with_stop(&mut Script::default(), Model::NEXT_TOUCH, on);
         assert_eq!(filled(&day)[1], (0, ms(at), price, 0), "{on:?}");
         assert_eq!(day.fills[1].decision_ts, ms(OPEN + 2));
     }
@@ -123,7 +123,7 @@ fn a_stop_triggers_when_its_price_reaches_the_level_and_fills_as_market_one_seco
 
 #[test]
 fn under_same_touch_and_ltp_a_stop_fills_at_the_second_it_triggers() {
-    for (model, price) in [(Model::SameTouch, 12_010), (Model::Ltp, 12_000)] {
+    for (model, price) in [(Model::SAME_TOUCH, 12_010), (Model::Ltp, 12_000)] {
         let day = short_with_stop(&mut Script::default(), model, TriggerOn::Ltp);
         assert_eq!(filled(&day)[1], (0, ms(OPEN + 6), price, 0), "{model:?}");
     }
@@ -137,7 +137,7 @@ fn a_sell_stop_triggers_at_or_below_its_level() {
     script.quote(PE, OPEN + 3, 9_010, 9_000, 9_020);
     script.quote(PE, OPEN + 4, 9_000, 8_990, 9_010);
     script.quote(PE, OPEN + 5, 8_950, 8_940, 8_960);
-    let mut sim = make(Model::NextTouch);
+    let mut sim = make(Model::NEXT_TOUCH);
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(PE, 1, Side::Buy, Entry))
         .unwrap();
@@ -160,7 +160,7 @@ fn at_the_close_a_resting_order_lapses_and_a_triggered_stop_takes_its_trigger_se
     script.quote(PE, OPEN, 9_800, 9_780, 9_820);
     script.quote(CE, CLOSE - 1, 12_000, 11_990, 12_010);
     script.quote(PE, CLOSE - 1, 9_900, 9_890, 9_910);
-    let mut sim = make(Model::NextTouch);
+    let mut sim = make(Model::NEXT_TOUCH);
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(CE, 0, Side::Sell, Entry))
         .unwrap();
@@ -186,7 +186,7 @@ fn at_the_close_a_resting_order_lapses_and_a_triggered_stop_takes_its_trigger_se
     lapsing.quote(CE, OPEN, 10_170, 10_150, 10_190);
     lapsing.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
     lapsing.quote(CE, CLOSE - 1, 9_000, 8_990, 9_010);
-    let mut later = make(Model::NextTouch);
+    let mut later = make(Model::NEXT_TOUCH);
     lapsing.at_now(OPEN);
     later
         .decide(&lapsing, OPEN, order(CE, 0, Side::Sell, Entry))

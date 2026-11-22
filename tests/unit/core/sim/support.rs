@@ -74,7 +74,7 @@ pub fn context() -> Context<'static> {
         exchange: Exchange::Nse,
         close_second: CLOSE,
         tables: tables(true),
-        model: Model::NextTouch,
+        model: Model::NEXT_TOUCH,
     }
 }
 

@@ -22,6 +22,8 @@ pub struct RunRecord {
     pub data_mode: String,
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_delay_seconds: Option<u32>,
     pub capital_paise: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub benchmark_sharpe: Option<f64>,

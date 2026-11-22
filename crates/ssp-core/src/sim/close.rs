@@ -1,6 +1,5 @@
 use super::book::Sim;
 use super::day::Day;
-use super::fill::Model;
 use super::intent::Intent;
 use super::order::{Pending, decision_touch};
 use super::record::{Filled, trade_row};
@@ -47,7 +46,7 @@ impl Sim<'_> {
                 self.unfilled(waiting);
                 continue;
             };
-            let fallback = touch.filter(|_| self.context.model == Model::NextTouch);
+            let fallback = touch.filter(|_| self.context.model.falls_back_to_decision_touch());
             if let Some(price) = fallback {
                 let second = waiting.ready();
                 self.event(

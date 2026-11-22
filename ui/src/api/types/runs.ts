@@ -74,6 +74,7 @@ export interface RunFieldsBody {
   data_mode: DataMode
   bar_timeframe: string | null
   fill_model: RunFillModel
+  fill_delay_seconds: number | null
   capital_paise: number | null
   brokerage_plan_id: number | null
   include_untrusted_days: boolean

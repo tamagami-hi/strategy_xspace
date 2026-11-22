@@ -336,7 +336,10 @@ impl Runner<'_> {
             registry: input.registry,
             tables: input.tables,
             brokerage: input.brokerage,
-            model: input.fields.fill_model.per_second()?,
+            model: input
+                .fields
+                .fill_model
+                .per_second(input.fields.fill_delay_seconds)?,
             in_run: self.in_run,
             risk_free_rates: self.risk_free_rates,
             prior_range: prior_range(self.document, &self.day_ranges),

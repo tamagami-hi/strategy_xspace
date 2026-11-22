@@ -18,6 +18,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::backtest::input::FillModel;
 use uuid::Uuid;
 
 #[derive(Debug, Default, Deserialize)]
@@ -61,6 +62,12 @@ pub async fn create(
             "starts_after_ts": starts_after,
         })),
     ))
+}
+
+fn fill_delay_of(row: &RunRow) -> u32 {
+    let own = || FillModel::from_name(&row.fill_model).map_or(0, FillModel::own_delay);
+    row.fill_delay_seconds
+        .map_or_else(own, |seconds| seconds.unsigned_abs())
 }
 
 fn strategy_view(row: &RunRow) -> Value {
@@ -139,6 +146,7 @@ pub async fn read(
         "data_mode": row.data_mode,
         "bar_timeframe": row.bar_timeframe,
         "fill_model": row.fill_model,
+        "fill_delay_seconds": fill_delay_of(&row),
         "capital_paise": row.capital_paise,
         "benchmark_sharpe": row.benchmark_sharpe,
         "brokerage_plan_id": row.brokerage_plan_id,

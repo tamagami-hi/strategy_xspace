@@ -30,7 +30,7 @@ fn no_oi_until_three(script: &mut Script) {
 #[test]
 fn an_entry_on_an_option_with_no_oi_fills_at_the_first_later_second_with_oi_and_a_touch() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     no_oi_until_three(&mut script);
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
@@ -51,7 +51,7 @@ fn an_entry_on_an_option_with_no_oi_fills_at_the_first_later_second_with_oi_and_
 #[test]
 fn under_same_touch_an_entry_with_no_oi_waits_too() {
     let mut script = Script::default();
-    let mut sim = sim(Model::SameTouch);
+    let mut sim = sim(Model::SAME_TOUCH);
     no_oi_until_three(&mut script);
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
@@ -66,7 +66,7 @@ fn under_same_touch_an_entry_with_no_oi_waits_too() {
 #[test]
 fn an_exit_does_not_wait_for_oi() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     script.quote(CE, OPEN, 10_170, 10_150, 10_190);
     script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
     script.quote(CE, OPEN + 2, 10_160, 10_140, 10_180);
@@ -101,7 +101,7 @@ fn untraded_open(script: &mut Script, first_trade: Option<u64>) {
 #[test]
 fn a_leg_not_traded_yet_is_measured_against_its_first_traded_ltp() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(6));
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
@@ -125,7 +125,7 @@ fn a_leg_not_traded_yet_is_measured_against_its_first_traded_ltp() {
 #[test]
 fn a_leg_traded_before_the_decision_keeps_the_decision_second_s_ltp() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(2));
     script.at_now(OPEN + 3);
     sim.decide(
@@ -143,7 +143,7 @@ fn a_leg_traded_before_the_decision_keeps_the_decision_second_s_ltp() {
 #[test]
 fn an_entry_waiting_for_oi_takes_the_first_trade_it_sees_while_waiting() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(2));
     for k in 0..=4 {
         script.trading(PE, OPEN + k, 0, if k < 2 { 0 } else { 75 * k });
@@ -162,7 +162,7 @@ fn an_entry_waiting_for_oi_takes_the_first_trade_it_sees_while_waiting() {
 #[test]
 fn an_entry_and_exit_before_the_first_trade_are_both_measured_against_it() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(6));
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
@@ -185,7 +185,7 @@ fn an_entry_and_exit_before_the_first_trade_are_both_measured_against_it() {
 #[test]
 fn a_leg_that_never_trades_leaves_its_slippage_unknown_and_says_so() {
     let mut script = Script::default();
-    let mut sim = sim(Model::NextTouch);
+    let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, None);
     script.at_now(OPEN);
     sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))

@@ -5,7 +5,18 @@ import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
 import { istTime } from '../../format/time'
-import { EMPTY_FORM, type RunForm, backing, benchmarkOf, capitalOf, fieldsOf, needsDteAnswer, rangeProblem, wholeRange } from './setup'
+import {
+  EMPTY_FORM,
+  type RunForm,
+  backing,
+  benchmarkOf,
+  capitalOf,
+  delayOf,
+  fieldsOf,
+  needsDteAnswer,
+  rangeProblem,
+  wholeRange,
+} from './setup'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
 const DTE_FALLBACK = 'An equity has no expiry, so this DTE filter cannot apply'
@@ -52,6 +63,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
     problem === null &&
     found.backtestable &&
     capital.problem === null &&
+    delayOf(form).problem === null &&
     benchmark.problem === null &&
     (form.dataMode === 'per_second' || form.barTimeframe !== '') &&
     (dte === null || dte.choice === 'continue')

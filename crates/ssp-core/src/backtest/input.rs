@@ -49,19 +49,27 @@ impl FillModel {
         Self::ALL.into_iter().find(|model| model.name() == name)
     }
 
-    pub fn per_second(self) -> Result<Model, RunError> {
+    pub fn own_delay(self) -> u32 {
         match self {
-            Self::NextTouch => Ok(Model::NextTouch),
-            Self::SameTouch => Ok(Model::SameTouch),
-            Self::Ltp => Ok(Model::Ltp),
+            Self::NextTouch => 1,
+            Self::SameTouch | Self::Ltp | Self::NextBarOpen => 0,
+        }
+    }
+
+    pub fn per_second(self, delay_seconds: Option<u32>) -> Result<Model, RunError> {
+        let delay = delay_seconds.unwrap_or(self.own_delay());
+        match self {
+            Self::NextTouch | Self::SameTouch => Ok(Model::Touch {
+                delay_seconds: u64::from(delay),
+            }),
+            Self::Ltp if delay == 0 => Ok(Model::Ltp),
+            Self::Ltp => Err(RunError::Unsupported(
+                "the ltp fill model fills at the decision second's LTP; a fill delay is a touch model's (SIM-12)".to_string(),
+            )),
             Self::NextBarOpen => Err(RunError::Unsupported(
                 "the next_bar_open fill model is an ohlc run's, which waits on tickvault's candle files (BAR-4)".to_string(),
             )),
         }
-    }
-
-    pub fn optimistic(self) -> bool {
-        matches!(self, Self::SameTouch | Self::Ltp)
     }
 }
 
@@ -72,9 +80,25 @@ pub struct RunFields {
     pub data_mode: DataMode,
     pub bar_timeframe: Option<BarTimeframe>,
     pub fill_model: FillModel,
+    pub fill_delay_seconds: Option<u32>,
     pub capital_paise: Option<i64>,
     pub benchmark_sharpe: Option<f64>,
     pub include_untrusted_days: bool,
+}
+
+impl RunFields {
+    pub fn fill_delay(&self) -> u32 {
+        self.fill_delay_seconds
+            .unwrap_or(self.fill_model.own_delay())
+    }
+
+    pub fn optimistic(&self) -> bool {
+        match self.fill_model {
+            FillModel::Ltp => true,
+            FillModel::NextTouch | FillModel::SameTouch => self.fill_delay() == 0,
+            FillModel::NextBarOpen => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

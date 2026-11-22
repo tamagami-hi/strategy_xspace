@@ -31,7 +31,7 @@ pub fn numbered(date: Date, open: u64, exit_ask: i64, first_fill: u32, first_tra
         exchange: Exchange::Nse,
         close_second: open + 1_000,
         tables: tables(true),
-        model: Model::NextTouch,
+        model: Model::NEXT_TOUCH,
     };
     let mut sim = Sim::new(context, "NIFTY", first_fill, first_trade);
     script.at_now(open);

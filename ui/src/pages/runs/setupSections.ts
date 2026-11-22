@@ -1,5 +1,5 @@
 import type { IndexEntry, SectionMark } from '../../components/SectionIndex'
-import { type RunForm, capitalOf } from './setup'
+import { type RunForm, capitalOf, delayOf } from './setup'
 import type { DteQuestion } from './useSetup'
 
 export type SetupKey = 'range' | 'run' | 'benchmark' | 'base' | 'dte'
@@ -29,7 +29,11 @@ export function setupEntries(marks: Partial<Record<SetupKey, SectionMark>>): Ind
 }
 
 export function runWrong(form: RunForm) {
-  return capitalOf(form.capital).problem !== null || (form.dataMode !== 'per_second' && form.barTimeframe === '')
+  return (
+    capitalOf(form.capital).problem !== null ||
+    delayOf(form).problem !== null ||
+    (form.dataMode !== 'per_second' && form.barTimeframe === '')
+  )
 }
 
 export interface MarkedSetup {

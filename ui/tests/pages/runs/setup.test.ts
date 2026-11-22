@@ -6,9 +6,11 @@ import {
   benchmarkOf,
   capitalOf,
   daySources,
+  delayOf,
   fieldsOf,
   needsDteAnswer,
   rangeProblem,
+  touchAfter,
   tradedBy,
   wholeRange,
 } from '../../../src/pages/runs/setup'
@@ -136,6 +138,7 @@ describe('the run fields sent', () => {
       data_mode: 'per_second',
       bar_timeframe: null,
       fill_model: 'next_touch',
+      fill_delay_seconds: 1,
       capital_paise: null,
       brokerage_plan_id: null,
       include_untrusted_days: false,
@@ -162,5 +165,31 @@ describe('the DTE question (SPEC-6)', () => {
     expect(needsDteAnswer(spec({ legs: [EQUITY_LEG] }))).toBe(false)
     expect(needsDteAnswer(spec({ ...dte, legs: [EQUITY_LEG, FUTURE_LEG] }))).toBe(false)
     expect(needsDteAnswer(spec({ ...dte, legs: [] }))).toBe(false)
+  })
+})
+
+describe('the fill delay', () => {
+  it('sends whole seconds from 0 beside a bid-or-ask model, and nothing beside ltp or a bar', () => {
+    expect(delayOf({ fillModel: 'next_touch', fillDelay: '5' })).toEqual({ seconds: 5, problem: null })
+    expect(delayOf({ fillModel: 'same_touch', fillDelay: ' 0 ' })).toEqual({ seconds: 0, problem: null })
+    expect(delayOf({ fillModel: 'ltp', fillDelay: '3' })).toEqual({ seconds: null, problem: null })
+    expect(delayOf({ fillModel: 'next_bar_open', fillDelay: '' })).toEqual({ seconds: null, problem: null })
+  })
+
+  it('refuses a delay that is not a whole number of seconds from 0', () => {
+    for (const text of ['', '-1', '1.5', 'two', '2147483648']) {
+      expect(delayOf({ fillModel: 'next_touch', fillDelay: text }).problem).toBe(
+        'The fill delay is a whole number of seconds, 0 or more',
+      )
+    }
+  })
+
+  it('makes a delay of 0 the same touch and any other the next touch after it', () => {
+    expect(touchAfter('0')).toEqual({ fillDelay: '0', fillModel: 'same_touch' })
+    expect(touchAfter('2')).toEqual({ fillDelay: '2', fillModel: 'next_touch' })
+    const range = { from: '2026-10-19', to: '2026-10-28' }
+    const delayed = { ...EMPTY_FORM, ...touchAfter('2') }
+    expect(fieldsOf(delayed, range, null)).toMatchObject({ fill_model: 'next_touch', fill_delay_seconds: 2 })
+    expect(fieldsOf({ ...EMPTY_FORM, fillModel: 'ltp' }, range, null).fill_delay_seconds).toBeNull()
   })
 })

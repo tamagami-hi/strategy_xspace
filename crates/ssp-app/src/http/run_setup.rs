@@ -20,8 +20,11 @@ use ssp_core::spec::validate::{dte_has_no_expiry, validate};
 use time::Date;
 use uuid::Uuid;
 
-pub const FILL_MODELS: [&str; 4] = ["next_touch", "same_touch", "ltp", "next_bar_open"];
+pub const FILL_MODELS: [&str; 4] = [NEXT_TOUCH, SAME_TOUCH, "ltp", NEXT_BAR_OPEN];
+const NEXT_TOUCH: &str = "next_touch";
+const SAME_TOUCH: &str = "same_touch";
 const NEXT_BAR_OPEN: &str = "next_bar_open";
+const DELAY: &str = "fill_delay_seconds";
 const NO_EXPIRY: &str = "W_DTE_NO_EXPIRY";
 
 #[derive(Debug, Deserialize)]
@@ -34,6 +37,8 @@ pub struct NewRunBody {
     pub data_mode: String,
     pub bar_timeframe: Option<String>,
     pub fill_model: String,
+    #[serde(default)]
+    pub fill_delay_seconds: Option<i64>,
     pub capital_paise: Option<i64>,
     #[serde(default)]
     pub benchmark_sharpe: Option<f64>,
@@ -48,6 +53,42 @@ pub(crate) struct Asked {
     pub(crate) to: Date,
     pub(crate) mode: DataMode,
     pub(crate) timeframe: Option<BarTimeframe>,
+    pub(crate) fill: Fill,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fill {
+    pub model: &'static str,
+    pub delay_seconds: Option<i32>,
+}
+
+pub fn fill_of(model: &str, delay: Option<i64>) -> Result<Fill, Detail> {
+    let whole = "a whole number of seconds, 0 or more";
+    let delay = delay
+        .map(|seconds| i32::try_from(seconds).ok().filter(|seconds| *seconds >= 0))
+        .map(|seconds| seconds.ok_or_else(|| detail(DELAY, whole)))
+        .transpose()?;
+    let touch = |seconds: i32| Fill {
+        model: if seconds == 0 { SAME_TOUCH } else { NEXT_TOUCH },
+        delay_seconds: Some(seconds),
+    };
+    let known = FILL_MODELS.into_iter().find(|known| *known == model);
+    match known {
+        Some(NEXT_TOUCH) => Ok(touch(delay.unwrap_or(1))),
+        Some(SAME_TOUCH) => Ok(touch(delay.unwrap_or(0))),
+        Some(model) if delay.unwrap_or(0) == 0 => Ok(Fill {
+            model,
+            delay_seconds: None,
+        }),
+        Some(_) => Err(detail(
+            DELAY,
+            "a delay is a touch model's: next_touch or same_touch",
+        )),
+        None => Err(detail(
+            "fill_model",
+            "next_touch, same_touch, ltp or next_bar_open",
+        )),
+    }
 }
 
 async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, ApiError> {
@@ -77,12 +118,10 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
             "1m, 3m, 5m, 10m, 15m, 30m, 60m or 1d",
         ));
     }
-    if !FILL_MODELS.contains(&body.fill_model.as_str()) {
-        problems.push(detail(
-            "fill_model",
-            "next_touch, same_touch, ltp or next_bar_open",
-        ));
-    } else if body.fill_model == NEXT_BAR_OPEN && mode == Some(DataMode::PerSecond) {
+    let fill = fill_of(&body.fill_model, body.fill_delay_seconds)
+        .map_err(|problem| problems.push(problem))
+        .ok();
+    if body.fill_model == NEXT_BAR_OPEN && mode == Some(DataMode::PerSecond) {
         problems.push(detail(
             "fill_model",
             "next_bar_open fills at a bar's open, which a per_second run has not",
@@ -99,13 +138,16 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
     {
         problems.push(detail("brokerage_plan_id", "no such brokerage plan"));
     }
-    match (from, to, mode, timeframe) {
-        (Some(from), Some(to), Some(mode), Some(timeframe)) if problems.is_empty() => Ok(Asked {
-            from,
-            to,
-            mode,
-            timeframe,
-        }),
+    match (from, to, mode, timeframe, fill) {
+        (Some(from), Some(to), Some(mode), Some(timeframe), Some(fill)) if problems.is_empty() => {
+            Ok(Asked {
+                from,
+                to,
+                mode,
+                timeframe,
+                fill,
+            })
+        }
         _ => Err(ApiError::validation("the run is refused", problems)),
     }
 }
@@ -260,7 +302,8 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         date_to: asked.to,
         data_mode: asked.mode.name(),
         bar_timeframe: asked.timeframe.map(BarTimeframe::name),
-        fill_model: &body.fill_model,
+        fill_model: asked.fill.model,
+        fill_delay_seconds: asked.fill.delay_seconds,
         capital_paise: body.capital_paise,
         benchmark_sharpe: body.benchmark_sharpe,
         brokerage_plan_id: body.brokerage_plan_id,

@@ -71,7 +71,7 @@ pub(super) fn labelled_view(
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
     let mut base = base_view(input, applied, rates, simulated)?;
-    if input.fields.fill_model.optimistic() {
+    if input.fields.optimistic() {
         base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
     }
     if dte_has_no_expiry(document) {
@@ -158,7 +158,7 @@ pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Documen
             fields.data_mode.name()
         )));
     }
-    fields.fill_model.per_second()?;
+    fields.fill_model.per_second(fields.fill_delay_seconds)?;
     let held = entry
         .map(|entry| reasons(&document, entry))
         .unwrap_or_default();
@@ -240,6 +240,7 @@ pub(super) fn record(
             .bar_timeframe
             .map(|timeframe| timeframe.name().to_string()),
         fill_model: fields.fill_model.name().to_string(),
+        fill_delay_seconds: fields.fill_delay_seconds,
         capital_paise: fields.capital_paise,
         benchmark_sharpe: fields.benchmark_sharpe,
         include_untrusted_days: fields.include_untrusted_days,

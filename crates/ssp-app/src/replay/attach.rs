@@ -5,6 +5,7 @@ use crate::db::caller::{self, Caller};
 use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
+use crate::http::run_setup::fill_of;
 use crate::jobs::hold;
 use crate::jobs::market::market_rows;
 use crate::replay::attached::{Attached, range_of};
@@ -45,6 +46,8 @@ pub struct AttachBody {
     pub strategy_id: Uuid,
     pub strategy_version: i32,
     pub fill_model: String,
+    #[serde(default)]
+    pub fill_delay_seconds: Option<i64>,
     pub capital_paise: Option<i64>,
 }
 
@@ -98,9 +101,12 @@ pub(crate) async fn attached_of(
     }
     let version = strategies::version(pool, asked.strategy_id, asked.strategy_version).await?;
     let version = version.ok_or_else(ApiError::not_found)?;
-    let fill_model = FillModel::from_name(&asked.fill_model);
-    let model = fill_model
-        .and_then(|model| model.per_second().ok())
+    let fill = fill_of(&asked.fill_model, asked.fill_delay_seconds).map_err(|problem| {
+        ApiError::validation("the strategy cannot be attached", vec![problem])
+    })?;
+    let delay = fill.delay_seconds.map(|seconds| seconds.unsigned_abs());
+    let model = FillModel::from_name(fill.model)
+        .and_then(|model| model.per_second(delay).ok())
         .ok_or_else(|| refused("fill_model", "next_touch, same_touch or ltp"))?;
     if asked.capital_paise.is_some_and(|capital| capital <= 0) {
         return Err(refused(
@@ -138,7 +144,7 @@ pub(crate) async fn attached_of(
         warm: None,
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
-        optimistic: fill_model.is_some_and(FillModel::optimistic),
+        optimistic: model.latency() == 0,
     })
 }
 
