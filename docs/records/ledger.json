@@ -46,7 +46,8 @@
         {
           "id": "1 accounts unbound from a Google email",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d14a2a5",
           "also": [],
           "brief": "ACC-1 as replaced on 2026-11-22: every user signs in through the company's one Access account, then the app's own login with a user id and password. Remove the binding: login (crates/ssp-app/src/auth/login.rs) and the session checks no longer compare the Access email with the account's; the admin creates and edits users without an email; the seed no longer needs SSP_ADMIN_EMAIL; the password rule stops reading the email's local part. Access itself stays: every route but /health still needs a verified Access JWT (gate.rs), and sessions and the audit log may keep recording the Access email as who came through Access. Schema: users.email is `not null unique` (migrations/0001_init.sql). A release must start on its successor's schema (617374f, tests/integration/app/migrations.rs), so the previous release must still run after this migration: choose the change that keeps a rollback working and record the choice in one line (rule 10). Tests first (rule 12); the existing tests that assert the refusal of a mismatched email are replaced, never weakened in place.",
           "paths": [
@@ -72,7 +73,8 @@
             "Every route but /health still refuses a request without a verified Access sign-in.",
             "The previous release still starts on the migrated schema (the migrations test).",
             "cargo test --workspace --locked, clippy -D warnings and fmt pass; coverage stays above 80%."
-          ]
+          ],
+          "landedAt": "2026-11-22T17:33:38.926Z"
         },
         {
           "id": "2 the sign-in's documents",
