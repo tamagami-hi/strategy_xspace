@@ -1183,6 +1183,30 @@
       "state": "decided, not built",
       "by": "operator",
       "on": "2026-11-05T14:21:38.895Z"
+    },
+    {
+      "id": "UI-1",
+      "group": "platform",
+      "section": "Dashboard",
+      "text": "**No fixed pixels in the dashboard:** every size, gap, font, row height and layout is in relative units (`rem`, `%`, `vw`/`vh`, and `em`, `ch` or `fr` where they fit), never `px`. A number a library needs in pixels is measured from the page or derived from the root font size, never written as a constant.",
+      "since": "2026-11-22",
+      "status": "decided, not built: on 2026-11-22 the dashboard held 35 pixel values in 10 files under ui/src; D2 follows it for what it touches and D3's overhaul removes the rest",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-22T16:48:40.362Z",
+      "said": "don't use fix pixels, use rem, %, vm for the sizes and layouts and any other elements.",
+      "via": {
+        "session": "93c68669-e12e-4191-8d09-7ebe07aa3d69",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "No `px` value in ui/src's styles or components, checked by a search in the dashboard's tests.",
+        "Virtual lists measure their rows from the page rather than assuming a pixel height."
+      ],
+      "paths": [
+        "ui/src/**"
+      ]
     }
   ],
   "replaced": [
