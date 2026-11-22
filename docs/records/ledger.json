@@ -120,7 +120,8 @@
         {
           "id": "1 the instrument list scrolls steadily",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "1abde34",
           "also": [],
           "brief": "The operator, after the first run: on the new strategy page, scrolling the instrument list flickered and had other issues. The list is ui/src/builder/UnderlyingPicker.tsx over the shared ui/src/components/VirtualTable.tsx (@tanstack/react-virtual), which assumes every row is exactly 30 px (estimateSize, no measureElement) and pads with spacer rows. Rows taller than that, a radio and wrapped text, put the virtualizer's offsets out of step with the DOM. Check that first, then fix the class (rule 17): VirtualTable is shared by the trades, days, events, store-days, admin events and shared lists, so the fix holds for all of them. Reproduce at phone width too. A journey scrolls the list over the real catalogue and checks rows stay in order without jumps.",
           "paths": [
@@ -136,7 +137,8 @@
             "Scrolling the instrument list from top to bottom and back shows every row once, in order, with no row jumping or blanking, on desktop and at 375 px.",
             "The other VirtualTable lists keep working; their tests and journeys pass.",
             "npm run typecheck, the Vitest coverage and the end-to-end journeys pass."
-          ]
+          ],
+          "landedAt": "2026-11-22T16:59:47.901Z"
         },
         {
           "id": "D2 close",

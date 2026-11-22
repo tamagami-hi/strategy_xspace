@@ -1200,6 +1200,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-11-22T16:49:09.468Z"
+      },
       "accept": [
         "No `px` value in ui/src's styles or components, checked by a search in the dashboard's tests.",
         "Virtual lists measure their rows from the page rather than assuming a pixel height."

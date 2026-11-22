@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "milestone": "D1",
+  "records": [
+    {
+      "id": "4d139021-63a0-473d-97a8-9f47ae941101",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "env",
+        "CARGO_TARGET_DIR=/home/nethunter07/PROJECTS/strategy_xspace/target",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "two_accounts_the_admin_made",
+        "the_admin_signs_in_through",
+        "a_session_goes_on_through",
+        "no_route_behind_a_session_refuses",
+        "an_account_made_without_an_email",
+        "copies_require_access",
+        "audit_requires_access",
+        "exhausted_buckets_do_not",
+        "the_three_failure_causes"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T16:55:14Z",
+      "seconds": 49,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T165514Z-550808-red.log",
+        "sha256": "c2a3cc4b48a8929151e4cbb070006ecb36f84ea541a0a53fbc27e3054fd59022",
+        "bytes": 5992
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 8,
+        "ignored": 0
+      },
+      "note": "new and replaced tests against the bound sign-in, before the source changes",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    }
+  ]
+}
