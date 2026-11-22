@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "current": 2,
+  "cycles": [
+    {
+      "n": 1,
+      "name": "to the first release",
+      "from": "d0ff4a5",
+      "to": "08fbc42",
+      "closedAt": "2026-11-22T16:41:47.179Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "said": "close the previous cycle and start fresh.",
+      "summary": "From the rules to v0.1.0: Stage A, the thin slice, and Stage B, every part widened (B1 to B10), each through the operator's gate; C3, the first deploy to beonedge on 2026-11-22, verified with the operator's own backtest and analyses. 262 tasks landed. C1 candles (tickvault) and C2 SPAN margin (the operator) carry over unbuilt; the code-check record's refresh is parked until CI before the next deploy."
+    }
+  ]
+}

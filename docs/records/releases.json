@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "0.1.0",
+      "commit": "08fbc42",
+      "at": "2026-11-22T16:41:46.824Z",
+      "by": {
+        "session": "33574b59-e525-4b59-980a-46ec384fb238",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "The first release, on the operator's word of 2026-11-22 (\"make this the first release\", then \"match cargo 0.1.0 and any changes follows we will do 0.1.x until i say so it will be patches\"). Stages A and B whole and C3, the first deploy: what runs on beonedge since 2026-11-22 as 0.1.1-dev.852.g3bb63259c, whose images are this tag's code (the commits after 3bb6325 change only tools/span-fetch, one end-to-end test and docs). Built, not in it: C1 candles and C2 SPAN margin. Open: the base view's analysis at its 2,048 MiB address-space limit; the code-check record's refresh, parked until CI runs before the next deploy."
+    }
+  ]
+}
