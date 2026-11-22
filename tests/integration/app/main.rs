@@ -65,6 +65,7 @@ mod market_read_smile;
 mod market_series;
 mod migrations;
 mod open;
+mod owner_named;
 mod queue;
 mod register;
 mod register_market;

@@ -18,12 +18,12 @@ function daysDone(row: WorkRun) {
   return row.days_total === null ? '' : partOf(row.days_done ?? 0, row.days_total, 'days')
 }
 
-const strategyColumns = (owner: string): Column<WorkStrategy>[] => [
+const STRATEGY_COLUMNS: Column<WorkStrategy>[] = [
   {
     key: 'name',
     header: 'Name',
     cell: (row) => (
-      <Link to="/strategies/$id" params={{ id: row.id }} state={{ owner }}>
+      <Link to="/strategies/$id" params={{ id: row.id }}>
         {row.name}
       </Link>
     ),
@@ -34,12 +34,12 @@ const strategyColumns = (owner: string): Column<WorkStrategy>[] => [
   { key: 'note', header: 'Note', cell: strategyNote },
 ]
 
-const runColumns = (owner: string): Column<WorkRun>[] => [
+const RUN_COLUMNS: Column<WorkRun>[] = [
   {
     key: 'name',
     header: 'Name',
     cell: (row) => (
-      <Link to="/runs/$id" params={{ id: row.id }} state={{ owner }}>
+      <Link to="/runs/$id" params={{ id: row.id }}>
         {row.name}
       </Link>
     ),
@@ -50,7 +50,7 @@ const runColumns = (owner: string): Column<WorkRun>[] => [
   { key: 'days', header: 'Days', cell: daysDone },
 ]
 
-function Work({ id, owner }: { id: string; owner: string }) {
+function Work({ id }: { id: string }) {
   const strategies = usePages<WorkStrategy>(
     ['admin', 'work', id, 'strategies'],
     `/api/v1/strategies?owner_id=${id}&archived=true&limit=100`,
@@ -62,7 +62,7 @@ function Work({ id, owner }: { id: string; owner: string }) {
       <h3>Strategies</h3>
       <VirtualTable
         label="Strategies"
-        columns={strategyColumns(owner)}
+        columns={STRATEGY_COLUMNS}
         rows={rowsOf(strategies.data)}
         rowKey={(row) => row.id}
         empty="No strategy is saved"
@@ -71,7 +71,7 @@ function Work({ id, owner }: { id: string; owner: string }) {
       <h3>Runs</h3>
       <VirtualTable
         label="Runs"
-        columns={runColumns(owner)}
+        columns={RUN_COLUMNS}
         rows={rowsOf(runs.data)}
         rowKey={(row) => row.id}
         empty="No run is started"
@@ -97,7 +97,7 @@ export function AdminUserWorkPage() {
         Everything here opens read-only: the server refuses any change to another user's work. Each opening is recorded
         in the audit log.
       </p>
-      {account && <Work id={id} owner={account.username} />}
+      {account && <Work id={id} />}
     </section>
   )
 }

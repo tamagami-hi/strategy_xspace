@@ -167,3 +167,14 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
   await page.getByRole('tab', { name: 'Hold-out' }).click()
   await expect(page.getByRole('button', { name: 'Lock a hold-out' })).toHaveCount(0)
 })
+
+test('the admin opening the run and the strategy by their addresses sees the owner named', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await page.goto(runPath)
+  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s run`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Adjust', exact: true })).toHaveCount(0)
+  await page.waitForTimeout(BELOW_THE_RATE_LIMIT_MS)
+  await page.goto(strategyPath)
+  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s strategy`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit as version 2' })).toHaveCount(0)
+})

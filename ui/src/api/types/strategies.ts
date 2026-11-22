@@ -21,6 +21,7 @@ export interface StrategyFull {
   updated_ts: number
   versions: { version: number; created_ts: number }[]
   copied_from: CopiedFrom | null
+  owner_username: string
 }
 
 export interface StoredVersion {

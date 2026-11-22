@@ -155,6 +155,7 @@ pub async fn read(
         "cost_rows_unverified": row.cost_rows_unverified,
         "rate_table_as_of_ts": row.rate_table_as_of.map(unix_ms),
         "analyses": analyses,
+        "owner": { "username": row.owner_username },
         "shared_by": shared_by,
         "error": row.error,
         "created_ts": unix_ms(row.created_at),

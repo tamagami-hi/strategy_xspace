@@ -22,6 +22,7 @@ const DETAIL = {
     { version: 2, created_ts: Date.UTC(2026, 9, 2) },
   ],
   copied_from: null,
+  owner_username: 'ann',
 }
 
 function stored(version: number, spec: unknown = DOCUMENT) {
@@ -264,9 +265,9 @@ describe("an admin on a strategy", () => {
     [`GET ${STRATEGY}/holdout`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
   })
 
-  it("keeps the admin to reading another user's strategy, and says so", async () => {
+  it("keeps the admin to reading another user's strategy, and names its owner on a direct address", async () => {
     await opened(asAdmin([]))
-    expect(await screen.findByText("Opened as the admin, read-only: this is another user's strategy")).toBeInTheDocument()
+    expect(await screen.findByText("Opened as the admin, read-only: this is ann's strategy")).toBeInTheDocument()
     for (const name of CONTROLS) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }

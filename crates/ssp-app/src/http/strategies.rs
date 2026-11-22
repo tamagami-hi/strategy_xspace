@@ -133,6 +133,7 @@ async fn detailed(state: &AppState, id: Uuid) -> Result<Value, ApiError> {
         "updated_ts": unix_ms(row.updated_at),
         "versions": versions,
         "copied_from": copied_from(&row),
+        "owner_username": row.owner_username,
     }))
 }
 

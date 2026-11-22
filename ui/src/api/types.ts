@@ -268,6 +268,7 @@ export interface RunDetail {
   current_adjustment_id: string | null
   days_done: number | null
   days_total: number | null
+  owner: { username: string }
   shared_by: string | null
   error: string | null
   analyses: RunAnalysis[]

@@ -69,10 +69,10 @@ describe('sharing a run', () => {
     expect(screen.getByRole('button', { name: 'Choose the view' })).toBeInTheDocument()
   })
 
-  it("keeps an admin to reading another user's run, and says so", async () => {
+  it("keeps an admin to reading another user's run, and names its owner on a direct address", async () => {
     const notOwner = json({ error: { code: 'not_found', message: 'not found' } }, 404)
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: notOwner }))
-    expect(await screen.findByText("Opened as the admin, read-only: this is another user's run")).toBeInTheDocument()
+    expect(await screen.findByText("Opened as the admin, read-only: this is ann's run")).toBeInTheDocument()
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()

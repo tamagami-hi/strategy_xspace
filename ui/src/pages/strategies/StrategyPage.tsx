@@ -1,4 +1,4 @@
-import { Link, useParams, useRouterState } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
@@ -54,11 +54,10 @@ function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const access = useStrategyAccess(detail.id)
   const owner = access === 'owner'
   const [tab, setTab] = useState<StrategyTab>('definition')
-  const ownerName = useRouterState({ select: (state) => state.location.state.owner })
   return (
     <>
       <StrategyHeader detail={detail} shown={shown} owner={owner} />
-      {access === 'admin' && <p className={styles.note}>{adminNote(ownerName, 'strategy')}</p>}
+      {access === 'admin' && <p className={styles.note}>{adminNote(detail.owner_username, 'strategy')}</p>}
       <Tabs label="The strategy" tabs={TABS} chosen={tab} onChoose={setTab}>
         {tab === 'definition' && <DefinitionTab key={shown} detail={detail} shown={shown} canEdit={owner} />}
         {tab === 'versions' && <Versions detail={detail} shown={shown} />}

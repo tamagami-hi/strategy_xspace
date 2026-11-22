@@ -1,4 +1,4 @@
-import { useParams, useRouterState } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { type Access, useAccess, useRun } from '../../api/queries/results'
 import type { RunDetail } from '../../api/types'
@@ -13,11 +13,11 @@ import { PageHeader } from '../shell/PageHeader'
 import { adminNote } from '../shell/readOnly'
 import { DeleteRun } from './DeleteRun'
 
-function whoseText(access: Access, sharedBy: string | null, owner: string | undefined) {
+function whoseText(access: Access, detail: RunDetail) {
   if (access === 'grantee') {
-    return `Shared with you by ${sharedBy}: read-only`
+    return `Shared with you by ${detail.shared_by}: read-only`
   }
-  return access === 'admin' ? adminNote(owner, 'run') : null
+  return access === 'admin' ? adminNote(detail.owner.username, 'run') : null
 }
 
 function OwnerActions({ detail }: { detail: RunDetail }) {
@@ -41,8 +41,7 @@ function OwnerActions({ detail }: { detail: RunDetail }) {
 }
 
 function Header({ detail, access, state }: { detail: RunDetail; access: Access; state: RunViewState | null }) {
-  const owner = useRouterState({ select: (state) => state.location.state.owner })
-  const whose = whoseText(access, detail.shared_by, owner)
+  const whose = whoseText(access, detail)
   return (
     <PageHeader
       title={detail.name}

@@ -103,6 +103,7 @@ export const DETAIL: RunDetail = {
   current_adjustment_id: null,
   days_done: 7,
   days_total: 7,
+  owner: { username: 'ann' },
   shared_by: null,
   error: null,
   analyses: [],

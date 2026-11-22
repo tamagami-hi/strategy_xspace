@@ -13,6 +13,7 @@ pub const NAME_CHARS: usize = 200;
 #[derive(Debug, Clone, PartialEq, FromRow)]
 pub struct StrategyRow {
     pub id: Uuid,
+    pub owner_username: String,
     pub name: String,
     pub description: Option<String>,
     pub latest_version: i32,
@@ -58,13 +59,13 @@ pub enum Deleted {
 
 macro_rules! strategy_select {
     () => {
-        "select s.id, s.name, s.description, s.latest_version, s.archived, \
-         s.copied_from_strategy_id, s.copied_from_version, \
+        "select s.id, o.username as owner_username, s.name, s.description, s.latest_version, \
+         s.archived, s.copied_from_strategy_id, s.copied_from_version, \
          (select u.username from strategies c join users u on u.id = c.owner_id \
           where c.id = s.copied_from_strategy_id) as copied_from_owner, \
          s.created_at, s.updated_at, \
          (select count(*) from runs r where r.strategy_id = s.id and r.kind = 'run') as runs \
-         from strategies s"
+         from strategies s join users o on o.id = s.owner_id"
     };
 }
 

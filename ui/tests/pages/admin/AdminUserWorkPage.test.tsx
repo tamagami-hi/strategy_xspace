@@ -118,9 +118,9 @@ describe('AdminUserWorkPage', () => {
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
   })
 
-  it("says whose strategy the admin reads, or another user's when the way in did not say", () => {
+  it('says whose strategy or run the admin reads', () => {
     expect(adminNote('ann', 'strategy')).toBe("Opened as the admin, read-only: this is ann's strategy")
-    expect(adminNote(undefined, 'run')).toBe("Opened as the admin, read-only: this is another user's run")
+    expect(adminNote('bob', 'run')).toBe("Opened as the admin, read-only: this is bob's run")
   })
 
   it('says when the user has no work', async () => {
