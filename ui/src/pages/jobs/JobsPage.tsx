@@ -6,13 +6,12 @@ import { Menu } from '../../components/Menu'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
 import { partOf } from '../../format/counts'
+import { spanText } from '../../format/duration'
 import { istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 
-const SECONDS_PER_MINUTE = 60
-const MINUTES_PER_HOUR = 60
 const MS_PER_SECOND = 1_000
 
 const KINDS: Record<string, string> = {
@@ -58,20 +57,9 @@ export function noteOf(job: JobRow) {
   return [why, held].filter((part) => part !== undefined).join(', ') || (job.error ?? '')
 }
 
-function spanText(ms: number) {
-  const seconds = Math.round(ms / MS_PER_SECOND)
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR)
-  const twoDigits = (value: number) => String(value).padStart(2, '0')
-  if (hours > 0) {
-    return `${hours} h ${twoDigits(minutes % MINUTES_PER_HOUR)} min`
-  }
-  return minutes > 0 ? `${minutes} min ${twoDigits(seconds % SECONDS_PER_MINUTE)} s` : `${seconds} s`
-}
-
 export function durationText(job: JobRow, now: number) {
   const end = job.finished_ts ?? (job.status === 'running' ? now : null)
-  return job.started_ts === null || end === null ? '' : spanText(end - job.started_ts)
+  return job.started_ts === null || end === null ? '' : spanText((end - job.started_ts) / MS_PER_SECOND)
 }
 
 function timeOr(ts: number | null, absent: string) {

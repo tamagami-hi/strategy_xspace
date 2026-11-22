@@ -54,7 +54,7 @@ export const PERFORMANCE: readonly Section[] = [
       ['streak_win_trades', 'Win streak', 'trades'],
       ['streak_loss_trades', 'Loss streak', 'trades'],
       ['edge_ratio', 'Edge ratio', 'trades'],
-      ['avg_holding_seconds', 'Average holding, seconds', 'trades'],
+      ['avg_holding_seconds', 'Average holding', 'trades'],
       ['streak_win_days', 'Longest run of winning days', 'days'],
       ['streak_loss_days', 'Longest run of losing days', 'days'],
       ['runs_test_p', 'Runs test p-value', 'days'],

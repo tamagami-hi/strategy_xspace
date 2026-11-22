@@ -243,6 +243,14 @@ describe('the run result', () => {
     expect(await screen.findByRole('img', { name: 'Underwater' })).toBeInTheDocument()
   })
 
+  it('reads the equity axis in rupees, as every other figure is, from the paise it is drawn in', async () => {
+    renderAt('/runs/r1', runRoutes())
+    await waitFor(() => expect(chart.made.addSeries).toHaveBeenCalled())
+    const [, options] = chart.made.addSeries.mock.calls.at(-1) as unknown as [string, { priceFormat?: { type: string; formatter: (price: number) => string } }]
+    expect(options.priceFormat?.type).toBe('custom')
+    expect(options.priceFormat?.formatter(-346903)).toBe('-₹3,469.03')
+  })
+
   it('says when only the first fills are marked', async () => {
     renderAt(
       '/runs/r1',

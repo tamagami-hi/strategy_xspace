@@ -91,12 +91,14 @@ export function PriceChart({
   points,
   bars,
   marks = NO_MARKS,
+  price,
   ref,
 }: {
   label: string
   points?: LinePoint[]
   bars?: Bar[]
   marks?: Mark[]
+  price?: (value: number) => string
   ref?: Ref<PriceChartHandle>
 }) {
   const node = useRef<HTMLDivElement>(null)
@@ -109,14 +111,15 @@ export function PriceChart({
       return undefined
     }
     const made = createChart(node.current, options())
-    series.current = candles ? made.addSeries(CandlestickSeries, {}) : made.addSeries(LineSeries, { lineWidth: 1 })
+    const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
+    series.current = candles ? made.addSeries(CandlestickSeries, format) : made.addSeries(LineSeries, { lineWidth: 1, ...format })
     markers.current = createSeriesMarkers(series.current, [])
     return () => {
       made.remove()
       series.current = null
       markers.current = null
     }
-  }, [candles])
+  }, [candles, price])
   useEffect(() => {
     series.current?.setData(bars ? bars.map(barDatum) : lineData(points ?? []))
     last.current = points?.at(-1) ?? null

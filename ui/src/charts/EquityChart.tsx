@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
+import { formatRupees } from '../format/rupees'
 import { type LinePoint, type Mark, PriceChart } from './PriceChart'
 
 const NO_MARKS: Mark[] = []
@@ -35,5 +36,5 @@ export function EquityChart({
     () => (fills === undefined ? NO_MARKS : fillMarks(fills, curve?.resolution === 'day', days)),
     [fills, curve, days],
   )
-  return <PriceChart label="Equity" points={points} marks={marks} />
+  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} />
 }

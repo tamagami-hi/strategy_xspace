@@ -6,7 +6,7 @@ const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
 const markers = { setMarkers: vi.fn() }
 const made = { addSeries: vi.fn(() => series), remove: vi.fn() }
 
-export const chart = { series, markers }
+export const chart = { series, markers, made }
 export const drawn: { label: string; figure: Figure }[] = []
 
 export function fakeCharts() {
@@ -29,6 +29,7 @@ export function fakeFigure() {
 
 export function resetCharts() {
   series.setData.mockClear()
+  made.addSeries.mockClear()
   markers.setMarkers.mockClear()
   drawn.length = 0
 }

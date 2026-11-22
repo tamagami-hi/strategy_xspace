@@ -1,5 +1,6 @@
 import type { Metric, Metrics } from '../api/types'
 import { HelpTip } from '../components/Tooltip'
+import { spanText } from '../format/duration'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
@@ -33,6 +34,9 @@ export function formatValue(value: number, unit: string) {
   }
   if (unit === 'ratio') {
     return `${(value * 100).toFixed(1)}%`
+  }
+  if (unit === 'seconds') {
+    return spanText(value)
   }
   return unit === 'number' ? value.toFixed(2) : String(value)
 }
