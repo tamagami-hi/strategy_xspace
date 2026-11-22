@@ -19,6 +19,8 @@ NEWEST_MIGRATION = 8
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
+QUEUED = "queued"
+CANCELLED = "cancelled"
 
 STRATEGY = """
     select versions.spec -> 'underlying', versions.spec -> 'ruin_level',
@@ -42,6 +44,11 @@ where j.status = 'queued' and j.kind = 'analysis'
 order by j.priority desc, j.created_at, j.id
 for update of j skip locked
 limit 1
+"""
+STOP_ASKED = """
+select cancel_requested from jobs
+where id = %s and claimed_by = %s and status in ('claimed', 'running')
+for update
 """
 
 
@@ -202,18 +209,24 @@ def finish(
     return finished == 1
 
 
-def requeue(connection, claimed: Claimed, worker: str, reason: str) -> bool:
+def give_back(
+    connection, claimed: Claimed, worker: str, reason: str, now: datetime, stored=None
+) -> str | None:
     with connection.transaction():
-        requeued = connection.execute(
+        asked = connection.execute(STOP_ASKED, (claimed.id, worker)).fetchone()
+        if asked is None:
+            return None
+        if asked[0]:
+            finish(connection, claimed, worker, CANCELLED, now, stored=stored)
+            return CANCELLED
+        connection.execute(
             "update jobs set status = 'queued', claimed_by = null, lease_until = null, "
             "last_reason = %s, requeues = requeues + "
-            "case when %s = %s then 1 else 0 end "
-            "where id = %s and claimed_by = %s and status in ('claimed', 'running')",
-            (reason, reason, REQUEUED_AT_OPEN, claimed.id, worker),
-        ).rowcount
-        if requeued:
-            mirror(connection, claimed, "queued")
-    return requeued == 1
+            "case when %s = %s then 1 else 0 end where id = %s",
+            (reason, reason, REQUEUED_AT_OPEN, claimed.id),
+        )
+        mirror(connection, claimed, QUEUED)
+    return QUEUED
 
 
 def migrated_version(connection) -> int | None:

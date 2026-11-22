@@ -179,11 +179,20 @@ class Supervisor:
             self.start(claimed, now)
 
     def stop_at_the_open(self) -> None:
+        now = self.clock()
         for child in list(self.children.values()):
             self.drop(child)
-            reason = jobs.REQUEUED_AT_OPEN
-            if jobs.requeue(self.connection, child.claimed, self.worker, reason):
+            if self.give_back(child, jobs.REQUEUED_AT_OPEN, now) == jobs.QUEUED:
                 self.log.info("analysis job %s stopped at the open", child.claimed.id)
+
+    def give_back(self, child: Child, reason: str, now: datetime) -> str | None:
+        stored = self.measured(child.folder)
+        ended = jobs.give_back(
+            self.connection, child.claimed, self.worker, reason, now, stored
+        )
+        if ended == jobs.CANCELLED:
+            self.log.info("analysis job %s cancelled", child.claimed.id)
+        return ended
 
     def measured(self, folder: Path | None) -> int | None:
         if folder is None:
@@ -354,17 +363,17 @@ class Supervisor:
             self.log.warning("analysis view in %s not removed: %s", folder, error)
 
     def shutdown(self) -> None:
+        now = self.clock()
         for child in list(self.children.values()):
             self.drop(child)
-            if self.connection is not None:
-                try:
-                    jobs.requeue(
-                        self.connection, child.claimed, self.worker, jobs.WORKER_STOPPED
-                    )
-                except psycopg.Error as error:
-                    self.log.warning(
-                        "analysis job %s stays claimed: %s", child.claimed.id, error
-                    )
+            if self.connection is None:
+                continue
+            try:
+                self.give_back(child, jobs.WORKER_STOPPED, now)
+            except psycopg.Error as error:
+                self.log.warning(
+                    "analysis job %s stays claimed: %s", child.claimed.id, error
+                )
         self.close()
 
     def close(self) -> None:

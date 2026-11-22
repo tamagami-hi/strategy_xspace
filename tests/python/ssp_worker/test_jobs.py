@@ -119,9 +119,13 @@ def test_a_requeue_at_the_open_counts_a_requeue_and_no_attempt(database, tmp_pat
     with connect(database) as connection:
         claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         jobs.mark_running(connection, claimed, WORKER)
-        assert jobs.requeue(connection, claimed, WORKER, jobs.REQUEUED_AT_OPEN)
+        given = jobs.give_back(
+            connection, claimed, WORKER, jobs.REQUEUED_AT_OPEN, CLOSED
+        )
+        assert given == jobs.QUEUED
         again = jobs.claim(connection, WORKER, lambda: CLOSED)
-        assert jobs.requeue(connection, again, WORKER, jobs.WORKER_STOPPED)
+        given = jobs.give_back(connection, again, WORKER, jobs.WORKER_STOPPED, CLOSED)
+        assert given == jobs.QUEUED
     row = job_row(database, queued.job)
     assert (row["status"], row["claimed_by"], row["lease_until"]) == (
         "queued",

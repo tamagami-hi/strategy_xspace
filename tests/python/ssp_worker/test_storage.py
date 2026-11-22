@@ -131,7 +131,8 @@ def test_a_requeue_keeps_no_counter_and_a_later_finish_sets_it_once(database, tm
     with psycopg.connect(database, autocommit=True) as connection:
         claimed = jobs.claim(connection, "w", lambda: CLOSED)
         assert jobs.mark_running(connection, claimed, "w")
-        assert jobs.requeue(connection, claimed, "w", jobs.REQUEUED_AT_OPEN)
+        given = jobs.give_back(connection, claimed, "w", jobs.REQUEUED_AT_OPEN, now)
+        assert given == jobs.QUEUED
         assert counter(database, queued) is None
         claimed = jobs.claim(connection, "w", lambda: CLOSED)
         assert jobs.finish(connection, claimed, "w", "done", now, None, {}, 41)

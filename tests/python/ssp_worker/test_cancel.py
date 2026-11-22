@@ -6,6 +6,7 @@ from conftest import CLOSED, analysis_row, job_row, queue_analysis, set_limit
 from test_hold import BEFORE_OPEN, FRIDAY_OPEN, Clock
 from test_supervisor import children_of, drive, ended, supervisor
 
+from ssp_worker import jobs
 from ssp_worker.report import stored_bytes
 from ssp_worker.supervisor import Supervisor
 
@@ -132,4 +133,59 @@ def test_a_cancel_left_on_a_job_queued_again_still_ends_it(database, tmp_path):
     worker.prepare()
     drive(worker, lambda: job_row(database, queued.job)["status"] == "cancelled")
     assert children_of(queued.folder) == []
+    assert analysis_row(database, queued.analysis)["status"] == "cancelled"
+
+
+def test_a_job_asked_to_stop_ends_cancelled_when_the_worker_shuts_down(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    queued = held(database, tmp_path)
+    worker = supervisor(database, tmp_path)
+    worker.prepare()
+    started(worker, database, queued)
+    ask_to_stop(database, queued.job)
+    worker.shutdown()
+    assert children_of(queued.folder) == []
+    row = job_row(database, queued.job)
+    assert (row["status"], row["error"], row["requeues"], row["attempts"]) == (
+        "cancelled",
+        None,
+        0,
+        0,
+    )
+    assert (row["finished_at"], row["lease_until"]) == (CLOSED, None)
+    analysis = analysis_row(database, queued.analysis)
+    assert (analysis["status"], analysis["finished_at"]) == ("cancelled", CLOSED)
+    assert analysis["results_bytes"] == stored_bytes(queued.folder)
+
+
+def test_a_stop_asked_after_the_tick_looked_ends_the_job_cancelled_at_the_open(
+    database, tmp_path, monkeypatch
+):
+    set_limit(database, 2)
+    queued = held(database, tmp_path)
+    clock = Clock(BEFORE_OPEN)
+    worker = Supervisor(
+        database, tmp_path, worker="ssp-worker:test", clock=clock, tick=0.02
+    )
+    worker.prepare()
+    started(worker, database, queued)
+    looked = jobs.cancel_asked
+
+    def asked_after_the_look(connection, ids):
+        seen = looked(connection, ids)
+        ask_to_stop(database, queued.job)
+        return seen
+
+    monkeypatch.setattr(jobs, "cancel_asked", asked_after_the_look)
+    clock.now = FRIDAY_OPEN.replace(hour=9, minute=15)
+    worker.tick()
+    assert children_of(queued.folder) == []
+    row = job_row(database, queued.job)
+    assert (row["status"], row["requeues"], row["finished_at"]) == (
+        "cancelled",
+        0,
+        clock.now,
+    )
     assert analysis_row(database, queued.analysis)["status"] == "cancelled"
