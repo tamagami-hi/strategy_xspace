@@ -1,8 +1,9 @@
 import { type Browser, type Page, expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
-export const SECOND_ORIGIN = 'http://127.0.0.1:31451'
-export const LOT_MASTER_ORIGIN = 'http://127.0.0.1:31452'
+const port = Number(process.env.SSP_E2E_PORT ?? 31450)
+export const SECOND_ORIGIN = `http://127.0.0.1:${port + 1}`
+export const LOT_MASTER_ORIGIN = `http://127.0.0.1:${port + 2}`
 
 const TEST_RATE = {
   effective_from: '2026-01-01',
