@@ -24,7 +24,7 @@ Beyond the `references` written here, the DDL adds these foreign keys: every own
 ### Accounts and sharing
 
 ```
-users            id, username text unique (lower-cased), email text unique (lower-cased, the bound Google email),
+users            id, username text unique (lower-cased), email text unique (lower-cased; read by no release since D1 (ACC-1): a new account takes `unbound-` and a random uuid by the column's default, migration 0007, and a later release drops the column),
                  role text check (role in ('admin','user')), password_hash text, must_change_password bool,
                  active bool, storage_quota_bytes bigint null, created_at, updated_at, last_login_at
 sessions         id_hash bytea primary key (SHA-256 of the cookie value), user_id,

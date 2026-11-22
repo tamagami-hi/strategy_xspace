@@ -149,15 +149,14 @@ cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --summary-
 
 # the app and its dashboard on http://127.0.0.1:47450 (build the dashboard first: cd ui && npm run build);
 # without Cloudflare Access (allowed on a loopback address only) every request comes as SSP_DEV_ACCESS_EMAIL,
-# and the first start seeds the admin from the three SSP_ADMIN_* variables, so sign in as that admin
+# and the first start seeds the admin from SSP_ADMIN_USERNAME and SSP_ADMIN_PASSWORD, so sign in as that admin
 SSP_HOME=$PWD SSP_HTTP_ADDR=127.0.0.1:47450 SSP_ARCHIVE_DIR=$PWD/tests/fixtures/archive \
   SSP_APP_DATA_DIR=$PWD/target/dev-data SSP_REQUIRE_ACCESS=false SSP_DEV_ACCESS_EMAIL=you@example.com \
-  SSP_ADMIN_USERNAME=admin SSP_ADMIN_PASSWORD='a local password of 12 or more' SSP_ADMIN_EMAIL=you@example.com \
+  SSP_ADMIN_USERNAME=admin SSP_ADMIN_PASSWORD='a local password of 12 or more' \
   cargo run -p ssp-app
 
-# reset the admin's password (typed twice at the prompt, never an argument) or rebind its email
+# reset the admin's password (typed twice at the prompt, never an argument)
 cargo run -q -p ssp-app -- admin reset-password
-cargo run -q -p ssp-app -- admin set-email you@example.com
 (cd ui && npm run dev)     # the dashboard's dev server, proxying /api and /health to 47450
 
 # decode every index chain file of an archive and report each day as JSON (exit 0: nothing refused whole)

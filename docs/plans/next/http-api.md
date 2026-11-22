@@ -22,7 +22,7 @@
 | Status | `code` values |
 | --- | --- |
 | 400 | `bad_request`, `validation_failed` (a malformed body or document) |
-| 401 | `access_required`, `invalid_credentials`, `session_expired`, `identity_mismatch`, `account_disabled` |
+| 401 | `access_required`, `invalid_credentials`, `session_expired`, `account_disabled` |
 | 403 | `csrf`, `password_change_required`, `forbidden` (a user on an admin route) |
 | 404 | `not_found` |
 | 409 | `conflict` (a name taken, a job already finished, a hold-out already spent, a hold-out over work not ended, §5), `limit_reached` (§7, §11), `market_open` (opening a replay with a strategy, or `play`, `seek` or `step` on one, while the session is open, PRJ-6; `details` carries `closes_ts`), `holdout_locked` (a run, sweep or walk-forward whose range touches the strategy's locked, unspent hold-out, VAL-3; `details` carries its dates) |
@@ -49,7 +49,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 | `GET /api/v1/auth/identity` | anyone past Access (no session needed) | | `{"access_email"}`: the Google email the request came with, for the login page |
 | `POST /api/v1/auth/login` | anyone past Access | `{"username","password"}` | `200 {"user":{…},"csrf_token":"…"}` and the `ssp_session` cookie; errors per [accounts-and-access](../../completed/accounts/accounts-and-access.md) §2 |
 | `POST /api/v1/auth/logout` | user | | `204` |
-| `GET /api/v1/auth/me` | user | | `{"user":{"id","username","email","role","must_change_password"},"csrf_token","access_email","session_expires_ts","reminders":[{"kind":"risk_free_rate_stale","last_entered_ts"}]}`; reminders are the admin's only (ENG-8) |
+| `GET /api/v1/auth/me` | user | | `{"user":{"id","username","role","must_change_password"},"csrf_token","access_email","session_expires_ts","reminders":[{"kind":"risk_free_rate_stale","last_entered_ts"}]}`; reminders are the admin's only (ENG-8) |
 | `POST /api/v1/auth/change-password` | user | `{"current_password","new_password"}` | `204`; revokes the user's other sessions |
 
 ## 3. Strategies
@@ -295,7 +295,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/v1/admin/users`, `POST …/users` (`{"username","email"}`, role `user` always), `PATCH …/users/{id}` (`active`, `email`, `storage_quota_bytes`: null falls back to `default_user_quota_bytes`), `POST …/users/{id}/reset-password` | accounts; create and reset answer `{"user":{…},"one_time_password"}` once, never again |
+| `GET /api/v1/admin/users`, `POST …/users` (`{"username"}`, role `user` always; no account holds an email, ACC-1), `PATCH …/users/{id}` (`active`, `storage_quota_bytes`: null falls back to `default_user_quota_bytes`), `POST …/users/{id}/reset-password` | accounts; create and reset answer `{"user":{…},"one_time_password"}` once, never again |
 | `GET /api/v1/admin/usage` | per user: storage bytes (`storage_known` false when a finished item has no counter, data-model §3), runs, sweeps, analyses, running jobs, last sign-in |
 | `GET /api/v1/admin/jobs`, `POST …/jobs/{id}/cancel` | every user's jobs, held ones with when they start |
 | `GET /api/v1/admin/storage`, `PUT …/storage/budget` (`{"cache_budget_gib"}`, a whole number from 0) | the replay store (CACHE-3) and disks: `{"store":{"configured","budget_gib","used_bytes","stored_days","days":[{"date","bytes","last_replayed_ts"}]},"disks":[{"path","free_bytes","total_bytes"}]}`; a budget is enforced at once, answering `{"cache_budget_gib","used_bytes","evicted","pinned"}` |

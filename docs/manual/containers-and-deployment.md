@@ -75,16 +75,16 @@ Zero Trust → Access controls → Applications → **Create new application →
 
 | App | Destination | Policy | Sign-in |
 | --- | --- | --- | --- |
-| `strategy-space` | `strategyspace.beonedge.in`, whole host | a policy of its own, **strategy-space team** (Allow, the operator's and the teammate's Google emails; ACC-1) | Google only, instant authentication on, 24 h session. **Done 2026-10-29**, the policy admitting `beonedgellp@gmail.com`; the teammate's email is added to the policy before the admin creates their account |
+| `strategy-space` | `strategyspace.beonedge.in`, whole host | a policy of its own, **strategy-space team** (Allow, the company's one Google account; ACC-1) | Google only, instant authentication on, 24 h session. **Done 2026-10-29**, the policy admitting `beonedgellp@gmail.com`, the account everyone signs in to Google with (ACC-1, 2026-11-22) |
 | `strategy-space-feed` | `strategyspace.beonedge.in/api/feed` | **feed-clients** (Service Auth; ACC-4, FEED-2) | a service token per consuming application. **Deferred** until the first consuming application connects, since the policy needs a token to name; until then `/api/feed` falls under the team policy, so no application reaches it |
 
-**Why a policy of its own:** the reusable **only me** policy also guards the broker login and the `gtsalgoresearch.online` console, so adding the teammate to it would let them into those too. Access matches the most specific path first, so the order of the two applications does not matter.
+**Why a policy of its own:** the reusable **only me** policy also guards the broker login and the `gtsalgoresearch.online` console, so anyone admitted to it would reach those too. Access matches the most specific path first, so the order of the two applications does not matter.
 
 Each application's Overview page shows its *Application Audience (AUD) Tag*: the first is `SSP_ACCESS_AUD`, the second `SSP_FEED_ACCESS_AUD`. `SSP_ACCESS_TEAM_DOMAIN` is `https://summer-wave-bff1.cloudflareaccess.com`, and the dashboard application's AUD tag is `57aa5b1b1a3b97ac51012e688d5596db27a5fd44e5cb91056a7ac570b342ca23` (public: it appears in every login redirect; it goes in the `.env` with the rest). Check from outside that `/` and `/health` redirect to the Access login; once the feed's application exists, that `/api/feed/v1/days` without a service token gets 403 from Cloudflare.
 
 **A service token per application** (when one is connected): Access controls → Service credentials → **Create service token** (e.g. `charts-app`). Cloudflare shows the secret once; it goes straight into that application's own configuration, never into this repository or this stack's `.env`. Add the token to **feed-clients**, and revoke it when the application is retired.
 
-**After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates the teammate's account, bound to the same Google email Access admits ([accounts-and-access](../completed/accounts/accounts-and-access.md)).
+**After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates each teammate's account by username; a teammate signs in to Google with the same company account, then with their own user id and password. No account holds an email ([accounts-and-access](../completed/accounts/accounts-and-access.md)).
 
 ## Step 3: `.env` and the first deploy
 
@@ -97,7 +97,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
    | `POSTGRES_DB` | `strategy_space` |
    | `SSP_DATABASE_URL` | `postgres://<POSTGRES_USER>:<POSTGRES_PASSWORD>@ssp-postgres/strategy_space` |
    | `SSP_FEED_DATABASE_URL` | `postgres://ssp_feed:<a second password>@ssp-postgres/strategy_space`; `ssp-app` gives the role that password and nothing but `SELECT` on the risk-free rates, the sessions, the lot sizes and the charge rates ([architecture](../plans/next/architecture.md) §7), the last two for what can be backtested ([underlyings.md](underlyings.md)) |
-   | `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD`, `SSP_ADMIN_EMAIL` | the admin `ssp-app` seeds at its first start (ACC-3); it stops without them while no admin exists. The password is 12 to 256 characters, neither the username nor the email's local part, and may then leave the file. The email is the Google address Access admits, `beonedgellp@gmail.com` |
+   | `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` | the admin `ssp-app` seeds at its first start (ACC-3); it stops without them while no admin exists. The password is 12 to 256 characters and not the username, and may then leave the file. An `SSP_ADMIN_EMAIL` from an earlier `.env` is not read (ACC-1) |
    | `SSP_ACCESS_TEAM_DOMAIN` | `https://summer-wave-bff1.cloudflareaccess.com` (step 2) |
    | `SSP_ACCESS_AUD` | the dashboard application's AUD tag (step 2) |
    | `SSP_CACHE_BUDGET_GIB` | the replay store's budget, your number (CACHE-3); empty, nothing is transcoded and every day replays from the archive |
@@ -111,14 +111,13 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 ## The admin's account (`ssp-app admin`)
 
-`ssp-app` seeds the admin at its first start from `SSP_ADMIN_USERNAME`, `SSP_ADMIN_PASSWORD` and `SSP_ADMIN_EMAIL`, and refuses to start without them while no admin exists. A later start with other values changes nothing, so the password may then leave the `.env` ([accounts-and-access](../completed/accounts/accounts-and-access.md) §4). Afterwards two subcommands of the same binary change the admin, against `SSP_DATABASE_URL`; each revokes every session of the admin and writes an audit event:
+`ssp-app` seeds the admin at its first start from `SSP_ADMIN_USERNAME` and `SSP_ADMIN_PASSWORD`, and refuses to start without them while no admin exists. A later start with other values changes nothing, so the password may then leave the `.env` ([accounts-and-access](../completed/accounts/accounts-and-access.md) §4). Afterwards one subcommand of the same binary changes the admin's password, against `SSP_DATABASE_URL`; it revokes every session of the admin and writes an audit event:
 
 ```bash
 docker exec -it ssp-app ssp-app admin reset-password      # prompts twice, with echo off
-docker exec ssp-app ssp-app admin set-email <email>        # the Google email Access admits
 ```
 
-`reset-password` never takes the password as an argument: given one, it is a usage error. The password must be 12 to 256 characters long, and neither the username nor the email's local part. Each exits 0 when done; 1 when it cannot or may not (no `SSP_DATABASE_URL`, no admin yet, an empty or mismatched entry, a password the rule refuses, an address that is not an email or is another account's); and 2 on a usage error. Locally: `cargo run -q -p ssp-app -- admin reset-password`.
+`reset-password` never takes the password as an argument: given one, it is a usage error. The password must be 12 to 256 characters long, and not the username. It exits 0 when done; 1 when it cannot or may not (no `SSP_DATABASE_URL`, no admin yet, an empty or mismatched entry, a password the rule refuses); and 2 on a usage error, `admin set-email` among them since D1 (ACC-1). Locally: `cargo run -q -p ssp-app -- admin reset-password`.
 
 ## Checking the archive (`ssp-app check decode`)
 
