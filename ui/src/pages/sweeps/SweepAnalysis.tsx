@@ -8,6 +8,7 @@ import type { Sweep } from '../../api/types/sweeps'
 import { PlotlyFigure } from '../../charts/PlotlyFigure'
 import { Card } from '../../components/Card'
 import { Dialog } from '../../components/Dialog'
+import { ReadAgain } from '../../components/ReadAgain'
 import { endedText, noAnalysisText, unfinishedText } from '../../results/analysisStatus'
 import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
 import resultStyles from '../../styles/results.module.css'
@@ -25,30 +26,32 @@ function AnalysisFigure({ id, figure }: { id: string; figure: SweepFigure }) {
         <h3>{figure.title}</h3>
         {figure.line && <p>{figure.line}</p>}
       </figcaption>
-      {drawn.isError && (
+      {drawn.data === undefined && drawn.isError ? (
         <p role="alert" className={resultStyles.problem}>
           {drawn.error.message}
         </p>
+      ) : (
+        <>
+          <ReadAgain what="The figure" query={drawn} />
+          <PlotlyFigure label={figure.title} figure={drawn.data} />
+        </>
       )}
-      {!drawn.isError && <PlotlyFigure label={figure.title} figure={drawn.data} />}
     </figure>
   )
 }
 
 function PurgeReading({ id }: { id: string }) {
   const report = useReport(id)
-  if (report.isError) {
-    return (
+  if (report.data === undefined) {
+    return report.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {report.error.message}
       </p>
-    )
-  }
-  if (!report.data) {
-    return null
+    ) : null
   }
   return (
     <div className={styles.readings}>
+      <ReadAgain what="The report" query={report} />
       <p className={resultStyles.note}>{purgeReading(report.data)}</p>
       <p className={resultStyles.note}>{droppedReading(report.data)}</p>
     </div>
@@ -72,15 +75,14 @@ function Group({ id, group }: { id: string; group: FigureGroup }) {
 
 function Report({ id, sweep }: { id: string; sweep: Sweep }) {
   const analysis = useAnalysis(id)
-  if (analysis.isError) {
-    return (
+  if (analysis.data === undefined) {
+    return analysis.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {analysis.error.message}
       </p>
+    ) : (
+      <p className={resultStyles.note}>Reading the analysis…</p>
     )
-  }
-  if (!analysis.data) {
-    return <p className={resultStyles.note}>Reading the analysis…</p>
   }
   const { status, starts_after_ts: starts, summary, figures } = analysis.data
   const ended = endedText(status, summary)
@@ -99,6 +101,7 @@ function Report({ id, sweep }: { id: string; sweep: Sweep }) {
   const groups = figureGroups(figures, Object.keys(sweep.parameters), sweep.kind === 'walk_forward')
   return (
     <>
+      <ReadAgain what="The analysis" query={analysis} />
       {failed.length > 0 && <p className={resultStyles.problem}>A partial report: {failed.join(', ')} failed</p>}
       {groups.map((group) => (
         <Group key={group.title} id={id} group={group} />

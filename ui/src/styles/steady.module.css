@@ -9,3 +9,12 @@
 .shown {
   display: contents;
 }
+.readAgain {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: 0.1875rem solid var(--color-warning);
+  background: var(--color-warning-tint);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

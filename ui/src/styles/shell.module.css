@@ -211,6 +211,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.jobsSlot {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 6.5rem;
+}
+.jobLines {
+  display: grid;
+  line-height: 1.15;
+}
 .jobs::before {
   content: '';
   width: 0.5rem;

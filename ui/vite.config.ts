@@ -2,9 +2,18 @@ import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 const app = 'http://127.0.0.1:47450'
+const PLOTLY_CHUNK = /^plotly/
+const EVERY_FUNCTION_RUNS_ON_LOAD = '//# allFunctionsCalledOnLoad'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        postBanner: (chunk) => (PLOTLY_CHUNK.test(chunk.name) ? EVERY_FUNCTION_RUNS_ON_LOAD : ''),
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': app,

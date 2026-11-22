@@ -3,6 +3,7 @@ import { type Page, type Request, type Route, expect, test } from '@playwright/t
 export const PHONE = { width: 375, height: 812 }
 export const DESKTOP = { width: 1280, height: 720 }
 export const SHIFT_LIMIT = 0.1
+export const LONG_TASK_LIMIT_MS = 200
 export const API_LATENCY_MS = 150
 const QUIET_MS = 1_000
 const SETTLE_MS = 15_000
@@ -47,6 +48,7 @@ export interface Visit {
   cls: number
   longTasks: number
   longMs: number
+  longest: number
   sources: string[]
 }
 
@@ -127,6 +129,10 @@ export async function slowAnswers(page: Page, url: RegExp, ms = API_LATENCY_MS) 
   })
 }
 
+export async function afterTwoFrames(page: Page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+}
+
 export async function forget(page: Page) {
   await page.evaluate(() => {
     window.__steady.shifts = []
@@ -160,6 +166,7 @@ export async function measured(page: Page, where: string): Promise<Visit> {
       cls: sum(shifts.filter((shift) => !shift.input)),
       longTasks: longTasks.length,
       longMs: longTasks.reduce((total, task) => total + task.ms, 0),
+      longest: Math.max(0, ...longTasks.map((task) => task.ms)),
       sources: sources.map((shift) => `${shift.value.toFixed(4)} ${shift.sources.join(' | ')}`),
     }
   })
@@ -167,17 +174,26 @@ export async function measured(page: Page, where: string): Promise<Visit> {
 }
 
 export function report(visit: Visit, held: 'shift' | 'cls' = 'shift') {
-  const line = `${visit.where}: shift ${visit.shift.toFixed(4)} (cls ${visit.cls.toFixed(4)}), long tasks ${visit.longTasks} of ${Math.round(visit.longMs)} ms`
+  const line = `${visit.where}: shift ${visit.shift.toFixed(4)} (cls ${visit.cls.toFixed(4)}), long tasks ${visit.longTasks} of ${Math.round(visit.longMs)} ms, longest ${Math.round(visit.longest)} ms`
   test.info().annotations.push({ type: 'steady', description: line })
   console.log(`steady ${line}${visit.sources.length > 0 ? `\n    ${visit.sources.join('\n    ')}` : ''}`)
   expect.soft(visit[held], `layout shift (${held}) on ${visit.where}`).toBeLessThan(SHIFT_LIMIT)
 }
 
-export async function holdActive(page: Page, url: RegExp, edit: (body: Record<string, unknown>) => unknown) {
+export interface Held {
+  failing: (on: boolean) => void
+}
+
+export async function holdActive(page: Page, url: RegExp, edit: (body: Record<string, unknown>) => unknown): Promise<Held> {
   let held: string | null = null
+  let failing = false
   await page.route(url, async (route: Route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback()
+      return
+    }
+    if (failing) {
+      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unavailable', message: 'the service is unavailable' } }) })
       return
     }
     if (held === null) {
@@ -186,6 +202,7 @@ export async function holdActive(page: Page, url: RegExp, edit: (body: Record<st
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: held })
   })
+  return { failing: (on) => (failing = on) }
 }
 
 export async function answerFixed(page: Page, url: RegExp, body: unknown) {
@@ -235,7 +252,12 @@ function startWatching(kept: string | null) {
     watch.lowest = Math.min(watch.lowest, main.textContent?.length ?? 0)
     watch.vanished ||= kept !== null && window.__steady.inflight > 0 && document.querySelector(kept) === null
   })
-  observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  observer.observe(document.getElementById('root') ?? document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+  })
   window.__steady.watch = watch
   window.__steady.stop = () => observer.disconnect()
   window.__steady.draws = 0

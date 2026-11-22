@@ -170,6 +170,14 @@ describe('the shell around every page', () => {
     expect(await screen.findByRole('link', { name: '1 running' }, { timeout: 3000 })).toBeInTheDocument()
   })
 
+  it('shows the running and the queued jobs a line each, named as one', async () => {
+    const jobs = [job('a', 'running'), job('b', 'queued'), job('c', 'queued')]
+    renderAt('/', { 'GET /api/v1/auth/me': signedIn('user'), [`GET ${JOBS}`]: () => Response.json(page(jobs)) })
+    const indicator = await screen.findByRole('link', { name: '1 running, 2 queued' })
+    expect(within(indicator).getByText('1 running')).toBeInTheDocument()
+    expect(within(indicator).getByText('2 queued')).toBeInTheDocument()
+  })
+
   it('closes the job stream on signing out', async () => {
     let signed = true
     renderAt('/', {

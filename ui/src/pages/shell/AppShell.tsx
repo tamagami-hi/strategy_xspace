@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useMe } from '../../api/queries/admin'
 import { isFirstRead } from '../../api/queries/firstRead'
+import { usePlotlyPreload } from '../../charts/usePlotlyPreload'
 import { Drawer } from '../../components/Drawer'
 import { CollapseIcon, ExpandIcon, MenuIcon } from '../../components/icons'
 import homeStyles from '../../styles/home.module.css'
@@ -66,6 +67,7 @@ export function AppShell() {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const { pathname } = useLocation()
   useEffect(() => setDrawer(false), [pathname])
+  usePlotlyPreload(Boolean(user))
   if (isFirstRead(me)) {
     return <p className={homeStyles.note}>Checking the session…</p>
   }

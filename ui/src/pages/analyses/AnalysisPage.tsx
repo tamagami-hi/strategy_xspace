@@ -1,10 +1,13 @@
+import { useQueries } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
+import { getJson } from '../../api/client'
 import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useRun } from '../../api/queries/results'
 import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import { PendingHeader } from '../../components/PendingHeader'
+import { ReadAgain } from '../../components/ReadAgain'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -59,6 +62,33 @@ function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail:
   )
 }
 
+function useSubjectsRead({ subject_kind: kind, subject_ids: ids }: AnalysisDetail) {
+  const kept = kind === 'sweep' ? 'sweeps' : 'runs'
+  return useQueries({
+    queries: ids.map((id) => ({ queryKey: [kept, id], queryFn: () => getJson<unknown>(`/api/v1/${kept}/${id}`) })),
+    combine: (subjects) => subjects.every((subject) => !isFirstRead(subject)),
+  })
+}
+
+function Header({ detail }: { detail: AnalysisDetail }) {
+  const read = useSubjectsRead(detail)
+  if (!read) {
+    return <PendingHeader title="Reading the analysis…" meta />
+  }
+  return (
+    <PageHeader
+      title={`Analysis: ${KIND_NAMES[detail.kind] ?? detail.kind}`}
+      meta={
+        <>
+          <Subject detail={detail} />
+          <span>{viewText(detail)}</span>
+          <span>{detail.status}</span>
+        </>
+      }
+    />
+  )
+}
+
 function viewText({ subject_kind: kind, adjustment_id: adjustment, seed }: AnalysisDetail) {
   const base = kind === 'compare' ? "Of each run's base view" : 'Of the base view'
   const view = adjustment === null ? base : 'Of an adjustment'
@@ -72,7 +102,7 @@ export function AnalysisPage() {
   if (analysis.isPending || isFirstRead(report)) {
     return <PendingHeader title="Reading the analysis…" meta />
   }
-  if (analysis.isError) {
+  if (analysis.data === undefined) {
     return (
       <p role="alert" className={styles.problem}>
         {analysis.error.message}
@@ -82,16 +112,8 @@ export function AnalysisPage() {
   const detail = analysis.data
   return (
     <section aria-label="Analysis" className={styles.page}>
-      <PageHeader
-        title={`Analysis: ${KIND_NAMES[detail.kind] ?? detail.kind}`}
-        meta={
-          <>
-            <Subject detail={detail} />
-            <span>{viewText(detail)}</span>
-            <span>{detail.status}</span>
-          </>
-        }
-      />
+      <Header detail={detail} />
+      <ReadAgain what="The analysis" query={analysis} />
       <AnalysisView id={id} listed={null} starts={null} canAgain={false} />
       {detail.tables.length > 0 && <p className={styles.note}>Tables: {detail.tables.join(', ')}</p>}
     </section>

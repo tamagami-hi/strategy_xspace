@@ -38,13 +38,20 @@ export function JobIndicator() {
   const rows = jobs.data?.items ?? []
   const running = rows.filter((job) => job.status === 'running' || job.status === 'claimed').length
   const queued = rows.filter((job) => job.status === 'queued').length
-  const parts = [running > 0 && `${running} running`, queued > 0 && `${queued} queued`].filter(Boolean)
-  if (parts.length === 0) {
-    return null
-  }
+  const parts = [running > 0 ? `${running} running` : null, queued > 0 ? `${queued} queued` : null].filter(
+    (part) => part !== null,
+  )
   return (
-    <Link to="/jobs" className={styles.jobs}>
-      {parts.join(', ')}
-    </Link>
+    <span className={styles.jobsSlot}>
+      {parts.length > 0 && (
+        <Link to="/jobs" className={styles.jobs} aria-label={parts.join(', ')}>
+          <span className={styles.jobLines}>
+            {parts.map((part) => (
+              <span key={part}>{part}</span>
+            ))}
+          </span>
+        </Link>
+      )}
+    </span>
   )
 }

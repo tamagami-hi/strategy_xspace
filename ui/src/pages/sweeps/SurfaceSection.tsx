@@ -4,6 +4,7 @@ import type { Axes, Surface, Sweep } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
 import { Card } from '../../components/Card'
+import { ReadAgain } from '../../components/ReadAgain'
 import { valueText } from '../../results/Tiles'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
@@ -41,18 +42,18 @@ function Heatmap({ id, axes }: { id: string; axes: Axes }) {
   if (axes.x === axes.y) {
     return <p className={resultStyles.note}>Choose two different parameters</p>
   }
-  if (surface.isError) {
-    return (
+  if (surface.data === undefined || !figure) {
+    return surface.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {surface.error.message}
       </p>
+    ) : (
+      <p className={resultStyles.note}>Reading the surface…</p>
     )
-  }
-  if (!figure || !surface.data) {
-    return <p className={resultStyles.note}>Reading the surface…</p>
   }
   return (
     <>
+      <ReadAgain what="The surface" query={surface} />
       <PlotlyFigure label={`${label} by ${axes.x} and ${axes.y}`} figure={figure} />
       <p className={resultStyles.note}>Others fixed at the best trial: {parametersText(surface.data.fixed) || 'none'}</p>
     </>

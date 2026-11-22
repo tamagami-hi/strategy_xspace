@@ -1,7 +1,19 @@
 declare module 'plotly.js-dist-min' {
-  const Plotly: {
-    react(node: HTMLElement, data: unknown[], layout: object, config: object): Promise<unknown>
-    purge(node: HTMLElement): void
-  }
+  const Plotly: import('./plotlyBundles').Plotly
+  export default Plotly
+}
+
+declare module 'plotly.js-cartesian-dist-min' {
+  const Plotly: import('./plotlyBundles').Plotly
+  export default Plotly
+}
+
+declare module 'plotly.js-finance-dist-min' {
+  const Plotly: import('./plotlyBundles').Plotly
+  export default Plotly
+}
+
+declare module 'plotly.js-gl2d-dist-min' {
+  const Plotly: import('./plotlyBundles').Plotly
   export default Plotly
 }

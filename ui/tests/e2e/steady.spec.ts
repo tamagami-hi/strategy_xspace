@@ -2,6 +2,8 @@ import { type Page, expect, test } from '@playwright/test'
 import { ADMIN, closeTheSessionToday, declareParameter, signedInAsAdmin, startTheRun } from './support'
 import {
   DESKTOP,
+  LONG_TASK_LIMIT_MS,
+  afterTwoFrames,
   PHONE,
   answerFixed,
   forget,
@@ -11,95 +13,20 @@ import {
   report,
   reportChange,
   reportPolls,
+  settle,
   slowAnswers,
   throughChange,
   throughPolls,
   watchFrames,
 } from './steadiness'
+import { NAME, aJobRunning, idOf, menuLinks, running, signedInWatched, theMade, throughTheMenu } from './steadyMade'
 
-const NAME = 'the steady straddle'
 const RUN_TABS = ['Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events', 'Overview']
 const EVENTS_EVERY_MS = 1_500
 
-interface Made {
-  run: string
-  strategy: string
-  version: string
-  sweep: string
-  analysis: string
-}
-
-function idOf(path: string) {
-  return path.split('/').at(-1) ?? ''
-}
-
-async function read<T>(page: Page, path: string): Promise<T> {
-  const answered = await page.request.get(path)
-  expect(answered.ok(), path).toBe(true)
-  return (await answered.json()) as T
-}
-
-async function theMade(page: Page): Promise<Made> {
-  const strategies = await read<{ items: { id: string; name: string }[] }>(page, '/api/v1/strategies?limit=500')
-  const strategy = strategies.items.find((each) => each.name === NAME)?.id ?? ''
-  const runs = await read<{ items: { id: string; strategy: { id: string } }[] }>(page, '/api/v1/runs?limit=500')
-  const run = runs.items.find((each) => each.strategy.id === strategy)?.id ?? ''
-  const sweeps = await read<{ items: { id: string }[] }>(page, `/api/v1/sweeps?strategy_id=${strategy}&limit=1`)
-  const detail = await read<{ analyses: { analysis_id: string }[] }>(page, `/api/v1/runs/${run}`)
-  expect(strategy, 'the steady straddle').not.toBe('')
-  return {
-    run: `/runs/${run}`,
-    strategy,
-    version: '1',
-    sweep: `/sweeps/${sweeps.items[0]?.id ?? ''}`,
-    analysis: `/analyses/${detail.analyses[0]?.analysis_id ?? ''}`,
-  }
-}
-
-function running(body: Record<string, unknown>) {
-  return { ...body, status: 'running', finished_ts: null }
-}
-
-function aJobRunning(body: Record<string, unknown>) {
-  const items = body.items as Record<string, unknown>[]
-  return { ...body, items: items.map((job, at) => (at === 0 ? { ...running(job), started_ts: job.created_ts } : job)) }
-}
-
-const API = /\/api\/v1\/(?!jobs\/stream)/
-
-async function signedInWatched(page: Page, viewport = DESKTOP, slow = false) {
-  await page.setViewportSize(viewport)
-  await watchFrames(page)
-  await signedInAsAdmin(page)
-  if (slow) {
-    await slowAnswers(page, API)
-  }
-}
-
-async function menuLinks(page: Page, phone: boolean) {
-  const nav = phone
-    ? page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'Pages' })
-    : page.getByRole('navigation', { name: 'Pages' })
-  if (phone) {
-    await page.getByRole('button', { name: 'Open the menu' }).click()
-  }
-  const links = await nav.getByRole('link').evaluateAll((found) =>
-    found.map((link) => ({ name: (link.textContent ?? '').trim(), href: link.getAttribute('href') ?? '' })),
-  )
-  if (phone) {
-    await page.keyboard.press('Escape')
-  }
-  return links
-}
-
-async function throughTheMenu(page: Page, name: string, phone: boolean) {
-  if (phone) {
-    await page.getByRole('button', { name: 'Open the menu' }).click()
-    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
-  }
-  await forget(page)
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name, exact: true }).click()
-}
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
 
 test('a run, a sweep and an analysis to watch', async ({ page }) => {
   test.setTimeout(240_000)
@@ -152,10 +79,12 @@ for (const [label, viewport] of [
     report(await measured(page, `${label} first load /login`))
     await page.getByLabel('Username').fill(ADMIN.username)
     await page.getByLabel('Password').fill(ADMIN.password)
-    await forget(page)
     await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('banner')).toBeVisible()
+    await afterTwoFrames(page)
+    await forget(page)
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
-    report(await measured(page, `${label} sign-in to /`), 'cls')
+    report(await measured(page, `${label} sign-in to /, from the shell's first frame`))
     await context.close()
   })
 
@@ -305,4 +234,129 @@ test('a new view or a new trade filter keeps the shown numbers until its own arr
       await expect(trades.getByText(/^The filter keeps \d+ trades?/)).toBeVisible()
     }),
   )
+})
+
+const CHART_BUNDLES = 'plotly-(cartesian|finance|gl2d)\\.min-'
+const PRELOADED_WITHIN_MS = 30_000
+
+async function chartsPreloaded(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (pattern) => performance.getEntriesByType('resource').filter((entry) => new RegExp(pattern).test(entry.name)).length,
+          CHART_BUNDLES,
+        ),
+      { timeout: PRELOADED_WITHIN_MS, message: 'the chart bundles load while the app is idle' },
+    )
+    .toBe(3)
+  await settle(page)
+}
+
+async function plotsDrawn(page: Page, least: number) {
+  await expect
+    .poll(() => page.locator('main .js-plotly-plot').count(), { message: `at least ${least} Plotly charts drawn` })
+    .toBeGreaterThanOrEqual(least)
+}
+
+function reportFirstChart(visit: Awaited<ReturnType<typeof measured>>) {
+  report(visit)
+  expect.soft(visit.longest, `the longest task on ${visit.where}`).toBeLessThan(LONG_TASK_LIMIT_MS)
+}
+
+test('a page draws its first chart with no long task over 200 ms', async ({ page }) => {
+  test.setTimeout(150_000)
+  await signedInWatched(page)
+  const made = await theMade(page)
+  await chartsPreloaded(page)
+  await throughTheMenu(page, 'Runs', false)
+  await page.locator(`main a[href="${made.run}"]`).first().click()
+  await expect(page.getByRole('tab', { name: 'Performance' })).toBeVisible()
+  reportFirstChart(await measured(page, 'first chart: run Overview'))
+  await forget(page)
+  await page.getByRole('tab', { name: 'Performance' }).click()
+  await plotsDrawn(page, 2)
+  reportFirstChart(await measured(page, 'first chart: run Performance'))
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  await settle(page)
+  await forget(page)
+  await page.getByRole('link', { name: 'Open this analysis' }).click()
+  await plotsDrawn(page, 1)
+  reportFirstChart(await measured(page, 'first chart: analysis'))
+  await throughTheMenu(page, 'Sweeps', false)
+  await page.locator(`main a[href="${made.sweep}"]`).first().click()
+  await page.getByRole('tab', { name: 'Analysis' }).click()
+  await plotsDrawn(page, 1)
+  reportFirstChart(await measured(page, 'first chart: sweep Analysis'))
+})
+
+function idleJobs(body: Record<string, unknown>) {
+  const items = body.items as Record<string, unknown>[]
+  return { ...body, items: items.map((job) => ({ ...job, status: 'done' })) }
+}
+
+async function headerActions(page: Page) {
+  return page.locator('header').locator('button, select, a:not([href="/jobs"])').evaluateAll((found) =>
+    found.map((node) => {
+      const box = node.getBoundingClientRect()
+      return `${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}x${Math.round(box.height)}`
+    }),
+  )
+}
+
+for (const [label, viewport] of [
+  ['desktop', DESKTOP],
+  ['375 wide', PHONE],
+] as const) {
+  test(`the job indicator appearing moves nothing at ${label}`, async ({ page }) => {
+    await signedInWatched(page, viewport)
+    let busy = false
+    await page.route(/\/api\/v1\/jobs\?limit=100/, async (route) => {
+      const response = await route.fetch()
+      const body = (await response.json()) as Record<string, unknown>
+      await route.fulfill({ response, json: busy ? aJobRunning(body) : idleJobs(body) })
+    })
+    await jobEventsEvery(page, EVENTS_EVERY_MS)
+    const made = await theMade(page)
+    await page.goto(made.run)
+    await expect(page.getByRole('button', { name: 'Share' })).toBeVisible()
+    await settle(page)
+    const before = await headerActions(page)
+    await forget(page)
+    busy = true
+    await expect(page.getByRole('link', { name: '1 running' })).toBeVisible({ timeout: 20_000 })
+    const visit = await measured(page, `${label} job indicator appears`)
+    report(visit)
+    expect.soft(visit.shift, `layout shift as the indicator appears at ${label}`).toBe(0)
+    expect(await headerActions(page), 'the header actions keep their place').toEqual(before)
+  })
+}
+
+test('a failed re-read keeps the shown data, with a one-line notice', async ({ page }) => {
+  test.setTimeout(150_000)
+  await signedInWatched(page)
+  const made = await theMade(page)
+  for (const [what, path] of [
+    ['run', made.run],
+    ['sweep', made.sweep],
+    ['analysis', made.analysis],
+  ] as const) {
+    const polled = new RegExp(`/api/v1${path}$`)
+    const held = await holdActive(page, polled, running)
+    await page.goto(path)
+    const title = page.getByRole('heading', { level: 1 })
+    await expect(title).not.toHaveText(/^Reading/)
+    await settle(page)
+    const shown = await title.textContent()
+    held.failing(true)
+    const notice = page.getByRole('status').filter({ hasText: /could not be read again/ })
+    await expect(notice, `the ${what}'s notice`).toBeVisible({ timeout: 30_000 })
+    await expect(notice).toContainText('the service is unavailable')
+    await expect(title, `the ${what} still shown`).toHaveText(shown ?? '')
+    await expect(page.getByRole('alert'), `no error in place of the ${what}`).toHaveCount(0)
+    console.log(`steady a failed re-read of the ${what}: "${await notice.textContent()}" under "${shown}"`)
+    held.failing(false)
+    await expect(notice, `the ${what}'s notice goes once a read succeeds`).toHaveCount(0, { timeout: 30_000 })
+    await page.unroute(polled)
+  }
 })

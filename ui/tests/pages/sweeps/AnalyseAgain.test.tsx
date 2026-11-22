@@ -8,7 +8,7 @@ import { SWEEP, trial } from './fixtures'
 import { openTab } from './tabs'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
-vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
+vi.mock('../../../src/charts/plotlyBundles', () => ({ plotlyFor: () => Promise.resolve(plotly), preloadPlotly: () => Promise.resolve() }))
 
 const PATH = '/sweeps/w1'
 const API = 'GET /api/v1/sweeps/w1'

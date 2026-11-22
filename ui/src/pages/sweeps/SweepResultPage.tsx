@@ -4,6 +4,7 @@ import { ACTIVE } from '../../api/queries/runs'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import { PendingHeader } from '../../components/PendingHeader'
+import { ReadAgain } from '../../components/ReadAgain'
 import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
 import resultStyles from '../../styles/results.module.css'
@@ -50,17 +51,21 @@ function lifetimeText(trials: number | null) {
 
 function WithTrials({ sweep, children }: { sweep: Sweep; children: (trials: Trial[]) => ReactNode }) {
   const trials = useTrials(sweep.id, ACTIVE.includes(sweep.status))
-  if (trials.isError) {
-    return (
+  if (trials.data === undefined) {
+    return trials.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {trials.error.message}
       </p>
+    ) : (
+      <p className={resultStyles.note}>Reading the trials…</p>
     )
   }
-  if (!trials.data) {
-    return <p className={resultStyles.note}>Reading the trials…</p>
-  }
-  return children(trials.data)
+  return (
+    <>
+      <ReadAgain what="The trials" query={trials} />
+      {children(trials.data)}
+    </>
+  )
 }
 
 function Summary({ sweep }: { sweep: Sweep }) {
@@ -118,18 +123,18 @@ function Result({ sweep }: { sweep: Sweep }) {
 export function SweepResultPage() {
   const { id } = useParams({ from: '/signed/sweeps/$id' })
   const sweep = useSweep(id)
-  if (sweep.isError) {
-    return (
+  if (sweep.data === undefined) {
+    return sweep.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {sweep.error.message}
       </p>
+    ) : (
+      <PendingHeader title="Reading the sweep…" meta />
     )
-  }
-  if (!sweep.data) {
-    return <PendingHeader title="Reading the sweep…" meta />
   }
   return (
     <section className={styles.page} aria-label="Sweep result">
+      <ReadAgain what="The sweep" query={sweep} />
       <Result sweep={sweep.data} />
     </section>
   )

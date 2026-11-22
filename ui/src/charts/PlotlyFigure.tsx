@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import styles from '../styles/components.module.css'
+import { type Plotly, plotlyFor } from './plotlyBundles'
 
 export interface Figure {
   data: unknown[]
@@ -19,12 +20,6 @@ function themed(layout: object | undefined) {
   }
 }
 
-function plotly() {
-  return import('plotly.js-dist-min').then((loaded) => loaded.default)
-}
-
-type Plotly = Awaited<ReturnType<typeof plotly>>
-
 export function PlotlyFigure({ label, figure }: { label: string; figure: Figure | undefined }) {
   const node = useRef<HTMLDivElement>(null)
   const drawer = useRef<Plotly | null>(null)
@@ -40,11 +35,15 @@ export function PlotlyFigure({ label, figure }: { label: string; figure: Figure 
     const target = node.current
     let left = false
     if (target && figure) {
-      void plotly().then((Plotly) => {
-        if (!left) {
-          drawer.current = Plotly
-          void Plotly.react(target, figure.data, themed(figure.layout), CONFIG)
+      void plotlyFor(figure.data).then((Plotly) => {
+        if (left) {
+          return
         }
+        if (drawer.current && drawer.current !== Plotly) {
+          drawer.current.purge(target)
+        }
+        drawer.current = Plotly
+        void Plotly.react(target, figure.data, themed(figure.layout), CONFIG)
       })
     }
     return () => {

@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlotlyFigure } from '../../src/charts/PlotlyFigure'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
-vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
+const other = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
+vi.mock('../../src/charts/plotlyBundles', () => ({
+  plotlyFor: (data: { type?: string }[]) => Promise.resolve(data.some((trace) => trace.type === 'waterfall') ? other : plotly),
+}))
 
 describe('PlotlyFigure', () => {
   beforeEach(() => {
@@ -49,6 +52,28 @@ describe('PlotlyFigure while its figure is read', () => {
     await waitFor(() => expect(plotly.react).toHaveBeenCalledTimes(2))
     expect(plotly.purge).not.toHaveBeenCalled()
     unmount()
+    expect(plotly.purge).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PlotlyFigure when its traces need another bundle', () => {
+  beforeEach(() => {
+    plotly.react.mockClear()
+    plotly.purge.mockClear()
+    other.react.mockClear()
+    other.purge.mockClear()
+  })
+
+  it('wipes the plot with the bundle that drew it before the next bundle draws it', async () => {
+    const { rerender, unmount } = render(<PlotlyFigure label="Costs" figure={{ data: [{ type: 'bar', y: [1] }] }} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
+    rerender(<PlotlyFigure label="Costs" figure={{ data: [{ type: 'waterfall', y: [1] }] }} />)
+    await waitFor(() => expect(other.react).toHaveBeenCalledOnce())
+    const box = screen.getByRole('img', { name: 'Costs' })
+    expect(plotly.purge).toHaveBeenCalledWith(box)
+    expect(plotly.purge.mock.invocationCallOrder[0]).toBeLessThan(other.react.mock.invocationCallOrder[0])
+    unmount()
+    expect(other.purge).toHaveBeenCalledWith(box)
     expect(plotly.purge).toHaveBeenCalledOnce()
   })
 })

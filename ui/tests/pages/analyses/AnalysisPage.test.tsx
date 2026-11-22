@@ -55,7 +55,21 @@ describe('the analysis page', () => {
       [`GET ${ANALYSIS}`]: json({ ...BASE, status: 'queued', adjustment_id: null, seed: null, starts_after_ts: close, figures: [], tables: [] }),
     })
     expect(await screen.findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
-    expect(screen.getByText('Of the base view')).toBeInTheDocument()
+    expect(await screen.findByText('Of the base view')).toBeInTheDocument()
+  })
+
+  it("holds its header until the subject's name is read, so the header keeps one shape", async () => {
+    let answer: (named: Response) => void = () => undefined
+    const named = new Promise<Response>((resolve) => {
+      answer = resolve
+    })
+    renderAt('/analyses/an1', { ...ROUTES, 'GET /api/v1/runs/r1': (() => named) as never })
+    expect(await screen.findByRole('table', { name: 'The analysis in numbers' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Reading the analysis…' })).toBeInTheDocument()
+    expect(screen.queryByText('Of an adjustment, seed 42')).not.toBeInTheDocument()
+    answer(Response.json({ ...DETAIL, id: 'r1', name: 'the October straddle' }))
+    expect(await screen.findByRole('link', { name: 'the October straddle' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Analysis: Monte Carlo' })).toBeInTheDocument()
   })
 
   it('links a sweep to its own page', async () => {

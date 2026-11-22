@@ -11,7 +11,7 @@ import { PARAMETERS, SWEEP, trial } from './fixtures'
 import { openTab } from './tabs'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
-vi.mock('plotly.js-dist-min', () => ({ default: plotly }))
+vi.mock('../../../src/charts/plotlyBundles', () => ({ plotlyFor: () => Promise.resolve(plotly), preloadPlotly: () => Promise.resolve() }))
 
 const SETUP = '/sweeps/new?strategy=s1&version=1'
 const LIFETIME = 'GET /api/v1/sweeps?strategy_id=s1&limit=1'

@@ -7,6 +7,7 @@ import { Dialog } from '../../components/Dialog'
 import { Menu } from '../../components/Menu'
 import { MoreIcon } from '../../components/icons'
 import { PendingHeader } from '../../components/PendingHeader'
+import { ReadAgain } from '../../components/ReadAgain'
 import { Reserved } from '../../components/Reserved'
 import { partOf } from '../../format/counts'
 import { RunView, type RunViewState, ViewActions, useRunView } from '../../results/RunView'
@@ -113,12 +114,17 @@ export function RunResultPage() {
   if (run.isPending) {
     return <PendingHeader title="Reading the run…" meta actions />
   }
-  if (run.isError) {
+  if (run.data === undefined) {
     return (
       <p role="alert" className={styles.problem}>
         {run.error.message}
       </p>
     )
   }
-  return <Result detail={run.data} />
+  return (
+    <>
+      <ReadAgain what="The run" query={run} />
+      <Result detail={run.data} />
+    </>
+  )
 }
