@@ -30,10 +30,14 @@ pub struct Filter<'a> {
 }
 
 const EVERY: &str = "select j.id, j.kind, j.target, j.status, j.last_reason, j.progress, j.error, \
-    j.created_at, j.started_at, j.finished_at, j.owner_id, u.username as owner_username, r.name \
+    j.created_at, j.started_at, j.finished_at, j.owner_id, u.username as owner_username, \
+    coalesce(r.name, nullif(s.run_fields->>'name', ''), ar.name) as name \
     from jobs j \
     left join users u on u.id = j.owner_id \
-    left join runs r on j.kind = 'builder_run' and r.id::text = j.target->>'run_id'";
+    left join runs r on j.kind = 'builder_run' and r.id::text = j.target->>'run_id' \
+    left join sweeps s on j.kind in ('sweep', 'walk_forward') and s.id::text = j.target->>'sweep_id' \
+    left join analyses a on j.kind = 'analysis' and a.id::text = j.target->>'analysis_id' \
+    left join runs ar on a.subject_kind = 'run' and ar.id = a.subject_ids[1]";
 
 pub async fn last_ended(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<Ended>> {
     sqlx::query_as(

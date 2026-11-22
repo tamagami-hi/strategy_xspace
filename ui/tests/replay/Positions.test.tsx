@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Positions } from '../../src/replay/Positions'
+import { INSTRUMENT_72 } from '../results/fixtures'
+import { json, renderWithClient, serve } from '../pages/admin/serve'
 
 const POSITION = { leg: 1, security_id: 72, qty: -65, avg_paise: 10_170, ltp_paise: 9_000, pnl_paise: 76_050 }
 const PNL = { realised_paise: 123_456_78, unrealised_paise: -5_000, charges_paise: 6_203, slippage_paise: 1_500, slippage_pct_paise: 2_500 }
@@ -16,14 +18,19 @@ function cells(name: string) {
 }
 
 describe('Positions', () => {
-  it('shows each position in rupees', () => {
-    render(<Positions positions={[POSITION]} pnl={PNL} fills={1} />)
-    expect(cells('72')).toEqual(['1', '72', '-65', '₹101.70', '₹90.00', '₹760.50'])
+  it('shows each position in rupees, by its instrument', async () => {
+    serve({ 'GET /api/v1/market/instruments/72': json(INSTRUMENT_72) })
+    renderWithClient(<Positions positions={[POSITION]} pnl={PNL} fills={1} />)
+    await screen.findByText('NIFTY ₹25,000.00 CE 2026-10-20')
+    expect(cells('-65')).toEqual(['1', 'NIFTY ₹25,000.00 CE 2026-10-20', '-65', '₹101.70', '₹90.00', '₹760.50'])
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)[1]).toBe('Instrument')
   })
 
-  it('says an unknown price and P&L are unknown, never a zero', () => {
-    render(<Positions positions={[{ ...POSITION, ltp_paise: null, pnl_paise: null }]} pnl={PNL} fills={1} />)
-    expect(cells('72')).toEqual(['1', '72', '-65', '₹101.70', 'unknown', 'unknown'])
+  it('says an unknown price, P&L and instrument are unknown, never a zero', async () => {
+    serve({})
+    renderWithClient(<Positions positions={[{ ...POSITION, ltp_paise: null, pnl_paise: null }]} pnl={PNL} fills={1} />)
+    await screen.findByText('unknown', { selector: 'td:nth-child(2)' })
+    expect(cells('-65')).toEqual(['1', 'unknown', '-65', '₹101.70', 'unknown', 'unknown'])
   })
 
   it('shows realised, unrealised, charges and slippage, with their basis', () => {

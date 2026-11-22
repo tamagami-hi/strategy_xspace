@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { readableDetail } from '../../../src/format/detail'
+import { targetText } from '../../../src/pages/admin/AdminAuditPage'
 import { renderAt } from '../../support/routed'
 import { json } from './serve'
 
@@ -13,6 +15,7 @@ const row = (id: number, action: string, fields: object = {}) => ({
   action,
   target_kind: 'user',
   target_id: 'u2',
+  target_name: 'ann',
   access_email: 'admin@example.com',
   address: '10.0.0.5',
   detail: { was: 'a@b.c' },
@@ -27,10 +30,22 @@ describe('AdminAuditPage', () => {
     const line = (await screen.findByRole('cell', { name: 'user_disabled' })).closest('tr') as HTMLElement
     expect(within(line).getByText('2026-10-31 18:00')).toBeInTheDocument()
     expect(within(line).getByText('admin')).toBeInTheDocument()
-    expect(within(line).getByText('user u2')).toBeInTheDocument()
+    expect(within(line).getByText('user ann')).toBeInTheDocument()
     expect(within(line).getByText('admin@example.com')).toBeInTheDocument()
     expect(within(line).getByText('10.0.0.5')).toBeInTheDocument()
-    expect(within(line).getByText('{"was":"a@b.c"}')).toBeInTheDocument()
+    expect(within(line).getByText('was a@b.c')).toBeInTheDocument()
+  })
+
+  it('names a target by the name the log gives, never by its id, and says when it is gone', () => {
+    const uuid = '01a204ad-d3fe-764b-9e22-b1191ca82797'
+    expect(targetText({ ...row(1, 'x'), target_kind: 'job', target_id: uuid, target_name: 'builder_run' })).toBe('job Run')
+    expect(targetText({ ...row(1, 'x'), target_kind: 'run', target_id: uuid, target_name: null })).toBe('run, since removed')
+    expect(targetText({ ...row(1, 'x'), target_kind: 'setting', target_id: 'max_builder_jobs', target_name: null })).toBe(
+      'setting max_builder_jobs',
+    )
+    expect(readableDetail({ owner: 'ann', job_id: uuid, security_id: 72, nested: { at: [1, 2] } })).toBe(
+      'owner ann; nested (at 1, 2)',
+    )
   })
 
   it('leaves an event with no actor or target blank', async () => {

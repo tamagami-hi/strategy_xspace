@@ -9,6 +9,8 @@ use time::{Duration, OffsetDateTime};
 
 #[path = "admin_audit_guards.rs"]
 mod guards;
+#[path = "admin_audit_names.rs"]
+mod names;
 #[path = "admin_audit_retention.rs"]
 mod retention;
 
@@ -95,12 +97,12 @@ async fn audit_reads_existing_writer_fields_without_secrets_or_appending_an_even
         [
             json!({"id": system_id, "at_ts": at.unix_timestamp() * 1000 + 123,
                 "actor_id": null, "actor_username": null, "action": "fixture_audit",
-                "target_kind": null, "target_id": null, "access_email": null,
-                "address": null, "detail": null}),
+                "target_kind": null, "target_id": null, "target_name": null,
+                "access_email": null, "address": null, "detail": null}),
             json!({"id": id, "at_ts": at.unix_timestamp() * 1000 + 123,
                 "actor_id": actor, "actor_username": "admin", "action": "fixture_audit",
                 "target_kind": "setting", "target_id": "max_builder_jobs",
-                "access_email": "admin@example.com", "address": "2001:db8::9",
+                "target_name": null, "access_email": "admin@example.com", "address": "2001:db8::9",
                 "detail": {"was": 2, "value": 1}}),
         ]
     );

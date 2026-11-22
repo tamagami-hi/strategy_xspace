@@ -41,6 +41,7 @@ fn view(row: AuditRow) -> Value {
         "action": row.action,
         "target_kind": row.target_kind,
         "target_id": row.target_id,
+        "target_name": row.target_name,
         "access_email": row.access_email,
         "address": row.address,
         "detail": row.detail,

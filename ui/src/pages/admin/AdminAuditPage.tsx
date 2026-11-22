@@ -2,7 +2,9 @@ import { type FormEvent, useState } from 'react'
 import { auditKey, rowsOf, usePages } from '../../api/queries/admin'
 import type { AuditRow } from '../../api/types/admin'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { isUuid, readableDetail } from '../../format/detail'
 import { istDateTime } from '../../format/time'
+import { kindName } from '../jobs/JobsPage'
 import styles from '../../styles/admin.module.css'
 import { More } from './More'
 import { Problems } from './Problems'
@@ -27,8 +29,30 @@ function auditPath({ action, actor }: Filter) {
   return `/api/v1/admin/audit?${asked}`
 }
 
-function targetText(row: AuditRow) {
-  return [row.target_kind, row.target_id].filter((part) => part !== null).join(' ')
+const KINDS: Record<string, string> = {
+  user: 'user',
+  strategy: 'strategy',
+  run: 'run',
+  sweep: 'sweep',
+  job: 'job',
+  brokerage_plan: 'brokerage plan',
+  setting: 'setting',
+  lot_sizes: 'lot sizes',
+  store: 'the store',
+}
+
+export function targetText({ target_kind: kind, target_id: id, target_name: name }: AuditRow) {
+  if (kind === null) {
+    return ''
+  }
+  const what = KINDS[kind] ?? kind.replaceAll('_', ' ')
+  if (name !== null && name !== undefined) {
+    return `${what} ${kind === 'job' ? kindName(name) : name}`
+  }
+  if (id === null) {
+    return what
+  }
+  return isUuid(id) ? `${what}, since removed` : `${what} ${id}`
 }
 
 const COLUMNS: Column<AuditRow>[] = [
@@ -38,7 +62,7 @@ const COLUMNS: Column<AuditRow>[] = [
   { key: 'target', header: 'Target', cell: targetText },
   { key: 'email', header: 'Google email', cell: (row) => row.access_email ?? '' },
   { key: 'address', header: 'Address', cell: (row) => row.address ?? '' },
-  { key: 'detail', header: 'Detail', cell: (row) => (row.detail === null ? '' : JSON.stringify(row.detail)) },
+  { key: 'detail', header: 'Detail', cell: (row) => readableDetail(row.detail) },
 ]
 
 export function AdminAuditPage() {

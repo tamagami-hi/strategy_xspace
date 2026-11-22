@@ -257,7 +257,7 @@ describe('the chart', () => {
     })
     const { stream } = await watch(PATH, routes)
     await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY 24200')
-    await screen.findByRole('option', { name: CHOSEN.key })
+    await screen.findByRole('option', { name: 'NIFTY ₹24,200.00 CE 2026-11-03' })
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), '72')
     await waitFor(() => expect(chart.series.setData).toHaveBeenLastCalledWith([expect.objectContaining({ value: 100 })]))
     act(() => {
@@ -281,7 +281,7 @@ describe('the chart', () => {
     })
     expect(chart.markers.setMarkers.mock.lastCall?.[0]).toHaveLength(2)
     await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY 24200')
-    await screen.findByRole('option', { name: CHOSEN.key })
+    await screen.findByRole('option', { name: 'NIFTY ₹24,200.00 CE 2026-11-03' })
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), '72')
     await waitFor(() => expect(chart.markers.setMarkers.mock.lastCall?.[0]).toHaveLength(1))
   })

@@ -116,3 +116,12 @@ export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked)
 export function readBars(security: number, date: string, timeframe: Timeframe) {
   return getJson<BarsReply>(`${MARKET}/bars?security_id=${security}&date=${date}&timeframe=${timeframe}&source=derived`)
 }
+
+export function useInstrument(id: number | null) {
+  return useQuery({
+    queryKey: ['market', 'instrument', id],
+    queryFn: () => getJson<Instrument>(`${MARKET}/instruments/${id}`),
+    enabled: id !== null,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}

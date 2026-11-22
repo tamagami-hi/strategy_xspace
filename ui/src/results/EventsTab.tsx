@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { type EventFilters, useEventPages } from '../api/queries/results'
 import type { EventRow } from '../api/types'
+import { InstrumentName } from '../chain/InstrumentName'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import { partOf } from '../format/counts'
+import { readableDetail } from '../format/detail'
 import { istSeconds } from '../format/time'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
@@ -28,17 +30,14 @@ const KINDS = [
   ['warning', 'Warning'],
 ] as const
 
-function detailText(detail: unknown) {
-  return typeof detail === 'string' ? detail : JSON.stringify(detail)
-}
 
 const COLUMNS: Column<EventRow>[] = [
   { key: 'date', header: 'Date', cell: (event) => event.date },
   { key: 'time', header: 'Time', cell: (event) => istSeconds(event.ts) },
   { key: 'kind', header: 'Kind', cell: (event) => event.kind },
   { key: 'leg', header: 'Leg', cell: (event) => (event.leg === null ? '' : event.leg + 1) },
-  { key: 'security', header: 'Security', cell: (event) => event.security_id },
-  { key: 'detail', header: 'Detail', cell: (event) => detailText(event.detail) },
+  { key: 'instrument', header: 'Instrument', cell: (event) => <InstrumentName id={event.security_id} /> },
+  { key: 'detail', header: 'Detail', cell: (event) => readableDetail(event.detail) },
 ]
 
 export function EventsTab({ run }: { run: string }) {

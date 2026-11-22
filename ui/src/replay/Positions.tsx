@@ -2,9 +2,10 @@ import type { ReplayPnl, ReplayPosition } from '../api/types/replay'
 import { counted } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
+import { InstrumentName } from '../chain/InstrumentName'
 import styles from '../styles/replay.module.css'
 
-const HEADERS = ['Leg', 'Security', 'Qty', 'Average', 'LTP', 'P&L']
+const HEADERS = ['Leg', 'Instrument', 'Qty', 'Average', 'LTP', 'P&L']
 
 function money(paise: number | null | undefined) {
   return paise === undefined ? '' : known(paise, formatRupees)
@@ -60,7 +61,9 @@ export function Positions({
             {positions.map((row) => (
               <tr key={`${row.leg}-${row.security_id}`}>
                 <td>{row.leg}</td>
-                <td>{row.security_id}</td>
+                <td>
+                  <InstrumentName id={row.security_id} />
+                </td>
                 <td>{row.qty}</td>
                 <td>{money(row.avg_paise)}</td>
                 <td>{money(row.ltp_paise)}</td>

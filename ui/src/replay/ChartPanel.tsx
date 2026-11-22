@@ -4,6 +4,7 @@ import type { Instrument, ReplayFill } from '../api/types/replay'
 import { Choose, Text } from '../builder/fields'
 import { type Mark, PriceChart, type PriceChartHandle } from '../charts/PriceChart'
 import { FailedRead } from '../components/FailedRead'
+import { instrumentName } from '../format/instrument'
 import styles from '../styles/replay.module.css'
 import { barsShown, chartBar } from './chartData'
 import type { ChartChoice, Drawn } from './useChartFeed'
@@ -30,7 +31,7 @@ function SecurityPicker({
   const found = useInstruments(search, date)
   const others = (found.data?.items ?? []).filter((each) => each.security_id !== chosen?.security_id)
   const offered = chosen ? [chosen, ...others] : others
-  const options = offered.map((each) => [String(each.security_id), each.key] as const)
+  const options = offered.map((each) => [String(each.security_id), instrumentName(each)] as const)
   return (
     <>
       <Text label="Find a security" value={search} onChange={setSearch} />
@@ -93,7 +94,7 @@ export function ChartPanel({
       </div>
       <PriceChart
         ref={handle}
-        label={choice.security?.key ?? title}
+        label={choice.security ? instrumentName(choice.security) : title}
         points={'points' in drawn ? drawn.points : undefined}
         bars={candles}
         marks={marks}

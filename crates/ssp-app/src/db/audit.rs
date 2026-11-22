@@ -26,6 +26,7 @@ pub struct AuditRow {
     pub action: String,
     pub target_kind: Option<String>,
     pub target_id: Option<String>,
+    pub target_name: Option<String>,
     pub access_email: Option<String>,
     pub address: Option<String>,
     pub detail: Option<Value>,
@@ -44,6 +45,16 @@ pub async fn list(
     let after = page.after.as_deref().and_then(|id| id.parse::<i64>().ok());
     let rows = sqlx::query_as(
         "select id, at, actor_id, actor_username, action, target_kind, target_id, \
+         case target_kind \
+         when 'user' then (select username from users where id::text = target_id) \
+         when 'strategy' then (select name from strategies where id::text = target_id) \
+         when 'run' then (select name from runs where id::text = target_id) \
+         when 'sweep' then (select nullif(run_fields ->> 'name', '') from sweeps \
+         where id::text = target_id) \
+         when 'job' then (select kind from jobs where id::text = target_id) \
+         when 'brokerage_plan' then (select name from brokerage_plans \
+         where id::text = target_id) \
+         end as target_name, \
          access_email, host(address) as address, detail from audit_events \
          where ($1::bigint is null or id < $1) and ($2::text is null or action = $2) \
          and ($3::text is null or actor_username = $3) order by id desc limit $4",

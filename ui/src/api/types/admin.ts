@@ -124,6 +124,7 @@ export interface AuditRow {
   action: string
   target_kind: string | null
   target_id: string | null
+  target_name?: string | null
   access_email: string | null
   address: string | null
   detail: unknown

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
+import { INSTRUMENT_72 } from './fixtures'
 import { RUN, runRoutes } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
@@ -37,14 +38,15 @@ async function openEvents(extra = {}) {
 
 describe('the events tab', () => {
   it('lists the decision log, blank where an event has no leg', async () => {
-    await openEvents()
+    await openEvents({ 'GET /api/v1/market/instruments/72': json(INSTRUMENT_72) })
     const table = await screen.findByRole('table', { name: 'Events' })
+    await within(table).findByText('NIFTY ₹25,000.00 CE 2026-10-20')
     const rows = within(table).getAllByRole('row')
     expect(
       within(rows[1])
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['2026-10-19', '09:20:00', 'order', '1', '72', '{"reason":"entry"}'])
+    ).toEqual(['2026-10-19', '09:20:00', 'order', '1', 'NIFTY ₹25,000.00 CE 2026-10-20', 'reason entry'])
     expect(
       within(rows[2])
         .getAllByRole('cell')

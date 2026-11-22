@@ -120,7 +120,7 @@ describe('ReplayPage', () => {
     })
     const log = within(await screen.findByRole('table', { name: 'Events' }))
     expect(log.getByRole('cell', { name: 'armed: entry armed' })).toBeInTheDocument()
-    expect(log.getByRole('cell', { name: 'sell 65 of 72 at ₹101.70, leg 1, entry' })).toBeInTheDocument()
+    expect(log.getByRole('cell', { name: 'sell 65 at ₹101.70, leg 1, entry' })).toBeInTheDocument()
     expect(log.getByRole('cell', { name: 'no data until 09:15:09' })).toBeInTheDocument()
     expect(log.getByRole('cell', { name: '09:15:07' })).toBeInTheDocument()
   })

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { drawn } from '../../results/plotting'
+import { DETAIL } from '../../results/fixtures'
 import { json } from '../admin/serve'
 import { renderAt, signedIn } from '../../support/routed'
 
@@ -31,13 +32,15 @@ const ROUTES = {
     missing: {},
   }),
   [`GET ${ANALYSIS}/figures/fan`]: json({ data: [{ type: 'scatter' }] }),
+  'GET /api/v1/runs/r1': json({ ...DETAIL, id: 'r1', name: 'the October straddle' }),
+  'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'the November straddle' }),
 }
 
 describe('the analysis page', () => {
   it('names its kind, its subject, its seed and its tables, and draws it', async () => {
     renderAt('/analyses/an1', ROUTES)
     expect(await screen.findByRole('heading', { name: 'Analysis: Monte Carlo' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'r1' })).toHaveAttribute('href', '/runs/r1')
+    expect(await screen.findByRole('link', { name: 'the October straddle' })).toHaveAttribute('href', '/runs/r1')
     expect(screen.getByText('Of an adjustment, seed 42')).toBeInTheDocument()
     expect(await screen.findByRole('table', { name: 'The analysis in numbers' })).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'fan' })).toBeInTheDocument()
@@ -56,8 +59,12 @@ describe('the analysis page', () => {
   })
 
   it('links a sweep to its own page', async () => {
-    renderAt('/analyses/an1', { ...ROUTES, [`GET ${ANALYSIS}`]: json({ ...BASE, subject_kind: 'sweep', subject_ids: ['s1'], figures: [] }) })
-    expect(await screen.findByRole('link', { name: 's1' })).toHaveAttribute('href', '/sweeps/s1')
+    renderAt('/analyses/an1', {
+      ...ROUTES,
+      [`GET ${ANALYSIS}`]: json({ ...BASE, subject_kind: 'sweep', subject_ids: ['s1'], figures: [] }),
+      'GET /api/v1/sweeps/s1': json({ id: 's1', status: 'done', strategy: { id: 'st', name: 'straddle', version: 2 }, run_fields: { name: '' } }),
+    })
+    expect(await screen.findByRole('link', { name: 'straddle, version 2' })).toHaveAttribute('href', '/sweeps/s1')
   })
 
   it("links a comparison's two runs, each on its own, under its base view", async () => {
@@ -65,9 +72,11 @@ describe('the analysis page', () => {
       ...ROUTES,
       [`GET ${ANALYSIS}`]: json({ ...BASE, kind: 'full', subject_kind: 'compare', subject_ids: ['r1', 'r2'], adjustment_id: null, figures: [], tables: [] }),
     })
-    expect(await screen.findByRole('link', { name: 'r1' })).toHaveAttribute('href', '/runs/r1')
-    expect(screen.getByRole('link', { name: 'r2' })).toHaveAttribute('href', '/runs/r2')
-    expect(screen.getByRole('link', { name: 'r1' }).closest('span')).toHaveTextContent('Runs r1 and r2')
+    expect(await screen.findByRole('link', { name: 'the October straddle' })).toHaveAttribute('href', '/runs/r1')
+    expect(await screen.findByRole('link', { name: 'the November straddle' })).toHaveAttribute('href', '/runs/r2')
+    expect(screen.getByRole('link', { name: 'the October straddle' }).closest('span')).toHaveTextContent(
+      'Runs the October straddle and the November straddle',
+    )
     expect(screen.getByText("Of each run's base view, seed 42")).toBeInTheDocument()
   })
 

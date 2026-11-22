@@ -1,5 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useAnalysis } from '../../api/queries/analyses'
+import { useRun } from '../../api/queries/results'
+import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
@@ -15,9 +17,20 @@ const KIND_NAMES: Record<string, string> = {
 }
 
 function RunLink({ id }: { id: string }) {
+  const run = useRun(id)
   return (
     <Link to="/runs/$id" params={{ id }}>
-      {id}
+      {run.data?.name ?? (run.error ? 'a run since removed' : 'the run')}
+    </Link>
+  )
+}
+
+function SweepLink({ id }: { id: string }) {
+  const sweep = useSweep(id)
+  const named = sweep.data && (sweep.data.run_fields?.name || `${sweep.data.strategy.name}, version ${sweep.data.strategy.version}`)
+  return (
+    <Link to="/sweeps/$id" params={{ id }}>
+      {named ?? (sweep.error ? 'a sweep since removed' : 'the sweep')}
     </Link>
   )
 }
@@ -35,9 +48,7 @@ function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail:
       {kind === 'sweep' ? 'Sweep ' : 'Run '}
       {ids.map((id) =>
         kind === 'sweep' ? (
-          <Link key={id} to="/sweeps/$id" params={{ id }}>
-            {id}
-          </Link>
+          <SweepLink key={id} id={id} />
         ) : (
           <RunLink key={id} id={id} />
         ),
