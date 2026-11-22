@@ -1,14 +1,18 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { measureElement, useVirtualizer } from '@tanstack/react-virtual'
 import { type Key, type ReactNode, useRef } from 'react'
 import styles from '../styles/components.module.css'
 
-const ROW_PX = 30
+const ROW_REM = 1.875
 const OVERSCAN_ROWS = 8
 
 export interface Column<Row> {
   key: string
   header: string
   cell: (row: Row) => ReactNode
+}
+
+function rowEstimate() {
+  return ROW_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 }
 
 export function VirtualTable<Row>({
@@ -27,10 +31,13 @@ export function VirtualTable<Row>({
   empty?: string
 }) {
   const scroller = useRef<HTMLDivElement>(null)
+  const estimate = rowEstimate()
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_PX,
+    estimateSize: () => estimate,
+    getItemKey: (index) => rowKey(rows[index]),
+    measureElement: (element, entry, instance) => measureElement(element, entry, instance) || estimate,
     overscan: OVERSCAN_ROWS,
   })
   const items = virtual.getVirtualItems()
@@ -55,7 +62,9 @@ export function VirtualTable<Row>({
             const row = rows[item.index]
             return (
               <tr
-                key={rowKey(row)}
+                key={item.key}
+                ref={virtual.measureElement}
+                data-index={item.index}
                 aria-rowindex={item.index + 2}
                 className={onRow ? styles.opens : undefined}
                 onClick={onRow ? () => onRow(row) : undefined}
