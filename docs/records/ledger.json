@@ -2198,6 +2198,10 @@
     {
       "commit": "feb2d94",
       "note": "fix(app): config::resources budgets DEP-6's caps (4 builder jobs, 2 analyses, 2 replays per user, 6 in all); the first deploy of 0.1.1-dev.850 failed on the old maximum of 2"
+    },
+    {
+      "commit": "001286d",
+      "note": "fix(tools): span-fetch's launcher takes the first /dev/dri card and render node; card0 was gone, so the runs of 2026-11-19 and 11-20 fetched nothing"
     }
   ]
 }
