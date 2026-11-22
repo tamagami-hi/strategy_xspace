@@ -311,6 +311,9 @@
   .userName {
     display: none;
   }
+  .theme {
+    max-width: 6.5rem;
+  }
   .strip > * {
     padding: var(--space-2) var(--space-snug);
   }

@@ -1,5 +1,6 @@
 import { useAnalysis, useFigure, useReport, useRequestAnalysis } from '../api/queries/analyses'
 import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '../api/types/analyses'
+import { Card } from '../components/Card'
 import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
@@ -7,6 +8,16 @@ import { UNKNOWN } from '../format/unknown'
 import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
+import {
+  GROUP_ORDER,
+  OTHER_GROUP,
+  figureLine,
+  figureTitle,
+  groupAbout,
+  groupOfFigure,
+  groupOfItem,
+  itemLabel,
+} from './analysisLabels'
 import { endedText, requestedText, unfinishedText } from './analysisStatus'
 
 const PAISE_UNIT = 'paise'
@@ -59,7 +70,9 @@ function ruinText(level: unknown) {
   if (typeof level !== 'number') {
     return ''
   }
-  return level === WHOLE_CAPITAL ? 'ruin at equity reaching zero' : `ruin at a loss of ${percentOfFraction(level)}% of capital`
+  return level === WHOLE_CAPITAL
+    ? 'ruin at equity reaching zero'
+    : `ruin at a loss of ${percentOfFraction(level)}% of capital`
 }
 
 function pValueText(value: unknown) {
@@ -84,10 +97,10 @@ function partialText({ failed, missing }: AnalysisReport) {
   return `This report is partial: ${parts.filter((part) => part !== '').join('; ')}`
 }
 
-function ReportTable({ report }: { report: AnalysisReport }) {
+function ReportTable({ title, items }: { title: string; items: [string, AnalysisItem][] }) {
   return (
     <div className={styles.wide}>
-      <table aria-label="The analysis in numbers" className={styles.metrics}>
+      <table aria-label={`${title} in numbers`} className={styles.metrics}>
         <thead>
           <tr>
             {['Number', 'Value', 'Basis', 'Interval', 'Method', 'Seed'].map((header) => (
@@ -96,9 +109,9 @@ function ReportTable({ report }: { report: AnalysisReport }) {
           </tr>
         </thead>
         <tbody>
-          {Object.entries(report.items).map(([name, item]) => (
+          {items.map(([name, item]) => (
             <tr key={name}>
-              <td>{name}</td>
+              <td title={name}>{itemLabel(name)}</td>
               <td>{valueOf(item)}</td>
               <td>{item.n}</td>
               <td>{intervalOf(item)}</td>
@@ -114,24 +127,65 @@ function ReportTable({ report }: { report: AnalysisReport }) {
 
 function AnalysisFigure({ id, name }: { id: string; name: string }) {
   const figure = useFigure(id, name)
+  const line = figureLine(name)
   return (
-    <>
+    <figure className={styles.analysisFigure}>
+      <figcaption>
+        <h3>{figureTitle(name)}</h3>
+        {line && <p>{line}</p>}
+      </figcaption>
       <Problems error={figure.error} />
-      {figure.data && <PlotlyFigure label={name} figure={figure.data} />}
+      {figure.data && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
+    </figure>
+  )
+}
+
+function Group({
+  id,
+  title,
+  items,
+  figures,
+}: {
+  id: string
+  title: string
+  items: [string, AnalysisItem][]
+  figures: string[]
+}) {
+  const body = (
+    <>
+      {items.length > 0 && <ReportTable title={title} items={items} />}
+      {figures.length > 0 && (
+        <div className={styles.figures}>
+          {figures.map((name) => (
+            <AnalysisFigure key={name} id={id} name={name} />
+          ))}
+        </div>
+      )}
     </>
+  )
+  if (title === OTHER_GROUP) {
+    return <div className={styles.section}>{body}</div>
+  }
+  return (
+    <Card title={title} description={groupAbout(title)}>
+      {body}
+    </Card>
   )
 }
 
 function Finished({ detail }: { detail: AnalysisDetail }) {
   const report = useReport(detail.id)
+  const items = Object.entries(report.data?.items ?? {})
+  const groups = GROUP_ORDER.map((title) => ({
+    title,
+    items: items.filter(([name]) => groupOfItem(name) === title),
+    figures: detail.figures.filter((name) => groupOfFigure(name) === title),
+  })).filter((group) => group.items.length > 0 || group.figures.length > 0)
   return (
     <>
       <Problems error={report.error} />
       {report.data?.status === 'partial' && <p className={styles.unverified}>{partialText(report.data)}</p>}
-      {report.data && <ReportTable report={report.data} />}
-      {detail.figures.map((name) => (
-        <AnalysisFigure key={name} id={detail.id} name={name} />
-      ))}
+      {(report.data || report.error) && groups.map((group) => <Group key={group.title} id={detail.id} {...group} />)}
     </>
   )
 }
@@ -167,7 +221,11 @@ function Failed({
       </p>
       {detail && canAgain && (
         <div>
-          <button type="button" disabled={again.isPending} onClick={() => (onAgain ? onAgain() : again.mutate(requestOf(detail)))}>
+          <button
+            type="button"
+            disabled={again.isPending}
+            onClick={() => (onAgain ? onAgain() : again.mutate(requestOf(detail)))}
+          >
             Analyse again
           </button>
         </div>

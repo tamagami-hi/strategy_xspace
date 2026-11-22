@@ -65,8 +65,8 @@ describe('sharing a run', () => {
     expect(await screen.findByText('Shared with you by ben: read-only')).toBeInTheDocument()
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Base view' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose the view' })).toBeInTheDocument()
   })
 
   it("keeps an admin to reading another user's run, and says so", async () => {
@@ -75,12 +75,12 @@ describe('sharing a run', () => {
     expect(await screen.findByText("Opened as the admin, read-only: this is another user's run")).toBeInTheDocument()
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
   })
 
   it('lets an admin adjust and share a run of their own', async () => {
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: json({ items: [] }) }))
-    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
   })
@@ -91,10 +91,10 @@ describe('sharing a run', () => {
       answer = resolve
     })
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: (() => pending) as never }))
-    await screen.findByRole('button', { name: 'Base view' })
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Choose the view' })
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
     answer(Response.json({ items: [] }))
-    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
   })
 
   it('names the view on every tab', async () => {

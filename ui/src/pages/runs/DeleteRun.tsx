@@ -4,8 +4,8 @@ import { useShares } from '../../api/queries/results'
 import { ACTIVE, useDeleteRun } from '../../api/queries/runs'
 import type { RunDetail } from '../../api/types'
 import styles from '../../styles/results.module.css'
+import { Dialog } from '../../components/Dialog'
 import { Problems } from '../admin/Problems'
-import { Confirm } from '../strategies/Confirm'
 
 const NOT_FOUND = 404
 
@@ -25,27 +25,44 @@ function Refusal({ error }: { error: Error | null }) {
   return <Problems error={error} />
 }
 
-export function DeleteRun({ detail }: { detail: RunDetail }) {
+export function DeleteRun({ detail, open, onClose }: { detail: RunDetail; open: boolean; onClose: () => void }) {
   const remove = useDeleteRun(detail.id)
   const shares = useShares(detail.id, true)
   const navigate = useNavigate()
   const running = ACTIVE.includes(detail.status)
   const sharedWith = shares.data?.items.map((share) => share.grantee.username) ?? []
   return (
-    <div className={styles.deleteRun}>
-      <Confirm
-        action="Delete this run"
-        question={questionOf(detail.name, sharedWith)}
-        yes="Yes, delete"
-        disabled={running || remove.isPending}
-        onYes={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: '/runs' }) })}
-      />
-      {running && (
-        <p className={styles.note}>
+    <Dialog
+      alert
+      title="Delete this run"
+      open={open}
+      onClose={onClose}
+      actions={
+        <>
+          {!running && (
+            <button
+              type="button"
+              data-variant="danger"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: '/runs' }) })}
+            >
+              Yes, delete
+            </button>
+          )}
+          <button type="button" data-autofocus onClick={onClose}>
+            Keep it
+          </button>
+        </>
+      }
+    >
+      {running ? (
+        <p>
           A run that has not ended cannot be deleted: cancel it first on <Link to="/jobs">the jobs page</Link>.
         </p>
+      ) : (
+        <p>{questionOf(detail.name, sharedWith)}</p>
       )}
       <Refusal error={remove.error} />
-    </div>
+    </Dialog>
   )
 }

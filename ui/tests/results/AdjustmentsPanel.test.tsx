@@ -21,8 +21,20 @@ const NONE: Settings = {
   regimes: null,
 }
 const SETTINGS: Settings = { ...NONE, slippage_pct_ppb: 15000000 }
-const APPLIED = { adjustment_id: 'a1', settings: SETTINGS, metrics: { ...metrics(-1041001, 7), family_trials: 2 }, trial_recorded: true }
-const ROW = { adjustment_id: 'a1', settings: SETTINGS, created_ts: 0, created_by: 'ann', metrics: APPLIED.metrics, analysis_status: 'queued' }
+const APPLIED = {
+  adjustment_id: 'a1',
+  settings: SETTINGS,
+  metrics: { ...metrics(-1041001, 7), family_trials: 2 },
+  trial_recorded: true,
+}
+const ROW = {
+  adjustment_id: 'a1',
+  settings: SETTINGS,
+  created_ts: 0,
+  created_by: 'ann',
+  metrics: APPLIED.metrics,
+  analysis_status: 'queued',
+}
 const LISTED = json({ current_adjustment_id: 'a1', items: [ROW] })
 const EMPTY = json({ current_adjustment_id: null, items: [] })
 
@@ -44,7 +56,6 @@ function panel(props: Props = {}) {
       run="r1"
       view="base"
       onView={onView}
-      readOnly={false}
       base={NONE}
       strategyType="intraday"
       trials={{ count: 1, exact: false }}
@@ -89,7 +100,11 @@ describe('the adjustments panel', () => {
     await userEvent.selectOptions(screen.getByLabelText('VIX at'), 'day_open')
     const from = screen.getByLabelText('VIX from')
     await within(from).findByRole('option', { name: 'BANKNIFTY' })
-    expect(within(from).getAllByRole('option').map((option) => option.textContent)).toEqual(["NIFTY's chain", 'BANKNIFTY'])
+    expect(
+      within(from)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(["NIFTY's chain", 'BANKNIFTY'])
     await userEvent.selectOptions(from, 'BANKNIFTY')
     const dte = screen.getByRole('group', { name: 'Keep DTE' })
     await userEvent.click(within(dte).getByLabelText('6'))
@@ -129,10 +144,21 @@ describe('the adjustments panel', () => {
     panel({ base: null })
     await apply()
     expect(
-      await screen.findByText('These settings were applied before: no trial is recorded, and the view switches to them'),
+      await screen.findByText(
+        'These settings were applied before: no trial is recorded, and the view switches to them',
+      ),
     ).toBeInTheDocument()
     expect(posted(sent)).toEqual([
-      { settings: { slippage_scope: 'every_fill', vix: null, dte: null, weekdays: null, excluded_dates: null, regimes: null } },
+      {
+        settings: {
+          slippage_scope: 'every_fill',
+          vix: null,
+          dte: null,
+          weekdays: null,
+          excluded_dates: null,
+          regimes: null,
+        },
+      },
     ])
   })
 
@@ -153,7 +179,9 @@ describe('the adjustments panel', () => {
   })
 
   it('refuses what cannot be a setting before sending, and shows a refusal', async () => {
-    const sent = routes({ [`POST ${ADJUSTMENTS}`]: json({ error: { code: 'conflict', message: 'the run is not done' } }, 409) })
+    const sent = routes({
+      [`POST ${ADJUSTMENTS}`]: json({ error: { code: 'conflict', message: 'the run is not done' } }, 409),
+    })
     panel()
     await userEvent.selectOptions(screen.getByLabelText('VIX rule'), 'below')
     await userEvent.type(screen.getByLabelText('India VIX'), 'high')
@@ -188,7 +216,6 @@ describe('the adjustments panel', () => {
       [`POST ${ADJUSTMENTS}`]: json({ ...APPLIED, metrics: one }, 201),
     })
     panel({ trials: { count: 0, exact: true } })
-    expect(await screen.findByText('net -₹10,410.01, 1 trade')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Slippage %'), '1')
     expect(screen.getByText("This records a new trial of the strategy's family: 1 trial after it")).toBeInTheDocument()
     await apply()
@@ -199,15 +226,23 @@ describe('the adjustments panel', () => {
     routes()
     panel({ trials: { count: 2, exact: false } })
     await userEvent.type(screen.getByLabelText('Slippage %'), '1')
-    expect(screen.getByText("This records a new trial of the strategy's family: at least 3 trials after it")).toBeInTheDocument()
+    expect(
+      screen.getByText("This records a new trial of the strategy's family: at least 3 trials after it"),
+    ).toBeInTheDocument()
   })
 
   it('records nothing for settings the run already has, and switches to them', async () => {
-    const sent = routes({ [`GET ${ADJUSTMENTS}`]: LISTED, [`POST ${ADJUSTMENTS}`]: json({ ...APPLIED, trial_recorded: false }) })
+    const sent = routes({
+      [`GET ${ADJUSTMENTS}`]: LISTED,
+      [`POST ${ADJUSTMENTS}`]: json({ ...APPLIED, trial_recorded: false }),
+    })
     const onView = panel()
-    await screen.findByRole('button', { name: 'slippage 1.5%; no VIX rule; every DTE; every weekday' })
+    await waitFor(() => expect(sent.some((each) => each.path === ADJUSTMENTS)).toBe(true))
     await userEvent.type(screen.getByLabelText('Slippage %'), '1.50')
-    expect(screen.getByText('These settings are already on this run: applying records nothing and switches to them')).toBeInTheDocument()
+    await screen.findByText('These settings are already on this run: applying records nothing and switches to them')
+    expect(
+      screen.getByText('These settings are already on this run: applying records nothing and switches to them'),
+    ).toBeInTheDocument()
     await apply()
     await waitFor(() => expect(onView).toHaveBeenCalledWith('a1'))
     expect(posted(sent)).toHaveLength(1)
@@ -227,7 +262,9 @@ describe('the adjustments panel', () => {
     const slippage = await screen.findByLabelText('Slippage %')
     await userEvent.clear(slippage)
     await userEvent.type(slippage, '0.5')
-    expect(screen.getByText('These settings are already on this run: applying records nothing and switches to them')).toBeInTheDocument()
+    expect(
+      screen.getByText('These settings are already on this run: applying records nothing and switches to them'),
+    ).toBeInTheDocument()
     await apply()
     expect(onView).toHaveBeenCalledWith('base')
     expect(changes(sent)).toEqual([])
@@ -235,8 +272,12 @@ describe('the adjustments panel', () => {
 
   it("reads a base view that lists DTE 0–6 and every weekday as the panel's own: nothing changed records nothing", async () => {
     const sent = routes()
-    const onView = panel({ base: { ...NONE, dte: [0, 1, 2, 3, 4, 5, 6], weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] } })
-    expect(screen.getByText('These settings are already on this run: applying records nothing and switches to them')).toBeInTheDocument()
+    const onView = panel({
+      base: { ...NONE, dte: [0, 1, 2, 3, 4, 5, 6], weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] },
+    })
+    expect(
+      screen.getByText('These settings are already on this run: applying records nothing and switches to them'),
+    ).toBeInTheDocument()
     await apply()
     expect(onView).toHaveBeenCalledWith('base')
     expect(changes(sent)).toEqual([])
@@ -291,7 +332,11 @@ describe('the adjustments panel', () => {
   ])('offers only slippage for a %s strategy, with the reason, and posts only its keys', async (kind, named) => {
     const sent = routes({ [`POST ${ADJUSTMENTS}`]: json(APPLIED, 201) })
     panel({ strategyType: kind })
-    expect(screen.getByText(`${named} ran its filters inside the test, so only slippage is adjusted here: changing them is a new version and a new run.`)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `${named} ran its filters inside the test, so only slippage is adjusted here: changing them is a new version and a new run.`,
+      ),
+    ).toBeInTheDocument()
     expect(screen.queryByLabelText('VIX rule')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Keep DTE' })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Keep weekdays' })).not.toBeInTheDocument()
@@ -299,7 +344,9 @@ describe('the adjustments panel', () => {
     await userEvent.type(screen.getByLabelText('Slippage %'), '0.5')
     await userEvent.selectOptions(screen.getByLabelText('Slippage on'), 'entry_only')
     await apply()
-    await waitFor(() => expect(posted(sent)).toEqual([{ settings: { slippage_pct: '0.5', slippage_scope: 'entry_only' } }]))
+    await waitFor(() =>
+      expect(posted(sent)).toEqual([{ settings: { slippage_pct: '0.5', slippage_scope: 'entry_only' } }]),
+    )
   })
 
   it('offers only slippage until the strategy is read', () => {
@@ -310,24 +357,25 @@ describe('the adjustments panel', () => {
     expect(screen.getByText('Reading the strategy: only slippage is offered until then.')).toBeInTheDocument()
   })
 
-  it("lists the run's adjustments with their headline numbers to switch between, read-only for a grantee", async () => {
-    routes({ [`GET ${ADJUSTMENTS}`]: LISTED })
-    const onView = panel({ readOnly: true })
-    const item = await screen.findByRole('button', { name: 'slippage 1.5%; no VIX rule; every DTE; every weekday' })
-    expect(screen.getByText('net -₹10,410.01, 7 trades')).toBeInTheDocument()
-    expect(screen.getByText('win rate 69.2%, drawdown ₹10,408.47, analysis queued')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Slippage %')).not.toBeInTheDocument()
-    await userEvent.click(item)
-    expect(onView).toHaveBeenCalledWith('a1')
-    await userEvent.click(screen.getByRole('button', { name: 'Base view' }))
-    expect(onView).toHaveBeenLastCalledWith('base')
+  it('groups the fields: slippage, then the market filters, then the day filters', () => {
+    routes()
+    panel()
+    expect(
+      screen
+        .getAllByRole('group')
+        .map((group) => group.querySelector('legend')?.textContent ?? null)
+        .filter(Boolean),
+    ).toEqual(['Slippage', 'Market filters', 'Day filters'])
+    expect(within(screen.getByRole('group', { name: 'Market filters' })).getByLabelText('VIX rule')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('group', { name: 'Day filters' })).getByLabelText('Excluded dates'),
+    ).toBeInTheDocument()
   })
 
   it('names every setting of an adjustment', () => {
-    expect(settingsText({ ...NONE, vix: { op: 'below', value_x100: 1825, at: 'entry' }, dte: [0], weekdays: ['thu'] })).toBe(
-      'slippage unset; VIX below 18.25; DTE 0; thu',
-    )
+    expect(
+      settingsText({ ...NONE, vix: { op: 'below', value_x100: 1825, at: 'entry' }, dte: [0], weekdays: ['thu'] }),
+    ).toBe('slippage unset; VIX below 18.25; DTE 0; thu')
     expect(
       settingsText({
         ...NONE,

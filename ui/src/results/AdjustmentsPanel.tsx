@@ -5,9 +5,9 @@ import { Problems } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
 import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
-import { DayFields, SlippageFields } from './PanelFields'
-import { NO_SETTINGS, matchOf, settingsOf, settingsText, stateOf, withKept } from './panelState'
-import { type FamilyTrials, valueText } from './Tiles'
+import { DayFields, SlippageFields, VixFields } from './PanelFields'
+import { NO_SETTINGS, matchOf, settingsOf, stateOf, withKept } from './panelState'
+import type { FamilyTrials } from './tileViews'
 import type { KeptDays } from './tradeFilters'
 
 const DAY_FILTERS_APPLY = 'intraday'
@@ -18,7 +18,7 @@ export interface KeptFilters {
   days: KeptDays
 }
 
-function outcome(applied: Applied) {
+export function outcome(applied: Applied) {
   const trials = applied.metrics.family_trials
   if (!applied.trial_recorded) {
     return 'These settings were applied before: no trial is recorded, and the view switches to them'
@@ -92,15 +92,27 @@ function Controls({
     onSend(settings)
   }
   return (
-    <div className={styles.controls}>
-      <SlippageFields state={state} update={update} />
+    <div className={styles.adjustForm}>
+      <fieldset>
+        <legend>Slippage</legend>
+        <SlippageFields state={state} update={update} />
+      </fieldset>
       {slippageOnly ? (
         <p className={styles.note}>{slippageReason(strategyType)}</p>
       ) : (
-        <DayFields run={run} state={state} update={update} />
+        <>
+          <fieldset>
+            <legend>Market filters</legend>
+            <VixFields state={state} update={update} />
+          </fieldset>
+          <fieldset>
+            <legend>Day filters</legend>
+            <DayFields run={run} state={state} update={update} />
+          </fieldset>
+        </>
       )}
       <p className={styles.note}>{trialNote(match !== null, trials)}</p>
-      <button type="button" onClick={submit} disabled={busy}>
+      <button type="button" data-variant="primary" onClick={submit} disabled={busy}>
         Apply
       </button>
       {typed && (
@@ -112,47 +124,12 @@ function Controls({
   )
 }
 
-function AdjustmentList({
-  rows,
-  view,
-  onView,
-}: {
-  rows: AdjustmentRow[]
-  view: string
-  onView: (view: string) => void
-}) {
-  return (
-    <ul className={styles.adjustments} aria-label="Adjustments of this run">
-      <li>
-        <button type="button" aria-pressed={view === 'base'} onClick={() => onView('base')}>
-          Base view
-        </button>
-      </li>
-      {rows.map((row) => (
-        <li key={row.adjustment_id}>
-          <button type="button" aria-pressed={view === row.adjustment_id} onClick={() => onView(row.adjustment_id)}>
-            {settingsText(row.settings)}
-          </button>
-          <span className={styles.note}>
-            net {valueText(row.metrics.net_pnl)}, {counted(row.metrics.trades.value, 'trades')}
-          </span>
-          <span className={styles.note}>
-            win rate {valueText(row.metrics.win_rate)}, drawdown {valueText(row.metrics.max_drawdown)}
-            {row.analysis_status && `, analysis ${row.analysis_status}`}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function AdjustmentsPanel({
   run,
   view,
   onView,
   onApplied,
   kept = null,
-  readOnly,
   base,
   strategyType,
   trials,
@@ -162,7 +139,6 @@ export function AdjustmentsPanel({
   onView: (view: string) => void
   onApplied?: (applied: Applied) => void
   kept?: KeptFilters | null
-  readOnly: boolean
   base: Settings | null
   strategyType: string | null
   trials: FamilyTrials
@@ -180,11 +156,10 @@ export function AdjustmentsPanel({
     })
   }
   return (
-    <section aria-label="Adjustments" className={styles.panel}>
-      <h3>Adjust the result</h3>
+    <section aria-label="Adjustments" className={styles.adjust}>
       <FailedRead what="The adjustments" error={adjustments.error} />
-      {!readOnly && seed === null && <p className={styles.note}>Reading the settings…</p>}
-      {!readOnly && seed !== null && (
+      {seed === null && <p className={styles.note}>Reading the settings…</p>}
+      {seed !== null && (
         <Controls
           key={`${view}:${kept?.serial ?? 0}`}
           run={run}
@@ -200,7 +175,6 @@ export function AdjustmentsPanel({
       )}
       {apply.data && <p className={styles.note}>{outcome(apply.data)}</p>}
       <Problems error={apply.error} />
-      <AdjustmentList rows={rows} view={view} onView={onView} />
     </section>
   )
 }

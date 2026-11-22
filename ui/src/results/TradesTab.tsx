@@ -1,14 +1,66 @@
 import { useState } from 'react'
 import { NO_TRADE_FILTERS, type TradeFilters, useTradePages } from '../api/queries/results'
 import type { DayRow, TradeRow, TradesPage } from '../api/types'
+import { Chip } from '../components/Card'
+import { FilterIcon } from '../components/icons'
 import { VirtualTable } from '../components/VirtualTable'
 import { counted, partOf } from '../format/counts'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
-import { tradeColumns } from './tradeColumns'
+import { PINNED, tradeColumns } from './tradeColumns'
 import { type KeptDays, dayFilters } from './tradeFilters'
+
+type Field = keyof TradeFilters
+
+const NAMES: Record<Field, string> = {
+  dte: 'DTE',
+  moreDte: 'Other DTE',
+  weekdays: 'Weekday',
+  month: 'Month',
+  leg: 'Leg',
+  exitReason: 'Exit reason',
+  result: 'Win or loss',
+  from: 'From',
+  to: 'To',
+}
+
+function setChips(filters: TradeFilters) {
+  return (Object.keys(NAMES) as Field[]).flatMap((field) => {
+    const value = filters[field]
+    const shown = Array.isArray(value) ? value.join(', ') : value
+    return shown === '' ? [] : [[field, `${NAMES[field]} ${shown}`] as const]
+  })
+}
+
+function ColumnPicker({
+  names,
+  hidden,
+  onChange,
+}: {
+  names: [string, string][]
+  hidden: string[]
+  onChange: (hidden: string[]) => void
+}) {
+  return (
+    <fieldset className={styles.columnPicker}>
+      <legend>Columns shown</legend>
+      {names.map(([key, header]) => (
+        <label key={key}>
+          <input
+            type="checkbox"
+            checked={!hidden.includes(key)}
+            onChange={(event) =>
+              onChange(event.target.checked ? hidden.filter((each) => each !== key) : [...hidden, key])
+            }
+          />
+          {header}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
 
 function FilteredTiles({ metrics }: { metrics: TradesPage['metrics'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
@@ -22,15 +74,7 @@ function FilteredTiles({ metrics }: { metrics: TradesPage['metrics'] }) {
   )
 }
 
-function Keep({
-  filters,
-  days,
-  onKeep,
-}: {
-  filters: TradeFilters
-  days: DayRow[]
-  onKeep: (kept: KeptDays) => void
-}) {
+function Keep({ filters, days, onKeep }: { filters: TradeFilters; days: DayRow[]; onKeep: (kept: KeptDays) => void }) {
   const [told, setTold] = useState(false)
   const kept = dayFilters(filters, days)
   return (
@@ -72,6 +116,10 @@ export function TradesTab({
   onKeep: ((kept: KeptDays) => void) | null
 }) {
   const [filters, setFilters] = useState<TradeFilters>(NO_TRADE_FILTERS)
+  const [open, setOpen] = useState<'filter' | 'columns' | null>(null)
+  const [hidden, setHidden] = useState<string[]>([])
+  const columns = tradeColumns(run)
+  const chips = setChips(filters)
   const pages = useTradePages(run, view, filters)
   const fetched = pages.data?.pages ?? []
   const rows: TradeRow[] = fetched.flatMap((page) => page.items)
@@ -79,14 +127,54 @@ export function TradesTab({
   const total = first?.total ?? rows.length
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)
   return (
-    <section aria-label="Trades" className={styles.trades}>
-      <h3>Trades</h3>
-      <TradeFilterBar
-        filters={filters}
-        from={from}
-        to={to}
-        onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
-      />
+    <section aria-label="Trades" className={styles.section}>
+      <div className={styles.toolbar}>
+        <button
+          type="button"
+          aria-expanded={open === 'filter'}
+          aria-controls="trade-filters"
+          onClick={() => setOpen(open === 'filter' ? null : 'filter')}
+        >
+          <FilterIcon />
+          Filter
+        </button>
+        {chips.length > 0 && (
+          <div role="group" aria-label="Filters set" className={styles.chips}>
+            {chips.map(([field, label]) => (
+              <Chip
+                key={field}
+                label={label}
+                onRemove={() => setFilters((current) => ({ ...current, [field]: NO_TRADE_FILTERS[field] }))}
+              />
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          className={styles.pushRight}
+          aria-expanded={open === 'columns'}
+          onClick={() => setOpen(open === 'columns' ? null : 'columns')}
+        >
+          Columns
+        </button>
+      </div>
+      {open === 'filter' && (
+        <div id="trade-filters" className={styles.filterPanel}>
+          <TradeFilterBar
+            filters={filters}
+            from={from}
+            to={to}
+            onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
+          />
+        </div>
+      )}
+      {open === 'columns' && (
+        <ColumnPicker
+          names={columns.filter((column) => !PINNED.includes(column.key)).map((column) => [column.key, column.header])}
+          hidden={hidden}
+          onChange={setHidden}
+        />
+      )}
       {onKeep && <Keep filters={filters} days={days} onKeep={onKeep} />}
       <Problems error={pages.error} />
       {first && (
@@ -99,15 +187,13 @@ export function TradesTab({
       )}
       <VirtualTable
         label="Trades"
-        columns={tradeColumns(run)}
+        columns={columns.filter((column) => !hidden.includes(column.key))}
         rows={rows}
         rowKey={(trade) => trade.trade_id}
         empty={pages.isPending ? 'Reading the trades…' : 'No trades match'}
       />
       <div className={styles.paging}>
-        <span className={styles.note}>
-          Showing {partOf(rows.length, total, 'trades')}
-        </span>
+        <span className={styles.note}>Showing {partOf(rows.length, total, 'trades')}</span>
         {pages.hasNextPage && (
           <button type="button" disabled={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>
             More trades

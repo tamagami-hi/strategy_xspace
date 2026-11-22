@@ -8,8 +8,22 @@ import { RUN, runRoutes } from './serveRun'
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
-const EVENT = { ts: 1792381800000, date: '2026-10-19', kind: 'order', leg: 0, security_id: 72, detail: { reason: 'entry' } }
-const MISSED = { ts: 1792381860000, date: '2026-10-20', kind: 'entry_missed', leg: null, security_id: null, detail: 'no second within 60 s' }
+const EVENT = {
+  ts: 1792381800000,
+  date: '2026-10-19',
+  kind: 'order',
+  leg: 0,
+  security_id: 72,
+  detail: { reason: 'entry' },
+}
+const MISSED = {
+  ts: 1792381860000,
+  date: '2026-10-20',
+  kind: 'entry_missed',
+  leg: null,
+  security_id: null,
+  detail: 'no second within 60 s',
+}
 
 function page(items: unknown[], next: string | null = null, total = items.length) {
   return json({ items, next_cursor: next, total })
@@ -26,22 +40,16 @@ describe('the events tab', () => {
     await openEvents()
     const table = await screen.findByRole('table', { name: 'Events' })
     const rows = within(table).getAllByRole('row')
-    expect(within(rows[1]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      '2026-10-19',
-      '09:20:00',
-      'order',
-      '1',
-      '72',
-      '{"reason":"entry"}',
-    ])
-    expect(within(rows[2]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      '2026-10-20',
-      '09:21:00',
-      'entry_missed',
-      '',
-      '',
-      'no second within 60 s',
-    ])
+    expect(
+      within(rows[1])
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['2026-10-19', '09:20:00', 'order', '1', '72', '{"reason":"entry"}'])
+    expect(
+      within(rows[2])
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['2026-10-20', '09:21:00', 'entry_missed', '', '', 'no second within 60 s'])
     expect(screen.getByText('The decision log is the run as executed, whichever view is shown.')).toBeInTheDocument()
   })
 
@@ -51,7 +59,10 @@ describe('the events tab', () => {
       [`GET ${RUN}/events?date=2026-10-20&kind=entry_missed&limit=500`]: page([MISSED]),
     })
     await userEvent.type(await screen.findByLabelText('Day'), '2026-10-20')
-    await userEvent.type(screen.getByLabelText('Kind'), 'entry_missed')
+    expect(within(screen.getByLabelText('Kind')).getByRole('option', { name: 'Entry missed' })).toHaveValue(
+      'entry_missed',
+    )
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'Entry missed')
     await waitFor(() =>
       expect(sent.map((each) => each.path)).toContain(`${RUN}/events?date=2026-10-20&kind=entry_missed&limit=500`),
     )

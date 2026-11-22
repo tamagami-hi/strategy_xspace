@@ -6,6 +6,8 @@ export interface MenuItem {
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
+  checked?: boolean
+  detail?: string
 }
 
 function moveFocus(items: HTMLElement[], from: number, step: number) {
@@ -21,12 +23,14 @@ export function Menu({
   items,
   align = 'end',
   variant = 'ghost',
+  wide = false,
 }: {
   label: string
   button: ReactNode
   items: readonly MenuItem[]
   align?: 'start' | 'end'
   variant?: 'ghost' | 'secondary'
+  wide?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -34,7 +38,11 @@ export function Menu({
   const list = useRef<HTMLDivElement>(null)
 
   function entries() {
-    return [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])]
+    return [
+      ...(list.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]',
+      ) ?? []),
+    ]
   }
 
   useEffect(() => {
@@ -110,13 +118,17 @@ export function Menu({
           aria-label={label}
           className={styles.menuList}
           data-align={align}
+          data-wide={wide || undefined}
           onKeyDown={onListKey}
         >
-          {items.map((item) => (
+          {items.map((item, index) => (
             <button
               key={item.label}
               type="button"
-              role="menuitem"
+              role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.checked}
+              aria-labelledby={item.detail ? `${id}-${index}-label` : undefined}
+              aria-describedby={item.detail ? `${id}-${index}` : undefined}
               tabIndex={-1}
               aria-disabled={item.disabled || undefined}
               data-danger={item.danger || undefined}
@@ -128,7 +140,12 @@ export function Menu({
                 item.onSelect()
               }}
             >
-              {item.label}
+              <span id={`${id}-${index}-label`}>{item.label}</span>
+              {item.detail && (
+                <span id={`${id}-${index}`} className={styles.menuDetail}>
+                  {item.detail}
+                </span>
+              )}
             </button>
           ))}
         </div>

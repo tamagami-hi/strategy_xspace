@@ -48,7 +48,7 @@ function VixOrigin({ state, update }: FieldProps) {
   )
 }
 
-function VixFields({ state, update }: FieldProps) {
+export function VixFields({ state, update }: FieldProps) {
   return (
     <>
       <Choose
@@ -121,9 +121,13 @@ function RegimeFields({ run, state, update }: FieldProps & { run: string }) {
 export function DayFields({ run, state, update }: FieldProps & { run: string }) {
   return (
     <>
-      <VixFields state={state} update={update} />
       <DteFields state={state} update={update} />
-      <Chips label="Keep weekdays" all={WEEKDAYS} chosen={state.weekdays} onChange={(weekdays) => update({ weekdays })} />
+      <Chips
+        label="Keep weekdays"
+        all={WEEKDAYS}
+        chosen={state.weekdays}
+        onChange={(weekdays) => update({ weekdays })}
+      />
       <Text label="Excluded dates" value={state.excluded} onChange={(excluded) => update({ excluded })} />
       <RegimeFields run={run} state={state} update={update} />
     </>

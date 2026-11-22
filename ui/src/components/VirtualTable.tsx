@@ -9,6 +9,13 @@ export interface Column<Row> {
   key: string
   header: string
   cell: (row: Row) => ReactNode
+  pin?: { left: string; width: string }
+}
+
+function pinned<Row>(column: Column<Row>) {
+  return column.pin
+    ? { 'data-pinned': true, style: { left: column.pin.left, minWidth: column.pin.width, maxWidth: column.pin.width } }
+    : {}
 }
 
 function rowEstimate() {
@@ -52,7 +59,9 @@ export function VirtualTable<Row>({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key}>{column.header}</th>
+              <th key={column.key} {...pinned(column)}>
+                {column.header}
+              </th>
             ))}
           </tr>
         </thead>
@@ -70,7 +79,9 @@ export function VirtualTable<Row>({
                 onClick={onRow ? () => onRow(row) : undefined}
               >
                 {columns.map((column) => (
-                  <td key={column.key}>{column.cell(row)}</td>
+                  <td key={column.key} {...pinned(column)}>
+                    {column.cell(row)}
+                  </td>
                 ))}
               </tr>
             )

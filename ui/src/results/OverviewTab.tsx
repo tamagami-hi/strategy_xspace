@@ -1,0 +1,88 @@
+import { useBreakdown, useEquity, useFills } from '../api/queries/results'
+import type { DayRow, Metrics } from '../api/types'
+import { EquityChart } from '../charts/EquityChart'
+import { Card } from '../components/Card'
+import { FailedRead } from '../components/FailedRead'
+import { counted, partOf } from '../format/counts'
+import styles from '../styles/results.module.css'
+import { HEADLINE } from './categories'
+import { DailyChart } from './Charts'
+import { TileGrid, valueText } from './Tiles'
+import { type TileBasis, metricTiles } from './tileViews'
+
+export type Jump = 'risk' | 'breakdowns'
+
+function FillsNote({ shown, total }: { shown: number; total: number | null }) {
+  return total !== null && total > shown ? (
+    <p className={styles.note}>The first {partOf(shown, total, 'fills')} are marked</p>
+  ) : null
+}
+
+function LookNext({
+  run,
+  view,
+  metrics,
+  onJump,
+}: {
+  run: string
+  view: string
+  metrics: Metrics
+  onJump: (to: Jump) => void
+}) {
+  const reasons = useBreakdown(run, view, 'exit_reason')
+  const episode = metrics.max_drawdown.episode
+  const busiest = (reasons.data?.rows ?? []).toSorted((left, right) => right.trades - left.trades).at(0)
+  const trades = metrics.trades.value
+  return (
+    <div className={styles.lookNext} aria-label="What to look at next" role="note">
+      <span className={styles.lookLabel}>Look at next</span>
+      {episode?.start && (
+        <button type="button" data-variant="ghost" onClick={() => onJump('risk')}>
+          The worst drawdown, {valueText(metrics.max_drawdown)} from {episode.start} to {episode.trough ?? '?'}
+        </button>
+      )}
+      {busiest && (
+        <button type="button" data-variant="ghost" onClick={() => onJump('breakdowns')}>
+          The busiest exit reason, {busiest.key}:{' '}
+          {typeof trades === 'number' ? partOf(busiest.trades, trades, 'trades') : counted(busiest.trades, 'trades')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function OverviewTab({
+  run,
+  view,
+  metrics,
+  days,
+  basis,
+  onJump,
+}: {
+  run: string
+  view: string
+  metrics: Metrics | undefined
+  days: DayRow[] | undefined
+  basis: TileBasis
+  onJump: (to: Jump) => void
+}) {
+  const equity = useEquity(run, view, true)
+  const fills = useFills(run)
+  return (
+    <>
+      {metrics && <TileGrid label="Headline metrics" views={metricTiles(HEADLINE, metrics, basis)} />}
+      {metrics && <LookNext run={run} view={view} metrics={metrics} onJump={onJump} />}
+      <Card title="Equity" description="The view's equity through the range, its fills marked.">
+        <FailedRead what="The equity curve" error={equity.error} />
+        <FailedRead what="The fills" error={fills.error} />
+        {!equity.error && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
+        {!fills.error && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
+      </Card>
+      {days && (
+        <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">
+          <DailyChart days={days} />
+        </Card>
+      )}
+    </>
+  )
+}

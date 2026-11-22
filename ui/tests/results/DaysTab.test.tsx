@@ -9,7 +9,15 @@ import { RUN, runRoutes, tradesPage } from './serveRun'
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
-const REMOVED = { ...DAY, date: '2026-10-20', status: 'filtered', trades: 0, net_pnl_paise: 0, kept: false, removed_by: 'dte' }
+const REMOVED = {
+  ...DAY,
+  date: '2026-10-20',
+  status: 'filtered',
+  trades: 0,
+  net_pnl_paise: 0,
+  kept: false,
+  removed_by: 'dte',
+}
 const GAP = {
   ...DAY,
   date: '2026-10-21',
@@ -31,19 +39,28 @@ const GAP = {
 }
 
 async function openDays(extra = {}) {
-  const shown = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [DAY, REMOVED, GAP] }), ...extra }))
+  const shown = renderAt(
+    '/runs/r1',
+    runRoutes({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [DAY, REMOVED, GAP] }), ...extra }),
+  )
   await userEvent.click(await screen.findByRole('tab', { name: 'Days' }))
   return { ...shown, table: await screen.findByRole('table', { name: 'Days' }) }
 }
 
 function cells(row: HTMLElement) {
-  return within(row).getAllByRole('cell').map((cell) => cell.textContent)
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent)
 }
 
 describe('the days tab', () => {
   it('shows one row per day: its money, what the filters did, its extremes with their times, VIX and gaps', async () => {
     const { table } = await openDays()
-    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual([
       'Date',
       'Day',
       'DTE',
@@ -54,9 +71,9 @@ describe('the days tab', () => {
       'Gross',
       'Charges',
       'Max open profit',
-      'At',
+      'Max profit at',
       'Max open loss',
-      'At',
+      'Max loss at',
       'VIX open',
       'VIX entry',
       'Gaps',
@@ -94,15 +111,19 @@ describe('the days tab', () => {
   })
 
   it('opens a day without the strategy while the session is open, and says so', async () => {
-    const { table, router } = await openDays({ 'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: 1792403400000 }) })
-    expect(await screen.findByText("While the session is open a day opens without the strategy.")).toBeInTheDocument()
+    const { table, router } = await openDays({
+      'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: 1792403400000 }),
+    })
+    expect(await screen.findByText('While the session is open a day opens without the strategy.')).toBeInTheDocument()
     await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY' })
   })
 
   it('opens a day with no underlying when no trade names one', async () => {
-    const { table, router, sent } = await openDays({ [`GET ${RUN}/trades?adjustment=base&limit=20`]: tradesPage('base', 0, []) })
+    const { table, router, sent } = await openDays({
+      [`GET ${RUN}/trades?adjustment=base&limit=20`]: tradesPage('base', 0, []),
+    })
     await waitFor(() => expect(sent.map((each) => each.path)).toContain(`${RUN}/trades?adjustment=base&limit=20`))
     await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))

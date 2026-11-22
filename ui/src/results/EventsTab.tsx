@@ -8,25 +8,25 @@ import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 
 const KINDS = [
-  'condition_true',
-  'entry_missed',
-  'entry_unfilled',
-  'expiry_session_missing',
-  'filled_at_decision_touch',
-  'filter_not_applied',
-  'gap',
-  'holding_gap',
-  'holding_mark',
-  'holding_unclosed',
-  'order',
-  'order_lapsed',
-  'order_refused',
-  're_entry_armed',
-  'settlement',
-  'skip_filter',
-  'unfilled_at_close',
-  'warning',
-]
+  ['condition_true', 'A condition held'],
+  ['entry_missed', 'Entry missed'],
+  ['entry_unfilled', 'Entry not filled'],
+  ['expiry_session_missing', 'Expiry session missing'],
+  ['filled_at_decision_touch', "Filled at the decision's touch"],
+  ['filter_not_applied', 'Filter not applied'],
+  ['gap', 'Gap in the data'],
+  ['holding_gap', 'Gap while holding'],
+  ['holding_mark', 'Position marked overnight'],
+  ['holding_unclosed', 'Position left open'],
+  ['order', 'Order'],
+  ['order_lapsed', 'Order lapsed'],
+  ['order_refused', 'Order refused'],
+  ['re_entry_armed', 'Re-entry armed'],
+  ['settlement', 'Expiry settlement'],
+  ['skip_filter', 'Day skipped by a filter'],
+  ['unfilled_at_close', 'Not filled by the close'],
+  ['warning', 'Warning'],
+] as const
 
 function detailText(detail: unknown) {
   return typeof detail === 'string' ? detail : JSON.stringify(detail)
@@ -48,8 +48,7 @@ export function EventsTab({ run }: { run: string }) {
   const rows = fetched.flatMap((page) => page.items)
   const total = fetched.at(0)?.total ?? rows.length
   return (
-    <section aria-label="Events" className={styles.trades}>
-      <h3>Events</h3>
+    <section aria-label="Events" className={styles.section}>
       <p className={styles.note}>The decision log is the run as executed, whichever view is shown.</p>
       <div className={styles.controls}>
         <label>
@@ -62,17 +61,18 @@ export function EventsTab({ run }: { run: string }) {
         </label>
         <label>
           Kind
-          <input
-            list="event-kinds"
+          <select
             value={filters.kind}
-            onChange={(event) => setFilters((current) => ({ ...current, kind: event.target.value.trim() }))}
-          />
+            onChange={(event) => setFilters((current) => ({ ...current, kind: event.target.value }))}
+          >
+            <option value="">Every kind</option>
+            {KINDS.map(([kind, name]) => (
+              <option key={kind} value={kind}>
+                {name}
+              </option>
+            ))}
+          </select>
         </label>
-        <datalist id="event-kinds">
-          {KINDS.map((kind) => (
-            <option key={kind} value={kind} />
-          ))}
-        </datalist>
       </div>
       <Problems error={pages.error} />
       <VirtualTable
@@ -83,9 +83,7 @@ export function EventsTab({ run }: { run: string }) {
         empty={pages.isPending ? 'Reading the events…' : 'No events match'}
       />
       <div className={styles.paging}>
-        <span className={styles.note}>
-          Showing {partOf(rows.length, total, 'events')}
-        </span>
+        <span className={styles.note}>Showing {partOf(rows.length, total, 'events')}</span>
         {pages.hasNextPage && (
           <button type="button" disabled={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>
             More events

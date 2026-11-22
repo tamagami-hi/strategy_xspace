@@ -7,14 +7,31 @@ const REFUSED = 503
 const ANSWERED = 200
 const ENDED_WITHIN_MS = 30_000
 const PHONE = { width: 375, height: 812 }
-const RUN_TABS = ['Summary', 'Trades', 'Days', 'Breakdowns', 'Analysis', 'Events']
-const ADMIN_PAGES = ['users', 'usage', 'jobs', 'storage', 'costs', 'rates', 'holidays', 'events', 'settings', 'market', 'audit']
+const RUN_TABS = ['Overview', 'Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events']
+const ADMIN_PAGES = [
+  'users',
+  'usage',
+  'jobs',
+  'storage',
+  'costs',
+  'rates',
+  'holidays',
+  'events',
+  'settings',
+  'market',
+  'audit',
+]
 
 async function queueALotRefresh(page: Page) {
   await page.getByRole('button', { name: 'Queue a lot refresh' }).click()
   const asked = page.getByRole('alertdialog', { name: 'Confirm the change' })
   await expect(asked).toContainText("Queue a lot refresh from the broker's public master.")
   await asked.getByRole('button', { name: 'Confirm' }).click()
+}
+
+async function askToDelete(page: Page) {
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete this run' }).click()
 }
 
 async function fitsThePhone(page: Page, where: string) {
@@ -42,7 +59,9 @@ test('a failed lot refresh shows in the shell, and a queued one that works clear
 
   await lotMasterAnswers(page, ANSWERED)
   await queueALotRefresh(page)
-  await expect(page.getByText(/^Ran .* on the file of \d{4}-\d{2}-\d{2}: \d+ added, \d+ corrected, \d+ unchanged$/)).toBeVisible({
+  await expect(
+    page.getByText(/^Ran .* on the file of \d{4}-\d{2}-\d{2}: \d+ added, \d+ corrected, \d+ unchanged$/),
+  ).toBeVisible({
     timeout: ENDED_WITHIN_MS,
   })
   await expect(page.getByRole('status').filter({ hasText: 'The lot refresh is done' })).toBeVisible()
@@ -54,16 +73,18 @@ test('a run is deleted through its confirm step and is gone', async ({ page }) =
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the deleted straddle')
   const path = new URL(page.url()).pathname
-  await page.getByRole('tab', { name: 'Analysis' }).click()
-  await expect(page.getByRole('table', { name: 'The analysis in numbers' })).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
 
-  await page.getByRole('button', { name: 'Delete this run' }).click()
-  await expect(page.getByText(/^Delete the deleted straddle.* for good\? Its results, adjustments and analyses go with it\./)).toBeVisible()
+  await askToDelete(page)
+  await expect(
+    page.getByText(/^Delete the deleted straddle.* for good\? Its results, adjustments and analyses go with it\./),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Keep it' }).click()
   await expect(page).toHaveURL(path)
-  await expect(page.getByRole('table', { name: 'The analysis in numbers' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Delete this run' }).click()
+  await askToDelete(page)
   await page.getByRole('button', { name: 'Yes, delete' }).click()
   await expect(page).toHaveURL(/\/runs$/)
   await expect(page.getByRole('link', { name: /the deleted straddle/ })).toHaveCount(0)
@@ -82,8 +103,10 @@ test('at 375 px the run page and the admin pages keep to the screen, the delete 
     await page.getByRole('tab', { name: tab }).click()
     await fitsThePhone(page, `the ${tab} tab`)
   }
-  await page.getByRole('button', { name: 'Delete this run' }).click()
-  await expect(page.getByText(/ for good\? Its results, adjustments and analyses go with it\./)).toBeInViewport({ ratio: 1 })
+  await askToDelete(page)
+  await expect(page.getByText(/ for good\? Its results, adjustments and analyses go with it\./)).toBeInViewport({
+    ratio: 1,
+  })
   await expect(page.getByRole('button', { name: 'Yes, delete' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Keep it' }).click()
   for (const name of ADMIN_PAGES) {

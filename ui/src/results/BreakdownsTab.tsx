@@ -61,10 +61,14 @@ function Rows({ name, by, rows }: { name: string; by: BreakdownBy; rows: Breakdo
   return (
     <>
       {by === 'weekday' && (
-        <p className={styles.note}>NIFTY's expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded.</p>
+        <p className={styles.note}>
+          NIFTY's expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded.
+        </p>
       )}
-      <BreakdownBars name={name} rows={rows} />
-      <BreakdownTable name={name} rows={rows} />
+      <div className={styles.sideBySide}>
+        <BreakdownBars name={name} rows={rows} />
+        <BreakdownTable name={name} rows={rows} />
+      </div>
     </>
   )
 }
@@ -74,8 +78,7 @@ export function BreakdownsTab({ run, view }: { run: string; view: string }) {
   const breakdown = useBreakdown(run, view, by)
   const name = KINDS.find(([kind]) => kind === by)?.[1] ?? by
   return (
-    <section aria-label="Breakdowns" className={styles.trades}>
-      <h3>Breakdowns</h3>
+    <section aria-label="Breakdowns" className={styles.section}>
       <div className={styles.controls}>
         <Choose label="Break down by" value={by} options={KINDS} onChange={setBy} />
       </div>

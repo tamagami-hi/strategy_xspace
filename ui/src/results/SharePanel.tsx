@@ -28,7 +28,12 @@ export function SharePanel({ run }: { run: string }) {
     (grantee) => ({ grantee_username: grantee }),
     key,
   )
-  const remove = useSend<string, void>('DELETE', (grantee) => `/api/v1/runs/${run}/shares/${grantee}`, () => undefined, key)
+  const remove = useSend<string, void>(
+    'DELETE',
+    (grantee) => `/api/v1/runs/${run}/shares/${grantee}`,
+    () => undefined,
+    key,
+  )
   const rows = shares.data?.items ?? []
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -36,7 +41,6 @@ export function SharePanel({ run }: { run: string }) {
   }
   return (
     <section aria-label="Share" className={styles.panel}>
-      <h3>Share</h3>
       <p className={styles.note}>Whoever it is shared with reads the run and cannot change it.</p>
       {shares.data && rows.length === 0 && <p className={styles.note}>Shared with nobody yet</p>}
       {rows.length > 0 && (

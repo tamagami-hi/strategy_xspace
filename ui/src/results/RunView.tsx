@@ -1,0 +1,195 @@
+import { useState } from 'react'
+import { type Access, useAdjustments, useDaily, useMetrics } from '../api/queries/results'
+import { useVersion } from '../api/queries/runs'
+import type { Applied, RunDetail } from '../api/types'
+import { Drawer } from '../components/Drawer'
+import { FailedRead } from '../components/FailedRead'
+import { Tabs } from '../components/Tabs'
+import { AdjustIcon } from '../components/icons'
+import styles from '../styles/results.module.css'
+import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
+import { BreakdownsTab } from './BreakdownsTab'
+import { PerformanceTab, RiskTab } from './CategoryTabs'
+import { DaysTab } from './DaysTab'
+import { EventsTab } from './EventsTab'
+import { type Jump, OverviewTab } from './OverviewTab'
+import { baseSettings, settingsText } from './panelState'
+import { StatisticsTab } from './StatisticsTab'
+import type { FamilyTrials } from './tileViews'
+import { TradesTab } from './TradesTab'
+import type { KeptDays } from './tradeFilters'
+import { Unverified } from './Unverified'
+import { ViewName } from './ViewName'
+import { ViewPicker } from './ViewPicker'
+
+const TABS = [
+  ['overview', 'Overview'],
+  ['performance', 'Performance'],
+  ['risk', 'Risk'],
+  ['trades', 'Trades'],
+  ['days', 'Days'],
+  ['breakdowns', 'Breakdowns'],
+  ['statistics', 'Statistics'],
+  ['events', 'Events'],
+] as const
+
+type Tab = (typeof TABS)[number][0]
+
+function viewTitle(view: string, settings: string | null) {
+  if (view === 'base') {
+    return "The base view: the strategy's own filters and slippage percentage"
+  }
+  return `An adjustment: ${settings ?? view}`
+}
+
+function familyTrials(applied: Applied | null, adjustments: number): FamilyTrials {
+  const known = applied?.metrics.family_trials
+  return known === undefined ? { count: 1 + adjustments, exact: false } : { count: known, exact: true }
+}
+
+export function useRunView(detail: RunDetail, access: Access) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [applied, setApplied] = useState<Applied | null>(null)
+  const [kept, setKept] = useState<KeptFilters | null>(null)
+  const [adjusting, setAdjusting] = useState(false)
+  const owner = access === 'owner'
+  const version = useVersion(detail.strategy.id, owner ? detail.strategy.version : undefined)
+  const adjustments = useAdjustments(detail.id, true)
+  return {
+    detail,
+    owner,
+    applied,
+    kept,
+    adjusting,
+    view: chosen ?? detail.current_adjustment_id ?? 'base',
+    strategyType: version.data?.spec.strategy_type.type ?? null,
+    trials: familyTrials(applied, adjustments.data?.items.length ?? 0),
+    show(next: string) {
+      setKept(null)
+      setChosen(next)
+      setAdjusting(false)
+    },
+    keep(days: KeptDays) {
+      setKept({ serial: (kept?.serial ?? 0) + 1, days })
+      setAdjusting(true)
+    },
+    setApplied,
+    setAdjusting,
+  }
+}
+
+export type RunViewState = ReturnType<typeof useRunView>
+
+export function ViewActions({ state }: { state: RunViewState }) {
+  return (
+    <>
+      <ViewPicker run={state.detail.id} view={state.view} onView={state.show} />
+      {state.owner && (
+        <button type="button" aria-haspopup="dialog" onClick={() => state.setAdjusting(true)}>
+          <AdjustIcon />
+          Adjust
+        </button>
+      )}
+    </>
+  )
+}
+
+function AdjustDrawer({ state }: { state: RunViewState }) {
+  const { detail, view, kept, strategyType, trials } = state
+  return (
+    <Drawer label="Adjust the result" open={state.adjusting} onClose={() => state.setAdjusting(false)}>
+      <AdjustmentsPanel
+        run={detail.id}
+        view={view}
+        onView={state.show}
+        onApplied={state.setApplied}
+        kept={kept}
+        base={baseSettings(detail)}
+        strategyType={strategyType}
+        trials={trials}
+      />
+    </Drawer>
+  )
+}
+
+export function RunView({ state }: { state: RunViewState }) {
+  const { detail, view, applied, owner, trials, strategyType } = state
+  const [tab, setTab] = useState<Tab>('overview')
+  const metrics = useMetrics(detail.id, view, true)
+  const daily = useDaily(detail.id, view, true)
+  const adjustments = useAdjustments(detail.id, true)
+  const row = adjustments.data?.items.find((each) => each.adjustment_id === view)
+  const shown = metrics.data?.metrics
+  const days = daily.data?.days
+  const basis = {
+    capitalPaise: detail.capital_paise,
+    days: days ?? null,
+    trials,
+    benchmarkSharpe: detail.benchmark_sharpe,
+  }
+  return (
+    <>
+      {owner && <AdjustDrawer state={state} />}
+      <div className={styles.viewLine}>
+        <ViewName name={viewTitle(view, row ? settingsText(row.settings) : null)} metrics={shown} />
+        {applied && applied.adjustment_id === view && (
+          <p role="status" className={styles.note}>
+            {outcome(applied)}
+          </p>
+        )}
+        <FailedRead what="The adjustments" error={adjustments.error} />
+        <FailedRead what="The metrics" error={metrics.error} />
+        <FailedRead what="The days" error={daily.error} />
+        {shown && (
+          <>
+            <Unverified
+              metrics={shown}
+              rows={detail.job?.progress?.charge_rows ?? []}
+              lots={detail.job?.progress?.lot_size_rows ?? []}
+            />
+            {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
+          </>
+        )}
+      </div>
+      <Tabs label="Run result" tabs={TABS} chosen={tab} onChoose={setTab}>
+        {tab === 'overview' && (
+          <OverviewTab
+            run={detail.id}
+            view={view}
+            metrics={shown}
+            days={days}
+            basis={basis}
+            onJump={(to: Jump) => setTab(to)}
+          />
+        )}
+        {tab === 'performance' && <PerformanceTab metrics={shown} days={days} basis={basis} />}
+        {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} />}
+        {tab === 'trades' && (
+          <TradesTab
+            key={view}
+            run={detail.id}
+            view={view}
+            from={detail.date_from}
+            to={detail.date_to}
+            days={days ?? []}
+            onKeep={owner && strategyType === 'intraday' ? state.keep : null}
+          />
+        )}
+        {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} />}
+        {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} />}
+        {tab === 'statistics' && (
+          <StatisticsTab
+            key={view}
+            detail={detail}
+            view={view}
+            applied={applied}
+            canRequest={owner}
+            metrics={shown}
+            basis={basis}
+          />
+        )}
+        {tab === 'events' && <EventsTab run={detail.id} />}
+      </Tabs>
+    </>
+  )
+}

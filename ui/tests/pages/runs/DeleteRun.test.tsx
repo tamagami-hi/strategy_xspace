@@ -25,7 +25,9 @@ function open(extra: Record<string, Route> = {}) {
 }
 
 async function askToDelete() {
-  await userEvent.click(await screen.findByRole('button', { name: DELETE }))
+  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: DELETE }))
+  return screen.getByRole('alertdialog', { name: DELETE })
 }
 
 describe('deleting a run', () => {
@@ -41,7 +43,8 @@ describe('deleting a run', () => {
     ).toBeInTheDocument()
     expect(changes(sent)).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
-    expect(screen.getByRole('button', { name: DELETE })).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus()
     expect(changes(sent)).toEqual([])
   })
 
@@ -65,15 +68,17 @@ describe('deleting a run', () => {
 
   it.each(['queued', 'running'])('offers no delete of a %s run, and says what to do', async (status) => {
     open({ [`GET ${RUN}`]: json({ ...DETAIL, status }) })
-    expect(await screen.findByRole('button', { name: DELETE })).toBeDisabled()
-    const told = screen.getByText(NOT_ENDED)
+    const asked = await askToDelete()
+    expect(within(asked).queryByRole('button', { name: YES })).not.toBeInTheDocument()
+    const told = within(asked).getByText(NOT_ENDED)
     expect(told).toHaveTextContent('A run that has not ended cannot be deleted: cancel it first on the jobs page.')
     expect(within(told).getByRole('link', { name: 'the jobs page' })).toHaveAttribute('href', '/jobs')
   })
 
   it.each(['failed', 'cancelled'])('deletes a %s run, which has ended', async (status) => {
     open({ [`GET ${RUN}`]: json({ ...DETAIL, status }) })
-    expect(await screen.findByRole('button', { name: DELETE })).toBeEnabled()
+    const asked = await askToDelete()
+    expect(within(asked).getByRole('button', { name: YES })).toBeEnabled()
     expect(screen.queryByText(NOT_ENDED)).not.toBeInTheDocument()
   })
 
@@ -88,7 +93,7 @@ describe('deleting a run', () => {
     await userEvent.click(screen.getByRole('button', { name: YES }))
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(router.state.location.pathname).toBe('/runs/r1')
-    expect(screen.getByRole('button', { name: DELETE })).toBeEnabled()
+    expect(screen.getByRole('button', { name: YES })).toBeEnabled()
   })
 
   it('says what a 404 means here: a trial goes with its sweep, or the run is gone', async () => {
@@ -103,7 +108,7 @@ describe('deleting a run', () => {
   it('offers a grantee no delete', async () => {
     open({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
     await screen.findByText('Shared with you by ben: read-only')
-    expect(screen.queryByRole('button', { name: DELETE })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 
   it("offers the admin no delete of another user's run", async () => {
@@ -112,11 +117,11 @@ describe('deleting a run', () => {
       [`GET ${RUN}/shares`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
     })
     await screen.findByText("Opened as the admin, read-only: this is another user's run")
-    expect(screen.queryByRole('button', { name: DELETE })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 
   it("offers the admin the delete of the admin's own run", async () => {
     open({ [ME]: signedIn('admin') })
-    expect(await screen.findByRole('button', { name: DELETE })).toBeEnabled()
+    expect(within(await askToDelete()).getByRole('button', { name: YES })).toBeEnabled()
   })
 })

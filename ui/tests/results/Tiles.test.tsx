@@ -1,8 +1,54 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { Tiles, Unverified, valueText } from '../../src/results/Tiles'
-import { MetricTable } from '../../src/results/MetricTable'
+import type { Metrics } from '../../src/api/types'
+import { EDGE, PERFORMANCE, RISK } from '../../src/results/categories'
+import { TileGrid, valueText } from '../../src/results/Tiles'
+import { NO_BASIS, type TileBasis, type TileLine, metricTiles } from '../../src/results/tileViews'
+import { Unverified } from '../../src/results/Unverified'
 import { DAY, LOT, metrics } from './fixtures'
+
+const LISTED: readonly TileLine[] = [
+  ['net_pnl', 'Net P&L', 'days'],
+  ['gross_pnl', 'Gross P&L', 'days'],
+  ['charges', 'Charges', 'fills'],
+  ['slippage_measured', 'Spread slippage', 'fills'],
+  ['slippage_pct', 'Percentage slippage', 'fills'],
+  ['trades', 'Trades', 'trades'],
+  ['days_traded', 'Days traded', 'days'],
+  ['days_kept', 'Days kept', 'days'],
+  ['win_rate', 'Win rate', 'trades'],
+  ['avg_win', 'Average win', 'wins'],
+  ['avg_loss', 'Average loss', 'losses'],
+  ['payoff_ratio', 'Payoff ratio', 'trades'],
+  ['expectancy_trade', 'Expectancy', 'trades'],
+  ['profit_factor', 'Profit factor', 'trades'],
+  ['best_day', 'Best day', 'days'],
+  ['worst_day', 'Worst day', 'days'],
+  ['largest_win_trade', 'Largest winning trade', 'trades'],
+  ['largest_loss_trade', 'Largest losing trade', 'trades'],
+  ['max_drawdown', 'Maximum drawdown', 'days'],
+  ['longest_drawdown', 'Longest drawdown', 'days'],
+  ['streak_win_trades', 'Win streak', 'trades'],
+  ['streak_loss_trades', 'Loss streak', 'trades'],
+  ['sharpe', 'Sharpe', 'days'],
+  ['sortino', 'Sortino', 'days'],
+  ['calmar', 'Calmar', 'days'],
+  ['family_trials', 'Family trials', 'trials'],
+]
+
+function Tiles({
+  metrics: shown,
+  basis = NO_BASIS,
+  lines = LISTED,
+}: {
+  metrics: Metrics
+  basis?: TileBasis
+  lines?: readonly TileLine[]
+}) {
+  return <TileGrid label="Tiles" views={metricTiles(lines, shown, basis)} />
+}
+
+const EVERY = [...PERFORMANCE, ...RISK].flatMap((section) => section.lines).concat(EDGE)
 
 function tile(name: string) {
   return within(screen.getByRole('group', { name }))
@@ -11,7 +57,8 @@ function tile(name: string) {
 describe('the headline tiles', () => {
   it('show each value with its sample size, the days covered and the drawdown episode', () => {
     render(<Tiles metrics={metrics(-346903, 13)} />)
-    expect(screen.getByRole('group', { name: 'Net P&L' })).toHaveTextContent('Net P&L-₹3,469.037 days · excl. brokerage')
+    expect(tile('Net P&L').getByText('-₹3,469.03').tagName).toBe('STRONG')
+    expect(tile('Net P&L').getByText('7 days · excl. brokerage')).toBeInTheDocument()
     expect(tile('Trades').getByText('13')).toBeInTheDocument()
     expect(tile('Win rate').getByText('69.2%')).toBeInTheDocument()
     expect(tile('Win rate').getByText('13 trades')).toBeInTheDocument()
@@ -19,7 +66,9 @@ describe('the headline tiles', () => {
     expect(tile('Charges').getByText('26 fills')).toBeInTheDocument()
     expect(tile('Days traded').getByText('7 days · of 7 days covered')).toBeInTheDocument()
     expect(tile('Best day').getByText('7 days · 2026-10-19')).toBeInTheDocument()
-    expect(tile('Maximum drawdown').getByText('7 days · 2026-10-23 to 2026-10-28, not yet recovered')).toBeInTheDocument()
+    expect(
+      tile('Maximum drawdown').getByText('7 days · 2026-10-23 to 2026-10-28, not yet recovered'),
+    ).toBeInTheDocument()
     expect(tile('Percentage slippage').getByText('₹1,229.76')).toBeInTheDocument()
   })
 
@@ -36,7 +85,12 @@ describe('the headline tiles', () => {
       max_drawdown_trading_days: { ...shown.max_drawdown_trading_days, value: 1, censored: false },
       max_drawdown_calendar_days: { ...shown.max_drawdown_calendar_days, value: 1, censored: false },
     }
-    render(<Tiles metrics={one} basis={{ capitalPaise: null, days: [{ ...DAY, net_pnl_paise: -100 }], trials: { count: 1, exact: true } }} />)
+    render(
+      <Tiles
+        metrics={one}
+        basis={{ capitalPaise: null, days: [{ ...DAY, net_pnl_paise: -100 }], trials: { count: 1, exact: true } }}
+      />,
+    )
     expect(tile('Net P&L').getByText('1 day · excl. brokerage')).toBeInTheDocument()
     expect(tile('Charges').getByText('1 fill')).toBeInTheDocument()
     expect(tile('Win rate').getByText('1 trade')).toBeInTheDocument()
@@ -64,11 +118,31 @@ describe('the headline tiles', () => {
 
   it('name the unverified charge rows a run used, only when the metrics say so', () => {
     const rows = [
-      { id: 3, exchange: 'NSE', instrument_kind: 'index_option', component: 'stt', side: 'sell', effective_from: '2026-04-01', verified: false },
-      { id: 21, exchange: 'NSE', instrument_kind: 'index_option', component: 'sebi_fee', side: 'both', effective_from: '2019-04-01', verified: true },
+      {
+        id: 3,
+        exchange: 'NSE',
+        instrument_kind: 'index_option',
+        component: 'stt',
+        side: 'sell',
+        effective_from: '2026-04-01',
+        verified: false,
+      },
+      {
+        id: 21,
+        exchange: 'NSE',
+        instrument_kind: 'index_option',
+        component: 'sebi_fee',
+        side: 'both',
+        effective_from: '2019-04-01',
+        verified: true,
+      },
     ]
-    const { rerender } = render(<Unverified metrics={metrics(0, 1, ['charges from unverified rates'])} rows={rows} lots={[]} />)
-    expect(screen.getByRole('note')).toHaveTextContent('Charged from unverified rates: stt (NSE index_option, sell, from 2026-04-01)')
+    const { rerender } = render(
+      <Unverified metrics={metrics(0, 1, ['charges from unverified rates'])} rows={rows} lots={[]} />,
+    )
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Charged from unverified rates: stt (NSE index_option, sell, from 2026-04-01)',
+    )
     expect(screen.getByRole('note')).not.toHaveTextContent('sebi_fee')
     rerender(<Unverified metrics={metrics(0, 1, [])} rows={rows} lots={[]} />)
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
@@ -177,9 +251,13 @@ describe('the headline tiles', () => {
   })
 
   it("shows the family's trial count, exact or at least what the run itself shows", () => {
-    const { rerender } = render(<Tiles metrics={metrics(0, 1)} basis={{ capitalPaise: null, days: null, trials: { count: 4, exact: true } }} />)
+    const { rerender } = render(
+      <Tiles metrics={metrics(0, 1)} basis={{ capitalPaise: null, days: null, trials: { count: 4, exact: true } }} />,
+    )
     expect(tile('Family trials').getByText('4')).toBeInTheDocument()
-    rerender(<Tiles metrics={metrics(0, 1)} basis={{ capitalPaise: null, days: null, trials: { count: 2, exact: false } }} />)
+    rerender(
+      <Tiles metrics={metrics(0, 1)} basis={{ capitalPaise: null, days: null, trials: { count: 2, exact: false } }} />,
+    )
     expect(tile('Family trials').getByText('at least 2')).toBeInTheDocument()
   })
 
@@ -192,46 +270,37 @@ describe('the headline tiles', () => {
   })
 })
 
-describe('the table of every metric', () => {
-  const psrRows = () => {
-    const table = screen.getByRole('table', { name: 'Every metric' })
-    return within(table)
-      .getAllByRole('row', { name: /^Probabilistic Sharpe/ })
-      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
-  }
+describe('the tiles of every metric', () => {
+  const values = (name: string) =>
+    [
+      ...screen.getByRole('group', { name }).querySelectorAll(':scope > strong, :scope > span:not([class*="label"])'),
+    ].map((each) => each.textContent)
 
-  it('shows the benchmark line beside the line against zero, saying it needs a benchmark', () => {
+  it('shows the benchmark tile beside the tile against zero, saying it needs a benchmark', () => {
     const shown = {
       ...metrics(0, 7),
       psr_0: { value: 0.7478, n: 7, unit: 'ratio' },
       psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'benchmark' as const },
     }
-    render(<MetricTable metrics={shown} capitalPaise={500000} />)
-    expect(psrRows()).toEqual([
-      ['Probabilistic Sharpe against zero', '74.8%', '7 days', ''],
-      ['Probabilistic Sharpe against your benchmark', 'needs benchmark', '7 days', ''],
-    ])
+    render(<Tiles metrics={shown} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
+    expect(values('Probabilistic Sharpe against zero').slice(0, 2)).toEqual(['74.8%', '7 days'])
+    expect(values('Probabilistic Sharpe against your benchmark').slice(0, 2)).toEqual(['needs benchmark', '7 days'])
   })
 
   it('reads a run kept before the benchmark, whose file has no such key, as needing one', () => {
-    render(<MetricTable metrics={metrics(0, 7)} capitalPaise={500000} />)
-    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark', 'needs benchmark', '', ''])
+    render(<Tiles metrics={metrics(0, 7)} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
+    expect(values('Probabilistic Sharpe against your benchmark')).toEqual(['needs benchmark'])
   })
 
-  it('names the benchmark on the line once the run has one', () => {
-    const shown = {
-      ...metrics(0, 7),
-      psr_0: { value: 0.7478, n: 7, unit: 'ratio' },
-      psr_benchmark: { value: 0.6798, n: 7, unit: 'ratio' },
-    }
-    render(<MetricTable metrics={shown} capitalPaise={500000} benchmarkSharpe={1.6} />)
-    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark of 1.6', '68.0%', '7 days', ''])
-  })
-
-  it('says a benchmark with no capital needs capital', () => {
-    const shown = { ...metrics(0, 7), psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'capital' as const } }
-    render(<MetricTable metrics={shown} capitalPaise={null} benchmarkSharpe={1.6} />)
-    expect(psrRows()[1]).toEqual(['Probabilistic Sharpe against your benchmark of 1.6', 'needs capital', '7 days', ''])
+  it('names the benchmark on the tile once the run has one, and says it needs capital without any', () => {
+    const shown = { ...metrics(0, 7), psr_benchmark: { value: 0.6798, n: 7, unit: 'ratio' } }
+    const { rerender } = render(
+      <Tiles metrics={shown} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000, benchmarkSharpe: 1.6 }} />,
+    )
+    expect(values('Probabilistic Sharpe against your benchmark of 1.6').slice(0, 2)).toEqual(['68.0%', '7 days'])
+    const without = { ...metrics(0, 7), psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'capital' as const } }
+    rerender(<Tiles metrics={without} lines={EDGE} basis={{ ...NO_BASIS, benchmarkSharpe: 1.6 }} />)
+    expect(values('Probabilistic Sharpe against your benchmark of 1.6')[0]).toBe('needs capital')
   })
 
   it('says one of its basis in the singular', () => {
@@ -240,35 +309,44 @@ describe('the table of every metric', () => {
       var_95: { value: -500000, n: 1, unit: 'paise' },
       win_days_share: { value: 1, n: 1, unit: 'ratio' },
     }
-    render(<MetricTable metrics={shown} capitalPaise={null} />)
-    const table = screen.getByRole('table', { name: 'Every metric' })
-    const basisOf = (name: string) => within(within(table).getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell')[2]
-    expect(basisOf('Value at risk, 95%').textContent).toBe('1 day')
-    expect(basisOf('Share of winning days').textContent).toBe('1 day traded')
+    render(<Tiles metrics={shown} lines={EVERY} />)
+    expect(values('Value at risk, 95%')[1]).toBe('1 day')
+    expect(values('Share of winning days')[1]).toBe('1 day traded')
   })
 
-  it('lists analytics-plan §2 by group, with each value, its basis and its interval', () => {
+  it("shows analytics-plan §2's every key with its value, its basis and its interval, the long ones across the row", () => {
     const shown = {
       ...metrics(0, 1),
       var_95: { value: -500000, n: 61, unit: 'paise', ci: [-600000, -400000] },
       charges_by_component: { value: { stt: 5000, gst: 1200 }, n: 26, unit: 'paise' },
-      drawdowns_top5: { value: [{ depth: 100 }], n: 7, unit: 'paise' },
+      drawdowns_top5: {
+        value: [
+          { depth: 1040847, start: '2026-10-23', trough: '2026-10-28', recovery: null, trading_days: 2 },
+          { depth: 100 },
+        ],
+        n: 7,
+        unit: 'paise',
+      },
       win_rate_ci: { value: [0.4, 0.8], n: 13, unit: 'ratio' },
     }
-    render(<MetricTable metrics={shown} capitalPaise={null} />)
-    const table = screen.getByRole('table', { name: 'Every metric' })
-    const row = (name: string) => within(table).getByRole('row', { name: new RegExp(`^${name}`) })
-    expect(within(row('Value at risk, 95%')).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      'Value at risk, 95%',
-      '-₹5,000.00',
-      '61 days',
-      '-₹6,000.00 to -₹4,000.00',
-    ])
-    expect(within(row('Charges by component')).getAllByRole('cell')[1]).toHaveTextContent('stt ₹50.00, gst ₹12.00')
-    expect(within(row('Win rate interval')).getAllByRole('cell')[1]).toHaveTextContent('40.0%, 80.0%')
-    expect(within(row('Five deepest drawdowns')).getAllByRole('cell')[1]).toHaveTextContent('{"depth":100}')
-    expect(within(row('Omega at zero')).getAllByRole('cell')[1]).toHaveTextContent('needs capital')
-    expect(within(row('Skew')).getAllByRole('cell')[1]).toHaveTextContent('not computed yet')
-    expect(within(table).getByRole('rowheader', { name: 'Tail' })).toBeInTheDocument()
+    render(<Tiles metrics={shown} lines={EVERY} />)
+    expect(values('Value at risk, 95%')).toEqual(['-₹5,000.00', '61 days', 'interval -₹6,000.00 to -₹4,000.00'])
+    expect(values('Charges by component')[0]).toBe('stt ₹50.00, gst ₹12.00')
+    expect(values('Win rate interval')[0]).toBe('40.0%, 80.0%')
+    expect(values('Five deepest drawdowns')[0]).toBe(
+      '₹10,408.47 from 2026-10-23 to 2026-10-28, 2 trading days, not yet recovered; ₹1.00 from ? to ?, not yet recovered',
+    )
+    expect(screen.getByRole('group', { name: 'Five deepest drawdowns' })).toHaveAttribute('data-long', 'true')
+    expect(values('Omega at zero')[0]).toBe('needs capital')
+    expect(values('Skew')[0]).toBe('not computed yet')
+  })
+
+  it('gives every tile a line saying what its number is', () => {
+    render(<Tiles metrics={metrics(0, 1)} lines={[...LISTED, ...EVERY]} />)
+    for (const tile of screen.getAllByRole('group')) {
+      expect(
+        within(tile).getByRole('button', { name: `About ${tile.getAttribute('aria-label')}` }),
+      ).toHaveAccessibleDescription(/\w/)
+    }
   })
 })

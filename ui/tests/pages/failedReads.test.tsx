@@ -11,10 +11,21 @@ vi.mock('lightweight-charts', async () => (await import('../results/plotting')).
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('../results/plotting')).fakeFigure())
 
 function setupRoutes() {
-  const spec = { underlying: { type: 'index', name: 'NIFTY' }, strategy_type: { type: 'intraday' }, legs: [], filters: { dte: null, weekdays: null, vix: null, regimes: null, excluded_dates: null }, slippage: { pct_of_premium: null } }
+  const spec = {
+    underlying: { type: 'index', name: 'NIFTY' },
+    strategy_type: { type: 'intraday' },
+    legs: [],
+    filters: { dte: null, weekdays: null, vix: null, regimes: null, excluded_dates: null },
+    slippage: { pct_of_premium: null },
+  }
   return {
     STRATEGY: {
-      'GET /api/v1/strategies/s1': json({ id: 's1', name: 'the straddle', latest_version: 1, versions: [{ version: 1, created_ts: 0 }] }),
+      'GET /api/v1/strategies/s1': json({
+        id: 's1',
+        name: 'the straddle',
+        latest_version: 1,
+        versions: [{ version: 1, created_ts: 0 }],
+      }),
       'GET /api/v1/strategies/s1/versions/1': json({ version: 1, spec }),
     },
     RANGE_ROUTE: { 'GET /api/v1/market/underlyings': json(CATALOGUE) },
@@ -33,11 +44,17 @@ describe('a run result whose read fails says so', () => {
     ['days', `GET ${RUN}/daily?adjustment=base`, 'The days could not be read: the server failed'],
     ['equity', `GET ${RUN}/equity?adjustment=base`, 'The equity curve could not be read: the server failed'],
     ['fills', `GET ${RUN}/fills?limit=500`, 'The fills could not be read: the server failed'],
-    ['trades', `GET ${RUN}/trades?adjustment=base&limit=20`, 'The trades could not be read: the server failed'],
     ['adjustments', `GET ${RUN}/adjustments`, 'The adjustments could not be read: the server failed'],
   ])('%s', async (_, route, text) => {
     renderAt('/runs/r1', runRoutes({ [route]: FAILED }))
     await waitFor(() => expect(alerts()).toContain(text))
+  })
+
+  it('says the trades could not be read on their tab', async () => {
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=500`]: FAILED }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'Trades' }))
+    const region = await screen.findByRole('region', { name: 'Trades' })
+    expect(await within(region).findByRole('alert')).toHaveTextContent('the server failed')
   })
 
   it('draws no empty equity chart that could read as no trades', async () => {
@@ -65,7 +82,9 @@ describe('the Days tab, when the trades cannot be read', () => {
     const { router } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=20`]: FAILED }))
     await userEvent.click(await screen.findByRole('tab', { name: 'Days' }))
     const region = await screen.findByRole('region', { name: 'Days' })
-    expect(await within(region).findByRole('alert')).toHaveTextContent('The underlying could not be read: the server failed')
+    expect(await within(region).findByRole('alert')).toHaveTextContent(
+      'The underlying could not be read: the server failed',
+    )
     await userEvent.click(within(region).getByRole('cell', { name: '2026-10-19' }))
     expect(router.state.location.pathname).toBe('/runs/r1')
   })
@@ -74,10 +93,15 @@ describe('the Days tab, when the trades cannot be read', () => {
 describe('an analysis whose read fails', () => {
   it('shows the failure on the run, not a promise of a report', async () => {
     const listed = [{ analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'done' }]
-    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, analyses: listed }), 'GET /api/v1/analyses/an1': FAILED }))
-    await userEvent.click(await screen.findByRole('tab', { name: 'Analysis' }))
-    const region = await screen.findByRole('region', { name: 'Analysis' })
-    expect(await within(region).findByRole('alert')).toHaveTextContent('The analysis could not be read: the server failed')
+    renderAt(
+      '/runs/r1',
+      runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, analyses: listed }), 'GET /api/v1/analyses/an1': FAILED }),
+    )
+    await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
+    const region = await screen.findByRole('region', { name: 'Statistics' })
+    expect(await within(region).findByRole('alert')).toHaveTextContent(
+      'The analysis could not be read: the server failed',
+    )
   })
 
   it('shows the failure, and does not call it "not served yet"', async () => {

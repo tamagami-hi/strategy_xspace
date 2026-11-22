@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useTrades } from '../api/queries/results'
+import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
 import type { DayRow } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
@@ -10,7 +10,6 @@ import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { isGap } from './drawdown'
 import { money } from './tradeColumns'
-import { previewQuery } from './TradePreview'
 
 function viewText(day: DayRow) {
   if (isGap(day)) {
@@ -27,6 +26,8 @@ function vix(value: number | null) {
   return known(value, vixText)
 }
 
+const UNDERLYING_FROM_TRADES = 20
+
 const COLUMNS: Column<DayRow>[] = [
   { key: 'date', header: 'Date', cell: (day) => day.date },
   { key: 'weekday', header: 'Day', cell: (day) => day.weekday },
@@ -38,9 +39,9 @@ const COLUMNS: Column<DayRow>[] = [
   { key: 'gross', header: 'Gross', cell: (day) => money(day.gross_pnl_paise) },
   { key: 'charges', header: 'Charges', cell: (day) => money(day.charges_paise) },
   { key: 'profit', header: 'Max open profit', cell: (day) => money(day.max_open_profit_paise) },
-  { key: 'profit_at', header: 'At', cell: (day) => clock(day.max_profit_ts) },
+  { key: 'profit_at', header: 'Max profit at', cell: (day) => clock(day.max_profit_ts) },
   { key: 'loss', header: 'Max open loss', cell: (day) => money(day.max_open_loss_paise) },
-  { key: 'loss_at', header: 'At', cell: (day) => clock(day.max_loss_ts) },
+  { key: 'loss_at', header: 'Max loss at', cell: (day) => clock(day.max_loss_ts) },
   { key: 'vix_open', header: 'VIX open', cell: (day) => vix(day.vix_open_x100) },
   { key: 'vix_entry', header: 'VIX entry', cell: (day) => vix(day.vix_entry_x100) },
   { key: 'gaps', header: 'Gaps', cell: (day) => day.gaps },
@@ -49,16 +50,17 @@ const COLUMNS: Column<DayRow>[] = [
 export function DaysTab({ run, view, days }: { run: string; view: string; days: DayRow[] | undefined }) {
   const navigate = useNavigate()
   const market = useMarketStatus(true)
-  const trades = useTrades(run, previewQuery(view), true)
+  const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
   const held = market.data?.session_open === true
   const underlying = trades.data?.items.at(0)?.underlying
   const open = (day: DayRow) =>
     void navigate({ to: '/replay', search: { date: day.date, underlying, run: held ? undefined : run } })
   return (
-    <section aria-label="Days" className={styles.trades}>
-      <h3>Days</h3>
+    <section aria-label="Days" className={styles.section}>
       <p className={styles.note}>
-        {held ? 'While the session is open a day opens without the strategy.' : 'A click opens the day in the replay, with the strategy attached.'}
+        {held
+          ? 'While the session is open a day opens without the strategy.'
+          : 'A click opens the day in the replay, with the strategy attached.'}
       </p>
       <FailedRead what="The underlying" error={trades.error} />
       <VirtualTable

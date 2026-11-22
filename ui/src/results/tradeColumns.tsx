@@ -27,15 +27,26 @@ function Why({ run, trade }: { run: string; trade: TradeRow }) {
   return events.data ? whyOf(trade, events.data.items) : null
 }
 
+const PIN = (left: string, width: string) => ({ left, width })
+
+export const PINNED = ['entry', 'leg', 'side', 'net', 'reason']
+
 export function tradeColumns(run: string): Column<TradeRow>[] {
   return [
-    { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts) },
+    { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts), pin: PIN('0rem', '9.5rem') },
+    { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1, pin: PIN('9.5rem', '3rem') },
+    { key: 'side', header: 'Side', cell: (trade) => trade.side, pin: PIN('12.5rem', '3.5rem') },
+    { key: 'net', header: 'Net', cell: (trade) => nano(trade.net_pnl_nano_paise), pin: PIN('16rem', '7.5rem') },
+    {
+      key: 'reason',
+      header: 'Exit reason',
+      cell: (trade) => known(trade.exit_reason, String),
+      pin: PIN('23.5rem', '7.5rem'),
+    },
     { key: 'exit', header: 'Exit', cell: (trade) => known(trade.exit_ts, istDateTime) },
-    { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1 },
     { key: 'instrument', header: 'Instrument', cell: instrument },
     { key: 'dte', header: 'DTE', cell: (trade) => known(trade.dte, String) },
     { key: 'weekday', header: 'Day', cell: (trade) => trade.weekday },
-    { key: 'side', header: 'Side', cell: (trade) => trade.side },
     { key: 'quantity', header: 'Qty', cell: (trade) => trade.quantity },
     { key: 'entry_price', header: 'Entry price', cell: (trade) => formatRupees(trade.entry_price_paise) },
     { key: 'exit_price', header: 'Exit price', cell: (trade) => money(trade.exit_price_paise) },
@@ -43,10 +54,8 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     { key: 'spread', header: 'Spread slippage', cell: (trade) => money(trade.spread_slippage_paise) },
     { key: 'pct', header: '% slippage', cell: (trade) => nano(trade.pct_slippage_nano_paise) },
     { key: 'charges', header: 'Charges', cell: (trade) => nano(trade.charges_nano_paise) },
-    { key: 'net', header: 'Net', cell: (trade) => nano(trade.net_pnl_nano_paise) },
     { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },
     { key: 'mfe', header: 'MFE', cell: (trade) => money(trade.mfe_paise) },
-    { key: 'reason', header: 'Exit reason', cell: (trade) => known(trade.exit_reason, String) },
     { key: 'why', header: 'Why', cell: (trade) => <Why run={run} trade={trade} /> },
   ]
 }

@@ -90,15 +90,25 @@ test('build, run and read every tab of the result', async ({ page }) => {
   const trades = page.getByRole('region', { name: 'Trades' })
   await expect(trades.getByRole('cell', { name: 'time_exit' }).first()).toBeVisible()
   await expect(trades.getByText(/^All \d+ trades? of this view/)).toBeVisible()
+  await trades.getByRole('button', { name: 'Filter' }).click()
   await trades.getByRole('group', { name: 'DTE' }).getByLabel('0', { exact: true }).check()
+  await expect(trades.getByRole('group', { name: 'Filters set' })).toContainText('DTE 0')
   await expect(trades.getByText(/^The filter keeps \d+ trades?/)).toBeVisible()
 
   await page.getByRole('tab', { name: 'Days' }).click()
   await expect(page.getByRole('cell', { name: '2026-10-19' }).first()).toBeVisible()
   await page.getByRole('tab', { name: 'Events' }).click()
   await expect(page.getByRole('region', { name: 'Events' }).getByRole('row').nth(1)).toBeVisible()
-  await page.getByRole('tab', { name: 'Analysis' }).click()
-  await expect(page.getByRole('region', { name: 'Analysis' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  await expect(page.getByRole('region', { name: 'Statistics' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Is the edge real' })).toBeVisible()
+  for (const [tab, section] of [
+    ['Performance', 'Returns'],
+    ['Risk', 'Drawdowns'],
+  ]) {
+    await page.getByRole('tab', { name: tab }).click()
+    await expect(page.getByRole('region', { name: section })).toBeVisible()
+  }
 
   await page.getByRole('link', { name: 'Runs', exact: true }).click()
   await expect(page.getByRole('link', { name: /the pages straddle/ }).first()).toBeVisible()

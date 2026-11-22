@@ -1,0 +1,239 @@
+export interface AnalysisGroup {
+  name: string
+  about: string
+  analyses: readonly string[]
+}
+
+export const EDGE_ANALYSES = ['permutation', 'sign_tests', 'bootstrap']
+
+export const ANALYSIS_GROUPS: readonly AnalysisGroup[] = [
+  {
+    name: 'Uncertainty',
+    about: 'How far the figures could move on other draws of the same days and trades.',
+    analyses: ['montecarlo', 'bootstrap'],
+  },
+  {
+    name: 'Distribution and dependence',
+    about: 'The shape of the daily P&L, and whether one day says anything about the next.',
+    analyses: ['distribution', 'dependence', 'clustering'],
+  },
+  {
+    name: 'Stability and breaks',
+    about: 'Whether the P&L behaves the same through the range, and where it changed.',
+    analyses: ['stability', 'breaks'],
+  },
+  {
+    name: 'Regimes',
+    about: 'The result split by the state of the market on each day.',
+    analyses: ['conditioning', 'conditional', 'regimes_markov', 'regimes_hmm', 'regimes'],
+  },
+  {
+    name: 'Options',
+    about: 'Volatility, the smile, and where the P&L came from in the Greeks.',
+    analyses: ['options', 'attribution', 'smile'],
+  },
+  { name: 'Sizing', about: 'How much to trade, from the trades as they came.', analyses: ['sizing'] },
+  { name: 'Charts', about: "The worker's own drawings of the run.", analyses: ['charts'] },
+]
+
+const BOOTSTRAPPED: Record<string, string> = {
+  gross_pnl: 'Gross P&L',
+  net_pnl: 'Net P&L',
+  trades: 'Trades',
+  days_traded: 'Days traded',
+  pi: 'Share of days traded, π',
+  win_rate: 'Win rate',
+  avg_win: 'Average win',
+  avg_loss: 'Average loss',
+  profit_factor: 'Profit factor',
+  expectancy_trade: 'Expectancy per trade',
+  best_day: 'Best day',
+  worst_day: 'Worst day',
+  es_95: 'Expected shortfall, 95%',
+  max_drawdown: 'Maximum drawdown',
+  max_drawdown_trading_days: 'Maximum drawdown, trading days',
+  sharpe: 'Sharpe',
+  sortino: 'Sortino',
+  calmar: 'Calmar',
+  psr_0: 'Probabilistic Sharpe against zero',
+  min_trl: 'Minimum track record length',
+}
+
+const MOMENTS: Record<string, string> = { open: 'at the open', entry: 'at the entry', close: 'at the close' }
+const SMILE: Record<string, string> = { risk_reversal: 'Risk reversal', butterfly: 'Butterfly', slope: 'Smile slope' }
+
+function smileLabels() {
+  return Object.fromEntries(
+    Object.entries(SMILE).flatMap(([measure, name]) =>
+      Object.entries(MOMENTS).map(([moment, when]) => [`smile.${measure}_${moment}`, `${name} ${when}, median`]),
+    ),
+  )
+}
+
+export const ITEM_LABELS: Record<string, string> = {
+  'permutation.p_value': 'Mean daily net P&L, permutation p-value',
+  'permutation.mean_daily_net_pnl': 'Mean daily net P&L',
+  'sign_tests.wilcoxon': 'Daily net P&L above zero, Wilcoxon signed-rank',
+  'sign_tests.win_rate': 'Win rate above half, sign test',
+  ...Object.fromEntries(
+    Object.entries(BOOTSTRAPPED).map(([key, name]) => [`bootstrap.${key}`, `${name}, bootstrap 95% interval`]),
+  ),
+  'montecarlo.resampled.max_drawdown': 'Maximum drawdown, trades resampled',
+  'montecarlo.resampled.loss_streak': 'Longest losing streak, trades resampled',
+  'montecarlo.resampled.final_pnl': 'Final P&L, trades resampled',
+  'montecarlo.reshuffled.max_drawdown': 'Maximum drawdown, trades reshuffled',
+  'montecarlo.reshuffled.loss_streak': 'Longest losing streak, trades reshuffled',
+  'montecarlo.ruin': 'Risk of ruin, Monte Carlo',
+  'distribution.shapiro_wilk': 'Normality of the daily P&L, Shapiro–Wilk',
+  'distribution.anderson_darling': 'Normality of the daily P&L, Anderson–Darling',
+  'dependence.ljung_box': 'Autocorrelation of the daily P&L, Ljung–Box',
+  'dependence.acf_1': 'Autocorrelation at one day',
+  'dependence.pacf_1': 'Partial autocorrelation at one day',
+  'clustering.pnl.arch_lm': 'Volatility clustering of the P&L, ARCH-LM',
+  'clustering.pnl.mcleod_li': 'Volatility clustering of the P&L, McLeod–Li',
+  'clustering.underlying.arch_lm': 'Volatility clustering of the underlying, ARCH-LM',
+  'clustering.underlying.mcleod_li': 'Volatility clustering of the underlying, McLeod–Li',
+  'clustering.garch': 'GARCH(1,1) of the underlying',
+  'clustering.gjr': 'GJR-GARCH of the underlying',
+  'clustering.egarch': 'EGARCH of the underlying',
+  'stability.adf': 'Stationarity of the cumulative P&L, augmented Dickey–Fuller',
+  'stability.kpss': 'Stationarity of the cumulative P&L, KPSS',
+  'stability.cusum': 'Stability of the mean, CUSUM',
+  'breaks.bocpd.pnl': 'Change points in the P&L, Bayesian online',
+  'breaks.bocpd.underlying': 'Change points in the underlying, Bayesian online',
+  'breaks.pelt': 'Change points in the P&L, PELT',
+  'breaks.binseg': 'Change points in the P&L, binary segmentation',
+  'conditioning.low': 'Daily net P&L in the low-volatility third',
+  'conditioning.mid': 'Daily net P&L in the middle third',
+  'conditioning.high': 'Daily net P&L in the high-volatility third',
+  'conditioning.raw': 'Daily net P&L, unconditioned',
+  'conditioning.targeted': 'Daily net P&L, volatility targeted',
+  'conditioning.har': 'Realised volatility forecast, HAR',
+  'conditional.regimes': 'Daily net P&L by regime label',
+  'regimes.markov': 'Regimes, Markov switching',
+  'regimes.hmm': 'Regimes, hidden Markov model',
+  'options.iv_minus_realised': 'Implied less realised volatility',
+  'options.variance_premium': 'Variance risk premium',
+  'options.vix_rank': 'India VIX rank',
+  'options.vix_percentile': 'India VIX percentile',
+  'options.atm_iv_rank': 'At-the-money IV rank',
+  'options.atm_iv_percentile': 'At-the-money IV percentile',
+  'attribution.delta': 'Delta P&L',
+  'attribution.gamma': 'Gamma P&L',
+  'attribution.theta': 'Theta P&L',
+  'attribution.vega': 'Vega P&L',
+  'attribution.execution': 'Execution P&L',
+  'attribution.residual': 'Residual P&L',
+  'attribution.unread': 'P&L on seconds not read',
+  'attribution.pct_slippage': 'Percentage slippage',
+  'attribution.charges': 'Charges',
+  'attribution.net_pnl': 'Net P&L',
+  'attribution.residual_share': 'Residual as a share of gross',
+  'attribution.coverage': 'Seconds read',
+  ...smileLabels(),
+  'sizing.kelly_discrete': 'Kelly fraction, from the win rate and payoff',
+  'sizing.kelly_continuous': 'Kelly fraction, from the mean and variance',
+  'sizing.kelly_empirical': 'Kelly fraction, from the trades as they came',
+  'sizing.optimal_f': 'Optimal f',
+  'sizing.ruin': 'Risk of ruin at the sizes',
+  'charts.days': 'Days drawn',
+}
+
+export const FIGURES: Record<string, readonly [title: string, line: string]> = {
+  permutation: [
+    'Permutation test',
+    'The mean daily net P&L against the means of the same days with their signs flipped.',
+  ],
+  bootstrap_net_pnl: ['Net P&L, bootstrapped', 'Net P&L over many resamplings of the days, and its interval.'],
+  bootstrap_max_drawdown: ['Maximum drawdown, bootstrapped', 'The deepest drawdown over many resamplings of the days.'],
+  bootstrap_sharpe: ['Sharpe, bootstrapped', 'The Sharpe ratio over many resamplings of the days.'],
+  bootstrap_calmar: ['Calmar, bootstrapped', 'The Calmar ratio over many resamplings of the days.'],
+  montecarlo_fan: ['Equity fan', 'Equity paths of the trades drawn again, with their percentiles.'],
+  montecarlo_drawdown: ['Drawdowns, Monte Carlo', 'The deepest drawdown of each path of trades drawn again.'],
+  distribution_histogram: ['Daily P&L histogram', 'How the daily net P&L is spread, beside a normal curve.'],
+  distribution_qq: ['Q–Q plot', 'The daily net P&L against a normal distribution: a straight line is normal.'],
+  dependence_acf: ['Autocorrelation', 'How much each day resembles the days before it.'],
+  dependence_pacf: ['Partial autocorrelation', 'The same, with the days between taken out.'],
+  clustering_forecast: ['Volatility forecast', "The underlying's conditional volatility from the GARCH models."],
+  stability_rolling: ['Rolling mean and spread', 'The daily P&L’s mean and standard deviation over a moving window.'],
+  stability_cusum: ['CUSUM', 'Cumulative deviations from the mean, with the bounds of a stable mean.'],
+  stability_sharpe: ['Rolling Sharpe', 'The Sharpe ratio over a moving window.'],
+  breaks_run_length: ['Run length', 'How long the current regime has lasted, day by day.'],
+  breaks_equity: ['Equity with change points', 'The equity curve with the changes the tests found.'],
+  conditioning_terciles: ['P&L by volatility third', 'Daily net P&L on low, middle and high volatility days.'],
+  conditioning_target: ['Volatility targeted', 'The equity unconditioned and scaled to a volatility target.'],
+  conditioning_har: ['HAR forecast', 'Realised volatility and its HAR forecast.'],
+  regimes_markov_equity: [
+    'Equity by Markov regime',
+    'The equity coloured by the regime the Markov model gives each day.',
+  ],
+  regimes_markov_probability: ['Markov regime probability', 'The probability of each regime, day by day.'],
+  regimes_hmm_equity: ['Equity by hidden regime', 'The equity coloured by the hidden Markov model’s regime.'],
+  regimes_hmm_probability: ['Hidden regime probability', 'The probability of each hidden regime, day by day.'],
+  options_rank: ['Volatility rank', 'India VIX and at-the-money IV, ranked against their own history.'],
+  options_iv_realised: ['Implied against realised', 'Implied volatility beside the volatility that followed.'],
+  attribution_stack: [
+    'P&L by Greek',
+    'Each day’s gross P&L split into delta, gamma, theta, vega, execution and residual.',
+  ],
+  attribution_book: ['The book', 'The position’s Greeks through the day.'],
+  smile_open: ['The smile at the open', 'Implied volatility across strikes at the open.'],
+  smile_entry: ['The smile at the entry', 'Implied volatility across strikes at the entry.'],
+  smile_close: ['The smile at the close', 'Implied volatility across strikes at the close.'],
+  sizing_curve: ['Growth by size', 'The growth of capital at each fraction risked.'],
+  charts_equity: ['Equity', 'The equity curve of the view.'],
+  charts_underwater: ['Underwater', 'How far below its peak the equity stood each day.'],
+  charts_calendar: ['Calendar', 'The net P&L of each day.'],
+  charts_monthly: ['By month', 'The net P&L of each month.'],
+  charts_costs: ['Costs', 'Charges and slippage against gross P&L.'],
+  charts_mae_mfe: ['MAE and MFE', 'Each trade’s worst and best open P&L against its result.'],
+  charts_dte_weekday: ['DTE and weekday', 'Net P&L by DTE and weekday together.'],
+}
+
+export function analysisOf(key: string) {
+  return key.split('.')[0]
+}
+
+export function itemLabel(key: string) {
+  return ITEM_LABELS[key] ?? key
+}
+
+export function figureTitle(name: string) {
+  return FIGURES[name]?.[0] ?? name
+}
+
+export function figureLine(name: string) {
+  return FIGURES[name]?.[1] ?? null
+}
+
+export const EDGE_GROUP = 'Is the edge real'
+export const OTHER_GROUP = 'The analysis'
+
+function groupOfAnalysis(analysis: string) {
+  return ANALYSIS_GROUPS.find((group) => group.analyses.includes(analysis))?.name ?? OTHER_GROUP
+}
+
+export function groupOfItem(key: string) {
+  const analysis = analysisOf(key)
+  return EDGE_ANALYSES.includes(analysis) ? EDGE_GROUP : groupOfAnalysis(analysis)
+}
+
+export function groupOfFigure(name: string) {
+  if (name === 'permutation') {
+    return EDGE_GROUP
+  }
+  const owner = ANALYSIS_GROUPS.flatMap((group) => group.analyses)
+    .filter((analysis) => name === analysis || name.startsWith(`${analysis}_`))
+    .toSorted((left, right) => right.length - left.length)
+    .at(0)
+  return owner === undefined ? OTHER_GROUP : groupOfAnalysis(owner)
+}
+
+export function groupAbout(name: string) {
+  if (name === EDGE_GROUP) {
+    return "The worker's tests of whether the mean day is above zero, and the bootstrap's intervals."
+  }
+  return ANALYSIS_GROUPS.find((group) => group.name === name)?.about ?? null
+}
+
+export const GROUP_ORDER = [EDGE_GROUP, ...ANALYSIS_GROUPS.map((group) => group.name), OTHER_GROUP]
