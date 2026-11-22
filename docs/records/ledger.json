@@ -79,7 +79,8 @@
         {
           "id": "2 the sign-in's documents",
           "track": "product",
-          "status": "planned",
+          "status": "landed",
+          "commit": "cb8e08b",
           "also": [],
           "brief": "The documents describe the new sign-in by the milestone's end (rule 21): docs/completed/accounts/accounts-and-access.md, docs/plans/next/http-api.md, docs/plans/next/data-model.md, docs/manual (the admin's user pages) and .env.example's comments on SSP_ADMIN_EMAIL; ACC-1's status line to built.",
           "paths": [
@@ -91,7 +92,8 @@
           ],
           "cites": [
             "ACC-1"
-          ]
+          ],
+          "landedAt": "2026-11-22T17:38:05.537Z"
         },
         {
           "id": "D1 close",
