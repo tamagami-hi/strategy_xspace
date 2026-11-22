@@ -2,7 +2,8 @@ import type { PlanRow } from '../../api/types'
 import type { DataMode, RunFillModel } from '../../api/types/runs'
 import { Choose, Section, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
-import { type RunForm, capitalOf, delayOf, isTouch, touchAfter } from './setup'
+import { FillDelayField } from './FillDelayField'
+import { type RunForm, capitalOf, modelChosen } from './setup'
 import { SETUP_TITLES, setupId } from './setupSections'
 
 const NO_CANDLES = 'no candle data yet'
@@ -26,34 +27,6 @@ const FILL_MODELS: [RunFillModel, string, string][] = [
   ],
 ]
 const BAR_FILL: RunFillModel = 'next_bar_open'
-const OWN_DELAY: Partial<Record<RunFillModel, string>> = { next_touch: '1', same_touch: '0' }
-
-function FillDelay({ form, onChange }: Omit<Props, 'candles'>) {
-  const delay = delayOf(form)
-  const touch = isTouch(form.fillModel)
-  return (
-    <div>
-      <label>
-        Fill delay, seconds
-        <input
-          type="number"
-          min={0}
-          step={1}
-          inputMode="numeric"
-          value={touch ? form.fillDelay : '0'}
-          disabled={!touch}
-          onChange={(event) => onChange(touchAfter(event.target.value))}
-        />
-      </label>
-      <p className={styles.note}>
-        {touch
-          ? 'An order decided at one second fills at the bid or ask this many seconds later, or at the next captured second after that: 0 is the same second, 1 the next.'
-          : 'A delay is a bid-or-ask model’s.'}
-      </p>
-      {delay.problem && <p className={styles.problem}>{delay.problem}</p>}
-    </div>
-  )
-}
 
 function DataModes({ form, onChange, candles }: Props) {
   return (
@@ -87,7 +60,7 @@ function FillModels({ form, onChange, candles }: Props) {
               type="radio"
               name="fill_model"
               checked={form.fillModel === model}
-              onChange={() => onChange({ fillModel: model, fillDelay: OWN_DELAY[model] ?? form.fillDelay })}
+              onChange={() => onChange(modelChosen(model, form.fillDelay))}
             />
             {label}
           </label>
@@ -145,7 +118,7 @@ export function RunFields({
         />
       )}
       <FillModels form={form} onChange={onChange} candles={candles} />
-      <FillDelay form={form} onChange={onChange} />
+      <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />
       <Text label="Capital, ₹" value={form.capital} onChange={(text) => onChange({ capital: text })} />
       {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}
       {capital.problem && <p className={styles.problem}>{capital.problem}</p>}

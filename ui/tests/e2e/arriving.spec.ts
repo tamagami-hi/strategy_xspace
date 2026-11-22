@@ -119,7 +119,13 @@ test('a day opens from the result with the strategy attached, and it trades', as
   await page.getByRole('tab', { name: 'Days' }).click()
   await page.getByRole('cell', { name: DAY }).first().click()
   await expect(page).toHaveURL(/\/replay\?/)
+  const run = await (await page.request.get(`/api/v1${runPath}`)).json()
+  const posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/replays'))
   await page.getByRole('button', { name: 'Watch the day' }).click()
+  expect((await posted).postDataJSON().strategy).toMatchObject({
+    fill_model: run.fill_model,
+    fill_delay_seconds: run.fill_delay_seconds,
+  })
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
@@ -369,7 +375,12 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   await page.goBack()
   await page.getByRole('tab', { name: 'Hold-out' }).click()
   const locked = page.getByRole('group', { name: 'Hold-out' })
+  await locked.getByLabel('Fill delay, seconds').fill('2')
   await locked.getByRole('button', { name: 'Spend the hold-out' }).click()
+  const spent = page.waitForResponse((response) => response.request().method() === 'POST' && /\/spend$/.test(response.url()))
   await locked.getByRole('button', { name: 'Yes, spend it' }).click()
+  const { run_id: id } = await (await spent).json()
   await expect(page).toHaveURL(/\/(jobs|runs)/)
+  const run = await (await page.request.get(`/api/v1/runs/${id}`)).json()
+  expect([run.fill_model, run.fill_delay_seconds]).toEqual(['next_touch', 2])
 })

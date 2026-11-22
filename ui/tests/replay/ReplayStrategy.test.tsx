@@ -30,7 +30,8 @@ const RUN = {
   strategy: { id: 's1', name: 'straddle', version: 2 },
   date_from: '2026-10-19',
   date_to: '2026-10-29',
-  fill_model: 'same_touch',
+  fill_model: 'next_touch',
+  fill_delay_seconds: 5,
   capital_paise: 50_000_000,
   status: 'done',
   current_adjustment_id: null,
@@ -67,9 +68,49 @@ describe('a strategy in the replay', () => {
     expect(changes(sent)[0].body).toEqual({
       date: DAY,
       underlying: 'NIFTY',
-      strategy: { strategy_id: 's1', strategy_version: 2, fill_model: 'same_touch', capital_paise: 50_000_000 },
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 2,
+        fill_model: 'same_touch',
+        fill_delay_seconds: 0,
+        capital_paise: 50_000_000,
+      },
     })
     expect(screen.getByText(`Watching ${DAY}, NIFTY, with straddle, version 2`)).toBeInTheDocument()
+  })
+
+  it('delays the fills of a chosen strategy by whole seconds, 0 being the same touch', async () => {
+    const { sent } = renderAt(PATH, replayRoutes(PICKING))
+    await strategyOption()
+    await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
+    await screen.findByRole('option', { name: 'version 3' })
+    const delay = screen.getByLabelText('Fill delay, seconds')
+    expect(delay).toHaveValue(1)
+    await userEvent.clear(delay)
+    await userEvent.type(delay, '0')
+    expect(screen.getByRole('radio', { name: "the same second's bid or ask, optimistic" })).toBeChecked()
+    await userEvent.clear(delay)
+    expect(screen.getByText('The fill delay is a whole number of seconds, 0 or more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+    await userEvent.type(delay, '3')
+    expect(screen.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(changes(sent)[0].body).toMatchObject({
+      strategy: { strategy_id: 's1', strategy_version: 3, fill_model: 'next_touch', fill_delay_seconds: 3 },
+    })
+  })
+
+  it('sends no delay beside the last traded price, which has none', async () => {
+    const { sent } = renderAt(PATH, replayRoutes(PICKING))
+    await strategyOption()
+    await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
+    await screen.findByRole('option', { name: 'version 3' })
+    await userEvent.click(screen.getByRole('radio', { name: "the second's last traded price, the most optimistic" }))
+    expect(screen.getByLabelText('Fill delay, seconds')).toBeDisabled()
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(changes(sent)[0].body).toMatchObject({ strategy: { fill_model: 'ltp', fill_delay_seconds: null } })
   })
 
   it("shows the server's refusal of a strategy that reads what a replay does not hold", async () => {
@@ -91,7 +132,13 @@ describe('a strategy in the replay', () => {
     await pressWatch()
     await screen.findByRole('timer', { name: 'Replay clock' })
     expect(changes(sent)[0].body).toMatchObject({
-      strategy: { strategy_id: 's1', strategy_version: 3, fill_model: 'next_touch', capital_paise: null },
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 3,
+        fill_model: 'next_touch',
+        fill_delay_seconds: 1,
+        capital_paise: null,
+      },
     })
   })
 
@@ -164,7 +211,7 @@ describe('a strategy in the replay', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
   })
 
-  it("attaches a run's strategy and version outside the session", async () => {
+  it("attaches a run's strategy, version and fill delay outside the session, so the replay is its run's", async () => {
     const { sent } = renderAt(RUN_PATH, replayRoutes(WITH_RUN))
     await screen.findByText("Attaches the run's strategy: straddle, version 2")
     await pressWatch()
@@ -172,7 +219,13 @@ describe('a strategy in the replay', () => {
     expect(changes(sent)[0].body).toEqual({
       date: DAY,
       underlying: 'NIFTY',
-      strategy: { strategy_id: 's1', strategy_version: 2, fill_model: 'same_touch', capital_paise: 50_000_000 },
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 2,
+        fill_model: 'next_touch',
+        fill_delay_seconds: 5,
+        capital_paise: 50_000_000,
+      },
     })
     expect(await screen.findByText(`Watching ${DAY}, NIFTY, with straddle, version 2`)).toBeInTheDocument()
   })

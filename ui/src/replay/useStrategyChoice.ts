@@ -6,11 +6,13 @@ import type { FillModel } from '../api/types'
 import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
 import { istTime } from '../format/time'
+import { delayOf } from '../pages/runs/setup'
 
 export interface Picked {
   strategy: string
   version: number | null
   fillModel: FillModel
+  fillDelay: string
   capital: string
 }
 
@@ -20,7 +22,7 @@ export interface Attachment {
   ready: boolean
 }
 
-const NOTHING_PICKED: Picked = { strategy: '', version: null, fillModel: 'next_touch', capital: '' }
+const NOTHING_PICKED: Picked = { strategy: '', version: null, fillModel: 'next_touch', fillDelay: '1', capital: '' }
 const NOTHING_ATTACHED: Attachment = { strategy: null, name: null, ready: true }
 
 export function closeText(closesTs: number | null | undefined) {
@@ -31,9 +33,15 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
   if (!run) {
     return { strategy: null, name: null, ready: false }
   }
-  const { strategy, fill_model: fillModel, capital_paise: capital } = run
+  const { strategy, fill_model: fillModel, fill_delay_seconds: delay, capital_paise: capital } = run
   return {
-    strategy: { strategy_id: strategy.id, strategy_version: strategy.version, fill_model: fillModel, capital_paise: capital },
+    strategy: {
+      strategy_id: strategy.id,
+      strategy_version: strategy.version,
+      fill_model: fillModel,
+      fill_delay_seconds: delay,
+      capital_paise: capital,
+    },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,
   }
@@ -45,7 +53,8 @@ function pickedAttachment(picked: Picked, name: string | undefined, latest: numb
   }
   const version = picked.version ?? latest
   const capital = paise(picked.capital)
-  if (version === undefined || typeof capital === 'string') {
+  const delay = delayOf(picked)
+  if (version === undefined || typeof capital === 'string' || delay.problem !== null) {
     return { strategy: null, name: null, ready: false }
   }
   return {
@@ -53,6 +62,7 @@ function pickedAttachment(picked: Picked, name: string | undefined, latest: numb
       strategy_id: picked.strategy,
       strategy_version: version,
       fill_model: picked.fillModel,
+      fill_delay_seconds: delay.seconds,
       capital_paise: capital,
     },
     name: `${name}, version ${version}`,

@@ -2,6 +2,8 @@ import { useStrategies } from '../api/queries/strategies'
 import type { FillModel } from '../api/types'
 import { paise } from '../builder/draft'
 import { Problems } from '../pages/admin/Problems'
+import { FillDelayField } from '../pages/runs/FillDelayField'
+import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
 import type { StrategyChoice } from './useStrategyChoice'
 
@@ -63,12 +65,17 @@ function PickedDetails({ choice }: { choice: StrategyChoice }) {
               type="radio"
               name="replay_fill_model"
               checked={picked.fillModel === model}
-              onChange={() => onPicked({ ...picked, fillModel: model })}
+              onChange={() => onPicked({ ...picked, ...modelChosen(model, picked.fillDelay) })}
             />
             {label}
           </label>
         ))}
       </div>
+      <FillDelayField
+        fillModel={picked.fillModel}
+        fillDelay={picked.fillDelay}
+        onChange={(change) => onPicked({ ...picked, ...change })}
+      />
       <label>
         Capital, ₹
         <input

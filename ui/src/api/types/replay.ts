@@ -14,6 +14,7 @@ export interface ReplayStrategy {
   strategy_id: string
   strategy_version: number
   fill_model: FillModel
+  fill_delay_seconds: number | null
   capital_paise: number | null
 }
 export interface NewReplay {
@@ -131,5 +132,6 @@ export interface BarsReply {
 }
 export interface RunToAttach extends RunDetail {
   fill_model: FillModel
+  fill_delay_seconds: number
   capital_paise: number | null
 }

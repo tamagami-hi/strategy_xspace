@@ -2,12 +2,15 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { usePlanChoices } from '../../api/queries/runs'
 import { useSpendHoldout } from '../../api/queries/strategies'
+import type { FillModel } from '../../api/types'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { paise } from '../../builder/draft'
 import { Choose, Text } from '../../builder/fields'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/builder.module.css'
+import { FillDelayField } from '../runs/FillDelayField'
+import { delayOf, modelChosen } from '../runs/setup'
 import { Confirm } from './Confirm'
 
 const FILL_MODELS = [
@@ -15,6 +18,7 @@ const FILL_MODELS = [
   ['same_touch', "the same second's bid or ask, optimistic"],
   ['ltp', "the second's last traded price, the most optimistic"],
 ] as const
+const OWN_FILL: { fillModel: FillModel; fillDelay: string } = { fillModel: 'next_touch', fillDelay: '1' }
 
 export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
   const spend = useSpendHoldout(detail.id, holdout.holdout_id)
@@ -22,11 +26,12 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [chosen, setChosen] = useState(String(version))
-  const [fillModel, setFillModel] = useState<string>('next_touch')
+  const [fill, setFill] = useState(OWN_FILL)
   const [capital, setCapital] = useState('')
   const [plan, setPlan] = useState('')
   const [untrusted, setUntrusted] = useState(false)
   const capitalPaise = paise(capital)
+  const delay = delayOf(fill)
   const range = `${holdout.from_date} to ${holdout.to_date}`
   const versions = detail.versions.map(({ version: each }) => [String(each), `version ${each}`] as const)
   const planOptions = (plans.data?.items ?? []).map((each) => [String(each.id), each.name] as const)
@@ -35,7 +40,8 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
     name: name.trim() || `${detail.name}, hold-out ${range}`,
     data_mode: 'per_second' as const,
     bar_timeframe: null,
-    fill_model: fillModel,
+    fill_model: fill.fillModel,
+    fill_delay_seconds: delay.seconds,
     capital_paise: typeof capitalPaise === 'number' ? capitalPaise : null,
     brokerage_plan_id: plan === '' ? null : Number(plan),
     include_untrusted_days: untrusted,
@@ -54,11 +60,17 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
       <div role="radiogroup" aria-label="Fill model" className={styles.row}>
         {FILL_MODELS.map(([model, label]) => (
           <label key={model}>
-            <input type="radio" name="holdout_fill_model" checked={fillModel === model} onChange={() => setFillModel(model)} />
+            <input
+              type="radio"
+              name="holdout_fill_model"
+              checked={fill.fillModel === model}
+              onChange={() => setFill(modelChosen(model, fill.fillDelay))}
+            />
             {label}
           </label>
         ))}
       </div>
+      <FillDelayField fillModel={fill.fillModel} fillDelay={fill.fillDelay} onChange={setFill} />
       <label>
         <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
         Include days whose strike axis may be wrong (row 28)
@@ -68,7 +80,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
         action="Spend the hold-out"
         question={`Spend ${range} on this one run? It cannot be undone.`}
         yes="Yes, spend it"
-        disabled={typeof capitalPaise === 'string' || spend.isPending}
+        disabled={typeof capitalPaise === 'string' || delay.problem !== null || spend.isPending}
         onYes={() =>
           spend.mutate(run(), { onSuccess: ({ run_id: id }) => navigate({ to: '/runs/$id', params: { id } }) })
         }

@@ -107,7 +107,15 @@ export function capitalOf(text: string) {
     : { paise: null, problem: 'Capital is a positive number of rupees' }
 }
 
-export function isTouch(model: RunFillModel) {
+export type TouchModel = 'next_touch' | 'same_touch'
+export interface TouchChoice {
+  fillModel: TouchModel
+  fillDelay: string
+}
+
+const OWN_DELAY: Record<TouchModel, string> = { next_touch: '1', same_touch: '0' }
+
+export function isTouch(model: RunFillModel): model is TouchModel {
   return model === 'next_touch' || model === 'same_touch'
 }
 
@@ -122,8 +130,12 @@ export function delayOf(form: Pick<RunForm, 'fillModel' | 'fillDelay'>) {
     : { seconds: null, problem: 'The fill delay is a whole number of seconds, 0 or more' }
 }
 
-export function touchAfter(text: string): Partial<RunForm> {
+export function touchAfter(text: string): TouchChoice {
   return { fillDelay: text, fillModel: text.trim() === '0' ? 'same_touch' : 'next_touch' }
+}
+
+export function modelChosen<M extends RunFillModel>(model: M, fillDelay: string) {
+  return { fillModel: model, fillDelay: isTouch(model) ? OWN_DELAY[model] : fillDelay }
 }
 
 export function benchmarkOf(text: string) {

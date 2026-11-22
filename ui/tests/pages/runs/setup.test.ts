@@ -8,6 +8,7 @@ import {
   daySources,
   delayOf,
   fieldsOf,
+  modelChosen,
   needsDteAnswer,
   rangeProblem,
   touchAfter,
@@ -191,5 +192,11 @@ describe('the fill delay', () => {
     const delayed = { ...EMPTY_FORM, ...touchAfter('2') }
     expect(fieldsOf(delayed, range, null)).toMatchObject({ fill_model: 'next_touch', fill_delay_seconds: 2 })
     expect(fieldsOf({ ...EMPTY_FORM, fillModel: 'ltp' }, range, null).fill_delay_seconds).toBeNull()
+  })
+
+  it('gives a bid-or-ask model its own delay when it is chosen, and keeps the typed one beside the others', () => {
+    expect(modelChosen('same_touch', '5')).toEqual({ fillModel: 'same_touch', fillDelay: '0' })
+    expect(modelChosen('next_touch', '0')).toEqual({ fillModel: 'next_touch', fillDelay: '1' })
+    expect(modelChosen('ltp', '5')).toEqual({ fillModel: 'ltp', fillDelay: '5' })
   })
 })

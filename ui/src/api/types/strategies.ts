@@ -46,6 +46,7 @@ export interface HoldoutSpend {
   data_mode: 'per_second'
   bar_timeframe: null
   fill_model: string
+  fill_delay_seconds: number | null
   capital_paise: number | null
   brokerage_plan_id: number | null
   include_untrusted_days: boolean

@@ -96,12 +96,50 @@ describe('the hold-out', () => {
           data_mode: 'per_second',
           bar_timeframe: null,
           fill_model: 'same_touch',
+          fill_delay_seconds: 0,
           capital_paise: 50000000,
           brokerage_plan_id: null,
           include_untrusted_days: false,
         },
       },
     ])
+  })
+
+  it('spends with fills delayed by whole seconds, the same touch at 0, and not on a delay that is none', async () => {
+    const { sent, panel } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    const delay = panel.getByLabelText('Fill delay, seconds')
+    expect(delay).toHaveValue(1)
+    await userEvent.clear(delay)
+    await userEvent.type(delay, '0')
+    expect(panel.getByRole('radio', { name: "the same second's bid or ask, optimistic" })).toBeChecked()
+    fireEvent.change(delay, { target: { value: '1.5' } })
+    expect(panel.getByText('The fill delay is a whole number of seconds, 0 or more')).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
+    await userEvent.clear(delay)
+    await userEvent.type(delay, '4')
+    expect(panel.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ fill_model: 'next_touch', fill_delay_seconds: 4 })
+  })
+
+  it('sends no delay beside the last traded price, which has none', async () => {
+    const { sent, panel } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await userEvent.click(panel.getByRole('radio', { name: "the second's last traded price, the most optimistic" }))
+    expect(panel.getByLabelText('Fill delay, seconds')).toBeDisabled()
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ fill_model: 'ltp', fill_delay_seconds: null })
   })
 
   it('will not spend on capital that is no amount', async () => {
