@@ -2202,6 +2202,10 @@
     {
       "commit": "001286d",
       "note": "fix(tools): span-fetch's launcher takes the first /dev/dri card and render node; card0 was gone, so the runs of 2026-11-19 and 11-20 fetched nothing"
+    },
+    {
+      "commit": "e2e253b",
+      "note": "test(e2e): the sweep journey finds its heatmap by name; the bare img locator failed CI run 45024820420 in strict mode"
     }
   ]
 }
