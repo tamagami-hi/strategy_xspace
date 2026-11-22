@@ -35,6 +35,9 @@ async function errorFrom(response: Response): Promise<ApiError> {
 const FIRST_SERVER_ERROR = 500
 const TOO_MANY_REQUESTS = 429
 const READS_RETRIED = 2
+const WRITES_RESENT = 2
+const LONGEST_WAIT_SECONDS = 2
+const MS_PER_SECOND = 1000
 
 export function mayRetry(failures: number, error: Error) {
   const passing = !(error instanceof ApiError) || error.status >= FIRST_SERVER_ERROR || error.status === TOO_MANY_REQUESTS
@@ -52,6 +55,27 @@ export async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
+function waitBeforeResending(response: Response) {
+  if (response.status !== TOO_MANY_REQUESTS) {
+    return null
+  }
+  const seconds = Number(response.headers.get('Retry-After'))
+  return Number.isFinite(seconds) && seconds >= 0 && seconds <= LONGEST_WAIT_SECONDS ? seconds * MS_PER_SECOND : null
+}
+
+async function sent(send: () => Promise<Response>) {
+  let response = await send()
+  for (let resent = 0; resent < WRITES_RESENT; resent += 1) {
+    const wait = waitBeforeResending(response)
+    if (wait === null) {
+      return response
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    response = await send()
+  }
+  return response
+}
+
 async function answer<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw await errorFrom(response)
@@ -61,21 +85,25 @@ async function answer<T>(response: Response): Promise<T> {
 
 export type Change = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export async function sendJson<T>(method: Change, path: string, csrf: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-SSP-CSRF': csrf },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const response = await sent(() =>
+    fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-SSP-CSRF': csrf },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  )
   return answer<T>(response)
 }
 
 export async function sendFile<T>(path: string, csrf: string, file: Blob): Promise<T> {
-  const response = await fetch(path, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json', 'Content-Type': 'text/csv', 'X-SSP-CSRF': csrf },
-    body: file,
-  })
+  const response = await sent(() =>
+    fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'text/csv', 'X-SSP-CSRF': csrf },
+      body: file,
+    }),
+  )
   return answer<T>(response)
 }

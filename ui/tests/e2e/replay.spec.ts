@@ -53,3 +53,32 @@ test("the replay's picker delays a strategy's fills by whole seconds, 0 being th
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test("a press the session's limit refused is sent again after its Retry-After, so the replay plays", async ({ page }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
+  let refused = 0
+  await page.route('**/api/v1/replays/*/control', async (route) => {
+    if (refused > 0) {
+      await route.continue()
+      return
+    }
+    refused += 1
+    await route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': '1' },
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: { code: 'rate_limited', message: 'this session has reached 20 requests a second with a burst of 40' },
+      }),
+    })
+  })
+  await page.getByRole('button', { name: 'Play' }).click()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  expect(refused).toBe(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

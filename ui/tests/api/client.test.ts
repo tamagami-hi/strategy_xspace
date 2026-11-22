@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, getJson, sendFile, sendJson } from '../../src/api/client'
 
 function respond(body: string, status: number, contentType = 'application/json') {
@@ -92,5 +92,65 @@ describe('sendFile', () => {
     const refused = await sendFile('/import', 'the-csrf', new File([], 'x')).catch((error: unknown) => error)
     expect(refused).toBeInstanceOf(ApiError)
     expect(refused).toMatchObject({ status: 413, code: 'too_large', message: 'the CSV body exceeds 1 MiB' })
+  })
+})
+
+function limited(seconds: string) {
+  const body = { error: { code: 'rate_limited', message: 'this session has reached 20 requests a second with a burst of 40' } }
+  return Response.json(body, { status: 429, headers: { 'Retry-After': seconds } })
+}
+
+describe("a write the session's limit refused", () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('is sent again after its Retry-After, since the limit answered before anything ran', async () => {
+    vi.useFakeTimers()
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(limited('1'))
+      .mockResolvedValueOnce(Response.json({ ok: true }, { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    const sent = sendJson('POST', '/api/v1/replays/r1/control', 'token', { action: 'play' })
+    await vi.advanceTimersByTimeAsync(999)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(sent).resolves.toEqual({ ok: true })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('is sent twice more at most, then raises the refusal', async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn(async () => limited('1'))
+    vi.stubGlobal('fetch', fetch)
+    const sent = sendJson('POST', '/api/v1/x', 'token', {}).catch((caught: unknown) => caught)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await sent).toMatchObject({ status: 429, code: 'rate_limited' })
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('is not sent again for a wait longer than two seconds, nor on any other refusal', async () => {
+    const long = vi.fn(async () => limited('30'))
+    vi.stubGlobal('fetch', long)
+    expect(await sendJson('POST', '/api/v1/runs', 'token', {}).catch((caught: unknown) => caught)).toMatchObject({ status: 429 })
+    expect(long).toHaveBeenCalledTimes(1)
+    for (const status of [409, 422, 500, 503]) {
+      const refused = vi.fn(async () => Response.json({ error: { code: 'x', message: 'no' } }, { status }))
+      vi.stubGlobal('fetch', refused)
+      expect(await sendJson('POST', '/api/v1/x', 'token', {}).catch((caught: unknown) => caught)).toMatchObject({ status })
+      expect(refused).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('applies to a file sent as well', async () => {
+    vi.useFakeTimers()
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(limited('0'))
+      .mockResolvedValueOnce(Response.json({ inserted: 1 }, { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    const sent = sendFile('/import', 'the-csrf', new File(['a,b\n'], 'fo_mktlots.csv', { type: 'text/csv' }))
+    await vi.advanceTimersByTimeAsync(0)
+    await expect(sent).resolves.toEqual({ inserted: 1 })
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })
