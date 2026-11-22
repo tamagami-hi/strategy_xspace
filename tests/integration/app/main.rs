@@ -75,6 +75,7 @@ mod replays;
 mod results;
 mod route_table;
 mod run_delete;
+mod run_slippage;
 mod run_views;
 mod run_wiring;
 mod runs;

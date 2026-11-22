@@ -246,7 +246,10 @@ describe('the run result', () => {
   it('reads the equity axis in rupees, as every other figure is, from the paise it is drawn in', async () => {
     renderAt('/runs/r1', runRoutes())
     await waitFor(() => expect(chart.made.addSeries).toHaveBeenCalled())
-    const [, options] = chart.made.addSeries.mock.calls.at(-1) as unknown as [string, { priceFormat?: { type: string; formatter: (price: number) => string } }]
+    const [, options] = chart.made.addSeries.mock.calls.at(-1) as unknown as [
+      string,
+      { priceFormat?: { type: string; formatter: (price: number) => string } },
+    ]
     expect(options.priceFormat?.type).toBe('custom')
     expect(options.priceFormat?.formatter(-346903)).toBe('-₹3,469.03')
   })
@@ -333,7 +336,9 @@ describe('the run result', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
     expect(await screen.findByRole('img', { name: 'Calendar of daily P&L' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Return histogram' })).toBeInTheDocument()
-    const types = drawn.map(({ figure }) => (figure.data[0] as { type: string }).type)
+    const types = drawn
+      .filter(({ label }) => !label.toLowerCase().includes('slippage'))
+      .map(({ figure }) => (figure.data[0] as { type: string }).type)
     expect(new Set(types)).toEqual(new Set(['heatmap', 'histogram']))
   })
 

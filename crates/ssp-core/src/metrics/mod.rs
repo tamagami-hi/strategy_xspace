@@ -7,6 +7,8 @@ pub mod intraday;
 pub mod objective;
 pub mod on_capital;
 pub mod report;
+pub mod slippage;
+pub mod slippage_rows;
 pub mod stats;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/metrics/support.rs"]

@@ -21,6 +21,7 @@ pub mod run_delete;
 pub mod run_setup;
 pub mod runs;
 pub mod shares;
+pub mod slippage;
 pub mod strategies;
 pub mod sweep_delete;
 pub mod sweep_trials;
@@ -139,6 +140,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/equity", get(results::equity))
         .route("/api/v1/runs/{id}/events", get(results::events))
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
+        .route("/api/v1/runs/{id}/slippage", get(slippage::slippage))
         .route("/api/v1/runs/compare", post(compare::compare))
         .route("/api/v1/brokerage-plans", get(plans::choices))
         .route(

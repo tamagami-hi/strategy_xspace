@@ -15,6 +15,7 @@ import type {
   Settings,
   TradesPage,
 } from '../types'
+import type { SlippageAnalysis } from '../types/slippage'
 import { useMe, useToken } from './admin'
 import { keptFor } from './kept'
 import { jobsKey } from './runs'
@@ -159,7 +160,8 @@ export function useTrades(id: string, query: string, done: boolean) {
 export function useTradePages(id: string, view: string, filters: TradeFilters) {
   return useInfiniteQuery({
     queryKey: ['runs', id, 'trade-pages', tradesQuery(view, filters, null)],
-    queryFn: ({ pageParam }) => getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
+    queryFn: ({ pageParam }) =>
+      getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     placeholderData: keptFor(id),
@@ -192,10 +194,19 @@ export function useBreakdown(id: string, view: string, by: BreakdownBy) {
   })
 }
 
+export function useSlippage(id: string, view: string) {
+  return useQuery({
+    queryKey: ['runs', id, 'slippage', view],
+    queryFn: () =>
+      getJson<{ view: string; slippage: SlippageAnalysis }>(`/api/v1/runs/${id}/slippage?adjustment=${view}`),
+  })
+}
+
 export function useAdjustments(id: string, done: boolean) {
   return useQuery({
     queryKey: ['runs', id, 'adjustments'],
-    queryFn: () => getJson<{ current_adjustment_id: string | null; items: AdjustmentRow[] }>(`/api/v1/runs/${id}/adjustments`),
+    queryFn: () =>
+      getJson<{ current_adjustment_id: string | null; items: AdjustmentRow[] }>(`/api/v1/runs/${id}/adjustments`),
     enabled: done,
   })
 }

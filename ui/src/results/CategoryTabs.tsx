@@ -8,6 +8,7 @@ import { FailedRead } from '../components/FailedRead'
 import styles from '../styles/results.module.css'
 import { PERFORMANCE, RISK, type Section } from './categories'
 import { LineChart, underwater } from './Charts'
+import { SlippageSection } from './slippage/SlippageSection'
 import { TileGrid } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
 import { ChartCard, type ViewCharts, WorkerChart, WorkerFigure } from './WorkerChart'
@@ -63,11 +64,17 @@ const SECTION_CHARTS: Record<string, string> = {
 }
 
 export function PerformanceTab({
+  run,
+  view,
+  delay,
   metrics,
   days,
   basis,
   charts,
 }: {
+  run: string
+  view: string
+  delay: number
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   basis: TileBasis
@@ -80,6 +87,7 @@ export function PerformanceTab({
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
       {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} />}
       {SECTION_CHARTS[section.title] && <WorkerChart charts={charts} name={SECTION_CHARTS[section.title]} />}
+      {section.title === 'Costs' && <SlippageSection run={run} view={view} delay={delay} />}
     </SectionCard>
   ))
 }

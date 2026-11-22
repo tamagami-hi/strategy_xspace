@@ -258,6 +258,7 @@ export interface RunAnalysis {
 export interface RunDetail {
   id: string
   name: string
+  fill_delay_seconds: number
   strategy: { id: string; name: string; version: number }
   date_from: string
   date_to: string

@@ -2,7 +2,7 @@ export const TIPS: Record<string, string> = {
   net_pnl: 'What the view made after charges and slippage.',
   gross_pnl: 'What the view made before charges and slippage.',
   charges: 'Brokerage, taxes and exchange charges paid on every fill.',
-  slippage_measured: 'What crossing the spread cost against the mid price.',
+  slippage_measured: 'What the fills met against their seen price: the spread and the delay.',
   slippage_pct: "The strategy's slippage percentage of the premium, charged after the run.",
   trades: 'Round trips: each leg entered and exited counts once.',
   days_traded: 'Days with at least one trade, of the days the range covers.',

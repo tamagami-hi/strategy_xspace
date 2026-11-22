@@ -361,3 +361,8 @@
 .pickRun select {
   width: min(18rem, 100%);
 }
+.subhead {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

@@ -1,7 +1,7 @@
 import type { Route } from '../pages/admin/serve'
 import { json } from '../pages/admin/serve'
 import { signedIn } from '../support/routed'
-import { DAY, DETAIL, TRADE, metrics } from './fixtures'
+import { DAY, DETAIL, SLIPPAGE, TRADE, metrics } from './fixtures'
 
 export const RUN = '/api/v1/runs/r1'
 export const ME = 'GET /api/v1/auth/me'
@@ -35,6 +35,7 @@ export function viewRoutes(view: string, net: number, trades: number): Record<st
     }),
     [`GET ${RUN}/trades?adjustment=${view}&limit=20`]: tradesPage(view, net),
     [`GET ${RUN}/trades?adjustment=${view}&limit=500`]: tradesPage(view, net),
+    [`GET ${RUN}/slippage?adjustment=${view}`]: json({ view, slippage: SLIPPAGE }),
   }
 }
 

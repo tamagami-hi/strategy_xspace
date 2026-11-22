@@ -178,7 +178,17 @@ export function RunView({ state }: { state: RunViewState }) {
             onJump={(to: Jump) => setTab(to)}
           />
         )}
-        {tab === 'performance' && <PerformanceTab metrics={shown} days={days} basis={basis} charts={charts} />}
+        {tab === 'performance' && (
+          <PerformanceTab
+            run={detail.id}
+            view={view}
+            delay={detail.fill_delay_seconds}
+            metrics={shown}
+            days={days}
+            basis={basis}
+            charts={charts}
+          />
+        )}
         {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} charts={charts} />}
         {tab === 'trades' && (
           <TradesTab
