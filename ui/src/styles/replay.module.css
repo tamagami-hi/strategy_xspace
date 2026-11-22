@@ -47,7 +47,7 @@
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .picker {
@@ -116,7 +116,7 @@
   position: absolute;
   top: 0.25rem;
   bottom: 0.25rem;
-  min-width: 2px;
+  min-width: 0.125rem;
   background: var(--color-muted);
   opacity: 0.5;
 }
@@ -130,7 +130,7 @@
   gap: var(--space-1);
   padding: var(--space-2);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .label {
@@ -143,13 +143,13 @@
   gap: var(--space-1) var(--space-3);
   padding: var(--space-2);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .scroller {
   overflow: auto;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .table {
@@ -160,7 +160,7 @@
 .table th,
 .table td {
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--hairline) solid var(--color-border);
   text-align: right;
   white-space: nowrap;
 }

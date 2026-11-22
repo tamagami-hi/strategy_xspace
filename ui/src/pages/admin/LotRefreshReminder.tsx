@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { useMe } from '../../api/queries/admin'
-import styles from '../../styles/admin.module.css'
 import { failedText } from './LotRefreshLine'
 
 export function LotRefreshReminder() {
@@ -10,7 +9,7 @@ export function LotRefreshReminder() {
     return null
   }
   return (
-    <p role="alert" className={styles.reminder}>
+    <p role="alert">
       The lot refresh {failedText(failed.failed_ts, failed.error)} <Link to="/admin/market">Open the market page</Link>
     </p>
   )

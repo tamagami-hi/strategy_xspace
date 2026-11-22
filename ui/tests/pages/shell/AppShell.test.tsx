@@ -23,15 +23,31 @@ describe('the market-hours banner', () => {
       'Backtesting resumes at the close, 15:40. No exchange holiday is entered, so every weekday is held',
     )
     expect(bannerText(CLOSED)).toBeNull()
-    expect(bannerText({ ...open, closes_ts: null, holidays_entered: true })).toBe(
-      'Backtesting resumes at the close',
-    )
+    expect(bannerText({ ...open, closes_ts: null, holidays_entered: true })).toBe('Backtesting resumes at the close')
     expect(istTime(CLOSE_1540)).toBe('15:40')
   })
 })
 
+const GROUPS = {
+  Overview: ['Overview'],
+  Build: ['Strategies'],
+  Test: ['Runs', 'Compare', 'Replay'],
+  Activity: ['Jobs', 'Shared with me'],
+}
+const ADMIN_GROUP = {
+  People: '/admin/users',
+  'Market data': '/admin/market',
+  'Costs and rates': '/admin/costs',
+  System: '/admin/jobs',
+}
+
+async function signOut(username: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Account: ${username}` }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+}
+
 describe('the shell', () => {
-  it('names the user, links the pages and signs out to the login page', async () => {
+  it('names the user, groups the pages in the menu and signs out to the login page', async () => {
     let signed = true
     const { sent, router } = renderAt('/', {
       'GET /api/v1/auth/me': (body) => (signed ? signedIn('admin')(body) : signedOut(body)),
@@ -42,18 +58,82 @@ describe('the shell', () => {
       },
     })
     expect(await screen.findByText('ann')).toBeInTheDocument()
-    for (const name of ['StrategySpace', 'Strategies', 'New strategy', 'Jobs', 'Admin']) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Pages' })
+    for (const [group, items] of Object.entries({ ...GROUPS, Admin: Object.keys(ADMIN_GROUP) })) {
+      const listed = within(nav).getByRole('group', { name: group })
+      expect(
+        within(listed)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(items)
     }
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(within(nav).queryByRole('link', { name: 'New strategy' })).not.toBeInTheDocument()
+    await signOut('ann')
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
     expect(changes(sent)).toEqual([{ method: 'POST', path: '/api/v1/auth/logout', csrf: 'the-csrf', body: undefined }])
   })
 
-  it('offers the admin link to the admin only', async () => {
+  it('offers the admin group to the admin only', async () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Pages' })
+    expect(within(nav).queryByRole('group', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'People' })).not.toBeInTheDocument()
+  })
+
+  it.each(Object.entries(ADMIN_GROUP))('opens the admin page %s from the menu and marks it', async (name, path) => {
+    const { router } = renderAt('/', { 'GET /api/v1/auth/me': signedIn('admin') })
+    const nav = await screen.findByRole('navigation', { name: 'Pages' })
+    await userEvent.click(within(nav).getByRole('link', { name }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(path))
+    expect(within(nav).getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('marks a page of a group as its item, and a run as Runs', async () => {
+    renderAt('/admin/audit', { 'GET /api/v1/auth/me': signedIn('admin') })
+    const nav = await screen.findByRole('navigation', { name: 'Pages' })
+    expect(within(nav).getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('changes the password from the user menu, and closes the menu on Escape with the focus back', async () => {
+    const { router } = renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
+    const account = await screen.findByRole('button', { name: 'Account: ann' })
+    await userEvent.click(account)
+    expect(screen.getByRole('menuitem', { name: 'Change password' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(account).toHaveFocus()
+    await userEvent.click(account)
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Change password' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/change-password'))
+  })
+
+  it('opens the menu as a drawer, keeps the focus in it, and closes it on going to a page', async () => {
+    const { router } = renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
+    const open = await screen.findByRole('button', { name: 'Open the menu' })
+    await userEvent.click(open)
+    const drawer = screen.getByRole('dialog', { name: 'Menu' })
+    expect(within(drawer).getByRole('button', { name: 'Close' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    await userEvent.click(open)
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Jobs' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('collapses the menu to its icons, keeps every name, and remembers it', async () => {
+    renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
+    await userEvent.click(await screen.findByRole('button', { name: 'Collapse the menu' }))
+    const nav = screen.getByRole('navigation', { name: 'Pages' })
+    expect(nav).toHaveAttribute('data-collapsed', 'true')
+    expect(within(nav).getByRole('link', { name: 'Runs' })).toHaveAttribute('title', 'Runs')
+    expect(localStorage.getItem('ssp-menu-collapsed')).toBe('true')
+    await userEvent.click(screen.getByRole('button', { name: 'Expand the menu' }))
+    expect(localStorage.getItem('ssp-menu-collapsed')).toBeNull()
   })
 })
 
@@ -74,7 +154,7 @@ describe('the shell around every page', () => {
   it('links every page a user has from the side navigation', async () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user'), [`GET ${JOBS}`]: json(page([])) })
     const nav = await screen.findByRole('navigation', { name: 'Pages' })
-    for (const name of ['Strategies', 'New strategy', 'Runs', 'Shared with me', 'Replay', 'Jobs']) {
+    for (const name of Object.values(GROUPS).flat()) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
     }
   })
@@ -101,7 +181,7 @@ describe('the shell around every page', () => {
       },
     })
     await waitFor(() => expect(FakeEventSource.opened.length).toBe(1))
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await signOut('ann')
     await waitFor(() => expect(FakeEventSource.opened[0].closed).toBe(true))
   })
 
@@ -120,7 +200,19 @@ describe('the shell around every page', () => {
   it('lists the admin pages for the admin', async () => {
     renderAt('/admin/usage', { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await screen.findByRole('navigation', { name: 'Admin pages' })
-    for (const name of ['Users', 'Usage', 'All jobs', 'Storage', 'Costs', 'Rates', 'Holidays', 'Events', 'Settings', 'Market', 'Audit']) {
+    for (const name of [
+      'Users',
+      'Usage',
+      'All jobs',
+      'Storage',
+      'Costs',
+      'Rates',
+      'Holidays',
+      'Events',
+      'Settings',
+      'Market',
+      'Audit',
+    ]) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
     }
   })
@@ -149,7 +241,7 @@ describe('the routes of the dashboard', () => {
     '/strategies/s1/v/2',
   ])('opens %s for a signed-in user', async (path) => {
     const { router } = renderAt(path, { 'GET /api/v1/auth/me': signedIn('user') })
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Account: ann' })).toBeInTheDocument()
     await waitFor(() => expect(router.state.matches.at(-1)?.routeId).not.toBe('__root__'))
     expect(router.state.matches.some((match) => match.status === 'notFound')).toBe(false)
     expect(router.state.location.pathname).toBe(path.split('?')[0])

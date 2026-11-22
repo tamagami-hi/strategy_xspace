@@ -1,18 +1,53 @@
 .page {
   display: grid;
-  gap: var(--space-3);
-  max-width: 24rem;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-4) var(--space-3);
 }
-.page h2 {
-  margin: 0;
+.card {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 24rem);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.brand h1 {
+  font-size: var(--text-lg);
+}
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+.card h2 {
+  font-size: var(--text-xl);
 }
 .form {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-snug);
 }
 .form label {
   display: grid;
   gap: var(--space-1);
+  font-weight: 500;
+}
+.form button {
+  margin-top: var(--space-2);
 }
 .note {
   margin: 0;

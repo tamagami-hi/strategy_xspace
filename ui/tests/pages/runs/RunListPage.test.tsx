@@ -79,9 +79,9 @@ describe('the run list', () => {
   it('links to a comparison of the runs chosen, up to six, keeping them across pages', async () => {
     renderAt('/runs', { [RUNS_PATH]: json(page(many(60))) })
     expect(await screen.findByRole('checkbox', { name: 'Compare run r60' })).toBeEnabled()
-    expect(screen.queryByRole('link', { name: /^Compare/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Compare \d/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Compare run r60' }))
-    expect(screen.queryByRole('link', { name: /^Compare/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Compare \d/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Compare run r59' }))
     const link = screen.getByRole('link', { name: 'Compare 2 runs' })
     expect(new URL(link.getAttribute('href') ?? '', 'http://x').searchParams.get('runs')).toBe('r60,r59')

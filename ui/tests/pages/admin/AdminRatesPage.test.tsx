@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
 import { RateReminder, reminderText } from '../../../src/pages/admin/RateReminder'
+import { renderAt } from '../../support/routed'
 import { changes, confirmChange, json, me, renderWithClient, serve } from './serve'
 const RATES = '/api/v1/admin/risk-free-rates'
 const row = (id: number, from: string, pct: string, note: string | null) => ({
@@ -57,10 +58,11 @@ describe('AdminRatesPage', () => {
 })
 describe('RateReminder', () => {
   it('reminds the admin how many days ago the rate was entered', async () => {
-    const now = 1_793_449_800_000
-    serve({ 'GET /api/v1/auth/me': me([{ kind: 'risk_free_rate_stale', last_entered_ts: now - 9 * DAY - 5 }]) })
-    renderWithClient(<RateReminder now={now} />)
-    expect(await screen.findByRole('status')).toHaveTextContent('Update the repo rate: last entered 9 days ago')
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * DAY - 5 }])
+    renderAt('/', { 'GET /api/v1/auth/me': stale })
+    const told = await screen.findByRole('status')
+    expect(told).toHaveTextContent('Update the repo rate: last entered 9 days ago')
+    expect(within(told).getByRole('link', { name: 'Open the repo rate' })).toHaveAttribute('href', '/admin/rates')
   })
   it('asks for a first rate when none is entered and says nothing when none is due', () => {
     expect(reminderText(null, 0)).toBe('Enter the repo rate: none is entered yet')

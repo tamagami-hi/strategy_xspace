@@ -5,7 +5,9 @@ import { createRoot } from 'react-dom/client'
 import { ApiError } from './api/client'
 import { applyStoredTheme } from './pages/shell/ThemeSwitch'
 import { createAppRouter } from './router'
+import './styles/fonts.css'
 import './styles/tokens.css'
+import './styles/base.css'
 
 const root = document.getElementById('root')
 if (!root) {

@@ -28,7 +28,12 @@ export async function signIn(page: Page, who: { username: string; password: stri
 
 export async function signedInAsAdmin(page: Page) {
   await signIn(page)
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
+}
+
+export async function signOut(page: Page, username: string) {
+  await page.getByRole('button', { name: `Account: ${username}` }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
 }
 
 export async function csrfOf(page: Page) {

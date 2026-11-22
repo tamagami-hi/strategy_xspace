@@ -1,7 +1,6 @@
 import { useMarketStatus } from '../../api/queries/session'
 import type { MarketStatus } from '../../api/types'
 import { istTime } from '../../format/time'
-import styles from '../../styles/shell.module.css'
 
 export function bannerText(status: MarketStatus) {
   if (!status.session_open) {
@@ -18,9 +17,5 @@ export function MarketBanner() {
   if (!text) {
     return null
   }
-  return (
-    <p role="status" className={styles.banner}>
-      {text}
-    </p>
-  )
+  return <p role="status">{text}</p>
 }

@@ -48,7 +48,7 @@ describe("the shell's reminders", () => {
 
   it('tells nobody but the admin', async () => {
     renderAt('/', { [ME]: asUser([FAILED]) })
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Account: ben' })).toBeInTheDocument()
     expect(screen.queryByText(/^The lot refresh failed at/)).not.toBeInTheDocument()
   })
 

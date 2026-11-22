@@ -17,7 +17,7 @@
   min-width: 0;
   padding: var(--space-3);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .section[aria-invalid='true'] {
@@ -43,7 +43,7 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--hairline) solid var(--color-border);
 }
 .leg .row {
   align-items: end;
@@ -80,7 +80,7 @@
 }
 .section input[aria-invalid='true'],
 .section select[aria-invalid='true'] {
-  outline: 2px solid var(--color-problem);
+  outline: 0.125rem solid var(--color-problem);
 }
 .actions {
   display: flex;

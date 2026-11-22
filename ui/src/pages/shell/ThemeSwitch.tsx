@@ -3,6 +3,7 @@ import styles from '../../styles/shell.module.css'
 
 const STORED = 'ssp-theme'
 const THEMES = ['system', 'light', 'dark'] as const
+const NAMES = { system: 'System theme', light: 'Light', dark: 'Dark' } as const
 type Theme = (typeof THEMES)[number]
 
 function stored(): Theme {
@@ -46,13 +47,17 @@ export function ThemeSwitch() {
     applyTheme(next)
   }
   return (
-    <label className={styles.theme}>
-      Theme
-      <select value={theme} onChange={(event) => choose(event.target.value as Theme)}>
-        {THEMES.map((each) => (
-          <option key={each}>{each}</option>
-        ))}
-      </select>
-    </label>
+    <select
+      aria-label="Theme"
+      className={styles.theme}
+      value={theme}
+      onChange={(event) => choose(event.target.value as Theme)}
+    >
+      {THEMES.map((each) => (
+        <option key={each} value={each}>
+          {NAMES[each]}
+        </option>
+      ))}
+    </select>
   )
 }

@@ -24,29 +24,31 @@ export function ChangePasswordPage() {
   const problem = differ ? 'The two new passwords differ' : change.error?.message
   return (
     <section className={styles.page} aria-label="Change the password">
-      <h2>Change your password</h2>
-      <form className={styles.form} onSubmit={submit}>
-        <label>
-          Current password
-          <input name="current_password" type="password" autoComplete="current-password" required />
-        </label>
-        <label>
-          New password
-          <input name="new_password" type="password" autoComplete="new-password" required />
-        </label>
-        <label>
-          New password again
-          <input name="repeated" type="password" autoComplete="new-password" required />
-        </label>
-        <button type="submit" disabled={change.isPending}>
-          Change the password
-        </button>
-      </form>
-      {problem && (
-        <p role="alert" className={styles.problem}>
-          {problem}
-        </p>
-      )}
+      <div className={styles.card}>
+        <h2>Change your password</h2>
+        <form className={styles.form} onSubmit={submit}>
+          <label>
+            Current password
+            <input name="current_password" type="password" autoComplete="current-password" required />
+          </label>
+          <label>
+            New password
+            <input name="new_password" type="password" autoComplete="new-password" required />
+          </label>
+          <label>
+            New password again
+            <input name="repeated" type="password" autoComplete="new-password" required />
+          </label>
+          <button type="submit" data-variant="primary" disabled={change.isPending}>
+            Change the password
+          </button>
+        </form>
+        {problem && (
+          <p role="alert" className={styles.problem}>
+            {problem}
+          </p>
+        )}
+      </div>
     </section>
   )
 }

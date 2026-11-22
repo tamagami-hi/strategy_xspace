@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import styles from '../../styles/admin.module.css'
+import { PageHeader } from '../shell/PageHeader'
 
 export function StrategyListPage() {
   const [archived, setArchived] = useState(false)
@@ -9,8 +10,14 @@ export function StrategyListPage() {
   const rows = strategies.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Strategies">
-      <h2>Your strategies</h2>
-      <Link to="/strategies/new">New strategy</Link>
+      <PageHeader
+        title="Strategies"
+        actions={
+          <Link to="/strategies/new" data-variant="primary">
+            New strategy
+          </Link>
+        }
+      />
       <label>
         <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
         Show archived

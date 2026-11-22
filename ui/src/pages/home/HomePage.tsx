@@ -13,6 +13,7 @@ import styles from '../../styles/runs.module.css'
 import { JOB_NOTE, JOB_SUMMARY } from '../jobs/JobsPage'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from '../runs/runColumns'
 import { SHARED_RUN } from '../shared/SharedWithMePage'
+import { PageHeader } from '../shell/PageHeader'
 
 const LAST_RUNS = 10
 const RECENT_STRATEGIES = 5
@@ -147,12 +148,19 @@ export function HomePage() {
   const navigate = useNavigate()
   return (
     <section className={styles.page} aria-label="Home">
-      <div className={styles.heading}>
-        <h2>Home</h2>
-        <button type="button" onClick={() => void navigate({ to: '/runs/new', search: { strategy: '' } })}>
-          New run
-        </button>
-      </div>
+      <PageHeader
+        title="Overview"
+        actions={
+          <>
+            <button type="button" onClick={() => void navigate({ to: '/runs/new', search: { strategy: '' } })}>
+              New run
+            </button>
+            <Link to="/strategies/new" data-variant="primary">
+              New strategy
+            </Link>
+          </>
+        }
+      />
       <ActiveJobs />
       <LastRuns />
       <SharedRuns />

@@ -27,7 +27,7 @@ describe('LoginPage', () => {
     expect(changes(sent)).toEqual([
       { method: 'POST', path: LOGIN, csrf: '', body: { username: 'ann', password: 'a password of twelve' } },
     ])
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Account: ann' })).toBeInTheDocument()
   })
 
   it('sends an account that must change its password to the change page', async () => {

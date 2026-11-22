@@ -14,7 +14,7 @@
   align-items: end;
   padding: var(--space-3);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .form > label {
@@ -34,13 +34,13 @@
 .table th,
 .table td {
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--hairline) solid var(--color-border);
   text-align: left;
 }
 .reminder {
   margin: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-problem);
+  border: var(--hairline) solid var(--color-problem);
   border-radius: var(--radius);
   color: var(--color-problem);
   font-weight: 600;
@@ -87,7 +87,7 @@
   width: min(32rem, 100%);
   padding: var(--space-3);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .confirm p {
@@ -100,7 +100,7 @@
   margin: 0;
   padding: var(--space-3);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
 }
 .sections {

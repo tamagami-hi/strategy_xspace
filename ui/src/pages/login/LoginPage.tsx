@@ -28,26 +28,34 @@ export function LoginPage() {
   const email = identity.data?.access_email
   return (
     <section className={styles.page} aria-label="Sign in">
-      <h2>Sign in</h2>
-      <p className={styles.note}>{email ? `Signed in to Google as ${email}` : 'Not signed in to Google'}</p>
-      <form className={styles.form} onSubmit={submit}>
-        <label>
-          Username
-          <input name="username" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        <button type="submit" disabled={login.isPending}>
-          Sign in
-        </button>
-      </form>
-      {login.error && (
-        <p role="alert" className={styles.problem}>
-          {loginProblem(login.error)}
-        </p>
-      )}
+      <div className={styles.card}>
+        <div className={styles.brand}>
+          <span className={styles.mark} aria-hidden="true">
+            S
+          </span>
+          <h1>StrategySpace</h1>
+        </div>
+        <h2>Sign in</h2>
+        <p className={styles.note}>{email ? `Signed in to Google as ${email}` : 'Not signed in to Google'}</p>
+        <form className={styles.form} onSubmit={submit}>
+          <label>
+            Username
+            <input name="username" autoComplete="username" required />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" autoComplete="current-password" required />
+          </label>
+          <button type="submit" data-variant="primary" disabled={login.isPending}>
+            Sign in
+          </button>
+        </form>
+        {login.error && (
+          <p role="alert" className={styles.problem}>
+            {loginProblem(login.error)}
+          </p>
+        )}
+      </div>
     </section>
   )
 }

@@ -1,62 +1,119 @@
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useMe } from '../../api/queries/admin'
-import { useLogout } from '../../api/queries/session'
+import { Drawer } from '../../components/Drawer'
+import { CollapseIcon, ExpandIcon, MenuIcon } from '../../components/icons'
 import styles from '../../styles/shell.module.css'
-import { LotRefreshReminder } from '../admin/LotRefreshReminder'
-import { RateReminder } from '../admin/RateReminder'
 import { JobIndicator } from './JobIndicator'
-import { MarketBanner } from './MarketBanner'
+import { HeaderSlot } from './PageHeader'
+import { SideMenu } from './SideMenu'
+import { StatusStrip } from './StatusStrip'
 import { ThemeSwitch } from './ThemeSwitch'
+import { UserMenu } from './UserMenu'
 
-function SideNavigation({ admin }: { admin: boolean }) {
+const COLLAPSED = 'ssp-menu-collapsed'
+
+function storedCollapse() {
+  try {
+    return localStorage.getItem(COLLAPSED) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function keepCollapse(collapsed: boolean) {
+  try {
+    if (collapsed) {
+      localStorage.setItem(COLLAPSED, 'true')
+    } else {
+      localStorage.removeItem(COLLAPSED)
+    }
+  } catch {
+    return
+  }
+}
+
+function Brand() {
   return (
-    <nav className={styles.nav} aria-label="Pages">
-      <Link to="/strategies" activeOptions={{ exact: true }}>
-        Strategies
-      </Link>
-      <Link to="/strategies/new">New strategy</Link>
-      <Link to="/runs">Runs</Link>
-      <Link to="/shared">Shared with me</Link>
-      <Link to="/replay">Replay</Link>
-      <Link to="/jobs">Jobs</Link>
-      {admin && <Link to="/admin/users">Admin</Link>}
-    </nav>
+    <Link to="/" className={styles.brand}>
+      <span className={styles.mark} aria-hidden="true">
+        S
+      </span>
+      <span className={styles.brandName}>StrategySpace</span>
+    </Link>
   )
 }
 
-function SignedIn({ username }: { username: string }) {
-  const logout = useLogout()
-  const navigate = useNavigate()
-  return (
-    <>
-      <JobIndicator />
-      <span className={styles.user}>{username}</span>
-      <button type="button" onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}>
-        Sign out
-      </button>
-    </>
-  )
+function useCollapse() {
+  const [collapsed, setCollapsed] = useState(storedCollapse)
+  function toggle() {
+    setCollapsed((was) => {
+      keepCollapse(!was)
+      return !was
+    })
+  }
+  return [collapsed, toggle] as const
 }
 
 export function AppShell() {
   const me = useMe()
   const user = me.data?.user
+  const admin = user?.role === 'admin'
+  const [collapsed, toggle] = useCollapse()
+  const [drawer, setDrawer] = useState(false)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const { pathname } = useLocation()
+  useEffect(() => setDrawer(false), [pathname])
   return (
-    <div className={styles.shell}>
-      <header className={styles.topBar}>
-        <h1 className={styles.title}>
-          <Link to="/">StrategySpace</Link>
-        </h1>
-        <ThemeSwitch />
-        {user && <SignedIn username={user.username} />}
-      </header>
-      {user && <MarketBanner />}
-      {user && <RateReminder />}
-      {user?.role === 'admin' && <LotRefreshReminder />}
-      <div className={styles.body}>
-        {user && <SideNavigation admin={user.role === 'admin'} />}
-        <main className={styles.content}>
-          <Outlet />
+    <div className={user ? styles.shell : styles.bare} data-collapsed={(user && collapsed) || undefined}>
+      {user && (
+        <aside className={styles.side}>
+          <div className={styles.sideHead}>
+            <Brand />
+          </div>
+          <SideMenu admin={admin} collapsed={collapsed} />
+          <button
+            type="button"
+            data-variant="ghost"
+            className={styles.collapse}
+            aria-label={collapsed ? 'Expand the menu' : 'Collapse the menu'}
+            onClick={toggle}
+          >
+            {collapsed ? <ExpandIcon /> : <CollapseIcon />}
+          </button>
+        </aside>
+      )}
+      {user && (
+        <Drawer label="Menu" side="left" open={drawer} onClose={() => setDrawer(false)}>
+          <SideMenu admin={admin} onNavigate={() => setDrawer(false)} />
+        </Drawer>
+      )}
+      <div className={styles.main}>
+        {user && (
+          <header className={styles.topBar}>
+            <button
+              type="button"
+              data-variant="ghost"
+              className={styles.menuButton}
+              aria-label="Open the menu"
+              aria-expanded={drawer}
+              onClick={() => setDrawer(true)}
+            >
+              <MenuIcon />
+            </button>
+            <div ref={setSlot} className={styles.headerSlot} />
+            <div className={styles.tools}>
+              <JobIndicator />
+              <ThemeSwitch />
+              <UserMenu username={user.username} />
+            </div>
+          </header>
+        )}
+        {user && <StatusStrip admin={admin} />}
+        <main className={user ? styles.content : undefined}>
+          <HeaderSlot.Provider value={user ? slot : null}>
+            <Outlet />
+          </HeaderSlot.Provider>
         </main>
       </div>
     </div>
