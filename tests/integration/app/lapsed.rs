@@ -218,6 +218,55 @@ async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
     database.drop(Some(pool)).await;
 }
 
+#[tokio::test]
+async fn a_run_asked_to_stop_whose_job_lapses_ends_cancelled_with_its_job() {
+    let (database, pool) = queue_db(DEFAULT_LIMITS).await;
+    let owner = user(&pool, "ann").await;
+    let (run, job) = run_and_its_job(&pool, owner).await;
+    let clock = TestClock::at(START);
+    let runner = Runner {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        worker: "the-runner-that-stayed".to_string(),
+        handlers: HashMap::new(),
+        tick: Wait::from_millis(20),
+        archive: None,
+        data: None,
+    };
+    let ticking = tokio::spawn(runner.run());
+    let now = clock.now();
+    let claimed = queue::claim(&pool, &[Kind::BuilderRun], "lost", now)
+        .await
+        .unwrap();
+    assert_eq!(claimed.map(|row| row.id), Some(job));
+    let mut transaction = pool.begin().await.unwrap();
+    assert!(
+        queue::mark_running(&mut *transaction, job, "lost")
+            .await
+            .unwrap()
+    );
+    runs::mark_running(&mut transaction, run, now)
+        .await
+        .unwrap();
+    sqlx::query("update jobs set cancel_requested = true where id = $1")
+        .bind(job)
+        .execute(&mut *transaction)
+        .await
+        .unwrap();
+    transaction.commit().await.unwrap();
+    clock.advance(Duration::seconds(61));
+    let (status, error, finished) = once_not_running(&pool, run).await;
+    assert_eq!(
+        (status.as_str(), error.as_deref(), finished),
+        ("cancelled", None, true)
+    );
+    let ended = queue::by_id(&pool, job).await.unwrap().unwrap();
+    assert_eq!((ended.status.as_str(), ended.error), ("cancelled", None));
+    ticking.abort();
+    let _ = ticking.await;
+    database.drop(Some(pool)).await;
+}
+
 async fn bytes_after_lapsing(data: Option<&Path>, folder: &Path) -> (String, Option<i64>) {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
     ssp_app::db::settings::seed_admin_settings(&pool, 1, 5_000)

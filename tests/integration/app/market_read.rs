@@ -60,6 +60,19 @@ pub(crate) async fn job(pool: &PgPool, id: Uuid) -> (String, String, Option<Stri
         .unwrap()
 }
 
+pub(crate) async fn claimed_elsewhere(pool: &PgPool, id: Uuid, now: OffsetDateTime) {
+    sqlx::query(
+        "update jobs set status = 'claimed', claimed_by = 'a runner not yet started', \
+         lease_until = $2 where id = $1 and status = 'queued'",
+    )
+    .bind(id)
+    .bind(now + Duration::hours(1))
+    .execute(pool)
+    .await
+    .unwrap();
+    assert_eq!(job(pool, id).await.1, "claimed");
+}
+
 pub(crate) async fn job_ended(pool: &PgPool, id: Uuid) -> (String, Option<String>) {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     loop {
@@ -298,6 +311,23 @@ async fn an_admin_cancel_of_a_queued_read_ends_its_analysis() {
     let path = format!("/api/v1/admin/jobs/{read}/cancel");
     let reply = work.app.call(Method::POST, &path, &work.admin, None).await;
     assert!(reply.status < 300, "{}", reply.text);
+    assert_eq!(reply.body["cancelled"], true, "{}", reply.text);
+    assert_eq!(analysis(&work.app.pool, id).await.0, "cancelled");
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn an_admin_cancel_of_a_read_claimed_but_not_started_ends_it_at_once() {
+    let ready = ready().await;
+    let work = &ready.work;
+    work.app.clock.advance(IN_SESSION - START);
+    let (id, read) = asked(&ask(work, ready.run).await);
+    claimed_elsewhere(&work.app.pool, read, IN_SESSION).await;
+    let path = format!("/api/v1/admin/jobs/{read}/cancel");
+    let reply = work.app.call(Method::POST, &path, &work.admin, None).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    assert_eq!(reply.body["cancelled"], true, "{}", reply.text);
+    assert_eq!(job(&work.app.pool, read).await.1, "cancelled");
     assert_eq!(analysis(&work.app.pool, id).await.0, "cancelled");
     ready.work.app.stop().await;
 }

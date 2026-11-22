@@ -77,6 +77,22 @@ fn at_once(started: Arc<AtomicUsize>, outcome: Outcome) -> Handler {
     })
 }
 
+fn requeued_when_told(started: Arc<AtomicUsize>) -> Handler {
+    Arc::new(move |_job| {
+        let started = started.clone();
+        Box::pin(async move {
+            started.fetch_add(1, Ordering::SeqCst);
+            until_counted(
+                &started,
+                2,
+                "the test never told the handler to give its job back",
+            )
+            .await;
+            Outcome::Requeue("awaiting_registration".to_string())
+        })
+    })
+}
+
 fn done(started: Arc<AtomicUsize>) -> Handler {
     at_once(started, Outcome::Done(Some(json!({"ran": true}))))
 }
@@ -165,6 +181,14 @@ impl Harness {
     async fn stays(&self, id: Uuid, status: &str) {
         tokio::time::sleep(TICK * 15).await;
         assert_eq!(self.job(id).await.status, status);
+    }
+
+    async fn ask_to_stop(&self, id: Uuid) {
+        sqlx::query("update jobs set cancel_requested = true where id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .unwrap();
     }
 
     async fn holiday(&self, exchange: &str) {
@@ -287,6 +311,31 @@ async fn a_cancel_reaches_a_running_job_within_a_second() {
         "{:?}",
         asked.elapsed()
     );
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_running_job_asked_to_stop_as_the_session_opens_ends_cancelled_not_queued() {
+    let harness = harness(datetime!(2026-10-30 09:14 +05:30), forever).await;
+    let job = harness.enqueue().await;
+    harness.wait_for(job, "running").await;
+    harness.ask_to_stop(job).await;
+    harness.clock.advance(Duration::minutes(1));
+    harness.wait_for(job, "cancelled").await;
+    assert_eq!(harness.counts(job).await, (0, 0));
+    harness.stop().await;
+}
+
+#[tokio::test]
+async fn a_job_asked_to_stop_that_its_handler_gives_back_ends_cancelled_not_queued() {
+    let harness = harness(datetime!(2026-10-31 11:00 +05:30), requeued_when_told).await;
+    let job = harness.enqueue().await;
+    until_counted(&harness.started, 1, "the handler never started").await;
+    harness.ask_to_stop(job).await;
+    harness.started.store(2, Ordering::SeqCst);
+    harness.wait_for(job, "cancelled").await;
+    harness.stays(job, "cancelled").await;
+    assert_eq!(harness.started.load(Ordering::SeqCst), 2);
     harness.stop().await;
 }
 

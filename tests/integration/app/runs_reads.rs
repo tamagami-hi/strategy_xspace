@@ -1,8 +1,10 @@
 use crate::app::{Auth, TestApp};
 use crate::isolation::caller_of;
+use crate::market_read::claimed_elsewhere;
 use crate::runs::{RUNS, builder_jobs, post_run, run_body, started, strategy_of};
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::clock::Clock;
 use uuid::Uuid;
 
 async fn queued(app: &TestApp, auth: &Auth, strategy: Uuid) -> Uuid {
@@ -170,5 +172,29 @@ async fn a_queued_run_is_cancelled_with_its_job_a_running_one_is_asked_to_stop()
     assert_eq!(reply.status, 202, "{}", reply.text);
     let asked = statuses(&app, running).await;
     assert_eq!(asked, ("running".to_string(), "running".to_string(), true));
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_claimed_but_not_started_is_cancelled_at_once_with_its_job() {
+    let app = started().await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, "straddle", "NIFTY").await;
+    let run = queued(&app, &admin, strategy).await;
+    let job: Uuid = sqlx::query_scalar("select id from jobs where target->>'run_id' = $1")
+        .bind(run.to_string())
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    claimed_elsewhere(&app.pool, job, app.clock.now()).await;
+    let path = format!("{RUNS}/{run}/cancel");
+    let reply = app.call(Method::POST, &path, &admin, None).await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    assert_eq!(reply.body["cancelled"], true, "{}", reply.text);
+    let (run_status, job_status, _) = statuses(&app, run).await;
+    assert_eq!(
+        (run_status.as_str(), job_status.as_str()),
+        ("cancelled", "cancelled")
+    );
     app.stop().await;
 }

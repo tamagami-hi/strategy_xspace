@@ -1,4 +1,5 @@
 use crate::app::{Auth, Reply, TestApp};
+use crate::market_read::claimed_elsewhere;
 use crate::runs::run_body;
 use crate::strategy::{create, edited};
 use reqwest::Method;
@@ -297,5 +298,26 @@ async fn a_queued_sweep_cancels_at_once_and_only_then_deletes() {
         .await
         .unwrap();
     assert_eq!(trials, 0);
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_sweep_claimed_but_not_started_is_cancelled_at_once() {
+    let held = held().await;
+    let id = asked(&held, grid_body(held.strategy)).await;
+    let app = &held.app;
+    let job: Uuid = sqlx::query_scalar("select id from jobs where target->>'sweep_id' = $1")
+        .bind(&id)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    claimed_elsewhere(&app.pool, job, FRIDAY_MORNING).await;
+    let cancel = format!("{SWEEPS}/{id}/cancel");
+    let reply = app
+        .call(Method::POST, &cancel, &held.ann, Some(json!({})))
+        .await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    assert_eq!(reply.body["cancelled"], true, "{}", reply.text);
+    assert_eq!(self::read(&held, &id).await.body["status"], "cancelled");
     held.app.stop().await;
 }

@@ -1,3 +1,4 @@
+use crate::db::jobs;
 use crate::db::page::{Cursor, Page, PageRequest};
 use serde_json::Value;
 use sqlx::types::Json;
@@ -342,15 +343,8 @@ pub async fn cancel(
         return Ok(Cancelled::NotFound);
     };
     match status.as_str() {
-        "queued" => {
-            sqlx::query(
-                "update jobs set status = 'cancelled', cancel_requested = true, finished_at = $2 \
-                 where id = $1",
-            )
-            .bind(job)
-            .bind(now)
-            .execute(&mut *connection)
-            .await?;
+        "queued" | "claimed" => {
+            jobs::cancel_unstarted(&mut *connection, job, now).await?;
             sqlx::query("update runs set status = 'cancelled', finished_at = $2 where id = $1")
                 .bind(id)
                 .bind(now)
@@ -358,11 +352,8 @@ pub async fn cancel(
                 .await?;
             Ok(Cancelled::Cancelled)
         }
-        "claimed" | "running" => {
-            sqlx::query("update jobs set cancel_requested = true where id = $1")
-                .bind(job)
-                .execute(connection)
-                .await?;
+        "running" => {
+            jobs::ask_to_stop(connection, job).await?;
             Ok(Cancelled::Asked)
         }
         _ => Ok(Cancelled::Finished),

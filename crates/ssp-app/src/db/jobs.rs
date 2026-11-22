@@ -101,13 +101,14 @@ pub async fn locked(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<Opt
     .await
 }
 
-pub async fn cancel_queued(
+pub async fn cancel_unstarted(
     connection: &mut PgConnection,
     id: Uuid,
     now: OffsetDateTime,
 ) -> sqlx::Result<JobRow> {
     sqlx::query_as(
-        "update jobs set status = 'cancelled', cancel_requested = true, finished_at = $2 \
+        "update jobs set status = 'cancelled', cancel_requested = true, finished_at = $2, \
+         claimed_by = null, lease_until = null \
          where id = $1 returning id, kind, target, status, last_reason, progress, error, \
          created_at, started_at, finished_at",
     )

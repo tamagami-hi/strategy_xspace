@@ -5,6 +5,7 @@ use crate::jobs::market_read::{self, ReadEnd};
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
+use crate::jobs::watch::Watch;
 use crate::jobs::{analysis, hold, lot_refresh};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -22,6 +23,7 @@ use tokio::task::{JoinHandle, JoinSet};
 use uuid::Uuid;
 
 pub const REQUEUED_AT_OPEN: &str = "requeued_at_open";
+const CANCELLED: &str = "cancelled";
 pub const ARCHIVE_POLL: time::Duration = time::Duration::minutes(1);
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,30 +45,6 @@ enum Stop {
 enum Ended {
     Finished(Outcome),
     Stopped(Stop),
-}
-
-#[derive(Debug, Default)]
-struct Watch {
-    listed_at: Option<OffsetDateTime>,
-    date: Option<Date>,
-    files: usize,
-}
-
-impl Watch {
-    fn due(&self, now: OffsetDateTime) -> bool {
-        self.listed_at.is_none_or(|at| now - at >= ARCHIVE_POLL)
-    }
-
-    fn grew(&mut self, date: Date, files: usize, now: OffsetDateTime) -> bool {
-        self.listed_at = Some(now);
-        if self.date != Some(date) {
-            self.date = Some(date);
-            self.files = 0;
-        }
-        let grew = files > self.files;
-        self.files = self.files.max(files);
-        grew
-    }
 }
 
 #[derive(Clone)]
@@ -146,6 +124,7 @@ impl Runner {
             if let Some(sweep) = sweep_of(&job) {
                 let end = match job.error.as_deref() {
                     Some(error) if job.status == "failed" => SweepEnd::Failed(error),
+                    _ if job.status == CANCELLED => SweepEnd::Cancelled,
                     _ => SweepEnd::Queued,
                 };
                 let data = self.data.as_deref();
@@ -157,6 +136,7 @@ impl Runner {
             };
             let end = match job.error.as_deref() {
                 Some(error) if job.status == "failed" => RunEnd::Failed(error),
+                _ if job.status == CANCELLED => RunEnd::Cancelled,
                 _ => RunEnd::Queued,
             };
             builder::mirror(&mut transaction, run, end, now).await?;
@@ -188,17 +168,27 @@ impl Runner {
             return Ok(());
         }
         let kinds: Vec<Kind> = self.handlers.keys().copied().collect();
-        while let Some(row) = queue::claim(&self.pool, &kinds, &self.worker, now).await? {
+        while let Some(row) = self.claim_unheld(&kinds).await? {
             let runner = self.clone();
             running.spawn(async move { runner.supervise(row).await });
-            if hold::current(&self.pool, self.clock.now())
-                .await?
-                .holds_work()
-            {
-                break;
-            }
         }
         Ok(())
+    }
+
+    async fn claim_unheld(&self, kinds: &[Kind]) -> anyhow::Result<Option<JobRow>> {
+        let mut transaction = self.pool.begin().await?;
+        let claimed = queue::claim_in(&mut transaction, kinds, &self.worker, self.clock.now());
+        let Some(row) = claimed.await? else {
+            return Ok(None);
+        };
+        if hold::current(&self.pool, self.clock.now())
+            .await?
+            .holds_work()
+        {
+            return Ok(None);
+        }
+        transaction.commit().await?;
+        Ok(Some(row))
     }
 
     fn day_files(&self, date: Date) -> usize {
@@ -286,16 +276,16 @@ impl Runner {
     }
 
     async fn stop_reason(&self, id: Uuid, now: OffsetDateTime) -> Option<Stop> {
-        if hold::current(&self.pool, now)
-            .await
-            .is_ok_and(|hold| hold.holds_work())
-        {
-            return Some(Stop::Open);
-        }
-        queue::cancel_requested(&self.pool, id)
+        if queue::cancel_requested(&self.pool, id)
             .await
             .unwrap_or(false)
-            .then_some(Stop::Cancel)
+        {
+            return Some(Stop::Cancel);
+        }
+        hold::current(&self.pool, now)
+            .await
+            .is_ok_and(|hold| hold.holds_work())
+            .then_some(Stop::Open)
     }
 
     async fn settle(
@@ -309,6 +299,7 @@ impl Runner {
         let now = self.clock.now();
         let worker = self.worker.as_str();
         let mut transaction = self.pool.begin().await?;
+        let ended = cancel_wins(&mut transaction, id, ended).await?;
         let settled = match &ended {
             Ended::Finished(Outcome::Done(summary)) => {
                 let summary = summary.as_ref();
@@ -373,4 +364,19 @@ impl Runner {
         }
         Ok(())
     }
+}
+
+async fn cancel_wins(
+    transaction: &mut sqlx::PgConnection,
+    id: Uuid,
+    ended: Ended,
+) -> sqlx::Result<Ended> {
+    let gives_back = matches!(
+        ended,
+        Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open)
+    );
+    if gives_back && queue::stop_asked(&mut *transaction, id).await? {
+        return Ok(Ended::Stopped(Stop::Cancel));
+    }
+    Ok(ended)
 }

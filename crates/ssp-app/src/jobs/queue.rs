@@ -76,10 +76,11 @@ pub async fn release_lapsed<'e>(
     sqlx::query_as(concat!(
         "update jobs set attempts = attempts + 1, claimed_by = null, lease_until = null, \
          last_reason = 'lease_lapsed', \
-         status = case when attempts + 1 >= max_attempts then 'failed' else 'queued' end, \
-         error = case when attempts + 1 >= max_attempts \
+         status = case when cancel_requested then 'cancelled' \
+                  when attempts + 1 >= max_attempts then 'failed' else 'queued' end, \
+         error = case when not cancel_requested and attempts + 1 >= max_attempts \
                  then 'its lease lapsed on each of ' || max_attempts || ' attempts' end, \
-         finished_at = case when attempts + 1 >= max_attempts then $1 end \
+         finished_at = case when cancel_requested or attempts + 1 >= max_attempts then $1 end \
          where status in ('claimed', 'running') and lease_until < $1 returning ",
         job_columns!()
     ))
@@ -129,11 +130,22 @@ pub async fn claim(
     worker: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<JobRow>> {
+    let mut transaction = pool.begin().await?;
+    let job = claim_in(&mut transaction, kinds, worker, now).await?;
+    transaction.commit().await?;
+    Ok(job)
+}
+
+pub async fn claim_in(
+    transaction: &mut PgConnection,
+    kinds: &[Kind],
+    worker: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<JobRow>> {
     let names: Vec<&str> = kinds.iter().map(|kind| kind.name()).collect();
     if names.is_empty() {
         return Ok(None);
     }
-    let mut transaction = pool.begin().await?;
     sqlx::query("select pg_advisory_xact_lock($1)")
         .bind(CLAIM_LOCK)
         .execute(&mut *transaction)
@@ -143,10 +155,9 @@ pub async fn claim(
         .fetch_optional(&mut *transaction)
         .await?
     else {
-        transaction.commit().await?;
         return Ok(None);
     };
-    let job = sqlx::query_as(concat!(
+    sqlx::query_as(concat!(
         "update jobs set status = 'claimed', claimed_by = $2, lease_until = $3, \
          started_at = coalesce(started_at, $4) where id = $1 returning ",
         job_columns!()
@@ -156,9 +167,8 @@ pub async fn claim(
     .bind(now + LEASE)
     .bind(now)
     .fetch_one(&mut *transaction)
-    .await?;
-    transaction.commit().await?;
-    Ok(Some(job))
+    .await
+    .map(Some)
 }
 
 pub async fn mark_running<'e>(
@@ -193,6 +203,14 @@ pub async fn renew(
     .execute(pool)
     .await?;
     Ok(renewed.rows_affected() == 1)
+}
+
+pub async fn stop_asked<'e>(executor: impl PgExecutor<'e>, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar("select cancel_requested from jobs where id = $1 for update")
+        .bind(id)
+        .fetch_optional(executor)
+        .await
+        .map(|asked| asked.unwrap_or(true))
 }
 
 pub async fn cancel_requested(pool: &PgPool, id: Uuid) -> sqlx::Result<bool> {

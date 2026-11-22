@@ -72,8 +72,8 @@ pub async fn cancel(
         .await?
         .ok_or_else(ApiError::not_found)?;
     let at_once = match row.job.status.as_str() {
-        "queued" => {
-            let cancelled = jobs::cancel_queued(&mut transaction, id, now).await?;
+        "queued" | "claimed" => {
+            let cancelled = jobs::cancel_unstarted(&mut transaction, id, now).await?;
             if let Some(run) = builder::run_of(&cancelled) {
                 builder::mirror(&mut transaction, run, RunEnd::Cancelled, now).await?;
             }
@@ -94,7 +94,7 @@ pub async fn cancel(
             }
             true
         }
-        "claimed" | "running" => {
+        "running" => {
             jobs::ask_to_stop(&mut transaction, id).await?;
             false
         }

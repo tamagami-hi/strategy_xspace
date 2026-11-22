@@ -15,19 +15,21 @@ async fn ever_claimed(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-fn late_runner(harness: &Harness) -> Runner {
-    Runner {
+fn late_runner(harness: &Harness) -> (Runner, Arc<FirstReadASecondEarly>) {
+    let clock = Arc::new(FirstReadASecondEarly {
+        reads: AtomicUsize::new(0),
+        then: harness.clock.clone(),
+    });
+    let runner = Runner {
         pool: harness.pool.clone(),
-        clock: Arc::new(FirstReadASecondEarly {
-            reads: AtomicUsize::new(0),
-            then: harness.clock.clone(),
-        }),
+        clock: clock.clone(),
         worker: "late-runner".to_string(),
         handlers: HashMap::from([(Kind::BuilderRun, forever(harness.started.clone()))]),
         tick: TICK,
         archive: None,
         data: None,
-    }
+    };
+    (runner, clock)
 }
 
 struct FirstReadASecondEarly {
@@ -44,8 +46,30 @@ impl Clock for FirstReadASecondEarly {
     }
 }
 
+const LATE_TICK_READS: usize = 6;
+
+async fn ticked_late(harness: &Harness) -> JoinHandle<()> {
+    let (runner, clock) = late_runner(harness);
+    let late = tokio::spawn(runner.run());
+    until_counted_at_least(
+        &clock.reads,
+        LATE_TICK_READS,
+        "the late runner never ticked",
+    )
+    .await;
+    late
+}
+
+async fn until_counted_at_least(counter: &AtomicUsize, count: usize, what: &str) {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while counter.load(Ordering::SeqCst) < count {
+        assert!(tokio::time::Instant::now() < deadline, "{what}");
+        tokio::time::sleep(Wait::from_millis(10)).await;
+    }
+}
+
 #[tokio::test]
-async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_more_once_it_sees_the_hold() {
+async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_once_it_sees_the_hold() {
     let harness = harness(datetime!(2026-10-30 09:15 +05:30), forever).await;
     sqlx::query("update settings set value = '9' where key = any($1)")
         .bind(["max_builder_jobs", "max_jobs_per_user"].as_slice())
@@ -54,42 +78,25 @@ async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_more_once_it_
         .unwrap();
     let jobs = [harness.enqueue().await, harness.enqueue().await];
     harness.stays(jobs[0], "queued").await;
-    let late = tokio::spawn(late_runner(&harness).run());
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while ever_claimed(&harness.pool).await == 0 {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "nothing was claimed"
-        );
-        tokio::time::sleep(Wait::from_millis(10)).await;
-    }
+    let late = ticked_late(&harness).await;
     for job in jobs {
-        harness.wait_for(job, "queued").await;
         harness.stays(job, "queued").await;
     }
     late.abort();
     let _ = late.await;
-    assert_eq!(ever_claimed(&harness.pool).await, 1);
+    assert_eq!(ever_claimed(&harness.pool).await, 0);
     assert_eq!(harness.started.load(Ordering::SeqCst), 0);
     harness.stop().await;
 }
 
 #[tokio::test]
-async fn a_job_claimed_by_a_tick_that_read_the_clock_before_the_open_goes_back_unstarted() {
+async fn a_tick_that_read_the_clock_before_the_open_never_takes_the_job_and_it_runs_at_the_close() {
     let harness = harness(datetime!(2026-10-30 09:15 +05:30), forever).await;
     let job = harness.enqueue().await;
     harness.stays(job, "queued").await;
-    let late = tokio::spawn(late_runner(&harness).run());
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while !claimed_once(&harness.pool, job).await {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "the late runner never claimed the job"
-        );
-        tokio::time::sleep(Wait::from_millis(10)).await;
-    }
-    harness.wait_for(job, "queued").await;
+    let late = ticked_late(&harness).await;
     harness.stays(job, "queued").await;
+    assert!(!claimed_once(&harness.pool, job).await);
     assert_eq!(harness.started.load(Ordering::SeqCst), 0);
     assert_eq!(harness.counts(job).await, (0, 0));
     late.abort();
