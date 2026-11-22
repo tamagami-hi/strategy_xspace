@@ -46,6 +46,260 @@
       "note": "new and replaced tests against the bound sign-in, before the source changes",
       "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
       "dirty": true
+    },
+    {
+      "id": "ab18a1fe-4ce2-4b1a-b6d4-8c98debbfdcc",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/admin/AdminUsersPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T17:10:04Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171004Z-672720-red.log",
+        "sha256": "dec4ac637d58c8304590809b981089f0773dcdecb4a4e048bf6119a210487349",
+        "bytes": 30676
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "admin user page tests before the pages change",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "4478d2fb-6412-4b1e-bd89-faa076dec0a9",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T17:16:11Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171611Z-729313-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "fcb5fda4-316f-4073-8c33-5db5e3c1c234",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "auth::password"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:16:06Z",
+      "seconds": 34,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171606Z-726216-red.log",
+        "sha256": "4d8ab6577cfd9bf364aa769fd5f7b14474424a05fa260147e0f8397757263de1",
+        "bytes": 802885
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error; hand-break: the username comparison removed from check_rule; the rewritten rule test must fail on its assertion",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "1b9b66d5-0b72-42b0-a232-413bc6b240c4",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T17:16:12Z",
+      "seconds": 28,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171612Z-729717-test.log",
+        "sha256": "51933496437477907439253c1bc4d75eadcefa3c8d517b56b19201b1ca372f69",
+        "bytes": 612
+      },
+      "summary": {
+        "passed": 997,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "vitest, the admin user pages unbound",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "bd5f3293-2763-4733-9003-ee30d92c4aac",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:16:40Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171640Z-736494-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "d13b368a-b029-429f-975e-61ffcb0fede6",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:16:41Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171641Z-736659-clippy.log",
+        "sha256": "11c20eb4004a7b0c66781702d21dd51372721f98f76b66d9a200e97cc7b8c612",
+        "bytes": 8417
+      },
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "6f62d984-b4fd-4825-a300-a09242ed36c7",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:17:31Z",
+      "seconds": 242,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T171731Z-747402-green.log",
+        "sha256": "6de4bfcf59d9d6182610df937348917859d372c855c3049d936338aeda6880e8",
+        "bytes": 70285
+      },
+      "summary": {
+        "passed": 728,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "c0fc8486-3cb1-447d-b69a-3e3cfa0e857b",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "auth::password"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:25:12Z",
+      "seconds": 22,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T172512Z-804002-red.log",
+        "sha256": "01646cadfe848165375c057b7ecea7b720c7a362b46590d7d60fe945c0fbdc4d",
+        "bytes": 1634
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: the username comparison removed from check_rule; the rewritten rule test fails on its assertion",
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
+    },
+    {
+      "id": "31d74c20-8df9-42b3-bb1c-8bd59bd295d2",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--no-fail-fast"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:25:34Z",
+      "seconds": 142,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T172534Z-805105-green.log",
+        "sha256": "f65a7a12ed2ad03f6744c341e6f6822c0bbfa7482d6bacd358ce15c8b2c66a1c",
+        "bytes": 240728
+      },
+      "summary": {
+        "passed": 2616,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
+      "dirty": true
     }
   ]
 }

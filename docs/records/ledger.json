@@ -143,9 +143,11 @@
         {
           "id": "D2 close",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "10897ec",
           "also": [],
-          "brief": "The build log's D2 section (buildlog_append, group platform) and CLAUDE.md's line."
+          "brief": "The build log's D2 section (buildlog_append, group platform) and CLAUDE.md's line.",
+          "landedAt": "2026-11-22T17:00:41.952Z"
         }
       ]
     },
@@ -174,7 +176,8 @@
         {
           "id": "1 the overhaul's plan",
           "track": "dashboard",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5231e1e",
           "also": [],
           "brief": "With the operator: what the information is and how it groups into categories (the operator, after the first run: 'there are a lot of info here but i need proper categorization'), the pages and the navigation, and the visual design, written as a plan in docs/plans/next/ and approved by the operator before any build.",
           "paths": [
@@ -182,20 +185,29 @@
           ],
           "covers": [
             "D3.plan"
-          ]
+          ],
+          "landedAt": "2026-11-22T17:09:01.802Z"
         },
         {
           "id": "2 the dashboard rebuilt to the plan",
           "track": "dashboard",
           "status": "planned",
           "also": [],
-          "waits": "the operator's approval of task 1's plan",
-          "brief": "The dashboard rebuilt to the approved plan; every journey kept or replaced, never dropped silently.",
+          "brief": "Build docs/plans/next/dashboard-overhaul.md, approved by the operator on 2026-11-22 with its mockups (https://claude.ai/artifact/Vv5nicu51tkHkQwmfX31uu, private to the operator), in its §10 order, one commit per step, each leaving the app working and its journeys green. UI-1 throughout: no px anywhere in ui/src, enforced by a test. No route, payload or formula changes; every number keeps its basis wording (dashboard.md §2). Plain CSS modules, no component library.",
           "paths": [
             "ui"
           ],
           "covers": [
             "D3.build"
+          ],
+          "cites": [
+            "UI-1"
+          ],
+          "accept": [
+            "Every page of the plan is built as §3 to §8 describe, reachable from the grouped side menu.",
+            "No px value in ui/src, by the test.",
+            "Every journey kept or replaced; typecheck, Vitest coverage above 80%, build and the journeys pass, and the phone-width checks of §9.",
+            "dashboard.md describes the rebuilt dashboard (rule 21)."
           ]
         },
         {
@@ -262,6 +274,10 @@
     {
       "commit": "cd8cd4d",
       "note": "docs: CLAUDE.md's ledger block with phase D's tasks planned"
+    },
+    {
+      "commit": "01b61ca",
+      "note": "docs: CLAUDE.md's phase D line (D2 built, D3's plan approved) and ledger block"
     }
   ]
 }

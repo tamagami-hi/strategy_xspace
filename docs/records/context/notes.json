@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 2,
+  "nextNumber": 3,
   "notes": [
     {
       "id": "note-1",
@@ -12,6 +12,28 @@
       "kind": "heads-up",
       "text": "cycle 1 was closed by claude-opus-5-5: From the rules to v0.1.0: Stage A, the thin slice, and Stage B, every part widened (B1 to B10), each through the operator's gate; C3, the first deploy to beonedge on 2026-11-22, verified with the operator's own backtest and analyses. 262 tasks landed. C1 candles (tickvault) and C2 SPAN margin (the operator) carry over unbuilt; the code-check record's refresh is parked until CI before the next deploy.",
       "at": "2026-11-22T16:41:47.179Z",
+      "replies": []
+    },
+    {
+      "id": "note-2",
+      "from": {
+        "track": "product",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "dashboard"
+      ],
+      "kind": "heads-up",
+      "text": "D1 (ACC-1) lands soon from track/product: accounts hold no email; the API never answers identity_mismatch and no longer sends user.email in login, /auth/me or the admin's accounts. I changed only ui/src/pages/admin (users), Account and AccountChange in the api types, and their tests. Yours when convenient: LoginPage.tsx's identity_mismatch branch is now dead (its test mocks it), and Me.user.email in ui/src/api/types.ts plus the fixtures that carry it (support/routed.tsx, shell tests, admin serve.tsx) describe a field the API no longer sends.",
+      "about": {
+        "paths": [
+          "ui/src/pages/login/LoginPage.tsx",
+          "ui/src/api/types.ts",
+          "ui/tests/pages/login/LoginPage.test.tsx"
+        ],
+        "task": "D1:1 accounts unbound from a Google email"
+      },
+      "at": "2026-11-22T17:25:21.652Z",
       "replies": []
     }
   ]
