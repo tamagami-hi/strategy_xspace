@@ -2220,6 +2220,10 @@
     {
       "commit": "e2e253b",
       "note": "test(e2e): the sweep journey finds its heatmap by name; the bare img locator failed CI run 45024820420 in strict mode"
+    },
+    {
+      "commit": "9bf0724",
+      "note": "docs: CLAUDE.md's ledger block after C3's close"
     }
   ]
 }
