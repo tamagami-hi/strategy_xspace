@@ -4,7 +4,7 @@ import type { DayRow, Metrics } from '../api/types'
 import { CalendarHeatmap } from '../charts/CalendarHeatmap'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { Card } from '../components/Card'
-import { FailedRead } from '../components/FailedRead'
+import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import styles from '../styles/results.module.css'
 import { PERFORMANCE, RISK, type Section } from './categories'
 import { LineChart, underwater } from './Charts'
@@ -94,11 +94,13 @@ export function PerformanceTab({
 
 function AppUnderwater({ run, view }: { run: string; view: string }) {
   const equity = useEquity(run, view, true)
-  if (equity.error) {
-    return <FailedRead what="The equity curve" error={equity.error} />
-  }
   const values = (equity.data?.points ?? []).map((point) => point.equity_paise)
-  return <LineChart label="Underwater" values={underwater(values)} caption={false} />
+  return (
+    <>
+      <ReadFailure what="The equity curve" query={equity} />
+      {!failedFirst(equity) && <LineChart label="Underwater" values={underwater(values)} caption={false} />}
+    </>
+  )
 }
 
 function Underwater({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {

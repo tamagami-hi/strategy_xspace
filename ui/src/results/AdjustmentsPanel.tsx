@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { type SettingsBody, useAdjustments, useApply } from '../api/queries/results'
 import type { AdjustmentRow, Applied, Settings } from '../api/types'
 import { Problems } from '../pages/admin/Problems'
-import { FailedRead } from '../components/FailedRead'
+import { ReadFailure } from '../components/ReadFailure'
 import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { DayFields, SlippageFields, VixFields } from './PanelFields'
@@ -157,7 +157,7 @@ export function AdjustmentsPanel({
   }
   return (
     <section aria-label="Adjustments" className={styles.adjust}>
-      <FailedRead what="The adjustments" error={adjustments.error} />
+      <ReadFailure what="The adjustments" query={adjustments} />
       {seed === null && <p className={styles.note}>Reading the settings…</p>}
       {seed !== null && (
         <Controls

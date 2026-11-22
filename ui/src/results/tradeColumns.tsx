@@ -1,5 +1,6 @@
 import { useDayEvents } from '../api/queries/results'
 import type { TradeRow } from '../api/types'
+import { failedFirst } from '../components/ReadFailure'
 import type { Column } from '../components/VirtualTable'
 import { formatNanoPaise, formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
@@ -21,7 +22,7 @@ export function instrument(trade: TradeRow) {
 
 function Why({ run, trade }: { run: string; trade: TradeRow }) {
   const events = useDayEvents(run, trade.entry_date)
-  if (events.error) {
+  if (failedFirst(events)) {
     return UNKNOWN
   }
   return events.data ? whyOf(trade, events.data.items) : null

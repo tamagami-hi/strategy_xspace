@@ -6,7 +6,8 @@ import { type Column, VirtualTable } from '../components/VirtualTable'
 import { partOf } from '../format/counts'
 import { readableDetail } from '../format/detail'
 import { istSeconds } from '../format/time'
-import { Problems } from '../pages/admin/Problems'
+import { ReadFailure } from '../components/ReadFailure'
+import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 
 const KINDS = [
@@ -73,7 +74,7 @@ export function EventsTab({ run }: { run: string }) {
           </select>
         </label>
       </div>
-      <Problems error={pages.error} />
+      <ReadFailure what="The events" query={pages} alone={problemsOf} />
       <VirtualTable
         label="Events"
         columns={COLUMNS}

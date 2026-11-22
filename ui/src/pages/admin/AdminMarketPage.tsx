@@ -7,9 +7,10 @@ import styles from '../../styles/admin.module.css'
 import { AskLotRefresh } from './AskLotRefresh'
 import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
-import { Problems } from './Problems'
 import { RegistryState } from './RegistryState'
 import { WideTable } from './WideTable'
+import { ReadFailure } from '../../components/ReadFailure'
+import { problemsOf } from './Problems'
 
 function ageText(days: number) {
   if (days === 0) {
@@ -68,7 +69,7 @@ export function AdminMarketPage() {
   return (
     <section className={styles.page} aria-label="Market data">
       <h2>Market data</h2>
-      <Problems error={market.error} />
+      <ReadFailure what="The market data" query={market} alone={problemsOf} />
       {data && (
         <div className={styles.sections}>
           <RegistryState registry={data.registry} />

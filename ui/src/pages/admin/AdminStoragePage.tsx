@@ -3,11 +3,12 @@ import { useStorage } from '../../api/queries/admin'
 import type { Disk } from '../../api/types/admin'
 import styles from '../../styles/admin.module.css'
 import { bytesText, storeText } from './format'
-import { Problems } from './Problems'
 import { StoreBudget } from './StoreBudget'
 import { StoreDays } from './StoreDays'
 import { StoreTranscode } from './StoreTranscode'
 import { WideTable } from './WideTable'
+import { ReadFailure } from '../../components/ReadFailure'
+import { problemsOf } from './Problems'
 
 const UNMEASURED = 'not measured'
 
@@ -48,7 +49,7 @@ export function AdminStoragePage() {
   return (
     <section className={styles.page} aria-label="Storage">
       <h2>Storage</h2>
-      <Problems error={storage.error} />
+      <ReadFailure what="The storage" query={storage} alone={problemsOf} />
       {data && (
         <>
           <p>{storeText(data.store)}</p>

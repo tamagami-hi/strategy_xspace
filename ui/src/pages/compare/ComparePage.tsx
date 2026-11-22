@@ -13,9 +13,10 @@ import { metricOf, valueText } from '../../results/Tiles'
 import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
-import { Problems } from '../admin/Problems'
+import { problemsOf } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { CompareSharpe } from './CompareSharpe'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const MAX_RUNS = 6
 const PAIR = 2
@@ -151,7 +152,7 @@ function Compared({ ids }: { ids: string[] }) {
           />
         ))}
       </div>
-      <Problems error={compare.error} />
+      <ReadFailure what="The comparison" query={compare} alone={problemsOf} />
       {compare.data && (
         <>
           <Card title="Headline metrics" label="The headline metrics">
@@ -210,7 +211,7 @@ function RunPicker({ ids }: { ids: string[] }) {
           ))}
         </select>
       </label>
-      <FailedRead what="The runs" error={runs.error} />
+      <ReadFailure what="The runs" query={runs} />
     </div>
   )
 }

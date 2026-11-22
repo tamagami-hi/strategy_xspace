@@ -186,14 +186,14 @@ export function StrategyPicker({ to }: { to: '/runs/new' | '/sweeps/new' }) {
   const strategies = useStrategies()
   const navigate = useNavigate()
   const rows = strategies.data?.items ?? []
-  if (strategies.isError) {
+  if (strategies.isError && strategies.data === undefined) {
     return (
       <p role="alert" className={styles.problem}>
         {strategies.error.message}
       </p>
     )
   }
-  if (strategies.isSuccess && rows.length === 0) {
+  if (strategies.data !== undefined && rows.length === 0) {
     return (
       <div className={styles.row}>
         <span className={styles.note}>No strategy yet</span>

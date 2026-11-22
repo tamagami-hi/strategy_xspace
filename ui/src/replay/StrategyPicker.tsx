@@ -1,11 +1,12 @@
 import { useStrategies } from '../api/queries/strategies'
 import type { FillModel } from '../api/types'
 import { paise } from '../builder/draft'
-import { Problems } from '../pages/admin/Problems'
+import { Problems, problemsOf } from '../pages/admin/Problems'
 import { FillDelayField } from '../pages/runs/FillDelayField'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
 import type { StrategyChoice } from './useStrategyChoice'
+import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
 const FILL_MODELS: [FillModel, string][] = [
   ['next_touch', "next second's bid or ask"],
@@ -24,7 +25,7 @@ function RunNote({ choice }: { choice: StrategyChoice }) {
       </p>
     )
   }
-  if (run.isError) {
+  if (failedFirst(run)) {
     return <Problems error={run.error} />
   }
   return (
@@ -114,7 +115,7 @@ export function StrategyPicker({ choice, fromRun }: { choice: StrategyChoice; fr
       </label>
       {picked.strategy !== '' && !held && <PickedDetails choice={choice} />}
       {held && <p className={styles.note}>{heldText(choice)}</p>}
-      <Problems error={strategies.error} />
+      <ReadFailure what="The strategies" query={strategies} alone={problemsOf} />
     </fieldset>
   )
 }

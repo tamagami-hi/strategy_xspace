@@ -7,7 +7,8 @@ import { istDateTime } from '../../format/time'
 import { kindName } from '../jobs/JobsPage'
 import styles from '../../styles/admin.module.css'
 import { More } from './More'
-import { Problems } from './Problems'
+import { ReadFailure } from '../../components/ReadFailure'
+import { problemsOf } from './Problems'
 
 const PAGE_ROWS = '100'
 
@@ -87,7 +88,7 @@ export function AdminAuditPage() {
         </label>
         <button type="submit">Filter</button>
       </form>
-      <Problems error={pages.error} />
+      <ReadFailure what="The audit log" query={pages} alone={problemsOf} />
       <VirtualTable
         label="Audit log"
         columns={COLUMNS}

@@ -10,6 +10,7 @@ import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from './runColumns'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const MOST_COMPARED = 6
 
@@ -88,11 +89,7 @@ export function RunListPage() {
         meta={<span>Newest first; each figure is the run's base view</span>}
         actions={<CompareLink chosen={chosen} />}
       />
-      {runs.isError && (
-        <p role="alert" className={styles.problem}>
-          {runs.error.message}
-        </p>
-      )}
+      <ReadFailure what="The runs" query={runs} />
       <ListView
         label="Runs"
         columns={columns}

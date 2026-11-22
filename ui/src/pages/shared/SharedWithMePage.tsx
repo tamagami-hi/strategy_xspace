@@ -8,6 +8,7 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { headlineColumns } from '../runs/runColumns'
 import { PageHeader } from '../shell/PageHeader'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const SEEN = 'ssp-shared-seen'
 
@@ -63,11 +64,7 @@ export function SharedWithMePage() {
     <section className={styles.page} aria-label="Shared">
       <PageHeader title="Shared with me" />
       <p className={styles.note}>Each opens read-only; each figure is the run's base view</p>
-      {shared.isError && (
-        <p role="alert" className={styles.problem}>
-          {shared.error.message}
-        </p>
-      )}
+      <ReadFailure what="The shared runs" query={shared} />
       <ListView
         label="Shared with me"
         columns={COLUMNS}

@@ -2,6 +2,8 @@ import { useMarketDays } from '../../api/queries/runs'
 import type { MarketDay } from '../../api/types/runs'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
+import { failedFirst } from '../../components/ReadFailure'
+import { ReadAgain } from '../../components/ReadAgain'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAYS_IN_WEEK = 7
@@ -107,8 +109,13 @@ function folderOf(source: string) {
 export function SourceCalendar({ source, from, to, shown }: { source: string; from: string; to: string; shown: boolean }) {
   const days = useMarketDays(source)
   const folder = folderOf(source)
-  if (days.isError) {
+  if (failedFirst(days)) {
     return <p className={styles.note}>The archive's days could not be read: {folder}</p>
   }
-  return days.data ? <DayCalendar label={folder} days={days.data.days} from={from} to={to} shown={shown} /> : null
+  return days.data ? (
+    <>
+      <ReadAgain what="The archive's days" query={days} />
+      <DayCalendar label={folder} days={days.data.days} from={from} to={to} shown={shown} />
+    </>
+  ) : null
 }

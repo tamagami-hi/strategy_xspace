@@ -2,11 +2,11 @@ import { Link } from '@tanstack/react-router'
 import type { RunSummary } from '../../api/types/runs'
 import type { Sweep } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
-import { FailedRead } from '../../components/FailedRead'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/builder.module.css'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from '../runs/runColumns'
 import { useStrategyRuns, useStrategySweeps } from './useStrategyWork'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const RUN_COLUMNS: Column<RunSummary>[] = [
   RUN_NAME,
@@ -35,31 +35,41 @@ const SWEEP_COLUMNS: Column<Sweep>[] = [
 
 function Runs({ id }: { id: string }) {
   const runs = useStrategyRuns(id)
-  if (runs.isError) {
-    return <FailedRead what="The runs of this strategy" error={runs.error} />
+  if (runs.data === undefined) {
+    return runs.isError ? (
+      <ReadFailure what="The runs of this strategy" query={runs} />
+    ) : (
+      <p className={styles.note}>Reading the runs…</p>
+    )
   }
-  if (runs.isPending) {
-    return <p className={styles.note}>Reading the runs…</p>
-  }
-  return <VirtualTable label="Runs of this strategy" columns={RUN_COLUMNS} rows={runs.data} rowKey={(run) => run.id} empty="No run of this strategy yet" />
+  return (
+    <>
+      <ReadFailure what="The runs of this strategy" query={runs} />
+      <VirtualTable label="Runs of this strategy" columns={RUN_COLUMNS} rows={runs.data} rowKey={(run) => run.id} empty="No run of this strategy yet" />
+    </>
+  )
 }
 
 function Sweeps({ id }: { id: string }) {
   const sweeps = useStrategySweeps(id)
-  if (sweeps.isError) {
-    return <FailedRead what="The sweeps of this strategy" error={sweeps.error} />
-  }
-  if (sweeps.isPending) {
-    return <p className={styles.note}>Reading the sweeps…</p>
+  if (sweeps.data === undefined) {
+    return sweeps.isError ? (
+      <ReadFailure what="The sweeps of this strategy" query={sweeps} />
+    ) : (
+      <p className={styles.note}>Reading the sweeps…</p>
+    )
   }
   return (
-    <VirtualTable
-      label="Sweeps of this strategy"
-      columns={SWEEP_COLUMNS}
-      rows={sweeps.data}
-      rowKey={(sweep) => sweep.id}
-      empty="No sweep of this strategy yet"
-    />
+    <>
+      <ReadFailure what="The sweeps of this strategy" query={sweeps} />
+      <VirtualTable
+        label="Sweeps of this strategy"
+        columns={SWEEP_COLUMNS}
+        rows={sweeps.data}
+        rowKey={(sweep) => sweep.id}
+        empty="No sweep of this strategy yet"
+      />
+    </>
   )
 }
 

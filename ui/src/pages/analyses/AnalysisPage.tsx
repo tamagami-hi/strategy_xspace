@@ -7,7 +7,6 @@ import { useRun } from '../../api/queries/results'
 import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import { PendingHeader } from '../../components/PendingHeader'
-import { ReadAgain } from '../../components/ReadAgain'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -113,7 +112,6 @@ export function AnalysisPage() {
   return (
     <section aria-label="Analysis" className={styles.page}>
       <Header detail={detail} />
-      <ReadAgain what="The analysis" query={analysis} />
       <AnalysisView id={id} listed={null} starts={null} canAgain={false} />
       {detail.tables.length > 0 && <p className={styles.note}>Tables: {detail.tables.join(', ')}</p>}
     </section>

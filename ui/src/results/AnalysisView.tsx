@@ -5,8 +5,10 @@ import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
-import { Problems } from '../pages/admin/Problems'
+import { Problems, problemsOf } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
+import { ReadAgain } from '../components/ReadAgain'
+import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import styles from '../styles/results.module.css'
 import {
   GROUP_ORDER,
@@ -129,8 +131,8 @@ export function FigureBody({ id, name }: { id: string; name: string }) {
   const figure = useFigure(id, name)
   return (
     <>
-      <Problems error={figure.error} />
-      {!figure.error && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
+      <ReadFailure what="The figure" query={figure} alone={problemsOf} />
+      {!failedFirst(figure) && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
     </>
   )
 }
@@ -191,7 +193,7 @@ function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: read
   })).filter((group) => !leaveOut.includes(group.title) && (group.items.length > 0 || group.figures.length > 0))
   return (
     <>
-      <Problems error={report.error} />
+      <ReadFailure what="The report" query={report} alone={problemsOf} />
       {report.data?.status === 'partial' && <p className={styles.unverified}>{partialText(report.data)}</p>}
       {(report.data || report.error) && groups.map((group) => <Group key={group.title} id={detail.id} {...group} />)}
     </>
@@ -244,22 +246,23 @@ function Failed({
   )
 }
 
-export function AnalysisView({
-  id,
-  listed,
-  starts,
-  canAgain,
-  onAgain,
-  leaveOut = [],
-}: {
+interface ViewProps {
   id: string
   listed: string | null
   starts: number | null
   canAgain: boolean
   onAgain?: () => void
   leaveOut?: readonly string[]
-}) {
-  const analysis = useAnalysis(id)
+}
+
+function AnalysisState({
+  analysis,
+  listed,
+  starts,
+  canAgain,
+  onAgain,
+  leaveOut = [],
+}: Omit<ViewProps, 'id'> & { analysis: ReturnType<typeof useAnalysis> }) {
   const detail = analysis.data
   const status = detail?.status ?? (analysis.error ? null : listed)
   const unfinished = unfinishedText(status, detail?.starts_after_ts ?? starts)
@@ -277,4 +280,14 @@ export function AnalysisView({
     return <FailedRead what="The analysis" error={analysis.error} />
   }
   return <p className={styles.note}>Reading the analysis…</p>
+}
+
+export function AnalysisView({ id, ...props }: ViewProps) {
+  const analysis = useAnalysis(id)
+  return (
+    <>
+      <ReadAgain what="The analysis" query={analysis} />
+      <AnalysisState analysis={analysis} {...props} />
+    </>
+  )
 }

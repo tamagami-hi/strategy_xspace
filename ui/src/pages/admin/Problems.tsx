@@ -30,6 +30,9 @@ export function Problems({
     </div>
   )
 }
+export function problemsOf(error: Error) {
+  return <Problems error={error} />
+}
 export function field(form: FormData, name: string) {
   return String(form.get(name) ?? '').trim()
 }

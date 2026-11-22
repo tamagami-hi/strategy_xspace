@@ -5,7 +5,8 @@ import { Chip } from '../components/Card'
 import { FilterIcon } from '../components/icons'
 import { VirtualTable } from '../components/VirtualTable'
 import { counted, partOf } from '../format/counts'
-import { Problems } from '../pages/admin/Problems'
+import { ReadFailure } from '../components/ReadFailure'
+import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
@@ -176,7 +177,7 @@ export function TradesTab({
         />
       )}
       {onKeep && <Keep filters={filters} days={days} onKeep={onKeep} />}
-      <Problems error={pages.error} />
+      <ReadFailure what="The trades" query={pages} alone={problemsOf} />
       {first && (
         <>
           <p className={styles.sample}>

@@ -1,4 +1,3 @@
-import type { UseQueryResult } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { isFirstRead } from '../../api/queries/firstRead'
@@ -15,25 +14,18 @@ import styles from '../../styles/home.module.css'
 import { noteOf, progressText, kindName, Subject } from '../jobs/JobsPage'
 import { PageHeader } from '../shell/PageHeader'
 import { newSince, seenShared } from '../shared/SharedWithMePage'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const LATEST_RESULTS = 6
 const RECENT_STRATEGIES = 5
-
-function Failed({ query }: { query: UseQueryResult<unknown> }) {
-  return query.isError ? (
-    <p role="alert" className={styles.problem}>
-      {query.error.message}
-    </p>
-  ) : null
-}
 
 function ActiveJobs() {
   const jobs = useJobs()
   const rows = (jobs.data?.items ?? []).filter((job) => ACTIVE.includes(job.status))
   return (
     <Card title="Running and queued" actions={<Link to="/jobs">Every job</Link>}>
-      <Failed query={jobs} />
-      {jobs.isSuccess && rows.length === 0 && <p className={styles.note}>Nothing is running or queued</p>}
+      <ReadFailure what="The jobs" query={jobs} />
+      {jobs.data !== undefined && rows.length === 0 && <p className={styles.note}>Nothing is running or queued</p>}
       {rows.length > 0 && (
         <ul className={styles.strip} aria-label="Running and queued">
           {rows.map((job) => (
@@ -87,8 +79,8 @@ function LatestResults() {
   const done = (runs.data ?? []).filter((run) => run.status === 'done').slice(0, LATEST_RESULTS)
   return (
     <Card title="Latest results" description="Each run's base view" actions={<Link to="/runs">Every run</Link>}>
-      <Failed query={runs} />
-      {runs.isSuccess && done.length === 0 && <p className={styles.note}>No run yet</p>}
+      <ReadFailure what="The runs" query={runs} />
+      {runs.data !== undefined && done.length === 0 && <p className={styles.note}>No run yet</p>}
       {done.length > 0 && (
         <div className={styles.results}>
           {done.map((run) => (
@@ -113,8 +105,8 @@ function SharedNew() {
   const fresh = newSince(shared.data ?? [], seenShared())
   return (
     <Card title="Shared with you" description="New since your last visit" actions={<Link to="/shared">Everything shared</Link>}>
-      <Failed query={shared} />
-      {shared.isSuccess && fresh.length === 0 && <p className={styles.note}>Nothing new is shared with you</p>}
+      <ReadFailure what="The shared runs" query={shared} />
+      {shared.data !== undefined && fresh.length === 0 && <p className={styles.note}>Nothing new is shared with you</p>}
       {fresh.length > 0 && (
         <Listed label="Shared with you">
           {fresh.map((run) => (
@@ -138,8 +130,8 @@ function RecentStrategies() {
   const rows = (strategies.data?.items ?? []).toSorted((left, right) => right.updated_ts - left.updated_ts)
   return (
     <Card title="Edited most recently" actions={<Link to="/strategies">Every strategy</Link>}>
-      <Failed query={strategies} />
-      {strategies.isSuccess && rows.length === 0 && <p className={styles.note}>No strategy yet</p>}
+      <ReadFailure what="The strategies" query={strategies} />
+      {strategies.data !== undefined && rows.length === 0 && <p className={styles.note}>No strategy yet</p>}
       {rows.length > 0 && (
         <Listed label="Edited most recently">
           {rows.slice(0, RECENT_STRATEGIES).map((row) => (

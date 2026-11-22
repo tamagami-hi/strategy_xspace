@@ -3,7 +3,8 @@ import { useBreakdown } from '../api/queries/results'
 import type { BreakdownBy, BreakdownRow } from '../api/types'
 import { Choose } from '../builder/fields'
 import { BreakdownBars } from '../charts/BreakdownBars'
-import { Problems } from '../pages/admin/Problems'
+import { ReadFailure } from '../components/ReadFailure'
+import { problemsOf } from '../pages/admin/Problems'
 import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { money } from './tradeColumns'
@@ -91,7 +92,7 @@ export function BreakdownsTab({ run, view, charts }: { run: string; view: string
       <div className={styles.controls}>
         <Choose label="Break down by" value={by} options={KINDS} onChange={setBy} />
       </div>
-      <Problems error={breakdown.error} />
+      <ReadFailure what="The breakdown" query={breakdown} alone={problemsOf} />
       {breakdown.data && <Rows name={name} by={shown} rows={breakdown.data.rows} />}
       <div className={styles.charts}>
         {WORKER_BREAKDOWNS.map((name) => (

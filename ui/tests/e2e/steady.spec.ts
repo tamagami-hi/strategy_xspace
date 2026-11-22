@@ -332,30 +332,46 @@ for (const [label, viewport] of [
   })
 }
 
+function asRead(body: Record<string, unknown>) {
+  return body
+}
+
+async function readAgain(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+}
+
 test('a failed re-read keeps the shown data, with a one-line notice', async ({ page }) => {
-  test.setTimeout(150_000)
+  test.setTimeout(240_000)
   await signedInWatched(page)
   const made = await theMade(page)
-  for (const [what, path] of [
-    ['run', made.run],
-    ['sweep', made.sweep],
-    ['analysis', made.analysis],
-  ] as const) {
-    const polled = new RegExp(`/api/v1${path}$`)
-    const held = await holdActive(page, polled, running)
+  const title = page.getByRole('heading', { level: 1 })
+  const places = [
+    ['run', made.run, new RegExp(`/api/v1${made.run}$`), running, null, title],
+    ['sweep', made.sweep, new RegExp(`/api/v1${made.sweep}$`), running, null, title],
+    ['analysis', made.analysis, new RegExp(`/api/v1${made.analysis}$`), running, null, title],
+    ['list of runs', '/runs', /\/api\/v1\/runs\?limit=500$/, asRead, null, page.getByRole('table', { name: 'Runs' })],
+    ['breakdown', made.run, /\/breakdown\?adjustment=[^&]+&by=dte$/, asRead, 'Breakdowns', page.getByRole('table', { name: 'By DTE' })],
+  ] as const
+  for (const [what, path, polled, edit, tab, shownBy] of places) {
+    const held = await holdActive(page, polled, edit)
     await page.goto(path)
-    const title = page.getByRole('heading', { level: 1 })
     await expect(title).not.toHaveText(/^Reading/)
+    if (tab !== null) {
+      await page.getByRole('tab', { name: tab }).click()
+    }
+    await expect(shownBy).toBeVisible()
     await settle(page)
-    const shown = await title.textContent()
+    const shown = await shownBy.textContent()
     held.failing(true)
+    await readAgain(page)
     const notice = page.getByRole('status').filter({ hasText: /could not be read again/ })
     await expect(notice, `the ${what}'s notice`).toBeVisible({ timeout: 30_000 })
     await expect(notice).toContainText('the service is unavailable')
-    await expect(title, `the ${what} still shown`).toHaveText(shown ?? '')
+    await expect(shownBy, `the ${what} still shown`).toHaveText(shown ?? '')
     await expect(page.getByRole('alert'), `no error in place of the ${what}`).toHaveCount(0)
-    console.log(`steady a failed re-read of the ${what}: "${await notice.textContent()}" under "${shown}"`)
+    console.log(`steady a failed re-read of the ${what}: "${await notice.textContent()}"`)
     held.failing(false)
+    await readAgain(page)
     await expect(notice, `the ${what}'s notice goes once a read succeeds`).toHaveCount(0, { timeout: 30_000 })
     await page.unroute(polled)
   }

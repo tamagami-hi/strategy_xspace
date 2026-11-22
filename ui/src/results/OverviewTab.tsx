@@ -2,7 +2,7 @@ import { useBreakdown, useEquity, useFills } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
 import { EquityChart } from '../charts/EquityChart'
 import { Card } from '../components/Card'
-import { FailedRead } from '../components/FailedRead'
+import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import { counted, partOf } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
@@ -76,10 +76,10 @@ export function OverviewTab({
       {metrics && <TileGrid label="Headline metrics" views={metricTiles(HEADLINE, metrics, basis)} />}
       {metrics && <LookNext run={run} view={view} metrics={metrics} onJump={onJump} />}
       <Card title="Equity" description="The view's equity through the range, its fills marked.">
-        <FailedRead what="The equity curve" error={equity.error} />
-        <FailedRead what="The fills" error={fills.error} />
-        {!equity.error && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
-        {!fills.error && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
+        <ReadFailure what="The equity curve" query={equity} />
+        <ReadFailure what="The fills" query={fills} />
+        {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
+        {!failedFirst(fills) && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
       </Card>
       {days && (
         <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">

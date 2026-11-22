@@ -11,6 +11,7 @@ import { valueText } from '../../results/Tiles'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { objectiveOf } from './objectives'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const KINDS: Record<string, string> = { grid: 'Grid', random: 'Random', walk_forward: 'Walk-forward' }
 
@@ -76,11 +77,7 @@ export function SweepListPage() {
   return (
     <section className={styles.page} aria-label="Sweeps">
       <PageHeader title="Sweeps" meta={<span>Newest first; the best trial by each sweep's objective</span>} />
-      {sweeps.isError && (
-        <p role="alert" className={styles.problem}>
-          {sweeps.error.message}
-        </p>
-      )}
+      <ReadFailure what="The sweeps" query={sweeps} />
       <ListView
         label="Sweeps"
         columns={COLUMNS}

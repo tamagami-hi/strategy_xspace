@@ -11,6 +11,7 @@ import { istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
+import { ReadFailure } from '../../components/ReadFailure'
 
 const MS_PER_SECOND = 1_000
 
@@ -138,11 +139,7 @@ export function JobsPage() {
   return (
     <section className={styles.page} aria-label="Jobs">
       <PageHeader title="Jobs" />
-      {jobs.isError && (
-        <p role="alert" className={styles.problem}>
-          {jobs.error.message}
-        </p>
-      )}
+      <ReadFailure what="The jobs" query={jobs} />
       <Problems error={cancel.error} />
       <ListView
         label="Jobs"

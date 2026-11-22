@@ -1,7 +1,7 @@
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useSlippage } from '../../api/queries/results'
 import { Card } from '../../components/Card'
-import { FailedRead } from '../../components/FailedRead'
+import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/results.module.css'
 import { SLIPPAGE_UNSET, TileGrid } from '../Tiles'
 import { SlippageCharts } from './SlippageCharts'
@@ -15,7 +15,7 @@ export function SlippageSection({ run, view, delay }: { run: string; view: strin
   const analysis = read.data?.slippage
   return (
     <Card title="Slippage" description={ABOUT} level={3}>
-      <FailedRead what="The slippage analysis" error={read.error} />
+      <ReadFailure what="The slippage analysis" query={read} />
       {isFirstRead(read) && <p className={styles.note}>Reading the fills…</p>}
       {analysis && <p className={styles.note}>{delayText(analysis.fill_delays, delay)}</p>}
       {analysis && analysis.total.n === 0 && <p className={styles.note}>No fill in this view to measure</p>}

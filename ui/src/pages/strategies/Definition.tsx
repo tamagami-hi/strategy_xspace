@@ -8,6 +8,7 @@ import { type Draft, toDocument } from '../../builder/draft'
 import { readDocument } from '../../builder/fromDocument'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/builderLayout.module.css'
+import { ReadAgain } from '../../components/ReadAgain'
 
 interface Props {
   detail: StrategyFull
@@ -99,8 +100,13 @@ export function DefinitionTab({ detail, shown, canEdit }: { detail: StrategyFull
   if (stored.isPending) {
     return <p className={styles.note}>Reading the version…</p>
   }
-  if (stored.isError) {
+  if (stored.data === undefined) {
     return <Refusal error={stored.error} />
   }
-  return <Definition key={shown} detail={detail} stored={stored.data} shown={shown} canEdit={canEdit} />
+  return (
+    <>
+      <ReadAgain what="The version" query={stored} />
+      <Definition key={shown} detail={detail} stored={stored.data} shown={shown} canEdit={canEdit} />
+    </>
+  )
 }

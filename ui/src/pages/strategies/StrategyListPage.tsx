@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import styles from '../../styles/admin.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { ReadFailure } from '../../components/ReadFailure'
 
 export function StrategyListPage() {
   const [archived, setArchived] = useState(false)
@@ -22,11 +23,7 @@ export function StrategyListPage() {
         <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
         Show archived
       </label>
-      {strategies.isError && (
-        <p role="alert" className={styles.problem}>
-          {strategies.error.message}
-        </p>
-      )}
+      <ReadFailure what="The strategies" query={strategies} />
       <table className={styles.table}>
         <thead>
           <tr>

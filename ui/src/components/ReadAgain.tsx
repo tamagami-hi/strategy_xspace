@@ -1,13 +1,18 @@
 import styles from '../styles/steady.module.css'
 
-interface Reread {
+export interface Reread {
   isError: boolean
   error: Error | null
   data: unknown
+  isPlaceholderData?: boolean
+}
+
+export function wasRead(query: Reread) {
+  return query.data !== undefined && query.isPlaceholderData !== true
 }
 
 export function ReadAgain({ what, query }: { what: string; query: Reread }) {
-  if (!query.isError || query.data === undefined || query.error === null) {
+  if (!query.isError || !wasRead(query) || query.error === null) {
     return null
   }
   return (

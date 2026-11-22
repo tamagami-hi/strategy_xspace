@@ -11,6 +11,8 @@ import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/builder.module.css'
 import { type ChainPick, ChainTable, type OptionSide } from './ChainTable'
 import { ruleChoices } from './rules'
+import { failedFirst } from '../components/ReadFailure'
+import { ReadAgain } from '../components/ReadAgain'
 
 export type AddLeg = (side: OptionSide, patch: Partial<LegDraft>) => void
 
@@ -99,7 +101,7 @@ function ChainAt({
         <p className={styles.note}>{asked} was not captured: this is the latest second before it.</p>
       )}
       {chain.isPending && asked !== '' && <p className={styles.note}>Reading the chain…</p>}
-      <Refusal error={chain.error} />
+      {failedFirst(chain) ? <Refusal error={chain.error} /> : <ReadAgain what="The chain" query={chain} />}
       {chain.data && (
         <>
           <ChainTable chain={chain.data} onPick={setPick} />
@@ -139,7 +141,7 @@ export function OptionChainPanel({
   if (days.isPending) {
     return <p className={styles.note}>Reading the days…</p>
   }
-  if (days.isError) {
+  if (days.data === undefined) {
     return <Refusal error={days.error} />
   }
   const listed = offered(days.data.days)
@@ -149,6 +151,7 @@ export function OptionChainPanel({
   }
   return (
     <div className={styles.chainPanel}>
+      <ReadAgain what="The days" query={days} />
       <p className={styles.note}>Click a price to add a leg. Premiums read at the strategy's {selection === 'ltp' ? 'LTP' : 'mid'}.</p>
       <Choose
         label="Day"

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
 import type { SetupSpec } from '../../api/types/runs'
-import { FailedRead } from '../../components/FailedRead'
 import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
@@ -25,6 +24,7 @@ import { planOf } from './parameters'
 import { LifetimeWarning, ParametersSection, SearchSection, WalkForwardSection } from './SweepFields'
 import { EMPTY_SWEEP, type SweepForm, embargoOf, searchFields, sweepProblems, trialText, usableDays } from './sweepForm'
 import { sweepEntries } from './sweepSections'
+import { ReadFailure } from '../../components/ReadFailure'
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const setup = useSetup(search)
@@ -93,7 +93,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
           {setup.dte && <DteSection question={setup.dte} />}
           <ParametersSection plan={plan} />
           <SearchSection form={form} onChange={onChange} trials={trialText(form, plan, days, embargo)}>
-            <FailedRead what="The lifetime trial count" error={lifetime.error} />
+            <ReadFailure what="The lifetime trial count" query={lifetime} />
             <LifetimeWarning trials={lifetime.data} />
           </SearchSection>
           <WalkForwardSection form={form} onChange={onChange} embargo={embargo} />

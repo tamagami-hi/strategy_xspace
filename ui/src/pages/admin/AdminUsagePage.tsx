@@ -4,8 +4,9 @@ import type { UsageRow } from '../../api/types/admin'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { bytesText } from './format'
-import { Problems } from './Problems'
 import { WideTable } from './WideTable'
+import { ReadFailure } from '../../components/ReadFailure'
+import { problemsOf } from './Problems'
 
 function storageText(row: UsageRow) {
   const counted = bytesText(row.storage_bytes)
@@ -18,7 +19,7 @@ export function AdminUsagePage() {
   return (
     <section className={styles.page} aria-label="Usage">
       <h2>Usage</h2>
-      <Problems error={usage.error} />
+      <ReadFailure what="The usage" query={usage} alone={problemsOf} />
       <WideTable>
         <thead>
           <tr>

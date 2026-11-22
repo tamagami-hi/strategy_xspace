@@ -1,11 +1,11 @@
 import type { FormEvent } from 'react'
 import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
-import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Problems, field } from './Problems'
 import { WideTable } from './WideTable'
+import { ReadFailure } from '../../components/ReadFailure'
 interface NewHoliday {
   date: string
   exchange: string
@@ -32,8 +32,8 @@ export function AdminHolidaysPage() {
   return (
     <section className={styles.page} aria-label="Exchange holidays">
       <h2>Exchange holidays</h2>
-      <FailedRead what="The holidays" error={holidays.error} />
-      {holidays.isSuccess && rows.length === 0 && (
+      <ReadFailure what="The holidays" query={holidays} />
+      {holidays.data !== undefined && rows.length === 0 && (
         <p>No holiday is entered, so the session holds work on every weekday.</p>
       )}
       <form className={styles.form} onSubmit={submit} aria-label="Enter a holiday">

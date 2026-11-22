@@ -7,7 +7,8 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { More } from './More'
-import { Problems } from './Problems'
+import { Problems, problemsOf } from './Problems'
+import { ReadFailure } from '../../components/ReadFailure'
 
 function strategyNote(row: WorkStrategy) {
   const copy = row.copied_from && `a copy from ${row.copied_from.owner_username ?? 'a user since removed'}`
@@ -85,13 +86,13 @@ export function AdminUserWorkPage() {
   const { id } = useParams({ from: '/signed/admin/admin/users/$id' })
   const accounts = useAccounts()
   const account = accounts.data?.items.find((each) => each.id === id)
-  if (accounts.isSuccess && !account) {
+  if (accounts.data !== undefined && !account) {
     return <p className={styles.note}>No such user</p>
   }
   return (
     <section className={styles.page} aria-label="A user's work">
       <PageHeader title="People" meta={<Link to="/admin/users">All users</Link>} />
-      <Problems error={accounts.error} />
+      <ReadFailure what="The users" query={accounts} alone={problemsOf} />
       {account && <h2>The work of {account.username}</h2>}
       <p className={styles.note}>
         Everything here opens read-only: the server refuses any change to another user's work. Each opening is recorded

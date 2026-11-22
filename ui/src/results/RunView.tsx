@@ -4,7 +4,7 @@ import { type Access, useAdjustments, useDaily, useMetrics } from '../api/querie
 import { useVersion } from '../api/queries/runs'
 import type { Applied, RunDetail } from '../api/types'
 import { Drawer } from '../components/Drawer'
-import { FailedRead } from '../components/FailedRead'
+import { ReadFailure } from '../components/ReadFailure'
 import { Reserved } from '../components/Reserved'
 import { Tabs } from '../components/Tabs'
 import { AdjustIcon } from '../components/icons'
@@ -168,9 +168,9 @@ export function RunView({ state }: { state: RunViewState }) {
             {outcome(applied)}
           </p>
         )}
-        <FailedRead what="The adjustments" error={adjustments.error} />
-        <FailedRead what="The metrics" error={metrics.error} />
-        <FailedRead what="The days" error={daily.error} />
+        <ReadFailure what="The adjustments" query={adjustments} />
+        <ReadFailure what="The metrics" query={metrics} />
+        <ReadFailure what="The days" query={daily} />
         {shown && (
           <>
             <Unverified

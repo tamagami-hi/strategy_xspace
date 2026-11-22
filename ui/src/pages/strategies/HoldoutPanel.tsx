@@ -7,6 +7,7 @@ import { Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import { Confirm } from './Confirm'
 import { SpendHoldout } from './SpendHoldout'
+import { ReadAgain } from '../../components/ReadAgain'
 
 function Lock({ id }: { id: string }) {
   const lock = useLockHoldout(id)
@@ -70,16 +71,35 @@ function Body({ detail, version, canChange }: { detail: StrategyFull; version: n
   if (holdout.isPending) {
     return <p className={styles.note}>Reading the hold-out…</p>
   }
-  if (holdout.isError) {
+  if (holdout.data === undefined) {
     return <Refusal error={holdout.error} />
   }
-  if (holdout.data === null) {
+  return (
+    <>
+      <ReadAgain what="The hold-out" query={holdout} />
+      <HoldoutState detail={detail} holdout={holdout.data} version={version} canChange={canChange} />
+    </>
+  )
+}
+
+function HoldoutState({
+  detail,
+  holdout,
+  version,
+  canChange,
+}: {
+  detail: StrategyFull
+  holdout: Holdout | null
+  version: number
+  canChange: boolean
+}) {
+  if (holdout === null) {
     return canChange ? <Lock id={detail.id} /> : <p className={styles.note}>No hold-out is locked.</p>
   }
-  return holdout.data.spent_ts === null ? (
-    <Locked detail={detail} holdout={holdout.data} version={version} canChange={canChange} />
+  return holdout.spent_ts === null ? (
+    <Locked detail={detail} holdout={holdout} version={version} canChange={canChange} />
   ) : (
-    <Spent holdout={holdout.data} />
+    <Spent holdout={holdout} />
   )
 }
 

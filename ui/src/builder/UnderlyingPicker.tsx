@@ -65,7 +65,7 @@ export function UnderlyingPicker({ value, onChange }: { value: string; onChange:
   if (catalogue.isPending) {
     return <p className={styles.note}>Reading what can be backtested…</p>
   }
-  if (catalogue.isError) {
+  if (catalogue.data === undefined) {
     return (
       <p role="alert" className={styles.problem}>
         {catalogue.error.message}

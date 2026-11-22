@@ -2,7 +2,7 @@ import { useDaily } from '../api/queries/results'
 import { useUnderlyings } from '../api/queries/strategies'
 import { DTES, WEEKDAYS } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
-import { FailedRead } from '../components/FailedRead'
+import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import styles from '../styles/results.module.css'
 import { type PanelState, regimeChoices } from './panelState'
 
@@ -101,21 +101,26 @@ function RegimeFields({ run, state, update }: FieldProps & { run: string }) {
   if (daily.isPending) {
     return null
   }
-  if (daily.error) {
-    return <FailedRead what="The regime labels" error={daily.error} />
+  if (failedFirst(daily)) {
+    return <ReadFailure what="The regime labels" query={daily} />
   }
   if (choices.length === 0) {
     return <p className={styles.note}>No regime labels in this run's days</p>
   }
-  return choices.map(([kind, labels]) => (
-    <Chips
-      key={kind}
-      label={`Regime ${kind}`}
-      all={labels}
-      chosen={state.regimes[kind] ?? []}
-      onChange={(chosen) => update({ regimes: { ...state.regimes, [kind]: chosen } })}
-    />
-  ))
+  return (
+    <>
+      <ReadFailure what="The regime labels" query={daily} />
+      {choices.map(([kind, labels]) => (
+        <Chips
+          key={kind}
+          label={`Regime ${kind}`}
+          all={labels}
+          chosen={state.regimes[kind] ?? []}
+          onChange={(chosen) => update({ regimes: { ...state.regimes, [kind]: chosen } })}
+        />
+      ))}
+    </>
+  )
 }
 
 export function DayFields({ run, state, update }: FieldProps & { run: string }) {

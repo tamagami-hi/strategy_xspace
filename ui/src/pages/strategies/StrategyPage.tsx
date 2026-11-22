@@ -13,6 +13,8 @@ import { HoldoutPanel } from './HoldoutPanel'
 import { GiveCopy } from './StrategyActions'
 import { StrategyHeader } from './StrategyHeader'
 import { StrategyWork } from './StrategyWork'
+import { failedFirst } from '../../components/ReadFailure'
+import { ReadAgain } from '../../components/ReadAgain'
 
 type StrategyTab = 'definition' | 'versions' | 'runs' | 'holdout' | 'sharing'
 
@@ -76,7 +78,7 @@ export function StrategyPage() {
   return (
     <section className={styles.page} aria-label="Strategy">
       {detail.isPending && <PendingHeader title="Reading the strategy…" actions />}
-      <Refusal error={detail.error} />
+      {failedFirst(detail) ? <Refusal error={detail.error} /> : <ReadAgain what="The strategy" query={detail} />}
       {detail.data && (
         <Shown detail={detail.data} shown={version === undefined ? detail.data.latest_version : Number(version)} />
       )}
