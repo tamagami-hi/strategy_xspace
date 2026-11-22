@@ -21,6 +21,7 @@ import type { KeptDays } from './tradeFilters'
 import { Unverified } from './Unverified'
 import { ViewName } from './ViewName'
 import { ViewPicker } from './ViewPicker'
+import { useViewCharts } from './WorkerChart'
 
 const TABS = [
   ['overview', 'Overview'],
@@ -121,6 +122,7 @@ export function RunView({ state }: { state: RunViewState }) {
   const row = adjustments.data?.items.find((each) => each.adjustment_id === view)
   const shown = metrics.data?.metrics
   const days = daily.data?.days
+  const charts = useViewCharts(detail, view, applied, owner)
   const basis = {
     capitalPaise: detail.capital_paise,
     days: days ?? null,
@@ -159,11 +161,12 @@ export function RunView({ state }: { state: RunViewState }) {
             metrics={shown}
             days={days}
             basis={basis}
+            charts={charts}
             onJump={(to: Jump) => setTab(to)}
           />
         )}
-        {tab === 'performance' && <PerformanceTab metrics={shown} days={days} basis={basis} />}
-        {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} />}
+        {tab === 'performance' && <PerformanceTab metrics={shown} days={days} basis={basis} charts={charts} />}
+        {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} charts={charts} />}
         {tab === 'trades' && (
           <TradesTab
             key={view}
@@ -176,7 +179,7 @@ export function RunView({ state }: { state: RunViewState }) {
           />
         )}
         {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} />}
-        {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} />}
+        {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} charts={charts} />}
         {tab === 'statistics' && (
           <StatisticsTab
             key={view}

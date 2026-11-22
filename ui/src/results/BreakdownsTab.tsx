@@ -7,6 +7,7 @@ import { Problems } from '../pages/admin/Problems'
 import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { money } from './tradeColumns'
+import { ChartCard, type ViewCharts, WorkerChart } from './WorkerChart'
 
 const KINDS = [
   ['dte', 'DTE'],
@@ -66,14 +67,19 @@ function Rows({ name, by, rows }: { name: string; by: BreakdownBy; rows: Breakdo
         </p>
       )}
       <div className={styles.sideBySide}>
-        <BreakdownBars name={name} rows={rows} />
+        <ChartCard
+          title={`Net P&L by ${name.toLowerCase()}`}
+          line="Each bucket's net P&L; the table beside it holds the rest."
+        >
+          <BreakdownBars name={name} rows={rows} />
+        </ChartCard>
         <BreakdownTable name={name} rows={rows} />
       </div>
     </>
   )
 }
 
-export function BreakdownsTab({ run, view }: { run: string; view: string }) {
+export function BreakdownsTab({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
   const [by, setBy] = useState<BreakdownBy>('dte')
   const breakdown = useBreakdown(run, view, by)
   const name = KINDS.find(([kind]) => kind === by)?.[1] ?? by
@@ -84,6 +90,7 @@ export function BreakdownsTab({ run, view }: { run: string; view: string }) {
       </div>
       <Problems error={breakdown.error} />
       {breakdown.data && <Rows name={name} by={by} rows={breakdown.data.rows} />}
+      <WorkerChart charts={charts} name="charts_dte_weekday" />
     </section>
   )
 }

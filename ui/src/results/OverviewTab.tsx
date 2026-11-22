@@ -9,6 +9,7 @@ import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
 import { TileGrid, valueText } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
+import { type ViewCharts, WorkerChart } from './WorkerChart'
 
 export type Jump = 'risk' | 'breakdowns'
 
@@ -57,6 +58,7 @@ export function OverviewTab({
   metrics,
   days,
   basis,
+  charts,
   onJump,
 }: {
   run: string
@@ -64,6 +66,7 @@ export function OverviewTab({
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   basis: TileBasis
+  charts: ViewCharts
   onJump: (to: Jump) => void
 }) {
   const equity = useEquity(run, view, true)
@@ -80,9 +83,10 @@ export function OverviewTab({
       </Card>
       {days && (
         <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">
-          <DailyChart days={days} />
+          <DailyChart days={days} caption={false} />
         </Card>
       )}
+      {basis.capitalPaise !== null && <WorkerChart charts={charts} name="charts_equity_percent" />}
     </>
   )
 }

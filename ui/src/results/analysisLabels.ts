@@ -182,12 +182,13 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   smile_close: ['The smile at the close', 'Implied volatility across strikes at the close.'],
   sizing_curve: ['Growth by size', 'The growth of capital at each fraction risked.'],
   charts_equity: ['Equity', 'The equity curve of the view.'],
+  charts_equity_percent: ['Equity, % of capital', 'The equity as a percentage of the capital entered.'],
   charts_underwater: ['Underwater', 'How far below its peak the equity stood each day.'],
   charts_calendar: ['Calendar', 'The net P&L of each day.'],
-  charts_monthly: ['By month', 'The net P&L of each month.'],
-  charts_costs: ['Costs', 'Charges and slippage against gross P&L.'],
-  charts_mae_mfe: ['MAE and MFE', 'Each trade’s worst and best open P&L against its result.'],
-  charts_dte_weekday: ['DTE and weekday', 'Net P&L by DTE and weekday together.'],
+  charts_monthly: ['Monthly P&L', 'The net P&L of each month.'],
+  charts_costs: ['From gross to net', 'The gross P&L less the percentage slippage and the charges, to the net.'],
+  charts_mae_mfe: ['MAE against MFE', 'Each trade’s worst and best open P&L, winners and losers apart.'],
+  charts_dte_weekday: ['DTE by weekday', 'Net P&L by days to expiry and weekday together.'],
   charts_dte: ['By days to expiry', 'Net P&L by the days to expiry at entry.'],
   charts_weekday: ['By weekday', 'Net P&L by weekday; weekday and DTE are confounded.'],
   charts_time_of_day: ['By time of entry', 'Net P&L by the time of entry, in 15-minute buckets.'],
@@ -211,6 +212,7 @@ export function figureLine(name: string) {
 }
 
 export const EDGE_GROUP = 'Is the edge real'
+export const CHARTS_GROUP = 'Charts'
 export const OTHER_GROUP = 'The analysis'
 
 function groupOfAnalysis(analysis: string) {

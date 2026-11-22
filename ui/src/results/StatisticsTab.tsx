@@ -1,26 +1,19 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMarketStatus } from '../api/queries/session'
-import type { Applied, Metrics, RunAnalysis, RunDetail } from '../api/types'
+import type { Applied, Metrics, RunDetail } from '../api/types'
 import { Choose } from '../builder/fields'
 import { Card } from '../components/Card'
 import { Dialog } from '../components/Dialog'
 import styles from '../styles/results.module.css'
 import { noAnalysisText } from './analysisStatus'
+import { CHARTS_GROUP } from './analysisLabels'
 import { AnalysisView } from './AnalysisView'
 import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
 import { TileGrid } from './Tiles'
+import { analysesOf } from './viewAnalyses'
 import { type TileBasis, metricTiles } from './tileViews'
-
-function analysesOf(detail: RunDetail, adjustment: string | null, applied: Applied | null): RunAnalysis[] {
-  const listed = detail.analyses.filter((each) => each.adjustment_id === adjustment)
-  const fresh = applied?.analysis_id
-  if (adjustment === null || applied?.adjustment_id !== adjustment || !fresh || listed.length > 0) {
-    return listed
-  }
-  return [{ analysis_id: fresh, adjustment_id: adjustment, kind: 'full', status: 'queued' }]
-}
 
 function Another({ run, adjustment }: { run: string; adjustment: string | null }) {
   const [open, setOpen] = useState(false)
@@ -91,6 +84,7 @@ export function StatisticsTab({
           listed={row.status}
           starts={starts}
           canAgain={canRequest}
+          leaveOut={[CHARTS_GROUP]}
         />
       ) : (
         <p className={styles.note}>{noAnalysisText('view')}</p>

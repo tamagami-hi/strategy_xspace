@@ -1,0 +1,116 @@
+import type { ReactNode } from 'react'
+import { useAnalysis, useRequestAnalysis } from '../api/queries/analyses'
+import { useMarketStatus } from '../api/queries/session'
+import type { Applied, RunAnalysis, RunDetail } from '../api/types'
+import { Card } from '../components/Card'
+import { Problems } from '../pages/admin/Problems'
+import styles from '../styles/results.module.css'
+import { figureLine, figureTitle } from './analysisLabels'
+import { requestedText, unfinishedText } from './analysisStatus'
+import { FigureBody } from './AnalysisView'
+import { analysesOf } from './viewAnalyses'
+
+const CHARTS_SUITE = 'full'
+
+export interface ViewCharts {
+  run: string
+  adjustment: string | null
+  suite: RunAnalysis | null
+  starts: number | null
+  owner: boolean
+}
+
+export function useViewCharts(detail: RunDetail, view: string, applied: Applied | null, owner: boolean): ViewCharts {
+  const adjustment = view === 'base' ? null : view
+  const suite = analysesOf(detail, adjustment, applied).find((each) => each.kind === CHARTS_SUITE) ?? null
+  const market = useMarketStatus(true)
+  const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
+  return { run: detail.id, adjustment, suite, starts: told ?? market.data?.queued_work_starts_ts ?? null, owner }
+}
+
+export function ChartCard({ title, line, children }: { title: string; line: string | null; children: ReactNode }) {
+  return (
+    <Card title={title} description={line} level={3}>
+      {children}
+    </Card>
+  )
+}
+
+function RequestCharts({ charts }: { charts: ViewCharts }) {
+  const request = useRequestAnalysis()
+  const ask = () =>
+    request.mutate({
+      subject_kind: 'run',
+      subject_ids: [charts.run],
+      kind: CHARTS_SUITE,
+      parameters: {},
+      ...(charts.adjustment === null ? {} : { adjustment_id: charts.adjustment }),
+    })
+  if (request.data) {
+    return <p className={styles.note}>{requestedText(request.data.starts_after_ts)}</p>
+  }
+  return (
+    <>
+      <div>
+        <button type="button" disabled={request.isPending} onClick={ask}>
+          Request the charts analysis
+        </button>
+      </div>
+      <Problems error={request.error} />
+    </>
+  )
+}
+
+function NotDrawn({ charts }: { charts: ViewCharts }) {
+  return (
+    <>
+      <p className={styles.note}>Not drawn yet: the full analysis of this view draws it.</p>
+      {charts.owner && <RequestCharts charts={charts} />}
+    </>
+  )
+}
+
+function FromSuite({
+  charts,
+  suite,
+  name,
+  fallback,
+}: {
+  charts: ViewCharts
+  suite: RunAnalysis
+  name: string
+  fallback?: ReactNode
+}) {
+  const analysis = useAnalysis(suite.analysis_id)
+  const status = analysis.data?.status ?? suite.status
+  if (analysis.data?.status === 'done' && analysis.data.figures.includes(name)) {
+    return <FigureBody id={suite.analysis_id} name={name} />
+  }
+  if (fallback !== undefined) {
+    return fallback
+  }
+  const waiting = unfinishedText(status, analysis.data?.starts_after_ts ?? charts.starts)
+  if (waiting !== null) {
+    return <p className={styles.note}>Drawn by the analysis of this view: {waiting}</p>
+  }
+  return status === 'done' ? (
+    <p className={styles.note}>The analysis of this view drew no such chart.</p>
+  ) : (
+    <NotDrawn charts={charts} />
+  )
+}
+
+export function WorkerFigure({ charts, name, fallback }: { charts: ViewCharts; name: string; fallback?: ReactNode }) {
+  if (charts.suite === null) {
+    return fallback ?? <NotDrawn charts={charts} />
+  }
+  return <FromSuite charts={charts} suite={charts.suite} name={name} fallback={fallback} />
+}
+
+export function WorkerChart({ charts, name }: { charts: ViewCharts; name: string }) {
+  return (
+    <ChartCard title={figureTitle(name)} line={figureLine(name)}>
+      <WorkerFigure charts={charts} name={name} />
+    </ChartCard>
+  )
+}

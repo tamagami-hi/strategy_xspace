@@ -10,6 +10,7 @@ import { PERFORMANCE, RISK, type Section } from './categories'
 import { LineChart, underwater } from './Charts'
 import { TileGrid } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
+import { ChartCard, type ViewCharts, WorkerChart, WorkerFigure } from './WorkerChart'
 
 function SectionCard({
   section,
@@ -30,44 +31,74 @@ function SectionCard({
   )
 }
 
-function ReturnCharts({ days, capitalPaise }: { days: DayRow[] | undefined; capitalPaise: number | null }) {
-  if (!days) {
-    return null
-  }
+function ReturnCharts({
+  days,
+  capitalPaise,
+  charts,
+}: {
+  days: DayRow[] | undefined
+  capitalPaise: number | null
+  charts: ViewCharts
+}) {
   return (
-    <div className={styles.charts}>
-      <CalendarHeatmap days={days} />
-      <ReturnHistogram days={days} capitalPaise={capitalPaise} />
+    <div className={styles.figures}>
+      {days && (
+        <>
+          <ChartCard title="Calendar" line="Each day's net P&L on its week and weekday.">
+            <CalendarHeatmap days={days} />
+          </ChartCard>
+          <ChartCard title="Return histogram" line="How the daily net P&L is spread.">
+            <ReturnHistogram days={days} capitalPaise={capitalPaise} />
+          </ChartCard>
+        </>
+      )}
+      <WorkerChart charts={charts} name="charts_monthly" />
     </div>
   )
+}
+
+const SECTION_CHARTS: Record<string, string> = {
+  'Trade statistics': 'charts_mae_mfe',
+  Costs: 'charts_costs',
 }
 
 export function PerformanceTab({
   metrics,
   days,
   basis,
+  charts,
 }: {
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   basis: TileBasis
+  charts: ViewCharts
 }) {
   if (!metrics) {
     return <p className={styles.note}>Reading the metrics…</p>
   }
   return PERFORMANCE.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
-      {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} />}
+      {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} />}
+      {SECTION_CHARTS[section.title] && <WorkerChart charts={charts} name={SECTION_CHARTS[section.title]} />}
     </SectionCard>
   ))
 }
 
-function Underwater({ run, view }: { run: string; view: string }) {
+function AppUnderwater({ run, view }: { run: string; view: string }) {
   const equity = useEquity(run, view, true)
   if (equity.error) {
     return <FailedRead what="The equity curve" error={equity.error} />
   }
   const values = (equity.data?.points ?? []).map((point) => point.equity_paise)
-  return <LineChart label="Underwater" values={underwater(values)} />
+  return <LineChart label="Underwater" values={underwater(values)} caption={false} />
+}
+
+function Underwater({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
+  return (
+    <ChartCard title="Underwater" line="How far below its peak the equity stood each day.">
+      <WorkerFigure charts={charts} name="charts_underwater" fallback={<AppUnderwater run={run} view={view} />} />
+    </ChartCard>
+  )
 }
 
 export function RiskTab({
@@ -75,18 +106,20 @@ export function RiskTab({
   view,
   metrics,
   basis,
+  charts,
 }: {
   run: string
   view: string
   metrics: Metrics | undefined
   basis: TileBasis
+  charts: ViewCharts
 }) {
   if (!metrics) {
     return <p className={styles.note}>Reading the metrics…</p>
   }
   return RISK.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
-      {section.title === 'Drawdowns' && <Underwater run={run} view={view} />}
+      {section.title === 'Drawdowns' && <Underwater run={run} view={view} charts={charts} />}
     </SectionCard>
   ))
 }

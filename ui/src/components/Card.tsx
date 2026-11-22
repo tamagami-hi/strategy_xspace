@@ -8,6 +8,7 @@ export function Card({
   actions,
   label,
   wide = false,
+  level = 2,
   children,
 }: {
   title?: ReactNode
@@ -15,15 +16,17 @@ export function Card({
   actions?: ReactNode
   label?: string
   wide?: boolean
+  level?: 2 | 3
   children: ReactNode
 }) {
   const named = label ?? (typeof title === 'string' ? title : undefined)
+  const Heading = level === 2 ? 'h2' : 'h3'
   return (
-    <section className={styles.card} aria-label={named} data-wide={wide || undefined}>
+    <section className={styles.card} aria-label={named} data-wide={wide || undefined} data-level={level}>
       {(title || actions) && (
         <div className={styles.cardHead}>
           <div className={styles.cardTitle}>
-            {title && <h2>{title}</h2>}
+            {title && <Heading>{title}</Heading>}
             {description && <p>{description}</p>}
           </div>
           {actions && <div className={styles.cardActions}>{actions}</div>}

@@ -48,11 +48,19 @@ function scale(values: (number | null)[]) {
   }
 }
 
-export function LineChart({ label, values }: { label: string; values: (number | null)[] }) {
+export function LineChart({
+  label,
+  values,
+  caption = true,
+}: {
+  label: string
+  values: (number | null)[]
+  caption?: boolean
+}) {
   const { x, y } = scale(values)
   return (
     <figure className={styles.chart}>
-      <figcaption>{label}</figcaption>
+      {caption && <figcaption>{label}</figcaption>}
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
         <line x1={0} x2={WIDTH} y1={y(0)} y2={y(0)} className={styles.axis} />
         {segments(values).map((segment) => (
@@ -69,13 +77,13 @@ export function LineChart({ label, values }: { label: string; values: (number | 
 
 type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> & Partial<Pick<DayRow, 'kept'>>
 
-export function DailyChart({ days }: { days: DailyBar[] }) {
+export function DailyChart({ days, caption = true }: { days: DailyBar[]; caption?: boolean }) {
   const values = days.map((day) => day.net_pnl_paise)
   const { y } = scale(values)
   const width = WIDTH / Math.max(days.length, 1)
   return (
     <figure className={styles.chart}>
-      <figcaption>Daily P&L</figcaption>
+      {caption && <figcaption>Daily P&L</figcaption>}
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Daily P&L">
         <line x1={0} x2={WIDTH} y1={y(0)} y2={y(0)} className={styles.axis} />
         {days.map((day, at) =>

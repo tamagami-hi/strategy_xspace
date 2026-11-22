@@ -275,6 +275,13 @@
 .cardTitle h2 {
   font-size: var(--text-md);
 }
+.cardTitle h3 {
+  font-size: var(--text-sm);
+}
+.card[data-level='3'] {
+  padding: var(--space-snug) var(--space-3) var(--space-3);
+  gap: var(--space-2);
+}
 .cardTitle p {
   color: var(--color-muted);
   font-size: var(--text-xs);

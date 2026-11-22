@@ -125,8 +125,17 @@ function ReportTable({ title, items }: { title: string; items: [string, Analysis
   )
 }
 
-function AnalysisFigure({ id, name }: { id: string; name: string }) {
+export function FigureBody({ id, name }: { id: string; name: string }) {
   const figure = useFigure(id, name)
+  return (
+    <>
+      <Problems error={figure.error} />
+      {figure.data && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
+    </>
+  )
+}
+
+function AnalysisFigure({ id, name }: { id: string; name: string }) {
   const line = figureLine(name)
   return (
     <figure className={styles.analysisFigure}>
@@ -134,8 +143,7 @@ function AnalysisFigure({ id, name }: { id: string; name: string }) {
         <h3>{figureTitle(name)}</h3>
         {line && <p>{line}</p>}
       </figcaption>
-      <Problems error={figure.error} />
-      {figure.data && <PlotlyFigure label={figureTitle(name)} figure={figure.data} />}
+      <FigureBody id={id} name={name} />
     </figure>
   )
 }
@@ -173,14 +181,14 @@ function Group({
   )
 }
 
-function Finished({ detail }: { detail: AnalysisDetail }) {
+function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: readonly string[] }) {
   const report = useReport(detail.id)
   const items = Object.entries(report.data?.items ?? {})
   const groups = GROUP_ORDER.map((title) => ({
     title,
     items: items.filter(([name]) => groupOfItem(name) === title),
     figures: detail.figures.filter((name) => groupOfFigure(name) === title),
-  })).filter((group) => group.items.length > 0 || group.figures.length > 0)
+  })).filter((group) => !leaveOut.includes(group.title) && (group.items.length > 0 || group.figures.length > 0))
   return (
     <>
       <Problems error={report.error} />
@@ -242,12 +250,14 @@ export function AnalysisView({
   starts,
   canAgain,
   onAgain,
+  leaveOut = [],
 }: {
   id: string
   listed: string | null
   starts: number | null
   canAgain: boolean
   onAgain?: () => void
+  leaveOut?: readonly string[]
 }) {
   const analysis = useAnalysis(id)
   const detail = analysis.data
@@ -261,7 +271,7 @@ export function AnalysisView({
     return <Failed text={ended} detail={detail} canAgain={canAgain} onAgain={onAgain} />
   }
   if (detail !== undefined) {
-    return <Finished detail={detail} />
+    return <Finished detail={detail} leaveOut={leaveOut} />
   }
   if (analysis.error) {
     return <FailedRead what="The analysis" error={analysis.error} />
