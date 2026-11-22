@@ -23,6 +23,7 @@ const ADMIN_PAGES = [
   '/admin/settings',
   '/admin/health',
 ]
+const REMOVED_RUN = '00000000-0000-4000-8000-000000000000'
 const PAGES = ['/', '/strategies', '/runs', '/sweeps', '/shared', '/jobs', '/compare']
 const found = { run: '', sweep: '', analysis: '', sweepAnalysis: '', strategy: '' }
 
@@ -124,6 +125,12 @@ test('the admin reads every page with names, never ids', async ({ page }) => {
   for (const path of [...PAGES, ...ADMIN_PAGES, found.sweep, found.sweepAnalysis, found.analysis, found.run]) {
     await visit(page, path)
   }
+  await page.waitForTimeout(BETWEEN_PAGES_MS)
+  await page.goto(`/compare?runs=${found.run.split('/').at(-1)},${REMOVED_RUN}`)
+  const picked = page.getByRole('group', { name: 'The runs compared' })
+  await expect(picked.getByRole('button', { name: 'Remove the read straddle' })).toBeVisible()
+  await expect(picked.getByRole('button', { name: 'Remove a run since removed' })).toBeVisible()
+  await readable(page, 'compare, a shared and a removed run picked')
   await page.waitForTimeout(BETWEEN_PAGES_MS)
   await page.goto('/admin/users')
   await page.getByRole('link', { name: PLAIN.username, exact: true }).click()

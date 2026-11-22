@@ -21,6 +21,8 @@ const CHARTS = [
   'charts_costs',
   'charts_dte_weekday',
   'charts_weekday',
+  'charts_time_of_day',
+  'charts_leg',
 ]
 const DONE = {
   id: 'an1',
@@ -98,6 +100,15 @@ describe("the worker's charts, each in its category", () => {
     expect(within(breakdowns).getByRole('region', { name: 'DTE by weekday' })).toBeInTheDocument()
   })
 
+  it('keeps the time-of-entry and by-leg charts, which the app does not draw, in Breakdowns', async () => {
+    renderAt('/runs/r1', drawnRun())
+    const breakdowns = await tab('Breakdowns')
+    for (const name of ['By time of entry', 'By leg']) {
+      const card = within(breakdowns).getByRole('region', { name })
+      expect(await within(card).findByRole('img', { name })).toBeInTheDocument()
+    }
+  })
+
   it('leaves the Statistics tab its statistical groups and no Charts group, and the app its own equity and calendar', async () => {
     renderAt('/runs/r1', drawnRun())
     const statistics = await tab('Statistics')
@@ -123,6 +134,48 @@ describe("the worker's charts, each in its category", () => {
     expect(await within(monthly).findByText('analysis requested')).toBeInTheDocument()
     const risk = await tab('Risk')
     expect(within(risk).getByRole('img', { name: 'Underwater' })).toBeInTheDocument()
+  })
+
+  it("draws from the view's newest finished full analysis, not an older one that failed", async () => {
+    renderAt(
+      '/runs/r1',
+      drawnRun({
+        [`GET ${RUN}`]: json({
+          ...DETAIL,
+          analyses: [
+            { analysis_id: 'an0', adjustment_id: null, kind: 'full', status: 'failed' },
+            { analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'done' },
+            { analysis_id: 'an3', adjustment_id: null, kind: 'full', status: 'failed' },
+          ],
+        }),
+        'GET /api/v1/analyses/an0': json({ ...DONE, id: 'an0', status: 'failed', figures: [] }),
+        'GET /api/v1/analyses/an3': json({ ...DONE, id: 'an3', status: 'failed', figures: [] }),
+      }),
+    )
+    const performance = await tab('Performance')
+    const monthly = within(performance).getByRole('region', { name: 'Monthly P&L' })
+    expect(await within(monthly).findByRole('img', { name: 'Monthly P&L' })).toBeInTheDocument()
+    expect(within(monthly).queryByText(/Not drawn yet/)).not.toBeInTheDocument()
+  })
+
+  it('follows the newest full analysis while none has finished', async () => {
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        [`GET ${RUN}`]: json({
+          ...DETAIL,
+          analyses: [
+            { analysis_id: 'an0', adjustment_id: null, kind: 'full', status: 'failed' },
+            { analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'queued' },
+          ],
+        }),
+        'GET /api/v1/analyses/an0': json({ ...DONE, id: 'an0', status: 'failed', figures: [] }),
+        [`GET ${ANALYSIS}`]: json({ ...DONE, status: 'queued', figures: [] }),
+      }),
+    )
+    const performance = await tab('Performance')
+    const monthly = within(performance).getByRole('region', { name: 'Monthly P&L' })
+    expect(await within(monthly).findByText('Drawn by the analysis of this view: analysis queued')).toBeInTheDocument()
   })
 
   it('says a queued analysis will draw it, and offers a grantee no request', async () => {

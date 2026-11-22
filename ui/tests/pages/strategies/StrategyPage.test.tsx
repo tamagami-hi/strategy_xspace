@@ -266,8 +266,8 @@ describe("an admin on a strategy", () => {
   })
 
   it("keeps the admin to reading another user's strategy, and names its owner on a direct address", async () => {
-    await opened(asAdmin([]))
-    expect(await screen.findByText("Opened as the admin, read-only: this is ann's strategy")).toBeInTheDocument()
+    await opened({ ...asAdmin([]), [`GET ${STRATEGY}`]: json({ ...DETAIL, owner_username: 'ben' }) })
+    expect(await screen.findByText("Opened as the admin, read-only: this is ben's strategy")).toBeInTheDocument()
     for (const name of CONTROLS) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
@@ -289,10 +289,10 @@ describe("an admin on a strategy", () => {
     expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
   })
 
-  it('holds the controls back until it knows whose the strategy is', async () => {
-    const { sent } = await opened({ ...asAdmin([]), [OWN_LIST]: () => new Promise(() => {}) as never })
-    expect(sent.some((each) => each.path.includes('archived=true'))).toBe(true)
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+  it("knows the admin's own strategy from its owner, without the list and when the list fails", async () => {
+    const failed = json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500)
+    await opened({ ...asAdmin([]), [OWN_LIST]: failed })
+    expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument()
     expect(screen.queryByText(/Opened as the admin/)).not.toBeInTheDocument()
   })
 

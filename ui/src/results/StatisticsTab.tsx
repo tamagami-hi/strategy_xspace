@@ -12,7 +12,7 @@ import { AnalysisView } from './AnalysisView'
 import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
 import { TileGrid } from './Tiles'
-import { analysesOf } from './viewAnalyses'
+import { analysesOf, newestOf } from './viewAnalyses'
 import { type TileBasis, metricTiles } from './tileViews'
 
 function Another({ run, adjustment }: { run: string; adjustment: string | null }) {
@@ -48,7 +48,7 @@ export function StatisticsTab({
   const market = useMarketStatus(true)
   const adjustment = view === 'base' ? null : view
   const listed = analysesOf(detail, adjustment, applied)
-  const row = listed.find((each) => each.analysis_id === chosen) ?? listed.at(0)
+  const row = listed.find((each) => each.analysis_id === chosen) ?? newestOf(listed)
   const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
   const starts = told ?? market.data?.queued_work_starts_ts ?? null
   return (

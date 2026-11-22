@@ -146,7 +146,9 @@ describe('compare', () => {
       'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2' }),
       'GET /api/v1/runs/r1/adjustments': json({ current_adjustment_id: null, items: [] }),
       'GET /api/v1/runs/r2/adjustments': json({ current_adjustment_id: null, items: [] }),
+      'GET /api/v1/runs?limit=500': json({ items: [{ ...DETAIL, name: 'the straddle' }], next_cursor: null, total: 1 }),
     })
-    await waitFor(() => expect(alerts()).toContain('Run r1 could not be read: the server failed'))
+    await waitFor(() => expect(alerts()).toContain('the straddle could not be read: the server failed'))
+    expect(alerts().join(' ')).not.toContain('r1')
   })
 })

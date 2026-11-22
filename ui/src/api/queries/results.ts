@@ -120,7 +120,7 @@ export function useMetrics(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'metrics', view],
     queryFn: () => getJson<{ view: string; metrics: Metrics }>(`/api/v1/runs/${id}/metrics?adjustment=${view}`),
     enabled: done,
-    placeholderData: keptFor(id),
+    placeholderData: keptFor(id, view),
   })
 }
 
@@ -129,7 +129,7 @@ export function useDaily(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'daily', view],
     queryFn: () => getJson<{ view: string; days: DayRow[] }>(`/api/v1/runs/${id}/daily?adjustment=${view}`),
     enabled: done,
-    placeholderData: keptFor(id),
+    placeholderData: keptFor(id, view),
   })
 }
 
@@ -138,7 +138,7 @@ export function useEquity(id: string, view: string, done: boolean) {
     queryKey: ['runs', id, 'equity', view],
     queryFn: () => getJson<EquityCurve>(`/api/v1/runs/${id}/equity?adjustment=${view}`),
     enabled: done,
-    placeholderData: keptFor(id),
+    placeholderData: keptFor(id, view),
   })
 }
 
@@ -159,12 +159,12 @@ export function useTrades(id: string, query: string, done: boolean) {
 
 export function useTradePages(id: string, view: string, filters: TradeFilters) {
   return useInfiniteQuery({
-    queryKey: ['runs', id, 'trade-pages', tradesQuery(view, filters, null)],
+    queryKey: ['runs', id, 'trade-pages', view, tradesQuery(view, filters, null)],
     queryFn: ({ pageParam }) =>
       getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
-    placeholderData: keptFor(id),
+    placeholderData: keptFor(id, view),
   })
 }
 
@@ -190,7 +190,7 @@ export function useBreakdown(id: string, view: string, by: BreakdownBy) {
     queryKey: ['runs', id, 'breakdown', view, by],
     queryFn: () =>
       getJson<{ by: BreakdownBy; rows: BreakdownRow[] }>(`/api/v1/runs/${id}/breakdown?adjustment=${view}&by=${by}`),
-    placeholderData: keptFor(id),
+    placeholderData: keptFor(id, view),
   })
 }
 
@@ -240,9 +240,8 @@ export function useShares(id: string, enabled: boolean) {
 
 export type Access = 'owner' | 'grantee' | 'admin' | 'checking'
 
-export function useAccess(run: Pick<RunDetail, 'id' | 'shared_by'>): Access {
+export function useAccess(run: Pick<RunDetail, 'shared_by' | 'owner'>): Access {
   const me = useMe()
-  const shares = useShares(run.id, run.shared_by === null)
   if (run.shared_by !== null) {
     return 'grantee'
   }
@@ -252,8 +251,5 @@ export function useAccess(run: Pick<RunDetail, 'id' | 'shared_by'>): Access {
   if (me.data.user.role !== 'admin') {
     return 'owner'
   }
-  if (shares.isPending) {
-    return 'checking'
-  }
-  return shares.isError ? 'admin' : 'owner'
+  return run.owner.username === me.data.user.username ? 'owner' : 'admin'
 }

@@ -39,7 +39,7 @@ describe('Positions', () => {
     expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('-₹50.00')
     expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('₹62.03')
     expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('3 fills · excl. brokerage')
-    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('₹15.00')
+    expect(screen.getByRole('group', { name: 'Measured slippage' })).toHaveTextContent('₹15.00')
   })
 
   it('says one fill in the singular', () => {
@@ -52,7 +52,7 @@ describe('Positions', () => {
     const line = screen.getByRole('group', { name: 'Percentage slippage' })
     expect(line).toHaveTextContent('₹25.00')
     expect(line).toHaveTextContent('moves no decision')
-    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('₹15.00')
+    expect(screen.getByRole('group', { name: 'Measured slippage' })).toHaveTextContent('₹15.00')
     expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹1,23,456.78')
   })
 
@@ -68,7 +68,7 @@ describe('Positions', () => {
 
   it('says measured slippage it was not given is unknown, not unset', () => {
     render(<Positions positions={[]} pnl={{ ...PNL, slippage_paise: null }} fills={0} />)
-    expect(screen.getByRole('group', { name: 'Spread slippage' })).toHaveTextContent('unknown')
+    expect(screen.getByRole('group', { name: 'Measured slippage' })).toHaveTextContent('unknown')
   })
 
   it('says a replay does not name its cost rows, and shows no sum before a state has come', () => {

@@ -118,9 +118,25 @@ function AdjustDrawer({ state }: { state: RunViewState }) {
   )
 }
 
+interface Settling {
+  data: unknown
+  isError: boolean
+}
+
+function useShownView(chosen: string, reads: Settling[]) {
+  const [shown, setShown] = useState(chosen)
+  const settled = reads.every((read) => read.data !== undefined || read.isError)
+  if (settled && shown !== chosen) {
+    setShown(chosen)
+  }
+  return settled ? chosen : shown
+}
+
 export function RunView({ state }: { state: RunViewState }) {
-  const { detail, view, applied, owner, trials, strategyType } = state
+  const { detail, applied, owner, trials, strategyType } = state
   const [tab, setTab] = useState<Tab>('overview')
+  const next = [useMetrics(detail.id, state.view, true), useDaily(detail.id, state.view, true)]
+  const view = useShownView(state.view, next)
   const metrics = useMetrics(detail.id, view, true)
   const daily = useDaily(detail.id, view, true)
   const adjustments = useAdjustments(detail.id, true)

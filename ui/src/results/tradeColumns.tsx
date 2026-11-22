@@ -51,7 +51,7 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     { key: 'entry_price', header: 'Entry price', cell: (trade) => formatRupees(trade.entry_price_paise) },
     { key: 'exit_price', header: 'Exit price', cell: (trade) => money(trade.exit_price_paise) },
     { key: 'gross', header: 'Gross', cell: (trade) => money(trade.gross_pnl_paise) },
-    { key: 'spread', header: 'Spread slippage', cell: (trade) => money(trade.spread_slippage_paise) },
+    { key: 'spread', header: 'Measured slippage', cell: (trade) => money(trade.spread_slippage_paise) },
     { key: 'pct', header: '% slippage', cell: (trade) => nano(trade.pct_slippage_nano_paise) },
     { key: 'charges', header: 'Charges', cell: (trade) => nano(trade.charges_nano_paise) },
     { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },

@@ -21,6 +21,17 @@ function held(route: Route) {
   return { later, answer: () => answer() }
 }
 
+const BUCKET = {
+  key: '0',
+  trades: 12,
+  win_rate: 0.75,
+  net_pnl_paise: 346903,
+  avg_win_paise: 84225,
+  avg_loss_paise: -276231,
+  max_profit_paise: 173486,
+  max_loss_paise: -761896,
+}
+
 const ADJUSTED = {
   slippage_pct_ppb: 15000000,
   slippage_scope: 'every_fill',
@@ -118,7 +129,59 @@ describe('pages that keep still while they read', () => {
     await userEvent.click(screen.getByRole('menuitemradio', { name: /^slippage 1\.5%/ }))
     expect(net().getByText('-₹3,469.03')).toBeInTheDocument()
     expect(screen.queryByText('Reading the view…')).not.toBeInTheDocument()
+    const title = () => within(screen.getByLabelText('The view shown'))
+    expect(title().getByText(/^The base view/)).toBeInTheDocument()
+    expect(title().queryByText(/^An adjustment/)).not.toBeInTheDocument()
     next.answer()
     await waitFor(() => expect(net().getByText('-₹10,410.01')).toBeInTheDocument())
+    expect(title().getByText(/^An adjustment: slippage 1\.5%/)).toBeInTheDocument()
+  })
+
+  it("never shows one view's breakdown under another view's name", async () => {
+    const next = held(json({ by: 'dte', rows: [{ ...BUCKET, key: '9', net_pnl_paise: -1041001 }] }))
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        ...viewRoutes('a1', -1041001, 7),
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
+        [`GET ${RUN}/breakdown?adjustment=a1&by=dte`]: next.later,
+        [`GET ${RUN}/adjustments`]: json({
+          current_adjustment_id: null,
+          items: [{ adjustment_id: 'a1', settings: ADJUSTED, created_ts: 0, created_by: 'ann', metrics: metrics(-1041001, 7) }],
+        }),
+      }),
+    )
+    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
+    const table = () => screen.queryByRole('table', { name: 'By DTE' })
+    await waitFor(() => expect(table()).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /^slippage 1\.5%/ }))
+    await waitFor(() =>
+      expect(within(screen.getByLabelText('The view shown')).getByText(/^An adjustment/)).toBeInTheDocument(),
+    )
+    expect(table()).not.toBeInTheDocument()
+    next.answer()
+    await waitFor(() => expect(within(table() as HTMLElement).getByRole('cell', { name: '9' })).toBeInTheDocument())
+  })
+
+  it('keeps a breakdown under its own name while the next one is read', async () => {
+    const next = held(json({ by: 'weekday', rows: [{ ...BUCKET, key: 'tue' }] }))
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
+        [`GET ${RUN}/breakdown?adjustment=base&by=weekday`]: next.later,
+      }),
+    )
+    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
+    expect(await screen.findByRole('table', { name: 'By DTE' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Break down by'), 'weekday')
+    expect(within(screen.getByRole('table', { name: 'By DTE' })).getByRole('cell', { name: '0' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'By Weekday' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/weekday and DTE are confounded/)).not.toBeInTheDocument()
+    next.answer()
+    const weekday = await screen.findByRole('table', { name: 'By Weekday' })
+    expect(within(weekday).getByRole('cell', { name: 'tue' })).toBeInTheDocument()
+    expect(screen.getByText(/weekday and DTE are confounded/)).toBeInTheDocument()
   })
 })

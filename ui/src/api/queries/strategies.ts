@@ -35,15 +35,18 @@ export function useStrategies(archived = false, enabled = true) {
 
 export type StrategyAccess = 'owner' | 'admin' | 'checking'
 
-export function useStrategyAccess(id: string): StrategyAccess {
+export function useStrategyAccess(id: string, owner: string | null = null): StrategyAccess {
   const me = useMe()
   const admin = me.data?.user.role === 'admin'
-  const own = useStrategies(true, admin)
+  const own = useStrategies(true, admin && owner === null)
   if (!me.data) {
     return 'checking'
   }
   if (!admin) {
     return 'owner'
+  }
+  if (owner !== null) {
+    return owner === me.data.user.username ? 'owner' : 'admin'
   }
   if (own.isError) {
     return 'admin'

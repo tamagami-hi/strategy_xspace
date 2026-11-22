@@ -208,6 +208,7 @@ describe('comparing two Sharpe ratios', () => {
   it("is not offered to an admin reading another user's run", async () => {
     renderAt(PATH, routes({
       'GET /api/v1/auth/me': signedIn('admin'),
+      'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'strangle', owner: { username: 'ben' } }),
       'GET /api/v1/runs/r2/shares': json({ error: { code: 'not_found', message: 'not found' } }, 404),
     }))
     await screen.findByRole('table', { name: 'Headline metrics' })

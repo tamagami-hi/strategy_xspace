@@ -1,6 +1,9 @@
+import { EXCL_BROKERAGE } from './Tiles'
+
 export const TIPS: Record<string, string> = {
   net_pnl: 'What the view made after charges and slippage.',
-  gross_pnl: 'What the view made before charges and slippage.',
+  gross_pnl:
+    'What the view made at its fill prices, so the measured slippage is inside it; before the charges and the slippage percentage.',
   charges: 'Brokerage, taxes and exchange charges paid on every fill.',
   slippage_measured: 'What the fills met against their seen price: the spread and the delay.',
   slippage_pct: "The strategy's slippage percentage of the premium, charged after the run.",
@@ -40,7 +43,7 @@ export const TIPS: Record<string, string> = {
   intraday_max_drawdown: 'The deepest fall of the open P&L inside a day.',
   sharpe_lo: "Sharpe with Lo's correction for days that resemble each other.",
   omega_0: 'Gains over losses around zero, over every day.',
-  gain_to_pain: 'Net P&L over the sum of the losing days.',
+  gain_to_pain: 'Net P&L over the sum of the losing months.',
   recovery_factor: 'Net P&L over the maximum drawdown.',
   ulcer_index: 'The depth and length of drawdowns together, as one number.',
   ulcer_performance: 'Return over the ulcer index.',
@@ -73,4 +76,13 @@ export const TIPS: Record<string, string> = {
   corr_index_oc: "How the daily P&L moved with NIFTY's open to close.",
   corr_vix_change: "How the daily P&L moved with India VIX's daily change.",
   beta_index: 'The daily P&L for each unit of the index move.',
+}
+
+const CHARGES_EXCL_BROKERAGE = 'Taxes and exchange charges paid on every fill; this view charged no brokerage.'
+
+export function tipOf(key: string, labels: readonly string[] = []) {
+  if (key === 'charges' && labels.includes(EXCL_BROKERAGE)) {
+    return CHARGES_EXCL_BROKERAGE
+  }
+  return TIPS[key]
 }

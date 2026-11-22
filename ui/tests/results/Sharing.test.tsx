@@ -10,6 +10,7 @@ vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeChart
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
 const SHARES = `${RUN}/shares`
+const ADMINS = { ...DETAIL, owner: { username: 'admin' } }
 const BEN = { grantee: { id: 'u2', username: 'ben' }, created_ts: 1792381801000 }
 
 describe('sharing a run', () => {
@@ -79,22 +80,21 @@ describe('sharing a run', () => {
   })
 
   it('lets an admin adjust and share a run of their own', async () => {
-    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: json({ items: [] }) }))
+    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${RUN}`]: json(ADMINS), [`GET ${SHARES}`]: json({ items: [] }) }))
     expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
     expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
   })
 
-  it('holds the panel read-only until it knows whose the run is', async () => {
-    let answer: (response: Response) => void = () => undefined
-    const pending = new Promise<Response>((resolve) => {
-      answer = resolve
-    })
-    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: (() => pending) as never }))
-    await screen.findByRole('button', { name: 'Choose the view' })
-    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
-    answer(Response.json({ items: [] }))
+  it("knows an admin's own run from its owner, while the shares are read and when their read fails", async () => {
+    const pending = new Promise<Response>(() => undefined)
+    const first = renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${RUN}`]: json(ADMINS), [`GET ${SHARES}`]: (() => pending) as never }))
     expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
+    first.view.unmount()
+    const failed = json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500)
+    renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${RUN}`]: json(ADMINS), [`GET ${SHARES}`]: failed }))
+    expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
+    expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
   })
 
   it('names the view on every tab', async () => {

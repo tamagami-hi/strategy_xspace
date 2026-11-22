@@ -9,7 +9,7 @@ import styles from '../styles/results.module.css'
 import { figureLine, figureTitle } from './analysisLabels'
 import { requestedText, unfinishedText } from './analysisStatus'
 import { FigureBody } from './AnalysisView'
-import { analysesOf } from './viewAnalyses'
+import { analysesOf, newestOf } from './viewAnalyses'
 
 const CHARTS_SUITE = 'full'
 
@@ -23,7 +23,7 @@ export interface ViewCharts {
 
 export function useViewCharts(detail: RunDetail, view: string, applied: Applied | null, owner: boolean): ViewCharts {
   const adjustment = view === 'base' ? null : view
-  const suite = analysesOf(detail, adjustment, applied).find((each) => each.kind === CHARTS_SUITE) ?? null
+  const suite = newestOf(analysesOf(detail, adjustment, applied).filter((each) => each.kind === CHARTS_SUITE))
   const market = useMarketStatus(true)
   const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
   return { run: detail.id, adjustment, suite, starts: told ?? market.data?.queued_work_starts_ts ?? null, owner }

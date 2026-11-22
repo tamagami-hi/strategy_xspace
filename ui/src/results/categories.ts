@@ -82,7 +82,7 @@ export const PERFORMANCE: readonly Section[] = [
       ['charges_by_component', 'Charges by component', 'fills'],
       ['cost_share_of_gross', 'Costs as a share of gross', 'fills'],
       ['cost_per_trade', 'Cost per trade', 'trades'],
-      ['slippage_measured', 'Spread slippage', 'fills'],
+      ['slippage_measured', 'Measured slippage', 'fills'],
       ['slippage_pct', 'Percentage slippage', 'fills'],
     ],
   },

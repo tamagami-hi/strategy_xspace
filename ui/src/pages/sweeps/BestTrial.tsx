@@ -3,7 +3,7 @@ import type { Trial } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
 import { counted } from '../../format/counts'
 import { EXCL_BROKERAGE, NOT_YET, TileGrid, type TileView, valueText } from '../../results/Tiles'
-import { TIPS } from '../../results/tips'
+import { tipOf } from '../../results/tips'
 import { type MetricColumn, metricsShown } from './TrialTable'
 import { parametersText } from './trialText'
 
@@ -21,15 +21,16 @@ function tileOf(trial: Trial, [key, label, basis]: MetricColumn, objective: stri
   const metric = trial.metrics?.[key]
   const brokerage = key === 'net_pnl' && trial.metrics?.labels.includes(EXCL_BROKERAGE)
   const more = [key === objective ? OBJECTIVE_LINE : null, brokerage ? EXCL_BROKERAGE : null]
+  const tip = tipOf(key, trial.metrics?.labels)
   if (metric === undefined) {
-    return { label, value: NOT_YET, sample: '', more, tip: TIPS[key] }
+    return { label, value: NOT_YET, sample: '', more, tip }
   }
   return {
     label,
     value: valueText(metric),
     sample: basis === '' ? '' : counted(metric.n, basis),
     more,
-    tip: TIPS[key],
+    tip,
     tone: toneOf(key, metric.value),
   }
 }

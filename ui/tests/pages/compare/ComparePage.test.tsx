@@ -175,6 +175,25 @@ describe('the compare page', () => {
     await userEvent.click(within(picker).getByRole('button', { name: 'Remove run r1' }))
     await waitFor(() => expect(router.state.location.search).toEqual({ runs: 'r2' }))
   })
+
+  it('names each run picked by its name, a shared one too, and a removed one as removed, never by its id', async () => {
+    renderAt('/compare?runs=r1,r2,gone', {
+      ...runRoutes(),
+      'GET /api/v1/runs?limit=500': json({ items: [], next_cursor: null, total: 0 }),
+      [COMPARE]: json(REPLY),
+    })
+    const picker = await screen.findByRole('group', { name: 'The runs compared' })
+    await waitFor(() =>
+      expect(within(picker).getAllByRole('button', { name: /^Remove / }).map((each) => each.getAttribute('aria-label'))).toEqual([
+        'Remove straddle',
+        'Remove strangle',
+        'Remove a run since removed',
+      ]),
+    )
+    await screen.findByRole('table', { name: 'Headline metrics' })
+    expect(screen.queryByText(/\bgone\b/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/\br1\b/)).not.toBeInTheDocument()
+  })
 })
 
 function listed(id: string) {

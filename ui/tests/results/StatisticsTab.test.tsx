@@ -298,6 +298,18 @@ describe('the statistics tab', () => {
     expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
   })
 
+  it("opens on the view's newest finished analysis, not an older one that failed", async () => {
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: json({
+        ...DETAIL,
+        analyses: [{ analysis_id: 'an0', adjustment_id: null, kind: 'full', status: 'failed' }, LISTED],
+      }),
+      'GET /api/v1/analyses/an0': json({ ...DONE, id: 'an0', status: 'failed', figures: [], tables: [] }),
+      [`GET ${ANALYSIS}`]: json(DONE),
+    })
+    expect(await within(region).findByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
+  })
+
   it('says analysis queued, with its start, for an adjustment just applied', async () => {
     const applied = {
       adjustment_id: 'a1',

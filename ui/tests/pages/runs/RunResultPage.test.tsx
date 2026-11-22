@@ -191,7 +191,7 @@ describe('the run result', () => {
         .map((heading) => heading.textContent),
     ).toEqual(['Returns', 'Trade statistics', 'Risk-adjusted ratios', 'Costs'])
     expect(
-      within(screen.getByRole('region', { name: 'Costs' })).getByRole('group', { name: 'Spread slippage' }),
+      within(screen.getByLabelText('Costs', { selector: 'div' })).getByRole('group', { name: 'Measured slippage' }),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
     const risk = await screen.findByRole('tabpanel', { name: 'Risk' })

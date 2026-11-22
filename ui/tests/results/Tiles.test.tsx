@@ -11,7 +11,7 @@ const LISTED: readonly TileLine[] = [
   ['net_pnl', 'Net P&L', 'days'],
   ['gross_pnl', 'Gross P&L', 'days'],
   ['charges', 'Charges', 'fills'],
-  ['slippage_measured', 'Spread slippage', 'fills'],
+  ['slippage_measured', 'Measured slippage', 'fills'],
   ['slippage_pct', 'Percentage slippage', 'fills'],
   ['trades', 'Trades', 'trades'],
   ['days_traded', 'Days traded', 'days'],
@@ -170,7 +170,7 @@ describe('the headline tiles', () => {
       'Net P&L',
       'Gross P&L',
       'Charges',
-      'Spread slippage',
+      'Measured slippage',
       'Percentage slippage',
       'Trades',
       'Days traded',
@@ -267,7 +267,7 @@ describe('the headline tiles', () => {
     expect(valueText({ value: 7, n: 1, unit: 'count' })).toBe('7')
     expect(valueText({ value: 1.234, n: 1, unit: 'number' })).toBe('1.23')
     expect(valueText({ value: null, n: 1, unit: 'number' })).toBe('unknown')
-    expect(valueText({ value: 16114.615384615385, n: 13, unit: 'seconds' })).toBe('4 h 28 min')
+    expect(valueText({ value: 16114.615384615385, n: 13, unit: 'seconds' })).toBe('4 h 29 min')
   })
 })
 

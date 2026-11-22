@@ -48,7 +48,7 @@ describe('the slippage section of Performance, Costs', () => {
       'This run fills each order at the touch 1 s after its decision, and every fill did.',
     )
     expect(tile(section, 'Measured slippage')).toHaveTextContent('₹39.005 fills')
-    expect(tile(section, 'Against the mid')).toHaveTextContent('₹61.75')
+    expect(tile(section, 'The spread, against the mid')).toHaveTextContent('₹61.75')
     expect(tile(section, 'Per trade')).toHaveTextContent('₹13.003 trades')
     expect(tile(section, 'Per fill')).toHaveTextContent('₹7.80')
     expect(tile(section, 'On entries')).toHaveTextContent('₹32.503 entry fills')

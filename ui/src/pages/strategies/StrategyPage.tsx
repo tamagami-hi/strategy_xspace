@@ -52,7 +52,7 @@ function Sharing({ detail, shown, owner }: { detail: StrategyFull; shown: number
 }
 
 function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
-  const access = useStrategyAccess(detail.id)
+  const access = useStrategyAccess(detail.id, detail.owner_username)
   const owner = access === 'owner'
   const [tab, setTab] = useState<StrategyTab>('definition')
   return (

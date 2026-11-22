@@ -44,7 +44,7 @@ export function Positions({
         <Tile label="Realised" value={money(pnl?.realised_paise)} />
         <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />
         <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${counted(fills, 'fills')} · excl. brokerage`} />
-        <Tile label="Spread slippage" value={money(pnl?.slippage_paise)} />
+        <Tile label="Measured slippage" value={money(pnl?.slippage_paise)} />
         <Tile label="Percentage slippage" value={percentageText(pnl)} basis="moves no decision" />
       </div>
       <p className={styles.note}>The replay does not say whether its cost rows are verified.</p>

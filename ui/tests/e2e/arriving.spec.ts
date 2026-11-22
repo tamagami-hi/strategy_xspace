@@ -132,7 +132,7 @@ test('a day opens from the result with the strategy attached, and it trades', as
   const positions = page.getByRole('region', { name: 'Positions and P&L' })
   await expect(positions.getByRole('group', { name: 'Charges' })).toContainText(SOME_FILLS, { timeout: 60_000 })
   await expect(positions.getByRole('group', { name: 'Charges' })).toContainText('₹')
-  await expect(positions.getByRole('group', { name: 'Spread slippage' })).toContainText('₹')
+  await expect(positions.getByRole('group', { name: 'Measured slippage' })).toContainText('₹')
   await expect(positions.getByRole('group', { name: 'Percentage slippage' }).locator('strong')).toHaveText(
     NOT_ZERO_RUPEES,
   )

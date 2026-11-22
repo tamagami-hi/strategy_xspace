@@ -148,7 +148,7 @@ describe('the trades tab', () => {
       'Entry price',
       'Exit price',
       'Gross',
-      'Spread slippage',
+      'Measured slippage',
       '% slippage',
       'Charges',
       'MAE',

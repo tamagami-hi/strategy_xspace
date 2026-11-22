@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
+import { ApiError } from '../../api/client'
 import { useCompare } from '../../api/queries/analyses'
 import { useAdjustments, useRun } from '../../api/queries/results'
 import { useRunList } from '../../api/queries/runs'
@@ -18,6 +19,10 @@ import { CompareSharpe } from './CompareSharpe'
 
 const MAX_RUNS = 6
 const PAIR = 2
+const REMOVED_RUN = 'a run since removed'
+const READING_RUN = 'a run, being read'
+const UNREAD_RUN = 'a run not read'
+const NOT_FOUND = 404
 
 const HEADLINE = [
   ['net_pnl', 'Net P&L'],
@@ -49,8 +54,9 @@ export function compareIds(runs: string | undefined) {
 function ViewChooser({ id, chosen, onChoose }: { id: string; chosen: string | undefined; onChoose: (view: string) => void }) {
   const run = useRun(id)
   const adjustments = useAdjustments(id, true)
+  const listed = useRunList().data?.find((each) => each.id === id)?.name
   if (!run.data) {
-    return <FailedRead what={`Run ${id}`} error={run.error} />
+    return <FailedRead what={listed ?? 'A run picked'} error={run.error} />
   }
   const rows = adjustments.data?.items ?? []
   return (
@@ -166,17 +172,28 @@ function Compared({ ids }: { ids: string[] }) {
   )
 }
 
+function PickedRun({ id, listed, onRemove }: { id: string; listed: string | undefined; onRemove: () => void }) {
+  const run = useRun(id)
+  const gone = run.error instanceof ApiError && run.error.status === NOT_FOUND
+  const name = listed ?? run.data?.name ?? (gone ? REMOVED_RUN : run.isError ? UNREAD_RUN : READING_RUN)
+  return <Chip label={name} onRemove={onRemove} />
+}
+
 function RunPicker({ ids }: { ids: string[] }) {
   const navigate = useNavigate()
   const runs = useRunList()
   const finished = (runs.data ?? []).filter((run) => run.status === 'done')
-  const nameOf = (id: string) => finished.find((run) => run.id === id)?.name ?? id
   const choose = (next: string[]) => void navigate({ to: '/compare', search: { runs: next.length > 0 ? next.join(',') : undefined } })
   const left = finished.filter((run) => !ids.includes(run.id))
   return (
     <div role="group" aria-label="The runs compared" className={styles.toolbar}>
       {ids.map((id) => (
-        <Chip key={id} label={nameOf(id)} onRemove={() => choose(ids.filter((each) => each !== id))} />
+        <PickedRun
+          key={id}
+          id={id}
+          listed={finished.find((run) => run.id === id)?.name}
+          onRemove={() => choose(ids.filter((each) => each !== id))}
+        />
       ))}
       <label className={styles.pickRun}>
         Add a run

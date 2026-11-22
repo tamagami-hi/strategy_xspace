@@ -14,7 +14,7 @@ import {
   shownValue,
   valueText,
 } from './Tiles'
-import { TIPS } from './tips'
+import { tipOf } from './tips'
 
 const PERCENT_PLACES = 2
 const GAIN_LOSS = new Set([
@@ -162,18 +162,19 @@ function toneOf(key: string, metric: Metric) {
 
 export function metricTile(line: TileLine, metrics: Metrics, basis: TileBasis = NO_BASIS): TileView {
   const [key, label] = line
+  const tip = tipOf(key, metrics.labels)
   if (key === 'days_kept') {
-    return { ...keptView(basis.days), tip: TIPS[key] }
+    return { ...keptView(basis.days), tip }
   }
   if (key === 'longest_drawdown') {
-    return { ...longestView(basis.days), tip: TIPS[key] }
+    return { ...longestView(basis.days), tip }
   }
   if (key === 'family_trials') {
-    return { ...trialsView(basis.trials), tip: TIPS[key] }
+    return { ...trialsView(basis.trials), tip }
   }
   const named = key === PSR_BENCHMARK && basis.benchmarkSharpe != null ? `${label} of ${basis.benchmarkSharpe}` : label
   const view = metricView(line, metrics, basis)
-  return { ...view, label: named, tip: TIPS[key] }
+  return { ...view, label: named, tip }
 }
 
 export function metricTiles(lines: readonly TileLine[], metrics: Metrics, basis: TileBasis = NO_BASIS) {

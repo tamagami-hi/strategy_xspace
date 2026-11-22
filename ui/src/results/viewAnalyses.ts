@@ -8,3 +8,7 @@ export function analysesOf(detail: RunDetail, adjustment: string | null, applied
   }
   return [{ analysis_id: fresh, adjustment_id: adjustment, kind: 'full', status: 'queued' }]
 }
+
+export function newestOf(listed: RunAnalysis[]): RunAnalysis | null {
+  return listed.findLast((each) => each.status === 'done') ?? listed.at(-1) ?? null
+}

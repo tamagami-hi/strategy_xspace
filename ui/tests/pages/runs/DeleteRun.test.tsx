@@ -114,9 +114,10 @@ describe('deleting a run', () => {
   it("offers the admin no delete of another user's run", async () => {
     open({
       [ME]: signedIn('admin'),
+      [`GET ${RUN}`]: json({ ...DETAIL, owner: { username: 'ben' } }),
       [`GET ${RUN}/shares`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
     })
-    await screen.findByText("Opened as the admin, read-only: this is ann's run")
+    await screen.findByText("Opened as the admin, read-only: this is ben's run")
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 

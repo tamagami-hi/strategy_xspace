@@ -16,8 +16,9 @@ test('a run shows the slippage its fills met, in Performance, Costs, beside what
   const measured = section.getByRole('group', { name: 'Measured slippage' })
   await expect(measured).toContainText('₹')
   await expect(measured).toContainText(/\d+ fills/)
-  const spread = await costs.getByRole('group', { name: 'Spread slippage' }).locator('strong').textContent()
-  await expect(measured.locator('strong')).toHaveText(spread ?? '')
+  const tile = costs.locator('div[aria-label="Costs"]').getByRole('group', { name: 'Measured slippage' })
+  const total = await tile.locator('strong').textContent()
+  await expect(measured.locator('strong')).toHaveText(total ?? '')
   await expect(section.getByRole('group', { name: 'What the percentage takes' })).toContainText(/₹.*fills in its scope/)
   await expect(section.getByText(/^This run fills each order at the touch 1 s after its decision/)).toBeVisible()
   for (const chart of ['Slippage by time of day', 'Distribution of slippage']) {

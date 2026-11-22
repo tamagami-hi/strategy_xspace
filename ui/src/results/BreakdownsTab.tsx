@@ -19,6 +19,8 @@ const KINDS = [
   ['vix_band', 'VIX band'],
 ] as const
 
+const WORKER_BREAKDOWNS = ['charts_dte_weekday', 'charts_time_of_day', 'charts_leg']
+
 const HEADERS = ['Trades', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
 
 function winRate(row: BreakdownRow) {
@@ -82,15 +84,20 @@ function Rows({ name, by, rows }: { name: string; by: BreakdownBy; rows: Breakdo
 export function BreakdownsTab({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
   const [by, setBy] = useState<BreakdownBy>('dte')
   const breakdown = useBreakdown(run, view, by)
-  const name = KINDS.find(([kind]) => kind === by)?.[1] ?? by
+  const shown = breakdown.data?.by ?? by
+  const name = KINDS.find(([kind]) => kind === shown)?.[1] ?? shown
   return (
     <section aria-label="Breakdowns" className={styles.section}>
       <div className={styles.controls}>
         <Choose label="Break down by" value={by} options={KINDS} onChange={setBy} />
       </div>
       <Problems error={breakdown.error} />
-      {breakdown.data && <Rows name={name} by={by} rows={breakdown.data.rows} />}
-      <WorkerChart charts={charts} name="charts_dte_weekday" />
+      {breakdown.data && <Rows name={name} by={shown} rows={breakdown.data.rows} />}
+      <div className={styles.charts}>
+        {WORKER_BREAKDOWNS.map((name) => (
+          <WorkerChart key={name} charts={charts} name={name} />
+        ))}
+      </div>
     </section>
   )
 }
