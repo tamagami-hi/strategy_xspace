@@ -1,8 +1,13 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { adminNote } from '../../../src/pages/shell/readOnly'
+import { runRoutes } from '../../results/serveRun'
 import { renderAt } from '../../support/routed'
-import { json } from './serve'
+import { json, me } from './serve'
+
+vi.mock('lightweight-charts', async () => (await import('../../results/plotting')).fakeCharts())
+vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
 
 const ACCOUNTS = 'GET /api/v1/admin/users?limit=500'
 const STRATEGIES = 'GET /api/v1/strategies?owner_id=u2&archived=true&limit=100'
@@ -96,6 +101,26 @@ describe('AdminUserWorkPage', () => {
     })
     const row = (await screen.findByRole('link', { name: 'Short straddle' })).closest('tr') as HTMLElement
     expect(within(row).getByText('archived, a copy from bob')).toBeInTheDocument()
+  })
+
+  it('names the owner on the run the admin opens from here, read-only', async () => {
+    renderAt('/admin/users/u2', {
+      ...runRoutes({
+        'GET /api/v1/auth/me': me(),
+        'GET /api/v1/runs/r1/shares': json({ error: { code: 'not_found', message: 'no' } }, 404),
+      }),
+      [ACCOUNTS]: page([ann]),
+      [STRATEGIES]: page([strategy()]),
+      [RUNS]: page([run]),
+    })
+    await userEvent.click(await screen.findByRole('link', { name: 'October' }))
+    expect(await screen.findByText("Opened as the admin, read-only: this is ann's run")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
+  })
+
+  it("says whose strategy the admin reads, or another user's when the way in did not say", () => {
+    expect(adminNote('ann', 'strategy')).toBe("Opened as the admin, read-only: this is ann's strategy")
+    expect(adminNote(undefined, 'run')).toBe("Opened as the admin, read-only: this is another user's run")
   })
 
   it('says when the user has no work', async () => {

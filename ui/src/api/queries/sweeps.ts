@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
+import { paced } from '../paced'
 import { getJson, sendJson } from '../client'
 import type { Page } from '../types'
 import type { Axes, Surface, Sweep, SweepBody, SweepCreated, Trial } from '../types/sweeps'
@@ -67,6 +68,6 @@ export function useSurface(id: string, axes: Axes) {
 export function useFigure(id: string, name: string) {
   return useQuery({
     queryKey: ['analyses', id, 'figures', name],
-    queryFn: () => getJson<Figure>(`/api/v1/analyses/${id}/figures/${encodeURIComponent(name)}`),
+    queryFn: () => paced(() => getJson<Figure>(`/api/v1/analyses/${id}/figures/${encodeURIComponent(name)}`)),
   })
 }

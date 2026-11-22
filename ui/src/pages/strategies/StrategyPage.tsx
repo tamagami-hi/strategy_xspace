@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
@@ -6,6 +6,7 @@ import { Refusal } from '../../builder/DocumentParts'
 import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
+import { adminNote } from '../shell/readOnly'
 import { DefinitionTab } from './Definition'
 import { HoldoutPanel } from './HoldoutPanel'
 import { GiveCopy } from './StrategyActions'
@@ -42,17 +43,22 @@ function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
 }
 
 function Sharing({ detail, shown, owner }: { detail: StrategyFull; shown: number; owner: boolean }) {
-  return owner ? <GiveCopy key={shown} detail={detail} version={shown} /> : <p className={styles.note}>Only its owner gives copies.</p>
+  return owner ? (
+    <GiveCopy key={shown} detail={detail} version={shown} />
+  ) : (
+    <p className={styles.note}>Only its owner gives copies.</p>
+  )
 }
 
 function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const access = useStrategyAccess(detail.id)
   const owner = access === 'owner'
   const [tab, setTab] = useState<StrategyTab>('definition')
+  const ownerName = useRouterState({ select: (state) => state.location.state.owner })
   return (
     <>
       <StrategyHeader detail={detail} shown={shown} owner={owner} />
-      {access === 'admin' && <p className={styles.note}>Opened as the admin, read-only: this is another user's strategy</p>}
+      {access === 'admin' && <p className={styles.note}>{adminNote(ownerName, 'strategy')}</p>}
       <Tabs label="The strategy" tabs={TABS} chosen={tab} onChoose={setTab}>
         {tab === 'definition' && <DefinitionTab key={shown} detail={detail} shown={shown} canEdit={owner} />}
         {tab === 'versions' && <Versions detail={detail} shown={shown} />}
@@ -71,7 +77,9 @@ export function StrategyPage() {
     <section className={styles.page} aria-label="Strategy">
       {detail.isPending && <p className={styles.note}>Reading the strategy…</p>}
       <Refusal error={detail.error} />
-      {detail.data && <Shown detail={detail.data} shown={version === undefined ? detail.data.latest_version : Number(version)} />}
+      {detail.data && (
+        <Shown detail={detail.data} shown={version === undefined ? detail.data.latest_version : Number(version)} />
+      )}
     </section>
   )
 }

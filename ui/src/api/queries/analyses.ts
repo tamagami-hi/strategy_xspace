@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
 import { ApiError, getJson, sendJson } from '../client'
+import { paced } from '../paced'
 import type { AnalysisCreated, AnalysisDetail, AnalysisReport, Comparison, NewAnalysis } from '../types/analyses'
 import { useToken } from './admin'
 
@@ -39,7 +40,7 @@ export function useReport(id: string) {
 export function useFigure(id: string, name: string) {
   return useQuery({
     queryKey: ['analyses', id, 'figures', name],
-    queryFn: () => getJson<Figure>(`/api/v1/analyses/${id}/figures/${name}`),
+    queryFn: () => paced(() => getJson<Figure>(`/api/v1/analyses/${id}/figures/${name}`)),
   })
 }
 

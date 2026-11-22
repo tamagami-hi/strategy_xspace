@@ -188,6 +188,10 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_costs: ['Costs', 'Charges and slippage against gross P&L.'],
   charts_mae_mfe: ['MAE and MFE', 'Each trade’s worst and best open P&L against its result.'],
   charts_dte_weekday: ['DTE and weekday', 'Net P&L by DTE and weekday together.'],
+  charts_dte: ['By days to expiry', 'Net P&L by the days to expiry at entry.'],
+  charts_weekday: ['By weekday', 'Net P&L by weekday; weekday and DTE are confounded.'],
+  charts_time_of_day: ['By time of entry', 'Net P&L by the time of entry, in 15-minute buckets.'],
+  charts_leg: ['By leg', 'Net P&L by leg.'],
 }
 
 export function analysisOf(key: string) {

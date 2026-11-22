@@ -18,12 +18,12 @@ function daysDone(row: WorkRun) {
   return row.days_total === null ? '' : partOf(row.days_done ?? 0, row.days_total, 'days')
 }
 
-const STRATEGY_COLUMNS: Column<WorkStrategy>[] = [
+const strategyColumns = (owner: string): Column<WorkStrategy>[] => [
   {
     key: 'name',
     header: 'Name',
     cell: (row) => (
-      <Link to="/strategies/$id" params={{ id: row.id }}>
+      <Link to="/strategies/$id" params={{ id: row.id }} state={{ owner }}>
         {row.name}
       </Link>
     ),
@@ -34,12 +34,12 @@ const STRATEGY_COLUMNS: Column<WorkStrategy>[] = [
   { key: 'note', header: 'Note', cell: strategyNote },
 ]
 
-const RUN_COLUMNS: Column<WorkRun>[] = [
+const runColumns = (owner: string): Column<WorkRun>[] => [
   {
     key: 'name',
     header: 'Name',
     cell: (row) => (
-      <Link to="/runs/$id" params={{ id: row.id }}>
+      <Link to="/runs/$id" params={{ id: row.id }} state={{ owner }}>
         {row.name}
       </Link>
     ),
@@ -50,7 +50,7 @@ const RUN_COLUMNS: Column<WorkRun>[] = [
   { key: 'days', header: 'Days', cell: daysDone },
 ]
 
-function Work({ id }: { id: string }) {
+function Work({ id, owner }: { id: string; owner: string }) {
   const strategies = usePages<WorkStrategy>(
     ['admin', 'work', id, 'strategies'],
     `/api/v1/strategies?owner_id=${id}&archived=true&limit=100`,
@@ -62,7 +62,7 @@ function Work({ id }: { id: string }) {
       <h3>Strategies</h3>
       <VirtualTable
         label="Strategies"
-        columns={STRATEGY_COLUMNS}
+        columns={strategyColumns(owner)}
         rows={rowsOf(strategies.data)}
         rowKey={(row) => row.id}
         empty="No strategy is saved"
@@ -71,7 +71,7 @@ function Work({ id }: { id: string }) {
       <h3>Runs</h3>
       <VirtualTable
         label="Runs"
-        columns={RUN_COLUMNS}
+        columns={runColumns(owner)}
         rows={rowsOf(runs.data)}
         rowKey={(row) => row.id}
         empty="No run is started"
@@ -94,10 +94,10 @@ export function AdminUserWorkPage() {
       <Problems error={accounts.error} />
       {account && <h2>The work of {account.username}</h2>}
       <p className={styles.note}>
-        Everything here opens read-only: the server refuses any change to another user's work. Each opening is recorded in
-        the audit log.
+        Everything here opens read-only: the server refuses any change to another user's work. Each opening is recorded
+        in the audit log.
       </p>
-      {account && <Work id={id} />}
+      {account && <Work id={id} owner={account.username} />}
     </section>
   )
 }
