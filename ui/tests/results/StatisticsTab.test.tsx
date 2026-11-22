@@ -6,68 +6,13 @@ import { CLOSED, renderAt } from '../support/routed'
 import { DETAIL, metrics } from './fixtures'
 import { drawn, resetCharts } from './plotting'
 import { RUN, runRoutes, viewRoutes } from './serveRun'
+import { ANALYSIS, CLOSE, DONE, FIGURE, LISTED, REPORT, RUN_WITH, openAnalysis } from './statistics'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
-const ANALYSIS = '/api/v1/analyses/an1'
-const FIGURE = { data: [{ type: 'histogram', x: [1] }], layout: { title: { text: 'Null' } } }
-const CLOSE = Date.parse('2026-10-19T15:40:00+05:30')
-const REPORT = {
-  status: 'complete',
-  items: {
-    'permutation.p_value': {
-      value: 0.0312,
-      n: 61,
-      ci: null,
-      method: 'sign-flip permutation test',
-      seed: '123',
-      unit: 'p-value',
-    },
-    'permutation.mean_daily_net_pnl': {
-      value: 123456,
-      n: 61,
-      ci: [100000, 150000],
-      method: 'mean of the daily net P&L',
-      seed: null,
-      unit: 'paise per day',
-    },
-  },
-  failed: [],
-  missing: {},
-}
-const DONE = {
-  id: 'an1',
-  status: 'done',
-  kind: 'full',
-  subject_kind: 'run',
-  subject_ids: ['r1'],
-  adjustment_id: null,
-  parameters: {},
-  seed: '123',
-  starts_after_ts: null,
-  summary: { status: 'complete' },
-  figures: ['permutation'],
-  tables: ['permutation'],
-}
-const LISTED = { analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'done' }
-const RUN_WITH = (analyses: unknown[]) => json({ ...DETAIL, analyses })
-
-async function openAnalysis(extra = {}) {
-  const shown = renderAt('/runs/r1', runRoutes(extra))
-  await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
-  return { ...shown, region: await screen.findByRole('region', { name: 'Statistics' }) }
-}
-
 function rowOf(table: HTMLElement, label: string) {
   return within(table).getByRole('cell', { name: label }).closest('tr') as HTMLElement
-}
-
-async function requestForm(region: HTMLElement) {
-  await userEvent.click(within(region).getByRole('button', { name: 'Another analysis' }))
-  return within(await screen.findByRole('dialog', { name: 'Another analysis' })).getByRole('group', {
-    name: 'Another analysis',
-  })
 }
 
 describe('the statistics tab', () => {
@@ -348,108 +293,6 @@ describe('the statistics tab', () => {
     await screen.findByText("Recorded one more trial of the strategy's family: 2 trials")
     await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
     expect(await screen.findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
-  })
-
-  it("lets the owner ask for another analysis in http-api §6's shape, and says when it starts", async () => {
-    const { region, sent } = await openAnalysis({
-      [`GET ${RUN}`]: RUN_WITH([LISTED]),
-      [`GET ${ANALYSIS}`]: json(DONE),
-      [`GET ${ANALYSIS}/report`]: json(REPORT),
-      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
-      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: CLOSE }, 202),
-    })
-    const form = await requestForm(region)
-    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'monte_carlo')
-    await userEvent.type(within(form).getByLabelText('Seed'), '42')
-    await userEvent.type(within(form).getByLabelText('Parameters, as JSON'), '{{"paths":1000}')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByText('analysis requested, starts after 15:40')).toBeInTheDocument()
-    expect(changes(sent)).toEqual([
-      {
-        method: 'POST',
-        path: '/api/v1/analyses',
-        csrf: 'the-csrf',
-        body: {
-          subject_kind: 'run',
-          subject_ids: ['r1'],
-          kind: 'monte_carlo',
-          parameters: { paths: 1000 },
-          seed: '42',
-        },
-      },
-    ])
-    expect(within(form).getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/analyses/an2')
-  })
-
-  it('asks for the attribution of the view shown, among the kinds, and says what it needs', async () => {
-    const { region, sent } = await openAnalysis({
-      [`GET ${RUN}`]: RUN_WITH([LISTED]),
-      [`GET ${ANALYSIS}`]: json(DONE),
-      [`GET ${ANALYSIS}/report`]: json(REPORT),
-      [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
-      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: CLOSE }, 202),
-    })
-    const form = await requestForm(region)
-    expect(within(form).getByText(/Attribution reads the market again/)).toBeInTheDocument()
-    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'attribution')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByText('analysis requested, starts after 15:40')).toBeInTheDocument()
-    expect(changes(sent)).toEqual([
-      {
-        method: 'POST',
-        path: '/api/v1/analyses',
-        csrf: 'the-csrf',
-        body: { subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} },
-      },
-    ])
-  })
-
-  it('names the adjustment shown, and sends no seed or parameters it was not given', async () => {
-    const { region, sent } = await openAnalysis({
-      ...viewRoutes('a1', 500, 2),
-      [`GET ${RUN}`]: json({ ...DETAIL, current_adjustment_id: 'a1' }),
-      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
-    })
-    const form = await requestForm(region)
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    await waitFor(() => expect(changes(sent)).toHaveLength(1))
-    expect(changes(sent)[0].body).toEqual({
-      subject_kind: 'run',
-      subject_ids: ['r1'],
-      adjustment_id: 'a1',
-      kind: 'full',
-      parameters: {},
-    })
-    expect(await within(form).findByText('analysis requested')).toBeInTheDocument()
-  })
-
-  it('asks for a smile by name and says it reads the market first', async () => {
-    const { region, sent } = await openAnalysis({
-      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
-    })
-    const form = await requestForm(region)
-    expect(within(form).getByText(/The smile reads each kept day of the chain again/)).toBeInTheDocument()
-    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'smile')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    await waitFor(() => expect(changes(sent)).toHaveLength(1))
-    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'smile', parameters: {} })
-  })
-
-  it('refuses a seed or parameters it cannot send, before sending', async () => {
-    const { region, sent } = await openAnalysis()
-    const form = await requestForm(region)
-    await userEvent.type(within(form).getByLabelText('Seed'), 'lucky')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the seed as a whole number')
-    await userEvent.clear(within(form).getByLabelText('Seed'))
-    await userEvent.type(within(form).getByLabelText('Seed'), '18446744073709551616')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the seed as a whole number')
-    await userEvent.clear(within(form).getByLabelText('Seed'))
-    await userEvent.type(within(form).getByLabelText('Parameters, as JSON'), '[[1]')
-    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('Type the parameters as a JSON object')
-    expect(changes(sent)).toEqual([])
   })
 
   it('offers a grantee the analysis but no request', async () => {

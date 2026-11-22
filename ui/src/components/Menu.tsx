@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import styles from '../styles/components.module.css'
+import styles from '../styles/overlays.module.css'
 
 export interface MenuItem {
   label: string

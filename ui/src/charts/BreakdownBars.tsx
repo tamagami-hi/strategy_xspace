@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { BreakdownRow } from '../api/types'
 import { formatRupees } from '../format/rupees'
-import { COMPACT_MARGIN, token } from './figures'
+import { compactMargin, token } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
 const PAISE_PER_RUPEE = 100
@@ -25,7 +25,7 @@ export function breakdownFigure(name: string, rows: BreakdownRow[]): Figure {
       },
     ],
     layout: {
-      margin: COMPACT_MARGIN,
+      margin: compactMargin(),
       xaxis: { type: 'category', title: { text: name } },
       yaxis: { title: { text: 'Net P&L, ₹' } },
     },

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { DayRow } from '../api/types'
-import { COMPACT_MARGIN, token } from './figures'
+import { compactMargin, token } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
 const PAISE_PER_RUPEE = 100
@@ -14,7 +14,7 @@ export function histogramFigure(days: HistogramDay[], capitalPaise: number | nul
   const text = capitalPaise === null ? 'Daily P&L, ₹ (a return needs capital)' : 'Daily return, % of capital'
   return {
     data: [{ type: 'histogram', x, marker: { color: token('--color-accent') } }],
-    layout: { margin: COMPACT_MARGIN, bargap: 0.05, xaxis: { title: { text } }, yaxis: { title: { text: 'Days' } } },
+    layout: { margin: compactMargin(), bargap: 0.05, xaxis: { title: { text } }, yaxis: { title: { text: 'Days' } } },
   }
 }
 

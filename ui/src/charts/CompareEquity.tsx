@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Comparison } from '../api/types/analyses'
-import { COMPACT_MARGIN } from './figures'
+import { compactMargin } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
 const PAISE_PER_RUPEE = 100
@@ -26,7 +26,7 @@ export function compareFigure({ runs, dates, daily }: Comparison): Figure {
       y: runningRupees(daily[run.run_id] ?? []),
       connectgaps: false,
     })),
-    layout: { margin: COMPACT_MARGIN, yaxis: { title: { text: 'Net P&L, ₹' } } },
+    layout: { margin: compactMargin(), yaxis: { title: { text: 'Net P&L, ₹' } } },
   }
 }
 

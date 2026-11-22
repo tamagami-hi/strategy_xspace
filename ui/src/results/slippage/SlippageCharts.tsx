@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import type { SlippageAnalysis, SlippageHour } from '../../api/types/slippage'
-import { COMPACT_MARGIN, token } from '../../charts/figures'
+import { compactMargin, token } from '../../charts/figures'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
 import { formatRupees } from '../../format/rupees'
 import styles from '../../styles/results.module.css'
 import { ChartCard } from '../WorkerChart'
 
 const PAISE_PER_RUPEE = 100
-const LEGEND_ROOM = 40
+const LEGEND_ROOM_REM = 2.5
 
 function rupees(paise: number | null) {
   return paise === null ? null : paise / PAISE_PER_RUPEE
@@ -41,7 +41,7 @@ export function hourFigure(rows: SlippageHour[], percentage: boolean): Figure {
     data: percentage ? [measured, taken] : [measured],
     layout: {
       barmode: 'group',
-      margin: { ...COMPACT_MARGIN, t: LEGEND_ROOM },
+      margin: compactMargin(LEGEND_ROOM_REM),
       showlegend: percentage,
       legend: { orientation: 'h', x: 0, y: 1, yanchor: 'bottom' },
       xaxis: { type: 'category', automargin: true, title: { text: 'Hour of the fill, IST' } },
@@ -64,7 +64,7 @@ export function spreadFigure(bins: SlippageAnalysis['distribution']['bins']): Fi
       },
     ],
     layout: {
-      margin: COMPACT_MARGIN,
+      margin: compactMargin(),
       xaxis: { title: { text: "A fill's slippage, ₹" } },
       yaxis: { title: { text: 'Fills' } },
     },

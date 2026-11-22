@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { DayRow } from '../api/types'
 import { formatRupees } from '../format/rupees'
-import { COMPACT_MARGIN, token } from './figures'
+import { compactMargin, token } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
 const DAY_MS = 86_400_000
@@ -44,7 +44,7 @@ export function calendarFigure(days: CalendarDay[]): Figure {
   ]
   return {
     data: [{ type: 'heatmap', x: weeks, y: rows, z, text, hoverinfo: 'text', zmid: 0, colorscale, showscale: false, xgap: 2, ygap: 2 }],
-    layout: { margin: COMPACT_MARGIN, yaxis: { autorange: 'reversed' }, xaxis: { type: 'category', title: { text: 'Week of' } } },
+    layout: { margin: compactMargin(), yaxis: { autorange: 'reversed' }, xaxis: { type: 'category', title: { text: 'Week of' } } },
   }
 }
 
