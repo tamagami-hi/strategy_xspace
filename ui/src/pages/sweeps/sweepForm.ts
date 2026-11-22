@@ -102,6 +102,14 @@ function randomProblems(form: SweepForm, plan: Plan) {
   return [...(fits ? [] : [`Samples is a whole number from 1 to ${plan.grid}`]), ...seedProblem(form.seed)]
 }
 
+export function parameterProblems(plan: Plan): string[] {
+  return plan.varies ? [] : ['No parameter takes more than one value, so there is nothing to sweep']
+}
+
+export function searchProblems(form: SweepForm, plan: Plan): string[] {
+  return [...(form.objective === '' ? ['Choose an objective'] : []), ...randomProblems(form, plan)]
+}
+
 const MOST_GROUPS = 20
 
 function cpcvProblem(text: string, days: number | null) {
@@ -120,7 +128,7 @@ function noWindowText(form: SweepForm, days: number | null, embargo: number | nu
   return `The ${counted(days, 'days')} of the range ${hold} no window of ${counted(span, 'days')}${held}`
 }
 
-function windowProblems(form: SweepForm, days: number | null, embargo: number | null) {
+export function windowProblems(form: SweepForm, days: number | null, embargo: number | null): string[] {
   if (!form.walkForward) {
     return []
   }
@@ -138,12 +146,7 @@ function windowProblems(form: SweepForm, days: number | null, embargo: number | 
 }
 
 export function sweepProblems(form: SweepForm, plan: Plan, days: number | null, embargo: number | null) {
-  return [
-    ...(plan.varies ? [] : ['No parameter takes more than one value, so there is nothing to sweep']),
-    ...(form.objective === '' ? ['Choose an objective'] : []),
-    ...randomProblems(form, plan),
-    ...windowProblems(form, days, embargo),
-  ]
+  return [...parameterProblems(plan), ...searchProblems(form, plan), ...windowProblems(form, days, embargo)]
 }
 
 function randomFields(form: SweepForm) {

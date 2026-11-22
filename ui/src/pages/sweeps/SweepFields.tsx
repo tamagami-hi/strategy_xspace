@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import { Choose, Section, Text } from '../../builder/fields'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { OBJECTIVES, objectiveText } from './objectives'
 import type { Plan, PlannedParameter } from './parameters'
 import { type SweepForm, embargoNote } from './sweepForm'
+import { SWEEP_TITLES, sweepId } from './sweepSections'
 
 const OBJECTIVE_CHOICES = [['', 'choose one'], ...OBJECTIVES.map((each) => [each.key, objectiveText(each)] as const)] as const
 
@@ -21,7 +23,7 @@ function valuesText({ fixed, value, shown, count }: PlannedParameter) {
 
 export function ParametersSection({ plan }: { plan: Plan }) {
   return (
-    <Section title="The parameters" prefix="/parameters" issues={[]}>
+    <Section title={SWEEP_TITLES.parameters} prefix="/parameters" issues={[]} id={sweepId('parameters')}>
       {plan.parameters.length === 0 && plan.adjustments.length === 0 && (
         <p className={styles.note}>This strategy declares no parameters, and a sweep varies only those</p>
       )}
@@ -52,9 +54,9 @@ export function ParametersSection({ plan }: { plan: Plan }) {
   )
 }
 
-export function SearchSection({ form, onChange, trials }: FormProps & { trials: string }) {
+export function SearchSection({ form, onChange, trials, children }: FormProps & { trials: string; children?: ReactNode }) {
   return (
-    <Section title="The search" prefix="/search" issues={[]}>
+    <Section title={SWEEP_TITLES.search} prefix="/search" issues={[]} id={sweepId('search')}>
       <div role="radiogroup" aria-label="Search" className={styles.choices}>
         {(['grid', 'random'] as const).map((search) => (
           <label key={search}>
@@ -77,13 +79,14 @@ export function SearchSection({ form, onChange, trials }: FormProps & { trials: 
         onChange={(objective) => onChange({ objective })}
       />
       <p className={styles.note}>A ratio that needs capital is blank for every trial of a sweep without one</p>
+      {children}
     </Section>
   )
 }
 
 export function WalkForwardSection({ form, onChange, embargo }: FormProps & { embargo: number | null }) {
   return (
-    <Section title="Walk-forward" prefix="/split" issues={[]}>
+    <Section title={SWEEP_TITLES['walk-forward']} prefix="/split" issues={[]} id={sweepId('walk-forward')}>
       <label className={styles.check}>
         <input
           type="checkbox"
