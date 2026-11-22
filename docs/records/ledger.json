@@ -2194,6 +2194,10 @@
     {
       "commit": "311dc95",
       "note": "fix(deps): lockfile only, url 2.5.9 and sqlx 0.9.1 with libsqlite3-sys 0.40, clearing the two advisories that failed CI run 45007518195"
+    },
+    {
+      "commit": "feb2d94",
+      "note": "fix(app): config::resources budgets DEP-6's caps (4 builder jobs, 2 analyses, 2 replays per user, 6 in all); the first deploy of 0.1.1-dev.850 failed on the old maximum of 2"
     }
   ]
 }
