@@ -88,6 +88,13 @@ def scope_of(job: dict, view: View | SweepView | CompareView) -> dict:
     }
 
 
+def over_its_memory(job: dict) -> MemoryError:
+    mib = job.get("limits", {}).get("memory_mib")
+    return MemoryError(
+        f"the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB={mib}"
+    )
+
+
 def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     seed = check(job, registry)
     view = subject_of(folder, job)
@@ -105,10 +112,14 @@ def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
             output = analysis.compute(
                 view, Seeded(job["seed"], draws(seed, name)), parameters
             )
-        except (MemoryError, InputRefused):
+        except InputRefused:
             raise
         except Exception as error:
-            log.exception("analysis %s failed", name)
+            if isinstance(error, MemoryError):
+                log.warning("analysis %s exceeded its memory limit", name)
+                error = over_its_memory(job)
+            else:
+                log.exception("analysis %s failed", name)
             items |= {key: failed(error) for key in analysis.items}
             failures.append(name)
             missing["figures"] += analysis.figures

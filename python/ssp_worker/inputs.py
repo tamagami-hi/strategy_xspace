@@ -250,7 +250,7 @@ def parse_table(path: Path, data: bytes, columns) -> pa.Table:
         raise InputRefused(
             f"{path}'s columns are not {SCHEMA_KEY} {SSP_SCHEMA}'s: {names}"
         )
-    return file.read()
+    return file.read(use_threads=False)
 
 
 def read_market(market: dict) -> tuple[str, Path, bytes]:

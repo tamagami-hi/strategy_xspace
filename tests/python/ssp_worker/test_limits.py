@@ -69,6 +69,31 @@ def test_the_child_sets_the_limits_job_json_names_once_its_libraries_are_in(fold
         child.wait()
 
 
+PEAK = """
+import sys
+from ssp_worker import child
+code = child.main(sys.argv[1:])
+status = dict(line.split(":", 1) for line in open("/proc/self/status"))
+print(code, status["VmPeak"].split()[0])
+"""
+
+
+def test_a_full_analysis_reserves_under_half_its_address_space(folder):
+    write_job(folder, analyses=FULL, limits=LIMITS | {"memory_mib": 2048})
+    ran = subprocess.run(
+        [sys.executable, "-I", "-c", PEAK, str(folder)],
+        cwd=folder,
+        env=environment(folder),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    code, peak_kib = ran.stdout.split()
+    assert code == "0", ran.stderr[-2000:]
+    assert int(peak_kib) < 1024 * 1024, f"VmPeak {int(peak_kib) // 1024} MiB"
+
+
 def test_a_job_json_without_limits_is_refused(folder):
     write_job(folder, limits=None)
     ran = subprocess.run(
@@ -83,7 +108,7 @@ def test_a_job_json_without_limits_is_refused(folder):
     assert "job.json names no limits" in ran.stderr
 
 
-def test_an_analysis_past_its_memory_limit_fails_naming_it_and_the_next_runs(
+def test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs(
     database, tmp_path
 ):
     set_limit(database, 2)

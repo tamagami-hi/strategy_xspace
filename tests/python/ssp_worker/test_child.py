@@ -83,6 +83,21 @@ def broken(view, rng, parameters):
 BROKEN = Analysis("broken", ("broken.value",), ("broken",), ("broken",), broken)
 
 
+def greedy(view, rng, parameters):
+    raise MemoryError()
+
+
+GREEDY = Analysis("greedy", ("greedy.value",), ("greedy",), ("greedy",), greedy)
+
+
+def raised_by(call):
+    try:
+        call()
+    except BaseException as error:
+        return error
+    return None
+
+
 def test_an_analysis_that_raises_leaves_the_others_intact_and_the_report_partial(
     folder,
 ):
@@ -100,6 +115,26 @@ def test_an_analysis_that_raises_leaves_the_others_intact_and_the_report_partial
     assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
     assert (folder / "figures" / "permutation.json").is_file()
     assert not (folder / "figures" / "broken.json").exists()
+
+
+def test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written(
+    folder,
+):
+    job = write_job(folder, analyses=("permutation", "greedy", "sign_tests"))
+    raised = raised_by(lambda: run(folder, job, {**ANALYSES, "greedy": GREEDY}))
+    assert raised is None, f"run raised {raised!r}"
+    report = report_of(folder)
+    assert report["status"] == "partial"
+    assert report["failed"] == ["greedy"]
+    assert report["items"]["greedy.value"] == {
+        "value": None,
+        "error": "MemoryError: the analysis exceeded its memory limit, "
+        "SSP_WORKER_MEMORY_MIB=4096",
+    }
+    assert report["items"]["permutation.p_value"]["value"] == 28 / 256
+    assert "error" not in report["items"]["sign_tests.wilcoxon"]
+    assert report["missing"] == {"figures": ["greedy"], "tables": ["greedy"]}
+    assert (folder / "figures" / "permutation.json").is_file()
 
 
 def test_the_same_view_and_seed_give_byte_identical_outputs_in_two_processes(tmp_path):

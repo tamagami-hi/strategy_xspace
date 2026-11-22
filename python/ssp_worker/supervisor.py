@@ -55,6 +55,8 @@ def environment(folder: Path) -> dict:
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
+        "MALLOC_ARENA_MAX": "1",
+        "ARROW_DEFAULT_MEMORY_POOL": "system",
         "SSP_JOB_DIR": str(folder),
     }
 
