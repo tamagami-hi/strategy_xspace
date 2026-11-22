@@ -3,6 +3,7 @@ use super::intent::{Intent, evaluate};
 use super::order::{Context, Order, Pending, Refusal, decision_prices};
 use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
+use super::seen::Unseen;
 use crate::costs::charges::Charged;
 use crate::costs::day::DayCharges;
 use crate::results::events::Event;
@@ -26,6 +27,7 @@ pub struct Sim<'a> {
     pub(super) day_base: Option<i64>,
     pub(super) next_fill: u32,
     pub(super) next_trade: u32,
+    pub(super) unseen: Vec<Unseen>,
 }
 
 impl<'a> Sim<'a> {
@@ -44,6 +46,7 @@ impl<'a> Sim<'a> {
             day_base: Some(0),
             next_fill: first_fill,
             next_trade: first_trade,
+            unseen: Vec::new(),
         }
     }
 
@@ -138,6 +141,7 @@ impl<'a> Sim<'a> {
             priced: None,
             intent,
             triggered: None,
+            seen_waits: quote.is_some_and(|quote| quote.untraded()),
         };
         let model = self.context.model;
         if model.latency() == 0 {
@@ -200,16 +204,18 @@ impl<'a> Sim<'a> {
         if now >= self.context.close_second {
             return;
         }
+        self.see_first_trades(quotes, now);
         let model = self.context.model;
         let pending = std::mem::take(&mut self.pending);
         for mut waiting in pending {
+            let quote = (waiting.decided < now)
+                .then(|| quotes.at(&waiting.order.instrument, now))
+                .flatten();
+            waiting.see(quote);
             if let Some(priced) = waiting.priced {
                 self.filled(waiting, priced);
                 continue;
             }
-            let quote = (waiting.decided < now)
-                .then(|| quotes.at(&waiting.order.instrument, now))
-                .flatten();
             match evaluate(model, &mut waiting, quote, now) {
                 Some(filled) => self.filled(waiting, filled),
                 None => self.pending.push(waiting),
@@ -263,11 +269,19 @@ impl<'a> Sim<'a> {
         if !waiting.opens || kind != InstrumentKind::EquityDelivery {
             self.book_charge(kind, charged.as_ref(), "unfilled_at_close");
         }
-        self.totals.spread_slippage = self
-            .totals
-            .spread_slippage
-            .zip(fill.spread_slippage)
-            .and_then(|(sum, part)| sum.checked_add(part));
+        if waiting.seen_waits {
+            self.unseen.push(Unseen {
+                fill_id: fill.fill_id,
+                leg: waiting.order.leg,
+                instrument: waiting.order.instrument.clone(),
+                entry_part: self
+                    .position(waiting.order.leg)
+                    .filter(|_| !waiting.opens)
+                    .and_then(|position| position.entry.spread_slippage),
+            });
+        } else {
+            self.add_slippage(fill.spread_slippage);
+        }
         if waiting.opens {
             self.open.push(Position {
                 leg: waiting.order.leg,

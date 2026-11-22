@@ -3,7 +3,7 @@ pub mod matrix;
 pub mod series;
 pub mod warmup;
 
-use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
@@ -246,6 +246,12 @@ impl Snapshot<'_> {
 
     pub fn quantity(&self, side: Side, field: QuantityField, position: usize) -> u64 {
         self.day.quantity(self.frame, side, field, position)
+    }
+
+    pub fn held_quantity(&self, side: Side, field: QuantityField, position: usize) -> Option<u64> {
+        self.day
+            .holds(Column::Quantity(field))
+            .then(|| self.quantity(side, field, position))
     }
 
     pub fn security_id(&self, side: Side, position: usize) -> Option<u32> {

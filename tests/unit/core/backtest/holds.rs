@@ -2,6 +2,8 @@
 mod answers;
 #[path = "holds/candle.rs"]
 mod candle;
+#[path = "holds/first_trade.rs"]
+mod first_trade;
 #[path = "holds/gaps.rs"]
 mod gaps;
 #[path = "holds/risk.rs"]

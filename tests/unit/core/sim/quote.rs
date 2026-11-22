@@ -37,6 +37,10 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
         assert_eq!(quote.ask, Some(price_value(strike, mark, 2, side)));
         let quantity = |index| quantity_value(mark as u64, index, position as u64, side as u64);
         assert_eq!((quote.bid_qty, quote.ask_qty), (quantity(4), quantity(5)));
+        assert_eq!(
+            (quote.oi, quote.volume),
+            (Some(quantity(0)), Some(quantity(1)))
+        );
         assert_eq!(Quotes::latest(&view, &instrument), Some(quote));
         assert_eq!(Quotes::at(&view, &instrument, second + 1), None);
     }
@@ -53,6 +57,8 @@ fn a_touch_is_the_ask_for_a_buy_and_the_bid_for_a_sell_and_unknown_when_zero() {
         ask: None,
         bid_qty: 30,
         ask_qty: 40,
+        oi: None,
+        volume: None,
     };
     assert_eq!(quote.touch(Side::Sell), Some((99, 30)));
     assert_eq!(quote.touch(Side::Buy), None);

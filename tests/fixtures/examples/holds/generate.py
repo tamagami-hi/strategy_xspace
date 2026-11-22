@@ -44,6 +44,9 @@ def block(layout, frame, side):
         )
     for name in ("bid_qty", "ask_qty"):
         columns[name] = np.full(len(axis), 1800, dtype=np.uint64)
+    for name, usual in (("oi", 4000), ("volume", 900)):
+        value = frame.get(name, {}).get(side, usual)
+        columns[name] = np.full(len(axis), value, dtype=np.uint64)
     return layout.RawBlock(columns)
 
 

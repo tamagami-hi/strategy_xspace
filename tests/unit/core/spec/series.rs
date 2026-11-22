@@ -6,10 +6,12 @@ fn example() -> Document {
 }
 
 #[test]
-fn example_a_reads_seconds_and_the_five_columns_a_fill_needs() {
+fn example_a_reads_seconds_and_the_seven_columns_a_fill_needs() {
     assert_eq!(series(&example()), BTreeSet::from([Series::Seconds]));
     assert_eq!(columns(&example()), BTreeSet::from(FILL_COLUMNS));
-    assert_eq!(columns(&example()).len() * 2, 10);
+    assert!(columns(&example()).contains(&ChainColumn::Oi));
+    assert!(columns(&example()).contains(&ChainColumn::Volume));
+    assert_eq!(columns(&example()).len() * 2, 14);
 }
 
 #[test]

@@ -13,7 +13,10 @@ tests of strategy-spec-examples.md's example A and of A5's other tests: each
 frame lists the ATM strike's (25,000) call and put LTP, bid and ask in paise,
 and the other strikes are the ATM's prices moved by STEP paise for each
 listed strike away (calls cheaper above, puts dearer above). Bid and ask
-quantities are 1,800 everywhere; every other column is 0. The script replaces
+quantities are 1,800 everywhere, open interest 4,000 and the day's volume 900
+(D5: an entry waits for OI and slippage is measured from a traded LTP, so a
+day without either would show neither rule's ordinary case); every other
+column is 0. The script replaces
 INDICES/ and manifest.json beside itself, writes nothing else outside its
 temporary folder, and refuses to run when tickvault's codec has local changes.
 """
@@ -48,6 +51,8 @@ ATM = 2_500_000
 STRIKE_STEP = 5_000
 WIDTH = 11
 QTY = 1_800
+OPEN_INTEREST = 4_000
+VOLUME = 900
 NAMES = ("ltp", "bid", "ask")
 
 # (clock, spot, vix, (CE ltp, bid, ask), (PE ltp, bid, ask), zeroed ATM cells)
@@ -267,6 +272,8 @@ def block(layout, quotes, step: int, calls: bool, zeroed: tuple[str, ...]):
         columns[name] = values.astype(np.int64)
     columns["bid_qty"] = np.full(WIDTH, QTY, dtype=np.uint64)
     columns["ask_qty"] = np.full(WIDTH, QTY, dtype=np.uint64)
+    columns["oi"] = np.full(WIDTH, OPEN_INTEREST, dtype=np.uint64)
+    columns["volume"] = np.full(WIDTH, VOLUME, dtype=np.uint64)
     return layout.RawBlock(columns)
 
 

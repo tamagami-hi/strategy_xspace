@@ -10,6 +10,8 @@ fn quote(ltp: i64, bid: i64, ask: i64) -> Quote {
         ask: known(ask),
         bid_qty: 1_800,
         ask_qty: 1_800,
+        oi: None,
+        volume: None,
     }
 }
 

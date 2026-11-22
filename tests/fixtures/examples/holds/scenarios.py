@@ -48,6 +48,27 @@ TUESDAY = [
 ]
 
 
+def trading(frame, oi, volume):
+    return {**frame, "oi": {"ce": oi}, "volume": {"ce": volume}}
+
+
+FIRST_TRADE_FRIDAY = [
+    trading(row("09:15:00", 13874, vix=1500), 0, 0),
+    trading(row("09:20:00", 13874, bid=10000, ask=10020), 0, 0),
+    trading(row("09:20:01", 13874, bid=10000, ask=10020), 0, 0),
+    trading(row("09:20:02", 10015, bid=10005, ask=10025), 0, 75),
+    trading(row("09:20:03", 10010, bid=9995, ask=10015), 4000, 150),
+    row("15:29:59", 9000),
+]
+FIRST_TRADE_MONDAY = [
+    trading(row("09:15:00", 9000), 4000, 0),
+    trading(row("09:16:00", 9000, bid=8100, ask=8120), 0, 0),
+    trading(row("09:16:01", 9000, bid=8190, ask=8210), 0, 0),
+    trading(row("09:20:00", 8000), 4000, 30),
+    row("15:29:59", 7500),
+]
+
+
 def day(date, rows, expiry=EXPIRY, underlying="NIFTY"):
     return {"date": date, "expiry": expiry, "underlying": underlying, "rows": rows}
 
@@ -143,6 +164,10 @@ def scenarios():
             ],
             expiry="2026-11-03",
         ),
+    ]
+    cases["first_trade"] = [
+        day("2026-10-23", FIRST_TRADE_FRIDAY),
+        day("2026-10-26", FIRST_TRADE_MONDAY),
     ]
     cases["missing_expiry"] = [
         day("2026-10-26", FRIDAY),

@@ -41,6 +41,7 @@ fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
         priced: None,
         intent: crate::sim::intent::Intent::Market,
         triggered: None,
+        seen_waits: false,
     };
     assert_eq!(decision_touch(&pending), Some(10_150));
     pending.order.side = Side::Buy;

@@ -2,235 +2,249 @@
   "command": "uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 python tests/fixtures/examples/holds/generate.py --tickvault /home/nethunter07/PROJECTS/market_data_dwndr",
   "files": [
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "steady/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 339,
+      "bytes": 346,
       "frames": 6,
       "path": "steady/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "f81bfdcf2c0591038fc46b8bb5a110def736e8f75e43ca35e98847e0db711457"
+      "sha256": "46ef09c986c432a39483e0d5e4da51b342605979d7aa4e729ea9709df035506a"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "steady/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "future_shock/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 278,
+      "bytes": 286,
       "frames": 6,
       "path": "future_shock/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "67ac1c031c122425045ce1c98ce210fe50e4a6642e3d2ba3d7650a56deeec212"
+      "sha256": "3738eb203aba16d1a99a659ae5b98f3baa22a6c35998f23ee74931046ccd78f9"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "future_shock/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "no_price/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 230,
+      "bytes": 244,
       "frames": 6,
       "path": "no_price/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "8a05b3f4269a1a7e9bfccd7bdec31d7730421459a1b6a3285b6cf6a64997e130"
+      "sha256": "4cca2b290ff6e81c09f367649fb903fc47f56ac7ecab5c5556ea2f32a59ed151"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "no_price/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "no_axis/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 280,
+      "bytes": 287,
       "frames": 6,
       "path": "no_axis/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 4773,
-      "sha256": "ae2f8ba816f123d5cf28d30247532221ba44eb03640b3eec24b2e53024848021"
+      "sha256": "96cf1170ad23e90d516a3b55494025d77f0c7ab5997fc6713b38118df5db0195"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "no_axis/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "missing/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 344,
+      "bytes": 349,
       "frames": 6,
       "path": "missing/INDICES/BANKNIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6265,
-      "sha256": "ff9c8b5dc0c8ba0ab6c18a2f1ddb45ec507bc722e8832176c9989c2b272934db"
+      "sha256": "6cddc38d02f6d107964eb3f7f485c062b580ca892a348f9562640135080b0d20"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "missing/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "rolled/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 342,
+      "bytes": 349,
       "frames": 6,
       "path": "rolled/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "80b5fbfeae2492a9481daef449e444aeec9b241a9739bbfbc7264f2e4debaf52"
+      "sha256": "2b57c14bff5b3f838786857025aa462bcaf46396ea0de5b1b65bf98d3bbe37b6"
     },
     {
-      "bytes": 367,
+      "bytes": 372,
       "frames": 9,
       "path": "rolled/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "b1a9be245d6a5a7b7f5d4059bfbca8fbfc39f5e9a1b906a26f7d3f24efd53c50"
+      "sha256": "c9d5805e355f65e0492e36b1c94e07e86c894e882f538d101ec89308646eceab"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "reentry/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 333,
+      "bytes": 342,
       "frames": 7,
       "path": "reentry/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 7293,
-      "sha256": "8414e218c47dc5aa483e2d1a41487b5c6d6c54e1407ce6dba3bdf23179161c34"
+      "sha256": "cafe3b1d973a83cff5ac7ea5740d20b6881105a1de037adcd54655621da02c05"
     },
     {
       "bytes": 305,
       "frames": 7,
       "path": "reentry/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 7293,
-      "sha256": "a48b1334e22c2d7bbb3fc25dbf0845a47117ef54da152e79a1d64700d976a79a"
+      "sha256": "60c21fdb2f9142022c2cca78f808c32e8d2fa07456d272bebb127d1f9f6ac1e7"
     },
     {
-      "bytes": 317,
+      "bytes": 325,
       "frames": 6,
       "path": "held_filter/INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "722155d0504011394b369a0c6498618d6ee0d7e04469454bc82c3a49ae29c172"
+      "sha256": "3cc6fd7a972e3f0cee48df9d83518775344a4f91731488d00596f3841fd58469"
     },
     {
-      "bytes": 370,
+      "bytes": 381,
       "frames": 9,
       "path": "held_filter/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "dbf77d9bdaf759c548a4cf5ea4719921cad50f5f851f69269f6366f52c1f401b"
+      "sha256": "5c7015f40a4c247cf83d6f3b434adb5782d6003e85fd4659b495c3f631ea8953"
     },
     {
       "bytes": 305,
       "frames": 7,
       "path": "held_filter/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 7293,
-      "sha256": "a48b1334e22c2d7bbb3fc25dbf0845a47117ef54da152e79a1d64700d976a79a"
+      "sha256": "60c21fdb2f9142022c2cca78f808c32e8d2fa07456d272bebb127d1f9f6ac1e7"
     },
     {
-      "bytes": 316,
+      "bytes": 325,
       "frames": 6,
       "path": "expiry/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "807448124ae5532b05d035610580575abaf88c13f841947ef6c13ccb986bdc3e"
+      "sha256": "f1bd57ada6412695cb0b66bcbb87b8e20fdb317017db8108891dc2a2a33d87b7"
     },
     {
-      "bytes": 299,
+      "bytes": 308,
       "frames": 4,
       "path": "expiry/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 4197,
-      "sha256": "7c0ae67aaa9b09a5ed9d046f3e5af74c603bd659f8fc8cbcffeb3852d575d856"
+      "sha256": "7b045dd75903113fbe1ee058ef4ea0f42e0ac156f57c428ba002c88f63c6ffd9"
     },
     {
-      "bytes": 319,
+      "bytes": 326,
       "frames": 6,
       "path": "fractional/INDICES/NIFTY/2026-12-07.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "73d1d8efdb42d3698e5e30a15a7a28952ca2d2cce619d5703ae1189c17c18f78"
+      "sha256": "8f7421a53c8770ab708b8fff05a09ec2c11f683a936e0ae9f8d40be21f812ea8"
     },
     {
-      "bytes": 271,
+      "bytes": 280,
       "frames": 4,
       "path": "fractional/INDICES/NIFTY/2026-12-08.bin.zst",
       "raw_bytes": 4197,
-      "sha256": "62f0bbbc489596129aa589e015da5dd998b871f7fdc034461064c908511c3284"
+      "sha256": "1d3bad84d0a1fbc87981c3b98323413cbe69977ea4ae411c610c0524fe5358b5"
     },
     {
-      "bytes": 381,
+      "bytes": 382,
       "frames": 9,
       "path": "expired_btst/INDICES/NIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9357,
-      "sha256": "c52dbb5838c6b47e59fc1a604be4b26de3138939e427253c1b0fbb04e2f011d5"
+      "sha256": "d508f227c3ce7ce8b3c1dab61d2aebe6c1146372d6cd0ded570e061f333126fb"
     },
     {
-      "bytes": 291,
+      "bytes": 300,
       "frames": 5,
       "path": "expired_btst/INDICES/NIFTY/2026-10-28.bin.zst",
       "raw_bytes": 5229,
-      "sha256": "950d4649cf3efa5b2d7ed0fb4821a3a018abc7c2d2299c50ad863198dfddfe31"
+      "sha256": "306588ced208d796e96f1eeab3fd5d453f3b15bcbd283183ccca6a1ff3c35558"
     },
     {
-      "bytes": 316,
+      "bytes": 327,
+      "frames": 6,
+      "path": "first_trade/INDICES/NIFTY/2026-10-23.bin.zst",
+      "raw_bytes": 6261,
+      "sha256": "886cf36b2eb32092dcc141d970f058fab5d07040c89d662fda9d9d5e5a2bafc5"
+    },
+    {
+      "bytes": 297,
+      "frames": 5,
+      "path": "first_trade/INDICES/NIFTY/2026-10-26.bin.zst",
+      "raw_bytes": 5229,
+      "sha256": "2ff865ad8bf1f5411a8a485e20df065b58dec68e4acea5186131f85aebddccf9"
+    },
+    {
+      "bytes": 325,
       "frames": 6,
       "path": "missing_expiry/INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "807448124ae5532b05d035610580575abaf88c13f841947ef6c13ccb986bdc3e"
+      "sha256": "f1bd57ada6412695cb0b66bcbb87b8e20fdb317017db8108891dc2a2a33d87b7"
     },
     {
-      "bytes": 372,
+      "bytes": 378,
       "frames": 9,
       "path": "missing_expiry/INDICES/BANKNIFTY/2026-10-27.bin.zst",
       "raw_bytes": 9361,
-      "sha256": "615449ff6e27b8f439a7d33480a26bc08f96df232b7880325b13edbe2b95f767"
+      "sha256": "b14ccb2eb0289ce5085d8c7d58c1e0afef5b093d01b0737e201dd470a02d85b9"
     },
     {
-      "bytes": 343,
+      "bytes": 349,
       "frames": 6,
       "path": "missing_expiry/INDICES/NIFTY/2026-10-28.bin.zst",
       "raw_bytes": 6261,
-      "sha256": "ca1f8b78fcc524ee8f5e7d4edd07e14561cf94e32e7b9b382bc6e576e0d0bf14"
+      "sha256": "323bda01f002829b3386776614ed6ecec2cfed35c1d624991f7cce6881a9a331"
     }
   ],
   "numpy": "2.5.1",
@@ -737,6 +751,296 @@
               9010
             ],
             "spot": 3400000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600
+          }
+        ],
+        "underlying": "NIFTY"
+      }
+    ],
+    "first_trade": [
+      {
+        "date": "2026-10-23",
+        "expiry": "2026-10-27",
+        "rows": [
+          {
+            "ce": [
+              13874,
+              13864,
+              13884
+            ],
+            "clock": "09:15:00",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1500,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              13874,
+              10000,
+              10020
+            ],
+            "clock": "09:20:00",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              13874,
+              10000,
+              10020
+            ],
+            "clock": "09:20:01",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              10015,
+              10005,
+              10025
+            ],
+            "clock": "09:20:02",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 75
+            }
+          },
+          {
+            "ce": [
+              10010,
+              9995,
+              10015
+            ],
+            "clock": "09:20:03",
+            "oi": {
+              "ce": 4000
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 150
+            }
+          },
+          {
+            "ce": [
+              9000,
+              8990,
+              9010
+            ],
+            "clock": "15:29:59",
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600
+          }
+        ],
+        "underlying": "NIFTY"
+      },
+      {
+        "date": "2026-10-26",
+        "expiry": "2026-10-27",
+        "rows": [
+          {
+            "ce": [
+              9000,
+              8990,
+              9010
+            ],
+            "clock": "09:15:00",
+            "oi": {
+              "ce": 4000
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              9000,
+              8100,
+              8120
+            ],
+            "clock": "09:16:00",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              9000,
+              8190,
+              8210
+            ],
+            "clock": "09:16:01",
+            "oi": {
+              "ce": 0
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 0
+            }
+          },
+          {
+            "ce": [
+              8000,
+              7990,
+              8010
+            ],
+            "clock": "09:20:00",
+            "oi": {
+              "ce": 4000
+            },
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
+            "strikes": [
+              2495000,
+              2500000,
+              2505000
+            ],
+            "vix": 1600,
+            "volume": {
+              "ce": 30
+            }
+          },
+          {
+            "ce": [
+              7500,
+              7490,
+              7510
+            ],
+            "clock": "15:29:59",
+            "pe": [
+              9000,
+              8990,
+              9010
+            ],
+            "spot": 2500000,
             "strikes": [
               2495000,
               2500000,
@@ -4946,7 +5250,7 @@
       }
     ]
   },
-  "tickvault_commit": "5f62a2f9d09db97032b46c406998fe318b4e2a5a",
+  "tickvault_commit": "09685e190b2fdabfce8bf518ea416918ee832afe",
   "zstandard": "0.25.0",
   "zstd_level": 17
 }

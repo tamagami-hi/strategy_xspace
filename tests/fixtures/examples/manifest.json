@@ -1160,10 +1160,10 @@
   ],
   "files": [
     {
-      "compressed_bytes": 1038,
+      "compressed_bytes": 1032,
       "path": "INDICES/NIFTY/2026-10-19.bin.zst",
       "raw_bytes": 18165,
-      "sha256": "bfb0c3361b627da5c5bc1fc4181b55a061e89d54664662b4474ab906cc3eb216",
+      "sha256": "2aa6fcf4e526c3eb2d1dd77abb197a8584414ef0a75019feed1b852628ea6527",
       "tickvault_scan": {
         "first_timestamp_ms": 1792381500500,
         "frames": 6,
@@ -1172,10 +1172,10 @@
       }
     },
     {
-      "compressed_bytes": 1037,
+      "compressed_bytes": 1034,
       "path": "INDICES/NIFTY/2026-10-20.bin.zst",
       "raw_bytes": 18165,
-      "sha256": "84b15f4908566a3652d66a1ede4a5d30a63f71ecd82c1d4bb2bb28f9973c0f62",
+      "sha256": "4141d98e62d1e3c66be1379cd0cddf27f3da2835e775df83a19ee2f5220177b4",
       "tickvault_scan": {
         "first_timestamp_ms": 1792467900500,
         "frames": 6,
@@ -1184,10 +1184,10 @@
       }
     },
     {
-      "compressed_bytes": 1037,
+      "compressed_bytes": 1035,
       "path": "INDICES/NIFTY/2026-10-21.bin.zst",
       "raw_bytes": 18165,
-      "sha256": "5ae2081d605b2968556507b295c0322bb04a89e0244497cb8c7036893bbf1a3b",
+      "sha256": "c37076138a52e5df893f8597b97af80b4777ccd31cdea1d000e33441cfafc1ad",
       "tickvault_scan": {
         "first_timestamp_ms": 1792554300500,
         "frames": 6,
@@ -1196,10 +1196,10 @@
       }
     },
     {
-      "compressed_bytes": 1041,
+      "compressed_bytes": 1032,
       "path": "INDICES/NIFTY/2026-10-22.bin.zst",
       "raw_bytes": 18165,
-      "sha256": "cc0cfeafdef37505b364ce38f3151d63c8e9fd7d048fc15bb25582d1df520baf",
+      "sha256": "bbebc5e042283c39c40edb80867b6aae7f8230837db6ef330943772df11af00a",
       "tickvault_scan": {
         "first_timestamp_ms": 1792640700500,
         "frames": 6,
@@ -1208,10 +1208,10 @@
       }
     },
     {
-      "compressed_bytes": 1039,
+      "compressed_bytes": 1035,
       "path": "INDICES/NIFTY/2026-10-23.bin.zst",
       "raw_bytes": 18165,
-      "sha256": "6fdfb9885515a9680690ec2d3352f953825b189b19699dace736c4003fc11f5c",
+      "sha256": "c7ae2c3ba3069d5e94c23d41944e87f4d0e49acbd3a71795297fabc1baa2cac1",
       "tickvault_scan": {
         "first_timestamp_ms": 1792727100500,
         "frames": 6,
@@ -1220,10 +1220,10 @@
       }
     },
     {
-      "compressed_bytes": 2798,
+      "compressed_bytes": 2808,
       "path": "INDICES/NIFTY/2026-10-26.bin.zst",
       "raw_bytes": 72453,
-      "sha256": "7bba3828f9647e540905171866239de15940fbcd939d35ce3bb1dc98474e8d09",
+      "sha256": "1bd48c7b5313faea0ace8038a1b25fce178dfbedbf568e20a7dd5ee272ffba0c",
       "tickvault_scan": {
         "first_timestamp_ms": 1792986300300,
         "frames": 24,
@@ -1232,10 +1232,10 @@
       }
     },
     {
-      "compressed_bytes": 1636,
+      "compressed_bytes": 1608,
       "path": "INDICES/NIFTY/2026-10-28.bin.zst",
       "raw_bytes": 33245,
-      "sha256": "c48c4062cefaa09151424b458aa0563e70a961b5e1f1df5384b606554253fd08",
+      "sha256": "b9e6db0fde5f67a50babfa7178dd780ae330f87530441ecb4252a9c059d9d1ae",
       "tickvault_scan": {
         "first_timestamp_ms": 1793159100700,
         "frames": 11,
@@ -1259,7 +1259,7 @@
     2525000
   ],
   "tickvault": {
-    "commit": "5f62a2f9d09db97032b46c406998fe318b4e2a5a",
+    "commit": "09685e190b2fdabfce8bf518ea416918ee832afe",
     "numpy": "2.5.1",
     "python": "3.13.15",
     "zstandard": "0.25.0",

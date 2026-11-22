@@ -114,6 +114,8 @@ pub struct Quote {
     pub ask: Option<i64>,
     pub bid_qty: u64,
     pub ask_qty: u64,
+    pub oi: Option<u64>,
+    pub volume: Option<u64>,
 }
 
 impl Quote {
@@ -122,6 +124,18 @@ impl Quote {
             Side::Buy => self.ask.map(|ask| (ask, self.ask_qty)),
             Side::Sell => self.bid.map(|bid| (bid, self.bid_qty)),
         }
+    }
+
+    pub fn lacks_oi(&self) -> bool {
+        self.oi == Some(0)
+    }
+
+    pub fn untraded(&self) -> bool {
+        self.volume == Some(0)
+    }
+
+    pub fn traded_ltp(&self) -> Option<i64> {
+        self.volume.filter(|volume| *volume > 0).and(self.ltp)
     }
 }
 
@@ -153,6 +167,8 @@ pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quot
         ask: snapshot.price(side, PriceField::Ask, position),
         bid_qty: snapshot.quantity(side, QuantityField::BidQty, position),
         ask_qty: snapshot.quantity(side, QuantityField::AskQty, position),
+        oi: snapshot.held_quantity(side, QuantityField::Oi, position),
+        volume: snapshot.held_quantity(side, QuantityField::Volume, position),
     })
 }
 
@@ -194,6 +210,8 @@ fn matrix_quote(
         ask: snapshot.price(row, leg, PriceField::Ask),
         bid_qty: snapshot.quantity(row, leg, QuantityField::BidQty)?,
         ask_qty: snapshot.quantity(row, leg, QuantityField::AskQty)?,
+        oi: None,
+        volume: snapshot.held_quantity(row, leg, QuantityField::Volume),
     })
 }
 

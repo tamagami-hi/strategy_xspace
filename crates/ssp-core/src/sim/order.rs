@@ -67,6 +67,7 @@ pub struct Pending {
     pub priced: Option<Filled>,
     pub intent: Intent,
     pub triggered: Option<Triggered>,
+    pub seen_waits: bool,
 }
 
 impl Pending {
@@ -74,11 +75,23 @@ impl Pending {
         self.triggered
             .map_or(self.decided, |triggered| triggered.second)
     }
+
+    pub fn see(&mut self, quote: Option<Quote>) {
+        if let Some(ltp) = quote
+            .filter(|_| self.seen_waits)
+            .and_then(|quote| quote.traded_ltp())
+        {
+            self.decision.ltp = Some(ltp);
+            self.seen_waits = false;
+        }
+    }
 }
 
 pub fn decision_prices(quote: Option<Quote>) -> DecisionPrices {
     DecisionPrices {
-        ltp: quote.and_then(|quote| quote.ltp),
+        ltp: quote
+            .filter(|quote| !quote.untraded())
+            .and_then(|quote| quote.ltp),
         bid: quote.and_then(|quote| quote.bid),
         ask: quote.and_then(|quote| quote.ask),
     }

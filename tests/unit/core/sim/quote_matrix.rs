@@ -88,6 +88,8 @@ fn written(second: u64, ltp: i64, bid: i64, qty: u64) -> Quote {
         ask: Some(bid + 10),
         bid_qty: qty,
         ask_qty: qty + 1,
+        oi: None,
+        volume: Some(qty - 6_000_000_000),
     }
 }
 
@@ -222,15 +224,16 @@ fn matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay
     let abb = equity(&ids, "ABB");
     view.advance(FIRST + 6);
     for (offset, mark) in [(0, 1), (1, 2), (2, 4), (3, 5), (4, 6), (5, 7), (6, 8)] {
-        assert_eq!(
-            Quotes::at(&view, &mm, FIRST + offset),
-            Some(written(
-                FIRST + offset,
-                110_100_000 + mark * 1_000,
-                510_100_000 + mark * 1_000,
-                8_010_100_000 + mark as u64 * 1_000
-            ))
+        let mut expected = written(
+            FIRST + offset,
+            110_100_000 + mark * 1_000,
+            510_100_000 + mark * 1_000,
+            8_010_100_000 + mark as u64 * 1_000,
         );
+        if offset == 1 {
+            expected.volume = Some(0);
+        }
+        assert_eq!(Quotes::at(&view, &mm, FIRST + offset), Some(expected));
         assert_eq!(
             Quotes::at(&view, &abb, FIRST + offset).is_some(),
             (2..=4).contains(&offset)
@@ -278,7 +281,9 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
             bid: Some(510_112_000),
             ask: Some(510_112_010),
             bid_qty: 0,
-            ask_qty: 0
+            ask_qty: 0,
+            oi: None,
+            volume: Some(2_010_112_000),
         })
     );
     assert_eq!(Quotes::at(&view, &expired_slot, FIRST + 2), None);

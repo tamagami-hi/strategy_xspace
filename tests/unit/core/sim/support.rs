@@ -35,8 +35,17 @@ impl Script {
                 ask: known(ask),
                 bid_qty: 1_800,
                 ask_qty: 1_800,
+                oi: None,
+                volume: None,
             },
         );
+    }
+
+    pub fn trading(&mut self, instrument: Instrument, second: u64, oi: u64, volume: u64) {
+        if let Some(quote) = self.quotes.get_mut(&(instrument.security_id, second)) {
+            quote.oi = Some(oi);
+            quote.volume = Some(volume);
+        }
     }
 
     pub fn at_now(&self, second: u64) {

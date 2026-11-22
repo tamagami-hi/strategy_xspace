@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{PriceField, QuantityField};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
@@ -64,6 +64,13 @@ impl<'v> MatrixSnapshot<'v> {
 
     pub fn quantity(&self, row: usize, leg: Leg, field: QuantityField) -> Option<u64> {
         self.day.quantity(self.frame, row, leg, field)
+    }
+
+    pub fn held_quantity(&self, row: usize, leg: Leg, field: QuantityField) -> Option<u64> {
+        self.day
+            .holds(Column::Quantity(field))
+            .then(|| self.quantity(row, leg, field))
+            .flatten()
     }
 
     pub fn security_id(&self, row: usize, leg: Leg) -> Option<u32> {

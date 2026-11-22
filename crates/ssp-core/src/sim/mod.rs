@@ -8,6 +8,7 @@ pub mod intent;
 pub mod order;
 pub mod quote;
 pub mod record;
+mod seen;
 pub mod settle;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/support.rs"]

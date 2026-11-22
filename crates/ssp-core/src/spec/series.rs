@@ -115,12 +115,14 @@ pub enum ChainColumn {
     Volume,
 }
 
-pub const FILL_COLUMNS: [ChainColumn; 5] = [
+pub const FILL_COLUMNS: [ChainColumn; 7] = [
     ChainColumn::Ltp,
     ChainColumn::Bid,
     ChainColumn::Ask,
     ChainColumn::BidQty,
     ChainColumn::AskQty,
+    ChainColumn::Oi,
+    ChainColumn::Volume,
 ];
 
 pub fn series(document: &Document) -> BTreeSet<Series> {

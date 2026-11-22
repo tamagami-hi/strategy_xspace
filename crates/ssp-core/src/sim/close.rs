@@ -71,6 +71,7 @@ impl Sim<'_> {
             self.unfilled(waiting);
         }
         self.book_held_entries();
+        self.unseen_at_close();
         self.totals.charges = self.charges.total_paise();
         self.totals.net_pnl = self
             .totals

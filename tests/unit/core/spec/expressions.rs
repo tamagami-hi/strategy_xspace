@@ -138,11 +138,14 @@ fn a_document_with_no_exit_conditions_key_still_reads() {
 }
 
 #[test]
-fn the_columns_follow_what_the_expressions_read() {
-    use crate::spec::series::{ChainColumn, columns};
+fn the_columns_follow_what_the_expressions_read_beside_what_a_fill_reads() {
+    use crate::spec::series::{ChainColumn, FILL_COLUMNS, columns};
+    use std::collections::BTreeSet;
     let oi = with_entry("option(\"atm\", \"CE\").oi > 1");
     assert!(columns(&oi).contains(&ChainColumn::Oi));
-    assert!(!columns(&with_entry("spot > 1")).contains(&ChainColumn::Oi));
+    let plain = columns(&with_entry("spot > 1"));
+    assert_eq!(plain, BTreeSet::from(FILL_COLUMNS));
+    assert_eq!(columns(&oi), plain);
 }
 
 #[test]

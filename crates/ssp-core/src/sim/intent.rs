@@ -58,7 +58,7 @@ pub fn evaluate(
     quote: Option<Quote>,
     now: u64,
 ) -> Option<Filled> {
-    let quote = quote?;
+    let quote = quote.filter(|quote| !(pending.opens && quote.lacks_oi()))?;
     let side = pending.order.side;
     match pending.intent {
         Intent::Market => priced_at(model, &quote, side, now),

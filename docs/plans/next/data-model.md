@@ -303,7 +303,7 @@ All files carry a key-value metadata entry `ssp_schema` (an integer) so a reader
 | `quantity` | i64 | units (lots × lot size) |
 | `lots`, `lot_size` | i32, i32 | as the admin table gave them, with `lot_size_verified` (bool) |
 | `fill_price` | i64 | paise, from the fill model |
-| `decision_ltp`, `decision_bid`, `decision_ask` | i64 null | the decision second's prices, all three kept, each null when not captured (never 0, rule 5); SIM-2's slippage is against the LTP |
+| `decision_ltp`, `decision_bid`, `decision_ask` | i64 null | the decision second's prices, all three kept, each null when not captured (never 0, rule 5); SIM-2's slippage is against `decision_ltp`, the seen price, which for a leg not yet traded that day is its first traded LTP (SIM-11), null when it never traded ([simulator](../../engine/next/simulator.md) §5) |
 | `spread_slippage` | i64 null | paise, (fill − decision LTP) × quantity against the trader (SIM-2); null when the decision LTP is |
 | `charges` | decimal(38,0) null | nano-paise, the exact sum of the components below, at `fill_price`; null when any of them is |
 | `stt`, `stt_on_exercise`, `exchange_txn`, `sebi_fee`, `stamp_duty`, `ipft`, `clearing`, `brokerage`, `gst` | decimal(38,0) null | nano-paise each, exact (`rate_ppb × turnover_paise`; GST on the unrounded components, simulator §6); 0 for a component not levied, null for one whose rate is unknown |
