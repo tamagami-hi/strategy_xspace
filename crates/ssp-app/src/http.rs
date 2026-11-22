@@ -267,7 +267,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/{*rest}", any(not_found))
         .fallback_service(dashboard)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        .layer(middleware::from_fn_with_state(
+        .route_layer(middleware::from_fn_with_state(
             state.clone(),
             limits::requests,
         ))

@@ -5,6 +5,7 @@ use time::Duration;
 
 mod admission;
 mod automatic;
+mod files;
 mod requests;
 mod streams;
 pub mod support;

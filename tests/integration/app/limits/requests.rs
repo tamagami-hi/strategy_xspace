@@ -146,19 +146,19 @@ async fn exhausted_buckets_do_not_replace_access_session_csrf_or_login_checks() 
 }
 
 #[tokio::test]
-async fn authenticated_api_errors_and_dashboard_requests_share_the_same_bucket() {
+async fn authenticated_api_errors_spend_the_session_bucket_and_the_dashboard_does_not() {
     let app = TestApp::start().await;
     let auth = app.admin().await;
-    for _ in 0..20 {
+    for _ in 0..40 {
         assert_eq!(
             app.call(Method::GET, "/api/v1/absent", &auth, None)
                 .await
                 .status,
             404
         );
-        assert_eq!(app.call(Method::GET, "/", &auth, None).await.status, 404);
     }
     limited(&request(&app, &auth).await);
+    assert_eq!(app.call(Method::GET, "/", &auth, None).await.status, 404);
     assert_eq!(
         app.call(Method::GET, "/health", &Auth::default(), None)
             .await
