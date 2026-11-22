@@ -225,6 +225,16 @@
         "6f94d14",
         "a511b33"
       ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D2",
+      "title": "instrument list without flicker",
+      "date": "2026-11-22",
+      "markdown": "**Built** (`1abde34`, the `dashboard` track). The new strategy page's instrument list jumped and blanked while it scrolled. The cause was the shared `ui/src/components/VirtualTable.tsx`: it told `@tanstack/react-virtual` that every row was 30 px and never measured one, so the spacer rows above and below the drawn window were sized for 30 px rows while the picker's rows (a radio, one line per instrument, the reasons) are 50 px and more. The virtualizer's idea of which row sat at the scroll offset drifted from the DOM, and each move of its window shifted the rows under the reader. Each drawn row is now measured (`measureElement`, sizes kept by the row's own key so a filtered list keeps them), and a row not yet drawn is estimated at 1.875 rem from the root font size, not a fixed pixel count. The fix is the class: all 21 files in `ui/src` that use `VirtualTable` (the picker, trades, days, events, store days, the admin lists, shared, sweeps, jobs and runs) take it; no other `useVirtualizer` or fixed row height exists in `ui/src`.\n\n**Verified** on `falcon`, from `ui/`, on the tree that landed as `1abde34`:\n\n- The new Vitest case scrolls ten 90 px rows down and expects row 10 there; the old code drew row 24 (seen failing on its assertion, then passing).\n- The new journey `ui/tests/e2e/instruments.spec.ts` takes the app's own `GET /api/v1/market/underlyings` answer and widens it to 230 underlyings with rows of different heights, because the fixture archive holds only two. It scrolls the list top to bottom and back at 1280 and at 375 wide. Every row shows once and in order, the rows touch, they fill the view, and each row still drawn moves by exactly the scroll. On the old code a row landed 163.5 px off. A scratch probe, not kept, also jumped to the end before scrolling up, and wheel-scrolled; it passed.\n- `npm run typecheck`: clean. `npm run coverage`: 95 files, 999 tests passed; all files 98.76% statements, 94.68% branches, 98.42% functions, 98.67% lines. `npm run build`: built. `SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npm run e2e`: 42 passed in 2.3 min, the two new ones among them. `tally land dashboard` ran the track's checks again before the fast-forward (999 Vitest tests, the build), exit 0.\n\n**Decided**\n\n- Where a row measures 0, as in jsdom or a hidden element, the table keeps the estimate, so it still draws only a window of rows there.\n- The journey widens the real catalogue answer rather than adding a larger fixture archive. That keeps it within `ui/`, and the widened list has about as many rows as `beonedge`'s catalogue (223 stocks plus the indices).\n\n**Open**: CLAUDE.md's one line for D2 is left to the operator, because this hand-off limited the track to `ui/` and this build log.",
+      "commits": [
+        "1abde34"
+      ]
     }
   ]
 }
