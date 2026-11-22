@@ -194,27 +194,14 @@ describe('the shell around every page', () => {
   it('keeps a user off the admin pages and sends them home', async () => {
     const { router } = renderAt('/admin/users', { 'GET /api/v1/auth/me': signedIn('user') })
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-    expect(screen.queryByRole('navigation', { name: 'Admin pages' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'People' })).not.toBeInTheDocument()
   })
 
-  it('lists the admin pages for the admin', async () => {
+  it('opens an admin page as a tab of its group, in place of a list of every admin page', async () => {
     renderAt('/admin/usage', { 'GET /api/v1/auth/me': signedIn('admin') })
-    const nav = await screen.findByRole('navigation', { name: 'Admin pages' })
-    for (const name of [
-      'Users',
-      'Usage',
-      'All jobs',
-      'Storage',
-      'Costs',
-      'Rates',
-      'Holidays',
-      'Events',
-      'Settings',
-      'Market',
-      'Audit',
-    ]) {
-      expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
-    }
+    const tabs = await screen.findByRole('tablist', { name: 'People' })
+    expect(within(tabs).getByRole('tab', { name: 'Usage' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('navigation', { name: 'Admin pages' })).not.toBeInTheDocument()
   })
 
   it('switches the theme and keeps the choice', async () => {

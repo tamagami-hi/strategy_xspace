@@ -1,16 +1,7 @@
 import { type RouterHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
-import { AdminAuditPage } from './pages/admin/AdminAuditPage'
-import { AdminCostsPage } from './pages/admin/AdminCostsPage'
-import { AdminEventsPage } from './pages/admin/AdminEventsPage'
-import { AdminHolidaysPage } from './pages/admin/AdminHolidaysPage'
-import { AdminJobsPage } from './pages/admin/AdminJobsPage'
-import { AdminMarketPage } from './pages/admin/AdminMarketPage'
-import { AdminRatesPage } from './pages/admin/AdminRatesPage'
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
-import { AdminStoragePage } from './pages/admin/AdminStoragePage'
-import { AdminUsagePage } from './pages/admin/AdminUsagePage'
-import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { AdminGroupPage } from './pages/admin/AdminGroupPage'
 import { AdminUserWorkPage } from './pages/admin/AdminUserWorkPage'
+import { ADMIN_GROUPS } from './pages/admin/adminPages'
 import { AnalysisPage } from './pages/analyses/AnalysisPage'
 import { ComparePage } from './pages/compare/ComparePage'
 import { HomePage } from './pages/home/HomePage'
@@ -104,19 +95,10 @@ const pageRoutes = [
   ['/strategies', StrategyListPage],
   ['/strategies/new', StrategyEditorPage],
 ] as const
-const adminPageRoutes = [
-  ['/admin/users', AdminUsersPage],
-  ['/admin/usage', AdminUsagePage],
-  ['/admin/jobs', AdminJobsPage],
-  ['/admin/storage', AdminStoragePage],
-  ['/admin/costs', AdminCostsPage],
-  ['/admin/rates', AdminRatesPage],
-  ['/admin/holidays', AdminHolidaysPage],
-  ['/admin/events', AdminEventsPage],
-  ['/admin/settings', AdminSettingsPage],
-  ['/admin/market', AdminMarketPage],
-  ['/admin/audit', AdminAuditPage],
-] as const
+const adminGroupRoutes = ADMIN_GROUPS.map(({ id, pages }) => {
+  const group = createRoute({ getParentRoute: () => adminRoute, id, component: AdminGroupPage })
+  return group.addChildren(pages.map(([path, , component]) => createRoute({ getParentRoute: () => group, path, component })))
+})
 const routeTree = rootRoute.addChildren([
   loginRoute,
   changePasswordRoute,
@@ -132,10 +114,7 @@ const routeTree = rootRoute.addChildren([
     sweepResultRoute,
     analysisRoute,
     ...pageRoutes.map(([path, component]) => createRoute({ getParentRoute: () => signedRoute, path, component })),
-    adminRoute.addChildren([
-      adminUserWorkRoute,
-      ...adminPageRoutes.map(([path, component]) => createRoute({ getParentRoute: () => adminRoute, path, component })),
-    ]),
+    adminRoute.addChildren([adminUserWorkRoute, ...adminGroupRoutes]),
   ]),
 ])
 export function createAppRouter(history?: RouterHistory) {

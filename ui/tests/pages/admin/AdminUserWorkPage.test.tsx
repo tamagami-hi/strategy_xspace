@@ -42,6 +42,12 @@ const run = {
 }
 
 describe('AdminUserWorkPage', () => {
+  it('heads the page People, with the way back to every user', async () => {
+    renderAt('/admin/users/u2', { [ACCOUNTS]: page([ann]), [STRATEGIES]: page([]), [RUNS]: page([]) })
+    expect(await screen.findByRole('heading', { level: 1, name: 'People' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All users' })).toHaveAttribute('href', '/admin/users')
+  })
+
   it("lists the user's strategies and runs through the user routes, each opening read-only", async () => {
     renderAt('/admin/users/u2', {
       [ACCOUNTS]: page([ann]),

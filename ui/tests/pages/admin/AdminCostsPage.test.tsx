@@ -1,7 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { AdminCostsPage } from '../../../src/pages/admin/AdminCostsPage'
+import {
+  AdminChargesPage,
+  AdminLotsPage,
+  AdminPlansPage,
+  AdminSessionsPage,
+} from '../../../src/pages/admin/AdminCostsPage'
 import { type Route, changes, confirmChange, json, me, renderWithClient, serve } from './serve'
 
 const LOTS = '/api/v1/admin/lot-sizes'
@@ -74,15 +79,17 @@ function tables(routes: Record<string, Route>) {
   })
 }
 
-async function open(name: string) {
-  renderWithClient(<AdminCostsPage />)
-  await userEvent.click(screen.getByRole('tab', { name }))
+const PAGES = { 'Brokerage plans': AdminPlansPage, Charges: AdminChargesPage, Sessions: AdminSessionsPage }
+
+function open(name: keyof typeof PAGES) {
+  const Page = PAGES[name]
+  renderWithClient(<Page />)
 }
 
 describe('AdminCostsPage: brokerage plans', () => {
   it('enters a plan with paise as numbers and the percentage as typed', async () => {
     const sent = tables({ [`POST ${PLANS}`]: json(plan(4, 'flat 20', false), 201) })
-    await open('Brokerage plans')
+    open('Brokerage plans')
     await userEvent.type(screen.getByLabelText('Name'), 'flat 20')
     await userEvent.type(screen.getByLabelText('Per order, paise'), '2000')
     await userEvent.type(screen.getByLabelText('Percentage of turnover, %'), '0.03')
@@ -114,7 +121,7 @@ describe('AdminCostsPage: brokerage plans', () => {
       [`GET ${PLANS}`]: json({ items: [plan(4, 'flat 20', false), plan(5, 'flat 10', true)] }),
       [`POST ${PLANS}/4/verify`]: json(plan(4, 'flat 20', true)),
     })
-    await open('Brokerage plans')
+    open('Brokerage plans')
     expect(await screen.findByText('verified')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Verify flat 20' }))
     await confirmChange('flat 20')
@@ -125,7 +132,7 @@ describe('AdminCostsPage: brokerage plans', () => {
 
   it('shows a plan in rupees, from paise, with its source', async () => {
     tables({ [`GET ${PLANS}`]: json({ items: [plan(4, 'flat 20', false)] }) })
-    await open('Brokerage plans')
+    open('Brokerage plans')
     const row = (await screen.findByText('flat 20')).closest('tr') as HTMLElement
     expect(within(row).getByText('₹20.00')).toBeInTheDocument()
     expect(within(row).getByText('entered by admin')).toBeInTheDocument()
@@ -135,7 +142,7 @@ describe('AdminCostsPage: brokerage plans', () => {
 describe('AdminCostsPage: lot sizes', () => {
   it('lists every row with its source and whether it is verified', async () => {
     tables({ [`GET ${LOTS}`]: json({ items: [lot(1, 'NIFTY', true), lot(2, 'SENSEX', false)] }) })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     const row = (await screen.findByText('NIFTY')).closest('tr') as HTMLElement
     expect(within(row).getByText('65')).toBeInTheDocument()
     expect(within(row).getByText('2026-01-27')).toBeInTheDocument()
@@ -147,13 +154,13 @@ describe('AdminCostsPage: lot sizes', () => {
 
   it('says one row in the singular', async () => {
     tables({ [`GET ${LOTS}`]: json({ items: [lot(1, 'NIFTY', true)] }) })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     expect(await screen.findByText('1 row, 0 unverified')).toBeInTheDocument()
   })
 
   it('enters a row and says nothing changed when the confirmation is cancelled', async () => {
     const sent = tables({ [`POST ${LOTS}`]: json(lot(9, 'BANKNIFTY', false), 201) })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     await userEvent.type(screen.getByLabelText('Underlying'), 'BANKNIFTY')
     await userEvent.type(screen.getByLabelText('Lot size'), '30')
     fireEvent.change(screen.getByLabelText('First expiry'), { target: { value: '2026-05-26' } })
@@ -186,7 +193,7 @@ describe('AdminCostsPage: lot sizes', () => {
         409,
       ),
     })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     await userEvent.type(screen.getByLabelText('Underlying'), 'NIFTY')
     await userEvent.type(screen.getByLabelText('Lot size'), '65')
     fireEvent.change(screen.getByLabelText('First expiry'), { target: { value: '2026-01-27' } })
@@ -201,7 +208,7 @@ describe('AdminCostsPage: lot sizes', () => {
       [`GET ${LOTS}`]: json({ items: [lot(1, 'NIFTY', true)] }),
       [`PATCH ${LOTS}/1`]: json(lot(1, 'NIFTY', false)),
     })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Change NIFTY index_option from 2026-01-27' }))
     expect(screen.getByLabelText('Underlying')).toHaveValue('NIFTY')
     await userEvent.clear(screen.getByLabelText('Lot size'))
@@ -229,7 +236,7 @@ describe('AdminCostsPage: lot sizes', () => {
       [`GET ${LOTS}`]: json({ items: [lot(1, 'NIFTY', false), lot(2, 'SENSEX', false)] }),
       [`POST ${LOTS}/2/verify`]: json(lot(2, 'SENSEX', true)),
     })
-    renderWithClient(<AdminCostsPage />)
+    renderWithClient(<AdminLotsPage />)
     await screen.findByText('NIFTY')
     await userEvent.type(screen.getByLabelText('Find a row'), 'sensex')
     expect(screen.queryByText('NIFTY')).not.toBeInTheDocument()
@@ -243,7 +250,7 @@ describe('AdminCostsPage: lot sizes', () => {
 describe('AdminCostsPage: charges', () => {
   it('lists a charge at its percentage', async () => {
     tables({ [`GET ${CHARGES}`]: json({ items: [charge] }) })
-    await open('Charges')
+    open('Charges')
     const row = (await screen.findByRole('cell', { name: 'stt' })).closest('tr') as HTMLElement
     expect(within(row).getByText('0.15%')).toBeInTheDocument()
     expect(within(row).getByText('premium_turnover')).toBeInTheDocument()
@@ -251,7 +258,7 @@ describe('AdminCostsPage: charges', () => {
 
   it('enters a charge with the rate as typed and what it is levied on', async () => {
     const sent = tables({ [`POST ${CHARGES}`]: json(charge, 201) })
-    await open('Charges')
+    open('Charges')
     await userEvent.selectOptions(screen.getByLabelText('Component'), 'gst')
     await userEvent.selectOptions(screen.getByLabelText('Side'), 'both')
     await userEvent.selectOptions(screen.getByLabelText('Basis'), 'charges')
@@ -280,7 +287,7 @@ describe('AdminCostsPage: charges', () => {
       [`GET ${CHARGES}`]: json({ items: [charge] }),
       [`PATCH ${CHARGES}/2`]: json(charge),
     })
-    await open('Charges')
+    open('Charges')
     await userEvent.click(await screen.findByRole('button', { name: 'Change NSE index_option stt on sell from 2026-04-01' }))
     await userEvent.click(screen.getByRole('button', { name: 'Change the row' }))
     await confirmChange('NSE index_option stt on sell at 0.15% from 2026-04-01')
@@ -292,7 +299,7 @@ describe('AdminCostsPage: charges', () => {
 describe('AdminCostsPage: sessions', () => {
   it('enters a session with no expiring close as null', async () => {
     const sent = tables({ [`POST ${SESSIONS}`]: json(session, 201) })
-    await open('Sessions')
+    open('Sessions')
     await userEvent.selectOptions(screen.getByLabelText('Exchange'), 'BSE')
     fireEvent.change(screen.getByLabelText('Open'), { target: { value: '09:15:00' } })
     fireEvent.change(screen.getByLabelText('Close'), { target: { value: '15:30:00' } })
@@ -316,7 +323,7 @@ describe('AdminCostsPage: sessions', () => {
       [`GET ${SESSIONS}`]: json({ items: [session] }),
       [`POST ${SESSIONS}/3/verify`]: json({ ...session, verified: true }),
     })
-    await open('Sessions')
+    open('Sessions')
     await userEvent.click(await screen.findByRole('button', { name: 'Verify BSE fo from 2026-01-01' }))
     await confirmChange('BSE fo from 2026-01-01')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))

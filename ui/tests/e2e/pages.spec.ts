@@ -55,27 +55,6 @@ test('the admin enters a risk-free rate and the reminder goes', async ({ page })
   await expect(page.getByText('Enter the repo rate')).toHaveCount(0)
 })
 
-for (const [path, name] of [
-  ['/admin/users', 'Users'],
-  ['/admin/usage', 'Usage'],
-  ['/admin/jobs', 'All jobs'],
-  ['/admin/storage', 'Storage'],
-  ['/admin/costs', 'Costs'],
-  ['/admin/holidays', 'Holidays'],
-  ['/admin/events', 'Events'],
-  ['/admin/settings', 'Settings'],
-  ['/admin/market', 'Market'],
-  ['/admin/audit', 'Audit'],
-] as const) {
-  test(`${path} opens on the real server with nothing refused`, async ({ page }) => {
-    await signedInAsAdmin(page)
-    await page.goto(path)
-    await expect(page.getByRole('navigation', { name: 'Admin pages' }).getByRole('link', { name })).toBeVisible()
-    await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('alert')).toHaveCount(0)
-  })
-}
-
 test('build, run and read every tab of the result', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)

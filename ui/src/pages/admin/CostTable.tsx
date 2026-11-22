@@ -160,7 +160,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
   ]
   return (
     <div className={styles.page}>
-      <h3>{spec.title}</h3>
+      <h2>{spec.title}</h2>
       <form className={styles.form} onSubmit={submit} aria-label={changing ? `Change ${spec.name(changing)}` : spec.formLabel}>
         {spec.fields.map((field) => (
           <Entry

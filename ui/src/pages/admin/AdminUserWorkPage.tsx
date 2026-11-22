@@ -5,6 +5,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import { partOf } from '../../format/counts'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
+import { PageHeader } from '../shell/PageHeader'
 import { More } from './More'
 import { Problems } from './Problems'
 
@@ -89,6 +90,7 @@ export function AdminUserWorkPage() {
   }
   return (
     <section className={styles.page} aria-label="A user's work">
+      <PageHeader title="People" meta={<Link to="/admin/users">All users</Link>} />
       <Problems error={accounts.error} />
       {account && <h2>The work of {account.username}</h2>}
       <p className={styles.note}>

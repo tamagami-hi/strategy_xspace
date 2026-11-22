@@ -1,39 +1,50 @@
-import { useState } from 'react'
-import { Tabs } from '../../components/Tabs'
+import type { ReactNode } from 'react'
 import styles from '../../styles/admin.module.css'
 import { CostTable } from './CostTable'
 import { CHARGES, LOTS, PLANS, SESSIONS } from './costSpecs'
 import { LotImport } from './LotImport'
 
-const TABS = [
-  ['lots', 'Lot sizes'],
-  ['charges', 'Charges'],
-  ['sessions', 'Sessions'],
-  ['plans', 'Brokerage plans'],
-] as const
-
-type Tab = (typeof TABS)[number][0]
-
-export function AdminCostsPage() {
-  const [tab, setTab] = useState<Tab>('lots')
+function CostPage({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className={styles.page} aria-label="Costs">
-      <h2>Lot sizes, charges and brokerage</h2>
+    <section className={styles.page} aria-label={label}>
       <p className={styles.note}>
         A run that uses a row not verified says so in its results. Each row applies from its date; a second row for the same
         date is refused.
       </p>
-      <Tabs label="Cost tables" tabs={TABS} chosen={tab} onChoose={setTab}>
-        {tab === 'lots' && (
-          <div className={styles.page}>
-            <LotImport />
-            <CostTable key={tab} spec={LOTS} />
-          </div>
-        )}
-        {tab === 'charges' && <CostTable key={tab} spec={CHARGES} />}
-        {tab === 'sessions' && <CostTable key={tab} spec={SESSIONS} />}
-        {tab === 'plans' && <CostTable key={tab} spec={PLANS} />}
-      </Tabs>
+      {children}
     </section>
+  )
+}
+
+export function AdminLotsPage() {
+  return (
+    <CostPage label="Lot sizes">
+      <LotImport />
+      <CostTable spec={LOTS} />
+    </CostPage>
+  )
+}
+
+export function AdminChargesPage() {
+  return (
+    <CostPage label="Charges">
+      <CostTable spec={CHARGES} />
+    </CostPage>
+  )
+}
+
+export function AdminSessionsPage() {
+  return (
+    <CostPage label="Sessions">
+      <CostTable spec={SESSIONS} />
+    </CostPage>
+  )
+}
+
+export function AdminPlansPage() {
+  return (
+    <CostPage label="Brokerage plans">
+      <CostTable spec={PLANS} />
+    </CostPage>
   )
 }

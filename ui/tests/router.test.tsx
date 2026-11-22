@@ -7,6 +7,6 @@ describe('the router', () => {
     renderAt('/', {})
     expect(await screen.findByRole('link', { name: 'StrategySpace' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Pages' })).toBeInTheDocument()
-    expect(await screen.findByText('Service: ok')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
   })
 })

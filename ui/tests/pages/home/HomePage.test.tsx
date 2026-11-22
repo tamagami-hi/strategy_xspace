@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { json } from '../admin/serve'
 import { CLOSE_1540, JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, job, page, run, shared } from '../runs/fixtures'
-import { renderAt, signedIn } from '../../support/routed'
+import { renderAt } from '../../support/routed'
 
 const EMPTY = {
   [JOBS_PATH]: json(page([])),
@@ -23,32 +23,11 @@ function renderHome(routes: Parameters<typeof renderAt>[1] = {}) {
 describe('the overview', () => {
   beforeEach(() => localStorage.clear())
 
-  it("shows the admin the service's health with its version", async () => {
-    renderHome({ 'GET /health': json({ status: 'ok', db: 'ok', version: '0.1.0' }) })
-    const health = await screen.findByRole('region', { name: 'Service health' })
-    expect(await within(health).findByText('Service: ok')).toBeInTheDocument()
-    expect(within(health).getByText('Database: ok')).toBeInTheDocument()
-    expect(within(health).getByText('Version 0.1.0')).toBeInTheDocument()
-  })
-
-  it('shows an unconfigured service and database as they are', async () => {
-    renderHome({ 'GET /health': json({ status: 'unconfigured', db: 'unconfigured', version: '0.1.0' }) })
-    expect(await screen.findByText('Service: unconfigured')).toBeInTheDocument()
-    expect(screen.getByText('Database: unconfigured')).toBeInTheDocument()
-  })
-
-  it('says the service is unreachable when the request fails', async () => {
-    renderHome({
-      'GET /health': () => {
-        throw new TypeError('Failed to fetch')
-      },
-    })
-    expect(await screen.findByText('Service unreachable')).toBeInTheDocument()
-  })
-
-  it('shows a user who is not the admin no service health', async () => {
-    renderHome({ 'GET /api/v1/auth/me': signedIn('user') })
+  it('leaves the service health to the admin page System, and asks nothing of it', async () => {
+    const { sent } = renderHome()
     await screen.findByRole('region', { name: 'Latest results' })
+    await waitFor(() => expect(sent.some((each) => `GET ${each.path}` === STRATEGIES_PATH)).toBe(true))
+    expect(sent.filter((each) => each.path === '/health')).toEqual([])
     expect(screen.queryByRole('region', { name: 'Service health' })).not.toBeInTheDocument()
   })
 

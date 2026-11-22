@@ -1,7 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { useMe } from '../../api/queries/admin'
 import { useEquity } from '../../api/queries/results'
 import { ACTIVE, useJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
 import { useStrategies } from '../../api/queries/strategies'
@@ -14,7 +13,6 @@ import { metricTiles } from '../../results/tileViews'
 import styles from '../../styles/home.module.css'
 import { noteOf, progressText, kindName, Subject } from '../jobs/JobsPage'
 import { PageHeader } from '../shell/PageHeader'
-import { ServiceHealth } from '../shell/ServiceHealth'
 import { newSince, seenShared } from '../shared/SharedWithMePage'
 
 const LATEST_RESULTS = 6
@@ -161,7 +159,6 @@ function RecentStrategies() {
 
 export function HomePage() {
   const navigate = useNavigate()
-  const me = useMe()
   return (
     <section className={styles.page} aria-label="Overview">
       <PageHeader
@@ -183,7 +180,6 @@ export function HomePage() {
         <RecentStrategies />
         <SharedNew />
       </div>
-      {me.data?.user.role === 'admin' && <ServiceHealth />}
     </section>
   )
 }

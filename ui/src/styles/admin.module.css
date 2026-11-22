@@ -91,3 +91,7 @@
 .panel p {
   margin: 0;
 }
+.group {
+  display: grid;
+  min-width: 0;
+}

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { changes } from '../admin/serve'
@@ -39,5 +39,15 @@ describe('ChangePasswordPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Change the password' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The two new passwords differ')
     expect(changes(sent)).toEqual([])
+  })
+
+  it('asks in a centred card under the app\'s mark', async () => {
+    renderAt('/change-password', { 'GET /api/v1/auth/me': signedIn('user', true) })
+    const card = await screen.findByRole('form', { name: 'Change your password' })
+    const page = screen.getByRole('region', { name: 'Change the password' })
+    expect(within(page).getByRole('heading', { level: 1, name: 'StrategySpace' })).toBeInTheDocument()
+    expect(within(page).getByRole('heading', { level: 2, name: 'Change your password' })).toBeInTheDocument()
+    expect(within(page).getByText('S', { selector: '[aria-hidden="true"]' })).toBeInTheDocument()
+    expect(within(card).getByLabelText('Current password')).toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../src/api/client'
@@ -46,7 +46,7 @@ describe('LoginPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/change-password'))
   })
 
-  it('never says which of the two was wrong, and names a mismatched email', async () => {
+  it('never says which of the two was wrong, and shows any other refusal in its own words', async () => {
     renderAt('/login', {
       'GET /api/v1/auth/me': signedOut,
       'GET /api/v1/auth/identity': json({ access_email: 'ann@example.com' }),
@@ -56,13 +56,17 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'wrong')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The username or password is not right')
-    const mismatch = new ApiError(401, 'identity_mismatch', 'bound')
-    expect(loginProblem(mismatch)).toBe(
-      'This account is bound to another Google email than the one you are signed in with',
-    )
     expect(loginProblem(new ApiError(429, 'rate_limited', 'Too many sign-ins, wait a minute'))).toBe(
       'Too many sign-ins, wait a minute',
     )
+  })
+  it('signs in from a centred card under the app\'s mark', async () => {
+    renderAt('/login', { 'GET /api/v1/auth/me': signedOut, 'GET /api/v1/auth/identity': json({ access_email: null }) })
+    const card = await screen.findByRole('form', { name: 'Sign in' })
+    const page = screen.getByRole('region', { name: 'Sign in' })
+    expect(within(page).getByRole('heading', { level: 1, name: 'StrategySpace' })).toBeInTheDocument()
+    expect(within(page).getByText('S', { selector: '[aria-hidden="true"]' })).toBeInTheDocument()
+    expect(within(card).getByLabelText('Username')).toBeInTheDocument()
   })
 })
 

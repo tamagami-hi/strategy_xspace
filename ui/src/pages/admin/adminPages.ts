@@ -1,0 +1,69 @@
+import { AdminAuditPage } from './AdminAuditPage'
+import { AdminChargesPage, AdminLotsPage, AdminPlansPage, AdminSessionsPage } from './AdminCostsPage'
+import { AdminEventsPage } from './AdminEventsPage'
+import { AdminHolidaysPage } from './AdminHolidaysPage'
+import { AdminJobsPage } from './AdminJobsPage'
+import { AdminMarketPage } from './AdminMarketPage'
+import { AdminRatesPage } from './AdminRatesPage'
+import { AdminSettingsPage } from './AdminSettingsPage'
+import { AdminStoragePage } from './AdminStoragePage'
+import { AdminUsagePage } from './AdminUsagePage'
+import { AdminUsersPage } from './AdminUsersPage'
+import { ServiceHealth } from '../shell/ServiceHealth'
+
+export const ADMIN_GROUPS = [
+  {
+    id: 'people',
+    name: 'People',
+    pages: [
+      ['/admin/users', 'Users', AdminUsersPage],
+      ['/admin/usage', 'Usage', AdminUsagePage],
+      ['/admin/audit', 'Audit', AdminAuditPage],
+    ],
+  },
+  {
+    id: 'market-data',
+    name: 'Market data',
+    pages: [
+      ['/admin/market', 'Registry and archive', AdminMarketPage],
+      ['/admin/storage', 'Store', AdminStoragePage],
+      ['/admin/holidays', 'Holidays', AdminHolidaysPage],
+      ['/admin/events', 'Events', AdminEventsPage],
+    ],
+  },
+  {
+    id: 'costs-and-rates',
+    name: 'Costs and rates',
+    pages: [
+      ['/admin/costs', 'Lot sizes', AdminLotsPage],
+      ['/admin/costs/charges', 'Charges', AdminChargesPage],
+      ['/admin/costs/sessions', 'Sessions', AdminSessionsPage],
+      ['/admin/costs/plans', 'Brokerage plans', AdminPlansPage],
+      ['/admin/rates', 'Repo rate', AdminRatesPage],
+    ],
+  },
+  {
+    id: 'system',
+    name: 'System',
+    pages: [
+      ['/admin/jobs', 'All jobs', AdminJobsPage],
+      ['/admin/settings', 'Settings', AdminSettingsPage],
+      ['/admin/health', 'Service health', ServiceHealth],
+    ],
+  },
+] as const
+
+export type AdminGroup = (typeof ADMIN_GROUPS)[number]
+
+export type AdminPath = AdminGroup['pages'][number][0]
+
+export function adminPageAt(pathname: string): { group: AdminGroup; path: AdminPath } {
+  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  for (const group of ADMIN_GROUPS) {
+    const page = group.pages.find(([path]) => path === trimmed)
+    if (page) {
+      return { group, path: page[0] }
+    }
+  }
+  return { group: ADMIN_GROUPS[0], path: ADMIN_GROUPS[0].pages[0][0] }
+}
