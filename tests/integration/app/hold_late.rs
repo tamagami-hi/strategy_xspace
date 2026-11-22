@@ -63,8 +63,10 @@ async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_more_once_it_
         );
         tokio::time::sleep(Wait::from_millis(10)).await;
     }
-    harness.stays(jobs[0], "queued").await;
-    harness.stays(jobs[1], "queued").await;
+    for job in jobs {
+        harness.wait_for(job, "queued").await;
+        harness.stays(job, "queued").await;
+    }
     late.abort();
     let _ = late.await;
     assert_eq!(ever_claimed(&harness.pool).await, 1);
