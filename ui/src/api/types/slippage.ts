@@ -53,6 +53,7 @@ export interface SlippageAnalysis {
   percentage_entries: Metric
   percentage_exits: Metric
   unknown_fills: number
+  unknown_trades: number
   by_leg: SlippageLeg[]
   by_hour: SlippageHour[]
   distribution: {

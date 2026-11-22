@@ -18,6 +18,7 @@ fn pending() -> Pending {
         intent: crate::sim::intent::Intent::Market,
         triggered: None,
         seen_waits: false,
+        last_touch: None,
     }
 }
 

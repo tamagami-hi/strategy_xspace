@@ -96,6 +96,7 @@ pub struct SlippageAnalysis {
     pub percentage_entries: Metric,
     pub percentage_exits: Metric,
     pub unknown_fills: u64,
+    pub unknown_trades: u64,
     pub by_leg: Vec<LegRow>,
     pub by_hour: Vec<HourRow>,
     pub distribution: Distribution,
@@ -108,14 +109,6 @@ fn side_name(side: Side) -> &'static str {
     match side {
         Side::Buy => "buy",
         Side::Sell => "sell",
-    }
-}
-
-fn traded_side(fill: &Fill) -> Side {
-    match (fill.opens, fill.side) {
-        (true, side) => side,
-        (false, Side::Buy) => Side::Sell,
-        (false, Side::Sell) => Side::Buy,
     }
 }
 
@@ -265,7 +258,7 @@ fn worst(fills: &[&Fill], trades: &[ViewTrade]) -> Vec<WorstFill> {
         .collect()
 }
 
-fn labels(unknown: usize, percentage: Option<Percentage>) -> Vec<String> {
+fn labels(unknown: usize, unknown_trades: usize, percentage: Option<Percentage>) -> Vec<String> {
     let mut labels = Vec::new();
     if percentage.is_none() {
         labels.push(SLIPPAGE_UNSET.to_string());
@@ -274,6 +267,12 @@ fn labels(unknown: usize, percentage: Option<Percentage>) -> Vec<String> {
         0 => {}
         1 => labels.push("1 fill with no seen price".to_string()),
         many => labels.push(format!("{many} fills with no seen price")),
+    }
+    let left_out = "with no seen price, left out of the per-trade average";
+    match unknown_trades {
+        0 => {}
+        1 => labels.push(format!("1 trade {left_out}")),
+        many => labels.push(format!("{many} trades {left_out}")),
     }
     labels
 }
@@ -295,7 +294,8 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         .iter()
         .filter_map(|viewed| viewed.trade.spread_slippage)
         .collect();
-    let by_leg = grouped(&fills, |fill| (fill.leg, traded_side(fill)))
+    let unknown_trades = input.trades.len() - per_trade.len();
+    let by_leg = grouped(&fills, |fill| (fill.leg, fill.side))
         .into_iter()
         .map(|((leg, side), group)| LegRow {
             leg,
@@ -334,12 +334,13 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         percentage_entries: pct_metric(&entries, percentage),
         percentage_exits: pct_metric(&exits, percentage),
         unknown_fills: unknown as u64,
+        unknown_trades: unknown_trades as u64,
         by_leg,
         by_hour,
         distribution: distribution(&known),
         worst: worst(&fills, input.trades),
         fill_delays,
-        labels: labels(unknown, percentage),
+        labels: labels(unknown, unknown_trades, percentage),
     }
 }
 

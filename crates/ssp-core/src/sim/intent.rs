@@ -60,29 +60,29 @@ pub fn evaluate(
 ) -> Option<Filled> {
     let quote = quote.filter(|quote| !(pending.opens && quote.lacks_oi()))?;
     let side = pending.order.side;
-    let due = |pending: &Pending| now >= pending.ready() + model.latency();
-    match pending.intent {
-        Intent::Market => due(pending)
-            .then(|| priced_at(model, &quote, side, now))
-            .flatten(),
-        Intent::Limit { price_paise } => due(pending)
-            .then(|| priced_at(model, &quote, side, now))
-            .flatten()
-            .filter(|filled| marketable(side, filled.price, price_paise)),
-        Intent::StopMarket { trigger_paise, on } => {
-            if pending.triggered.is_none() {
-                if !crossed(on, side, &quote, trigger_paise) {
-                    return None;
-                }
-                pending.triggered = Some(Triggered {
-                    second: now,
-                    touch: model.price(&quote, side).map(|(price, _)| price),
-                });
-            }
-            due(pending)
-                .then(|| priced_at(model, &quote, side, now))
-                .flatten()
+    if let Intent::StopMarket { trigger_paise, on } = pending.intent
+        && pending.triggered.is_none()
+    {
+        if !crossed(on, side, &quote, trigger_paise) {
+            return None;
         }
+        pending.triggered = Some(Triggered {
+            second: now,
+            touch: model.price(&quote, side).map(|(price, _)| price),
+        });
+    }
+    let priced = priced_at(model, &quote, side, now);
+    if now < pending.ready() + model.latency() {
+        if now > pending.ready() && !matches!(pending.intent, Intent::Limit { .. }) {
+            pending.last_touch = priced.or(pending.last_touch);
+        }
+        return None;
+    }
+    match pending.intent {
+        Intent::Limit { price_paise } => {
+            priced.filter(|filled| marketable(side, filled.price, price_paise))
+        }
+        Intent::Market | Intent::StopMarket { .. } => priced,
     }
 }
 

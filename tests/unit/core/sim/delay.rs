@@ -138,3 +138,57 @@ fn a_triggered_stop_waits_its_delay_from_the_trigger() {
     assert_eq!((fill.ts, fill.fill_price), (ms(OPEN + 3), 10_120));
     assert_eq!(fill.fill_delay_seconds, 0);
 }
+
+#[test]
+fn an_exit_decided_within_its_delay_of_the_close_fills_at_the_last_touch_before_it() {
+    let mut script = Script::default();
+    let mut sim = sim(5);
+    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
+    for k in 1..=5 {
+        script.quote(CE, OPEN + k, 10_160, 10_140, 10_180);
+    }
+    script.quote(CE, CLOSE - 3, 9_000, 8_980, 9_020);
+    script.quote(CE, CLOSE - 2, 8_990, 8_970, 9_010);
+    script.quote(CE, CLOSE - 1, 8_980, 8_960, 9_000);
+    script.at_now(OPEN);
+    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+        .unwrap();
+    for now in OPEN + 1..=OPEN + 5 {
+        script.at_now(now);
+        sim.fill_pending(&script, now);
+    }
+    script.at_now(CLOSE - 3);
+    sim.fill_pending(&script, CLOSE - 3);
+    sim.exit(&script, CLOSE - 3, 0, FillReason::TimeExit)
+        .unwrap();
+    for now in CLOSE - 2..CLOSE {
+        script.at_now(now);
+        sim.fill_pending(&script, now);
+    }
+    let day = sim.close_day();
+    let exit = &day.fills[1];
+    assert_eq!(
+        (
+            exit.decision_ts,
+            exit.ts,
+            exit.fill_price,
+            exit.filled_at_decision_touch,
+            exit.unfilled_at_close,
+            exit.fill_delay_seconds
+        ),
+        (ms(CLOSE - 3), ms(CLOSE - 1), 9_000, false, false, 0)
+    );
+    let said: Vec<(&str, &str)> = day
+        .events
+        .iter()
+        .map(|event| (event.kind.as_str(), event.detail.as_str()))
+        .filter(|(kind, _)| kind.starts_with("filled_"))
+        .collect();
+    assert_eq!(
+        said,
+        [(
+            "filled_before_its_delay",
+            r#"{"delay_seconds":5,"waited_seconds":2}"#
+        )]
+    );
+}

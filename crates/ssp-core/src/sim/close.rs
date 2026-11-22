@@ -31,6 +31,20 @@ impl Sim<'_> {
                 );
                 continue;
             }
+            if let Some(last) = waiting.last_touch {
+                let detail = json!({
+                    "delay_seconds": self.context.model.latency(),
+                    "waited_seconds": last.second.saturating_sub(waiting.ready()),
+                });
+                self.event(
+                    last.second,
+                    "filled_before_its_delay",
+                    Some(&waiting.order),
+                    detail,
+                );
+                self.filled(waiting, last);
+                continue;
+            }
             let touch = match waiting.intent {
                 Intent::Market => Some(decision_touch(&waiting)),
                 Intent::StopMarket { .. } => waiting.triggered.map(|triggered| triggered.touch),

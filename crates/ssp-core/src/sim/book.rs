@@ -142,6 +142,7 @@ impl<'a> Sim<'a> {
             intent,
             triggered: None,
             seen_waits: quote.is_some_and(|quote| quote.untraded()),
+            last_touch: None,
         };
         let model = self.context.model;
         if model.latency() == 0 {

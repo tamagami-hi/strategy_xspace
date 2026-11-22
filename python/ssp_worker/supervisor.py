@@ -173,7 +173,9 @@ class Supervisor:
         if market_hours.current(self.connection, now).holds_work:
             self.stop_at_the_open()
             return
-        while (claimed := jobs.claim(self.connection, self.worker, now)) is not None:
+        while (
+            claimed := jobs.claim(self.connection, self.worker, self.clock)
+        ) is not None:
             self.start(claimed, now)
 
     def stop_at_the_open(self) -> None:

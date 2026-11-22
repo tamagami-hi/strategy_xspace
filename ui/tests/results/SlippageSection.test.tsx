@@ -59,6 +59,19 @@ describe('the slippage section of Performance, Costs', () => {
     expect(taken).toHaveTextContent('entries ₹71.47, exits ₹65.17')
   })
 
+  it('says how many trades had no seen price beside the per-trade average', async () => {
+    const left = { ...SLIPPAGE, unknown_trades: 2, labels: ['2 trades with no seen price, left out of the per-trade average'] }
+    const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: left }) })
+    const perTrade = await within(section).findByRole('group', { name: 'Per trade' })
+    expect(perTrade).toHaveTextContent('2 trades with no seen price left out')
+    expect(within(section).getByText('2 trades with no seen price, left out of the per-trade average')).toBeInTheDocument()
+  })
+
+  it('names no trade left out when every trade had a seen price', async () => {
+    const section = await slippage()
+    expect(await within(section).findByRole('group', { name: 'Per trade' })).not.toHaveTextContent('left out')
+  })
+
   it('breaks it down by leg and side, by the hour, and lists the worst fills by their instrument', async () => {
     const section = await slippage()
     const legs = within(section).getByRole('table', { name: 'Slippage by leg and side' })

@@ -114,3 +114,33 @@ def test_a_child_running_at_the_open_is_stopped_requeued_and_done_after_the_clos
     assert job_row(database, queued.job)["status"] == "done"
     assert not (queued.folder / "tables" / "partial.parquet").exists()
     assert analysis_row(database, queued.analysis)["status"] == "done"
+
+
+class OpensAfterOneLook:
+    def __init__(self):
+        self.looks = 0
+
+    def __call__(self):
+        self.looks += 1
+        opens = datetime(2026, 10, 30, 9, 15, tzinfo=IST)
+        return opens - timedelta(seconds=1) if self.looks == 1 else opens
+
+
+def test_a_tick_that_read_the_clock_before_the_open_claims_nothing(database, tmp_path):
+    set_limit(database, 2)
+    queued = queue_analysis(database, tmp_path)
+    clock = OpensAfterOneLook()
+    worker = supervisor(database, tmp_path, clock)
+    worker.prepare()
+    try:
+        worker.tick()
+        assert worker.children == {}
+        row = job_row(database, queued.job)
+        assert (row["status"], row["claimed_by"], row["started_at"]) == (
+            "queued",
+            None,
+            None,
+        )
+        assert not (queued.folder / "job.json").exists()
+    finally:
+        worker.shutdown()

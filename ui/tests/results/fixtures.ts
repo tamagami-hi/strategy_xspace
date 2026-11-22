@@ -137,6 +137,7 @@ export const SLIPPAGE = {
   percentage_entries: whole(7_147, 3),
   percentage_exits: whole(6_517, 2),
   unknown_fills: 0,
+  unknown_trades: 0,
   by_leg: [
     {
       leg: 0,

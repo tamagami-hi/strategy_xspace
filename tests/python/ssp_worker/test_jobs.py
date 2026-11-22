@@ -34,10 +34,10 @@ def test_a_claim_takes_analysis_jobs_only_oldest_first_and_leases_them(
     first = queue_analysis(database, tmp_path)
     second = queue_analysis(database, tmp_path)
     with connect(database) as connection:
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         assert (claimed.id, claimed.analysis) == (first.job, first.analysis)
-        assert jobs.claim(connection, WORKER, CLOSED).id == second.job
-        assert jobs.claim(connection, WORKER, CLOSED) is None
+        assert jobs.claim(connection, WORKER, lambda: CLOSED).id == second.job
+        assert jobs.claim(connection, WORKER, lambda: CLOSED) is None
     row = job_row(database, first.job)
     assert (row["status"], row["claimed_by"]) == ("claimed", WORKER)
     assert row["lease_until"] == CLOSED + jobs.LEASE
@@ -54,18 +54,18 @@ def test_running_analyses_count_against_max_analysis_jobs(database, tmp_path):
     first = queue_analysis(database, tmp_path)
     second = queue_analysis(database, tmp_path)
     with connect(database) as connection:
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         assert claimed.id == first.job
         assert jobs.mark_running(connection, claimed, WORKER)
-        assert jobs.claim(connection, WORKER, CLOSED) is None
+        assert jobs.claim(connection, WORKER, lambda: CLOSED) is None
         assert jobs.finish(connection, claimed, WORKER, "done", CLOSED, summary={})
-        assert jobs.claim(connection, WORKER, CLOSED).id == second.job
+        assert jobs.claim(connection, WORKER, lambda: CLOSED).id == second.job
 
 
 def test_without_a_settings_row_nothing_is_claimed(database, tmp_path):
     queue_analysis(database, tmp_path)
     with connect(database) as connection:
-        assert jobs.claim(connection, WORKER, CLOSED) is None
+        assert jobs.claim(connection, WORKER, lambda: CLOSED) is None
 
 
 def test_running_renewing_and_finishing_need_the_claim_and_mirror_the_analysis(
@@ -76,7 +76,7 @@ def test_running_renewing_and_finishing_need_the_claim_and_mirror_the_analysis(
     later = CLOSED + timedelta(seconds=30)
     summary = {"status": "complete", "failed": [], "tables": [], "figures": []}
     with connect(database) as connection:
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         assert not jobs.mark_running(connection, claimed, "ssp-worker:other")
         assert jobs.mark_running(connection, claimed, WORKER)
         assert analysis_row(database, queued.analysis)["status"] == "running"
@@ -97,7 +97,7 @@ def test_a_failed_job_carries_its_error_to_the_analysis(database, tmp_path):
     set_limit(database, 2)
     queued = queue_analysis(database, tmp_path)
     with connect(database) as connection:
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         assert jobs.finish(connection, claimed, WORKER, "failed", CLOSED, "it broke")
     assert (
         job_row(database, queued.job)["status"],
@@ -117,10 +117,10 @@ def test_a_requeue_at_the_open_counts_a_requeue_and_no_attempt(database, tmp_pat
     set_limit(database, 2)
     queued = queue_analysis(database, tmp_path)
     with connect(database) as connection:
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
         jobs.mark_running(connection, claimed, WORKER)
         assert jobs.requeue(connection, claimed, WORKER, jobs.REQUEUED_AT_OPEN)
-        again = jobs.claim(connection, WORKER, CLOSED)
+        again = jobs.claim(connection, WORKER, lambda: CLOSED)
         assert jobs.requeue(connection, again, WORKER, jobs.WORKER_STOPPED)
     row = job_row(database, queued.job)
     assert (row["status"], row["claimed_by"], row["lease_until"]) == (
@@ -164,5 +164,5 @@ def test_a_job_whose_target_names_no_analysis_is_claimed_with_none(database):
             "(%s, 'analysis', %s, 'queued')",
             (job, Jsonb({"run_id": "r"})),
         )
-        claimed = jobs.claim(connection, WORKER, CLOSED)
+        claimed = jobs.claim(connection, WORKER, lambda: CLOSED)
     assert (claimed.id, claimed.analysis) == (job, None)

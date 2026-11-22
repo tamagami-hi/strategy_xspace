@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -6,13 +7,15 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+from ssp_worker import market_hours
+
 CHANNEL = "ssp_jobs"
 CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
 BASE_VIEW = Path("analysis") / "base" / "view"
-NEWEST_MIGRATION = 7
+NEWEST_MIGRATION = 8
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
@@ -116,11 +119,14 @@ def analysis_id(text: str | None) -> uuid.UUID | None:
         return None
 
 
-def claim(connection: psycopg.Connection, worker: str, now: datetime):
+def claim(connection: psycopg.Connection, worker: str, clock: Callable[[], datetime]):
     with connection.transaction():
         connection.execute("select pg_advisory_xact_lock(%s)", (CLAIM_LOCK,))
         found = connection.execute(CLAIM, (MAX_ANALYSIS_JOBS,)).fetchone()
         if found is None:
+            return None
+        now = clock()
+        if market_hours.current(connection, now).holds_work:
             return None
         connection.execute(
             "update jobs set status = 'claimed', claimed_by = %s, lease_until = %s, "

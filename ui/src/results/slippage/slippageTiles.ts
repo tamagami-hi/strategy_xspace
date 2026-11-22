@@ -46,7 +46,9 @@ export function slippageTiles(analysis: SlippageAnalysis): TileView[] {
       'fills',
       "Each fill against its decision second's mid: half the spread it crossed, and any move by its fill second.",
     ),
-    tile('Per trade', analysis.per_trade, 'trades', "A trade's entry and exit slippage, averaged over the trades."),
+    tile('Per trade', analysis.per_trade, 'trades', "A trade's entry and exit slippage, averaged over the trades.", [
+      analysis.unknown_trades > 0 ? `${counted(analysis.unknown_trades, 'trades')} with no seen price left out` : null,
+    ]),
     tile('Per fill', analysis.per_fill, 'fills', 'The measured slippage averaged over the fills with a price.'),
     tile('On entries', analysis.entries, 'entry fills', 'The measured slippage of the fills that opened a trade.'),
     tile('On exits', analysis.exits, 'exit fills', 'The measured slippage of the fills that closed a trade.'),

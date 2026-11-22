@@ -51,7 +51,7 @@ def test_a_read_stopped_at_the_open_keeps_its_view_for_the_next_attempt(
     queued = queued_attribution(database, tmp_path)
     worker = supervisor(database, tmp_path)
     worker.prepare()
-    claimed = jobs.claim(worker.connection, worker.worker, worker.clock())
+    claimed = jobs.claim(worker.connection, worker.worker, worker.clock)
     worker.start(claimed, worker.clock())
     worker.stop_at_the_open()
     assert job_row(database, queued.job)["status"] == "queued"

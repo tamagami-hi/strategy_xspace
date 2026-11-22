@@ -213,7 +213,7 @@ fn an_unset_percentage_is_unset_never_a_zero() {
 }
 
 #[test]
-fn by_leg_and_side_each_leg_is_named_by_the_side_it_traded() {
+fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
     let analysis = analysed(&fills(), every_fill());
     let rows: Vec<_> = analysis
         .by_leg
@@ -232,13 +232,15 @@ fn by_leg_and_side_each_leg_is_named_by_the_side_it_traded() {
     assert_eq!(
         rows,
         [
-            (0, "sell", 2, Some(3_250), 1_170_650, Some(5_854)),
-            (1, "buy", 2, Some(0), 1_432_600, Some(7_163)),
+            (0, "buy", 1, Some(1_950), 521_950, Some(2_610)),
+            (0, "sell", 1, Some(1_300), 648_700, Some(3_244)),
+            (1, "buy", 1, Some(1_300), 651_300, Some(3_257)),
+            (1, "sell", 1, Some(-1_300), 781_300, Some(3_907)),
             (2, "sell", 1, Some(650), 129_350, Some(647)),
         ]
     );
     let share = analysis.by_leg[0].figures.share_of_premium.unwrap();
-    assert!((share - 3_250.0 / 1_170_650.0).abs() < 1e-15);
+    assert!((share - 1_950.0 / 521_950.0).abs() < 1e-15);
 }
 
 #[test]
@@ -287,94 +289,6 @@ fn the_distribution_of_each_fills_slippage_has_its_quantiles_and_ten_bins() {
 }
 
 #[test]
-fn the_worst_fills_come_first_named_by_their_trade_and_share_of_premium() {
-    let analysis = analysed(&fills(), every_fill());
-    let worst: Vec<_> = analysis
-        .worst
-        .iter()
-        .map(|row| (row.fill_id, row.trade_id, row.slippage_paise, row.opens))
-        .collect();
-    assert_eq!(
-        worst,
-        [
-            (2, Some(1), 1_950, false),
-            (1, Some(1), 1_300, true),
-            (3, Some(2), 1_300, true),
-            (7, Some(4), 650, true),
-            (4, Some(2), -1_300, false),
-        ]
-    );
-    let first = &analysis.worst[0];
-    assert_eq!(
-        (first.decision_ltp_paise, first.fill_price_paise),
-        (Some(8_000), 8_030)
-    );
-    assert_eq!((first.date, first.ts, first.side), (KEPT, AT_1515, "buy"));
-    assert!((first.share_of_premium.unwrap() - 1_950.0 / 521_950.0).abs() < 1e-15);
-    let named = first.instrument.as_ref().unwrap();
-    assert_eq!(
-        (named.kind, named.underlying.as_str(), named.option_type),
-        ("OPT", "NIFTY", Some("PE"))
-    );
-    assert_eq!(
-        (named.strike_paise, named.expiry),
-        (Some(2_500_000), Some(date!(2026 - 11 - 03)))
-    );
-}
-
-#[test]
-fn a_worst_fill_is_named_as_its_trade_traded_it_a_future_or_shares_without_an_option() {
-    let mut future = trades();
-    future[0].trade.option_type = None;
-    future[0].trade.strike = None;
-    future[1].trade.option_type = None;
-    future[1].trade.strike = None;
-    future[1].trade.expiry = None;
-    let kept = BTreeSet::from([KEPT]);
-    let analysis = slippage_analysis(&SlippageInput {
-        fills: &fills(),
-        trades: &future,
-        kept: &kept,
-        percentage: None,
-    });
-    let kinds: Vec<_> = analysis
-        .worst
-        .iter()
-        .map(|row| row.instrument.as_ref().map(|named| named.kind))
-        .collect();
-    assert_eq!(
-        kinds,
-        [
-            Some("FUT"),
-            Some("FUT"),
-            Some("EQ"),
-            Some("OPT"),
-            Some("EQ")
-        ]
-    );
-    let alone = Fill {
-        spread_slippage: Some(99_999),
-        ..fill(40)
-    };
-    let analysis = analysed(&[alone], None);
-    assert_eq!(analysis.worst[0].instrument, None);
-}
-
-#[test]
-fn at_most_ten_worst_fills_are_listed() {
-    let many: Vec<Fill> = (1..=12)
-        .map(|id| Fill {
-            spread_slippage: Some(i64::from(id)),
-            ..fill(id)
-        })
-        .collect();
-    let analysis = analysed(&many, None);
-    assert_eq!(analysis.worst.len(), 10);
-    assert_eq!(analysis.worst[0].fill_id, 12);
-    assert_eq!(analysis.worst[9].fill_id, 3);
-}
-
-#[test]
 fn each_fill_is_counted_by_the_seconds_from_its_decision_to_its_fill() {
     let mut moved = fills();
     moved[0].decision_ts = moved[0].ts - 3_000;
@@ -420,3 +334,9 @@ fn a_view_with_no_fills_has_nothing_to_measure() {
     assert!(analysis.distribution.bins.is_empty());
     assert!(analysis.worst.is_empty() && analysis.by_hour.is_empty());
 }
+
+#[path = "slippage_unknown.rs"]
+mod unknown;
+
+#[path = "slippage_worst.rs"]
+mod worst;

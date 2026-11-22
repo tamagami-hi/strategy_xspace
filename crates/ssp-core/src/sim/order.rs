@@ -68,6 +68,7 @@ pub struct Pending {
     pub intent: Intent,
     pub triggered: Option<Triggered>,
     pub seen_waits: bool,
+    pub last_touch: Option<Filled>,
 }
 
 impl Pending {
