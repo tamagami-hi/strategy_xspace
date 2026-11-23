@@ -16,15 +16,26 @@ const TAB = `a[href="${SECTION}"]`;
 const DATE_INPUT = `${SECTION}_date`;
 const DOWNLOAD = `${SECTION}_downloadbtn`;
 const CALENDAR_BUTTON = `${SECTION} .gj-datepicker button`;
-const SELECT_ALL = `${SECTION} input.check_uncheck`;
 const ROWS = `${SECTION} .reportsDownload`;
-const BOXES = `${ROWS} input[type=checkbox]`;
-const DISCONTINUED = /discontinued/i;
+const NOT_SERVED = '#error-snackbar';
+const NEEDED = [
+  /Span Risk Parameter File/i,
+  /Daily Settlement Prices/i,
+  /Daily Volatility/i,
+  /Security in ban period/i,
+  /Exposure Limit file/i,
+  /Contract wise ELM file/i,
+  /UDiFF Common Bhavcopy Final/i,
+  /MII - Contract File/i,
+  /NCL Contract Delta/i,
+];
 const MOST_MONTHS = 60;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const PARTIAL_SUFFIX = '.part';
 
 export class DayUnavailable extends Error {}
+
+export class DayNotServed extends Error {}
 
 const partsOf = (date) => {
   const [year, month, day] = date.split('-').map(Number);
@@ -129,32 +140,23 @@ async function pickDate(page, date, timeouts) {
   }
 }
 
-const tickedCount = (boxes) => boxes.evaluateAll((all) => all.filter((box) => box.checked).length);
-
-async function untickDiscontinued(page) {
+async function tickNeeded(page, date, log) {
   const rows = page.locator(ROWS);
-  const old = await rows.evaluateAll(
-    (all, source) => all.flatMap((row, at) => (new RegExp(source, 'i').test(row.textContent) ? [at] : [])),
-    DISCONTINUED.source,
-  );
-  for (const at of old) {
+  const wanted = await rows.evaluateAll((all, sources) => all.map((row) => sources.some((source) => new RegExp(source, 'i').test(row.textContent))), NEEDED.map((pattern) => pattern.source));
+  const unmatched = [];
+  for (const [at, pattern] of NEEDED.entries()) {
+    const found = await rows.evaluateAll((all, source) => all.some((row) => new RegExp(source, 'i').test(row.textContent)), pattern.source);
+    if (!found) unmatched.push(NEEDED[at].source);
+  }
+  if (unmatched.length > 0) throw new Error(`the page lists no report for ${unmatched.join(', ')} on ${date}, and will not retry`);
+  let ticked = 0;
+  for (const [at, want] of wanted.entries()) {
     const box = rows.nth(at).locator('input[type=checkbox]');
-    if (await box.isChecked()) await box.dispatchEvent('click');
+    if ((await box.isChecked()) !== want) await box.dispatchEvent('click');
+    if ((await box.isChecked()) !== want) throw new Error(`a report did not stay ${want ? 'ticked' : 'unticked'} on ${date}, and will not retry`);
+    if (want) ticked += 1;
   }
-  return old.length;
-}
-
-async function tickEverything(page, date, timeouts, log) {
-  const boxes = page.locator(BOXES);
-  const total = await boxes.count();
-  for (let attempt = 0; attempt < 2 && (await tickedCount(boxes)) < total; attempt += 1) {
-    await page.locator(SELECT_ALL).first().dispatchEvent('click');
-  }
-  const left = await untickDiscontinued(page);
-  const ticked = await tickedCount(boxes);
-  if (ticked === 0) throw new DayUnavailable(`${date}: no report can be ticked`);
-  if (ticked !== total - left) throw new Error(`${ticked} reports stayed ticked on ${date}, not ${total - left}, and will not retry`);
-  log(`${date}: ticked ${ticked} of ${total} reports, ${left} discontinued left out`);
+  log(`${date}: ticked the ${ticked} reports needed, of ${wanted.length}`);
 }
 
 function nextDownload(page, timeoutMs) {
@@ -178,18 +180,35 @@ function nextDownload(page, timeoutMs) {
   });
 }
 
+async function notServed(page, date) {
+  const note = (await page.locator(NOT_SERVED).textContent().catch(() => null))?.trim();
+  if (!note || !/not found|unavailable/i.test(note)) return;
+  throw new DayNotServed(`${date}: NSE answered "${note}"`);
+}
+
 async function startDownload({ page, date, timeouts, log }) {
   const reason = await pageBlockReason(page, 200);
   if (reason) throw new Error(`blocked, and will not retry: ${reason}`);
   await pickDate(page, date, timeouts);
   await page.waitForTimeout(timeouts.settleMs);
-  await tickEverything(page, date, timeouts, log);
+  await tickNeeded(page, date, log);
   await page.waitForTimeout(timeouts.tickedMs);
+  await page.evaluate((selector) => document.querySelector(selector)?.replaceChildren(), NOT_SERVED);
   const control = page.locator(DOWNLOAD);
-  const [download] = await Promise.all([
-    nextDownload(page, timeouts.downloadMs),
-    press(control, 'the multi-file download', timeouts),
-  ]);
+  const waited = nextDownload(page, timeouts.downloadMs);
+  waited.catch(() => {});
+  const answered = page
+    .waitForFunction(
+      (selector) => /not found|unavailable/i.test(document.querySelector(selector)?.textContent ?? ''),
+      NOT_SERVED,
+      { timeout: timeouts.downloadMs },
+    )
+    .then(() => null)
+    .catch(() => null);
+  await press(control, 'the multi-file download', timeouts);
+  const download = await Promise.race([waited, answered]);
+  if (!download) await notServed(page, date);
+  if (!download) throw new Error(`no download started within ${timeouts.downloadMs} ms, and will not retry`);
   const sourceZip = path.basename(download.suggestedFilename());
   if (sourceZip !== zipNameOf(date)) {
     throw new Error(`the page offered ${sourceZip} for ${date}, which is another day's archive, and will not retry`);
@@ -234,6 +253,7 @@ export async function downloadArchives({
   const waiting = [...dates];
   const downloaded = [];
   const unavailable = [];
+  const unserved = [];
   let failure = null;
   let started = 0;
   let turns = Promise.resolve();
@@ -257,6 +277,11 @@ export async function downloadArchives({
       try {
         startedDay = await startDownload({ page, date, timeouts, log });
       } catch (error) {
+        if (error instanceof DayNotServed) {
+          log(error.message);
+          unserved.push(date);
+          continue;
+        }
         if (!(error instanceof DayUnavailable)) {
           await stopAt(page, error);
           break;
@@ -290,5 +315,5 @@ export async function downloadArchives({
   } finally {
     await browser.close();
   }
-  return { downloaded, unavailable };
+  return { downloaded, unavailable, unserved };
 }

@@ -137,6 +137,7 @@ export async function runBackfill({
     pool.add(() => processDay({ date, zipPath, outDir, keepZips, store, verify, now, log }));
   const processing = held.map((date) => take(date, path.join(rawDir, zipNameOf(date))));
   let unavailable = [];
+  let unserved = [];
   let stopped = null;
   if (attempted.length > 0) {
     try {
@@ -154,22 +155,24 @@ export async function runBackfill({
         log,
       });
       unavailable = result.unavailable;
+      unserved = result.unserved;
     } catch (error) {
       stopped = error;
       log(`stopped: ${firstLine(error.message)}`);
     }
   }
   const days = await Promise.all(processing);
-  return { days, unavailable, notAttempted: toDownload.slice(attempted.length), stopped };
+  return { days, unavailable, unserved, notAttempted: toDownload.slice(attempted.length), stopped };
 }
 
-export function summaryLines({ days, unavailable, notAttempted, stopped }) {
+export function summaryLines({ days, unavailable, unserved, notAttempted, stopped }) {
   const count = (status) => days.filter((day) => day.status === status).length;
   const lines = [`complete ${count('complete')}, partial ${count('partial')}, failed ${count('failed')}, empty ${count('empty')}`];
   for (const day of days.filter((each) => each.status !== 'complete')) {
     lines.push(`${day.date}: ${day.status}${day.problem ? `, ${day.problem}` : ''}${day.missing.length > 0 ? `, missing ${day.missing.join(', ')}` : ''}`);
   }
   if (unavailable.length > 0) lines.push(`not offered by the calendar: ${unavailable.join(', ')}`);
+  if (unserved.length > 0) lines.push(`NSE has not got: ${unserved.join(', ')}`);
   if (notAttempted.length > 0) lines.push(`not attempted: ${notAttempted.length} days, from ${notAttempted[0]}`);
   if (stopped) lines.push(`stopped: ${firstLine(stopped.message)}`);
   return lines;
@@ -192,7 +195,8 @@ async function main() {
     log,
   });
   summaryLines(result).forEach(log);
-  const unfinished = result.stopped !== null || result.days.some((day) => day.status !== 'complete');
+  const unfinished =
+    result.stopped !== null || result.unserved.length > 0 || result.days.some((day) => day.status !== 'complete');
   if (unfinished) process.exitCode = 1;
 }
 

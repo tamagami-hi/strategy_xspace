@@ -29,7 +29,7 @@ const downloaderOf = (entries, calls = [], stopAfter = null) => async ({ dates, 
     downloaded.push(date);
     await onZip(date, zipPath);
   }
-  return { downloaded, unavailable: [] };
+  return { downloaded, unavailable: [], unserved: [] };
 };
 
 const run = (dirs, dates, download, extra = {}) =>
@@ -161,7 +161,7 @@ test('dates the calendar refused are reported, and the limit caps the downloads'
       calls.push(dates);
       const zipPath = await writeZip(path.join(folder, zipNameOf(dates[0])), await entriesFor(dates[0]));
       await onZip(dates[0], zipPath);
-      return { downloaded: [dates[0]], unavailable: dates.slice(1) };
+      return { downloaded: [dates[0]], unavailable: dates.slice(1), unserved: [] };
     };
 
     const result = await run(dirs, DAYS, refused, { limit: 2 });

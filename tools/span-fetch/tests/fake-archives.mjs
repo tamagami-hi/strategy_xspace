@@ -3,7 +3,20 @@ import { zipBuffer } from './support.mjs';
 
 const PAGE_PATH = '/all-reports-derivatives';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const ROWS = ['Span 1', 'Span 2', 'ELM'];
+const SPAN_ROWS = ['Begin of day', '1st intra-day', '2nd intra-day', '3rd intra-day', '4th intra-day', 'End of day'];
+const ROWS = [
+  ...SPAN_ROWS.map((kind) => `F&O - Span Risk Parameter File (${kind})`),
+  'F&O - Daily Volatility',
+  'F&O - Daily Settlement Prices',
+  'F&O - Security in ban period',
+  'F&O - Exposure Limit file',
+  'F&O-Contract wise ELM file',
+  'F&O - UDiFF Common Bhavcopy Final (zip)',
+  'F&O-MII - Contract File (.gz) (NSE Exclusive contract)',
+  'F&O-MII - Contract File (.gz) (NSE and BSE Exclusive Contract)',
+  'F&O-NCL Contract Delta (csv)',
+];
+const OTHERS = ['F&O - Market Activity Report', 'F&O-MII - Spd Contract File (.gz)', 'F&O - Category-wise Turnover'];
 const DISCONTINUED = ['Bhavcopy(csv)', 'Common Bhavcopy(csv)'];
 
 const compact = (date) => {
@@ -11,8 +24,9 @@ const compact = (date) => {
   return `${day}${month}${year}`;
 };
 
-const script = ({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs }) => `
+const script = ({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs, notFoundFor }) => `
 const unavailable = ${JSON.stringify(unavailable)};
+const notFoundFor = ${JSON.stringify(notFoundFor)};
 const challengeAfter = ${challengeAfter};
 const tab = String(Math.random());
 let downloads = 0;
@@ -23,6 +37,10 @@ const picker = document.querySelector('.gj-picker');
 setTimeout(() => input.setAttribute('data-guid', 'guid-1'), ${lateCalendarMs});
 const body = picker.querySelector('[role="body"]');
 const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+const isoOfShown = (shown) => {
+  const [day, month, year] = shown.split('-');
+  return year + '-' + String(months.indexOf(month) + 1).padStart(2, '0') + '-' + day;
+};
 function render() {
   const month = Number(picker.getAttribute('month')), year = Number(picker.getAttribute('year'));
   body.innerHTML = '<div data-role="navigator"><div><i class="left">&lsaquo;</i></div><div data-role="period">' + months[month] + ' ' + year + '</div><div><i class="right">&rsaquo;</i></div></div><table><tbody></tbody></table>';
@@ -67,6 +85,14 @@ document.querySelector('input.check_uncheck').onchange = (event) => {
 document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event) => {
   event.preventDefault();
   if (Date.now() - tickedAt < ${readyAfterMs}) return;
+  if (notFoundFor.includes(isoOfShown(input.value))) {
+    setTimeout(() => {
+      const snack = document.getElementById('error-snackbar');
+      snack.textContent = 'Not Found, may be some files are unavailable';
+      snack.className = 'show';
+    }, 300);
+    return;
+  }
   const picked = document.querySelectorAll('.reportsDownload input:checked').length;
   location.href = '/archive.zip?tab=' + tab + '&date=' + encodeURIComponent(input.value) + '&picked=' + picked;
   downloads += 1;
@@ -77,7 +103,7 @@ document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event
 `;
 
 const rowsHtml = [
-  ...ROWS.map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`),
+  ...[...ROWS, ...OTHERS].map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`),
   ...DISCONTINUED.map(
     (name) =>
       `<div class="reportsDownload"><label>${name}<input type="checkbox"></label><p>Discontinued w.e.f July 08,2024. Refer NSE Circular No. 62424</p></div>`,
@@ -93,6 +119,7 @@ const page = (options) => `<!doctype html><title>Reports</title><body>
   <a id="cr_deriv_equity_archives_downloadbtn" href="#">Multiple file Download</a>
   ${rowsHtml}
 </div>
+<div id="error-snackbar"></div>
 <div class="gj-picker" guid="guid-1" month="10" year="2026" style="display:none"><div role="body"></div></div>
 <script>${script(options)}</script></body>`;
 
@@ -110,6 +137,7 @@ export async function startArchiveSite({
   readyAfterMs = 0,
   slowMs = 0,
   failFor = null,
+  notFoundFor = [],
 } = {}) {
   const requested = [];
   const load = { active: 0, most: 0, overlaps: 0, tabs: new Set() };
@@ -118,7 +146,7 @@ export async function startArchiveSite({
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === PAGE_PATH) {
       response.writeHead(200, { 'content-type': 'text/html' });
-      response.end(page({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs }));
+      response.end(page({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs, notFoundFor }));
       return;
     }
     if (url.pathname === '/archive.zip') {

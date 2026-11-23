@@ -51,7 +51,7 @@ test('each date is picked in the calendar, ticked whole and saved under its name
 
     assert.deepEqual(result.unavailable, []);
     assert.deepEqual(site.requested.map((each) => each.date), ['2026-10-28', '2026-09-07']);
-    assert.ok(site.requested.every((each) => each.picked === 3), JSON.stringify(site.requested));
+    assert.ok(site.requested.every((each) => each.picked === 15), JSON.stringify(site.requested));
     assert.deepEqual((await readdir(path.join(dir, 'raw'))).sort(), [
       'Reports-Archives-Multiple-07092026.zip',
       'Reports-Archives-Multiple-28102026.zip',
@@ -132,6 +132,16 @@ test('a date the calendar refuses is skipped, and the rest go on', () =>
     assert.deepEqual(result.unavailable, ['2026-10-27']);
     assert.deepEqual(site.requested.map((each) => each.date), ['2026-10-28', '2026-10-26']);
     assert.match(lines.join('\n'), /2026-10-27: not offered by the calendar/);
+  }));
+
+test('a date NSE says it has not got is named and skipped, and the next is asked for', () =>
+  backfill(['2026-10-28', '2026-10-27', '2026-10-26'], { notFoundFor: ['2026-10-27'] }, async ({ run, site, lines }) => {
+    const result = await run();
+
+    assert.deepEqual(result.unserved, ['2026-10-27']);
+    assert.deepEqual(result.downloaded, ['2026-10-28', '2026-10-26']);
+    assert.deepEqual(site.requested.map((each) => each.date), ['2026-10-28', '2026-10-26']);
+    assert.match(lines.join('\n'), /2026-10-27: NSE answered "Not Found, may be some files are unavailable"/);
   }));
 
 test('a zip named for another date is refused and the run stops', () =>
