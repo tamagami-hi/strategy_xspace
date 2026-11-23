@@ -273,7 +273,7 @@ fn check_register_takes_the_admin_rows_and_a_data_folder_only_with_them() {
 fn check_alone_names_every_check() {
     assert_eq!(
         UsageError::MissingCheck.to_string(),
-        "check needs what to check: decode, register, run, store or signature"
+        "check needs what to check: decode, register, run, store, signature or span"
     );
 }
 

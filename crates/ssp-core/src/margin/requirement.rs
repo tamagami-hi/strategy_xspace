@@ -30,23 +30,65 @@ impl SpanParts {
 
 type Held<'a> = (Contract, i128, &'a Risk);
 
-pub fn span_parts(commodity: &Commodity, book: &Book, day: Date) -> Result<SpanParts, Uncharged> {
-    let held = book
-        .iter()
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tier {
+    pub expiring: bool,
+    pub losses: [i64; SCENARIOS],
+}
+
+impl Tier {
+    pub fn worst(&self) -> i64 {
+        self.losses.iter().copied().fold(0, i64::max)
+    }
+}
+
+fn held_of<'a>(commodity: &'a Commodity, book: &Book) -> Result<Vec<Held<'a>>, Uncharged> {
+    book.iter()
         .map(|(contract, quantity)| {
             let risk = commodity
                 .risk(contract)
                 .ok_or(Uncharged::Missing(*contract))?;
             Ok((*contract, i128::from(*quantity), risk))
         })
-        .collect::<Result<Vec<Held<'_>>, Uncharged>>()?;
-    let (expiring, rest): (Vec<Held<'_>>, Vec<Held<'_>>) = held
+        .collect()
+}
+
+fn scanned<'a>(held: &[Held<'a>], expiring: bool, day: Date) -> Vec<Held<'a>> {
+    let apart = |(contract, ..): &&Held<'a>| (contract.expiry() == day) == expiring;
+    held.iter().filter(apart).copied().collect()
+}
+
+fn tier_of(held: &[Held<'_>], expiring: bool) -> Result<Tier, Uncharged> {
+    let mut losses = [0; SCENARIOS];
+    for (scenario, loss) in losses.iter_mut().enumerate() {
+        *loss = paise(
+            held.iter()
+                .map(|(_, quantity, risk)| quantity * i128::from(risk.losses[scenario]))
+                .sum(),
+        )?;
+    }
+    Ok(Tier { expiring, losses })
+}
+
+pub fn tiers(commodity: &Commodity, book: &Book, day: Date) -> Result<Vec<Tier>, Uncharged> {
+    let held = held_of(commodity, book)?;
+    [true, false]
+        .into_iter()
+        .map(|expiring| (expiring, scanned(&held, expiring, day)))
+        .filter(|(_, held)| !held.is_empty())
+        .map(|(expiring, held)| tier_of(&held, expiring))
+        .collect()
+}
+
+pub fn span_parts(commodity: &Commodity, book: &Book, day: Date) -> Result<SpanParts, Uncharged> {
+    let held = held_of(commodity, book)?;
+    let worst = tiers(commodity, book, day)?
         .iter()
-        .copied()
-        .partition(|(contract, ..)| contract.expiry() == day);
+        .map(|tier| i128::from(tier.worst()))
+        .sum();
     Ok(SpanParts {
-        scan: paise(scan(&expiring) + scan(&rest))?,
-        calendar: paise(calendar(&commodity.spreads, &rest))?,
+        scan: paise(worst)?,
+        calendar: paise(calendar(&commodity.spreads, &scanned(&held, false, day)))?,
         nov: paise(net_option_value(&held))?,
     })
 }
@@ -74,15 +116,6 @@ pub fn elm(
 
 fn paise(amount: i128) -> Result<i64, Uncharged> {
     i64::try_from(amount).map_err(|_| Uncharged::TooLarge)
-}
-
-fn scan(held: &[Held<'_>]) -> i128 {
-    let loss = |scenario: usize| -> i128 {
-        held.iter()
-            .map(|(_, quantity, risk)| quantity * i128::from(risk.losses[scenario]))
-            .sum()
-    };
-    (0..SCENARIOS).map(loss).fold(0, i128::max)
 }
 
 fn net_option_value(held: &[Held<'_>]) -> i128 {

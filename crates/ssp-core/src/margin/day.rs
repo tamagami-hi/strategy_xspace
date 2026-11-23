@@ -4,11 +4,9 @@ use super::position::Position;
 use super::requirement::{Uncharged, elm, span_parts};
 use super::unknown::Unknown;
 use crate::exchange::Exchange;
-use crate::span::table::Contract;
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
-const PAISE_OF_A_RUPEE: i64 = 100;
 const STILL_OPEN: u64 = u64::MAX;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,32 +88,14 @@ pub(super) fn last_second(stays: &[Stay<'_>]) -> u64 {
     stays.iter().map(|stay| stay.until).max().unwrap_or(0)
 }
 
-fn spelled(underlying: &str, contract: &Contract) -> String {
-    match contract {
-        Contract::Future { expiry } => format!("{underlying} {expiry} FUT"),
-        Contract::Option {
-            expiry,
-            side,
-            strike,
-        } => {
-            let (rupees, paise) = (strike / PAISE_OF_A_RUPEE, strike % PAISE_OF_A_RUPEE);
-            let side = side.name();
-            match paise {
-                0 => format!("{underlying} {expiry} {rupees} {side}"),
-                paise => format!("{underlying} {expiry} {rupees}.{paise:02} {side}"),
-            }
-        }
-    }
-}
-
 fn reason(uncharged: Uncharged, underlying: &str, file: &str) -> Unknown {
     match uncharged {
         Uncharged::Missing(contract) => Unknown::ContractMissing {
-            contract: spelled(underlying, &contract),
+            contract: contract.spelled(underlying),
             file: file.to_string(),
         },
         Uncharged::NoRate(contract) => Unknown::NoElm {
-            contract: spelled(underlying, &contract),
+            contract: contract.spelled(underlying),
         },
         Uncharged::TooLarge => Unknown::TooLarge {
             underlying: underlying.to_string(),

@@ -3,17 +3,21 @@ use super::elm::stored::{ElmFile, contract_file, stock_file};
 use super::name::{Kind, SpanName};
 use super::refusal::{Refusal, Refused, bad_value};
 use super::stored::Stored;
+use crate::archive::layout::parse_date;
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::results::settings::iso_date;
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use time::macros::format_description;
 use time::{Date, PrimitiveDateTime};
 
 const NSE_CLEARING: &str = "nse";
 const MANIFEST: &str = "manifest.json";
+const PARTIAL: &str = ".partial";
 const SECONDS_OF_A_MINUTE: u64 = 60;
 
 #[derive(Deserialize)]
@@ -42,6 +46,10 @@ impl Published {
         self.stored.name.kind
     }
 
+    pub fn zipped(&self) -> PrimitiveDateTime {
+        self.zipped
+    }
+
     pub fn earliest(&self) -> u64 {
         after(self.zipped)
     }
@@ -54,6 +62,7 @@ impl Published {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpanDay {
     pub date: Date,
+    pub partial: bool,
     pub spans: Vec<Published>,
     pub contract_elm: Option<ElmFile>,
     pub stock_elm: Option<ElmFile>,
@@ -102,6 +111,20 @@ impl SpanFolder {
         self.folder(exchange, date).is_some()
     }
 
+    pub fn dates(&self, exchange: Exchange) -> io::Result<Vec<Date>> {
+        let Some(clearing) = clearing(exchange) else {
+            return Ok(Vec::new());
+        };
+        let mut dates = BTreeSet::new();
+        for entry in fs::read_dir(self.published.join(clearing))? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let date = parse_date(name.strip_suffix(PARTIAL).unwrap_or(&name));
+            dates.extend(date.filter(|_| entry.path().is_dir()));
+        }
+        Ok(dates.into_iter().collect())
+    }
+
     pub fn day(&self, exchange: Exchange, date: Date) -> Result<Option<SpanDay>, Refused> {
         let Some(folder) = self.folder(exchange, date) else {
             return Ok(None);
@@ -114,7 +137,7 @@ impl SpanFolder {
 
     fn folder(&self, exchange: Exchange, date: Date) -> Option<PathBuf> {
         let clearing = self.published.join(clearing(exchange)?);
-        [date.to_string(), format!("{date}.partial")]
+        [date.to_string(), format!("{date}{PARTIAL}")]
             .into_iter()
             .map(|name| clearing.join(name))
             .find(|folder| folder.is_dir())
@@ -128,6 +151,7 @@ impl SpanFolder {
         }
         let mut day = SpanDay {
             date,
+            partial: folder.ends_with(format!("{date}{PARTIAL}")),
             spans: Vec::new(),
             contract_elm: None,
             stock_elm: None,

@@ -12,6 +12,8 @@ mod keys;
 mod process;
 #[path = "../support/run_folder.rs"]
 mod run_folder;
+#[path = "../support/span_days.rs"]
+mod span_days;
 #[path = "../support/strategy.rs"]
 mod strategy;
 #[path = "../support/worker_attribution.rs"]
@@ -45,6 +47,7 @@ mod check;
 mod check_attribution;
 mod check_run;
 mod check_signature;
+mod check_span;
 mod check_store;
 mod commit_races;
 mod console;

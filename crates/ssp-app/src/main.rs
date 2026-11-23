@@ -2,6 +2,7 @@ use ssp_app::admin::console;
 use ssp_app::check;
 use ssp_app::check_run;
 use ssp_app::check_signature;
+use ssp_app::check_span;
 use ssp_app::check_store;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
@@ -42,6 +43,9 @@ fn main() -> ExitCode {
             &args,
             &mut std::io::stdout().lock(),
         )),
+        Ok(Command::CheckSpan(args)) => {
+            ExitCode::from(check_span::run_span(&args, &mut std::io::stdout().lock()))
+        }
         Ok(Command::AdminResetPassword) => {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }

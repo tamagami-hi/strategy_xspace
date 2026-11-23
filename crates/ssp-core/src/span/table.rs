@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use time::{Date, PrimitiveDateTime};
 
 pub const SCENARIOS: usize = 16;
+const PAISE_OF_A_RUPEE: i64 = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Contract {
@@ -25,6 +26,24 @@ impl Contract {
 
     pub fn is_option(&self) -> bool {
         matches!(self, Self::Option { .. })
+    }
+
+    pub fn spelled(&self, underlying: &str) -> String {
+        match self {
+            Self::Future { expiry } => format!("{underlying} {expiry} FUT"),
+            Self::Option {
+                expiry,
+                side,
+                strike,
+            } => {
+                let (rupees, paise) = (strike / PAISE_OF_A_RUPEE, strike % PAISE_OF_A_RUPEE);
+                let side = side.name();
+                match paise {
+                    0 => format!("{underlying} {expiry} {rupees} {side}"),
+                    paise => format!("{underlying} {expiry} {rupees}.{paise:02} {side}"),
+                }
+            }
+        }
     }
 }
 

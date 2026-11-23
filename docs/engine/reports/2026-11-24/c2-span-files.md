@@ -166,11 +166,35 @@ Each day read four files (`i1` to `i4`; `i5` was after the exit) and none was un
 
 The first walk of the six days parsed 24 files in 18.2 s (0.76 s each) at `VmHWM` 59.2 MiB, the harness's own reading of the six `i1` files included; every walk after it took 126 to 133 ms, 21 to 22 ms a day, at 40.8 MiB. So a first analysis of 57 days costs about three minutes and any later one about 1.3 s, inside a `market_read` job's 384 MiB. The 25 compact tables are 88 MB.
 
-## 12. For the operator, not decided here
+## 12. For the operator, not decided here (Q-65 to Q-70)
 
-1. **A BSE index under NCL's file.** `nsccl` holds SENSEX and BANKEX and their ELM. Meanwhile each underlying reads its own exchange's clearing corporation, ICCL's files are not stored, and a SENSEX or BANKEX day is `no_file`.
-2. **A stamp's minute.** `created` and the zip time hold minutes. Meanwhile a file counts from the second after that minute (11:06:00 for 11:05), the first at which it surely existed. Read as the minute's start it would count from 11:05:00. Only a fill inside that minute can tell the two apart.
-3. **A day the archive could not open, with a position held across it.** Meanwhile it is a held day and its margin is worked out, since no market day is opened for it; its P&L is unknown, so §8's mean daily return on margin will be too.
-4. **A begin-of-day file finished after the open.** None has been (the latest is 02:02). Meanwhile the moments before it are `no_file`: ANA-16's stand-in is read as for a day that has none.
-5. **The delivery window.** Meanwhile a stock's future held from four sessions before its expiry to it marks the day a floor. Two brokers' pages give four days (Zerodha, Navia, read by search on 2026-11-24); NCL's own text was not read.
-6. **The ELM file's publication time** is not stored. Meanwhile it is in force for the whole of its trade date, which its own heading names.
+1. **A BSE index under NCL's file (Q-65).** `nsccl` holds SENSEX and BANKEX and their ELM. Meanwhile each underlying reads its own exchange's clearing corporation, ICCL's files are not stored, and a SENSEX or BANKEX day is `no_file`.
+2. **A stamp's minute (Q-66).** `created` and the zip time hold minutes. Meanwhile a file counts from the second after that minute (11:06:00 for 11:05), the first at which it surely existed. Read as the minute's start it would count from 11:05:00. Only a fill inside that minute can tell the two apart.
+3. **A day the archive could not open, with a position held across it (Q-67).** Meanwhile it is a held day and its margin is worked out, since no market day is opened for it; its P&L is unknown, so §8's mean daily return on margin will be too.
+4. **A begin-of-day file finished after the open (Q-68).** None has been (the latest is 02:02). Meanwhile the moments before it are `no_file`: ANA-16's stand-in is read as for a day that has none.
+5. **The delivery window (Q-69).** Meanwhile a stock's future held from four sessions before its expiry to it marks the day a floor. Two brokers' pages give four days (Zerodha, Navia, read by search on 2026-11-24); NCL's own text was not read.
+6. **The ELM file's publication time (Q-70)** is not stored. Meanwhile it is in force for the whole of its trade date, which its own heading names.
+
+## 13. `ssp-app check span` over the six days (task 6)
+
+Built in release and run on `falcon`: over the six days copied there it read 36 files, refused none and found none missing, in 49.2 s at 54.4 MiB (`peak_rss_kib` 55,744); on one day with a book, 2026-11-05's six files took 7.5 s (815 to 1,723 ms each, another build running beside it). The two commands the operator's check needs, on any machine that holds the folder:
+
+```
+ssp-app check span --span <folder> --from 2026-11-05 --to 2026-11-05 \
+  --leg NIFTY:2026-11-09:23950:CE:-65 --leg NIFTY:2026-11-09:23950:PE:-65 \
+  --leg NIFTY:2026-11-09:25050:CE:65 --leg NIFTY:2026-11-09:22550:PE:65
+ssp-app check span --span <folder> --from 2026-11-17 --to 2026-11-17 \
+  --leg NIFTY:2026-11-17:25300:CE:-65 --leg NIFTY:2026-11-17:25300:PE:-65 \
+  --leg NIFTY:2026-11-17:25700:CE:65 --leg NIFTY:2026-11-17:24800:PE:65
+```
+
+| file | in force from | underlying | scan, scenario | NOV | SPAN | ELM | SPAN + ELM |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-05 i1 | 2026-11-04 21:18:00 | 23,960.60 | 70,337.15, 14 | -20,536.75 | 90,873.90 | 62,297.56 | 153,171.46 |
+| 2026-11-05 i2 | 11:06:00 | 24,369.25 | 59,220.20, 14 | -30,676.75 | 89,896.95 | 63,360.05 | 153,257.00 |
+| 2026-11-05 i3 | 12:34:00 | 24,429.00 | 56,416.10, 14 | -33,247.50 | 89,663.60 | 63,515.40 | 153,179.00 |
+| 2026-11-05 i4 | 14:05:00 | 24,554.40 | 49,021.05, 14 | -40,381.25 | 89,402.30 | 63,841.44 | 153,243.74 |
+| 2026-11-05 i5 | 15:44:00 | 24,536.60 | 51,486.50, 14 | -37,989.25 | 89,475.75 | 63,795.16 | 153,270.91 |
+| 2026-11-17 i1 | 2026-11-16 20:54:00 | 25,291.10 | 22,220.90, 5 | -10,994.75 | 33,215.65 | 131,513.72 | 164,729.37 |
+
+They are §10's figures where the file is the same. Each scenario's line gives every leg's loss and the book's, so a difference from a calculator can be read leg by leg.

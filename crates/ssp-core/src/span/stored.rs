@@ -51,7 +51,7 @@ impl Stored {
         if let Some(table) = self.kept(wanted) {
             return Ok(table);
         }
-        let mut table = self.parsed()?;
+        let mut table = self.parse()?;
         self.keep(&table)?;
         table
             .commodities
@@ -70,7 +70,7 @@ impl Stored {
         }
     }
 
-    fn parsed(&self) -> Result<SpanTable, Refusal> {
+    pub fn parse(&self) -> Result<SpanTable, Refusal> {
         let bytes = verified(&self.source, &self.sha256)?;
         let decoder =
             Decoder::new(bytes.as_slice()).map_err(|error| Refusal::Read(error.to_string()))?;

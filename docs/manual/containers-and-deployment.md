@@ -238,6 +238,23 @@ docker run --rm --pull never --name ssp-check-signature --user 10001:10001 --net
 
 The image goes afterwards. [The report](../market_data/reports/2026-11-05/signature.md) has the run of 2026-11-05: the whole archive in 148 s at 30 MiB. Use only `ssp-*` names (RULES.md rule 8).
 
+## Checking the SPAN files (`ssp-app check span`)
+
+`ssp-app check span` reads the SPAN and ELM files the operator's script stores (`tools/span-fetch/`, ANA-14, ANA-20), whole, and reports them ([the plan](../engine/next/span-margin-plan.md) §6). It writes nothing, not even the compact tables. `--span` is the folder that holds `nse/`; `--from` and `--to` narrow the days, and `--kind` (`i1` to `i5`, or `s`) the files. Each `--leg` adds a contract and its signed units to a book, `<UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>` or `<UNDERLYING>:<YYYY-MM-DD>:FUT:<units>`, and the book is margined on every file read, valued as of that file's day; a contract a file does not hold is named, and no other stands in for it.
+
+The JSON on stdout gives `totals`; `days`, each with `partial`, `missing`, its `files` (`created` and `zipped`, the two times as they are stamped, `in_force_from`, the second the file counts from, `bytes`, `sha256` checked against the manifest, `underlyings`, `contracts`, `read_ms` and any refusal) and its `elm` files; and `books`, one a file and underlying: `legs` with each price, composite delta and ELM percentage, `tiers`, each a table of the 16 scenarios in plain lines (what moves, each leg's loss, the book's), and `scan`, `calendar`, `net_option_value`, `span`, `elm` and `span_and_elm` in rupees. The exit is `0`, `1` when a file, a day or a book was refused or the folder holds no day, or `2` for a usage error.
+
+**On `beonedge`**, as `check decode` above (uid 10001, the folder read-only, no network), at any time (PRJ-10):
+
+```bash
+docker run --rm --pull never --name ssp-check-span --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true --cpus 1 --memory 512m \
+  -v /srv/data/STRATEGY_SPACE/span:/data/span:ro ssp-app:<tag> check span --span /data/span \
+  --from 2026-11-05 --to 2026-11-05 --leg NIFTY:2026-11-09:23950:CE:-65 --leg NIFTY:2026-11-09:23950:PE:-65 \
+  --leg NIFTY:2026-11-09:25050:CE:65 --leg NIFTY:2026-11-09:22550:PE:65 > span.json
+jq -r '.books[] | .file, .tiers[].scenarios[], "SPAN \(.span)  ELM \(.elm)  both \(.span_and_elm)"' span.json
+```
+
 ## Checking the market data API (`ssp-feed check`)
 
 `ssp-feed check` answers a file of request paths through the service's own router, with no database and no listener: [feed-api](feed-api.md) has its flags and its JSON. The admin rows are `check run`'s file, and `--cache` is left out to read every day from the archive.
