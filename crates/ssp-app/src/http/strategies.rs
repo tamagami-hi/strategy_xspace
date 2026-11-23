@@ -4,7 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::db::admin_rows::RowError;
 use crate::db::caller::{self, Caller};
 use crate::db::page::{Page, PageQuery};
-use crate::db::strategies::{self, Change, Deleted, NewStrategy, StrategyRow};
+use crate::db::strategies::{self, Change, NewStrategy, StrategyRow};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
@@ -238,24 +238,6 @@ pub async fn change(
     }
     transaction.commit().await?;
     Ok(Json(detailed(&state, id).await?))
-}
-
-pub async fn delete(
-    State(state): State<AppState>,
-    signed: SignedIn,
-    Ids(id): Ids<Uuid>,
-) -> Result<StatusCode, ApiError> {
-    let mut transaction = state.pool()?.begin().await?;
-    match strategies::delete(&mut transaction, signed.user.id, id).await? {
-        Deleted::Gone => {
-            transaction.commit().await?;
-            Ok(StatusCode::NO_CONTENT)
-        }
-        Deleted::NotFound => Err(ApiError::not_found()),
-        Deleted::Cited => Err(ApiError::conflict(
-            "a run, sweep, trial or hold-out cites this strategy: archive it instead",
-        )),
-    }
 }
 
 pub async fn add_version(

@@ -1,5 +1,6 @@
 pub mod adjustments;
 pub mod analyses;
+pub mod analysis_delete;
 pub mod analysis_list;
 mod analysis_subject;
 pub mod arrow;
@@ -16,6 +17,7 @@ pub mod limits;
 pub mod market;
 pub mod market_data;
 pub mod market_series;
+mod removal;
 pub mod replays;
 pub mod results;
 pub mod rows;
@@ -25,6 +27,7 @@ pub mod runs;
 pub mod shares;
 pub mod slippage;
 pub mod strategies;
+pub mod strategy_delete;
 pub mod sweep_delete;
 pub mod sweep_trials;
 pub mod sweeps;
@@ -164,7 +167,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/analyses",
             post(analyses::create).get(analysis_list::list),
         )
-        .route("/api/v1/analyses/{id}", get(analyses::read))
+        .route(
+            "/api/v1/analyses/{id}",
+            get(analyses::read).delete(analysis_delete::delete),
+        )
         .route("/api/v1/analyses/{id}/report", get(analyses::report))
         .route(
             "/api/v1/analyses/{id}/figures/{name}",
@@ -246,7 +252,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/strategies/{id}",
             get(strategies::read)
                 .patch(strategies::change)
-                .delete(strategies::delete),
+                .delete(strategy_delete::delete),
         )
         .route("/api/v1/strategies/{id}/copy", post(copies::create))
         .route(

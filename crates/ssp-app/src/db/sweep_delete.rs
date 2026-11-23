@@ -19,6 +19,21 @@ const HELD: &str = "select s.status, \
             where r.sweep_id = s.id) as spent \
     from sweeps s where s.id = $1 and s.owner_id = $2 for update of s";
 
+const WAITING: &str = "select j.id from jobs j join analyses a \
+    on a.id::text = j.target->>'analysis_id' join sweeps s on a.subject_ids && \
+    (array[s.id] || array(select r.id from runs r where r.sweep_id = s.id)) \
+    where s.id = $1 and s.owner_id = $2 and j.kind in ('analysis', 'market_read') \
+    and j.status = 'queued' order by j.id for update of j";
+
+pub async fn lock_jobs(connection: &mut PgConnection, owner: Uuid, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query(WAITING)
+        .bind(id)
+        .bind(owner)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn check(
     connection: &mut PgConnection,
     owner: Uuid,

@@ -9,7 +9,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
 use crate::http::limits::admission::admit;
-use crate::http::run_setup::{NewRunBody, new_run, prepared_for};
+use crate::http::run_setup::{NewRunBody, new_run, prepared_for, still_there};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
@@ -78,6 +78,7 @@ pub async fn lock(
     }
     let mut transaction = pool.begin().await?;
     settings::lock(&mut transaction).await?;
+    still_there(&mut transaction, id).await?;
     if holdouts::work_touching(&mut transaction, id, from, to).await? {
         return Err(ApiError::conflict(
             "a run or sweep of this strategy over these dates has not ended",
@@ -149,6 +150,7 @@ pub async fn spend(
     };
     let mut transaction = pool.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;
+    still_there(&mut transaction, row.strategy_id).await?;
     let run_id = runs::insert(&mut transaction, &run, now).await?;
     if !holdouts::spend(&mut transaction, id, run_id, now).await? {
         return Err(spent());

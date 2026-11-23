@@ -279,10 +279,21 @@ pub(crate) async fn prepared_for(
     })
 }
 
+pub(crate) async fn still_there(
+    connection: &mut PgConnection,
+    strategy: Uuid,
+) -> Result<(), ApiError> {
+    match strategies::still_there(connection, strategy).await? {
+        true => Ok(()),
+        false => Err(ApiError::not_found()),
+    }
+}
+
 pub(crate) async fn still_clear(
     connection: &mut PgConnection,
     run: &NewRun<'_>,
 ) -> Result<(), ApiError> {
+    still_there(connection, run.strategy_id).await?;
     let (from, to) = (run.date_from, run.date_to);
     let locked = runs::holdout_touching(connection, run.strategy_id, from, to, None).await?;
     match locked {

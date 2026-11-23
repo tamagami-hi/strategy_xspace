@@ -90,6 +90,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v1/analyses"),
     ("GET", "/api/v1/analyses"),
     ("GET", "/api/v1/analyses/{id}"),
+    ("DELETE", "/api/v1/analyses/{id}"),
     ("GET", "/api/v1/analyses/{id}/report"),
     ("GET", "/api/v1/analyses/{id}/figures/{name}"),
     ("GET", "/api/v1/analyses/{id}/tables/{name}"),
@@ -116,6 +117,12 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/jobs"),
     ("GET", "/api/v1/jobs/stream"),
 ];
+
+pub const QUERIED: &[(&str, &str)] = &[("DELETE", "/api/v1/strategies/{id}?results=true")];
+
+pub fn every_route() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    ROUTES.iter().chain(QUERIED)
+}
 
 pub fn filled(template: &str) -> String {
     let by_run = [
@@ -147,7 +154,7 @@ pub fn filled(template: &str) -> String {
 
 pub fn routes() -> Vec<(&'static str, String)> {
     let filled_row = |(verb, template): &(&'static str, &str)| (*verb, filled(template));
-    ROUTES.iter().map(filled_row).collect()
+    every_route().map(filled_row).collect()
 }
 
 fn served_paths() -> Vec<String> {

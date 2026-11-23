@@ -13,7 +13,7 @@ use uuid::Uuid;
 const BEFORE_THE_OPEN: OffsetDateTime = datetime!(2026-10-30 09:14:30 +05:30);
 const FIRST_DAY: &str = "INDICES/NIFTY/2026-10-26.bin.zst";
 
-fn fifo_at(path: &Path) {
+pub fn fifo_at(path: &Path) {
     let made = std::process::Command::new("mkfifo")
         .arg(path)
         .status()

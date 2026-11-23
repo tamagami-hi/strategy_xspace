@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 const ANALYSES: &str = "/api/v1/analyses";
 
-async fn base_of(work: &Work, run: Uuid) -> Uuid {
+pub(crate) async fn base_of(work: &Work, run: Uuid) -> Uuid {
     sqlx::query_scalar("select id from analyses where $1 = any(subject_ids) and automatic")
         .bind(run)
         .fetch_one(&work.app.pool)
@@ -20,12 +20,12 @@ async fn base_of(work: &Work, run: Uuid) -> Uuid {
         .unwrap()
 }
 
-fn base_folder(ready: &Ready) -> PathBuf {
+pub(crate) fn base_folder(ready: &Ready) -> PathBuf {
     let work = &ready.work;
     run_folder(work.app.data_path(), work.owner_id, ready.run).join("analysis/base")
 }
 
-async fn ended(ready: &Ready, id: Uuid) {
+pub(crate) async fn ended(ready: &Ready, id: Uuid) {
     let pool = &ready.work.app.pool;
     sqlx::query("update analyses set status = 'done', results_bytes = 9 where id = $1")
         .bind(id)
@@ -34,7 +34,7 @@ async fn ended(ready: &Ready, id: Uuid) {
         .unwrap();
 }
 
-fn finished(ready: &Ready, id: Uuid) {
+pub(crate) fn finished(ready: &Ready, id: Uuid) {
     let folder = base_folder(ready);
     fs::create_dir_all(folder.join("figures")).unwrap();
     fs::create_dir_all(folder.join("tables")).unwrap();
@@ -55,12 +55,12 @@ fn finished(ready: &Ready, id: Uuid) {
     .unwrap();
 }
 
-async fn get(ready: &Ready, path: &str) -> crate::app::Reply {
+pub(crate) async fn get(ready: &Ready, path: &str) -> crate::app::Reply {
     let work = &ready.work;
     work.app.call(Method::GET, path, &work.owner, None).await
 }
 
-async fn ask(ready: &Ready, body: Value) -> crate::app::Reply {
+pub(crate) async fn ask(ready: &Ready, body: Value) -> crate::app::Reply {
     let work = &ready.work;
     work.app
         .call(Method::POST, ANALYSES, &work.owner, Some(body))

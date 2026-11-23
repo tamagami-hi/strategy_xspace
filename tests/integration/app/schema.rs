@@ -37,7 +37,7 @@ const DATA_MODEL: [(&str, &str); 23] = [
         concat!(
             "id uuid, owner_id uuid, name text, description text, latest_version int4, ",
             "archived bool, copied_from_strategy_id uuid, copied_from_version int4, ",
-            "created_at timestamptz, updated_at timestamptz",
+            "created_at timestamptz, updated_at timestamptz, removed_at timestamptz",
         ),
     ),
     (

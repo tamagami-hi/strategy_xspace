@@ -36,7 +36,7 @@ const RUN_KINDS: [&str; 6] = [
 const SUITE_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
 const REPORT: &str = "report.json";
-const MANIFEST: &str = "manifest.json";
+pub(super) const MANIFEST: &str = "manifest.json";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

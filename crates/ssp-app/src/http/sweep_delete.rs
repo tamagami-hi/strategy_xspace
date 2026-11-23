@@ -1,45 +1,55 @@
 use crate::auth::session::SignedIn;
-use crate::db::run_delete::Refusal;
 use crate::db::sweep_delete;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Ids;
-use crate::http::run_delete::{keep_series, remove_comparisons, remove_folder, removed};
+use crate::http::removal::{Folder, Place, refused, to_its_end};
 use crate::jobs::sweep::sweep_folder;
 use axum::extract::State;
 use axum::http::StatusCode;
+use sqlx::PgConnection;
 use uuid::Uuid;
+
+pub(crate) async fn taken(
+    connection: &mut PgConnection,
+    place: &Place,
+    id: Uuid,
+) -> Result<Vec<Folder>, ApiError> {
+    let trials = sweep_delete::trials_of(connection, id).await?;
+    place.keep_series(connection, trials).await?;
+    let runs = sweep_delete::trial_runs(connection, id).await?;
+    let comparisons = sweep_delete::remove(connection, id, place.now).await?;
+    let trial = |run| place.run("sweeps: the folder of trial", run);
+    let sweep = place.data.as_deref().map(|data| Folder {
+        what: "sweeps: the folder of",
+        id,
+        at: sweep_folder(data, place.owner, id),
+    });
+    Ok(runs
+        .into_iter()
+        .filter_map(trial)
+        .chain(sweep)
+        .chain(place.comparisons(comparisons))
+        .collect())
+}
+
+async fn gone(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<(), ApiError> {
+    let place = Place::of(state, signed);
+    let mut transaction = state.pool()?.begin().await?;
+    sweep_delete::lock_jobs(&mut transaction, place.owner, id).await?;
+    sweep_delete::check(&mut transaction, place.owner, id)
+        .await?
+        .map_err(refused)?;
+    let folders = taken(&mut transaction, &place, id).await?;
+    transaction.commit().await?;
+    place.clear(folders).await;
+    Ok(())
+}
 
 pub async fn delete(
     State(state): State<AppState>,
     signed: SignedIn,
     Ids(id): Ids<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    let owner = signed.user.id;
-    let mut transaction = state.pool()?.begin().await?;
-    match sweep_delete::check(&mut transaction, owner, id).await? {
-        Ok(()) => {}
-        Err(Refusal::NotFound) => return Err(ApiError::not_found()),
-        Err(Refusal::Conflict(problem)) => return Err(ApiError::conflict(problem)),
-    }
-    if let Some(data) = &state.app_data {
-        let trials = sweep_delete::trials_of(&mut transaction, id).await?;
-        keep_series(&mut transaction, data, owner, &trials).await?;
-    }
-    let runs = sweep_delete::trial_runs(&mut transaction, id).await?;
-    let comparisons = sweep_delete::remove(&mut transaction, id, state.clock.now()).await?;
-    transaction.commit().await?;
-    let Some(data) = &state.app_data else {
-        return Ok(StatusCode::NO_CONTENT);
-    };
-    for run in runs {
-        if let Err(error) = remove_folder(data, owner, run) {
-            tracing::warn!("sweeps: the folder of trial {run} stayed: {error}");
-        }
-    }
-    if let Err(error) = removed(data, owner, id, &sweep_folder(data, owner, id)) {
-        tracing::warn!("sweeps: the folder of {id} stayed: {error}");
-    }
-    remove_comparisons(data, owner, &comparisons);
-    Ok(StatusCode::NO_CONTENT)
+    to_its_end(async move { gone(&state, &signed, id).await }).await
 }

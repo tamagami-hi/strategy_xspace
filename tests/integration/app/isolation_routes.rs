@@ -1,6 +1,6 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::isolation::{World, world};
-use crate::route_table::{ROUTES, filled};
+use crate::route_table::{every_route, filled};
 use crate::runs::{post_run, run_body, started, strategy_of};
 use crate::strategy::example_a;
 use reqwest::Method;
@@ -36,8 +36,25 @@ fn write(method: Method, path: String, body: Value) -> Row {
     }
 }
 
-fn table(world: &World) -> Vec<Row> {
+async fn analysed(world: &World) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into analyses (id, owner_id, subject_kind, subject_ids, kind, automatic, \
+         parameters, seed, status, output_path) values ($1, $2, 'run', array[$3]::uuid[], \
+         'full', true, '{}', 1, 'done', 'unused')",
+    )
+    .bind(id)
+    .bind(world.alice.1.id)
+    .bind(world.run)
+    .execute(&world.app.pool)
+    .await
+    .unwrap();
+    id
+}
+
+fn table(world: &World, analysis: Uuid) -> Vec<Row> {
     let strategy = format!("/api/v1/strategies/{}", world.strategy);
+    let analysis = format!("/api/v1/analyses/{analysis}");
     let run = format!("/api/v1/runs/{}", world.run);
     let grantee = world.grace.1.id;
     let mut rows = vec![
@@ -45,6 +62,7 @@ fn table(world: &World) -> Vec<Row> {
         read(format!("{strategy}/versions/1"), false, true),
         read(run.clone(), true, true),
         read(format!("{run}/shares"), false, false),
+        read(analysis.clone(), true, true),
     ];
     for result in ["metrics", "daily", "trades", "fills", "equity", "events"] {
         rows.push(read(format!("{run}/{result}"), true, true));
@@ -53,6 +71,12 @@ fn table(world: &World) -> Vec<Row> {
     rows.extend([
         write(Method::PATCH, strategy.clone(), json!({"name": "taken"})),
         write(Method::DELETE, strategy.clone(), json!({})),
+        write(
+            Method::DELETE,
+            format!("{strategy}?results=true"),
+            json!({}),
+        ),
+        write(Method::DELETE, analysis, json!({})),
         write(
             Method::POST,
             format!("{strategy}/versions"),
@@ -97,10 +121,11 @@ fn answered(reply: &Reply, who: &str, row: &Row) {
     assert!(![403, 404].contains(&reply.status), "{at}");
 }
 
-async fn held(world: &World) -> (i64, i64, i64, String) {
+async fn held(world: &World) -> (i64, i64, i64, i64, i64, String) {
     sqlx::query_as(
         "select (select count(*) from strategies), (select count(*) from strategy_versions), \
-         (select count(*) from shares), (select name from strategies where id = $1)",
+         (select count(*) from shares), (select count(*) from runs), \
+         (select count(*) from analyses), (select name from strategies where id = $1)",
     )
     .bind(world.strategy)
     .fetch_one(&world.app.pool)
@@ -111,8 +136,9 @@ async fn held(world: &World) -> (i64, i64, i64, String) {
 #[tokio::test]
 async fn every_user_route_answers_the_owner_grantee_stranger_and_admin_as_the_table_says() {
     let world = world().await;
+    let analysis = analysed(&world).await;
     let before = held(&world).await;
-    for row in table(&world) {
+    for row in table(&world, analysis) {
         refused(&ask(&world.app, &world.bob.0, &row).await, "stranger", &row);
         let reply = ask(&world.app, &world.grace.0, &row).await;
         match row.grantee_reads {
@@ -189,7 +215,7 @@ async fn every_change_refuses_a_missing_token_and_another_session_s() {
     let admin = app.admin().await;
     let user = app.user(&admin, "ann").await;
     let mut checked = 0;
-    for (verb, template) in ROUTES {
+    for (verb, template) in every_route() {
         if !changes_state(verb, template) {
             continue;
         }
@@ -212,7 +238,7 @@ async fn every_change_refuses_a_missing_token_and_another_session_s() {
         }
         checked += 1;
     }
-    assert!(checked >= 35, "{checked} routes checked");
+    assert!(checked >= 37, "{checked} routes checked");
     app.stop().await;
 }
 

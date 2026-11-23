@@ -70,10 +70,23 @@ macro_rules! strategy_select {
 }
 
 pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<StrategyRow>> {
-    sqlx::query_as(concat!(strategy_select!(), " where s.id = $1"))
-        .bind(id)
-        .fetch_optional(pool)
-        .await
+    sqlx::query_as(concat!(
+        strategy_select!(),
+        " where s.id = $1 and s.removed_at is null"
+    ))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn still_there(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
+    let found: Option<Uuid> = sqlx::query_scalar(
+        "select id from strategies where id = $1 and removed_at is null for share",
+    )
+    .bind(id)
+    .fetch_optional(connection)
+    .await?;
+    Ok(found.is_some())
 }
 
 pub async fn list(
@@ -85,7 +98,7 @@ pub async fn list(
     let (after_at, after_id) = request.after();
     let rows: Vec<StrategyRow> = sqlx::query_as(concat!(
         strategy_select!(),
-        " where s.owner_id = $1 and ($2 or not s.archived) \
+        " where s.owner_id = $1 and s.removed_at is null and ($2 or not s.archived) \
          and (s.created_at, s.id) > ($3, $4) order by s.created_at, s.id limit $5"
     ))
     .bind(owner)
@@ -96,7 +109,8 @@ pub async fn list(
     .fetch_all(pool)
     .await?;
     let total: i64 = sqlx::query_scalar(
-        "select count(*) from strategies where owner_id = $1 and ($2 or not archived)",
+        "select count(*) from strategies where owner_id = $1 and removed_at is null \
+         and ($2 or not archived)",
     )
     .bind(owner)
     .bind(with_archived)
@@ -184,7 +198,8 @@ pub async fn add_version(
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<i32>> {
     let latest: Option<i32> = sqlx::query_scalar(
-        "select latest_version from strategies where id = $1 and owner_id = $2 for update",
+        "select latest_version from strategies where id = $1 and owner_id = $2 \
+         and removed_at is null for update",
     )
     .bind(id)
     .bind(strategy.owner)
@@ -212,7 +227,8 @@ pub async fn change(
 ) -> Result<bool, RowError> {
     let changed = sqlx::query(
         "update strategies set name = coalesce($3, name), description = coalesce($4, description), \
-         archived = coalesce($5, archived), updated_at = $6 where id = $1 and owner_id = $2",
+         archived = coalesce($5, archived), updated_at = $6 where id = $1 and owner_id = $2 \
+         and removed_at is null",
     )
     .bind(id)
     .bind(owner)
@@ -230,7 +246,8 @@ pub async fn change(
 
 pub async fn delete(connection: &mut PgConnection, owner: Uuid, id: Uuid) -> sqlx::Result<Deleted> {
     let owned: bool = sqlx::query_scalar(
-        "select exists (select 1 from strategies where id = $1 and owner_id = $2)",
+        "select exists (select 1 from strategies where id = $1 and owner_id = $2 \
+         and removed_at is null)",
     )
     .bind(id)
     .bind(owner)

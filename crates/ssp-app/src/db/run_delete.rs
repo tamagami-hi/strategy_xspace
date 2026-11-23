@@ -38,6 +38,20 @@ const HELD: &str = "select r.status, r.sweep_id, \
             where r.id = any(a.subject_ids) and j.status in ('claimed', 'running')) as analysing \
     from runs r where r.id = $1 and r.owner_id = $2 and r.kind = 'run' for update of r";
 
+const WAITING: &str = "select j.id from jobs j join analyses a \
+    on a.id::text = j.target->>'analysis_id' join runs r on r.id = any(a.subject_ids) \
+    where r.id = $1 and r.owner_id = $2 and j.kind in ('analysis', 'market_read') \
+    and j.status = 'queued' order by j.id for update of j";
+
+pub async fn lock_jobs(connection: &mut PgConnection, owner: Uuid, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query(WAITING)
+        .bind(id)
+        .bind(owner)
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
 pub async fn check(
     connection: &mut PgConnection,
     owner: Uuid,

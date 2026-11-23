@@ -11,7 +11,7 @@ use ssp_app::jobs::builder::run_folder;
 use std::time::Duration as Wait;
 use uuid::Uuid;
 
-const AT_COMMIT: &str = "deferrable initially deferred";
+pub const AT_COMMIT: &str = "deferrable initially deferred";
 pub const AT_THE_GATE: &str = "select exists (select 1 from pg_locks where locktype = 'advisory' \
     and classid = 0 and objid = 74601 and objsubid = 1 and not granted and database = \
     (select oid from pg_database where datname = current_database()))";
@@ -24,12 +24,12 @@ pub async fn watcher(app: &TestApp) -> PgPool {
     pool.connect(app.database_url()).await.unwrap()
 }
 
-pub async fn closed_gate(pool: &PgPool, timing: &str) -> Transaction<'static, Postgres> {
+pub async fn gate_on(pool: &PgPool, event: &str, timing: &str) -> Transaction<'static, Postgres> {
     sqlx::raw_sql(AssertSqlSafe(format!(
-        "create function ledger_gate() returns trigger language plpgsql as $$ begin \
+        "create function a_gate() returns trigger language plpgsql as $$ begin \
          perform pg_advisory_xact_lock_shared(74601); return null; end $$; \
-         create constraint trigger ledger_gate after insert on trial_ledger {timing} \
-         for each row execute function ledger_gate()"
+         create constraint trigger a_gate after {event} {timing} \
+         for each row execute function a_gate()"
     )))
     .execute(pool)
     .await
@@ -40,6 +40,22 @@ pub async fn closed_gate(pool: &PgPool, timing: &str) -> Transaction<'static, Po
         .await
         .unwrap();
     gate
+}
+
+pub async fn closed_gate(pool: &PgPool, timing: &str) -> Transaction<'static, Postgres> {
+    gate_on(pool, "insert on trial_ledger", timing).await
+}
+
+pub async fn refused_at_commit(pool: &PgPool, event: &str) {
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "create function refused() returns trigger language plpgsql as $$ begin \
+         raise exception 'deliberate commit failure'; end $$; \
+         create constraint trigger refused after {event} {AT_COMMIT} \
+         for each row execute function refused()"
+    )))
+    .execute(pool)
+    .await
+    .unwrap();
 }
 
 pub async fn until(pool: &PgPool, question: &'static str) {
@@ -135,15 +151,7 @@ async fn an_adjustment_whose_client_leaves_during_its_commit_keeps_its_folder() 
 async fn an_adjustment_whose_commit_is_refused_leaves_no_folder() {
     let ready = ready().await;
     let work = &ready.work;
-    sqlx::raw_sql(
-        "create function ledger_refused() returns trigger language plpgsql as $$ begin \
-         raise exception 'deliberate commit failure'; end $$; \
-         create constraint trigger ledger_refused after insert on trial_ledger \
-         deferrable initially deferred for each row execute function ledger_refused()",
-    )
-    .execute(&work.app.pool)
-    .await
-    .unwrap();
+    refused_at_commit(&work.app.pool, "insert on trial_ledger").await;
     let path = format!("{RUNS}/{}/adjustments", ready.run);
     let body = json!({ "settings": { "slippage_pct": "1" } });
     let reply = work

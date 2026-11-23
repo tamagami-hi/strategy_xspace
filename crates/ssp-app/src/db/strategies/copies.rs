@@ -50,7 +50,7 @@ pub async fn copy(
 ) -> Result<Uuid, CopyError> {
     let source: Source = sqlx::query_as(
         "select name, description, latest_version from strategies \
-         where id = $1 and owner_id = $2 for share",
+         where id = $1 and owner_id = $2 and removed_at is null for share",
     )
     .bind(requested.source)
     .bind(caller.id)

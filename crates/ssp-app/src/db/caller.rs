@@ -47,7 +47,7 @@ pub async fn strategy(
 ) -> sqlx::Result<Option<ReadAs>> {
     let owner: Option<(Uuid, String)> = sqlx::query_as(
         "select s.owner_id, u.username from strategies s join users u on u.id = s.owner_id \
-         where s.id = $1",
+         where s.id = $1 and s.removed_at is null",
     )
     .bind(id)
     .fetch_optional(pool)
@@ -123,11 +123,14 @@ pub async fn sweep(
 }
 
 pub async fn owns_strategy(pool: &PgPool, caller: &Caller, id: Uuid) -> sqlx::Result<bool> {
-    sqlx::query_scalar("select exists (select 1 from strategies where id = $1 and owner_id = $2)")
-        .bind(id)
-        .bind(caller.id)
-        .fetch_one(pool)
-        .await
+    sqlx::query_scalar(
+        "select exists (select 1 from strategies where id = $1 and owner_id = $2 \
+         and removed_at is null)",
+    )
+    .bind(id)
+    .bind(caller.id)
+    .fetch_one(pool)
+    .await
 }
 
 pub async fn owns_run(pool: &PgPool, caller: &Caller, id: Uuid) -> sqlx::Result<bool> {

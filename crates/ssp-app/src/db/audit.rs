@@ -47,7 +47,8 @@ pub async fn list(
         "select id, at, actor_id, actor_username, action, target_kind, target_id, \
          case target_kind \
          when 'user' then (select username from users where id::text = target_id) \
-         when 'strategy' then (select name from strategies where id::text = target_id) \
+         when 'strategy' then (select name from strategies where id::text = target_id \
+         and removed_at is null) \
          when 'run' then (select name from runs where id::text = target_id) \
          when 'sweep' then (select nullif(run_fields ->> 'name', '') from sweeps \
          where id::text = target_id) \

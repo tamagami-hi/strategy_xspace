@@ -1,6 +1,7 @@
 pub mod adjustments;
 pub mod admin_rows;
 pub mod analyses;
+pub mod analysis_delete;
 pub mod analysis_list;
 pub mod analysis_rows;
 pub mod attempts;
@@ -21,6 +22,7 @@ pub mod sessions;
 pub mod settings;
 pub mod shares;
 pub mod strategies;
+pub mod strategy_delete;
 pub mod sweep_best;
 pub mod sweep_delete;
 pub mod sweeps;

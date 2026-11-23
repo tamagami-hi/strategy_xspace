@@ -264,6 +264,37 @@ async fn a_strategy_holds_one_unspent_holdout_at_a_time() {
 }
 
 #[tokio::test]
+async fn a_strategy_this_release_hides_is_archived_for_the_previous_one_and_frees_its_name() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "ann").await.unwrap();
+    let hidden = strategy(&pool, owner).await;
+    let kept: Option<bool> =
+        sqlx::query_scalar("select removed_at is null from strategies where id = $1")
+            .bind(hidden)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(kept, Some(true), "a row the previous release inserts");
+    let mut connection = pool.acquire().await.unwrap();
+    let at = time::macros::datetime!(2026-11-23 18:00 UTC);
+    ssp_app::db::strategy_delete::hide(&mut connection, hidden, at)
+        .await
+        .unwrap();
+    drop(connection);
+    let listed: i64 = sqlx::query_scalar(
+        "select count(*) from strategies s join users o on o.id = s.owner_id
+         where s.owner_id = $1 and (false or not s.archived)",
+    )
+    .bind(owner)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(listed, 0);
+    assert_ne!(strategy(&pool, owner).await, hidden, "its name is free");
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
 async fn a_run_names_a_known_data_mode() {
     let (database, pool) = TestDatabase::migrated().await;
     let owner = user(&pool, "trader").await.unwrap();
