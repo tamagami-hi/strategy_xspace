@@ -4,6 +4,7 @@ import type { DayRow, TradeRow, TradesPage } from '../api/types'
 import { Chip } from '../components/Card'
 import { FilterIcon } from '../components/icons'
 import { VirtualTable } from '../components/VirtualTable'
+import { cellParts, partsText } from '../format/causes'
 import { counted, partOf } from '../format/counts'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
@@ -63,14 +64,37 @@ function ColumnPicker({
   )
 }
 
-function FilteredTiles({ metrics }: { metrics: TradesPage['metrics'] }) {
+function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; unknown: TradesPage['unknown'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
+  const named = cellParts(unknown?.parts ?? [], 'net')
+  const lacking =
+    unknown && unknown.trades > 0 && named.length > 0
+      ? `${partsText(named)} unknown on ${partOf(unknown.trades, trades.n, 'trades')}`
+      : null
+  const cause = (shown: boolean) => (shown ? [lacking] : [])
+  const wins = winRate.value === null ? null : avgWin.n
+  const losses = winRate.value === null ? null : avgLoss.n
   return (
     <div className={styles.tiles} aria-label="Metrics of the filtered trades">
       <Tile label="Trades" value={valueText(trades)} sample={counted(trades.n, 'trades')} />
-      <Tile label="Win rate" value={valueText(winRate)} sample={counted(winRate.n, 'trades')} />
-      <Tile label="Average win" value={valueText(avgWin)} sample={counted(avgWin.n, 'wins')} />
-      <Tile label="Average loss" value={valueText(avgLoss)} sample={counted(avgLoss.n, 'losses')} />
+      <Tile
+        label="Win rate"
+        value={valueText(winRate)}
+        sample={counted(winRate.n, 'trades')}
+        more={cause(winRate.value === null)}
+      />
+      <Tile
+        label="Average win"
+        value={valueText(avgWin)}
+        sample={counted(wins, 'wins')}
+        more={cause(wins === null)}
+      />
+      <Tile
+        label="Average loss"
+        value={valueText(avgLoss)}
+        sample={counted(losses, 'losses')}
+        more={cause(losses === null)}
+      />
     </div>
   )
 }
@@ -183,7 +207,7 @@ export function TradesTab({
           <p className={styles.sample}>
             {filtered ? `The filter keeps ${counted(total, 'trades')}` : `All ${counted(total, 'trades')} of this view`}
           </p>
-          <FilteredTiles metrics={first.metrics} />
+          <FilteredTiles metrics={first.metrics} unknown={first.unknown} />
         </>
       )}
       <VirtualTable

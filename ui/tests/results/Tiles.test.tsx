@@ -332,7 +332,7 @@ describe('the tiles of every metric', () => {
     }
     render(<Tiles metrics={shown} lines={EVERY} />)
     expect(values('Value at risk, 95%')).toEqual(['-₹5,000.00', '61 days', 'interval -₹6,000.00 to -₹4,000.00'])
-    expect(values('Charges by component')[0]).toBe('stt ₹50.00, gst ₹12.00')
+    expect(values('Charges by component')[0]).toBe('STT ₹50.00, GST ₹12.00')
     expect(values('Win rate interval')[0]).toBe('40.0%, 80.0%')
     expect(values('Five deepest drawdowns')[0]).toBe(
       '₹10,408.47 from 2026-10-23 to 2026-10-28, 2 trading days, not yet recovered; ₹1.00 from ? to ?, not yet recovered',

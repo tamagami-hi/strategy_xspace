@@ -16,6 +16,7 @@ export interface RunSetup {
   to?: string
   capital?: string
   benchmark?: string
+  plan?: string
 }
 
 export async function signIn(page: Page, who: { username: string; password: string } = ADMIN) {
@@ -87,7 +88,7 @@ export async function declareParameter(page: Page, number: number, name: string,
   await parameter.getByLabel('Sweep values').fill(values)
 }
 
-export async function startTheRun(page: Page, { from, to, capital, benchmark }: RunSetup = {}) {
+export async function startTheRun(page: Page, { from, to, capital, benchmark, plan }: RunSetup = {}) {
   await expect(page.getByRole('heading', { name: /^Run .*, version \d+$/ })).toBeVisible()
   if (from !== undefined) {
     await page.getByLabel('From', { exact: true }).fill(from)
@@ -100,6 +101,9 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark }: 
   }
   if (benchmark !== undefined) {
     await page.getByLabel('Benchmark Sharpe, annualised').fill(benchmark)
+  }
+  if (plan !== undefined) {
+    await page.getByRole('combobox', { name: 'Brokerage plan' }).selectOption({ label: plan })
   }
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)

@@ -366,3 +366,9 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+.cause {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}

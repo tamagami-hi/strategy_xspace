@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use ssp_app::db::tables;
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::metrics::trades::trade_metrics;
+use ssp_core::results::fills::COMPONENTS;
 use ssp_core::results::settings::{DayOfWeek, Settings};
 use uuid::Uuid;
 
@@ -104,9 +105,18 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
     let base = &done.finished.base;
     let metrics = get(&done, owner, "metrics").await;
     assert_eq!(metrics.status, 200, "{}", metrics.text);
+    let mut fields: Vec<&String> = metrics.body.as_object().unwrap().keys().collect();
+    fields.sort_unstable();
+    assert_eq!(fields, ["metrics", "unknown", "view"]);
+    assert_eq!(metrics.body["view"], "base");
     assert_eq!(
-        metrics.body,
-        json!({"view": "base", "metrics": serde_json::to_value(&base.metrics).unwrap()})
+        metrics.body["metrics"],
+        serde_json::to_value(&base.metrics).unwrap()
+    );
+    assert!(
+        metrics.body["unknown"]["causes"].is_array(),
+        "{}",
+        metrics.text
     );
     let daily = get(&done, owner, "daily").await;
     assert_eq!(daily.body["view"], "base", "{}", daily.text);
@@ -124,7 +134,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
             "vix_entry_x100": 1_235, "vix_close_x100": 1_240, "regime_labels": {},
             "spot_open_paise": 2_455_000, "spot_close_paise": 2_456_000, "gaps": 0,
             "data_source": "archive", "kept": true, "removed_by": null,
-            "pct_slippage_paise": first.pct_slippage,
+            "pct_slippage_paise": first.pct_slippage, "unknown": COMPONENTS,
         })
     );
     let trades = get(&done, owner, "trades").await;
@@ -143,6 +153,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
             "mae_paise": 0, "mfe_paise": 65_000, "holding_seconds": 1_800,
             "exit_reason": "target", "re_entry_count": 0, "entry_fill_id": 1, "exit_fill_id": 2,
             "vix_entry_x100": 1_235, "pct_slippage_nano_paise": nano(viewed.pct_slippage),
+            "unknown": COMPONENTS,
         })
     );
     let want = trade_metrics(&base.trades);

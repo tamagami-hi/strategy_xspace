@@ -16,6 +16,7 @@ import type {
   TradesPage,
 } from '../types'
 import type { SlippageAnalysis } from '../types/slippage'
+import type { Unknowns } from '../types/unknowns'
 import { useMe, useToken } from './admin'
 import { keptFor } from './kept'
 import { jobsKey } from './runs'
@@ -122,7 +123,7 @@ export function useRun(id: string) {
 export function useMetrics(id: string, view: string, done: boolean) {
   return useQuery({
     queryKey: ['runs', id, 'metrics', view],
-    queryFn: () => getJson<{ view: string; metrics: Metrics }>(`/api/v1/runs/${id}/metrics?adjustment=${view}`),
+    queryFn: () => getJson<{ view: string; metrics: Metrics; unknown?: Unknowns }>(`/api/v1/runs/${id}/metrics?adjustment=${view}`),
     enabled: done,
     placeholderData: keptFor(id, view),
   })

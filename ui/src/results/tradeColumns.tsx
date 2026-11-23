@@ -6,6 +6,7 @@ import { formatNanoPaise, formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
 import { UNKNOWN, known } from '../format/unknown'
 import { whyOf } from './tradeFilters'
+import { shownOr } from './Unknown'
 
 export function money(paise: number | null) {
   return known(paise, formatRupees)
@@ -37,24 +38,24 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts), pin: PIN('0rem', '9.5rem') },
     { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1, pin: PIN('9.5rem', '3rem') },
     { key: 'side', header: 'Side', cell: (trade) => trade.side, pin: PIN('12.5rem', '3.5rem') },
-    { key: 'net', header: 'Net', cell: (trade) => nano(trade.net_pnl_nano_paise), pin: PIN('16rem', '7.5rem') },
+    { key: 'net', header: 'Net', cell: (trade) => shownOr(trade.net_pnl_nano_paise, formatNanoPaise, trade.unknown, 'net'), pin: PIN('16rem', '7.5rem') },
     {
       key: 'reason',
       header: 'Exit reason',
       cell: (trade) => known(trade.exit_reason, String),
       pin: PIN('23.5rem', '7.5rem'),
     },
-    { key: 'exit', header: 'Exit', cell: (trade) => known(trade.exit_ts, istDateTime) },
+    { key: 'exit', header: 'Exit', cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },
     { key: 'instrument', header: 'Instrument', cell: instrument },
     { key: 'dte', header: 'DTE', cell: (trade) => known(trade.dte, String) },
     { key: 'weekday', header: 'Day', cell: (trade) => trade.weekday },
     { key: 'quantity', header: 'Qty', cell: (trade) => trade.quantity },
     { key: 'entry_price', header: 'Entry price', cell: (trade) => formatRupees(trade.entry_price_paise) },
-    { key: 'exit_price', header: 'Exit price', cell: (trade) => money(trade.exit_price_paise) },
-    { key: 'gross', header: 'Gross', cell: (trade) => money(trade.gross_pnl_paise) },
-    { key: 'spread', header: 'Measured slippage', cell: (trade) => money(trade.spread_slippage_paise) },
+    { key: 'exit_price', header: 'Exit price', cell: (trade) => shownOr(trade.exit_price_paise, formatRupees, trade.unknown, 'exit') },
+    { key: 'gross', header: 'Gross', cell: (trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross') },
+    { key: 'spread', header: 'Measured slippage', cell: (trade) => shownOr(trade.spread_slippage_paise, formatRupees, trade.unknown, 'slippage') },
     { key: 'pct', header: '% slippage', cell: (trade) => nano(trade.pct_slippage_nano_paise) },
-    { key: 'charges', header: 'Charges', cell: (trade) => nano(trade.charges_nano_paise) },
+    { key: 'charges', header: 'Charges', cell: (trade) => shownOr(trade.charges_nano_paise, formatNanoPaise, trade.unknown, 'charges') },
     { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },
     { key: 'mfe', header: 'MFE', cell: (trade) => money(trade.mfe_paise) },
     { key: 'why', header: 'Why', cell: (trade) => <Why run={run} trade={trade} /> },

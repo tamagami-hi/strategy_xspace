@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEquity } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
+import type { Unknowns } from '../api/types/unknowns'
 import { CalendarHeatmap } from '../charts/CalendarHeatmap'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { Card } from '../components/Card'
@@ -11,6 +12,7 @@ import { LineChart, underwater } from './Charts'
 import { SlippageSection } from './slippage/SlippageSection'
 import { TileGrid } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
+import { UnknownDays } from './Unknown'
 import { ChartCard, type ViewCharts, WorkerChart, WorkerFigure } from './WorkerChart'
 
 function SectionCard({
@@ -36,10 +38,12 @@ function ReturnCharts({
   days,
   capitalPaise,
   charts,
+  unknown,
 }: {
   days: DayRow[] | undefined
   capitalPaise: number | null
   charts: ViewCharts
+  unknown: Unknowns | undefined
 }) {
   return (
     <div className={styles.figures}>
@@ -47,9 +51,11 @@ function ReturnCharts({
         <>
           <ChartCard title="Calendar" line="Each day's net P&L on its week and weekday.">
             <CalendarHeatmap days={days} />
+            <UnknownDays days={days} unknown={unknown} />
           </ChartCard>
           <ChartCard title="Return histogram" line="How the daily net P&L is spread.">
             <ReturnHistogram days={days} capitalPaise={capitalPaise} />
+            <UnknownDays days={days} unknown={unknown} />
           </ChartCard>
         </>
       )}
@@ -85,7 +91,7 @@ export function PerformanceTab({
   }
   return PERFORMANCE.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
-      {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} />}
+      {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} unknown={basis.unknown} />}
       {SECTION_CHARTS[section.title] && <WorkerChart charts={charts} name={SECTION_CHARTS[section.title]} />}
       {section.title === 'Costs' && <SlippageSection run={run} view={view} delay={delay} />}
     </SectionCard>
@@ -103,10 +109,11 @@ function AppUnderwater({ run, view }: { run: string; view: string }) {
   )
 }
 
-function Underwater({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
+function Underwater({ run, view, charts, basis }: { run: string; view: string; charts: ViewCharts; basis: TileBasis }) {
   return (
     <ChartCard title="Underwater" line="How far below its peak the equity stood each day.">
       <WorkerFigure charts={charts} name="charts_underwater" fallback={<AppUnderwater run={run} view={view} />} />
+      <UnknownDays days={basis.days ?? undefined} unknown={basis.unknown} />
     </ChartCard>
   )
 }
@@ -129,7 +136,7 @@ export function RiskTab({
   }
   return RISK.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
-      {section.title === 'Drawdowns' && <Underwater run={run} view={view} charts={charts} />}
+      {section.title === 'Drawdowns' && <Underwater run={run} view={view} charts={charts} basis={basis} />}
     </SectionCard>
   ))
 }

@@ -26,6 +26,7 @@ pub mod strategies;
 pub mod sweep_delete;
 pub mod sweep_trials;
 pub mod sweeps;
+pub mod unknowns;
 pub mod walk_forward;
 
 use crate::admin;

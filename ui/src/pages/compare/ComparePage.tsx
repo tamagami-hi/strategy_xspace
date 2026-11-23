@@ -9,7 +9,8 @@ import { Choose } from '../../builder/fields'
 import { CompareEquity } from '../../charts/CompareEquity'
 import { correlationText, pairsOf } from '../../results/correlation'
 import { settingsText } from '../../results/panelState'
-import { metricOf, valueText } from '../../results/Tiles'
+import { causesOf } from '../../format/causes'
+import { isOpen, metricOf, valueText } from '../../results/Tiles'
 import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
@@ -76,7 +77,16 @@ function columnName(run: ComparedRun) {
 
 function cell(run: ComparedRun, key: string) {
   const metric = metricOf(run.metrics, key)
-  return metric ? valueText(metric) : ''
+  if (!metric) {
+    return ''
+  }
+  const cause = isOpen(metric) ? causesOf(run.unknown, key) : null
+  return (
+    <>
+      {valueText(metric)}
+      {cause && <span className={styles.cause}>{cause}</span>}
+    </>
+  )
 }
 
 function HeadlineTable({ runs }: { runs: ComparedRun[] }) {

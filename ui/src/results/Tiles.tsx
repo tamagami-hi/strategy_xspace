@@ -1,6 +1,7 @@
 import type { Metric, Metrics } from '../api/types'
 import { HelpTip } from '../components/Tooltip'
 import { spanText } from '../format/duration'
+import { partName } from '../format/causes'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
@@ -61,6 +62,15 @@ export function absentText(key: string, capitalPaise: number | null) {
   return NEEDS_CAPITAL.has(key) && capitalPaise === null ? NEEDS_CAPITAL_TEXT : NOT_YET
 }
 
+export function isOpen(metric: Metric) {
+  const value: unknown = metric.value
+  if (metric.needs !== undefined) {
+    return false
+  }
+  const parts = typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.values(value) : []
+  return value === null || parts.includes(null)
+}
+
 export function intervalText(metric: Metric) {
   if (metric.ci === undefined) {
     return null
@@ -88,6 +98,9 @@ function episodeText(part: Episode) {
 }
 
 function partText(part: unknown, unit: string) {
+  if (part === null) {
+    return UNKNOWN
+  }
   if (typeof part === 'number') {
     return formatValue(part, unit)
   }
@@ -101,7 +114,7 @@ export function shownValue(metric: Metric) {
   }
   if (typeof value === 'object' && value !== null) {
     return Object.entries(value)
-      .map(([name, part]) => `${name} ${partText(part, metric.unit)}`)
+      .map(([name, part]) => `${partName(name)} ${partText(part, metric.unit)}`)
       .join(', ')
   }
   return valueText(metric)

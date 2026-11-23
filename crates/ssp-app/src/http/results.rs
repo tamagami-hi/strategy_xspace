@@ -14,6 +14,7 @@ use crate::http::filters::{
     ViewQuery,
 };
 use crate::http::rows;
+use crate::http::unknowns::{fills_of, marked, unknowns_of};
 use crate::jobs::builder::run_folder;
 use axum::Json;
 use axum::extract::State;
@@ -22,6 +23,7 @@ use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::metrics::trades::trade_metrics;
+use ssp_core::metrics::unknowns::parts::RowParts;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::events::{EVENTS_FILE, Event};
@@ -140,7 +142,10 @@ pub async fn metrics(
 ) -> Result<Json<Value>, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
     let metrics = metrics_of(&state, &opened).await?;
-    Ok(Json(json!({ "view": opened.name(), "metrics": metrics })))
+    let unknown = unknowns_of(&state, &opened, &metrics).await?;
+    Ok(Json(
+        json!({ "view": opened.name(), "metrics": metrics, "unknown": unknown }),
+    ))
 }
 
 pub async fn daily(
@@ -162,13 +167,15 @@ pub async fn daily(
     let filter = filters::day_filter(&asked, &mut problems);
     checked(problems)?;
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
+    let fills = fills_of(&opened)?;
+    let parts = RowParts::new(&fills);
     let kept: Vec<Value> = days
         .iter()
         .filter(|viewed| {
             let day = &viewed.day;
             filter.holds(day.date, day.dte_nearest, day.weekday)
         })
-        .map(rows::day)
+        .map(|viewed| marked(rows::day(viewed), parts.day(&viewed.day)))
         .collect();
     match format {
         Format::Json => Ok(Json(json!({ "view": opened.name(), "days": kept })).into_response()),
@@ -208,10 +215,20 @@ pub async fn trades(
         .filter(|trade| filter.holds(trade))
         .collect();
     let metrics = trade_metrics(&kept);
+    let fills = fills_of(&opened)?;
+    let parts = RowParts::new(&fills);
+    let unpriced = kept
+        .iter()
+        .filter(|viewed| viewed.trade.net_pnl.is_none())
+        .count();
+    let unknown = json!({ "parts": parts.trades(&kept), "trades": unpriced });
     filters::sorted(&mut kept, by, descending);
     let total = kept.len();
     let (items, next_cursor) = paged.take(kept);
-    let items: Vec<Value> = items.iter().map(rows::trade).collect();
+    let items: Vec<Value> = items
+        .iter()
+        .map(|viewed| marked(rows::trade(viewed), parts.trade(&viewed.trade)))
+        .collect();
     Ok(Json(json!({
         "view": opened.name(),
         "items": items,
@@ -223,6 +240,7 @@ pub async fn trades(
             "avg_win": metrics.avg_win,
             "avg_loss": metrics.avg_loss,
         },
+        "unknown": unknown,
     })))
 }
 

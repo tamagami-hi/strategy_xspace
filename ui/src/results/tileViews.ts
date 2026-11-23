@@ -1,4 +1,6 @@
 import type { DayRow, Metric, Metrics } from '../api/types'
+import type { Unknowns } from '../api/types/unknowns'
+import { causesLine } from '../format/causes'
 import { counted, unitOf } from '../format/counts'
 import { UNKNOWN } from '../format/unknown'
 import { isGap, longestDrawdown } from './drawdown'
@@ -10,6 +12,7 @@ import {
   type TileView,
   absentText,
   intervalText,
+  isOpen,
   metricOf,
   shownValue,
   valueText,
@@ -37,6 +40,7 @@ export interface TileBasis {
   days: DayRow[] | null
   trials: FamilyTrials | null
   benchmarkSharpe?: number | null
+  unknown?: Unknowns
 }
 
 export const NO_BASIS: TileBasis = { capitalPaise: null, days: null, trials: null }
@@ -81,14 +85,21 @@ function sharpeLines(metrics: Metrics, metric: Metric) {
 
 function moreOf(key: string, metric: Metric, metrics: Metrics, basis: TileBasis) {
   const interval = intervalText(metric)
-  const lines = [interval === null ? null : `interval ${interval}`]
+  const cause = isOpen(metric) ? causesLine(basis.unknown, key) : null
+  const lines = [interval === null ? null : `interval ${interval}`, cause]
   if (key === 'win_rate') {
-    return [counted(metrics.avg_win.n, 'wins'), ...lines]
+    return [counted(metric.value === null ? null : metrics.avg_win.n, 'wins'), ...lines]
   }
   if (key === 'max_drawdown') {
-    return drawdownLines(metrics, basis.capitalPaise)
+    return [...drawdownLines(metrics, basis.capitalPaise), cause]
   }
   return key === 'sharpe' ? [...lines, ...sharpeLines(metrics, metric)] : lines
+}
+
+const COUNTED_IN_WINS = new Set(['avg_win', 'avg_loss'])
+
+function countOf(key: string, metric: Metric, metrics: Metrics) {
+  return COUNTED_IN_WINS.has(key) && metrics.win_rate.value === null ? null : metric.n
 }
 
 function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: TileBasis): TileView {
@@ -103,7 +114,7 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
     tone: toneOf(key, metric),
     long: typeof metric.value === 'object' && metric.value !== null,
     value: unset ? 'unset' : shownValue(metric),
-    sample: `${counted(metric.n, sample)}${detail && ` · ${detail}`}`,
+    sample: `${counted(countOf(key, metric, metrics), sample)}${detail && ` · ${detail}`}`,
     more: moreOf(key, metric, metrics, basis),
   }
 }

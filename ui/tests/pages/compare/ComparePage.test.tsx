@@ -5,6 +5,7 @@ import { compareFigure } from '../../../src/charts/CompareEquity'
 import { MIN_SHARED_DAYS, correlation } from '../../../src/results/correlation'
 import { compareIds } from '../../../src/pages/compare/ComparePage'
 import { DETAIL, metrics } from '../../results/fixtures'
+import { LATE_LINE, LATE_METRICS, LATE_UNKNOWN } from '../../results/late'
 import { drawn, resetCharts } from '../../results/plotting'
 import { type Route, json } from '../admin/serve'
 import { renderAt, signedIn } from '../../support/routed'
@@ -80,6 +81,18 @@ describe('the compare page', () => {
     const sharpe = within(table).getByRole('row', { name: /^Sharpe/ })
     expect(within(sharpe).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Sharpe', '', ''])
     expect(sent.find((each) => each.method === 'POST')).toMatchObject({ csrf: 'the-csrf', body: { run_ids: ['r1', 'r2'] } })
+  })
+
+  it('names why a number of a run is unknown under it', async () => {
+    const late = { run_id: 'r2', name: 'strangle', view: 'a2', metrics: LATE_METRICS, unknown: LATE_UNKNOWN }
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json({ ...REPLY, runs: [REPLY.runs[0], late] }) })
+    const table = await screen.findByRole('table', { name: 'Headline metrics' })
+    const net = within(table).getByRole('row', { name: /^Net P&L/ })
+    expect(within(net).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'Net P&L',
+      '-₹3,469.03',
+      `unknown${LATE_LINE}`,
+    ])
   })
 
   it('overlays the equity curves, a gap a break', async () => {

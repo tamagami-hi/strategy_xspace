@@ -149,6 +149,7 @@ export function RunView({ state }: { state: RunViewState }) {
     days: days ?? null,
     trials,
     benchmarkSharpe: detail.benchmark_sharpe,
+    unknown: metrics.data?.unknown,
   }
   if (isFirstRead(metrics) || isFirstRead(daily)) {
     return (

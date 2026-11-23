@@ -41,7 +41,7 @@ pub enum Cell {
 
 pub type Column = (&'static str, Cell);
 
-pub const DAY_COLUMNS: [Column; 25] = [
+pub const DAY_COLUMNS: [Column; 26] = [
     ("date", Cell::Text),
     ("status", Cell::Text),
     ("trades", Cell::Whole),
@@ -67,6 +67,7 @@ pub const DAY_COLUMNS: [Column; 25] = [
     ("kept", Cell::Flag),
     ("removed_by", Cell::Text),
     ("pct_slippage_paise", Cell::Whole),
+    ("unknown", Cell::Object),
 ];
 
 pub const POINT_COLUMNS: [Column; 6] = [

@@ -5,9 +5,10 @@ import { Choose } from '../builder/fields'
 import { BreakdownBars } from '../charts/BreakdownBars'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
-import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
-import { money } from './tradeColumns'
+import { formatRupees } from '../format/rupees'
+import { partsText, cellParts } from '../format/causes'
+import { shownOr } from './Unknown'
 import { ChartCard, type ViewCharts, WorkerChart } from './WorkerChart'
 
 const KINDS = [
@@ -25,7 +26,22 @@ const WORKER_BREAKDOWNS = ['charts_dte_weekday', 'charts_time_of_day', 'charts_l
 const HEADERS = ['Trades', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
 
 function winRate(row: BreakdownRow) {
-  return known(row.win_rate, (rate) => `${(rate * 100).toFixed(1)}%`)
+  return shownOr(row.win_rate, (rate) => `${(rate * 100).toFixed(1)}%`, row.unknown, 'net')
+}
+
+function money(row: BreakdownRow, paise: number | null) {
+  return shownOr(paise, formatRupees, row.unknown, 'net')
+}
+
+function Unbarred({ rows }: { rows: BreakdownRow[] }) {
+  const unknown = rows.filter((row) => row.net_pnl_paise === null)
+  if (unknown.length === 0) {
+    return null
+  }
+  const parts = cellParts([...new Set(unknown.flatMap((row) => row.unknown ?? []))], 'net')
+  const keys = unknown.map((row) => row.key).join(', ')
+  const why = parts.length === 0 ? '' : `: ${partsText(parts)} unknown on its trades`
+  return <p className={styles.note}>{`No bar for ${keys}, whose net P&L is unknown${why}`}</p>
 }
 
 function BreakdownTable({ name, rows }: { name: string; rows: BreakdownRow[] }) {
@@ -45,11 +61,11 @@ function BreakdownTable({ name, rows }: { name: string; rows: BreakdownRow[] }) 
               <td>{row.key}</td>
               <td>{row.trades}</td>
               <td>{winRate(row)}</td>
-              <td>{money(row.net_pnl_paise)}</td>
-              <td>{money(row.avg_win_paise)}</td>
-              <td>{money(row.avg_loss_paise)}</td>
-              <td>{money(row.max_profit_paise)}</td>
-              <td>{money(row.max_loss_paise)}</td>
+              <td>{money(row, row.net_pnl_paise)}</td>
+              <td>{money(row, row.avg_win_paise)}</td>
+              <td>{money(row, row.avg_loss_paise)}</td>
+              <td>{money(row, row.max_profit_paise)}</td>
+              <td>{money(row, row.max_loss_paise)}</td>
             </tr>
           ))}
         </tbody>
@@ -75,6 +91,7 @@ function Rows({ name, by, rows }: { name: string; by: BreakdownBy; rows: Breakdo
           line="Each bucket's net P&L; the table beside it holds the rest."
         >
           <BreakdownBars name={name} rows={rows} />
+          <Unbarred rows={rows} />
         </ChartCard>
         <BreakdownTable name={name} rows={rows} />
       </div>

@@ -5,12 +5,14 @@ use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::{self, DayAsked, TradeAsked, TradesQuery};
 use crate::http::results::{checked, opened, table};
+use crate::http::unknowns::{fills_of, marked};
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::IST;
 use ssp_core::metrics::trades::{TradeMetrics, trade_metrics};
+use ssp_core::metrics::unknowns::parts::RowParts;
 use ssp_core::metrics::value::{Metric, NANO_PER_PAISA};
 use ssp_core::results::trades::TRADES_FILE;
 use ssp_core::results::view::ViewTrade;
@@ -159,9 +161,11 @@ pub async fn breakdown(
     for trade in viewed.into_iter().filter(|trade| filter.holds(trade)) {
         groups.entry(key_of(by, &trade)).or_default().push(trade);
     }
+    let fills = fills_of(&opened)?;
+    let parts = RowParts::new(&fills);
     let rows: Vec<Value> = groups
         .iter()
-        .map(|((_, key), trades)| row_of(key, trades))
+        .map(|((_, key), trades)| marked(row_of(key, trades), parts.trades(trades)))
         .collect();
     Ok(Json(
         json!({ "view": opened.name(), "by": query.by, "rows": rows }),

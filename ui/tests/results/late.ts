@@ -1,0 +1,82 @@
+import type { Metric, Metrics } from '../../src/api/types'
+import type { Unknowns } from '../../src/api/types/unknowns'
+import { json } from '../pages/admin/serve'
+import { DAY, TRADE, metrics } from './fixtures'
+import { RUN } from './serveRun'
+
+function none(n: number, unit = 'paise'): Metric {
+  return { value: null, n, unit }
+}
+
+const PARTS = ['brokerage', 'gst']
+
+export const LATE_METRICS = {
+  ...metrics(0, 2, []),
+  net_pnl: none(2),
+  charges: none(8),
+  win_rate: none(2, 'ratio'),
+  avg_win: none(0),
+  avg_loss: none(0),
+  best_day: none(2),
+  worst_day: none(2),
+  max_drawdown: none(2),
+  charges_by_component: { value: { brokerage: null, gst: null, stt: 975 }, n: 8, unit: 'paise' },
+  calmar: none(2, 'number'),
+} as unknown as Metrics
+
+const SPAN = { fills: 4, trades: 2, days: 2, first_day: '2026-10-19', last_day: '2026-10-20' }
+
+export const LATE_UNKNOWN: Unknowns = {
+  causes: [
+    {
+      part: 'brokerage',
+      ...SPAN,
+      no_plan_row: [{ plan: 'Late', instrument_kind: 'index_option', from: '2026-10-22' }],
+    },
+    { part: 'gst', ...SPAN, follows: 'brokerage' },
+  ],
+  metrics: Object.fromEntries(
+    ['net_pnl', 'charges', 'charges_by_component', 'win_rate', 'avg_win', 'avg_loss', 'best_day', 'worst_day', 'max_drawdown'].map((key) => [
+      key,
+      [0, 1],
+    ]),
+  ),
+}
+
+export const LATE_LINE =
+  'Brokerage unknown on 4 fills over 2 days, 2026-10-19 to 2026-10-20: Late has no row in force for index options before 2026-10-22; GST unknown with brokerage'
+
+export const EARLY_DAY = { ...DAY, charges_paise: null, net_pnl_paise: null, unknown: PARTS }
+export const PRICED_DAY = { ...DAY, date: '2026-10-22', unknown: [] }
+export const EARLY_TRADE = { ...TRADE, charges_nano_paise: null, net_pnl_nano_paise: null, unknown: PARTS }
+
+const TRADES = json({
+  view: 'base',
+  items: [EARLY_TRADE],
+  next_cursor: null,
+  total: 1,
+  metrics: { trades: { value: 1, n: 1, unit: 'count' }, win_rate: none(1, 'ratio'), avg_win: none(0), avg_loss: none(0) },
+  unknown: { parts: PARTS, trades: 1 },
+})
+
+const BUCKET = {
+  key: '1',
+  trades: 1,
+  win_rate: null,
+  net_pnl_paise: null,
+  avg_win_paise: null,
+  avg_loss_paise: null,
+  max_profit_paise: null,
+  max_loss_paise: null,
+  unknown: PARTS,
+}
+
+export function lateRoutes() {
+  return {
+    [`GET ${RUN}/metrics?adjustment=base`]: json({ view: 'base', metrics: LATE_METRICS, unknown: LATE_UNKNOWN }),
+    [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [EARLY_DAY, PRICED_DAY] }),
+    [`GET ${RUN}/trades?adjustment=base&limit=500`]: TRADES,
+    [`GET ${RUN}/trades?adjustment=base&limit=20`]: TRADES,
+    [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
+  }
+}

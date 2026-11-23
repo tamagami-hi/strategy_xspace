@@ -5,6 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
 use crate::http::results::{metrics_of, opened, table};
+use crate::http::unknowns::unknowns_of;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
@@ -93,6 +94,7 @@ pub async fn compare(
         let run = runs::by_id(state.pool()?, *id).await?;
         let run = run.ok_or_else(ApiError::not_found)?;
         let metrics = metrics_of(&state, &opened).await?;
+        let unknown = unknowns_of(&state, &opened, &metrics).await?;
         let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
         series.push(series_of(&days));
         listed.push(json!({
@@ -100,6 +102,7 @@ pub async fn compare(
             "name": run.name,
             "view": opened.name(),
             "metrics": metrics,
+            "unknown": unknown,
         }));
     }
     let dates: BTreeSet<Date> = series.iter().flat_map(|one| one.keys().copied()).collect();

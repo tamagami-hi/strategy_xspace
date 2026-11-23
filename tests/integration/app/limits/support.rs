@@ -40,17 +40,13 @@ pub async fn queued() -> Work {
     work(crate::runs::started().await).await
 }
 
-pub async fn ready() -> Ready {
+pub async fn archived() -> Work {
     let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples");
-    let work =
-        work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await)
-            .await;
-    let response = post_run(
-        &work.app,
-        &work.owner,
-        run_body(work.strategy, "2026-10-26", "2026-10-28"),
-    )
-    .await;
+    work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await).await
+}
+
+pub async fn finished(work: Work, body: Value) -> Ready {
+    let response = post_run(&work.app, &work.owner, body).await;
     assert_eq!(response.status, 202, "{}", response.text);
     let run = response.body["run_id"].as_str().unwrap().parse().unwrap();
     tokio::time::timeout(Wait::from_secs(30), async {
@@ -71,6 +67,12 @@ pub async fn ready() -> Ready {
     .unwrap();
     work.app.clock.advance(Duration::minutes(1));
     Ready { work, run }
+}
+
+pub async fn ready() -> Ready {
+    let work = archived().await;
+    let body = run_body(work.strategy, "2026-10-26", "2026-10-28");
+    finished(work, body).await
 }
 
 pub async fn create(work: &Work, auth: &Auth) -> Reply {

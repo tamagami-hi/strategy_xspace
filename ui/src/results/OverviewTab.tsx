@@ -8,6 +8,7 @@ import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
 import { TileGrid, valueText } from './Tiles'
+import { UnknownDays } from './Unknown'
 import { type TileBasis, metricTiles } from './tileViews'
 import { type ViewCharts, WorkerChart } from './WorkerChart'
 
@@ -80,10 +81,12 @@ export function OverviewTab({
         <ReadFailure what="The fills" query={fills} />
         {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
         {!failedFirst(fills) && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
+        <UnknownDays days={days} unknown={basis.unknown} />
       </Card>
       {days && (
         <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">
           <DailyChart days={days} caption={false} />
+          <UnknownDays days={days} unknown={basis.unknown} />
         </Card>
       )}
       {basis.capitalPaise !== null && <WorkerChart charts={charts} name="charts_equity_percent" />}

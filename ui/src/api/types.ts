@@ -296,6 +296,7 @@ export interface DayRow {
   gaps: number | null
   kept: boolean
   removed_by: string | null
+  unknown?: string[]
 }
 export interface TradeRow {
   trade_id: number
@@ -323,6 +324,7 @@ export interface TradeRow {
   holding_seconds: number | null
   exit_reason: string | null
   pct_slippage_nano_paise: string | null
+  unknown?: string[]
 }
 export interface TradesPage {
   view: string
@@ -330,6 +332,7 @@ export interface TradesPage {
   next_cursor: string | null
   total: number | null
   metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'>
+  unknown?: { parts: string[]; trades: number }
 }
 export interface EquityPoint {
   ts?: number
@@ -358,17 +361,7 @@ export interface EventRow {
   security_id: number | null
   detail: unknown
 }
-export type BreakdownBy = 'dte' | 'weekday' | 'month' | 'hour' | 'exit_reason' | 'leg' | 'vix_band'
-export interface BreakdownRow {
-  key: string
-  trades: number
-  win_rate: number | null
-  net_pnl_paise: number | null
-  avg_win_paise: number | null
-  avg_loss_paise: number | null
-  max_profit_paise: number | null
-  max_loss_paise: number | null
-}
+export type { BreakdownBy, BreakdownRow } from './types/breakdown'
 export interface Settings {
   slippage_pct_ppb: number | null
   slippage_scope: 'every_fill' | 'entry_only' | 'exit_only'

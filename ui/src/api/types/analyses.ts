@@ -1,3 +1,4 @@
+import type { Unknowns } from './unknowns'
 import type { Metrics } from '../types'
 
 export interface AnalysisItem {
@@ -49,6 +50,7 @@ export interface ComparedRun {
   name: string
   view: string
   metrics: Metrics
+  unknown?: Unknowns
 }
 export interface ComparedPair {
   run_a: string
