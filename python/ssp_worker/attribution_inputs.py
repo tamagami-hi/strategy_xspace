@@ -1,19 +1,10 @@
-import hashlib
 from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
 
-from ssp_worker.inputs import (
-    SCHEMA_KEY,
-    Attribution,
-    InputRefused,
-    View,
-    parse_json,
-    parse_table,
-    read_bytes,
-    read_view,
-)
+from ssp_worker.inputs import Attribution, View, read_view
+from ssp_worker.market_part import read_part
 
 ATTRIBUTION = (
     ("date", pa.date32()),
@@ -67,20 +58,10 @@ def read_attributed(folder: Path, market: dict | None = None) -> View:
     view = read_view(folder, market)
     if not (folder / DAYS_FILE).is_file():
         return view
-    hashes = dict(view.hashes)
-
-    def read(name: str) -> tuple[Path, bytes]:
-        path = folder / name
-        data = read_bytes(path)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-        return path, data
-
-    record = parse_json(*read(RECORD_FILE))
-    if sorted(record) != sorted(RECORD):
-        names = ", ".join(sorted(set(record) ^ set(RECORD)))
-        raise InputRefused(
-            f"{folder / RECORD_FILE} differs from {SCHEMA_KEY} 1 in: {names}"
-        )
-    days = parse_table(*read(DAYS_FILE), ATTRIBUTION)
-    book = parse_table(*read(BOOK_FILE), BOOK_ROW)
+    record, (days, book), hashes = read_part(
+        folder,
+        view,
+        (RECORD_FILE, RECORD),
+        {DAYS_FILE: ATTRIBUTION, BOOK_FILE: BOOK_ROW},
+    )
     return replace(view, attribution=Attribution(days, book, record), hashes=hashes)

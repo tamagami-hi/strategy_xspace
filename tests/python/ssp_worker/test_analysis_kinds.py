@@ -20,6 +20,7 @@ WALKED = {"kind": "walk_forward"}
         ("regimes", None),
         ("attribution", None),
         ("smile", None),
+        ("margin", None),
         ("full", SWEEP),
         ("validation", SWEEP),
         ("full", WALKED),

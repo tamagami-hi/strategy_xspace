@@ -133,6 +133,12 @@ class Smile:
 
 
 @dataclass(frozen=True)
+class Margin:
+    rows: pa.Table
+    record: dict
+
+
+@dataclass(frozen=True)
 class View:
     record: dict
     daily: pa.Table
@@ -142,6 +148,7 @@ class View:
     underlying: str | None = None
     attribution: Attribution | None = None
     smile: Smile | None = None
+    margin: Margin | None = None
 
 
 @dataclass(frozen=True)

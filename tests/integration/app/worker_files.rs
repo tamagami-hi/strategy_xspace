@@ -1,4 +1,4 @@
-use crate::{worker_attribution, worker_rows};
+use crate::{worker_attribution, worker_margin, worker_rows};
 use arrow::array::{Array, AsArray, RecordBatch};
 use arrow::datatypes::{
     DataType, Date32Type, Decimal128Type, Float64Type, Int8Type, Int16Type, Int32Type, Int64Type,
@@ -17,6 +17,7 @@ const REWRITE: &str = "SSP_WRITE_WORKER_FIXTURES";
 const VALUES: &str = "values.json";
 const VIEW: &str = "run/analysis/base/view";
 const ATTRIBUTED: &str = "run/analysis/base-attribution/view";
+const MARGINED: &str = "run/analysis/base-margin/view";
 const SWEEP_VIEW: &str = "sweep/analysis/base/view";
 const GROUPS: usize = 4;
 
@@ -120,9 +121,21 @@ fn write_attribution_view(root: &Path, values: &mut Map<String, Value>) {
         &worker_attribution::record(),
     )
     .unwrap();
+    copy_view(&folder);
+}
+
+fn copy_view(folder: &Path) {
     write_json(&folder.join("view.json"), &worker_rows::view_record()).unwrap();
     write_table(&folder.join("daily.parquet"), &worker_rows::view_days()).unwrap();
     write_table(&folder.join("trades.parquet"), &worker_rows::view_trades()).unwrap();
+}
+
+fn write_margin_view(root: &Path, values: &mut Map<String, Value>) {
+    let rows = format!("{MARGINED}/margin.parquet");
+    table(root, values, &rows, &worker_margin::days());
+    let folder = root.join(MARGINED);
+    write_json(&folder.join("margin.json"), &worker_margin::record()).unwrap();
+    copy_view(&folder);
 }
 
 fn write_fixtures(root: &Path) {
@@ -176,6 +189,7 @@ fn write_fixtures(root: &Path) {
     written["ssp_schema"] = Value::from(1);
     values.insert(format!("{VIEW}/view.json"), written);
     write_attribution_view(root, &mut values);
+    write_margin_view(root, &mut values);
     let mut bytes = serde_json::to_vec_pretty(&Value::Object(values)).unwrap();
     bytes.push(b'\n');
     fs::write(root.join(VALUES), bytes).unwrap();
@@ -199,7 +213,7 @@ fn the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today() {
     let mut files = Vec::new();
     files_under(fresh.path(), fresh.path(), &mut files);
     files.sort();
-    assert_eq!(files.len(), 18, "{files:?}");
+    assert_eq!(files.len(), 23, "{files:?}");
     if std::env::var_os(REWRITE).is_some() {
         for file in &files {
             let target = committed().join(file);

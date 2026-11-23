@@ -1,0 +1,37 @@
+{
+  "capital_paise": 50000000,
+  "gap_days": 2,
+  "kept_days": 7,
+  "removed_days": {
+    "dte": 1
+  },
+  "risk_free_rates": [
+    {
+      "effective_from": "2026-06-06",
+      "id": 3,
+      "rate_ppb": 55000000
+    }
+  ],
+  "sessions_per_year": 265.6363636363636,
+  "settings": {
+    "dte": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "excluded_dates": null,
+    "regimes": null,
+    "slippage_pct_ppb": 5000000,
+    "slippage_scope": "entry_only",
+    "vix": null,
+    "weekdays": null
+  },
+  "ssp_core_version": "0.1.0",
+  "ssp_schema": 1,
+  "strategy": {
+    "strategy_id": "0192f5a0-0000-7000-8000-000000000001",
+    "version": 3
+  }
+}

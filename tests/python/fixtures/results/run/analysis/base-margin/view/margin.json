@@ -1,0 +1,45 @@
+{
+  "days_held": 3,
+  "days_unknown": 1,
+  "decisions": [
+    "ANA-14",
+    "ANA-15",
+    "ANA-16",
+    "ANA-17",
+    "ANA-18"
+  ],
+  "exchange": "NSE",
+  "files": [
+    {
+      "days": 3,
+      "file": "F_AEL_OPT_CONTRACTS_12102026.csv.gz",
+      "sha256": "9f8e"
+    },
+    {
+      "days": 2,
+      "file": "nsccl.20261012.i1",
+      "sha256": "1a2b"
+    },
+    {
+      "days": 1,
+      "file": "nsccl.20261015.i1",
+      "sha256": null
+    }
+  ],
+  "not_modelled": [
+    "delivery margin",
+    "ad hoc margin"
+  ],
+  "open_questions": [
+    "Q-65",
+    "Q-66",
+    "Q-67",
+    "Q-68",
+    "Q-69",
+    "Q-70"
+  ],
+  "ssp_core_version": "0.1.0",
+  "ssp_schema": 1,
+  "underlying": "NIFTY",
+  "view": "base"
+}

@@ -129,17 +129,19 @@ With the admin's market-hours hold on it is held while either exchange's session
 
 ## 8. The new metrics and where they show
 
-All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-plan](analytics-plan.md) §2, `n` the held days, and `null` with `"needs": "margin_files"` when §9 says so. `P_t` is the view's daily net P&L, K the peak below.
+All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-plan](analytics-plan.md) §2, `n` the held days, each key under `margin.`. One unknown held day leaves every figure `null` with `"needs": "every held day's margin"` and `n` the known days; the reason is said once, in `days_unknown`'s reading, by reason and in words, and `margin_days` keeps every day, known or not. With the day's net P&L unknown the four that read it are `null` with `"needs": "every day's net P&L"`, and the margins stay known. `P_t` is the view's daily net P&L, K the peak below.
 
 | Key | Is | Note |
 | --- | --- | --- |
 | `peak_margin` | K = max `M_t`, with its date | the risk reference's constant base: one number to fund, comparable across strategies |
 | `mean_margin` | mean `M_t` over held days | |
-| `return_on_peak_margin` | Σ `P_t` / K over the view, and annualised by A | additive, never compounded (ANA-4's reasoning) |
+| `return_on_peak_margin`, `return_on_peak_margin_annualised` | Σ `P_t` / K over the view; the same × A / N, N the view's sessions | additive, never compounded (ANA-4's reasoning) |
 | `mean_daily_return_on_margin` | mean `P_t / M_t` over held days | it cannot build an equity curve, and a small-margin day reads large (the risk reference's warning): shown with that note |
 | `max_drawdown_on_peak_margin` | the rupee maximum drawdown / K | |
 | `days_margin_above_capital` | days with `M_t` above the run's capital, `"needs": "capital"` without one | says whether the capital entered (ANA-7) could have held the book at all |
-| `days_held`, `days_unknown` | counts, `days_unknown` by reason | always shown |
+| `days_held`, `days_unknown` | counts, `days_unknown` by reason | always shown; a day held across a gap is held (Q-67), and has no `P_t` |
+
+The report's table `margin_days` is one row a held day (`date`, `span`, `elm`, `premium`, `margin`, `peak_ts`, `net_pnl`, `files`, `note`, the note in words: why it is unknown, the stand-in, the floor), and `margin_files` each file read with its hash and how many days read it. The figure `margin_stack` stacks SPAN, exposure (ELM) and the premium payable, for the known days only, with the label and what is not in it as its note; a view with no known day draws none.
 
 **Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)). Each figure's label says "exchange margin, latest published parameters, no broker add-ons".
 

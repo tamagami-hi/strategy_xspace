@@ -25,6 +25,7 @@ PARQUET = [
     "run/events.parquet",
     "run/analysis/base/view/daily.parquet",
     "run/analysis/base/view/trades.parquet",
+    "run/analysis/base-margin/view/margin.parquet",
     "market/daily/NIFTY.parquet",
 ]
 

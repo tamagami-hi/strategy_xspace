@@ -89,6 +89,47 @@
       "vega": null
     }
   ],
+  "run/analysis/base-margin/view/margin.parquet": [
+    {
+      "date": "2026-10-12",
+      "elm": 6240000,
+      "excludes": "delivery_margin",
+      "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
+      "m_t": 15242500,
+      "peak_ts": 1791781500000,
+      "premium": 0,
+      "prior_eod": true,
+      "span": 9002500,
+      "unknown_detail": null,
+      "unknown_reason": null
+    },
+    {
+      "date": "2026-10-13",
+      "elm": 6240000,
+      "excludes": null,
+      "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
+      "m_t": 6006740000,
+      "peak_ts": 1791867900000,
+      "premium": 500000,
+      "prior_eod": false,
+      "span": 6000000000,
+      "unknown_detail": null,
+      "unknown_reason": null
+    },
+    {
+      "date": "2026-10-15",
+      "elm": null,
+      "excludes": null,
+      "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
+      "m_t": null,
+      "peak_ts": null,
+      "premium": 0,
+      "prior_eod": false,
+      "span": null,
+      "unknown_detail": "NIFTY 2026-10-27 24050 CE is not in nsccl.20261015.i1; NIFTY 2026-10-27 24000 CE has no exposure margin rate",
+      "unknown_reason": "contract_missing, no_elm"
+    }
+  ],
   "run/analysis/base/view/daily.parquet": [
     {
       "charges": 7800,

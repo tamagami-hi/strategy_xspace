@@ -1,18 +1,10 @@
-import hashlib
 from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
 
-from ssp_worker.inputs import (
-    SCHEMA_KEY,
-    InputRefused,
-    Smile,
-    View,
-    parse_json,
-    parse_table,
-    read_bytes,
-)
+from ssp_worker.inputs import Smile, View
+from ssp_worker.market_part import read_part
 
 SMILE_ROWS = (
     ("date", pa.date32()),
@@ -38,19 +30,7 @@ RECORD = ("view", "has_chain", "days_kept", "risk_free_rates", "ssp_core_version
 def read_smile(folder: Path, view: View) -> View:
     if not (folder / ROWS_FILE).is_file():
         return view
-    hashes = dict(view.hashes)
-
-    def read(name: str) -> tuple[Path, bytes]:
-        path = folder / name
-        data = read_bytes(path)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-        return path, data
-
-    record = parse_json(*read(RECORD_FILE))
-    if sorted(record) != sorted(RECORD):
-        names = ", ".join(sorted(set(record) ^ set(RECORD)))
-        raise InputRefused(
-            f"{folder / RECORD_FILE} differs from {SCHEMA_KEY} 1 in: {names}"
-        )
-    rows = parse_table(*read(ROWS_FILE), SMILE_ROWS)
+    record, (rows,), hashes = read_part(
+        folder, view, (RECORD_FILE, RECORD), {ROWS_FILE: SMILE_ROWS}
+    )
     return replace(view, hashes=hashes, smile=Smile(rows, record))
