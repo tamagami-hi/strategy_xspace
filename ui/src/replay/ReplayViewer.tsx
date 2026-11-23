@@ -30,24 +30,26 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
   return (
     <div className={styles.viewer}>
       <div className={styles.wide}>
-        <div className={styles.viewBar}>
-          <p className={styles.view}>
-            Watching {date}, {underlying}, {attached ? `with ${attached}` : 'without a strategy'}
-          </p>
-          <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+        <div className={styles.strip}>
+          <div className={styles.viewBar}>
+            <p className={styles.view}>
+              Watching {date}, {underlying}, {attached ? `with ${attached}` : 'without a strategy'}
+            </p>
+            <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+          </div>
+          <Clock ts={position} state={state} />
+          {view.error && (
+            <p role="alert" className={styles.problem}>
+              {view.error.message}
+            </p>
+          )}
+          {view.lost && (
+            <p role="alert" className={styles.problem}>
+              The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
+            </p>
+          )}
+          <Problems error={moves.problem} />
         </div>
-        <Clock ts={position} state={state} />
-        {view.error && (
-          <p role="alert" className={styles.problem}>
-            {view.error.message}
-          </p>
-        )}
-        {view.lost && (
-          <p role="alert" className={styles.problem}>
-            The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
-          </p>
-        )}
-        <Problems error={moves.problem} />
         {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
       </div>
       <div className={styles.main}>

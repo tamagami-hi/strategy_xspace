@@ -23,11 +23,13 @@ export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) 
         <strong role="timer" aria-label="Replay clock" className={styles.time}>
           {istSeconds(ts)}
         </strong>{' '}
-        IST
+        <span className={styles.zone}>IST</span>
       </span>
-      <span>{spotText(state)}</span>
-      {vix !== null && <span>VIX {vixText(vix)}</span>}
-      <span className={styles.note}>{motionText(state)}</span>
+      <span className={styles.fact}>{spotText(state)}</span>
+      {vix !== null && <span className={styles.fact}>VIX {vixText(vix)}</span>}
+      <span className={styles.motion} data-playing={state?.playing ?? false}>
+        {motionText(state)}
+      </span>
     </p>
   )
 }

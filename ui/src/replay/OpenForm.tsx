@@ -89,7 +89,7 @@ export function OpenForm({
       </div>
       <StrategyPicker choice={choice} fromRun={search.run !== undefined} date={date} />
       <Problems error={catalogue.error ?? days.error} />
-      <div>
+      <div className={styles.foot}>
         <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>
           Watch the day
         </button>

@@ -78,8 +78,8 @@ export function Controls({
   return (
     <fieldset className={styles.controls}>
       <legend>Controls</legend>
-      <div className={styles.row}>
-        <button type="button" onClick={playing ? onPause : onPlay}>
+      <div className={styles.transport}>
+        <button type="button" data-variant="primary" onClick={playing ? onPause : onPlay}>
           {playing ? 'Pause' : 'Play'}
         </button>
         <button type="button" disabled={playing} onClick={onStep}>
@@ -94,7 +94,7 @@ export function Controls({
         </div>
       </div>
       <SeekSlider grid={grid} ts={ts} onSeek={onSeek} />
-      <p className={styles.note}>{gridText(grid)}</p>
+      <p className={styles.grid}>{gridText(grid)}</p>
     </fieldset>
   )
 }
