@@ -164,7 +164,10 @@ function trialsView(trials: FamilyTrials | null): TileView {
   }
 }
 
-function toneOf(key: string, metric: Metric) {
+export function toneOf(key: string, metric: Metric) {
+  if (metric.needs === undefined && metric.value === null) {
+    return 'unknown'
+  }
   if (!GAIN_LOSS.has(key) || typeof metric.value !== 'number' || metric.value === 0) {
     return undefined
   }

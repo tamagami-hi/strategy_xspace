@@ -104,7 +104,7 @@ test('on their own run a plain user has every owner control', async ({ browser }
   const page = await asPlain(browser)
   await page.goto(runPath)
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
-  await expect(page.getByText(/read-only/)).toHaveCount(0)
+  await expect(page.getByText(/^Read only:/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Adjust' }).click()
   const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
   await expect(adjust.getByRole('button', { name: 'Apply' })).toBeVisible()
@@ -137,7 +137,7 @@ test('on their own strategy a plain user has every owner control', async ({ brow
   await page.getByRole('link', { name: STRATEGY }).first().click()
   await expect(page.getByRole('heading', { level: 1, name: STRATEGY })).toBeVisible()
   strategyPath = new URL(page.url()).pathname
-  await expect(page.getByText(/read-only/)).toHaveCount(0)
+  await expect(page.getByText(/^Read only:/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Set up a run' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Edit as version 2' })).toBeVisible()
   await page.getByRole('button', { name: 'More actions' }).click()
@@ -164,7 +164,7 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
     .first()
     .click()
   await expect(page).toHaveURL(new RegExp(`${runPath}$`))
-  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s run`)).toBeVisible()
+  await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
   await expect(page.getByRole('group', { name: 'Net P&L' })).toBeVisible()
   for (const name of ['Adjust', 'Share', 'More actions']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
@@ -179,7 +179,7 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
   await page.goBack()
   await page.getByRole('table', { name: 'Strategies' }).getByRole('link', { name: STRATEGY }).click()
   await expect(page).toHaveURL(new RegExp(`${strategyPath}$`))
-  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s strategy`)).toBeVisible()
+  await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
   for (const name of ['More actions', 'Edit as version 2']) {
     await expect(page.getByRole('button', { name })).toHaveCount(0)
   }
@@ -193,10 +193,10 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
 test('the admin opening the run and the strategy by their addresses sees the owner named', async ({ page }) => {
   await signedInAsAdmin(page)
   await page.goto(runPath)
-  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s run`)).toBeVisible()
+  await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Adjust', exact: true })).toHaveCount(0)
   await page.waitForTimeout(BELOW_THE_RATE_LIMIT_MS)
   await page.goto(strategyPath)
-  await expect(page.getByText(`Opened as the admin, read-only: this is ${PLAIN.username}'s strategy`)).toBeVisible()
+  await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Edit as version 2' })).toHaveCount(0)
 })

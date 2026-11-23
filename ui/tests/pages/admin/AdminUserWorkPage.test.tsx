@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { adminNote } from '../../../src/pages/shell/readOnly'
+import { readOnlyText } from '../../../src/results/ReadOnlyLine'
 import { runRoutes } from '../../results/serveRun'
 import { renderAt } from '../../support/routed'
 import { json, me } from './serve'
@@ -114,13 +114,13 @@ describe('AdminUserWorkPage', () => {
       [RUNS]: page([run]),
     })
     await userEvent.click(await screen.findByRole('link', { name: 'October' }))
-    expect(await screen.findByText("Opened as the admin, read-only: this is ann's run")).toBeInTheDocument()
+    expect(await screen.findByText("Read only: ann's")).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
   })
 
   it('says whose strategy or run the admin reads', () => {
-    expect(adminNote('ann', 'strategy')).toBe("Opened as the admin, read-only: this is ann's strategy")
-    expect(adminNote('bob', 'run')).toBe("Opened as the admin, read-only: this is bob's run")
+    expect(readOnlyText(null, 'ann')).toBe("Read only: ann's")
+    expect(readOnlyText('bob', null)).toBe('Read only: shared by bob')
   })
 
   it('says when the user has no work', async () => {

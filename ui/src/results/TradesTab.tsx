@@ -9,6 +9,7 @@ import { counted, partOf } from '../format/counts'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
+import tileStyles from '../styles/tiles.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
 import { PINNED, tradeColumns } from './tradeColumns'
@@ -75,7 +76,7 @@ function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; u
   const wins = winRate.value === null ? null : avgWin.n
   const losses = winRate.value === null ? null : avgLoss.n
   return (
-    <div className={styles.tiles} aria-label="Metrics of the filtered trades">
+    <div className={tileStyles.tiles} aria-label="Metrics of the filtered trades">
       <Tile label="Trades" value={valueText(trades)} sample={counted(trades.n, 'trades')} />
       <Tile
         label="Win rate"
@@ -204,7 +205,7 @@ export function TradesTab({
       <ReadFailure what="The trades" query={pages} alone={problemsOf} />
       {first && (
         <>
-          <p className={styles.sample}>
+          <p className={styles.note}>
             {filtered ? `The filter keeps ${counted(total, 'trades')}` : `All ${counted(total, 'trades')} of this view`}
           </p>
           <FilteredTiles metrics={first.metrics} unknown={first.unknown} />

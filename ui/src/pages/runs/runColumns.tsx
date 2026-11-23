@@ -5,6 +5,7 @@ import type { RunSummary } from '../../api/types/runs'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
 import { valueText } from '../../results/Tiles'
+import { toneOf } from '../../results/tileViews'
 import styles from '../../styles/runs.module.css'
 
 const EXCL_BROKERAGE = 'excl. brokerage'
@@ -13,16 +14,30 @@ export interface Headlined {
   metrics: Metrics | null
 }
 
-export function MetricCell({ metric, basis, label }: { metric: Metric | undefined; basis: string; label?: string }): ReactNode {
+interface CellOf {
+  metric: Metric | undefined
+  basis: string
+  label?: string
+  toned?: string
+}
+
+export function MetricCell({ metric, basis, label, toned }: CellOf): ReactNode {
   if (metric === undefined) {
     return null
   }
+  const value = toned ? (
+    <span className={styles.value} data-tone={toneOf(toned, metric)}>
+      {valueText(metric)}
+    </span>
+  ) : (
+    valueText(metric)
+  )
   if (basis === '') {
-    return valueText(metric)
+    return value
   }
   return (
     <>
-      {valueText(metric)}
+      {value}
       <span className={styles.basis}>
         {label && ` ${label},`} {counted(metric.n, basis)}
       </span>
@@ -39,7 +54,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
     {
       key: 'net',
       header: 'Net P&L',
-      cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} />,
+      cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} toned="net_pnl" />,
     },
     { key: 'trades', header: 'Trades', cell: ({ metrics }) => <MetricCell metric={metrics?.trades} basis="" /> },
     { key: 'win', header: 'Win rate', cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis="trades" /> },

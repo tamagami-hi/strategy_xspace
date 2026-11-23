@@ -63,7 +63,7 @@ describe('sharing a run', () => {
 
   it('offers a grantee no Share and no controls, and says whose the run is', async () => {
     renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) }))
-    expect(await screen.findByText('Shared with you by ben: read-only')).toBeInTheDocument()
+    expect(await screen.findByText('Read only: shared by ben')).toBeInTheDocument()
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
@@ -73,7 +73,7 @@ describe('sharing a run', () => {
   it("keeps an admin to reading another user's run, and names its owner on a direct address", async () => {
     const notOwner = json({ error: { code: 'not_found', message: 'not found' } }, 404)
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: notOwner }))
-    expect(await screen.findByText("Opened as the admin, read-only: this is ann's run")).toBeInTheDocument()
+    expect(await screen.findByText("Read only: ann's")).toBeInTheDocument()
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
@@ -83,7 +83,7 @@ describe('sharing a run', () => {
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${RUN}`]: json(ADMINS), [`GET ${SHARES}`]: json({ items: [] }) }))
     expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
-    expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Read only:/)).not.toBeInTheDocument()
   })
 
   it("knows an admin's own run from its owner, while the shares are read and when their read fails", async () => {
@@ -94,7 +94,7 @@ describe('sharing a run', () => {
     const failed = json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500)
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${RUN}`]: json(ADMINS), [`GET ${SHARES}`]: failed }))
     expect(await screen.findByRole('button', { name: 'Adjust' })).toBeInTheDocument()
-    expect(screen.queryByText(/read-only/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Read only:/)).not.toBeInTheDocument()
   })
 
   it('names the view on every tab', async () => {

@@ -8,6 +8,7 @@ import { Reserved } from '../../components/Reserved'
 import { MoreIcon } from '../../components/icons'
 import { Menu } from '../../components/Menu'
 import { istDateTime } from '../../format/time'
+import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import styles from '../../styles/builder.module.css'
 import { PageHeader } from '../shell/PageHeader'
 
@@ -90,9 +91,10 @@ function OwnerActions({ detail }: { detail: StrategyFull }) {
   )
 }
 
-function Meta({ detail }: { detail: StrategyFull }) {
+function Meta({ detail, readOnly }: { detail: StrategyFull; readOnly: boolean }) {
   return (
     <>
+      <ReadOnlyLine owner={readOnly ? detail.owner_username : null} />
       {detail.description && <span>{detail.description}</span>}
       {detail.archived && <span>Archived</span>}
       {detail.copied_from && (
@@ -119,7 +121,7 @@ export function StrategyHeader({
   return (
     <PageHeader
       title={detail.name}
-      meta={<Meta detail={detail} />}
+      meta={<Meta detail={detail} readOnly={!owner && !checking} />}
       actions={
         <>
           <VersionPicker detail={detail} shown={shown} />

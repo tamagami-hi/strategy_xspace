@@ -114,11 +114,11 @@ function ReportTable({ title, items }: { title: string; items: [string, Analysis
           {items.map(([name, item]) => (
             <tr key={name}>
               <td title={name}>{itemLabel(name)}</td>
-              <td>{valueOf(item)}</td>
-              <td>{item.n}</td>
-              <td>{intervalOf(item)}</td>
+              <td data-figure={item.value !== null || undefined}>{valueOf(item)}</td>
+              <td data-figure>{item.n}</td>
+              <td data-figure>{intervalOf(item)}</td>
               <td>{methodOf(item)}</td>
-              <td>{item.seed}</td>
+              <td data-figure>{item.seed}</td>
             </tr>
           ))}
         </tbody>

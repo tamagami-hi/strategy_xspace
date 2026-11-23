@@ -106,7 +106,9 @@ function HeadlineTable({ runs }: { runs: ComparedRun[] }) {
             <tr key={key}>
               <td>{label}</td>
               {runs.map((run) => (
-                <td key={run.run_id}>{cell(run, key)}</td>
+                <td key={run.run_id} data-figure>
+                  {cell(run, key)}
+                </td>
               ))}
             </tr>
           ))}
@@ -137,8 +139,8 @@ function CorrelationTable({ comparison }: { comparison: Comparison }) {
           {pairsOf(comparison).map((pair) => (
             <tr key={pair.names}>
               <td>{pair.names}</td>
-              <td>{correlationText(pair)}</td>
-              <td>{pair.n}</td>
+              <td data-figure>{correlationText(pair)}</td>
+              <td data-figure>{pair.n}</td>
             </tr>
           ))}
         </tbody>

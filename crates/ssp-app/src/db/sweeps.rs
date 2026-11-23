@@ -11,6 +11,7 @@ use uuid::Uuid;
 pub struct SweepRow {
     pub id: Uuid,
     pub owner_id: Uuid,
+    pub owner_username: String,
     pub strategy_id: Uuid,
     pub strategy_name: String,
     pub strategy_version: i32,
@@ -65,7 +66,8 @@ pub struct NewTrial {
 
 macro_rules! sweep_select {
     () => {
-        "select w.id, w.owner_id, w.strategy_id, s.name as strategy_name, w.strategy_version, \
+        "select w.id, w.owner_id, u.username as owner_username, w.strategy_id, \
+         s.name as strategy_name, w.strategy_version, \
          w.kind, w.search, w.parameters, w.samples, w.seed::text as seed, w.split, w.objective, \
          w.run_fields, w.trials_total, w.trials_done, w.status, \
          (select coalesce(sum(f.trials_total), 0)::bigint from family_trial_counts f \
@@ -73,7 +75,8 @@ macro_rules! sweep_select {
          (select a.id from analyses a where a.subject_kind = 'sweep' \
           and w.id = any(a.subject_ids) order by a.created_at desc, a.id desc limit 1) \
          as analysis_id, \
-         w.created_at, w.finished_at from sweeps w join strategies s on s.id = w.strategy_id"
+         w.created_at, w.finished_at from sweeps w join strategies s on s.id = w.strategy_id \
+         join users u on u.id = w.owner_id"
     };
 }
 

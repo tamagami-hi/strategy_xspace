@@ -1,5 +1,6 @@
 import { useParams } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { useMe } from '../../api/queries/admin'
 import { ACTIVE } from '../../api/queries/runs'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
@@ -7,6 +8,7 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
 import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
+import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -77,16 +79,24 @@ function Summary({ sweep }: { sweep: Sweep }) {
   )
 }
 
+function useOtherOwner(sweep: Sweep) {
+  const me = useMe().data?.user
+  const owner = sweep.owner?.username
+  return me?.role === 'admin' && owner !== undefined && owner !== me.username ? owner : null
+}
+
 function Header({ sweep }: { sweep: Sweep }) {
   const range = sweep.run_fields
+  const owner = useOtherOwner(sweep)
   return (
     <PageHeader
       title={`Sweep of ${sweep.strategy.name}, version ${sweep.strategy.version}`}
       meta={
         <>
+          <ReadOnlyLine owner={owner} />
           <span>{summaryText(sweep)}</span>
           {range && (
-            <span>
+            <span className={resultStyles.fact}>
               {range.date_from} to {range.date_to}
             </span>
           )}

@@ -117,7 +117,7 @@ describe('deleting a run', () => {
 
   it('offers a grantee no delete', async () => {
     open({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
-    await screen.findByText('Shared with you by ben: read-only')
+    await screen.findByText('Read only: shared by ben')
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 
@@ -127,7 +127,7 @@ describe('deleting a run', () => {
       [`GET ${RUN}`]: json({ ...DETAIL, owner: { username: 'ben' } }),
       [`GET ${RUN}/shares`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
     })
-    await screen.findByText("Opened as the admin, read-only: this is ben's run")
+    await screen.findByText("Read only: ben's")
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 

@@ -78,7 +78,7 @@ function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
     ...metrics.map(([key, header, basis]) => ({
       key,
       header,
-      cell: (trial: Trial) => <MetricCell metric={trial.metrics?.[key]} basis={basis} />,
+      cell: (trial: Trial) => <MetricCell metric={trial.metrics?.[key]} basis={basis} toned={key} />,
     })),
     {
       key: 'run',

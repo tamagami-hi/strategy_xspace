@@ -39,11 +39,20 @@
 .note {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .basis {
   color: var(--color-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
+}
+.value[data-tone='gain'] {
+  color: var(--color-gain);
+}
+.value[data-tone='loss'] {
+  color: var(--color-loss);
+}
+.value[data-tone='unknown'] {
+  color: var(--color-unknown);
 }
 .problem {
   margin: 0;
@@ -95,12 +104,16 @@
   align-items: start;
 }
 .month {
-  border-collapse: collapse;
-  font-size: 0.75rem;
+  border-collapse: separate;
+  border-spacing: 0.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 .month caption {
   padding-bottom: var(--space-1);
-  color: var(--color-muted);
+  color: var(--color-text-2);
+  font-family: var(--font-display);
+  font-weight: 600;
   text-align: left;
 }
 .month th {
@@ -111,6 +124,7 @@
 .month td {
   width: 1.75rem;
   height: 1.5rem;
+  border-radius: var(--radius-chip);
   text-align: center;
 }
 .outside {
@@ -119,7 +133,8 @@
 }
 .held {
   background: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
+  font-weight: 600;
 }
 .untrusted {
   background: var(--color-held);

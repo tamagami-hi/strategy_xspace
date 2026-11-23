@@ -10,25 +10,18 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
 import { Reserved } from '../../components/Reserved'
 import { partOf } from '../../format/counts'
+import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import { RunView, type RunViewState, ViewActions, useRunView } from '../../results/RunView'
 import { SharePanel } from '../../results/SharePanel'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
-import { adminNote } from '../shell/readOnly'
 import { DeleteRun } from './DeleteRun'
-
-function whoseText(access: Access, detail: RunDetail) {
-  if (access === 'grantee') {
-    return `Shared with you by ${detail.shared_by}: read-only`
-  }
-  return access === 'admin' ? adminNote(detail.owner.username, 'run') : null
-}
 
 function OwnerActions({ detail }: { detail: RunDetail }) {
   const [asked, setAsked] = useState<'share' | 'delete' | null>(null)
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setAsked('share')}>
+      <button type="button" data-variant="primary" aria-haspopup="dialog" onClick={() => setAsked('share')}>
         Share
       </button>
       <Menu
@@ -45,19 +38,21 @@ function OwnerActions({ detail }: { detail: RunDetail }) {
 }
 
 function Header({ detail, access, state }: { detail: RunDetail; access: Access; state: RunViewState | null }) {
-  const whose = whoseText(access, detail)
   return (
     <PageHeader
       title={detail.name}
       meta={
         <>
-          <span>
+          <ReadOnlyLine
+            sharedBy={access === 'grantee' ? detail.shared_by : null}
+            owner={access === 'admin' ? detail.owner.username : null}
+          />
+          <span className={styles.fact}>
             {detail.strategy.name}, version {detail.strategy.version}
           </span>
-          <span>
+          <span className={styles.fact}>
             {detail.date_from} to {detail.date_to}
           </span>
-          {whose && <span className={styles.whose}>{whose}</span>}
         </>
       }
       actions={

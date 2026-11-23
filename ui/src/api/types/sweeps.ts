@@ -41,6 +41,7 @@ export interface Trial {
 }
 export interface Sweep {
   id: string
+  owner?: { username: string }
   kind: SweepSearch | 'walk_forward'
   search: SweepSearch
   status: string

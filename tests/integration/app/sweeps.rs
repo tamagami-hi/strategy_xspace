@@ -238,10 +238,9 @@ async fn a_sweep_is_the_owners_and_the_admins_alone() {
     let bob = held.app.user(&held.admin, "bob").await;
     let app = &held.app;
     assert_eq!(app.call(Method::GET, &path, &bob, None).await.status, 404);
-    assert_eq!(
-        app.call(Method::GET, &path, &held.admin, None).await.status,
-        200
-    );
+    let opened = app.call(Method::GET, &path, &held.admin, None).await;
+    assert_eq!(opened.status, 200);
+    assert_eq!(opened.body["owner"]["username"], "ann", "{}", opened.text);
     let cancel = format!("{path}/cancel");
     let refused = app.call(Method::POST, &cancel, &bob, Some(json!({}))).await;
     assert_eq!(refused.status, 404, "{}", refused.text);

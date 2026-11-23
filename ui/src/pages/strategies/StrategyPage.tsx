@@ -7,7 +7,6 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
-import { adminNote } from '../shell/readOnly'
 import { DefinitionTab } from './Definition'
 import { HoldoutPanel } from './HoldoutPanel'
 import { GiveCopy } from './StrategyActions'
@@ -60,7 +59,6 @@ function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   return (
     <>
       <StrategyHeader detail={detail} shown={shown} owner={owner} checking={access === 'checking'} />
-      {access === 'admin' && <p className={styles.note}>{adminNote(detail.owner_username, 'strategy')}</p>}
       <Tabs label="The strategy" tabs={TABS} chosen={tab} onChoose={setTab}>
         {tab === 'definition' && <DefinitionTab key={shown} detail={detail} shown={shown} canEdit={owner} />}
         {tab === 'versions' && <Versions detail={detail} shown={shown} />}

@@ -258,6 +258,7 @@ pub(crate) fn trial_view(row: &TrialRow) -> Value {
 fn view(row: &SweepRow, best: Option<&TrialRow>) -> Value {
     json!({
         "id": row.id,
+        "owner": { "username": row.owner_username },
         "kind": row.kind,
         "search": row.search,
         "status": row.status,

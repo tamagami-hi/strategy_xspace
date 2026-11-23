@@ -1,4 +1,5 @@
 import type { ChargeRowUsed, LotSizeRowUsed, Metrics } from '../api/types'
+import { WarningIcon } from '../components/icons'
 import styles from '../styles/results.module.css'
 import { UNVERIFIED } from './Tiles'
 
@@ -38,6 +39,7 @@ export function Unverified({
   }
   return (
     <p role="note" className={styles.unverified}>
+      <WarningIcon />
       {named.join('. ')}
     </p>
   )

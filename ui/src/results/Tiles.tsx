@@ -4,7 +4,7 @@ import { spanText } from '../format/duration'
 import { partName } from '../format/causes'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
-import styles from '../styles/results.module.css'
+import styles from '../styles/tiles.module.css'
 import { NEEDS_CAPITAL, PSR_BENCHMARK } from './metricList'
 
 export const EXCL_BROKERAGE = 'excl. brokerage'
@@ -21,7 +21,7 @@ export interface TileView {
   sample: string
   more?: (string | null)[]
   tip?: string
-  tone?: 'gain' | 'loss'
+  tone?: 'gain' | 'loss' | 'unknown'
   long?: boolean
 }
 

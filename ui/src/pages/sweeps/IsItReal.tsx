@@ -1,4 +1,5 @@
 import { ACTIVE } from '../../api/queries/runs'
+import { UNKNOWN } from '../../format/unknown'
 import type { Sweep } from '../../api/types/sweeps'
 import type { AdjustedPValue, Validation, ValidationScope } from '../../api/types/validation'
 import { Card } from '../../components/Card'
@@ -72,7 +73,7 @@ function Scope({ scope, unit }: { scope: ValidationScope; unit: Unit }) {
             {figureRows(scope, unit).map((row) => (
               <tr key={row.name}>
                 <td>{row.name}</td>
-                <td>{row.value}</td>
+                <td data-figure={!row.value.startsWith(UNKNOWN) || undefined}>{row.value}</td>
                 <td>{row.against}</td>
                 <td>{row.detail}</td>
                 <td>{row.trials}</td>

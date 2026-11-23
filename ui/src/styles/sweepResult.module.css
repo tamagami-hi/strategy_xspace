@@ -10,10 +10,10 @@
 }
 .caution {
   margin: 0;
-  padding: var(--space-2) var(--space-snug);
+  padding: 0.875rem var(--space-3);
   background: var(--color-warning-tint);
-  border: var(--hairline) solid color-mix(in srgb, var(--color-warning) 30%, transparent);
-  border-radius: var(--radius);
+  border: var(--hairline) solid var(--color-warning-border);
+  border-radius: var(--radius-panel);
   color: var(--color-text);
   font-size: var(--text-sm);
 }
