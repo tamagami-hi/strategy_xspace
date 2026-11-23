@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { usePlanChoices } from '../../api/queries/runs'
+import { usePlanChoices, useVersion } from '../../api/queries/runs'
 import { useSpendHoldout } from '../../api/queries/strategies'
 import type { FillModel } from '../../api/types'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
@@ -9,6 +9,8 @@ import { paise } from '../../builder/draft'
 import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import { FillDelayField } from '../runs/FillDelayField'
+import { PlanCover } from '../runs/PlanCover'
+import { kindsTraded } from '../runs/planCover'
 import { delayOf, modelChosen } from '../runs/setup'
 import { Confirm } from './Confirm'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -35,6 +37,8 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const range = `${holdout.from_date} to ${holdout.to_date}`
   const versions = detail.versions.map(({ version: each }) => [String(each), `version ${each}`] as const)
   const planOptions = (plans.data?.items ?? []).map((each) => [String(each.id), each.name] as const)
+  const legs = useVersion(detail.id, plan === '' ? undefined : Number(chosen))
+  const covering = { from: holdout.from_date, to: holdout.to_date }
   const run = () => ({
     strategy_version: Number(chosen),
     name: name.trim() || `${detail.name}, hold-out ${range}`,
@@ -57,6 +61,13 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
           <Choose label="Brokerage plan" value={plan} options={[['', 'none: excl. brokerage'], ...planOptions]} onChange={setPlan} />
         )}
       </div>
+      <ReadFailure what="The legs of the version" query={legs} />
+      <PlanCover
+        plans={plans.data?.items ?? []}
+        chosen={plan}
+        kinds={legs.data ? kindsTraded(legs.data.spec) : []}
+        range={covering}
+      />
       <div role="radiogroup" aria-label="Fill model" className={styles.row}>
         {FILL_MODELS.map(([model, label]) => (
           <label key={model}>

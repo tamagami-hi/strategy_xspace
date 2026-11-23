@@ -1,8 +1,10 @@
+import type { Range } from '../../api/queries/strategies'
 import type { PlanRow } from '../../api/types'
 import type { DataMode, RunFillModel } from '../../api/types/runs'
 import { Choose, Section, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
 import { FillDelayField } from './FillDelayField'
+import { PlanCover } from './PlanCover'
 import { type RunForm, capitalOf, modelChosen } from './setup'
 import { SETUP_TITLES, setupId } from './setupSections'
 
@@ -90,13 +92,19 @@ interface Props {
   candles: boolean
 }
 
+interface Covering {
+  kinds: string[]
+  range: Range | null
+}
+
 export function RunFields({
   form,
   onChange,
   plans,
   namePlaceholder,
   candles = false,
-}: Omit<Props, 'candles'> & { plans: PlanRow[]; namePlaceholder: string; candles?: boolean }) {
+  covering = { kinds: [], range: null },
+}: Omit<Props, 'candles'> & { plans: PlanRow[]; namePlaceholder: string; candles?: boolean; covering?: Covering }) {
   const capital = capitalOf(form.capital)
   const choices = [
     ['', 'none (excl. brokerage)'] as const,
@@ -123,6 +131,7 @@ export function RunFields({
       {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}
       {capital.problem && <p className={styles.problem}>{capital.problem}</p>}
       <Choose label="Brokerage plan" value={form.plan} options={choices} onChange={(plan) => onChange({ plan })} />
+      <PlanCover plans={plans} chosen={form.plan} kinds={covering.kinds} range={covering.range} />
     </Section>
   )
 }

@@ -1,0 +1,65 @@
+import type { Range } from '../../api/queries/strategies'
+import type { PlanRow } from '../../api/types'
+import type { SetupSpec } from '../../api/types/runs'
+import { kindName } from '../../format/causes'
+
+const DAY_MS = 86_400_000
+
+export interface Uncovered {
+  kind: string
+  from: string | null
+}
+
+export function kindsTraded(spec: SetupSpec): string[] {
+  const stock = spec.underlying.type === 'stock'
+  const intraday = spec.strategy_type.type === 'intraday'
+  const kinds = spec.legs.flatMap(({ instrument }) => {
+    if (instrument.type === 'option') {
+      return ['index_option']
+    }
+    if (instrument.type === 'future') {
+      return [stock ? 'stock_future' : 'index_future']
+    }
+    return intraday ? ['equity_intraday'] : ['equity_delivery', 'equity_intraday']
+  })
+  return [...new Set(kinds)]
+}
+
+export function uncovered(plans: PlanRow[], chosen: string, kinds: string[], range: Range | null): Uncovered[] {
+  const named = plans.find((row) => String(row.id) === chosen)?.name
+  if (named === undefined || range === null) {
+    return []
+  }
+  const rows = plans.filter((row) => row.name === named)
+  return kinds.flatMap((kind): Uncovered[] => {
+    const first = rows
+      .filter((row) => row.instrument_kind === kind)
+      .map((row) => row.effective_from)
+      .sort()
+      .at(0)
+    if (first === undefined) {
+      return [{ kind, from: null }]
+    }
+    return first > range.from ? [{ kind, from: first }] : []
+  })
+}
+
+function dayBefore(date: string) {
+  return new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10)
+}
+
+function gapText({ kind, from }: Uncovered, range: Range) {
+  if (from === null) {
+    return `no row for ${kindName(kind)}`
+  }
+  const when = from > range.to ? 'in the range' : `before ${from}`
+  return `no row in force for ${kindName(kind)} ${when}`
+}
+
+export function coverText(plan: string, gaps: Uncovered[], range: Range) {
+  const [only] = gaps
+  const dated = gaps.length === 1 && only.from !== null && only.from <= range.to
+  const where = dated && only.from !== null ? `from ${range.from} to ${dayBefore(only.from)}` : 'on their fills'
+  const missing = gaps.map((gap) => gapText(gap, range)).join(' and ')
+  return `${plan} has ${missing}, so brokerage, GST and every net figure read unknown ${where}. Choose a plan in force from ${range.from}, or none (excl. brokerage).`
+}

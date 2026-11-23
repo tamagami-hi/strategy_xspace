@@ -6,6 +6,7 @@ import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { kindsTraded } from './planCover'
 import { RunFields } from './RunFields'
 import {
   BaseViewSection,
@@ -86,7 +87,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         <div className={layout.form}>
           <RangeSection spec={spec} form={form} onChange={setup.onChange} range={range} found={setup.found} />
           <FailedRead what="The brokerage plans" error={setup.plansError} />
-          <RunFields form={form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} />
+          <RunFields form={form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} covering={{ kinds: kindsTraded(spec), range }} />
           <BenchmarkSection form={form} onChange={setup.onChange} />
           <BaseViewSection spec={spec} />
           {dte && <DteSection question={dte} />}

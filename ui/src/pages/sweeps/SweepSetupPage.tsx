@@ -7,6 +7,7 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
+import { kindsTraded } from '../runs/planCover'
 import { RunFields } from '../runs/RunFields'
 import {
   BaseViewSection,
@@ -88,7 +89,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         </div>
         <div className={layout.form}>
           <RangeSection spec={spec} form={setup.form} onChange={setup.onChange} range={setup.range} found={setup.found} />
-          <RunFields form={setup.form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} />
+          <RunFields form={setup.form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} covering={{ kinds: kindsTraded(spec), range: setup.range }} />
           <BaseViewSection spec={spec} />
           {setup.dte && <DteSection question={setup.dte} />}
           <ParametersSection plan={plan} />

@@ -3,8 +3,13 @@ import { buildAndRun, closeTheSessionToday, csrfOf, signedInAsAdmin } from './su
 
 const LATE_PLAN = 'the late plan'
 const PLAN_STARTS = '2026-10-22'
+const LATE_LABEL = `${LATE_PLAN}, index_option, from ${PLAN_STARTS}`
 
 async function enterTheLatePlan(page: Page) {
+  const plans = (await (await page.request.get('/api/v1/brokerage-plans')).json()) as { items: { name: string }[] }
+  if (plans.items.some((row) => row.name === LATE_PLAN)) {
+    return
+  }
   const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: {
@@ -28,7 +33,7 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
   await buildAndRun(page, 'the late straddle', {
     from: '2026-10-19',
     to: '2026-10-28',
-    plan: `${LATE_PLAN}, index_option, from ${PLAN_STARTS}`,
+    plan: LATE_LABEL,
   })
   const cause = new RegExp(
     `^Brokerage unknown on \\d+ fills over \\d+ days, 2026-10-19 to 2026-10-2\\d: ${LATE_PLAN} has no row in force for index options before ${PLAN_STARTS}`,
@@ -44,4 +49,26 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
   const early = page.getByRole('table', { name: 'Days' }).getByRole('row', { name: /^2026-10-19/ })
   await expect(early).toContainText('unknownbrokerage, GST')
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('run setup names a plan that does not cover the range before the run starts', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await enterTheLatePlan(page)
+  await page.getByRole('link', { name: 'New strategy' }).click()
+  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('the covered straddle')
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await expect(page.getByRole('heading', { name: 'Run the covered straddle, version 1' })).toBeVisible()
+  await page.getByLabel('From', { exact: true }).fill('2026-10-19')
+  await page.getByLabel('To', { exact: true }).fill('2026-10-28')
+  const plan = page.getByRole('combobox', { name: 'Brokerage plan' })
+  await plan.selectOption({ label: LATE_LABEL })
+  const note = page.getByRole('note').filter({ hasText: LATE_PLAN })
+  await expect(note).toHaveText(
+    `${LATE_PLAN} has no row in force for index options before ${PLAN_STARTS}, so brokerage, GST and every net figure read unknown from 2026-10-19 to 2026-10-21. Choose a plan in force from 2026-10-19, or none (excl. brokerage).`,
+  )
+  await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled()
+  await plan.selectOption({ label: 'none (excl. brokerage)' })
+  await expect(note).toHaveCount(0)
 })

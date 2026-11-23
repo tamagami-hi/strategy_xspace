@@ -78,8 +78,12 @@ function reach(cause: Cause) {
   return `${counted(cause.days, 'days')}${range}`
 }
 
+export function kindName(kind: string) {
+  return KINDS[kind] ?? spaced(kind)
+}
+
 function gapText(gap: PlanGap) {
-  const kind = KINDS[gap.instrument_kind] ?? spaced(gap.instrument_kind)
+  const kind = kindName(gap.instrument_kind)
   return gap.from === null
     ? `${gap.plan} has no row for ${kind}`
     : `${gap.plan} has no row in force for ${kind} before ${gap.from}`
