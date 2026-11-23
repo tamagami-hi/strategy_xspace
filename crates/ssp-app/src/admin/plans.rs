@@ -67,6 +67,18 @@ fn checked<'a>(fields: &'a PlanFields, source: &'a str) -> Result<NewPlan<'a>, A
             problems.push(detail(field, "negative"));
         }
     }
+    if pct_ppb == Some(0) && fields.per_order_paise.is_some() {
+        problems.push(detail(
+            "pct",
+            "a percentage of 0 charges nothing beside a fee per order: leave it blank",
+        ));
+    }
+    if fields.cap_paise == Some(0) {
+        problems.push(detail(
+            "cap_paise",
+            "a cap of 0 charges nothing: leave it blank for no cap",
+        ));
+    }
     let effective_from = date_of("effective_from", &fields.effective_from, &mut problems);
     match effective_from {
         Some(effective_from) if problems.is_empty() => Ok(NewPlan {

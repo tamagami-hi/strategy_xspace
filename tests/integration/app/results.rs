@@ -198,8 +198,14 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
     let curve = get(&done, owner, "equity").await;
     assert_eq!(
         (&curve.body["view"], &curve.body["resolution"]),
-        (&json!("base"), &json!("downsampled"))
+        (&json!("base"), &json!("day"))
     );
+    assert_eq!(curve.body["points"].as_array().unwrap().len(), 2);
+    let charges = tables::charges(&done.app.pool).await.unwrap();
+    let unmoved = done.finished.view(&charges, &Settings::default());
+    write_view(&done.folder, "base", &unmoved);
+    let curve = get(&done, owner, "equity").await;
+    assert_eq!(curve.body["resolution"], "downsampled", "{}", curve.text);
     assert_eq!(curve.body["points"].as_array().unwrap().len(), 4);
     let one_day = get(&done, owner, "equity?date=2026-10-29").await;
     let point = &done.finished.equity[3];
@@ -212,6 +218,47 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
              "unrealised_paise": 0, "equity_paise": -130_000, "open_positions": 0},
         ])
     );
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_base_views_equity_holds_its_kept_days_and_ends_at_its_net() {
+    let done = done_run().await;
+    let owner = &done.owner;
+    let charges = tables::charges(&done.app.pool).await.unwrap();
+    let settings = Settings {
+        weekdays: Some(vec![DayOfWeek::of(DAY_1)]),
+        ..Settings::default()
+    };
+    let mut view = done.finished.view(&charges, &settings);
+    for day in view.days.iter_mut().filter(|view| view.kept) {
+        day.day.net_pnl = Some(64_000);
+    }
+    write_view(&done.folder, "base", &view);
+    let curve = get(&done, owner, "equity?adjustment=base").await;
+    assert_eq!(curve.body["resolution"], "downsampled", "{}", curve.text);
+    let points = curve.body["points"].as_array().unwrap();
+    assert_eq!(points.len(), 2);
+    for point in points {
+        assert_eq!(point["date"], DAY_1.to_string(), "{point}");
+    }
+    assert_eq!(points[0]["equity_paise"], 0);
+    assert_eq!(points[1]["equity_paise"], 64_000);
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_base_view_that_moves_prices_is_drawn_by_the_day() {
+    let done = done_run().await;
+    let charges = tables::charges(&done.app.pool).await.unwrap();
+    let settings = Settings {
+        slippage_pct_ppb: Some(5_000_000),
+        ..Settings::default()
+    };
+    let view = done.finished.view(&charges, &settings);
+    write_view(&done.folder, "base", &view);
+    let curve = get(&done, &done.owner, "equity?adjustment=base").await;
+    assert_eq!(curve.body["resolution"], "day", "{}", curve.text);
     done.app.stop().await;
 }
 

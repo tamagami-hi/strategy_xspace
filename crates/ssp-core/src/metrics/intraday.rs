@@ -48,7 +48,7 @@ impl Walk {
     }
 }
 
-fn of_day<'a, T>(rows: &mut &'a [T], date: Date, day: impl Fn(&T) -> Date) -> &'a [T] {
+pub(crate) fn of_day<'a, T>(rows: &mut &'a [T], date: Date, day: impl Fn(&T) -> Date) -> &'a [T] {
     let all: &'a [T] = rows;
     let (today, later) = all.split_at(all.partition_point(|row| day(row) <= date));
     *rows = later;

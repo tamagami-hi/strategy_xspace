@@ -4,14 +4,11 @@ use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller};
 use crate::db::runs;
 use crate::http::AppState;
-use crate::http::arrow::{
-    Column, DAY_COLUMNS, DAY_CURVE_COLUMNS, Format, POINT_COLUMNS, format_of, rows_reply,
-};
+use crate::http::arrow::{DAY_COLUMNS, Format, format_of, rows_reply};
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::{
-    self, DailyQuery, DayAsked, EquityQuery, EventsQuery, FillsQuery, TradeAsked, TradesQuery,
-    ViewQuery,
+    self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradeAsked, TradesQuery, ViewQuery,
 };
 use crate::http::rows;
 use crate::http::unknowns::{fills_of, marked, unknowns_of};
@@ -25,7 +22,6 @@ use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::metrics::trades::trade_metrics;
 use ssp_core::metrics::unknowns::parts::RowParts;
 use ssp_core::results::daily::DAILY_FILE;
-use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
 use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
@@ -46,7 +42,7 @@ impl Opened {
         self.view.map_or(json!(BASE_VIEW), |id| json!(id))
     }
 
-    fn view_tag(&self) -> (&'static str, String) {
+    pub(crate) fn view_tag(&self) -> (&'static str, String) {
         let name = self.view.map_or(BASE_VIEW.to_string(), |id| id.to_string());
         ("view", name)
     }
@@ -76,7 +72,7 @@ pub(crate) fn table<T: Table>(path: &Path) -> Result<Vec<T>, ApiError> {
     read_table(path).map_err(ApiError::internal)
 }
 
-fn untrialled<T: Table>(opened: &Opened, file: &str) -> Result<Vec<T>, ApiError> {
+pub(crate) fn untrialled<T: Table>(opened: &Opened, file: &str) -> Result<Vec<T>, ApiError> {
     match opened.trial {
         true => Err(ApiError::not_found()),
         false => table(&opened.folder.join(file)),
@@ -286,62 +282,6 @@ pub async fn fills(
         "next_cursor": next_cursor,
         "total": total,
     })))
-}
-
-fn day_curve(days: &[ViewDay]) -> Vec<Value> {
-    let mut equity = Some(0i64);
-    days.iter()
-        .filter(|viewed| viewed.kept)
-        .map(|viewed| {
-            equity = equity
-                .zip(viewed.day.net_pnl)
-                .and_then(|(sum, net)| sum.checked_add(net));
-            json!({ "date": viewed.day.date.to_string(), "equity_paise": equity })
-        })
-        .collect()
-}
-
-pub async fn equity(
-    State(state): State<AppState>,
-    signed: SignedIn,
-    Ids(id): Ids<Uuid>,
-    Params(query): Params<EquityQuery>,
-) -> Result<Response, ApiError> {
-    let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
-    let mut problems = Vec::new();
-    let format = format_of(query.format.as_deref(), &mut problems);
-    let date = query
-        .date
-        .as_deref()
-        .and_then(|text| date_of("date", text, &mut problems));
-    checked(problems)?;
-    let (resolution, points, columns): (_, Vec<Value>, &[Column]) = match (date, opened.view) {
-        (None, Some(_)) => {
-            let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-            ("day", day_curve(&days), &DAY_CURVE_COLUMNS)
-        }
-        _ => {
-            let stored: Vec<EquityPoint> = untrialled(&opened, EQUITY_FILE)?;
-            let points = stored
-                .iter()
-                .filter(|point| date.is_none_or(|date| point.date == date))
-                .map(rows::point)
-                .collect();
-            ("downsampled", points, &POINT_COLUMNS)
-        }
-    };
-    match format {
-        Format::Json => Ok(Json(json!({
-            "view": opened.name(),
-            "resolution": resolution,
-            "points": points,
-        }))
-        .into_response()),
-        Format::Arrow => {
-            let tags = [opened.view_tag(), ("resolution", resolution.to_string())];
-            rows_reply(columns, &points, &tags)
-        }
-    }
 }
 
 pub async fn events(

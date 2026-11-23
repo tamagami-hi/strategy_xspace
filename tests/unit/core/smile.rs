@@ -147,6 +147,50 @@ fn later_frames_change_neither_the_open_nor_the_entry_row() {
     }
 }
 
+fn unquoted(frame: &Frame) -> Frame {
+    let sides = [Side::Call, Side::Put];
+    let positions = 0..frame.strikes.len();
+    positions.fold(frame.clone(), |frame, position| {
+        sides
+            .iter()
+            .fold(frame, |frame, side| frame.blanked(*side, position))
+    })
+}
+
+#[test]
+fn the_open_is_the_first_second_that_prices_the_smile() {
+    let case = case_named("six_days");
+    let frames = frames_of(&case);
+    let opened = frames[0].timestamp_ms;
+    let late = vec![
+        unquoted(&frames[0]),
+        unquoted(&frames[0]).at(opened + 1_000),
+        frames[0].at(opened + 2_000),
+    ];
+    let rows = rows_of(&case, &[late, frames[1..].to_vec()].concat());
+    let expected = rows_of(
+        &case,
+        &[vec![frames[0].at(opened + 2_000)], frames[1..].to_vec()].concat(),
+    );
+    assert_eq!(rows[0].ts, Some(opened as i64 + 2_000));
+    assert!(rows[0].iv_atm.is_some());
+    assert_eq!(rows, expected);
+}
+
+#[test]
+fn an_open_never_priced_in_its_first_minutes_stays_at_the_first_second() {
+    let case = case_named("six_days");
+    let frames = frames_of(&case);
+    let rows = rows_of(
+        &case,
+        &[vec![unquoted(&frames[0])], frames[1..].to_vec()].concat(),
+    );
+    assert_eq!(rows[0].ts, Some(frames[0].timestamp_ms as i64));
+    assert_eq!(rows[0].iv_atm, None);
+    assert_eq!(rows[0].unknown, Some(Reason::NoForward));
+    assert!(rows[1].iv_atm.is_some());
+}
+
 #[test]
 fn a_frame_at_the_sessions_close_is_not_the_close_row() {
     let case = case_named("six_days");

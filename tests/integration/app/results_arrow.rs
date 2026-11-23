@@ -107,6 +107,9 @@ async fn a_day_filter_narrows_the_stream_as_it_narrows_the_json() {
 async fn the_equity_stream_says_its_resolution_and_a_date_narrows_it() {
     let done = done_run().await;
     let owner = &done.owner;
+    let charges = tables::charges(&done.app.pool).await.unwrap();
+    let unmoved = done.finished.view(&charges, &Settings::default());
+    write_view(&done.folder, "base", &unmoved);
     let json = get(&done, owner, "equity?adjustment=base").await;
     let points = &json.body["points"];
     let found = stream(&done, owner, "equity?adjustment=base&format=arrow").await;

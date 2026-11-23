@@ -14,6 +14,8 @@ use std::sync::{Arc, Weak};
 use std::thread::{self, JoinHandle};
 use time::{Date, PrimitiveDateTime, Time};
 
+pub const OPENING_SECONDS: u64 = 300;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaySource {
     pub archive: PathBuf,
@@ -114,6 +116,14 @@ pub fn session_frames(day: &DayColumns, open: Time, close: Time) -> Range<usize>
     let first = day.first_from(unix_second(day.date(), open));
     let end = day.first_from(unix_second(day.date(), close));
     first..end.max(first)
+}
+
+pub fn opening_frames(day: &DayColumns, inside: Range<usize>) -> Range<usize> {
+    if inside.is_empty() {
+        return inside;
+    }
+    let end = day.first_from(day.second(inside.start) + OPENING_SECONDS);
+    inside.start..end.min(inside.end)
 }
 
 pub fn unix_second(date: Date, time: Time) -> u64 {

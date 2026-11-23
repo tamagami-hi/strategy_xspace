@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use ssp_core::adjust::curve::ViewPoint;
 use ssp_core::results::equity::EquityPoint;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::{ChargeComponents, Fill, Side};
@@ -127,12 +128,20 @@ pub fn day(viewed: &ViewDay) -> Value {
 }
 
 pub fn point(point: &EquityPoint) -> Value {
+    curve_point(point, Some(point.equity))
+}
+
+pub fn view_point(view: &ViewPoint) -> Value {
+    curve_point(&view.point, view.equity)
+}
+
+fn curve_point(point: &EquityPoint, equity: Option<i64>) -> Value {
     json!({
         "ts": point.ts,
         "date": point.date.to_string(),
         "realised_paise": point.realised,
         "unrealised_paise": point.unrealised,
-        "equity_paise": point.equity,
+        "equity_paise": equity,
         "open_positions": point.open_positions,
     })
 }

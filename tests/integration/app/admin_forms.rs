@@ -238,6 +238,17 @@ async fn brokerage_plans_are_entered_checked_verified_and_changed() {
         paths(&post(&app, &admin, PLANS, neither).await),
         ["per_order_paise"]
     );
+    let mut free = flat.clone();
+    free["name"] = json!("free by mistake");
+    free["pct"] = json!("0.00");
+    free["cap_paise"] = json!(0);
+    assert_eq!(
+        paths(&post(&app, &admin, PLANS, free.clone()).await),
+        ["pct", "cap_paise"]
+    );
+    free["per_order_paise"] = Value::Null;
+    free["cap_paise"] = Value::Null;
+    assert_eq!(post(&app, &admin, PLANS, free).await.status, 201);
     let id = entered.body["id"].as_i64().unwrap();
     let verified = post(&app, &admin, &format!("{PLANS}/{id}/verify"), json!({})).await;
     assert_eq!(verified.status, 200);
@@ -269,12 +280,12 @@ async fn brokerage_plans_are_entered_checked_verified_and_changed() {
             .status,
         404
     );
-    for action in [
-        "brokerage_plan_entered",
-        "brokerage_plan_verified",
-        "brokerage_plan_changed",
+    for (action, times) in [
+        ("brokerage_plan_entered", 2),
+        ("brokerage_plan_verified", 1),
+        ("brokerage_plan_changed", 1),
     ] {
-        assert_eq!(audited(&app, action).await.len(), 1, "{action}");
+        assert_eq!(audited(&app, action).await.len(), times, "{action}");
     }
     app.stop().await;
 }

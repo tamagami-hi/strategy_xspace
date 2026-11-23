@@ -6,6 +6,7 @@ pub mod arrow;
 pub mod breakdown;
 pub mod compare;
 pub mod copies;
+pub mod equity;
 pub mod error;
 pub mod extract;
 pub mod filters;
@@ -139,7 +140,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/daily", get(results::daily))
         .route("/api/v1/runs/{id}/trades", get(results::trades))
         .route("/api/v1/runs/{id}/fills", get(results::fills))
-        .route("/api/v1/runs/{id}/equity", get(results::equity))
+        .route("/api/v1/runs/{id}/equity", get(equity::equity))
         .route("/api/v1/runs/{id}/events", get(results::events))
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
         .route("/api/v1/runs/{id}/slippage", get(slippage::slippage))

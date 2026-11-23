@@ -2,7 +2,7 @@ use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::error::DayError;
 use crate::archive::layout::Underlying;
-use crate::clock::session_frames;
+use crate::clock::{opening_frames, session_frames};
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::frame_pricing;
 use crate::registry::register::SourceDay;
@@ -145,6 +145,7 @@ pub fn market_row(
         true => (None, None),
         false => (Some(inside.start), Some(inside.end - 1)),
     };
+    let opening = opening_frames(day, inside.clone());
     row.spot_open = first.and_then(|frame| day.spot(frame));
     row.spot_close = last.and_then(|frame| day.spot(frame));
     if let Some(vix) = vix {
@@ -157,13 +158,13 @@ pub fn market_row(
     row.realised_var_1s = realised_variance(day, inside);
     let ids = Registry::default();
     let mut view = View::new(Arc::clone(day), &ids);
-    let mut atm_iv = |frame: Option<usize>| -> Option<f64> {
-        view.advance(day.second(frame?));
+    let mut atm_iv = |frame: usize| -> Option<f64> {
+        view.advance(day.second(frame));
         let chain = view.latest()?;
         frame_pricing(&chain, rates, sessions).ok()?.atm_iv(&chain)
     };
-    row.atm_iv_open = atm_iv(first);
-    row.atm_iv_close = atm_iv(last);
+    row.atm_iv_open = opening.into_iter().find_map(&mut atm_iv);
+    row.atm_iv_close = last.and_then(atm_iv);
     row
 }
 

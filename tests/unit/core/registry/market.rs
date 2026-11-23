@@ -1,8 +1,10 @@
 use super::*;
-use crate::archive::chain::columns::Side;
+use crate::archive::chain::columns::{Side, WIRE_ORDER};
 use crate::archive::support::{day, day_identity, fixtures, named, spot_value};
 use crate::exchange::Exchange;
-use crate::greeks::priced::{TWELVE, priced_day, reference, six_day_cases};
+use crate::greeks::priced::{
+    SIX_DAYS_MS, TWELVE, priced_day, reference, six_day_cases, unquoted_then_priced,
+};
 use crate::registry::support::{fixture_archive, registered};
 use serde_json::Value;
 use time::Time;
@@ -194,6 +196,35 @@ fn atm_iv_is_the_mean_of_the_atm_call_s_and_put_s() {
     let put = pricing.greeks(&chain, Side::Put, atm).unwrap().iv;
     assert_ne!(call, put);
     assert_eq!(open, (call + put) / 2.0);
+}
+
+#[test]
+fn atm_iv_at_the_open_is_read_at_the_first_second_that_prices_it() {
+    let all = reference();
+    let cases = six_day_cases(&all);
+    let root = unquoted_then_priced(&cases, SIX_DAYS_MS);
+    let nifty = named("NIFTY");
+    let date = date!(2026 - 10 - 28);
+    let day = Arc::new(DayColumns::open(root.path(), nifty, date, &WIRE_ORDER).unwrap());
+    let sessions = vec![
+        session(Exchange::Nse, time!(09:15), time!(15:45), date),
+        session(
+            Exchange::Nse,
+            time!(09:15),
+            time!(15:40),
+            date!(2026 - 10 - 29),
+        ),
+    ];
+    let rates = [RiskFreeRateRow {
+        id: 1,
+        effective_from: date!(2026 - 06 - 06),
+        rate_ppb: 55_000_000,
+    }];
+    let found = market_row(&day, None, &sessions, &rates);
+    assert_eq!(day.second(1), day.second(0) + 1);
+    assert!((found.atm_iv_open.unwrap() - TWELVE).abs() < 5e-4);
+    assert!((found.atm_iv_close.unwrap() - TWELVE).abs() < 5e-4);
+    assert_eq!(market_row(&day, None, &sessions, &[]).atm_iv_open, None);
 }
 
 #[test]

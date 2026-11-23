@@ -1,3 +1,4 @@
+pub mod curve;
 pub mod filters;
 pub mod slippage;
 #[cfg(test)]

@@ -1,11 +1,12 @@
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::day::DayColumns;
-use crate::clock::session_frames;
+use crate::clock::{opening_frames, session_frames};
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
 use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
 use crate::view::{Holds, Snapshot, View};
+use std::ops::Range;
 use time::Date;
 
 pub mod part;
@@ -179,21 +180,45 @@ pub fn day_rows<D: Holds + Clone>(
         return unread_day(days.date(), entry_ts, Reason::NoMarketData);
     };
     let ids = Registry::default();
-    let mut view = View::new(days.clone(), &ids);
-    let ends = session_ends(day, sessions);
+    let inside = session_inside(day, sessions);
     let entry = entry_ts.map(|ts| (Moment::Entry, entry_frame(day, ts)));
-    [
-        Some((Moment::Open, ends.map(|(first, _)| first))),
-        entry,
-        Some((Moment::Close, ends.map(|(_, last)| last))),
-    ]
-    .into_iter()
-    .flatten()
-    .map(|(moment, frame)| moment_row(day, &mut view, moment, frame, rates, sessions))
-    .collect()
+    let last = (Moment::Close, inside.clone().map(|inside| inside.end - 1));
+    let mut view = View::new(days.clone(), &ids);
+    let later = [entry, Some(last)]
+        .into_iter()
+        .flatten()
+        .map(|(moment, frame)| moment_row(day, &mut view, moment, frame, rates, sessions));
+    let mut opening = View::new(days.clone(), &ids);
+    std::iter::once(open_row(day, &mut opening, inside, rates, sessions))
+        .chain(later)
+        .collect()
 }
 
-fn session_ends(day: &DayColumns, sessions: &[SessionRow]) -> Result<(usize, usize), Reason> {
+fn open_row<D: Holds>(
+    day: &DayColumns,
+    view: &mut View<'_, D>,
+    inside: Result<Range<usize>, Reason>,
+    rates: &[RiskFreeRateRow],
+    sessions: &[SessionRow],
+) -> Row {
+    let inside = match inside {
+        Ok(inside) => inside,
+        Err(reason) => return moment_row(day, view, Moment::Open, Err(reason), rates, sessions),
+    };
+    let mut read = |frame| moment_row(day, view, Moment::Open, Ok(frame), rates, sessions);
+    let first = read(inside.start);
+    let waits = |row: &Row| matches!(row.unknown, Some(Reason::NoForward | Reason::NoAtm));
+    if !waits(&first) {
+        return first;
+    }
+    opening_frames(day, inside)
+        .skip(1)
+        .map(read)
+        .find(|row| !waits(row))
+        .unwrap_or(first)
+}
+
+fn session_inside(day: &DayColumns, sessions: &[SessionRow]) -> Result<Range<usize>, Reason> {
     let exchange =
         exchange_of(UnderlyingKind::Index, day.underlying().name()).ok_or(Reason::Unclassified)?;
     let session =
@@ -201,7 +226,7 @@ fn session_ends(day: &DayColumns, sessions: &[SessionRow]) -> Result<(usize, usi
     let inside = session_frames(day, session.open, session.close);
     match inside.is_empty() {
         true => Err(Reason::NoFrame),
-        false => Ok((inside.start, inside.end - 1)),
+        false => Ok(inside),
     }
 }
 

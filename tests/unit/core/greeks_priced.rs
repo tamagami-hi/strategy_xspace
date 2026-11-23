@@ -1,6 +1,6 @@
 use crate::archive::chain::columns::{Side, WIRE_ORDER};
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{fixtures, named, one_frame_day};
+use crate::archive::support::{fixtures, named, one_frame_day, write_day_file};
 use serde_json::Value;
 use std::sync::Arc;
 use time::macros::date;
@@ -37,6 +37,29 @@ pub fn priced_archive(
     crossed: Option<i64>,
     nudged: Option<i64>,
 ) -> tempfile::TempDir {
+    let frame = priced_frame(cases, timestamp_ms, crossed, nudged, true);
+    one_frame_day("NIFTY", "2026-10-28", "2026-11-03", &frame)
+}
+
+pub fn unquoted_then_priced(cases: &[&Value], timestamp_ms: u64) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    let frames = [
+        priced_frame(cases, timestamp_ms, None, None, false),
+        priced_frame(cases, timestamp_ms + 1_000, None, None, true),
+        priced_frame(cases, timestamp_ms + 2_000, None, None, true),
+    ];
+    let frames: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+    write_day_file(root.path(), "NIFTY", "2026-10-28", "2026-11-03", &frames);
+    root
+}
+
+fn priced_frame(
+    cases: &[&Value],
+    timestamp_ms: u64,
+    crossed: Option<i64>,
+    nudged: Option<i64>,
+    quoted_book: bool,
+) -> Vec<u8> {
     let mut strikes: Vec<i64> = cases
         .iter()
         .map(|c| (number(c, "strike") * 100.0) as i64)
@@ -66,6 +89,7 @@ pub fn priced_archive(
                 let [bid, ask] = price(side, *strike).map(|paise| paise + nudge);
                 let swapped = side == "put" && crossed == Some(*strike);
                 let value = match (vector, swapped) {
+                    (5 | 7, _) if !quoted_book => 0,
                     (5, false) | (7, true) => bid,
                     (7, false) => ask,
                     (5, true) => ask + 2,
@@ -81,7 +105,7 @@ pub fn priced_archive(
             }
         }
     }
-    one_frame_day("NIFTY", "2026-10-28", "2026-11-03", &frame)
+    frame
 }
 
 pub fn six_day_cases(all: &[Value]) -> Vec<&Value> {

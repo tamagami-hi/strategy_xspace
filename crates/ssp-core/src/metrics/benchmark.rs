@@ -22,7 +22,10 @@ pub fn trades_the_index(kept: &[ViewTrade]) -> bool {
 pub fn benchmark_figures(days: &[ViewDay], trades_index: bool) -> BenchmarkFigures {
     let (pnl, index) = paired(days, open_to_close);
     let (vix_pnl, vix) = paired(days, vix_change);
-    let shown = |value: Option<f64>| value.filter(|_| trades_index);
+    let known = !days
+        .iter()
+        .any(|view| view.kept && view.day.net_pnl.is_none());
+    let shown = |value: Option<f64>| value.filter(|_| trades_index && known);
     BenchmarkFigures {
         corr_index_oc: Metric::real(shown(correlation(&pnl, &index)), pnl.len(), Unit::Number),
         corr_vix_change: Metric::real(
@@ -38,7 +41,7 @@ fn paired(days: &[ViewDay], market: fn(&DailyRow) -> Option<f64>) -> (Vec<f64>, 
     days.iter()
         .filter(|view| !view.day.status.is_gap())
         .filter_map(|view| {
-            let net = if view.kept { view.day.net_pnl? } else { 0 };
+            let net = view.day.net_pnl.filter(|_| view.kept).unwrap_or(0);
             Some((net as f64, market(&view.day)?))
         })
         .unzip()

@@ -84,6 +84,29 @@ fn a_filtered_day_counts_as_flat() {
 }
 
 #[test]
+fn a_kept_day_of_unknown_net_makes_every_figure_unknown() {
+    let mut days = days();
+    days.push(marked(3, 0, Some((100, 104)), Some((1_500, 1_540))));
+    days[3].day.net_pnl = None;
+    let found = benchmark_figures(&days, true);
+    assert_eq!(found.corr_index_oc.value, None);
+    assert_eq!(found.corr_vix_change.value, None);
+    assert_eq!(found.beta_index.value, None);
+    assert_eq!(found.beta_index.n, 4);
+}
+
+#[test]
+fn a_removed_day_of_unknown_net_changes_nothing() {
+    let mut days = days();
+    days.push(marked(3, 0, Some((100, 100)), Some((1_500, 1_500))));
+    days[3].day.net_pnl = None;
+    days[3].kept = false;
+    let found = benchmark_figures(&days, true);
+    assert!(found.corr_index_oc.value.is_some());
+    assert_eq!(found.beta_index.n, 4);
+}
+
+#[test]
 fn a_view_on_the_index_is_told_by_the_trades_it_kept() {
     let kept = |trade| ViewTrade {
         trade,
