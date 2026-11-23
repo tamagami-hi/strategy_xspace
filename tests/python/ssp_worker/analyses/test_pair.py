@@ -93,4 +93,19 @@ def test_a_run_with_no_capital_needs_it():
 def test_too_few_shared_days_are_unknown_and_say_so():
     item = found(compared(nets(1000)[:5], nets(2000)[:5]))
     assert item["value"] is None
-    assert item["params"]["reason"] == "too few days, or a run that does not vary"
+    assert item["params"]["reason"] == "fewer than 11 shared days: 5"
+
+
+def test_a_run_that_does_not_vary_is_named():
+    item = found(compared(nets(1000), [500] * DAYS))
+    assert item["value"] is None
+    assert item["params"]["reason"] == "run-1 does not vary over the shared days"
+
+
+def test_a_comparison_whose_error_cannot_be_measured_says_so(monkeypatch):
+    monkeypatch.setattr("ssp_worker.comparison.error_of", lambda *given: 0.0)
+    item = found(compared())
+    assert item["value"] is None
+    assert item["params"]["reason"] == (
+        "the standard error of the difference cannot be measured on these days"
+    )

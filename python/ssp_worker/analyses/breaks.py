@@ -32,6 +32,7 @@ HEATMAP = f"{NAME}_run_length"
 ANNOTATED = f"{NAME}_equity"
 SHOWN_RUNS = 120
 SMALLEST_SEGMENT = 5
+FEWEST_DAYS = 2 * SMALLEST_SEGMENT + 1
 PENALTY_SCALE = 2.0
 PAISE_PER_RUPEE = 100.0
 BOCPD_METHOD = (
@@ -39,8 +40,10 @@ BOCPD_METHOD = (
     f"{BURN_IN} sessions: causal, each day sees only itself and the days before"
 )
 HINDSIGHT_METHOD = "{} of the daily net P&L, l2 cost: hindsight"
+HINDSIGHT_LABELS = {PELT: "PELT", BINSEG: "binary segmentation"}
 READING = "hindsight: an annotation, never a label used for selection"
 UNIT = "sessions since the likeliest break"
+NEEDS_MARKET = "market table"
 
 
 def segments(values: np.ndarray, model) -> list[int]:
@@ -60,9 +63,9 @@ def binseg_breaks(values: np.ndarray) -> list[int]:
     )
 
 
-def bocpd_item(values: np.ndarray | None, posterior, reason: str | None) -> dict:
+def bocpd_item(values: np.ndarray, posterior, reason: str | None) -> dict:
     params = {"expected_run_sessions": EXPECTED_RUN, "burn_in_sessions": BURN_IN}
-    size = 0 if values is None else len(values)
+    size = len(values)
     if posterior is None:
         return item(None, size, UNIT, BOCPD_METHOD, params | {"reason": reason})
     params[f"chance_of_a_break_within_{RECENT}"] = float(recent_change(posterior)[-1])
@@ -77,11 +80,34 @@ def too_short(values: np.ndarray, posterior) -> str | None:
     return f"the first {BURN_IN} observations do not vary"
 
 
-def hindsight_item(name: str, found: list[int], days: Days, label: str) -> dict:
+def hindsight_item(
+    key: str, found: list[int] | None, days: Days, reason: str | None
+) -> dict:
+    params = {"reading": READING, "penalty_scale": PENALTY_SCALE}
+    method = HINDSIGHT_METHOD.format(HINDSIGHT_LABELS[key])
+    size = len(days.net)
+    if found is None:
+        return item(None, size, "breaks", method, params | {"reason": reason})
     dates = [days.dates[end].isoformat() for end in found]
-    params = {"breaks": dates, "reading": READING, "penalty_scale": PENALTY_SCALE}
-    method = HINDSIGHT_METHOD.format(label)
-    return item(len(found), len(days.net), "breaks", method, params)
+    return item(len(found), size, "breaks", method, params | {"breaks": dates})
+
+
+def underlying_item(view: View) -> dict:
+    market = market_of(view)
+    if market is None:
+        return item(None, 0, UNIT, BOCPD_METHOD, needs=NEEDS_MARKET)
+    returns = market_returns(market).values
+    posterior = causal_breaks(returns)
+    return bocpd_item(returns, posterior, too_short(returns, posterior))
+
+
+def why_no_breaks(days: Days) -> str | None:
+    size = len(days.net)
+    if not days.known:
+        return "a day of unknown P&L"
+    if size < FEWEST_DAYS:
+        return f"fewer than {FEWEST_DAYS} days: {size}"
+    return "the days do not vary" if np.ptp(days.net) == 0 else None
 
 
 def run_length_figure(dates: list, posterior: np.ndarray) -> go.Figure:
@@ -142,35 +168,24 @@ def outputs_of(days: Days, posterior, pelt: list[int], binseg: list[int]):
     return tables, figures
 
 
-def unknown(reason: str, size: int) -> Output:
-    params = {"reason": reason}
-    keys = (BOCPD_PNL, BOCPD_UNDERLYING, PELT, BINSEG)
-    return Output(items={key: item(None, size, "", NAME, params) for key in keys})
-
-
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     days = days_of(view)
-    values, size = days.net, len(days.net)
-    if not days.known:
-        return unknown("a day of unknown P&L", size)
-    if size <= 2 * SMALLEST_SEGMENT or np.ptp(values) == 0:
-        return unknown(f"too few days, or no variation: {size} days", size)
+    values = days.net
+    items = {BOCPD_UNDERLYING: underlying_item(view)}
+    reason = why_no_breaks(days)
+    if reason is not None:
+        items[BOCPD_PNL] = bocpd_item(values, None, reason)
+        items |= {
+            key: hindsight_item(key, None, days, reason) for key in (PELT, BINSEG)
+        }
+        return Output(items=items)
     posterior = causal_breaks(values)
     pelt, binseg = pelt_breaks(values), binseg_breaks(values)
-    items = {
+    items |= {
         BOCPD_PNL: bocpd_item(values, posterior, too_short(values, posterior)),
-        PELT: hindsight_item("PELT", pelt, days, "PELT"),
-        BINSEG: hindsight_item("Binseg", binseg, days, "binary segmentation"),
+        PELT: hindsight_item(PELT, pelt, days, None),
+        BINSEG: hindsight_item(BINSEG, binseg, days, None),
     }
-    market = market_of(view)
-    if market is None:
-        items[BOCPD_UNDERLYING] = item(
-            None, 0, UNIT, BOCPD_METHOD, needs="market table"
-        )
-    else:
-        returns = market_returns(market).values
-        found = causal_breaks(returns)
-        items[BOCPD_UNDERLYING] = bocpd_item(returns, found, too_short(returns, found))
     tables, figures = outputs_of(days, posterior, pelt, binseg)
     return Output(items=items, tables=tables, figures=figures)
 

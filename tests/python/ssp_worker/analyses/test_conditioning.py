@@ -13,7 +13,12 @@ from builders import (
 )
 
 from ssp_worker.analyses.base import Seeded
-from ssp_worker.analyses.conditioning import compute, forecast_by_day, scaled_sizes
+from ssp_worker.analyses.conditioning import (
+    compute,
+    forecast_by_day,
+    har_outputs,
+    scaled_sizes,
+)
 from ssp_worker.report import figure_spec
 from ssp_worker.series import market_of
 from ssp_worker.volatility import (
@@ -241,13 +246,72 @@ def test_a_short_market_gives_nulls_with_reasons_and_no_failure():
     assert output.tables == {} and output.figures == {}
 
 
-def test_an_unknown_day_leaves_every_item_null():
-    when = session_dates(3, MARKET[-3]["date"])
-    rows = [
-        day_row(when[0], 5),
-        day_row(when[1], 5),
-        day_row(when[2], None, net_pnl=None),
-    ]
-    items = compute(view_of(rows, market=MARKET, sessions=SESSIONS), NONE, {}).items
-    assert items["conditioning.raw"]["value"] is None
-    assert items["conditioning.har"]["params"]["reason"] == "a day of unknown P&L"
+NEED_P_AND_L = tuple(
+    f"conditioning.{name}" for name in ("low", "mid", "high", "raw", "targeted")
+)
+
+
+def days_ending_unknown():
+    when = session_dates(len(NETS), MARKET[-len(NETS)]["date"])
+    rows = [day_row(day, net) for day, net in zip(when[:-1], NETS)]
+    rows.append(day_row(when[-1], None, net_pnl=None))
+    return view_of(rows, market=MARKET, sessions=SESSIONS)
+
+
+def test_an_unknown_day_leaves_every_p_and_l_item_null():
+    items = compute(days_ending_unknown(), NONE, {}).items
+    for key in NEED_P_AND_L:
+        assert (items[key]["value"], items[key]["n"]) == (None, len(NETS))
+        assert items[key]["params"]["reason"] == "a day of unknown P&L"
+
+
+def test_the_har_forecast_needs_no_p_and_l():
+    known = compute(view_over(), NONE, {})
+    output = compute(days_ending_unknown(), NONE, {})
+    assert output.items["conditioning.har"]["value"] is not None
+    assert output.items["conditioning.har"] == known.items["conditioning.har"]
+    assert set(output.tables) == {"conditioning_har"}
+    assert output.tables["conditioning_har"].equals(known.tables["conditioning_har"])
+    assert set(output.figures) == {"conditioning_har"}
+    assert figure_spec(output.figures["conditioning_har"]) == figure_spec(
+        known.figures["conditioning_har"]
+    )
+
+
+def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
+    known = compute(view_over(), NONE, {}).items
+    unknown = compute(days_ending_unknown(), NONE, {}).items
+    assert set(unknown) == set(known)
+    for key in NEED_P_AND_L:
+        assert unknown[key]["method"] == known[key]["method"]
+        assert unknown[key]["unit"] == known[key]["unit"]
+
+
+def test_a_flat_realised_variance_is_named_as_what_does_not_vary():
+    rows = [row | {"realised_var_1s": 1e-6} for row in MARKET]
+    found = compute(view_over(rows), NONE, {}).items["conditioning.har"]
+    assert found["value"] is None
+    assert found["params"]["reason"] == "the realised variance does not vary"
+
+
+MOVING, FLAT = np.array([1.0, 2.0, 3.0]), np.full(3, 2.0)
+
+
+@pytest.mark.parametrize(
+    ("forecast", "realised", "reason"),
+    [
+        (FLAT, MOVING, "the forecast does not vary"),
+        (MOVING, FLAT, "the realised variance does not vary"),
+    ],
+)
+def test_an_unknown_har_correlation_names_the_leg_that_does_not_vary(
+    forecast, realised, reason
+):
+    found = {
+        "dates": session_dates(3),
+        "forecast": forecast,
+        "realised": realised,
+        "correlation": math.nan,
+        "n": 3,
+    }
+    assert har_outputs(found, SESSIONS)[0]["params"]["reason"] == reason

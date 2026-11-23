@@ -30,6 +30,7 @@ class Path:
     failed: int
     fitted: dict | None
     fitted_through: date | None
+    singular: int = 0
 
     def labels(self) -> dict:
         found = {}
@@ -115,7 +116,7 @@ def hmm_path(dates: tuple[date, ...], features: np.ndarray, seed: int) -> Path:
     size = len(features)
     predicted = np.full((size, STATES), np.nan)
     filtered = np.full((size, STATES), np.nan)
-    fits = failed = 0
+    fits = failed = singular = 0
     fitted, through = None, None
     for split in range(FEWEST_RETURNS, size, REFIT_SESSIONS):
         model = GaussianHMM(
@@ -135,6 +136,7 @@ def hmm_path(dates: tuple[date, ...], features: np.ndarray, seed: int) -> Path:
             densities = hmm_densities(model, features[:stop])
         except np.linalg.LinAlgError:
             failed += 1
+            singular += 1
             continue
         ahead, seen = forward(model.startprob_, model.transmat_, densities)
         predicted[split:stop] = ahead[split:stop][:, order]
@@ -148,4 +150,4 @@ def hmm_path(dates: tuple[date, ...], features: np.ndarray, seed: int) -> Path:
             "stay_turbulent": float(model.transmat_[order[1], order[1]]),
         }
         through = dates[split - 1]
-    return Path(dates, predicted, filtered, fits, failed, fitted, through)
+    return Path(dates, predicted, filtered, fits, failed, fitted, through, singular)

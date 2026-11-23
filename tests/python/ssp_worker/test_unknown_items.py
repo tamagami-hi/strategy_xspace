@@ -1,0 +1,133 @@
+import numpy as np
+import pytest
+from builders import (
+    daily_view,
+    day_row,
+    fixed_market,
+    fixed_series,
+    session_dates,
+    trade_row,
+    view_of,
+)
+
+from ssp_worker.analyses import ANALYSES, FULL
+from ssp_worker.analyses.base import Seeded
+
+NETS = fixed_series()["daily_pnl"]
+MARKET = fixed_market()
+FIRST = MARKET[-len(NETS)]["date"]
+RATES = [{"effective_from": "2020-01-01", "rate_ppb": 65_000_000}]
+HELD = {"capital": 5_000_000, "rates": RATES, "sessions": 248.0}
+REPS = {"reps": 99}
+TRADED = next(place for place, net in enumerate(NETS) if net)
+NEEDS_NO_NET = {
+    "bootstrap.gross_pnl",
+    "bootstrap.trades",
+    "bootstrap.days_traded",
+    "bootstrap.pi",
+    "breaks.bocpd.underlying",
+    "clustering.underlying.arch_lm",
+    "clustering.underlying.mcleod_li",
+    "clustering.garch",
+    "clustering.gjr",
+    "clustering.egarch",
+    "conditioning.har",
+    "regimes.markov",
+    "regimes.hmm",
+    "options.iv_minus_realised",
+    "options.variance_premium",
+    "options.vix_rank",
+    "options.vix_percentile",
+    "options.atm_iv_rank",
+    "options.atm_iv_percentile",
+}
+
+
+def known_view():
+    return daily_view(NETS, market=MARKET, start=FIRST, **HELD)
+
+
+def view_with_an_unknown_day():
+    when = session_dates(len(NETS), FIRST)
+    rows = [day_row(day, net) for day, net in zip(when, NETS)]
+    trades = [
+        trade_row(day, net, trade_id=place + 1)
+        for place, (day, net) in enumerate(zip(when, NETS))
+        if net
+    ]
+    rows[TRADED] = rows[TRADED] | {"net_pnl": None, "charges": None}
+    trades[0] = trades[0] | {"net_pnl": None, "charges": None}
+    return view_of(rows, trades, MARKET, **HELD)
+
+
+VIEWS = {
+    "an unknown day": view_with_an_unknown_day,
+    "no market table": lambda: daily_view(NETS, start=FIRST, **HELD),
+    "no capital": lambda: daily_view(NETS, market=MARKET, start=FIRST),
+    "three days": lambda: daily_view(NETS[:3], market=MARKET[:40], **HELD),
+    "flat days": lambda: daily_view([0] * 30, market=MARKET, start=FIRST, **HELD),
+}
+
+
+def items_of(view):
+    seeded = Seeded("7", np.random.default_rng(7))
+    found = {}
+    for name in FULL:
+        found |= ANALYSES[name].compute(view, seeded, REPS).items
+    return found
+
+
+@pytest.fixture(scope="module")
+def known():
+    return items_of(known_view())
+
+
+@pytest.fixture(scope="module")
+def found():
+    return {name: items_of(view()) for name, view in VIEWS.items()}
+
+
+def test_the_known_view_knows_all_but_its_rule_regimes_and_an_empty_tercile(known):
+    assert {key for key, item in known.items() if item["value"] is None} == {
+        "conditional.regimes",
+        "conditioning.high",
+    }
+
+
+@pytest.mark.parametrize("name", VIEWS)
+def test_an_item_has_the_same_method_whether_known_or_not(known, found, name):
+    methods = {key: item["method"] for key, item in found[name].items()}
+    assert methods == {key: known[key]["method"] for key in methods}
+
+
+@pytest.mark.parametrize("name", ["an unknown day", "no market table"])
+def test_an_item_has_the_same_unit_whether_known_or_not(known, found, name):
+    units = {key: item["unit"] for key, item in found[name].items()}
+    assert units == {key: known[key]["unit"] for key in units}
+
+
+def test_an_unknown_day_leaves_every_number_that_needs_no_net_known(known, found):
+    items = found["an unknown day"]
+    assert {
+        key for key, item in items.items() if item["value"] is not None
+    } == NEEDS_NO_NET
+    for key in NEEDS_NO_NET:
+        assert items[key]["value"] == known[key]["value"]
+
+
+@pytest.mark.parametrize("name", VIEWS)
+def test_no_reason_lists_alternatives(found, name):
+    for key, item in found[name].items():
+        assert ", or " not in item["params"].get("reason", ""), key
+
+
+@pytest.mark.parametrize("name", VIEWS)
+def test_every_null_says_why(found, name):
+    silent = [
+        key
+        for key, item in found[name].items()
+        if item["value"] is None
+        and "needs" not in item
+        and not item["params"].get("reason")
+    ]
+    assert silent == []

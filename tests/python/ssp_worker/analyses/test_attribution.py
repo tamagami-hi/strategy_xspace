@@ -236,6 +236,21 @@ def test_the_book_draws_gamma_per_one_percent_and_delta_in_rupees():
     assert traces["gamma, ₹ per 1% move"]["y"][0] == pytest.approx(want)
 
 
+def test_a_part_no_day_knows_is_not_drawn():
+    rows = [day | {"pct_slippage": None} for day in (FIRST, UNKNOWN)]
+    spec = figure_spec(compute(viewed(rows), NONE, {}).figures[STACK])
+    names = [trace["name"] for trace in spec["data"]]
+    assert "slippage percentage" not in names
+    assert names[-2:] == ["charges", "net P&L"]
+
+
+def test_a_book_whose_greeks_are_all_unknown_draws_no_figure():
+    blank = {name: None for name in ("delta", "gamma", "theta", "vega")}
+    out = compute(viewed([FIRST], [HELD | blank]), NONE, {})
+    assert set(out.figures) == {STACK}
+    assert out.tables[BOOK].num_rows == 1
+
+
 def test_the_tables_are_the_rows_rust_gave():
     out = compute(viewed([FIRST]), NONE, {})
     assert out.tables[DAYS].num_rows == 1

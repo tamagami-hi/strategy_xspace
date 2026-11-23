@@ -168,9 +168,28 @@ def test_the_table_is_the_rows_and_each_figure_leaves_an_unknown_as_a_gap():
     figure = output.figures["smile_close"]
     assert isinstance(figure, go.Figure)
     traces = {trace.name: trace for trace in figure.data}
-    assert set(traces) == {"risk_reversal", "butterfly", "slope"}
-    assert list(traces["butterfly"].x) == [str(FIRST), str(SECOND), str(THIRD)]
-    assert list(traces["butterfly"].y) == [0.003, None, None]
+    assert set(traces) == {"25-delta risk reversal", "25-delta butterfly", "Slope"}
+    butterfly = traces["25-delta butterfly"]
+    assert list(butterfly.x) == [str(FIRST), str(SECOND), str(THIRD)]
+    assert list(butterfly.y) == [0.003, None, None]
+
+
+def test_a_measure_no_row_knows_has_no_line_and_a_moment_with_none_no_figure():
+    rows = [row(FIRST, "open", -0.02), row(FIRST, "close", unknown="no_atm")]
+    figures = compute(view_of(rows), NONE, {}).figures
+    assert set(figures) == {"smile_open"}
+    names = [trace.name for trace in figures["smile_open"].data]
+    assert names == ["25-delta risk reversal"]
+
+
+def test_a_stock_s_items_keep_the_method_and_unit_they_have_when_known():
+    known = compute(view_of(ROWS), NONE, {}).items
+    record = RECORD | {"has_chain": False}
+    view = replace(daily_view([100]), smile=Smile(table_of([]), record))
+    stock = compute(view, NONE, {}).items
+    for name in ITEMS:
+        assert stock[name]["method"] == known[name]["method"]
+        assert stock[name]["unit"] == known[name]["unit"]
 
 
 def test_it_is_asked_for_and_no_part_of_full():

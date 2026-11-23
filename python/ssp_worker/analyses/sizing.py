@@ -8,7 +8,7 @@ from ssp_worker.analyses.montecarlo import LEVEL, PATHS, ruin_level
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item
-from ssp_worker.series import days_of, excess_returns, trades_of
+from ssp_worker.series import Days, days_of, excess_returns, trades_of
 
 NAME = "sizing"
 DISCRETE = f"{NAME}.kelly_discrete"
@@ -197,6 +197,15 @@ def trade_items(view: View) -> dict:
     }
 
 
+def why_no_kelly(days: Days) -> str | None:
+    size = len(days.net)
+    if not days.known:
+        return "a day of unknown P&L"
+    if size < FEWEST_DAYS:
+        return f"fewer than {FEWEST_DAYS} days: {size}"
+    return "the days do not vary" if np.ptp(days.net) == 0 else None
+
+
 def capital_items(view: View, seeded: Seeded, parameters: dict):
     reps = repetitions(parameters, NAME, PATHS)
     level = ruin_level(parameters)
@@ -214,8 +223,8 @@ def capital_items(view: View, seeded: Seeded, parameters: dict):
             ),
         }
         return found, {}, {}
-    if not days.known or size < FEWEST_DAYS or np.ptp(days.net) == 0:
-        reason = f"a day of unknown P&L, fewer than {FEWEST_DAYS} days, or no variation"
+    reason = why_no_kelly(days)
+    if reason is not None:
         params |= {"reason": reason}
         found = {
             CONTINUOUS: item(None, size, MULTIPLE, CONTINUOUS_METHOD, params),

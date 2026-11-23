@@ -3,6 +3,7 @@ import plotly.graph_objects as go
 from ssp_worker.figures.diagnostics import plain_layout
 
 SHADE = "rgba(214, 39, 40, 0.15)"
+EQUITY = "equity"
 
 
 def spans(dates: list, chosen: list[bool]) -> list[tuple]:
@@ -31,11 +32,14 @@ def shaded_equity(dates, equity, chosen, title: str, legend: str) -> go.Figure:
             "fillcolor": SHADE,
             "line": {"width": 0},
             "layer": "below",
+            "name": legend,
+            "legendgroup": legend,
+            "showlegend": place == 0,
         }
-        for first, last in spans(list(dates), list(chosen))
+        for place, (first, last) in enumerate(spans(list(dates), list(chosen)))
     ]
     return go.Figure(
-        go.Scatter(x=list(dates), y=list(equity), mode="lines", name=legend),
+        go.Scatter(x=list(dates), y=list(equity), mode="lines", name=EQUITY),
         layout=plain_layout(title, "session", "₹")
         | {"shapes": shapes, "showlegend": True},
     )

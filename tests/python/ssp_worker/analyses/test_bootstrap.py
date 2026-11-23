@@ -176,14 +176,21 @@ def test_a_short_series_keeps_its_values_and_has_no_interval():
     output = compute(view, seeded(), {"reps": 99})
     net = output.items["bootstrap.net_pnl"]
     assert (net["value"], net["ci"], net["seed"]) == (225, None, None)
-    assert "fewer than 11 days" in net["params"]["reason"]
+    assert net["params"]["reason"] == "fewer than 11 days: 9"
     assert output.tables == {} and output.figures == {}
 
 
 def test_a_flat_series_has_no_interval_and_does_not_fail():
     output = compute(daily_view([0] * 30, sessions=248.0), seeded(), {"reps": 99})
-    assert output.items["bootstrap.net_pnl"]["value"] == 0
-    assert output.items["bootstrap.net_pnl"]["ci"] is None
+    found = output.items["bootstrap.net_pnl"]
+    assert (found["value"], found["ci"]) == (0, None)
+    assert found["params"]["reason"] == "the daily net P&L does not vary"
+
+
+def test_a_metric_with_no_value_and_no_block_says_why_it_has_no_value():
+    output = compute(daily_view([0] * 30, sessions=248.0), seeded(), {"reps": 99})
+    assert output.items["bootstrap.win_rate"]["params"]["reason"] == "no trades"
+    assert output.items["bootstrap.calmar"]["params"]["reason"] == "no drawdown"
 
 
 def test_an_unknown_day_leaves_every_item_null_with_its_reason():

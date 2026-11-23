@@ -275,12 +275,6 @@ def test_the_markov_item_has_no_seed_and_the_hmm_item_names_it():
     )
 
 
-def test_the_legend_says_the_shading_is_not_smoothed():
-    output = compute_markov(view_over(), seeded(), {})
-    spec = figure_spec(output.figures["regimes_markov_equity"])
-    assert spec["data"][0]["name"] == "turbulent days shaded: predicted, not smoothed"
-
-
 def test_spans_cover_each_run_of_chosen_days():
     days = ["a", "b", "c", "d", "e", "f"]
     chosen = [False, True, True, False, True, True]
@@ -303,5 +297,5 @@ def test_a_short_market_is_null_and_says_why(compute, name):
     output = compute(view_over(MARKET[:40], NETS[:20], 160), seeded(), {})
     found = output.items[f"regimes.{name}"]
     assert found["value"] is None
-    assert "fewer than 61 observations" in found["params"]["reason"]
+    assert found["params"]["reason"] == "fewer than 61 observations: 39"
     assert output.tables == {} and output.figures == {}

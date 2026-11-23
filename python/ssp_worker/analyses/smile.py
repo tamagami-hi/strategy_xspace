@@ -3,7 +3,7 @@ from collections import Counter
 import numpy as np
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.figures.lines import lines
+from ssp_worker.figures.lines import drawn, lines
 from ssp_worker.inputs import InputRefused, Smile, View
 from ssp_worker.report import explained, item
 
@@ -43,6 +43,11 @@ UNITS = {
     "risk_reversal": "annualised",
     "butterfly": "annualised",
     "slope": "annualised per standard deviation",
+}
+LEGEND = {
+    "risk_reversal": "25-delta risk reversal",
+    "butterfly": "25-delta butterfly",
+    "slope": "Slope",
 }
 TITLES = {
     "open": "The smile at the session's first captured second, by day",
@@ -92,8 +97,18 @@ def measure_item(rows: list[dict], measure: str, moment: str, smile: Smile) -> d
 
 def figure_of(rows: list[dict], moment: str):
     dates = [row["date"].isoformat() for row in rows]
-    series = {measure: [row[measure] for row in rows] for measure in MEASURES}
+    series = {LEGEND[measure]: [row[measure] for row in rows] for measure in MEASURES}
     return lines(dates, series, TITLES[moment], "session", "annualised")
+
+
+def needs_chain() -> dict:
+    return {
+        key(measure, moment): item(
+            None, 0, UNITS[measure], METHODS[measure], needs=NEEDS_CHAIN
+        )
+        for moment in MOMENTS
+        for measure in MEASURES
+    }
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -101,9 +116,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     if smile is None:
         raise InputRefused(MISSING)
     if not smile.record["has_chain"]:
-        return Output(
-            items={name: item(None, 0, "", NAME, needs=NEEDS_CHAIN) for name in ITEMS}
-        )
+        return Output(items=needs_chain())
     rows = smile.rows.to_pylist()
     moments = {
         moment: [row for row in rows if row["moment"] == moment] for moment in MOMENTS
@@ -115,10 +128,12 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             for measure in MEASURES
         },
         tables={NAME: smile.rows},
-        figures={
-            f"{NAME}_{moment}": figure_of(found, moment)
-            for moment, found in moments.items()
-        },
+        figures=drawn(
+            {
+                f"{NAME}_{moment}": figure_of(found, moment)
+                for moment, found in moments.items()
+            }
+        ),
     )
 
 

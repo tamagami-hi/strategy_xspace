@@ -15,6 +15,7 @@ HAR_LAGS = (1, 5, 22)
 FEWEST_HAR = 60
 FEWEST_HAR_ROWS = 30
 PERCENT = 100.0
+BOUNDARY = 0.999
 MODELS = {
     "garch": {"vol": "GARCH", "o": 0},
     "gjr": {"vol": "GARCH", "o": 1},
@@ -31,8 +32,11 @@ class Returns:
 @dataclass(frozen=True)
 class Forecast:
     variance: np.ndarray
+    bounded: np.ndarray
     fits: int
     failed: int
+    unconverged: int
+    at_boundary: int
     fitted: dict | None
     fitted_through: date | None
 
@@ -68,20 +72,42 @@ def admissible(result, model: str) -> bool:
 def forecast_variance(returns: Returns, model: str) -> Forecast:
     size = len(returns.values)
     variance = np.full(size, np.nan)
-    fits = failed = 0
+    bounded = np.zeros(size, dtype=bool)
+    fits = failed = unconverged = at_boundary = 0
     fitted, through = None, None
     for split in range(FEWEST_RETURNS, size, REFIT_SESSIONS):
         result = fit(returns.values, split, model)
         fits += 1
         if not admissible(result, model):
             failed += 1
+            unconverged += int(result.convergence_flag != 0)
             continue
         stop = min(split + REFIT_SESSIONS, size)
         path = result.forecast(horizon=1, start=split - 1, reindex=False)
         variance[split:stop] = path.variance.to_numpy()[: stop - split, 0]
         fitted = {name: float(value) for name, value in result.params.items()}
+        bounded[split:stop] = never_settles(persistence(model, fitted))
+        at_boundary += int(bounded[split])
         through = returns.dates[split - 1]
-    return Forecast(variance, fits, failed, fitted, through)
+    return Forecast(
+        variance, bounded, fits, failed, unconverged, at_boundary, fitted, through
+    )
+
+
+def too_few(size: int, observed: str) -> str:
+    return f"fewer than {FEWEST_RETURNS + 1} {observed}: {size}"
+
+
+def no_fit(fits: int, unconverged: int, fault: str) -> str:
+    faulty = fits - unconverged
+    if faulty == 0:
+        return f"no fit converged ({fits} tried)"
+    if unconverged == 0:
+        return f"every fit {fault} ({fits} tried)"
+    return (
+        f"no fit is usable ({fits} tried): {unconverged} did not converge, "
+        f"{faulty} {fault}"
+    )
 
 
 def annualised(variance: np.ndarray, sessions: float) -> np.ndarray:
@@ -93,6 +119,10 @@ def persistence(model: str, fitted: dict) -> float:
         return fitted["beta[1]"]
     leverage = fitted.get("gamma[1]", 0.0) / 2
     return fitted["alpha[1]"] + leverage + fitted["beta[1]"]
+
+
+def never_settles(persistent: float) -> bool:
+    return persistent >= BOUNDARY
 
 
 def half_life(persistent: float) -> float | None:

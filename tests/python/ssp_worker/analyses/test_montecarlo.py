@@ -200,6 +200,18 @@ def test_no_trades_or_an_unknown_trade_leaves_every_item_null():
     assert unknown.tables == {}
 
 
+def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
+    known = compute(view_with_trades(capital=1_000), seeded(), {"reps": 50}).items
+    rows = [trade_row(session_dates(1)[0], 0, net_pnl=None)]
+    unknown = compute(view_of([], rows, capital=1_000), seeded(), {}).items
+    assert set(unknown) == set(known) == set(ITEMS)
+    for key in ITEMS:
+        assert unknown[key]["value"] is None
+        assert unknown[key]["method"] == known[key]["method"]
+        assert unknown[key]["unit"] == known[key]["unit"]
+        assert unknown[key]["params"]["assumes"] == known[key]["params"]["assumes"]
+
+
 @pytest.mark.parametrize("level", [0, -0.5, 1.5, "0.5", True])
 def test_a_ruin_level_outside_zero_to_one_is_refused(level):
     with pytest.raises(InputRefused, match="ruin_level"):

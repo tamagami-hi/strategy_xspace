@@ -35,6 +35,9 @@ MEASURES = {
     "final_pnl": "paise",
 }
 ASSUMES = "exchangeable, independent trades"
+SPREAD_METHOD = "Monte Carlo over the trade sequence, {}"
+RUIN_METHOD = "share of resampled paths whose equity touches capital × (1 − level)"
+PROBABILITY = "probability"
 
 
 @dataclass(frozen=True)
@@ -106,10 +109,14 @@ def ruin_of(lowest: np.ndarray, capital: float, level: float) -> tuple[float, li
     return ruined / len(lowest), [float(found.low), float(found.high)]
 
 
+def spread_params(sampling: str) -> dict:
+    return {"assumes": ASSUMES, "sampling": SAMPLINGS[sampling]}
+
+
 def spread_item(values, sampling, measure, size, reps, seed) -> dict:
     low, median, high = np.percentile(values, (5, 50, 95))
-    params = {"paths": reps, "assumes": ASSUMES, "sampling": SAMPLINGS[sampling]}
-    method = f"Monte Carlo over the trade sequence, {sampling}"
+    params = spread_params(sampling) | {"paths": reps}
+    method = SPREAD_METHOD.format(sampling)
     unit = MEASURES[measure]
     ci = [float(low), float(high)]
     return item(float(median), size, unit, method, params, ci, seed)
@@ -155,43 +162,49 @@ def figures_of(simulated: Paths, nets: np.ndarray) -> dict:
 
 
 def items_of(runs: dict, size: int, reps: int, seed: str) -> dict:
-    items = {}
-    for sampling, simulated in runs.items():
-        for measure in MEASURES:
-            if sampling == RESHUFFLED and measure == "final_pnl":
-                continue
-            key = f"{NAME}.{sampling}.{measure}"
-            values = getattr(simulated, measure)
-            items[key] = spread_item(values, sampling, measure, size, reps, seed)
-    return items
+    return {
+        key: spread_item(
+            getattr(runs[sampling], measure), sampling, measure, size, reps, seed
+        )
+        for key, (sampling, measure) in SPREADS.items()
+    }
 
 
 def ruin_item(view: View, simulated: Paths, parameters: dict, size, reps, seed) -> dict:
     level = ruin_level(parameters)
     capital = view.record["capital_paise"]
     params = {"paths": reps, "ruin_level": level, "assumes": ASSUMES}
-    method = "share of resampled paths whose equity touches capital × (1 − level)"
     if capital is None:
-        return item(None, size, "probability", method, params, needs="capital")
+        return item(None, size, PROBABILITY, RUIN_METHOD, params, needs="capital")
     share, ci = ruin_of(simulated.lowest, capital, level)
-    return item(share, size, "probability", method, params, ci, seed)
+    return item(share, size, PROBABILITY, RUIN_METHOD, params, ci, seed)
 
 
-def unknown_items(reason: str, size: int) -> dict:
-    keys = [key for key in ITEMS if key != RUIN]
-    found = {key: item(None, size, "", NAME, {"reason": reason}) for key in keys}
-    return found | {RUIN: item(None, size, "probability", NAME, {"reason": reason})}
+def unknown_items(reason: str, size: int, level: float) -> dict:
+    said = {"reason": reason}
+    found = {
+        key: item(
+            None,
+            size,
+            MEASURES[measure],
+            SPREAD_METHOD.format(sampling),
+            spread_params(sampling) | said,
+        )
+        for key, (sampling, measure) in SPREADS.items()
+    }
+    params = {"ruin_level": level, "assumes": ASSUMES} | said
+    return found | {RUIN: item(None, size, PROBABILITY, RUIN_METHOD, params)}
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     reps = repetitions(parameters, NAME, PATHS)
-    ruin_level(parameters)
+    level = ruin_level(parameters)
     trades = trades_of(view)
     size = len(trades.net)
     if size == 0:
-        return Output(items=unknown_items("no trades", 0))
+        return Output(items=unknown_items("no trades", 0, level))
     if not trades.known:
-        return Output(items=unknown_items("a trade of unknown P&L", size))
+        return Output(items=unknown_items("a trade of unknown P&L", size, level))
     runs = {
         RESAMPLED: simulate(trades.net, reps, seeded.rng, True),
         RESHUFFLED: simulate(trades.net, reps, seeded.rng, False),
@@ -209,12 +222,11 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
 
 
 RUIN = f"{NAME}.ruin"
-ITEMS = (
-    f"{NAME}.{RESAMPLED}.max_drawdown",
-    f"{NAME}.{RESAMPLED}.loss_streak",
-    f"{NAME}.{RESAMPLED}.final_pnl",
-    f"{NAME}.{RESHUFFLED}.max_drawdown",
-    f"{NAME}.{RESHUFFLED}.loss_streak",
-    RUIN,
-)
+SPREADS = {
+    f"{NAME}.{sampling}.{measure}": (sampling, measure)
+    for sampling in SAMPLINGS
+    for measure in MEASURES
+    if (sampling, measure) != (RESHUFFLED, "final_pnl")
+}
+ITEMS = (*SPREADS, RUIN)
 ANALYSIS = Analysis(NAME, ITEMS, (NAME, FAN), (FAN, DRAWDOWN), compute)

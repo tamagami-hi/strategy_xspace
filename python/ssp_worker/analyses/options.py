@@ -1,8 +1,9 @@
 import numpy as np
+import plotly.graph_objects as go
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.figures.lines import lines
+from ssp_worker.figures.lines import any_known, drawn, lines
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item
 from ssp_worker.series import Market, market_of
@@ -39,7 +40,32 @@ PERCENTILE_METHOD = (
 )
 DTE_PATTERN = "the nearest expiry's ATM IV carries a DTE pattern; India VIX does not"
 NO_HISTORY = f"no known value has {FEWEST_HISTORY} known sessions before it"
-NO_RANK = f"{NO_HISTORY}, or they do not vary"
+FLAT = "the sessions ranked do not vary"
+IV_NEEDS = "an ATM IV needs a risk-free rate in force and a quote"
+RATIO, ANNUALISED = "ratio", "annualised"
+MEASURES = {
+    SPREAD: (ANNUALISED, SPREAD_METHOD),
+    PREMIUM: (ANNUALISED, PREMIUM_METHOD),
+    VIX_RANK: (RATIO, RANK_METHOD),
+    VIX_PERCENTILE: (RATIO, PERCENTILE_METHOD),
+    IV_RANK: (RATIO, RANK_METHOD),
+    IV_PERCENTILE: (RATIO, PERCENTILE_METHOD),
+}
+LEGEND = {
+    "vix_rank": "India VIX rank",
+    "vix_percentile": "India VIX percentile",
+    "atm_iv_rank": "ATM IV rank",
+    "atm_iv_percentile": "ATM IV percentile",
+}
+IV_LINE, REALISED_LINE = "ATM IV at the open", "Realised"
+RANK_TITLE = "IV rank and percentile, each from the sessions before"
+REALISED_TITLES = {
+    (True, True): (
+        "ATM IV against the day's realised volatility, the realised leg ex post"
+    ),
+    (True, False): IV_LINE,
+    (False, True): "The day's realised volatility, ex post",
+}
 NO_PAIR = "no day has both the ATM IV and the realised variance"
 NO_LAG = f"no day has the ATM IV and {LOOKBACK} sessions of realised variance before it"
 
@@ -70,9 +96,15 @@ def optional(values: np.ndarray) -> list:
     return [None if np.isnan(value) else float(value) for value in values]
 
 
-def last_known(values: np.ndarray) -> float | None:
-    known = values[np.isfinite(values)]
-    return float(known[-1]) if len(known) else None
+def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
+    known = int(np.isfinite(values).sum())
+    if known == len(values):
+        return reason
+    counted = (
+        f"the ATM IV at the {moment} is known on {known} of {len(values)} sessions: "
+        f"{IV_NEEDS}"
+    )
+    return f"{reason}; {counted}" if known else counted
 
 
 def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
@@ -81,21 +113,23 @@ def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
     premium = market.iv_open**2 - sessions * market.realised_var
     params = {"annualised": CONVENTION, "sessions_per_year": sessions}
     found = {}
-    for key, values, method, reason in (
-        (SPREAD, spread, SPREAD_METHOD, NO_LAG),
-        (PREMIUM, premium, PREMIUM_METHOD, NO_PAIR),
-    ):
+    for key, values, reason in ((SPREAD, spread, NO_LAG), (PREMIUM, premium, NO_PAIR)):
         known = values[np.isfinite(values)]
         value = float(known.mean()) if len(known) else None
-        said = explained(params, value, reason)
-        found[key] = item(value, len(known), "annualised", method, said)
+        said = explained(params, value, why_no_iv("open", market.iv_open, reason))
+        unit, method = MEASURES[key]
+        found[key] = item(value, len(known), unit, method, said)
     return found, lagged
 
 
-def latest(values: np.ndarray, method: str, params: dict, reason: str) -> dict:
-    value = last_known(values)
-    size = int(np.isfinite(values).sum())
-    return item(value, size, "ratio", method, explained(params, value, reason))
+def latest(key: str, market: Market, values: np.ndarray, params: dict, reason: str):
+    unit, method = MEASURES[key]
+    known = np.flatnonzero(np.isfinite(values))
+    if len(known) == 0:
+        return item(None, 0, unit, method, params | {"reason": reason})
+    last = known[-1]
+    dated = params | {"date": market.dates[last].isoformat()}
+    return item(float(values[last]), len(known), unit, method, dated)
 
 
 def rank_items(market: Market) -> tuple[dict, dict]:
@@ -103,11 +137,16 @@ def rank_items(market: Market) -> tuple[dict, dict]:
     iv_rank, iv_percentile = ranks(market.iv_close)
     params = {"window_sessions": RANK_WINDOW}
     iv_params = params | {"reading": DTE_PATTERN}
+    no_iv = why_no_iv("close", market.iv_close, NO_HISTORY)
+    vix_flat = FLAT if np.isfinite(vix_percentile).any() else NO_HISTORY
+    iv_flat = FLAT if np.isfinite(iv_percentile).any() else no_iv
     found = {
-        VIX_RANK: latest(vix_rank, RANK_METHOD, params, NO_RANK),
-        VIX_PERCENTILE: latest(vix_percentile, PERCENTILE_METHOD, params, NO_HISTORY),
-        IV_RANK: latest(iv_rank, RANK_METHOD, iv_params, NO_RANK),
-        IV_PERCENTILE: latest(iv_percentile, PERCENTILE_METHOD, iv_params, NO_HISTORY),
+        VIX_RANK: latest(VIX_RANK, market, vix_rank, params, vix_flat),
+        VIX_PERCENTILE: latest(
+            VIX_PERCENTILE, market, vix_percentile, params, NO_HISTORY
+        ),
+        IV_RANK: latest(IV_RANK, market, iv_rank, iv_params, iv_flat),
+        IV_PERCENTILE: latest(IV_PERCENTILE, market, iv_percentile, iv_params, no_iv),
     }
     columns = {
         "vix_rank": vix_rank,
@@ -120,8 +159,23 @@ def rank_items(market: Market) -> tuple[dict, dict]:
 
 def needs_market() -> Output:
     return Output(
-        items={key: item(None, 0, "", NAME, needs=NEEDS_MARKET) for key in ITEMS}
+        items={
+            key: item(None, 0, unit, method, needs=NEEDS_MARKET)
+            for key, (unit, method) in MEASURES.items()
+        }
     )
+
+
+def rank_figure(dates: list[str], columns: dict) -> go.Figure:
+    series = {LEGEND[name]: optional(values) for name, values in columns.items()}
+    return lines(dates, series, RANK_TITLE, "session", RATIO)
+
+
+def realised_figure(dates: list[str], iv_open: list, realised: list) -> go.Figure:
+    known = (any_known(iv_open), any_known(realised))
+    series = {IV_LINE: iv_open, REALISED_LINE: realised}
+    title = REALISED_TITLES.get(known, "")
+    return lines(dates, series, title, "session", ANNUALISED)
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -139,21 +193,13 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             }
         )
     }
-    figures = {
-        RANK: lines(
-            dates,
-            {name: optional(values) for name, values in columns.items()},
-            "IV rank and percentile, each from the sessions before",
-            "session",
-            "ratio",
-        )
-    }
+    figures = {RANK: rank_figure(dates, columns)}
     sessions = view.record["sessions_per_year"]
     if sessions is None:
         params = {"reason": "the run has no sessions per year"}
-        items[SPREAD] = item(None, 0, "annualised", SPREAD_METHOD, params)
-        items[PREMIUM] = item(None, 0, "annualised", PREMIUM_METHOD, params)
-        return Output(items=items, tables=tables, figures=figures)
+        items[SPREAD] = item(None, 0, ANNUALISED, SPREAD_METHOD, params)
+        items[PREMIUM] = item(None, 0, ANNUALISED, PREMIUM_METHOD, params)
+        return Output(items=items, tables=tables, figures=drawn(figures))
     found, lagged = premium_items(market, sessions)
     realised = np.sqrt(sessions * market.realised_var)
     tables[REALISED] = pa.table(
@@ -164,18 +210,11 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             "realised_before": pa.array(optional(lagged), pa.float64()),
         }
     )
-    figures[REALISED] = lines(
-        dates,
-        {
-            "ATM IV at the open": optional(market.iv_open),
-            "realised": optional(realised),
-        },
-        "ATM IV against the day's realised volatility, the realised leg ex post",
-        "session",
-        "annualised",
+    figures[REALISED] = realised_figure(
+        dates, optional(market.iv_open), optional(realised)
     )
-    return Output(items=items | found, tables=tables, figures=figures)
+    return Output(items=items | found, tables=tables, figures=drawn(figures))
 
 
-ITEMS = (SPREAD, PREMIUM, VIX_RANK, VIX_PERCENTILE, IV_RANK, IV_PERCENTILE)
+ITEMS = tuple(MEASURES)
 ANALYSIS = Analysis(NAME, ITEMS, (RANK, REALISED), (RANK, REALISED), compute)

@@ -36,11 +36,11 @@ def frame_of(view: View) -> Frame:
         return np.bincount(places, weights=values, minlength=size).astype(np.float64)
 
     positive, negative = trades.net > 0, trades.net < 0
-    wins, losses = tally(positive * 1.0), tally(negative * 1.0)
-    won = tally(np.where(positive, trades.net, 0.0))
-    lost = tally(np.where(negative, trades.net, 0.0))
-    if not trades.known:
-        wins = losses = won = lost = np.full(size, np.nan)
+    unread = tally(np.isnan(trades.net) * 1.0) > 0
+
+    def read(values: np.ndarray) -> np.ndarray:
+        return np.where(unread, np.nan, tally(values))
+
     return Frame(
         net=days.net,
         gross=days.gross,
@@ -49,10 +49,10 @@ def frame_of(view: View) -> Frame:
         deducted=False if excess is None else excess.deducted,
         sessions=view.record["sessions_per_year"],
         trades=tally(np.ones(len(places))),
-        wins=wins,
-        losses=losses,
-        won=won,
-        lost=lost,
+        wins=read(positive * 1.0),
+        losses=read(negative * 1.0),
+        won=read(np.where(positive, trades.net, 0.0)),
+        lost=read(np.where(negative, trades.net, 0.0)),
     )
 
 

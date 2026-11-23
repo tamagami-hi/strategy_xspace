@@ -38,7 +38,9 @@ TARGET_METHOD = (
 RAW_METHOD = "net P&L of the same days at the run's own size"
 HAR_METHOD = "correlation of the HAR-RV forecast with the day's realised variance"
 NO_HISTORY = f"fewer than {FEWEST_HISTORY} forecasts before any day"
-NO_VARIATION = "the forecast or the realised variance does not vary"
+FLAT_REALISED = "the realised variance does not vary"
+FLAT_FORECAST = "the forecast does not vary"
+UNKNOWN_DAY = "a day of unknown P&L"
 BOUNDARY = (
     f"nearest-rank terciles of the forecasts before the day, at least {FEWEST_HISTORY}"
 )
@@ -92,6 +94,10 @@ def harness(market: Market, sessions: float | None):
     }
 
 
+def why_flat(forecast: np.ndarray, realised: np.ndarray) -> str:
+    return FLAT_REALISED if np.ptp(realised) == 0 else FLAT_FORECAST
+
+
 def har_outputs(found: dict | None, sessions: float | None):
     if found is None:
         reason = "too few days of known realised variance"
@@ -99,8 +105,8 @@ def har_outputs(found: dict | None, sessions: float | None):
         return item(None, 0, "correlation", HAR_METHOD, params), {}, {}
     convention = "√(A × variance)" if sessions is not None else "√variance, a day"
     params = {"annualised": convention, "refit_sessions": REFIT_SESSIONS}
-    params = explained(params, found["correlation"], NO_VARIATION)
     series = {"forecast": found["forecast"], "realised": found["realised"]}
+    params = explained(params, found["correlation"], why_flat(**series))
     table = {"date": found["dates"]}
     table |= {name: values.tolist() for name, values in series.items()}
     figure = lines(
@@ -117,24 +123,23 @@ def har_outputs(found: dict | None, sessions: float | None):
     )
 
 
-def needs_market(size: int) -> Output:
+def no_pnl_items(size: int, params: dict, needs: str | None = None) -> dict:
     items = {
         f"{NAME}.{label}": item(
-            None, size, "paise per day", TERCILE_METHOD, needs=NEEDS_MARKET
+            None, size, "paise per day", TERCILE_METHOD, params, needs=needs
         )
         for label in LABELS
     }
-    items[RAW] = item(None, size, "paise", RAW_METHOD, needs=NEEDS_MARKET)
-    items[TARGETED] = item(None, size, "paise", TARGET_METHOD, needs=NEEDS_MARKET)
-    items[HAR_ITEM] = item(None, 0, "correlation", HAR_METHOD, needs=NEEDS_MARKET)
+    return items | {
+        RAW: item(None, size, "paise", RAW_METHOD, params, needs=needs),
+        TARGETED: item(None, size, "paise", TARGET_METHOD, params, needs=needs),
+    }
+
+
+def needs_market(size: int) -> Output:
+    har = item(None, 0, "correlation", HAR_METHOD, needs=NEEDS_MARKET)
+    items = no_pnl_items(size, {}, NEEDS_MARKET) | {HAR_ITEM: har}
     return Output(items=items)
-
-
-def unknown_day(size: int) -> Output:
-    params = {"reason": "a day of unknown P&L"}
-    return Output(
-        items={key: item(None, size, "", NAME, params) for key in ITEMS},
-    )
 
 
 def tercile_items(rows: list[dict]) -> dict:
@@ -211,14 +216,7 @@ def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray):
     )
 
 
-def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
-    days = days_of(view)
-    size = len(days.net)
-    market = market_of(view)
-    if market is None:
-        return needs_market(size)
-    if not days.known:
-        return unknown_day(size)
+def pnl_outputs(days: Days, market: Market):
     by_day = forecast_by_day(market)
     history = np.array([by_day.get(day, np.nan) for day in market.dates])
     labels_of = dict(zip(market.dates, causal_terciles(history)))
@@ -227,10 +225,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     forecast = np.array([by_day.get(day, np.nan) for day in days.dates])
     sizes = np.array([sizes_of.get(day, np.nan) for day in days.dates])
     rows = tercile_rows(days, labels)
-    sessions = view.record["sessions_per_year"]
     raw, targeted, tables, figures = target_outputs(days, forecast, sizes)
-    har, har_tables, har_figures = har_outputs(harness(market, sessions), sessions)
-    items = tercile_items(rows) | {RAW: raw, TARGETED: targeted, HAR_ITEM: har}
+    items = tercile_items(rows) | {RAW: raw, TARGETED: targeted}
     if any(row["days"] for row in rows):
         tables = tables | {TERCILES: pa.Table.from_pylist(rows)}
         figures = figures | {
@@ -243,8 +239,26 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
                 [f"{row['days']} days" for row in rows],
             )
         }
+    return items, tables, figures
+
+
+def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
+    days = days_of(view)
+    size = len(days.net)
+    market = market_of(view)
+    if market is None:
+        return needs_market(size)
+    sessions = view.record["sessions_per_year"]
+    har, tables, figures = har_outputs(harness(market, sessions), sessions)
+    items = {HAR_ITEM: har}
+    if not days.known:
+        items |= no_pnl_items(size, {"reason": UNKNOWN_DAY})
+        return Output(items=items, tables=tables, figures=figures)
+    found, pnl_tables, pnl_figures = pnl_outputs(days, market)
     return Output(
-        items=items, tables=tables | har_tables, figures=figures | har_figures
+        items=items | found,
+        tables=tables | pnl_tables,
+        figures=figures | pnl_figures,
     )
 
 

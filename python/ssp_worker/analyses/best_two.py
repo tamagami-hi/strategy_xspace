@@ -1,7 +1,7 @@
 import numpy as np
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
-from ssp_worker.comparison import compare
+from ssp_worker.comparison import compare, why_uncompared
 from ssp_worker.inputs import SweepView, Trial
 from ssp_worker.report import item
 from ssp_worker.series import days_from, excess_returns
@@ -76,7 +76,8 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         return unknown("the best two trials made the same days", size, counts)
     found = compare(series[0], series[1], reps, seeded.rng)
     if found is None:
-        return unknown("too few days, or a trial that does not vary", size, counts)
+        names = [f"trial {trial.index}" for trial in (first, second)]
+        return unknown(why_uncompared(*series, names), size, counts)
     params = counts | {
         "objective": sweep.objective,
         "compared": [first.index, second.index],

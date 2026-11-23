@@ -3,7 +3,7 @@ import numpy as np
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.analyses.best_two import shared_excess
 from ssp_worker.compare_inputs import CompareView
-from ssp_worker.comparison import compare
+from ssp_worker.comparison import compare, why_uncompared
 from ssp_worker.report import item
 from ssp_worker.series import days_from
 
@@ -44,7 +44,7 @@ def compute(subject: CompareView, seeded: Seeded, parameters: dict) -> Output:
         return unknown("the two runs made the same days", size, params)
     found = compare(series[0], series[1], reps, seeded.rng)
     if found is None:
-        return unknown("too few days, or a run that does not vary", size, params)
+        return unknown(why_uncompared(*series, params["compared"]), size, params)
     params |= {
         "p_value": found.p_value,
         "standard_error": found.standard_error,

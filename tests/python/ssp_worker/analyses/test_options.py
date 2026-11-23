@@ -7,6 +7,8 @@ from builders import daily_view, fixed_market, fixed_series, market_row, session
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import (
     ITEMS,
+    IV_PERCENTILE,
+    IV_RANK,
     LOOKBACK,
     PREMIUM,
     RANK_WINDOW,
@@ -155,21 +157,146 @@ def test_a_table_too_short_for_the_lag_blames_the_lag_not_a_missing_pair():
     )
 
 
-def test_no_iv_at_all_says_no_day_has_the_pair():
-    rows = [row | {"atm_iv_open": None} for row in MARKET]
-    found = compute(view_over(rows), NONE, {}).items
-    assert found[PREMIUM]["value"] is None
-    assert found[PREMIUM]["params"].get("reason") == (
+NEEDED = "an ATM IV needs a risk-free rate in force and a quote"
+NO_HISTORY = "no known value has 20 known sessions before it"
+SESSIONS_KNOWN = "the ATM IV at the {} is known on {} of 200 sessions: " + NEEDED
+
+
+def reason_over(rows, key):
+    found = compute(view_over(rows), NONE, {}).items[key]
+    assert found["value"] is None
+    return found["params"].get("reason")
+
+
+def knowing(column, count):
+    return [
+        row if place < count else row | {column: None}
+        for place, row in enumerate(MARKET)
+    ]
+
+
+@pytest.mark.parametrize("key", [SPREAD, PREMIUM])
+def test_no_iv_at_the_open_counts_the_sessions_and_says_what_one_needs(key):
+    assert len(MARKET) == 200
+    rows = knowing("atm_iv_open", 0)
+    assert reason_over(rows, key) == SESSIONS_KNOWN.format("open", 0)
+
+
+@pytest.mark.parametrize("key", [IV_RANK, IV_PERCENTILE])
+def test_no_iv_at_the_close_counts_the_sessions_and_says_what_one_needs(key):
+    rows = knowing("atm_iv_close", 0)
+    assert reason_over(rows, key) == SESSIONS_KNOWN.format("close", 0)
+
+
+@pytest.mark.parametrize("key", [IV_RANK, IV_PERCENTILE])
+def test_too_few_ivs_at_the_close_count_the_sessions_and_the_history(key):
+    rows = knowing("atm_iv_close", 20)
+    counted = SESSIONS_KNOWN.format("close", 20)
+    assert reason_over(rows, key) == f"{NO_HISTORY}; {counted}"
+
+
+def test_a_short_table_whose_every_iv_is_known_blames_the_history_alone():
+    assert reason_over(MARKET[:5], IV_RANK) == NO_HISTORY
+
+
+def test_a_few_ivs_with_no_lag_say_both_what_is_short_and_what_is_known():
+    rows = knowing("atm_iv_open", LOOKBACK)
+    counted = SESSIONS_KNOWN.format("open", LOOKBACK)
+    assert reason_over(rows, SPREAD) == (
+        f"no day has the ATM IV and {LOOKBACK} sessions of realised variance before "
+        f"it; {counted}"
+    )
+
+
+def test_ivs_with_no_realised_variance_do_not_blame_the_rate():
+    rows = [row | {"realised_var_1s": None} for row in MARKET]
+    assert reason_over(rows, PREMIUM) == (
         "no day has both the ATM IV and the realised variance"
     )
 
 
 def test_a_rank_with_no_history_counts_known_values_only():
     rows = [row | {"vix_close": None} for row in MARKET]
-    found = compute(view_over(rows), NONE, {}).items
-    assert found[VIX_PERCENTILE]["params"].get("reason") == (
-        "no known value has 20 known sessions before it"
-    )
-    assert found[VIX_RANK]["params"].get("reason") == (
-        "no known value has 20 known sessions before it, or they do not vary"
-    )
+    assert reason_over(rows, VIX_PERCENTILE) == NO_HISTORY
+    assert reason_over(rows, VIX_RANK) == NO_HISTORY
+
+
+@pytest.mark.parametrize(
+    ("key", "column"), [(VIX_RANK, "vix_close"), (IV_RANK, "atm_iv_close")]
+)
+def test_a_rank_over_values_that_do_not_vary_says_only_that(key, column):
+    rows = [row | {column: 1500} for row in MARKET]
+    assert reason_over(rows, key) == "the sessions ranked do not vary"
+
+
+@pytest.mark.parametrize("key", [VIX_RANK, VIX_PERCENTILE, IV_RANK, IV_PERCENTILE])
+def test_a_rank_names_the_day_it_is_for(key):
+    last = MARKET[-1]["date"].isoformat()
+    found = compute(view_over(), NONE, {}).items[key]
+    assert found["params"].get("date") == last
+    rows = [*MARKET[:-1], MARKET[-1] | {"vix_close": None, "atm_iv_close": None}]
+    earlier = compute(view_over(rows), NONE, {}).items[key]
+    assert earlier["params"].get("date") == MARKET[-2]["date"].isoformat()
+
+
+def test_an_unknown_rank_names_no_day():
+    rows = knowing("atm_iv_close", 0)
+    found = compute(view_over(rows), NONE, {}).items[IV_RANK]
+    assert "date" not in found["params"]
+
+
+def test_without_a_market_table_an_item_keeps_its_method_and_unit():
+    known = compute(view_over(), NONE, {}).items
+    missing = compute(daily_view(NETS), NONE, {}).items
+    for key in ITEMS:
+        assert missing[key]["method"] == known[key]["method"]
+        assert missing[key]["unit"] == known[key]["unit"]
+
+
+def names_in(output, figure):
+    return [trace["name"] for trace in figure_spec(output.figures[figure])["data"]]
+
+
+def title_of(output, figure):
+    return figure_spec(output.figures[figure])["layout"]["title"]["text"]
+
+
+def test_the_legends_are_names_a_reader_knows():
+    output = compute(view_over(), NONE, {})
+    assert names_in(output, "options_rank") == [
+        "India VIX rank",
+        "India VIX percentile",
+        "ATM IV rank",
+        "ATM IV percentile",
+    ]
+    assert names_in(output, "options_iv_realised") == ["ATM IV at the open", "Realised"]
+    assert output.tables["options_rank"].column_names == [
+        "date",
+        "vix_rank",
+        "vix_percentile",
+        "atm_iv_rank",
+        "atm_iv_percentile",
+    ]
+
+
+def test_a_series_with_no_known_value_is_not_drawn_nor_named_in_the_title():
+    rows = [row | {"atm_iv_open": None, "atm_iv_close": None} for row in MARKET]
+    output = compute(view_over(rows), NONE, {})
+    assert names_in(output, "options_rank") == [
+        "India VIX rank",
+        "India VIX percentile",
+    ]
+    assert names_in(output, "options_iv_realised") == ["Realised"]
+    assert "ATM IV" not in title_of(output, "options_iv_realised")
+    unread = [row | {"realised_var_1s": None} for row in MARKET]
+    output = compute(view_over(unread), NONE, {})
+    assert names_in(output, "options_iv_realised") == ["ATM IV at the open"]
+    assert "realised" not in title_of(output, "options_iv_realised")
+
+
+def test_a_figure_with_nothing_known_is_not_drawn():
+    nothing = {name: None for name in ("vix_close", "atm_iv_open", "atm_iv_close")}
+    rows = [row | nothing | {"realised_var_1s": None} for row in MARKET]
+    output = compute(view_over(rows), NONE, {})
+    assert output.figures == {}
+    assert set(output.tables) == {"options_rank", "options_iv_realised"}

@@ -92,10 +92,10 @@ def test_the_same_seed_gives_the_same_items():
 @pytest.mark.parametrize(
     ("sweep", "reason"),
     [
-        (sweep_of([trial_of(0, [1] * 20)]), "fewer than 11 days or 2 trials"),
+        (sweep_of([trial_of(0, [1] * 20)]), "fewer than 2 trials"),
         (
             sweep_of([trial_of(0, [1, 2]), trial_of(1, [3, 4])]),
-            "fewer than 11 days or 2 trials",
+            "fewer than 11 days: 2",
         ),
         (
             sweep_of([trial_of(0, [5] * 20), trial_of(1, [5] * 20)]),

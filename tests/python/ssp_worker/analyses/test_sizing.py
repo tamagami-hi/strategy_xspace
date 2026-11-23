@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from builders import daily_view, fixed_series
+from builders import daily_view, day_row, fixed_series, session_dates, view_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.sizing import (
@@ -193,7 +193,24 @@ def test_a_series_that_supports_no_size_draws_no_curve():
     assert output.tables == {} and output.figures == {}
 
 
-def test_a_short_series_is_null_and_says_why():
-    found = compute(view_of_days([100, -50, 25]), seeded(), {}).items
-    assert found["sizing.kelly_empirical"]["value"] is None
-    assert "fewer than 11 days" in found["sizing.kelly_empirical"]["params"]["reason"]
+def an_unknown_day():
+    when = session_dates(12)
+    rows = [day_row(day, 100 + place) for place, day in enumerate(when[:-1])]
+    rows.append(day_row(when[-1], 5, net_pnl=None))
+    return view_of(rows, capital=CAPITAL, rates=RATE, sessions=SESSIONS)
+
+
+@pytest.mark.parametrize(
+    ("view", "reason"),
+    [
+        (an_unknown_day(), "a day of unknown P&L"),
+        (view_of_days([100, -50, 25]), "fewer than 11 days: 3"),
+        (view_of_days([0] * 20), "the days do not vary"),
+    ],
+    ids=["an unknown day", "a short series", "a flat series"],
+)
+@pytest.mark.parametrize("key", ["kelly_continuous", "kelly_empirical"])
+def test_a_series_with_no_kelly_says_the_one_reason_that_applies(view, reason, key):
+    found = compute(view, seeded(), {}).items[f"sizing.{key}"]
+    assert found["value"] is None
+    assert found["params"]["reason"] == reason

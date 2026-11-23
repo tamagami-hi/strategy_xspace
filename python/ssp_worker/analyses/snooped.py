@@ -14,6 +14,7 @@ STEPM = f"{NAME}.stepm"
 MCS = f"{NAME}.mcs"
 REPS = 1000
 FEWEST_DAYS = 11
+FEWEST_TRIALS = 2
 AGAINST = "of the trials' daily net P&L against zero"
 CHECK_METHOD = f"White's Reality Check, unstudentised, {AGAINST}"
 SPA_METHOD = f"Hansen's SPA, studentised, the consistent p-value, {AGAINST}"
@@ -56,8 +57,10 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     reason = incomplete_reason(sweep, matrix)
     if reason is not None:
         return unknown(f"{reason}, and every trial counts", size, counts)
-    if size < FEWEST_DAYS or count < 2:
-        return unknown(f"fewer than {FEWEST_DAYS} days or 2 trials", size, counts)
+    if size < FEWEST_DAYS:
+        return unknown(f"fewer than {FEWEST_DAYS} days: {size}", size, counts)
+    if count < FEWEST_TRIALS:
+        return unknown(f"fewer than {FEWEST_TRIALS} trials", size, counts)
     if np.ptp(matrix.pnl.mean(axis=1)) == 0:
         return unknown("the trials do not vary", size, counts)
     found = snooping(matrix.pnl, reps, seeded.rng)

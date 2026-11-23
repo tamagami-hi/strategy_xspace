@@ -51,6 +51,13 @@ UNDEFINED = {
     "min_trl": "the Sharpe ratio is not above zero",
 }
 OTHERWISE = "undefined on these days"
+UNKNOWN_DAY = "a day of unknown P&L"
+UNKNOWN_TRADE = "a trade of unknown P&L"
+UNKNOWN_GROSS = "a day of unknown gross P&L"
+NET, GROSS = "net", "gross"
+FROM_GROSS = "block length from the daily gross P&L: a day's net P&L is unknown"
+ONE_VALUE = "every resample gives the same value"
+NO_VALUE = "no resample has a value"
 BY_TRADE = {"win_rate", "avg_win", "avg_loss", "profit_factor", "expectancy_trade"}
 NEEDS_CAPITAL = {"sharpe", "sortino", "psr_0", "min_trl"}
 SCENARIOS = {"max_drawdown", "max_drawdown_trading_days"}
@@ -62,10 +69,20 @@ DRAWN = {
 }
 
 
-def block_length(net: np.ndarray) -> float | None:
-    if len(net) < FEWEST_DAYS or np.ptp(net) == 0:
-        return None
-    found = float(optimal_block_length(net)["stationary"].iloc[0])
+def basis_of(frame: Frame) -> tuple[str, np.ndarray]:
+    return (GROSS, frame.gross) if np.isnan(frame.net).any() else (NET, frame.net)
+
+
+def why_no_block(basis: str, series: np.ndarray) -> str | None:
+    if np.isnan(series).any():
+        return f"no block length: {UNKNOWN_GROSS}"
+    if len(series) < FEWEST_DAYS:
+        return f"fewer than {FEWEST_DAYS} days: {len(series)}"
+    return f"the daily {basis} P&L does not vary" if np.ptp(series) == 0 else None
+
+
+def block_length(series: np.ndarray) -> float:
+    found = float(optimal_block_length(series)["stationary"].iloc[0])
     return max(found, 1.0)
 
 
@@ -148,15 +165,39 @@ def why_none(metric: str, frame: Frame, found: dict, params: dict) -> dict:
     return explained(params, found[metric], UNDEFINED.get(metric, OTHERWISE))
 
 
+def why_unread(metric: str, frame: Frame, found: dict) -> str | None:
+    if np.isfinite(found[metric]):
+        return None
+    if metric in BY_TRADE:
+        return UNKNOWN_TRADE if np.isnan(frame.wins).any() else None
+    if metric == "gross_pnl":
+        return UNKNOWN_GROSS
+    return UNKNOWN_DAY if np.isnan(frame.net).any() else None
+
+
+def bare_item(metric: str, frame: Frame, found: dict, reason: str) -> dict:
+    needs = needs_of(metric, frame)
+    return item(
+        found[metric],
+        sample_of(metric, found),
+        unit_of(metric, found["pi"]),
+        METHOD,
+        params={"reason": reason} if needs is None else {},
+        needs=needs,
+    )
+
+
+def why_bare(metric: str, frame: Frame, found: dict, reason: str) -> str:
+    if np.isfinite(found[metric]):
+        return reason
+    unread = why_unread(metric, frame, found)
+    return unread or UNDEFINED.get(metric, OTHERWISE)
+
+
 def bare_items(frame: Frame, found: dict, reason: str) -> dict:
     return {
-        f"{NAME}.{metric}": item(
-            found[metric],
-            sample_of(metric, found),
-            unit_of(metric, found["pi"]),
-            METHOD,
-            params={"reason": reason},
-            needs=needs_of(metric, frame),
+        f"{NAME}.{metric}": bare_item(
+            metric, frame, found, why_bare(metric, frame, found, reason)
         )
         for metric in METRICS
     }
@@ -187,37 +228,58 @@ def table_of(rows: list[dict]) -> pa.Table:
     return pa.Table.from_pylist(rows, schema=schema)
 
 
-def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int):
+def row_of(metric: str, value: float, ci, method: str | None, defined: int) -> dict:
+    low, high = ci or (None, None)
+    return {
+        "metric": metric,
+        "value": value if np.isfinite(value) else None,
+        "low": low,
+        "high": high,
+        "interval": method,
+        "replicates": defined,
+    }
+
+
+def reading_of(metric: str, basis: str) -> dict:
+    if metric in SCENARIOS:
+        return {"reading": SCENARIO}
+    return {"reading": FROM_GROSS} if basis == GROSS else {}
+
+
+def interval_item(metric: str, frame: Frame, found: dict, ci, params, seed) -> dict:
+    if ci is None and np.isfinite(found[metric]):
+        params = params | {"reason": ONE_VALUE if params["replicates"] else NO_VALUE}
+    return item(
+        found[metric],
+        sample_of(metric, found),
+        unit_of(metric, found["pi"]),
+        METHOD,
+        params=why_none(metric, frame, found, params),
+        ci=ci,
+        seed=seed,
+        needs=needs_of(metric, frame),
+    )
+
+
+def intervals(
+    frame: Frame, found: dict, basis: str, block: float, seeded: Seeded, reps: int
+):
     drawn = replicates(frame, block, reps, seeded.rng)
     jackknife = leave_one_out(frame)
     items, rows, figures = {}, [], {}
     for metric in METRICS:
+        unread = why_unread(metric, frame, found)
+        if unread is not None:
+            items[f"{NAME}.{metric}"] = bare_item(metric, frame, found, unread)
+            rows.append(row_of(metric, found[metric], None, None, 0))
+            continue
         ci, method, defined = interval(drawn[metric], found[metric], jackknife[metric])
         params = {"block": block, "reps": reps, "replicates": defined}
-        params |= {"interval": method} | label_of(frame)
-        if metric in SCENARIOS:
-            params["reading"] = SCENARIO
-        items[f"{NAME}.{metric}"] = item(
-            found[metric],
-            sample_of(metric, found),
-            unit_of(metric, found["pi"]),
-            METHOD,
-            params=why_none(metric, frame, found, params),
-            ci=ci,
-            seed=seeded.seed,
-            needs=needs_of(metric, frame),
+        params |= {"interval": method} | label_of(frame) | reading_of(metric, basis)
+        items[f"{NAME}.{metric}"] = interval_item(
+            metric, frame, found, ci, params, seeded.seed
         )
-        low, high = ci or (None, None)
-        rows.append(
-            {
-                "metric": metric,
-                "value": found[metric] if np.isfinite(found[metric]) else None,
-                "low": low,
-                "high": high,
-                "interval": method,
-                "replicates": defined,
-            }
-        )
+        rows.append(row_of(metric, found[metric], ci, method, defined))
         if metric in DRAWN and ci is not None:
             figures[f"{NAME}_{metric}"] = figure_of(
                 metric, drawn[metric], found[metric], ci
@@ -231,13 +293,12 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     found = observed(frame) if len(frame.net) else None
     if found is None:
         return Output(items={})
-    if np.isnan(frame.net).any():
-        return Output(items=bare_items(frame, found, "a day of unknown P&L"))
-    block = block_length(frame.net)
-    if block is None:
-        reason = f"fewer than {FEWEST_DAYS} days, or a series with no variation"
+    basis, series = basis_of(frame)
+    reason = why_no_block(basis, series)
+    if reason is not None:
         return Output(items=bare_items(frame, found, reason))
-    items, rows, figures = intervals(frame, found, block, seeded, reps)
+    block = block_length(series)
+    items, rows, figures = intervals(frame, found, basis, block, seeded, reps)
     return Output(items=items, tables={NAME: table_of(rows)}, figures=figures)
 
 

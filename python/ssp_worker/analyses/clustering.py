@@ -9,7 +9,6 @@ from ssp_worker.inputs import View
 from ssp_worker.report import item
 from ssp_worker.series import days_of, market_of
 from ssp_worker.volatility import (
-    FEWEST_RETURNS,
     MODELS,
     REFIT_SESSIONS,
     Forecast,
@@ -18,7 +17,10 @@ from ssp_worker.volatility import (
     forecast_variance,
     half_life,
     market_returns,
+    never_settles,
+    no_fit,
     persistence,
+    too_few,
 )
 
 NAME = "clustering"
@@ -33,6 +35,12 @@ MODEL_METHOD = (
     f"the returns before each window of {REFIT_SESSIONS} sessions"
 )
 LABELS = {"garch": "GARCH(1,1)", "gjr": "GJR-GARCH(1,1)", "egarch": "EGARCH(1,1)"}
+LEGEND = {"garch": "GARCH", "gjr": "GJR-GARCH", "egarch": "EGARCH"}
+REALISED = "Realised"
+REVERSED = "had a negative size effect"
+UNSETTLED = (
+    "the fit sits at its boundary (persistence {:.4g}), so its volatility never settles"
+)
 TESTS = ("arch_lm", "mcleod_li")
 NEEDS_MARKET = "market table"
 
@@ -88,18 +96,31 @@ def usable(values: np.ndarray, known: bool) -> tuple[np.ndarray | None, str | No
     return values, None
 
 
+def why_no_fit(forecast: Forecast, size: int) -> str:
+    if forecast.fits == 0:
+        return too_few(size, "returns")
+    return no_fit(forecast.fits, forecast.unconverged, REVERSED)
+
+
 def model_item(name: str, forecast: Forecast, size: int) -> dict:
     method = MODEL_METHOD.format(LABELS[name])
-    params = {"fits": forecast.fits, "failed": forecast.failed}
+    params = {
+        "fits": forecast.fits,
+        "failed": forecast.failed,
+        "at_boundary": forecast.at_boundary,
+    }
     if forecast.fitted is None:
-        reason = f"fewer than {FEWEST_RETURNS + 1} returns, or no fit converged"
-        return item(None, size, "persistence", method, params | {"reason": reason})
+        params |= {"reason": why_no_fit(forecast, size)}
+        return item(None, size, "persistence", method, params)
     persistent = persistence(name, forecast.fitted)
     params |= {
         "fitted": forecast.fitted,
         "fitted_through": forecast.fitted_through.isoformat(),
-        "half_life_sessions": half_life(persistent),
     }
+    if never_settles(persistent):
+        params |= {"reason": UNSETTLED.format(persistent)}
+        return item(None, size, "persistence", method, params)
+    params |= {"half_life_sessions": half_life(persistent)}
     return item(persistent, size, "persistence", method, params)
 
 
@@ -107,15 +128,20 @@ def optional(values: np.ndarray) -> list:
     return [None if np.isnan(value) else float(value) for value in values]
 
 
+def settled_variance(forecast: Forecast) -> np.ndarray:
+    return np.where(forecast.bounded, np.nan, forecast.variance)
+
+
 def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None):
     scale = 1.0 if sessions is None else sessions
     columns = {
-        name: annualised(forecast.variance, scale)
+        name: annualised(settled_variance(forecast), scale)
         for name, forecast in forecasts.items()
     }
-    known = np.isfinite(np.column_stack(list(columns.values()))).any(axis=1)
-    if not known.any():
+    if not np.isfinite(np.column_stack(list(columns.values()))).any():
         return {}, {}
+    fitted = np.column_stack([forecast.variance for forecast in forecasts.values()])
+    known = np.isfinite(fitted).any(axis=1)
     realised = dict(zip(market.dates, market.realised_var))
     realised_vol = PERCENT_SCALE * annualised(
         np.array([realised[day] for day in returns.dates]), scale
@@ -126,8 +152,8 @@ def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None
         name: pa.array(optional(values[known]), pa.float64())
         for name, values in columns.items()
     }
-    series = {name: optional(values[known]) for name, values in columns.items()}
-    series["realised"] = optional(realised_vol[known])
+    series = {LEGEND[name]: optional(values[known]) for name, values in columns.items()}
+    series |= {REALISED: optional(realised_vol[known])}
     unit = "% a day" if sessions is None else "% annualised"
     figure = lines(
         [day.isoformat() for day in kept],

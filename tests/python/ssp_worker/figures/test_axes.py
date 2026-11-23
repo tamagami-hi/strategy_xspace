@@ -61,6 +61,18 @@ def test_a_line_figure_reads_its_x_as_labels_only_when_asked():
     assert "type" not in axis(dated, "x")
 
 
+def test_a_line_with_no_known_value_is_not_drawn():
+    series = {
+        "known": [None, 2.0],
+        "absent": [None, None],
+        "not a number": [float("nan"), np.float64("nan")],
+        "words": ["09:20", None],
+        "empty": [],
+    }
+    figure = lines(["a", "b"], series, "Title", "session", "₹")
+    assert [trace.name for trace in figure.data] == ["known", "words"]
+
+
 def test_the_run_lengths_are_labels():
     figure = run_length_figure(["2026-10-01", "2026-10-02"], np.full((2, 3), 1 / 3))
     assert axis(figure, "y").get("type") == LABELS

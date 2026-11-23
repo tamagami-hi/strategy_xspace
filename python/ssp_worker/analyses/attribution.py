@@ -2,7 +2,7 @@ import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.attribution import stack
-from ssp_worker.figures.lines import lines
+from ssp_worker.figures.lines import drawn, lines
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import explained, item
 
@@ -178,7 +178,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     return Output(
         items=items,
         tables={DAYS: attribution.days, BOOK: attribution.book},
-        figures={STACK: stack_of(rows), BOOK: book_of(rows_of(attribution.book))},
+        figures=drawn(
+            {STACK: stack_of(rows), BOOK: book_of(rows_of(attribution.book))}
+        ),
     )
 
 

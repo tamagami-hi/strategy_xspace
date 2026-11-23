@@ -211,19 +211,66 @@ def test_a_flat_burn_in_has_no_prior_and_says_so():
     assert found["params"]["reason"] == "the first 20 observations do not vary"
 
 
-@pytest.mark.parametrize("nets", [[1, 2, 3], [0] * 40])
-def test_too_little_is_null_with_its_reason(nets):
+NEED_P_AND_L = ("breaks.bocpd.pnl", "breaks.pelt", "breaks.binseg")
+UNDERLYING = "breaks.bocpd.underlying"
+
+
+def last_days(count):
+    return session_dates(count, MARKET[-count]["date"])
+
+
+def days_ending_unknown(market=MARKET):
+    when = last_days(30)
+    rows = [day_row(day, 100 + index) for index, day in enumerate(when[:-1])]
+    return view_of(rows + [day_row(when[-1], None, net_pnl=None)], market=market)
+
+
+def whole_days(nets):
+    return daily_view(nets, market=MARKET, start=last_days(len(nets))[0])
+
+
+@pytest.mark.parametrize(
+    ("nets", "reason"),
+    [([1, 2, 3], "fewer than 11 days: 3"), ([0] * 40, "the days do not vary")],
+)
+def test_too_little_p_and_l_is_null_and_says_which(nets, reason):
     output = compute(daily_view(nets), NONE, {})
-    assert output.items["breaks.pelt"]["value"] is None
-    assert (
-        "too few days, or no variation"
-        in output.items["breaks.pelt"]["params"]["reason"]
-    )
+    for key in NEED_P_AND_L:
+        assert output.items[key]["value"] is None
+        assert output.items[key]["params"]["reason"] == reason
     assert output.tables == {} and output.figures == {}
 
 
-def test_an_unknown_day_leaves_every_item_null():
-    when = session_dates(30)
-    rows = [day_row(day, 100 + index) for index, day in enumerate(when[:-1])]
-    view = view_of(rows + [day_row(when[-1], None, net_pnl=None)])
-    assert compute(view, NONE, {}).items["breaks.bocpd.pnl"]["value"] is None
+def test_an_unknown_day_leaves_every_p_and_l_item_null():
+    output = compute(days_ending_unknown(), NONE, {})
+    for key in NEED_P_AND_L:
+        assert output.items[key]["value"] is None
+        assert output.items[key]["n"] == 30
+        assert output.items[key]["params"]["reason"] == "a day of unknown P&L"
+    assert output.tables == {} and output.figures == {}
+
+
+@pytest.mark.parametrize(
+    "view",
+    [days_ending_unknown(), whole_days([1, 2, 3]), whole_days([0] * 40)],
+    ids=["an unknown day", "three days", "flat days"],
+)
+def test_the_underlying_s_breaks_need_no_p_and_l(view):
+    found = compute(view, NONE, {}).items[UNDERLYING]
+    assert found["value"] is not None
+    assert found == compute(whole_days(NETS), NONE, {}).items[UNDERLYING]
+
+
+def test_an_unknown_day_with_no_market_table_still_says_the_underlying_needs_one():
+    found = compute(days_ending_unknown(None), NONE, {}).items[UNDERLYING]
+    assert (found["value"], found.get("needs")) == (None, "market table")
+
+
+def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
+    known = compute(whole_days(NETS), NONE, {}).items
+    unknown = compute(days_ending_unknown(), NONE, {}).items
+    for key in NEED_P_AND_L:
+        assert known[key]["value"] is not None
+        assert unknown[key]["method"] == known[key]["method"]
+        assert unknown[key]["unit"] == known[key]["unit"]
+    assert unknown["breaks.pelt"]["params"]["reading"].startswith("hindsight")

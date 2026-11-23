@@ -1,6 +1,15 @@
+import math
+
 import plotly.graph_objects as go
 
 from ssp_worker.figures.diagnostics import labelled, plain_layout
+
+
+def any_known(values) -> bool:
+    return any(
+        value is not None and not (isinstance(value, float) and math.isnan(value))
+        for value in values
+    )
 
 
 def lines(
@@ -15,11 +24,16 @@ def lines(
     traces = [
         go.Scatter(x=list(x), y=list(values), mode="lines", name=name)
         for name, values in series.items()
+        if any_known(values)
     ]
     layout = labelled(plain_layout(title, x_title, y_title), *labels) | {
         "shapes": list(shapes)
     }
     return go.Figure(traces, layout=layout)
+
+
+def drawn(figures: dict[str, go.Figure]) -> dict[str, go.Figure]:
+    return {name: figure for name, figure in figures.items() if figure.data}
 
 
 def level(value: float, color: str = "#7f7f7f") -> dict:

@@ -5,6 +5,7 @@ from arch.bootstrap import CircularBlockBootstrap, optimal_block_length
 
 FEWEST_DAYS = 11
 SIZE = 0.05
+NO_ERROR = "the standard error of the difference cannot be measured on these days"
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,16 @@ def error_of(found: np.ndarray, covariance: np.ndarray, size: int) -> float:
 def block_length(first: np.ndarray, second: np.ndarray) -> int:
     lengths = optimal_block_length(np.column_stack([first, second]))["circular"]
     return max(1, round(float(lengths.max())))
+
+
+def why_uncompared(first: np.ndarray, second: np.ndarray, names) -> str:
+    size = len(first)
+    if size < FEWEST_DAYS:
+        return f"fewer than {FEWEST_DAYS} shared days: {size}"
+    for name, series in zip(names, (first, second)):
+        if np.ptp(series) == 0:
+            return f"{name} does not vary over the shared days"
+    return NO_ERROR
 
 
 def compare(

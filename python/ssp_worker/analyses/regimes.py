@@ -20,12 +20,13 @@ from ssp_worker.regimes import (
     markov_path,
 )
 from ssp_worker.report import explained, item
-from ssp_worker.series import Market, days_of, market_of
+from ssp_worker.series import Days, Market, days_of, market_of
 from ssp_worker.volatility import (
-    FEWEST_RETURNS,
     REFIT_SESSIONS,
     Returns,
     market_returns,
+    no_fit,
+    too_few,
 )
 
 MARKOV, HMM = "regimes_markov", "regimes_hmm"
@@ -42,7 +43,11 @@ METHODS = {
         f"states, {CAUSAL}"
     ),
 }
-LEGEND = "turbulent days shaded: predicted, not smoothed"
+MODELS = {MARKOV: "Markov switching", HMM: "hidden Markov model"}
+EQUITY_TITLE = "Equity and its turbulent days, {}: predicted, not smoothed"
+PROBABILITY_TITLE = "Predicted probability of the turbulent regime, {}"
+LEGEND = "turbulent days, {}"
+SINGULAR = "had a singular covariance"
 NO_LABEL = "no day of the run has a label"
 UNIT = "share of the run's labelled days that were turbulent"
 
@@ -65,26 +70,35 @@ def path_table(path: Path) -> pa.Table:
     )
 
 
-def figures_of(name: str, path: Path, days, labels: list) -> dict:
-    chosen = [label == TURBULENT for label in labels]
-    dates = [day.isoformat() for day in days.dates]
+def figures_of(name: str, path: Path, days: Days, labels: list) -> dict:
+    model = MODELS[name]
     known = np.isfinite(path.predicted[:, 1])
-    return {
-        f"{name}_equity": shaded_equity(
-            dates,
-            (np.cumsum(days.net) / PAISE_PER_RUPEE).tolist(),
-            chosen,
-            "Equity with the turbulent regime shaded",
-            LEGEND,
-        ),
+    probability = {
         f"{name}_probability": lines(
             [day.isoformat() for day, kept in zip(path.dates, known) if kept],
             {"predicted": path.predicted[known, 1].tolist()},
-            "Predicted probability of the turbulent regime",
+            PROBABILITY_TITLE.format(model),
             "session",
             "probability",
-        ),
+        )
     }
+    if not days.known:
+        return probability
+    return probability | {
+        f"{name}_equity": shaded_equity(
+            [day.isoformat() for day in days.dates],
+            (np.cumsum(days.net) / PAISE_PER_RUPEE).tolist(),
+            [label == TURBULENT for label in labels],
+            EQUITY_TITLE.format(model),
+            LEGEND.format(model),
+        )
+    }
+
+
+def why_no_fit(path: Path) -> str:
+    if path.fits == 0:
+        return too_few(len(path.dates), "observations")
+    return no_fit(path.fits, path.failed - path.singular, SINGULAR)
 
 
 def outputs_of(name: str, path: Path, view: View, seed: str | None) -> Output:
@@ -98,8 +112,8 @@ def outputs_of(name: str, path: Path, view: View, seed: str | None) -> Output:
         "refit_sessions": REFIT_SESSIONS,
     }
     if path.fitted is None:
-        reason = f"fewer than {FEWEST_RETURNS + 1} observations, or no fit converged"
-        found = item(None, 0, UNIT, METHODS[name], params | {"reason": reason})
+        said = params | {"reason": why_no_fit(path)}
+        found = item(None, 0, UNIT, METHODS[name], said)
         return Output(items={key_of(name): found})
     params |= {
         "fitted": path.fitted,

@@ -114,19 +114,91 @@ def test_the_fixture_view_s_stored_labels_are_read(folder):
     assert output.items["conditional.regimes"]["value"] == 2
 
 
-def test_no_labels_or_an_unknown_day_is_null_with_its_reason():
-    when = session_dates(2)
-    bare = compute(view_of([day_row(when[0], 5)]), NONE, {})
+def test_no_labels_is_null_with_its_reason():
+    bare = compute(view_of([day_row(session_dates(1)[0], 5)]), NONE, {})
     assert bare.items["conditional.regimes"]["value"] is None
     assert (
         bare.items["conditional.regimes"]["params"]["reason"]
         == "no day has a rule label"
     )
-    unknown = view_of(
-        [
-            day_row(when[0], 5, regime_labels=[("trend", "up")]),
-            day_row(when[1], None, net_pnl=None),
-        ]
+
+
+def test_no_labels_past_an_unknown_day_still_says_there_are_no_labels():
+    when = session_dates(2)
+    view = view_of([day_row(when[0], 5), day_row(when[1], 5, net_pnl=None)])
+    found = compute(view, NONE, {}).items["conditional.regimes"]
+    assert found["params"]["reason"] == "no day has a rule label"
+
+
+def view_with_an_unknown_day(place):
+    when = session_dates(len(NETS))
+    rows = [
+        day_row(
+            day,
+            net,
+            net_pnl=None if index == place else net,
+            regime_labels=[] if mark is None else [("trend", mark)],
+        )
+        for index, (day, net, mark) in enumerate(zip(when, NETS, MARKS))
+    ]
+    return view_of(rows, capital=CAPITAL, sessions=SESSIONS)
+
+
+def test_an_unknown_day_blanks_its_own_label_s_p_and_l_alone():
+    output = compute(view_with_an_unknown_day(0), NONE, {})
+    item = output.items["conditional.regimes"]
+    assert item["value"] == 1
+    assert item["params"]["labelled_days"] == {"trend": 9}
+    assert item["params"]["reading"] == (
+        "days of unknown P&L: 1 of 10; a label that holds one shows no P&L, and no "
+        "label's share of the total is known"
     )
-    reason = compute(unknown, NONE, {}).items["conditional.regimes"]["params"]["reason"]
-    assert reason == "a day of unknown P&L"
+    up, down = row_for(output, "up"), row_for(output, "down")
+    assert up["days"] == 5
+    assert up["days_traded"] == 5
+    assert (up["net_pnl"], up["mean_net_pnl"], up["max_drawdown"]) == (None,) * 3
+    assert down["net_pnl"] == -200
+    assert down["share_of_net_pnl"] is None
+    assert output.tables["conditional_transitions"].num_rows > 0
+
+
+def view_with_an_unknown_trade(place):
+    when = session_dates(len(NETS))
+    rows = [
+        day_row(day, net, regime_labels=[] if mark is None else [("trend", mark)])
+        for day, net, mark in zip(when, NETS, MARKS)
+    ]
+    trades = [
+        trade_row(day, net, trade_id=index + 1)
+        | ({"net_pnl": None} if index == place else {})
+        for index, (day, net) in enumerate(zip(when, NETS))
+        if net
+    ]
+    return view_of(rows, trades, capital=CAPITAL, sessions=SESSIONS)
+
+
+def test_a_label_s_win_rate_needs_its_own_trades_alone():
+    output = compute(view_with_an_unknown_trade(0), NONE, {})
+    up, down = row_for(output, "up"), row_for(output, "down")
+    assert (up["trades"], up["win_rate"], up["avg_win"]) == (5, None, None)
+    assert up["net_pnl"] == 1050
+    assert down["win_rate"] == 1 / 2
+    assert (down["avg_win"], down["avg_loss"]) == (200, -400)
+    assert down["profit_factor"] == 1 / 2
+
+
+def test_an_unknown_mean_is_a_gap_in_the_bars_and_never_a_zero():
+    output = compute(view_with_an_unknown_day(0), NONE, {})
+    bars = figure_spec(output.figures["conditional_trend"])["data"][0]
+    assert bars["x"] == ["down", "flat", "up"]
+    assert bars["y"][2] is None
+    assert bars["y"][0] == pytest.approx(-200 / 3 / 100)
+
+
+def test_with_every_mean_unknown_no_bar_is_drawn():
+    when = session_dates(2)
+    rows = [day_row(day, 5, net_pnl=None, regime_labels=[("g", "up")]) for day in when]
+    output = compute(view_of(rows), NONE, {})
+    assert output.items["conditional.regimes"]["value"] == 1
+    assert output.figures == {}
+    assert output.tables["conditional"].num_rows == 1
