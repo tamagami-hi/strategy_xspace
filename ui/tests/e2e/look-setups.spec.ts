@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { csrfOf, fromTheMenu, signedInAsAdmin } from './support'
+import { csrfOf, fromTheMenu, signedInAsAdmin, tokenRadius } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -9,7 +9,6 @@ const SHOTS = fileURLToPath(new URL('../../../.temp/setups/shots/', import.meta.
 const VIEWPORT = { width: 1280, height: 800 }
 const PAGE_COLOURS = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const THEMES = ['dark', 'light'] as const
-const PANEL_RADIUS = '14px'
 const MONO = /^"IBM Plex Mono"/
 const DISPLAY = /^"Space Grotesk"/
 const STRATEGY = 'the looked-at straddle'
@@ -83,7 +82,7 @@ async function looked(page: Page, name: string, theme: Theme) {
 }
 
 async function panelLooks(page: Page, panel: Locator) {
-  expect(await style(panel, 'border-top-left-radius')).toBe(PANEL_RADIUS)
+  expect(await style(panel, 'border-top-left-radius')).toBe(await tokenRadius(page, '--radius-panel'))
   expect(await style(panel, 'background-color')).toBe(await token(page, '--color-surface'))
 }
 

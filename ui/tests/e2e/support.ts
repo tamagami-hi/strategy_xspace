@@ -151,3 +151,14 @@ export async function roomForJobs(page: Page, needed: number) {
     .poll(createdThisMinute, { timeout: ROOM_WAIT_MS, intervals: [1_000] })
     .toBeLessThanOrEqual(JOBS_A_MINUTE - needed)
 }
+
+export function tokenRadius(page: Page, name: string) {
+  return page.evaluate((variable) => {
+    const probe = document.createElement('span')
+    probe.style.borderTopLeftRadius = `var(${variable})`
+    document.body.append(probe)
+    const radius = getComputedStyle(probe).borderTopLeftRadius
+    probe.remove()
+    return radius
+  }, name)
+}

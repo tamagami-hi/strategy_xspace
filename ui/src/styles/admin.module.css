@@ -233,14 +233,6 @@
   margin: 0;
   color: var(--color-problem);
 }
-.reminder {
-  margin: 0;
-  padding: var(--space-2) var(--space-snug);
-  border: var(--hairline) solid var(--color-problem);
-  border-radius: var(--radius);
-  color: var(--color-problem);
-  font-weight: 600;
-}
 .secret {
   padding: 0.125rem var(--space-1);
   background: var(--color-surface-2);

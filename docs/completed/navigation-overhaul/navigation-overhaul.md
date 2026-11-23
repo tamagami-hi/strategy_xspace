@@ -1,6 +1,8 @@
 # Navigation overhaul: every page one step from the menu, in a new look (D9)
 
-**Status:** approved by the operator on 2026-11-23, with the new look ("Approve it"), recorded as UI-2.
+**Status: built in D9** (2026-11-23, [the build log record](../../records/buildlog.json) D9): `e2c8433` the themes, the menu, breadcrumbs and search; `5889bd9` the home and the Analyses list; `bf71077` every link checked; `32cbb3f` the charts in both themes; `ad9eb5a`, `97aefc7`, `b37748f` and `6a5763d` the results, the setups, the builder and admin in the new look; `b88c2cd` the steadiness journeys standing alone; and the close. [The dashboard](../../plans/next/dashboard.md) describes what is built. Approved by the operator on 2026-11-23 with the new look ("Approve it"), recorded as UI-2; since then UI-3 changed its gain and loss (§4), UI-4 kept it to the desktop (§2) and UI-5 put one read-only line in a shared or another user's header.
+
+**Where the build differs from this plan:** Overview is named Home; a breadcrumb names the list above a page and not a chain (an analysis's is Analyses, the page's own title naming its run or sweep), and an admin page's is Admin and its group; the theme switch sits in the top bar, not the Account group, which holds Change password and Sign out; search lists the pages until something is typed, and at most 40 matches; the menu still folds to its icons, as D3 built it.
 
 The approved mockups are in [navigation-overhaul-mockups/](navigation-overhaul-mockups/): Home, Run result, New run and Brokerage plans. Each switches between the dark and light themes with its theme button. They are the guide to the look; this plan is the authority on what each page holds.
 
@@ -69,6 +71,8 @@ Every admin page is its own entry. The tab strips go, or stay only as a second w
 - The **job indicator**, the **market status** (and, after D8, whether work is held) and the **user menu**, as today.
 - **At 375 wide:** the menu becomes a drawer, and the breadcrumbs shorten to the parent page's name.
 
+**Not built (UI-4, 2026-11-23):** D9 designs the desktop only. No 375-wide drawer and no shortened breadcrumbs were built: D3's drawer still opens the menu below 48 rem, restyled only by the tokens, the breadcrumbs stay whole, and at that width the search button and the market chip are hidden. The crawl and the 375-wide journeys that already existed keep passing; none was parked.
+
 ### The dashboard home
 
 Overview becomes a dashboard. A plain user sees only their own figures and anything shared with them:
@@ -105,14 +109,16 @@ The operator chose one design with two themes: look A as dark and look B as ligh
 | Text, muted, soft | `#E6EAF0`, `#9AA4B2`, `#C9D1DB` | `#0F172A`, `#5B6474`, `#374151` |
 | Accent, on accent | `#F2A93B` (amber), `#111111` | `#0B6B53` (emerald), `#FFFFFF` |
 | Accent tint | `#2A2216` | `#E7F4EF` |
-| Gain, loss, unknown | `#3FB950`, `#FF7B72`, `#F2A93B` | `#0B6B53`, `#B42318`, `#8A5A00` |
+| Gain, loss, unknown | `#1DE38F`, `#F83C5C`, `#F2A93B` (UI-3) | `#0B6B53`, `#B42318`, `#8A5A00` |
+
+**Gain and loss (UI-3, 2026-11-23).** Only these changed from UI-2. Dark takes the trading terminal's mint `#1DE38F` and crimson `#F83C5C` in place of UI-2's `#3FB950` and `#FF7B72`, for text, tiles and charts alike. Light keeps `#0B6B53` and `#B42318` for text and tiles, and its charts draw gain as `#43957B`, which is about 3.6:1 on white and so too light for text. Each pair stays apart for a red-green colour-blind viewer (deuteranopia deltaE 14.5 dark, 13.2 light), and every number keeps its sign.
 
 **Type.** Both themes share it:
 - Inter for text;
 - Space Grotesk for titles and large numbers;
 - IBM Plex Mono for tables, figures, labels and keys.
 
-The fonts are self-hosted, as Geist is today.
+The fonts are self-hosted, as Geist was, from `@fontsource` 5.3.0.
 
 **Shape.** Panels have 12 to 14 px corners. The menu's items are 32 to 34 px tall.
 
@@ -125,7 +131,7 @@ The fonts are self-hosted, as Geist is today.
 - UI-1: no `px` in the code. The sizes above are the mockups'; the code writes them in `rem`.
 - The shared parts in `ui/src/components/`, restyled, not rewritten.
 - Every page's content, route, payload and formula. Every number keeps its name and its basis wording.
-- §2's rules in [dashboard.md](dashboard.md).
+- §2's rules in [dashboard.md](../../plans/next/dashboard.md).
 
 ## 5. How it would be built
 
@@ -143,7 +149,7 @@ Once `shell` lands, a fourth task restyles the remaining pages to the tokens, ag
 - the builder;
 - the admin pages.
 
-A close then rewrites [dashboard.md](dashboard.md) and runs the whole suite.
+A close then rewrites [dashboard.md](../../plans/next/dashboard.md) and runs the whole suite.
 
 ## 6. What the operator chose
 
