@@ -12,7 +12,7 @@
 | --- | --- |
 | reads the archive, the replay store or the candles | the engine writes everything it needs (§3); the container mounts only `/app/data` |
 | computes a fill, a charge or a filter | an adjustment's view is written by Rust (§3), so a percentage or a VIX threshold has one meaning |
-| runs while the market is open | PRJ-6 (§5) |
+| runs while the market is open, unless the admin's hold is on | PRJ-6 (§5, D8) |
 | runs a user's code | there is none (ENG-2) |
 
 ## 2. What starts an analysis
@@ -144,9 +144,9 @@ tests/python/          the tests of §8; fixtures in tests/fixtures/
 4. The supervisor checks the outputs, records the summary and marks the job `done`; the result page draws the figures.
 5. At 10:05 the next morning the user sets "VIX above 15 at entry" and 0.5% slippage on the result. `ssp-app` recomputes the metrics at once and shows them, records the adjustment as a trial, writes `analysis/<adjustment_id>/view/` and queues a job. The market is open, so the job waits, and runs after the 15:40 close.
 
-## 5. Not while the market is open (PRJ-6)
+## 5. Not while the market is open, when the admin's hold is on (PRJ-6)
 
-**The supervisor claims no job during the F&O session in force** on a trading day: each exchange's open and close from `market_sessions` for that date, held while either is open, a weekday counting as a trading day for an exchange unless `exchange_holidays` lists it for that exchange ([architecture](../../../plans/next/architecture.md) §3, the platform's PRJ-8). Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
+**Since D8 (2026-11-23) the hold is the admin's setting `market_hours_hold`, off unless set:** off, the supervisor claims and runs analyses through the session and stops none at the open; it reads the setting at each claim and tick (`market_hours.held`), so a change needs no restart. With it on, **the supervisor claims no job during the F&O session in force** on a trading day: each exchange's open and close from `market_sessions` for that date, held while either is open, a weekday counting as a trading day for an exchange unless `exchange_holidays` lists it for that exchange ([architecture](../../../plans/next/architecture.md) §3, the platform's PRJ-8). Both tables are read from Postgres at each claim, so a changed session (15:40 from 2026-08-03; to 15:45 from 2026-12-07, the [costs reference](../../../plans/reference/indian-market-costs-and-contracts.md)) needs no release.
 
 **At the open,** a running child is terminated, its partial outputs are left to be removed by the next attempt (§4, step 2), and the job goes back to `queued` with the reason `requeued_at_open`. It starts again from the beginning after the close: an analysis is minutes at most (§7), so it keeps no partial state. A job queued during the session waits, and the dashboard says when it will start ("analysis after today's close, 15:40").
 

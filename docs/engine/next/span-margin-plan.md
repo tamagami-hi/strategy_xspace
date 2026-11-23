@@ -123,7 +123,7 @@ As the attribution does (ANA-12's spirit): **calculated when asked, from stored 
 4. It writes `view/margin.parquet` (one row per held day: `date`, `span`, `elm`, `premium`, `m_t`, `peak_ts`, `files`, `unknown_reason`), `view/margin.json` (the files read with their hashes, the row answers in force and what is not modelled) and a copy of the view's three files, each with `ssp_schema` 1 and money in `i64` paise, rounded against the trader.
 5. It queues the ordinary `analysis` job. The worker's `margin` analysis writes the report, its daily table and figures from those files alone. Once that job is `done`, `view/` goes, as for attribution.
 
-It is held while either exchange's session is open, like every job (PRJ-6, PRJ-8). Memory is `market_read`'s 384 MiB, with no day's columns open. A run whose book holds an equity leg still runs: that day is unknown (§9).
+With the admin's market-hours hold on it is held while either exchange's session is open, like every job (PRJ-6, PRJ-8). Memory is `market_read`'s 384 MiB, with no day's columns open. A run whose book holds an equity leg still runs: that day is unknown (§9).
 
 ## 8. The new metrics and where they show
 

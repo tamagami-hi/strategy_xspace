@@ -83,7 +83,7 @@ The repository functions encode the table: a read takes the caller and passes if
 | **Jobs** | every user's queued and running jobs (name, owner, kind, progress, started), cancel | cancellations |
 | **Market data** | the registry's size and last rebuild check, the archive's days per source, the store's days and their state, candle availability (BAR-4) | rebuild requests |
 | **Risk-free rate** | the RBI repo rate in percent from a date (ENG-8), its history and who entered each; a reminder on every admin page when the newest entry is more than 7 days old; nothing fetches it | every entry and correction |
-| **Exchange holidays** | the dates the market-hours hold (PRJ-6) treats as non-trading; empty means every weekday is held | every entry and removal |
+| **Exchange holidays** | the dates the market-hours hold (PRJ-6), when the admin has it on, treats as non-trading; empty then means every weekday is held | every entry and removal |
 | **Market events** | the event calendar (budgets, policy days, elections, results) the analytics break results down by | every entry and removal |
 | **A user's work** | the user's strategies and runs, opened read-only (ACC-5) | every opening |
 

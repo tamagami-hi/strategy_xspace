@@ -105,7 +105,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
    Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
 3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.
-4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session:** the stack holds backtests during it (PRJ-6), and a deploy restarts containers on the box tickvault captures on.
+4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session, when no job is running:** a deploy restarts containers on the box tickvault captures on, and since D8 jobs run through the session (PRJ-6, the admin's hold off), so a deploy stops the ones running.
 
 [`APP_GUIDE.md`](../../release_manager/stacks/strategy_space/APP_GUIDE.md) has what to expect at the first start, what reads unknown until the repo rate is entered, and how a dump is restored.
 
@@ -262,7 +262,7 @@ docker image rm ssp-feed:<tag>
 
 `ssp-app` keeps `lot_sizes` current from the broker's public instrument master. **The container needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no refresh is queued and `lot_sizes` changes only on the admin pages. The file needs no credential and no broker account (SAF-1). `ssp-app` sits on compose's `default` network for this and for Cloudflare's keys; `ssp-worker` and `ssp-postgres` have no way out.
 
-A job runs after each close, held like every job while either exchange's session is open. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh`, **Queue a lot refresh** on `/admin/market`, asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
+A job runs after each close, held like every job while either exchange's session is open only when the admin's market-hours hold is on. It downloads the file (about 35 MB) to `/app/data/tmp/lot-master.csv`, adds only the lots that differ, and removes the file whatever happened. A failure changes nothing: it is tried again 30 minutes after each failure, five tries in all, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh`, **Queue a lot refresh** on `/admin/market`, asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`.
 
 **The first real refresh is the check of the file's shape.** It has been run only against a fixture written from the columns the operator gave. If a real row differs, the job says which line and changes nothing.
 

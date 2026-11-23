@@ -17,7 +17,7 @@
   - a broker feed. **No request reaches a broker,** and nothing is pushed unless a consumer opened a stream (§5).
 - **"Up to the requested point in time"** (FEED-1): every data route takes a time `to` (and usually `from`) and answers with what had happened by `to`: candles that had **closed** by `to`, and seconds captured at or before `to`. A consumer drawing a chart "as of 11:42" gets exactly what a screen showed at 11:42, never later data.
 - **A day exists only once it is archived** (FEED-3, FEED-4). For an unarchived date `seconds`, `chain`, `snapshot` and `stream` answer `404 no_data`, and `days` and `candles`, which read a range, leave it out. Nothing falls back to an ongoing capture or a broker. Today's data comes from the broker API in the operator's other applications.
-- **The market stays open to it:** backtests never run during the F&O session (the platform's PRJ-6), but the API serves and streams throughout.
+- **The market stays open to it:** backtests run through the F&O session unless the admin holds them to the close (the platform's PRJ-6, D8), and the API serves and streams throughout either way.
 
 ## 2. Authentication
 
