@@ -30,7 +30,7 @@ fn chain(date: Date) -> Arc<DayColumns> {
 }
 
 #[test]
-fn a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view() {
+fn a_tracked_bar_is_visible_only_once_its_window_ends_and_rewinds_with_the_view() {
     let ids = Registry::default();
     let mut view = View::new(chain(date!(2026 - 10 - 29)), &ids);
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
@@ -51,12 +51,12 @@ fn a_tracked_bar_is_visible_only_after_its_window_and_rewinds_with_the_view() {
         Some(vec![(
             FIRST,
             FIRST + 60,
-            2_456_706,
+            2_456_707,
             2_456_708,
-            2_456_706,
+            2_456_707,
             2_456_708,
             None,
-            57,
+            58,
             false
         )])
     );

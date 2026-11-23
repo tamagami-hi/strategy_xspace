@@ -53,7 +53,12 @@ fn a_closed_bar_is_built_from_the_seconds_and_a_forming_one_is_not_answered() {
     let feed = feed();
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let day = DayColumns::open(&feed.archive, nifty, date!(2026 - 10 - 29), &[]).unwrap();
-    let spots: Vec<i64> = (0..day.len()).filter_map(|frame| day.spot(frame)).collect();
+    let held = |second: u64| second > OPEN_MS / 1000 && second <= OPEN_MS / 1000 + 60;
+    let spots: Vec<i64> = (0..day.len())
+        .filter(|frame| held(day.second(*frame)))
+        .filter_map(|frame| day.spot(frame))
+        .collect();
+    assert_eq!(spots.len() + 1, day.len());
     let asked = query("1m", OPEN_MS - 1000, OPEN_MS + 60_000);
     let candles = feed.candles(&spot(&feed), asked, &[session()]).unwrap();
     assert_eq!(candles.rows.len(), 1);
@@ -61,6 +66,7 @@ fn a_closed_bar_is_built_from_the_seconds_and_a_forming_one_is_not_answered() {
     assert_eq!(bar.start, OPEN_MS / 1000);
     assert_eq!(bar.end, OPEN_MS / 1000 + 60);
     assert_eq!(bar.open, spots[0]);
+    assert_ne!(Some(bar.open), day.spot(0));
     assert_eq!(bar.close, *spots.last().unwrap());
     assert_eq!(bar.high, *spots.iter().max().unwrap());
     assert_eq!(bar.low, *spots.iter().min().unwrap());

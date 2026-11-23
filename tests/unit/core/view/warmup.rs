@@ -198,14 +198,14 @@ fn the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow()
     let ids = Registry::default();
     let mut view = View::new(Arc::new(source.open(first).unwrap()), &ids);
     source.read.lock().unwrap().clear();
-    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 3);
+    let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 4);
     let report = warm_up(
         &source,
         [first, date!(2026 - 08 - 28)],
         &mut view,
         |_, _| Some(time!(15:40)),
     );
-    assert_eq!(report.shortages(), [(track, 3)]);
+    assert_eq!(report.shortages(), [(track, 4)]);
     assert!(report.read_days().is_empty());
     assert!(source.read.lock().unwrap().is_empty());
     view.advance(1_787_802_300 + 660);

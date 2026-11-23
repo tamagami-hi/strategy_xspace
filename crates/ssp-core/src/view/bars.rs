@@ -145,14 +145,14 @@ pub fn day_bars(
     let mut base_volume = None;
     let mut forming: Option<Forming> = None;
     for sample in samples {
-        if sample.second < origin {
+        if sample.second <= origin {
             base_volume = sample.volume;
             continue;
         }
-        if sample.second >= close {
+        if sample.second > close {
             break;
         }
-        let index = (sample.second - origin) / width;
+        let index = (sample.second - origin - 1) / width;
         match forming.as_mut() {
             Some(bar) if bar.window.index == index => bar.add(sample),
             _ => {

@@ -204,7 +204,7 @@ In `tests/unit/core/feed/`, `tests/unit/feed/` and `tests/integration/feed/` (RU
 - **Sources:** an index spot and VIX come from their canonical files with `meta.origin` saying so; `origin=index_fno` reads the spot leg; a day without the canonical file answers `404 no_data` unless `origin` names another.
 - **Zeros:** a price written as `0` in a fixture is absent in every format; a volume of `0` is returned as `0`.
 - **Schema 1:** a v1 fixture day answers `409 axis_untrusted`, and with `allow_untrusted=1` returns its frames with `meta.axis_untrusted: true`, a v1 frame whose vectors differ in length from the header axis being absent.
-- **Derived bars:** `source=derived` returns only bars closed by `to`, built from archived seconds with BAR-3's gap/session-cut flags. Serving them creates no file or database row.
+- **Derived bars:** `source=derived` returns only bars closed by `to`, built from archived seconds (after each bar's start up to its end) with BAR-3's gap/session-cut flags. Serving them creates no file or database row.
 - **Candles before tickvault writes them (BAR-4):** `source=candles` answers `422 unconfigured`; `source=derived` works for finished days and names its source.
 - **Formats:** JSON, Arrow and CSV of one query carry identical values.
 - **Auth:** the JWT checks of [accounts-and-access](../../completed/accounts/accounts-and-access.md) §8; the dashboard's JWT is refused; `common_name` is logged, and the secret never is.

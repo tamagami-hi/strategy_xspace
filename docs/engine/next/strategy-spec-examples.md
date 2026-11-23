@@ -178,11 +178,11 @@ It saves with **`W_SLIPPAGE_UNSET`** (spec §9): `pct_of_premium` is `null`, so 
 | Second | What happens |
 | --- | --- |
 | before the session | The 5-minute bars of the current future are built from its seconds' LTPs (BAR-3), aligned to 09:15:00 IST. EMA 21 on 5-minute bars needs 21 closed bars (the spec's §8: seeded with their SMA): the run loads previous trading days for warm-up (read, never traded; the simulator's §3), so on a day with earlier days in the archive both EMAs are already known at the session's start, carried by the previous days' bars, and move with each of today's bars from 09:20:00, when the first one closes. On a run's first day with no earlier day in the archive, they stay unknown until 21 bars have closed. |
-| 09:20:00 | The bar 09:15:00–09:19:59 becomes visible (rule 6). `timing.entry`'s range has not opened (09:45:00), so the crossing it may show is not acted on, and as an event it is gone by the next sample. |
-| 10:35:00 | The bar 10:30:00–10:34:59 is now visible, and on it EMA 9 crosses above EMA 21: the entry's rising edge. A buy is decided at 10:35:00. The stop distance is evaluated now, once: ATR(14) on the visible 5-minute bars is ₹38.20, × 2 = ₹76.40. |
+| 09:20:00 | The bar 09:15 to 09:20, its frames 09:15:01 to 09:20:00, becomes visible (rule 6). `timing.entry`'s range has not opened (09:45:00), so the crossing it may show is not acted on, and as an event it is gone by the next sample. |
+| 10:35:00 | The bar 10:30 to 10:35 is now visible, and on it EMA 9 crosses above EMA 21: the entry's rising edge. A buy is decided at 10:35:00. The stop distance is evaluated now, once: ATR(14) on the visible 5-minute bars is ₹38.20, × 2 = ₹76.40. |
 | 10:35:01 | Bought at 10:35:01's ask, say ₹25,061.00; the stop is set at ₹24,984.60 (7,640 paise below the fill). |
 | each second after | The future's LTP against the stop. At every 5-minute boundary the exit condition is evaluated on the newly visible bar. |
-| 12:10:00 | The bar 12:05:00–12:09:59 shows EMA 9 crossing below EMA 21: an exit of everything is decided. |
+| 12:10:00 | The bar 12:05 to 12:10 shows EMA 9 crossing below EMA 21: an exit of everything is decided. |
 | 12:10:01 | Sold at 12:10:01's bid. One of the day's three entries is used; the leg is flat again, so another rising edge before 14:45:00 may enter again (an entry is evaluated only while its legs are flat: the spec's §1). |
 | 15:15:00 / 15:15:01 | If a position is open: exit decided, filled at the next second's touch. |
 

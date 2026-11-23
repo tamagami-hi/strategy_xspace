@@ -1,5 +1,7 @@
 #[path = "hybrid_stop.rs"]
 mod hybrid_stop;
+#[path = "overall_close.rs"]
+mod overall_close;
 
 use crate::backtest::support::{Bench, edited, fields};
 use crate::clock::unix_second;
@@ -352,24 +354,6 @@ fn a_hybrid_stop_moves_to_its_hard_level_once_the_premium_has_decayed_and_stays_
             ms(time!(13:05:43)),
             json!({ "stop": "hard", "premium_paise": 1_270_165 })
         )]
-    );
-}
-
-#[test]
-fn an_overall_rule_on_a_candle_close_reads_the_closed_bars_never_the_crossing() {
-    let document = straddle(json!({
-        "target": { "type": "mtm", "value_paise": 20_000 },
-        "check_on": { "type": "candle_close", "timeframe": "1m" }
-    }));
-    assert_eq!(
-        run(&document)[2..],
-        both_bought_back(
-            time!(13:05:44),
-            time!(13:05:43),
-            10_150,
-            9_420,
-            FillReason::Target
-        )
     );
 }
 

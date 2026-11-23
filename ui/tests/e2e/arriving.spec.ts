@@ -4,6 +4,7 @@ import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin } from './s
 test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
+const DAY_WITH_A_BAR_CLOSING_AT_09_20 = '2026-10-26'
 let runPath = ''
 
 const SOME_FILLS = /[1-9][\d,]* fills? · excl\. brokerage/
@@ -151,7 +152,7 @@ test('a strategy with an expression attaches to a replay and trades', async ({ p
   await expect(page.getByText('No problem in the expression.')).toBeVisible()
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the watched expression, version 1' })).toBeVisible()
-  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.goto(`/replay?date=${DAY_WITH_A_BAR_CLOSING_AT_09_20}&underlying=NIFTY`)
   await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the watched expression' })
   await expect(page.getByRole('option', { name: 'version 1' })).toBeAttached()
   await page.getByRole('button', { name: 'Watch the day' }).click()

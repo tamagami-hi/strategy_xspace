@@ -31,8 +31,12 @@ fn run(document: &Document, day: Date) -> Vec<Row> {
     fills_of(folder.path())
 }
 
+fn close_of(timeframe: &str) -> Value {
+    json!({ "type": "candle_close", "timeframe": timeframe })
+}
+
 fn minute_close() -> Value {
-    json!({ "type": "candle_close", "timeframe": "1m" })
+    close_of("1m")
 }
 
 fn call_stopped_on(check_on: Value) -> Document {
@@ -93,7 +97,7 @@ fn a_crossing_whose_bar_closes_back_inside_the_level_does_not_count() {
     use FillReason::{Entry, TimeExit};
     let at = |clock| ms(DAY_2, clock);
     assert_eq!(
-        run(&call_stopped_on(minute_close()), DAY_2),
+        run(&call_stopped_on(close_of("3m")), DAY_2),
         [
             (
                 at(time!(09:20:03)),
@@ -134,6 +138,22 @@ fn a_crossing_whose_bar_closes_back_inside_the_level_does_not_count() {
 }
 
 #[test]
+fn a_bar_closes_on_the_frame_stamped_at_its_end_as_a_broker_s_candle_does() {
+    let at = |clock| ms(DAY_2, clock);
+    assert_eq!(
+        run(&call_stopped_on(minute_close()), DAY_2)[2],
+        (
+            at(time!(10:10:01)),
+            at(time!(10:10)),
+            0,
+            Side::Buy,
+            50_000,
+            FillReason::StopLoss
+        )
+    );
+}
+
+#[test]
 fn a_bar_closed_before_the_position_filled_never_stops_it() {
     use FillReason::{Entry, StopLoss};
     let at = |clock| ms(DAY_1, clock);
@@ -163,11 +183,11 @@ fn a_bar_closed_before_the_position_filled_never_stops_it() {
     assert_eq!(
         fills[2],
         (
-            at(time!(11:42:17)),
-            at(time!(11:42:16)),
+            at(time!(09:45:01)),
+            at(time!(09:45)),
             0,
             Side::Buy,
-            12_690,
+            9_530,
             StopLoss
         )
     );

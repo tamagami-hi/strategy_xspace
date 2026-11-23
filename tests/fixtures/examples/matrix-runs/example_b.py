@@ -8,11 +8,14 @@ Run from the repository root, as generate.py is:
 
 Four INDICES_FnO days under example-b/: 2026-10-27, whole, and 2026-10-28, cut
 at 10:00, are the warm-up, so 21 bars need both; 2026-10-29 and 2026-10-30 are
-the run. Each 5-minute bar is four frames, at its start, one second later, two
-minutes in and four minutes in: its low twice, its high, its close. Every bar's
-high less low is 3,820 paise and no close moves more than half of that from the
-last, so every true range is 3,820 and ATR(14) is ₹38.20 whatever its smoothing,
-the walkthrough's figure. The close path is chosen to cross where the walkthrough
+the run. Each 5-minute bar is four frames, one second after its start, two
+minutes in, four minutes in and at its end: its low, its high, its low, its
+close. A bar holds the frames after its start up to its end (BAR-3), so only the
+frame stamped at its end closes it; built from its clock window instead, it would
+close at its low and every cross would move. Every bar's high less low is 3,820
+paise and no close moves more than half of that from the last, so every true
+range is 3,820 and ATR(14) is ₹38.20 whatever its smoothing, the walkthrough's
+figure. The close path is chosen to cross where the walkthrough
 crosses; this file works the EMAs with exact fractions, apart from the Rust it
 checks, asserts every cross, and writes the fills to example-b/worked.json.
 
@@ -124,12 +127,12 @@ def frames_of(closes: list[int], date: str, fill: int | None) -> list[tuple[str,
     frames = []
     for bar, close in enumerate(closes):
         low, high = close - HALF, close + HALF
-        frames += [(at(bar, 0), low), (at(bar, 1), low), (at(bar, 120), high)]
+        frames += [(at(bar, 1), low), (at(bar, 120), high)]
         if date == STOPPED and bar == DROP_BAR:
             frames += [
                 (at(bar, offset), fill - DROP_BELOW_FILL) for offset in DROP_FRAMES
             ]
-        frames.append((at(bar, 240), close))
+        frames += [(at(bar, 240), low), (at(bar, 300), close)]
     return frames
 
 

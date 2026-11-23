@@ -100,7 +100,7 @@ The `view` module is the only door a strategy has to market data. At second *t* 
 | Visible at *t* | Not visible |
 | --- | --- |
 | every frame captured at or before *t*, each with its second; per source, the latest such frame and its **age** (*t* minus its second) | any frame after *t* |
-| a derived bar whose last second is before *t* (§3, BAR-3) | the bar still forming at *t* |
+| a derived bar that ends at or before *t* (§3, BAR-3): its last frame is the one stamped at its end | the bar still forming at *t* |
 | a broker candle whose close time (its open time plus its timeframe) is at or before *t* | a candle closing after *t* |
 | retained closed bars from earlier trading days, through warm-up | a later day, including a prefetched one; unrestricted access to prior raw days |
 | IV and Greeks computed from a visible frame (§8) | |
@@ -111,11 +111,11 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 **Derived bars** (BAR-3), built from the LTP of each captured second:
 
-- aligned to 09:15:00 IST: a `5m` bar covers 09:15:00–09:19:59, 09:20:00–09:24:59, …; seconds before 09:15:00 belong to no bar (they stay visible as seconds);
+- aligned to 09:15:00 IST, and **holding the frames after its start up to its end**, so that it matches a broker's candle: tickvault takes a frame at the instant of its second, so the frame stamped 09:16:00 holds the last values before 09:16:00, which is the 09:15 candle's close. The 09:15 `1m` bar is the frames 09:15:01 to 09:16:00, a `5m` bar the frames 09:15:01 to 09:20:00, 09:20:01 to 09:25:00, …, and the session's last bar holds the frame stamped at the close. Frames up to 09:15:00 belong to no bar (they stay visible as seconds). Until 2026-11-23 a bar held the frames from its start to the second before its end; a run stored before keeps its results;
 - open and close are the first and last captured LTP in the window, high and low over the captured LTPs;
-- **volume** is the change in cumulative volume between the actual last captured sample in the window and the actual last captured sample before it, independently of LTP. Unknown endpoints stay unknown; a counter fall inside the window stays unknown through recovery. An unpriced window advances the next volume base without creating a zero bar. An index has no volume, and a first bar with no earlier frame has unknown volume;
+- **volume** is the change in cumulative volume between the actual last captured sample in the window and the actual last captured sample before it (at its start, when captured), independently of LTP. Unknown endpoints stay unknown; a counter fall inside the window stays unknown through recovery. An unpriced window advances the next volume base without creating a zero bar. An index has no volume, and a first bar with no earlier frame has unknown volume;
 - a window with no known LTP makes **no bar** (unknown, never a zero bar); `gapped` counts seconds without a known LTP across its window; `partial` means only that the session close cuts the window. An early capture end leaves a gapped window, not a partial flag inferred from knowledge of a future frame;
-- a bar becomes visible at the first second after its window (RULES.md rule 6).
+- a bar becomes visible at the second it ends, that of its last frame (RULES.md rule 6): the 09:15 `1m` bar at 09:16:00.
 
 **Warm-up.** An indicator over bars continues across days: a run reads as many earlier trading days as its longest lookback needs (read, never traded). When the archive has none, the indicator is unknown until enough bars have closed. The overnight gap is not bridged by any filled value.
 
