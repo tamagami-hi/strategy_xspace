@@ -82,7 +82,8 @@ test('build, run and read every tab of the result', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Events' }).getByRole('row').nth(1)).toBeVisible()
   await page.getByRole('tab', { name: 'Statistics' }).click()
   await expect(page.getByRole('region', { name: 'Statistics' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Is the edge real' })).toBeVisible()
+  const edge = page.getByRole('region', { name: 'Is the edge real' }).filter({ hasText: 'Whether the mean day could be luck' })
+  await expect(edge).toBeVisible()
   for (const [tab, section] of [
     ['Performance', 'Returns'],
     ['Risk', 'Drawdowns'],
