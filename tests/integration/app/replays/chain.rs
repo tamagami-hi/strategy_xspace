@@ -19,7 +19,9 @@ async fn chain(app: &TestApp, auth: &Auth, id: &str, query: &str) -> Reply {
 }
 
 async fn second_of(app: &TestApp, auth: &Auth, id: &str) -> u64 {
-    state_of(app, auth, id).await.body["ts"].as_u64().unwrap()
+    let state = state_of(app, auth, id).await;
+    assert_eq!(state.status, 200, "{}", state.text);
+    state.body["ts"].as_u64().expect(&state.text)
 }
 
 #[tokio::test]

@@ -63,8 +63,12 @@ pub struct Handle {
 }
 
 impl Handle {
-    pub fn state(&self) -> Value {
-        self.state.borrow().clone()
+    pub async fn state(&self) -> Result<Value, ControlError> {
+        let mut watching = self.state.clone();
+        let first = watching.wait_for(|state| !state.is_null()).await;
+        first
+            .map(|state| state.clone())
+            .map_err(|_| ControlError::Closed)
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Published> {
@@ -242,3 +246,7 @@ impl Replays {
 #[cfg(test)]
 #[path = "../../../tests/unit/app/replay/limits.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/replay/first_state.rs"]
+mod first_state;

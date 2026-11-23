@@ -205,7 +205,7 @@ pub async fn read(
 ) -> Result<Json<Value>, ApiError> {
     let handle = session_of(&state, &signed, id)?;
     handle.touch(state.clock.now());
-    Ok(Json(handle.state()))
+    Ok(Json(handle.state().await.map_err(answered)?))
 }
 
 pub async fn chain(
@@ -216,7 +216,9 @@ pub async fn chain(
 ) -> Result<Json<Value>, ApiError> {
     let handle = session_of(&state, &signed, id)?;
     handle.touch(state.clock.now());
-    let reached = handle.state()["ts"].as_u64().unwrap_or_default();
+    let reached = handle.state().await.map_err(answered)?["ts"]
+        .as_u64()
+        .unwrap_or_default();
     if !(handle.first_second * MILLIS..=reached).contains(&asked.ts) {
         return Err(refused("ts", "a second of the day the replay has reached"));
     }
@@ -260,9 +262,12 @@ async fn relay(
         return;
     };
     let mut heard = handle.subscribe();
+    let Ok(data) = handle.state().await else {
+        return;
+    };
     let first = Published {
         event: "state",
-        data: handle.state(),
+        data,
     };
     if let Some(event) = sse(&first)
         && sender.send(Ok(event)).await.is_err()
