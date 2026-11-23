@@ -15,6 +15,8 @@ export const NEEDS_CAPITAL_TEXT = 'needs capital'
 const NEEDS_BENCHMARK_TEXT = 'needs benchmark'
 const NO_RATE_TEXT = 'no rate entered'
 const INDEX_BETA = 'beta_index'
+const TIMES = new Set(['profit_factor', 'payoff_ratio'])
+const DAYS_PLACES = 1
 const PAISE_PER_INDEX = 'paise_per_index'
 const PERCENT = 100
 
@@ -30,7 +32,13 @@ export interface TileView {
 
 export function metricOf(metrics: Metrics, key: string): Metric | undefined {
   const metric = (metrics as unknown as Record<string, Metric | undefined>)[key]
-  return key === INDEX_BETA && metric !== undefined ? { ...metric, unit: PAISE_PER_INDEX } : metric
+  if (metric === undefined) {
+    return undefined
+  }
+  if (key === INDEX_BETA) {
+    return { ...metric, unit: PAISE_PER_INDEX }
+  }
+  return TIMES.has(key) ? { ...metric, unit: 'number' } : metric
 }
 
 export function formatValue(value: number, unit: string) {
@@ -45,6 +53,9 @@ export function formatValue(value: number, unit: string) {
   }
   if (unit === 'seconds') {
     return spanText(value)
+  }
+  if (unit === 'days') {
+    return `${value.toFixed(DAYS_PLACES)} days`
   }
   return unit === 'number' ? value.toFixed(2) : String(value)
 }

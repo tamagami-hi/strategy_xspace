@@ -265,9 +265,13 @@
   border-bottom: var(--hairline) solid var(--color-rule);
 }
 .figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
+}
+.figures > * {
+  flex: 1 1 min(100%, 26rem);
+  min-width: 0;
 }
 .analysisFigure {
   display: grid;

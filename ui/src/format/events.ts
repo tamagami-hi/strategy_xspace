@@ -1,0 +1,26 @@
+export const EVENTS = [
+  ['condition_true', 'A condition held'],
+  ['entry_missed', 'Entry missed'],
+  ['entry_unfilled', 'Entry not filled'],
+  ['expiry_session_missing', 'Expiry session missing'],
+  ['filled_at_decision_touch', "Filled at the decision's touch"],
+  ['filter_not_applied', 'Filter not applied'],
+  ['gap', 'Gap in the data'],
+  ['holding_gap', 'Gap while holding'],
+  ['holding_mark', 'Position marked overnight'],
+  ['holding_unclosed', 'Position left open'],
+  ['order', 'Order'],
+  ['order_lapsed', 'Order lapsed'],
+  ['order_refused', 'Order refused'],
+  ['re_entry_armed', 'Re-entry armed'],
+  ['settlement', 'Expiry settlement'],
+  ['skip_filter', 'Day skipped by a filter'],
+  ['unfilled_at_close', 'Not filled by the close'],
+  ['warning', 'Warning'],
+] as const
+
+const NAMES = new Map<string, string>(EVENTS)
+
+export function eventName(kind: string) {
+  return NAMES.get(kind) ?? kind.replaceAll('_', ' ')
+}

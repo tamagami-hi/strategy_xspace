@@ -171,7 +171,7 @@ describe('the trades tab', () => {
       '1',
       'sell',
       '₹1,316.86',
-      'time_exit',
+      'exit time',
       '2026-10-19 15:15',
       'NIFTY ₹25,000.00 CE 2026-10-20',
       '1',
@@ -226,7 +226,7 @@ describe('the trades tab', () => {
     const { region } = await openTrades({
       [`GET ${RUN}/events?date=2026-10-19&limit=500`]: json({ items: [event], next_cursor: null, total: 1 }),
     })
-    expect(await within(region).findByRole('cell', { name: 'order: entry' })).toBeInTheDocument()
+    expect(await within(region).findByRole('cell', { name: 'Order: entry' })).toBeInTheDocument()
     expect(
       whyOf(TRADE, [
         event,
@@ -236,7 +236,7 @@ describe('the trades tab', () => {
         { ...event, kind: 'other', security_id: 9 },
         { ...event, kind: 'gap', detail: {} },
       ]),
-    ).toBe('order: entry; re_entry_armed: stop_loss; gap')
+    ).toBe('Order: entry; Re-entry armed: stop loss; Gap in the data')
   })
 
   it('pages through the trades with the cursor the server gave', async () => {

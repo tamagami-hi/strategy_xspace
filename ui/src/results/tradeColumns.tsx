@@ -2,6 +2,7 @@ import { useDayEvents } from '../api/queries/results'
 import type { TradeRow } from '../api/types'
 import { failedFirst } from '../components/ReadFailure'
 import type { Column } from '../components/VirtualTable'
+import { reasonName } from '../format/reasons'
 import { formatNanoPaise, formatRupees } from '../format/rupees'
 import { istDateTime } from '../format/time'
 import { UNKNOWN, known } from '../format/unknown'
@@ -42,7 +43,7 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     {
       key: 'reason',
       header: 'Exit reason',
-      cell: (trade) => known(trade.exit_reason, String),
+      cell: (trade) => known(trade.exit_reason, reasonName),
       pin: PIN('23.5rem', '7.5rem'),
     },
     { key: 'exit', header: 'Exit', cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },

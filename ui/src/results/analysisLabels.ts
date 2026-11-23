@@ -173,6 +173,13 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
     'The equity coloured by the regime the hidden Markov model predicted for each day from the days before it, not smoothed.',
   ],
   regimes_hmm_probability: ['Hidden regime probability', 'The predicted probability of the turbulent regime, day by day.'],
+  conditional_vix_bucket: ['P&L by India VIX band', 'The mean daily net P&L by the band India VIX was in.'],
+  conditional_realised_vol_tercile: [
+    'P&L by realised volatility',
+    'The mean daily net P&L by the third the underlying’s realised volatility was in.',
+  ],
+  conditional_trend: ['P&L by trend', 'The mean daily net P&L by the underlying’s trend.'],
+  conditional_gap: ['P&L by opening gap', 'The mean daily net P&L by the gap the underlying opened with.'],
   options_rank: ['Volatility rank', 'India VIX and at-the-money IV, ranked against their own history.'],
   options_iv_realised: ['Implied against realised', 'Implied volatility beside the volatility that followed.'],
   attribution_stack: [

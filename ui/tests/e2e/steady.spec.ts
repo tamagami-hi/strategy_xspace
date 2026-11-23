@@ -198,7 +198,7 @@ test('a new view or a new trade filter keeps the shown numbers until its own arr
   )
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
-  await expect(trades.getByRole('cell', { name: 'time_exit' }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
   reportChange(
     await throughChange(page, 'a trade filter', 'section[aria-label="Trades"] table', async () => {
       await trades.getByRole('button', { name: 'Filter' }).click()

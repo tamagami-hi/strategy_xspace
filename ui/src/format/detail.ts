@@ -1,3 +1,5 @@
+import { isReason, reasonName } from './reasons'
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function isInternalId(key: string, value: unknown) {
@@ -14,7 +16,11 @@ function partOf(value: unknown): string {
   if (typeof value === 'object') {
     return `(${readableDetail(value)})`
   }
-  return String(value)
+  return typeof value === 'string' && isReason(value) ? reasonName(value) : String(value)
+}
+
+function said(key: string, value: unknown) {
+  return key === 'reason' && typeof value === 'string' ? reasonName(value) : partOf(value)
 }
 
 export function readableDetail(detail: unknown): string {
@@ -26,7 +32,7 @@ export function readableDetail(detail: unknown): string {
   }
   return Object.entries(detail)
     .filter(([key, value]) => !isInternalId(key, value))
-    .map(([key, value]) => `${key.replaceAll('_', ' ')} ${partOf(value)}`)
+    .map(([key, value]) => `${key.replaceAll('_', ' ')} ${said(key, value)}`)
     .join('; ')
 }
 

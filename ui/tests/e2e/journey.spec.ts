@@ -33,7 +33,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
   await expect(trades.getByRole('row')).not.toHaveCount(1)
-  await expect(trades.getByRole('cell', { name: 'time_exit' }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
   await page.getByRole('tab', { name: 'Overview' }).click()
 
   await page.getByRole('button', { name: 'Adjust' }).click()

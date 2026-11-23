@@ -265,6 +265,7 @@ describe('the headline tiles', () => {
     expect(valueText({ value: 123456, n: 1, unit: 'paise' })).toBe('₹1,234.56')
     expect(valueText({ value: 0.5, n: 1, unit: 'ratio' })).toBe('50.0%')
     expect(valueText({ value: 7, n: 1, unit: 'count' })).toBe('7')
+    expect(valueText({ value: 22.387493152259978, n: 57, unit: 'days' })).toBe('22.4 days')
     expect(valueText({ value: 1.234, n: 1, unit: 'number' })).toBe('1.23')
     expect(valueText({ value: null, n: 1, unit: 'number' })).toBe('unknown')
     expect(valueText({ value: 16114.615384615385, n: 13, unit: 'seconds' })).toBe('4 h 29 min')

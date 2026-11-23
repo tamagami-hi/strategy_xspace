@@ -39,6 +39,15 @@ function tile(name: string) {
 }
 
 describe("a tile's basis", () => {
+  it.each([
+    ['profit_factor', 'Profit factor', 1.4897, '1.49'],
+    ['payoff_ratio', 'Payoff ratio', 2.979, '2.98'],
+  ])('reads %s as a plain number, never a percentage', (key, label, value, shown) => {
+    const held = { ...metrics(0, 1), [key]: { value, n: 60, unit: 'ratio' } } as Metrics
+    render(<Tiles metrics={held} lines={[[key, label, 'trades']]} />)
+    expect(tile(label).getByText(shown).tagName).toBe('STRONG')
+  })
+
   it('counts the sessions beside a view with no drawdown, the gap days left out', () => {
     const days = [
       { ...DAY, net_pnl_paise: 100 },

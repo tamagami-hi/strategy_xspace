@@ -5,6 +5,7 @@ import { MARKS_CAPTION } from '../charts/fillMarks'
 import { Card } from '../components/Card'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import { counted, partOf } from '../format/counts'
+import { reasonName } from '../format/reasons'
 import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
@@ -46,7 +47,7 @@ function LookNext({
       )}
       {busiest && (
         <button type="button" data-variant="ghost" onClick={() => onJump('breakdowns')}>
-          The busiest exit reason, {busiest.key}:{' '}
+          The busiest exit reason, {reasonName(busiest.key)}:{' '}
           {typeof trades === 'number' ? partOf(busiest.trades, trades, 'trades') : counted(busiest.trades, 'trades')}
         </button>
       )}

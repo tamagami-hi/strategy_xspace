@@ -19,6 +19,12 @@ NAME = "conditional"
 TRANSITIONS = f"{NAME}_transitions"
 REGIMES = f"{NAME}.regimes"
 PAISE_PER_RUPEE = 100.0
+NAMES = {
+    "vix_bucket": "India VIX band",
+    "realised_vol_tercile": "realised volatility third",
+    "gap": "opening gap",
+}
+ORDER = ("low", "mid", "high", "down", "flat", "up")
 METHOD = "the headline metrics over each rule regime's days, labels as the run stored"
 UNREAD = (
     "days of unknown P&L: {} of {}; a label that holds one shows no P&L, and no "
@@ -30,14 +36,25 @@ def rupees(value: float | None) -> float | None:
     return None if value is None else value / PAISE_PER_RUPEE
 
 
+def regime_name(regime: str) -> str:
+    return NAMES.get(regime, regime.replace("_", " "))
+
+
+def place(row: dict) -> tuple[int, str]:
+    label = row["label"]
+    return (ORDER.index(label) if label in ORDER else len(ORDER), label)
+
+
 def mean_bars(regime: str, rows: list[dict]) -> go.Figure:
+    named = regime_name(regime)
+    placed = sorted(rows, key=place)
     return bars(
-        [row["label"] for row in rows],
-        [rupees(row["mean_net_pnl"]) for row in rows],
-        f"Mean daily net P&L by {regime}",
-        regime,
+        [row["label"] for row in placed],
+        [rupees(row["mean_net_pnl"]) for row in placed],
+        f"Mean daily net P&L by {named}",
+        named,
         "₹ per day",
-        [f"{row['days']} days" for row in rows],
+        [f"{row['days']} days" for row in placed],
     )
 
 

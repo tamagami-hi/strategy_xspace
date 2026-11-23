@@ -187,6 +187,23 @@ def test_a_label_s_win_rate_needs_its_own_trades_alone():
     assert down["profit_factor"] == 1 / 2
 
 
+def test_a_regime_s_bars_stand_in_its_own_order_under_its_name():
+    when = session_dates(3)
+    rows = [
+        day_row(day, 5, regime_labels=[("vix_bucket", label)])
+        for day, label in zip(when, ("high", "low", "mid"))
+    ]
+    output = compute(view_of(rows), NONE, {})
+    spec = figure_spec(output.figures["conditional_vix_bucket"])
+    assert spec["data"][0]["x"] == ["low", "mid", "high"]
+    assert spec["layout"]["xaxis"]["title"]["text"] == "India VIX band"
+    later = [day_row(day, 5, regime_labels=[("later_rule", "b")]) for day in when]
+    spec = figure_spec(
+        compute(view_of(later), NONE, {}).figures["conditional_later_rule"]
+    )
+    assert spec["layout"]["xaxis"]["title"]["text"] == "later rule"
+
+
 def test_an_unknown_mean_is_a_gap_in_the_bars_and_never_a_zero():
     output = compute(view_with_an_unknown_day(0), NONE, {})
     bars = figure_spec(output.figures["conditional_trend"])["data"][0]

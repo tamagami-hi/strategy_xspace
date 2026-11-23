@@ -2,6 +2,7 @@ import { type TradeFilters, typedDte } from '../api/queries/results'
 import { DTES, WEEKDAYS } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
 import styles from '../styles/results.module.css'
+import { reasonName } from '../format/reasons'
 import { EXIT_REASONS, monthsOf } from './tradeFilters'
 
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
@@ -25,7 +26,7 @@ export function TradeFilterBar({
   onChange: (patch: Partial<TradeFilters>) => void
 }) {
   const months = monthsOf(from, to).map((month) => [month, month] as const)
-  const reasons = EXIT_REASONS.map((reason) => [reason, reason] as const)
+  const reasons = EXIT_REASONS.map((reason) => [reason, reasonName(reason)] as const)
   return (
     <div className={styles.controls}>
       <Chips label="DTE" all={DTES} chosen={filters.dte} onChange={(dte) => onChange({ dte })} />

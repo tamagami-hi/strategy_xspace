@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useBreakdown } from '../api/queries/results'
 import type { BreakdownBy, BreakdownRow } from '../api/types'
 import { Choose } from '../builder/fields'
@@ -6,6 +6,7 @@ import { BreakdownBars } from '../charts/BreakdownBars'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
+import { reasonName } from '../format/reasons'
 import { formatRupees } from '../format/rupees'
 import { partsText, cellParts } from '../format/causes'
 import { shownOr } from './Unknown'
@@ -74,7 +75,12 @@ function BreakdownTable({ name, rows }: { name: string; rows: BreakdownRow[] }) 
   )
 }
 
-function Rows({ name, by, rows }: { name: string; by: BreakdownBy; rows: BreakdownRow[] }) {
+function named(by: BreakdownBy, rows: BreakdownRow[]) {
+  return by === 'exit_reason' ? rows.map((row) => ({ ...row, key: reasonName(row.key) })) : rows
+}
+
+function Rows({ name, by, rows: kept }: { name: string; by: BreakdownBy; rows: BreakdownRow[] }) {
+  const rows = useMemo(() => named(by, kept), [by, kept])
   if (rows.length === 0) {
     return <p className={styles.note}>No trades to break down in this view</p>
   }

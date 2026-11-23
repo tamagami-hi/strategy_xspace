@@ -46,12 +46,12 @@ describe('the events tab', () => {
       within(rows[1])
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['2026-10-19', '09:20:00', 'order', '1', 'NIFTY ₹25,000.00 CE 2026-10-20', 'reason entry'])
+    ).toEqual(['2026-10-19', '09:20:00', 'Order', '1', 'NIFTY ₹25,000.00 CE 2026-10-20', 'reason entry'])
     expect(
       within(rows[2])
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['2026-10-20', '09:21:00', 'entry_missed', '', '', 'no second within 60 s'])
+    ).toEqual(['2026-10-20', '09:21:00', 'Entry missed', '', '', 'no second within 60 s'])
     expect(screen.getByText('The decision log is the run as executed, whichever view is shown.')).toBeInTheDocument()
   })
 

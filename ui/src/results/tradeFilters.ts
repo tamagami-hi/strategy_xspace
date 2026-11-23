@@ -1,5 +1,7 @@
 import { type TradeFilters, chosenDte } from '../api/queries/results'
 import type { DayRow, EventRow, TradeRow } from '../api/types'
+import { eventName } from '../format/events'
+import { reasonName } from '../format/reasons'
 
 const WHY_LEAD_MS = 60_000
 
@@ -48,7 +50,8 @@ export function whyOf(trade: TradeRow, events: EventRow[]) {
     .filter((event) => belongs(event, trade))
     .map((event) => {
       const reason = reasonOf(event.detail)
-      return reason === null ? event.kind : `${event.kind}: ${reason}`
+      const name = eventName(event.kind)
+      return reason === null ? name : `${name}: ${reasonName(reason)}`
     })
     .join('; ')
 }
