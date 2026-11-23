@@ -1,43 +1,128 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { json } from '../admin/serve'
+import { metrics } from '../../results/fixtures'
 import { CLOSE_1540, JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, job, page, run, shared } from '../runs/fixtures'
-import { renderAt } from '../../support/routed'
-
-const EMPTY = {
-  [JOBS_PATH]: json(page([])),
-  [RUNS_PATH]: json(page([])),
-  [SHARED_PATH]: json(page([])),
-  [STRATEGIES_PATH]: json(page([])),
-}
+import { SWEEP } from '../sweeps/fixtures'
+import { SWEEPS_PATH, renderHome, renderPlainHome } from './homeFixtures'
 
 function strategy(id: string, updated: number) {
-  return { id, name: `strategy ${id}`, latest_version: 1, updated_ts: updated, runs: 0, copied_from: null }
+  return { id, name: `strategy ${id}`, latest_version: 3, updated_ts: updated, runs: 0, copied_from: null }
 }
 
-function renderHome(routes: Parameters<typeof renderAt>[1] = {}) {
-  return renderAt('/', { ...EMPTY, ...routes })
+function unknownNet() {
+  const base = metrics(0, 4)
+  return { ...base, net_pnl: { value: null, n: 7, unit: 'paise' } }
 }
 
-describe('the overview', () => {
+const UNKNOWNS = {
+  causes: [
+    {
+      part: 'brokerage',
+      fills: 51,
+      trades: 10,
+      days: 3,
+      first_day: '2026-10-01',
+      last_day: '2026-10-30',
+      no_plan_row: [{ plan: 'Basic Brokerage', instrument_kind: 'index_option', from: '2026-11-02' }],
+    },
+  ],
+  metrics: { net_pnl: [0] },
+}
+
+function rowsOf(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
+}
+
+describe('the home', () => {
   beforeEach(() => localStorage.clear())
 
-  it('leaves the service health to the admin page System, and asks nothing of it', async () => {
-    const { sent } = renderHome()
-    await screen.findByRole('region', { name: 'Latest results' })
-    await waitFor(() => expect(sent.some((each) => `GET ${each.path}` === STRATEGIES_PATH)).toBe(true))
-    expect(sent.filter((each) => each.path === '/health')).toEqual([])
-    expect(screen.queryByRole('region', { name: 'Service health' })).not.toBeInTheDocument()
+  it('leads with the latest finished run: its gross, its net with its basis, and its trades', async () => {
+    renderHome({ [RUNS_PATH]: json(page([run('r1'), run('r2'), run('r3', { status: 'running', metrics: null })])) })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    const hero = await screen.findByRole('region', { name: 'Your latest result' })
+    expect(within(hero).getByRole('link', { name: 'run r2' })).toHaveAttribute('href', '/runs/r2')
+    const figures = within(hero).getAllByRole('group').map((group) => group.textContent)
+    expect(figures).toEqual(['Gross P&L-₹1,950.00', 'Net P&L₹349.00', 'Trades13'])
+    expect(within(hero).getByText('7 days · excl. brokerage')).toBeInTheDocument()
+    expect(within(hero).getByRole('group', { name: 'Net P&L' }).querySelector('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'gain',
+    )
+    expect(within(hero).getByRole('link', { name: 'Open the result' })).toHaveAttribute('href', '/runs/r2')
   })
 
-  it("strips the user's running and queued jobs with their progress and when held ones start", async () => {
+  it('keeps an unknown net unknown, in the tone for unknown, and names its cause where the route gives one', async () => {
     renderHome({
+      [RUNS_PATH]: json(page([run('r1', { metrics: unknownNet() })])),
+      'GET /api/v1/runs/r1/metrics?adjustment=base': json({ view: 'base', metrics: unknownNet(), unknown: UNKNOWNS }),
+    })
+    const hero = await screen.findByRole('region', { name: 'Your latest result' })
+    const net = within(hero).getByRole('group', { name: 'Net P&L' })
+    expect(net).toHaveTextContent('Net P&Lunknown')
+    expect(net.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'unknown')
+    expect(
+      await within(hero).findByText(
+        'Net is unknown: Brokerage unknown on 51 fills over 3 days, 2026-10-01 to 2026-10-30: ' +
+          'Basic Brokerage has no row in force for index options before 2026-11-02',
+      ),
+    ).toBeInTheDocument()
+    const recent = await screen.findByRole('table', { name: 'Recent results' })
+    expect(rowsOf(recent)[0][2]).toBe('unknown7 days · excl. brokerage')
+  })
+
+  it('lists your runs, your sweeps and the runs shared with you, each with its net P&L and its basis', async () => {
+    renderHome({
+      [RUNS_PATH]: json(page([run('r1'), run('r2', { metrics: metrics(-5000, 2, []) }), run('r3', { status: 'failed' })])),
+      [SWEEPS_PATH]: json(page([{ ...SWEEP, run_fields: { name: 'strike sweep', date_from: '2026-10-01', date_to: '2026-10-29' } }])),
+      [SHARED_PATH]: json(page([shared('x1')])),
+    })
+    const recent = await screen.findByRole('table', { name: 'Recent results' })
+    expect(rowsOf(recent)).toEqual([
+      ['run r22026-10-19 to 2026-10-28, 2 trades', 'straddle, version 2', '-₹50.007 days'],
+      ['run r12026-10-19 to 2026-10-28, 13 trades', 'straddle, version 2', '₹349.007 days · excl. brokerage'],
+      [
+        'strike sweep2026-10-01 to 2026-10-29, 6 of 6 trials',
+        'straddle, version 2',
+        '₹900.00best trial by Net P&L, 7 days · excl. brokerage',
+      ],
+      ['shared x1shared by bea', 'iron fly', '-₹50.007 days · excl. brokerage'],
+    ])
+    expect(within(recent).getByRole('link', { name: 'strike sweep' })).toHaveAttribute('href', '/sweeps/w1')
+    expect(within(recent).getByRole('link', { name: 'shared x1' })).toHaveAttribute('href', '/runs/x1')
+    const card = screen.getByRole('region', { name: 'Recent results' })
+    expect(within(card).getByRole('link', { name: 'All runs' })).toHaveAttribute('href', '/runs')
+  })
+
+  it('says how to fill each card while there is nothing to show', async () => {
+    renderHome()
+    const hero = await screen.findByRole('region', { name: 'Your latest result' })
+    expect(hero).toHaveTextContent('No finished run yet. Set up a run of one of your strategies, and its result leads here.')
+    expect(within(hero).getByRole('link', { name: 'Set up a run' })).toHaveAttribute('href', '/runs/new?strategy=')
+    expect(screen.getByRole('region', { name: 'Recent results' })).toHaveTextContent(
+      'No result yet. A run or a sweep shows here with its net P&L once it is done.',
+    )
+    const activity = screen.getByRole('region', { name: 'Activity' })
+    expect(activity).toHaveTextContent('Nothing is running or queued. A run, sweep or analysis you start waits here.')
+    expect(activity).toHaveTextContent('No job has finished yet.')
+    const strategies = screen.getByRole('region', { name: 'Strategies' })
+    expect(strategies).toHaveTextContent('No strategy yet. Build one, then run or sweep it from here.')
+    expect(within(strategies).getByRole('link', { name: 'Build a strategy' })).toHaveAttribute('href', '/strategies/new')
+  })
+
+  it('strips the running and queued jobs, and lists the last finished, newest first, by name', async () => {
+    renderHome({
+      [RUNS_PATH]: json(page([run('run-1', { name: 'the October run' })])),
       [JOBS_PATH]: json(
         page([
-          job('1', { status: 'done', progress: { days_total: 7, days_traded: 6 } }),
+          job('1', { status: 'done', finished_ts: CLOSE_1540 - 60_000, progress: { days_total: 7, days_traded: 6 } }),
           job('2', { status: 'running', progress: { days_done: 3, days_total: 7 } }),
           job('3', { starts_after_ts: CLOSE_1540 }),
+          job('4', { status: 'failed', kind: 'analysis', target: { analysis_id: 'a4' }, finished_ts: CLOSE_1540 }),
         ]),
       ),
     })
@@ -46,55 +131,35 @@ describe('the overview', () => {
       'RunThe runqueuedstarts after 15:40',
       'RunThe runrunning3 of 7 days',
     ])
+    const finished = screen.getByRole('list', { name: 'Finished lately' })
+    expect(within(finished).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      '2026-10-30 15:40AnalysisThe analysisfailed',
+      '2026-10-30 15:39Runthe October rundone',
+    ])
+    expect(within(finished).getByRole('link', { name: 'the October run' })).toHaveAttribute('href', '/runs/run-1')
+    const card = screen.getByRole('region', { name: 'Activity' })
+    expect(within(card).getByRole('link', { name: 'Jobs' })).toHaveAttribute('href', '/jobs')
   })
 
-  it('says when nothing is running or queued', async () => {
-    renderHome({ [JOBS_PATH]: json(page([job('1', { status: 'done' })])) })
-    expect(await screen.findByText('Nothing is running or queued')).toBeInTheDocument()
-  })
-
-  it('shows the latest finished runs as cards, newest first, each with the eight headline numbers and its equity', async () => {
-    const runs = Array.from({ length: 8 }, (_, index) => run(`r${index + 1}`))
-    renderHome({
-      [RUNS_PATH]: json(page([...runs, run('r9', { status: 'running', metrics: null })])),
-      'GET /api/v1/runs/r8/equity?adjustment=base': json({
-        view: 'base',
-        resolution: 'day',
-        points: [
-          { date: '2026-10-19', equity_paise: 100 },
-          { date: '2026-10-20', equity_paise: 400 },
-        ],
-      }),
-    })
-    const latest = await screen.findByRole('region', { name: 'Latest results' })
-    const cards = await within(latest).findAllByRole('article')
-    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['run r8', 'run r7', 'run r6', 'run r5', 'run r4', 'run r3'])
-    expect(within(cards[0]).getByRole('link', { name: 'run r8' })).toHaveAttribute('href', '/runs/r8')
-    const terms = within(cards[0]).getAllByRole('term').map((term) => term.textContent)
-    expect(terms).toEqual(['Net P&L', 'Win rate', 'Profit factor', 'Maximum drawdown', 'Sharpe', 'Trades', 'Expectancy', 'Charges'])
-    expect(within(cards[0]).getAllByRole('definition')[0]).toHaveTextContent('₹349.00')
-    expect(await within(cards[0]).findByRole('img', { name: 'Equity of run r8' })).toBeInTheDocument()
-  })
-
-  it('shows only what is newly shared since the last visit to the shared list', async () => {
-    renderHome({ [SHARED_PATH]: json(page([shared('x1')])) })
-    const card = await screen.findByRole('region', { name: 'Shared with you' })
-    expect(await within(card).findByRole('link', { name: 'shared x1' })).toHaveAttribute('href', '/runs/x1')
-    expect(card).toHaveTextContent('from bea')
-    localStorage.setItem('ssp-shared-seen', String(CLOSE_1540))
-    cleanup()
-    renderHome({ [SHARED_PATH]: json(page([shared('x1')])) })
-    expect(await screen.findByText('Nothing new is shared with you')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Everything shared' })).toHaveAttribute('href', '/shared')
-  })
-
-  it('shows the strategies edited most recently first, and only the five latest', async () => {
+  it('shows the five strategies changed most recently, each with a run and a sweep of its latest version', async () => {
     const strategies = [1, 7, 3, 6, 2, 5, 4].map((updated) => strategy(`s${updated}`, updated))
     renderHome({ [STRATEGIES_PATH]: json(page(strategies)) })
-    const list = await screen.findByRole('list', { name: 'Edited most recently' })
-    const names = within(list).getAllByRole('link').map((link) => link.textContent)
+    const list = await screen.findByRole('list', { name: 'Changed most recently' })
+    const names = within(list)
+      .getAllByRole('listitem')
+      .map((item) => within(item).getAllByRole('link')[0].textContent)
     expect(names).toEqual(['strategy s7', 'strategy s6', 'strategy s5', 'strategy s4', 'strategy s3'])
     expect(within(list).getByRole('link', { name: 'strategy s7' })).toHaveAttribute('href', '/strategies/s7')
+    expect(within(list).getByRole('link', { name: 'New run of strategy s7' })).toHaveAttribute(
+      'href',
+      '/runs/new?strategy=s7&version=3',
+    )
+    expect(within(list).getByRole('link', { name: 'New sweep of strategy s7' })).toHaveAttribute(
+      'href',
+      '/sweeps/new?strategy=s7&version=3',
+    )
+    const card = screen.getByRole('region', { name: 'Strategies' })
+    expect(within(card).getByRole('link', { name: 'All strategies' })).toHaveAttribute('href', '/strategies')
   })
 
   it('opens run setup from the new run button, and the builder from the new strategy button', async () => {
@@ -111,5 +176,14 @@ describe('the overview', () => {
     })
     expect(await screen.findByRole('alert')).toHaveTextContent('the runs could not be read')
     expect(await screen.findByRole('link', { name: 'shared x1' })).toBeInTheDocument()
+  })
+
+  it("asks a plain user's home nothing of the admin's routes or the service's health, and shows no admin card", async () => {
+    const { sent } = renderPlainHome({ [RUNS_PATH]: json(page([run('r1')])) })
+    await screen.findByRole('region', { name: 'Your latest result' })
+    await waitFor(() => expect(sent.some((each) => `GET ${each.path}` === SWEEPS_PATH)).toBe(true))
+    const asked = sent.map((each) => each.path)
+    expect(asked.filter((path) => path.startsWith('/api/v1/admin') || path === '/health')).toEqual([])
+    expect(screen.queryByRole('region', { name: 'Admin' })).not.toBeInTheDocument()
   })
 })

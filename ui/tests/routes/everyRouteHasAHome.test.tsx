@@ -5,6 +5,7 @@ import { createAppRouter } from '../../src/router'
 const OUTSIDE_THE_SHELL = ['/login', '/change-password']
 
 const KNOWN_GAPS_IN_THE_MENU: readonly string[] = [
+  '/analyses',
   '/admin/usage',
   '/admin/audit',
   '/admin/storage',

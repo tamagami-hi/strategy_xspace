@@ -2,6 +2,7 @@ import { type RouterHistory, createRootRoute, createRoute, createRouter } from '
 import { AdminGroupPage } from './pages/admin/AdminGroupPage'
 import { AdminUserWorkPage } from './pages/admin/AdminUserWorkPage'
 import { ADMIN_GROUPS } from './pages/admin/adminPages'
+import { AnalysisListPage } from './pages/analyses/AnalysisListPage'
 import { AnalysisPage } from './pages/analyses/AnalysisPage'
 import { ComparePage } from './pages/compare/ComparePage'
 import { HomePage } from './pages/home/HomePage'
@@ -88,6 +89,7 @@ const adminUserWorkRoute = createRoute({
   component: AdminUserWorkPage,
 })
 const pageRoutes = [
+  ['/analyses', AnalysisListPage],
   ['/jobs', JobsPage],
   ['/runs', RunListPage],
   ['/shared', SharedWithMePage],

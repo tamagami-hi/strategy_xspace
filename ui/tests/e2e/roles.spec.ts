@@ -57,7 +57,7 @@ test('a plain user sees no admin menu, no admin page and no admin reminder', asy
     await page.waitForTimeout(BELOW_THE_RATE_LIMIT_MS)
     await page.goto(path)
     await expect(page, path).toHaveURL(/\/$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   }
   await page.context().close()
 })

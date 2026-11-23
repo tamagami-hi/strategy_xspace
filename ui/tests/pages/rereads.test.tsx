@@ -8,6 +8,7 @@ import { RUN, runRoutes, tradesPage } from '../results/serveRun'
 import { type Route, json } from './admin/serve'
 import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, job, page, run, shared } from './runs/fixtures'
 import { renderAt } from '../support/routed'
+import { renderHome } from './home/homeFixtures'
 
 vi.mock('lightweight-charts', async () => (await import('../results/plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('../results/plotting')).fakeFigure())
@@ -84,17 +85,12 @@ describe('a page whose re-read fails keeps what it showed, under a one-line noti
     await failsThenMends(client, read, what, shown)
   })
 
-  it('the overview, each card under its own notice', async () => {
+  it('the home, each card under its own notice', async () => {
     const read = switchable(json(page([run('r1')])))
-    const { client } = renderAt('/', {
-      [JOBS_PATH]: json(page([])),
-      [RUNS_PATH]: read.route,
-      [SHARED_PATH]: json(page([])),
-      [STRATEGIES_PATH]: json(page([])),
-    })
-    const latest = () => screen.getByRole('region', { name: 'Latest results' })
-    await waitFor(() => expect(within(latest()).getByText('run r1')).toBeInTheDocument())
-    await failsThenMends(client, read, 'The runs', () => within(latest()).getByText('run r1'))
+    const { client } = renderHome({ [RUNS_PATH]: read.route })
+    const recent = () => screen.getByRole('table', { name: 'Recent results' })
+    await waitFor(() => expect(within(recent()).getByText('run r1')).toBeInTheDocument())
+    await failsThenMends(client, read, 'The runs', () => within(recent()).getByText('run r1'))
   })
 
   it("the run's numbers, its days and its breakdown", async () => {

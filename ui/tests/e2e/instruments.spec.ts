@@ -108,11 +108,14 @@ async function scrollThrough(page: Page, names: string[], direction: 1 | -1) {
 }
 
 async function openThePicker(page: Page) {
+  await page.route('**/api/v1/market/underlyings*', async (route) => {
+    const served = (await (await route.fetch()).json()) as Catalogue
+    await route.fulfill({ json: widened(served) })
+  })
   await signedInAsAdmin(page)
   const real = (await (await page.request.get('/api/v1/market/underlyings')).json()) as Catalogue
   expect(real.underlyings.length).toBeGreaterThan(0)
   const catalogue = widened(real)
-  await page.route('**/api/v1/market/underlyings*', (route) => route.fulfill({ json: catalogue }))
   await page.getByRole('link', { name: 'New strategy' }).click()
   await expect(page.getByRole('radio', { name: real.underlyings[0].name, exact: true })).toBeVisible()
   return catalogue.underlyings.map((entry) => entry.name)

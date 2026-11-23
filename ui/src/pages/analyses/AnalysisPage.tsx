@@ -10,15 +10,7 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
-
-const KIND_NAMES: Record<string, string> = {
-  full: 'the full suite',
-  validation: 'validation',
-  monte_carlo: 'Monte Carlo',
-  regimes: 'regimes',
-  attribution: 'P&L attribution',
-  smile: 'the smile',
-}
+import { kindName } from './kindNames'
 
 function RunLink({ id }: { id: string }) {
   const run = useRun(id)
@@ -76,7 +68,7 @@ function Header({ detail }: { detail: AnalysisDetail }) {
   }
   return (
     <PageHeader
-      title={`Analysis: ${KIND_NAMES[detail.kind] ?? detail.kind}`}
+      title={`Analysis: ${kindName(detail.kind)}`}
       meta={
         <>
           <Subject detail={detail} />

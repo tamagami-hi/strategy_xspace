@@ -4,7 +4,7 @@ import { signedInAsAdmin } from './support'
 const PHONE = { width: 375, height: 812 }
 
 const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
-  Overview: [['Overview', /\/$/, 'Overview']],
+  Overview: [['Overview', /\/$/, 'Home']],
   Build: [['Strategies', /\/strategies$/, 'Strategies']],
   Test: [
     ['Runs', /\/runs$/, 'Runs'],

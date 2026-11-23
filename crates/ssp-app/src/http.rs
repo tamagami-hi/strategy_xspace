@@ -1,5 +1,6 @@
 pub mod adjustments;
 pub mod analyses;
+pub mod analysis_list;
 mod analysis_subject;
 pub mod arrow;
 pub mod breakdown;
@@ -158,7 +159,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/sweeps/{id}/cancel", post(sweeps::cancel))
         .route("/api/v1/sweeps/{id}/trials", get(sweep_trials::trials))
         .route("/api/v1/sweeps/{id}/surface", get(sweep_trials::surface))
-        .route("/api/v1/analyses", post(analyses::create))
+        .route(
+            "/api/v1/analyses",
+            post(analyses::create).get(analysis_list::list),
+        )
         .route("/api/v1/analyses/{id}", get(analyses::read))
         .route("/api/v1/analyses/{id}/report", get(analyses::report))
         .route(

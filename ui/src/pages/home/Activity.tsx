@@ -1,0 +1,88 @@
+import { Link } from '@tanstack/react-router'
+import { ACTIVE } from '../../api/queries/runs'
+import type { JobRow } from '../../api/types/runs'
+import { Card } from '../../components/Card'
+import { istDate, istDateTime, istTime } from '../../format/time'
+import styles from '../../styles/home.module.css'
+import { Subject, kindName, noteOf, progressText } from '../jobs/JobsPage'
+
+const FINISHED_SHOWN = 4
+
+export type Names = ReadonlyMap<string, string>
+
+function Named({ job, names }: { job: JobRow; names: Names }) {
+  const { run_id: run, sweep_id: sweep } = job.target
+  const name = (run && names.get(run)) || (sweep && names.get(sweep))
+  if (run && name) {
+    return (
+      <Link to="/runs/$id" params={{ id: run }}>
+        {name}
+      </Link>
+    )
+  }
+  if (sweep && name) {
+    return (
+      <Link to="/sweeps/$id" params={{ id: sweep }}>
+        {name}
+      </Link>
+    )
+  }
+  return <Subject job={job} />
+}
+
+function whenText(ts: number, now: number) {
+  return istDate(ts) === istDate(now) ? istTime(ts) : istDateTime(ts)
+}
+
+function finishedLately(jobs: JobRow[]) {
+  return jobs
+    .filter((job): job is JobRow & { finished_ts: number } => typeof job.finished_ts === 'number')
+    .toSorted((left, right) => right.finished_ts - left.finished_ts)
+    .slice(0, FINISHED_SHOWN)
+}
+
+export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: Names; now: number }) {
+  const active = jobs.filter((job) => ACTIVE.includes(job.status))
+  const finished = finishedLately(jobs)
+  return (
+    <Card title="Activity" actions={<Link to="/jobs">Jobs</Link>}>
+      {active.length === 0 ? (
+        <p className={styles.note}>Nothing is running or queued. A run, sweep or analysis you start waits here.</p>
+      ) : (
+        <ul className={styles.strip} aria-label="Running and queued">
+          {active.map((job) => (
+            <li key={job.job_id}>
+              <span className={styles.kind}>{kindName(job.kind)}</span>
+              <Named job={job} names={names} />
+              <span data-status={job.status} className={styles.status}>
+                {job.status}
+              </span>
+              <span className={styles.note}>{[progressText(job), noteOf(job)].filter(Boolean).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3 className={styles.subhead}>Finished lately</h3>
+      {finished.length === 0 ? (
+        <p className={styles.note}>No job has finished yet.</p>
+      ) : (
+        <ol className={styles.timeline} aria-label="Finished lately">
+          {finished.map((job) => (
+            <li key={job.job_id}>
+              <time className={styles.when} dateTime={new Date(job.finished_ts).toISOString()}>
+                {whenText(job.finished_ts, now)}
+              </time>
+              <span className={styles.what}>
+                <span className={styles.kind}>{kindName(job.kind)}</span>
+                <Named job={job} names={names} />
+              </span>
+              <span className={styles.ended} data-status={job.status}>
+                {job.status}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  )
+}

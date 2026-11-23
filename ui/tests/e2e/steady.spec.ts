@@ -87,7 +87,7 @@ for (const [label, viewport] of [
     await expect(page.getByRole('banner')).toBeVisible()
     await afterTwoFrames(page)
     await forget(page)
-    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
     report(await measured(page, `${label} sign-in to /, from the shell's first frame`))
     await context.close()
   })

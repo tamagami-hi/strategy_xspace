@@ -9,7 +9,8 @@ import { useRun } from '../../src/api/queries/results'
 import { appQueryClient } from '../../src/api/queryClient'
 import { json, serve } from '../pages/admin/serve'
 import { DETAIL } from '../results/fixtures'
-import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page, run } from '../pages/runs/fixtures'
+import { HOME_ROUTES } from '../pages/home/homeFixtures'
+import { RUNS_PATH, page, run } from '../pages/runs/fixtures'
 import { resetCharts } from '../results/plotting'
 import { runRoutes } from '../results/serveRun'
 import { renderAt, signedOut } from '../support/routed'
@@ -36,18 +37,13 @@ async function settled() {
 describe("the app's reads", () => {
   beforeEach(resetCharts)
 
-  it('read each thing once while the overview is put together', async () => {
+  it('read each thing once while the home is put together', async () => {
     const { sent } = renderAt(
       '/',
-      {
-        [JOBS_PATH]: json(page([])),
-        [RUNS_PATH]: json(page([run('r1')])),
-        [SHARED_PATH]: json(page([])),
-        [STRATEGIES_PATH]: json(page([])),
-      },
+      { ...HOME_ROUTES, [RUNS_PATH]: json(page([run('r1')])) },
       appQueryClient(),
     )
-    expect(await screen.findByRole('region', { name: 'Latest results' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Recent results' })).toBeInTheDocument()
     await settled()
     expect(readTwice(sent)).toEqual([])
   })

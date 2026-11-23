@@ -6,7 +6,8 @@ import { metrics } from '../results/fixtures'
 import { resetCharts } from '../results/plotting'
 import { RUN, runRoutes, viewRoutes } from '../results/serveRun'
 import { type Route, json, me } from './admin/serve'
-import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page, run } from './runs/fixtures'
+import { JOBS_PATH, RUNS_PATH, page, run } from './runs/fixtures'
+import { renderHome } from './home/homeFixtures'
 import { renderAt, signedOut } from '../support/routed'
 
 vi.mock('lightweight-charts', async () => (await import('../results/plotting')).fakeCharts())
@@ -81,22 +82,17 @@ describe('pages that keep still while they read', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
   })
 
-  it('shows the overview cards together once every list they show is read', async () => {
+  it("shows the home's cards together once every read they show has landed", async () => {
     const runs = held(json(page([run('r1')])))
-    renderAt('/', {
-      [JOBS_PATH]: json(page([])),
-      [RUNS_PATH]: runs.later,
-      [SHARED_PATH]: json(page([])),
-      [STRATEGIES_PATH]: json(page([])),
-    })
-    expect(await screen.findByText('Reading the overview…')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Running and queued' })).not.toBeInTheDocument()
+    renderHome({ [RUNS_PATH]: runs.later })
+    expect(await screen.findByText('Reading the home…')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Activity' })).not.toBeInTheDocument()
     runs.answer()
-    expect(await screen.findByRole('region', { name: 'Latest results' })).toBeInTheDocument()
-    for (const name of ['Running and queued', 'Edited most recently', 'Shared with you']) {
+    expect(await screen.findByRole('region', { name: 'Your latest result' })).toBeInTheDocument()
+    for (const name of ['Data and market', 'Recent results', 'Activity', 'Strategies', 'Admin']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
-    expect(screen.queryByText('Reading the overview…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reading the home…')).not.toBeInTheDocument()
   })
 
   it("titles a run's page while it is read, and shows its view only with the view's numbers", async () => {

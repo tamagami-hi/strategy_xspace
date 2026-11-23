@@ -1,6 +1,7 @@
 pub mod adjustments;
 pub mod admin_rows;
 pub mod analyses;
+pub mod analysis_list;
 pub mod analysis_rows;
 pub mod attempts;
 pub mod audit;
