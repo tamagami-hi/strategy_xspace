@@ -29,7 +29,7 @@ StrategySpace replays a full trading session of the Indian market one second at 
 | **Our own security ids** | Every option, future, stock and index gets a stable id; strategies subscribe the way they would to a broker's feed |
 | **A market data API** | A separate service hands the same data, up to a requested time, to other applications holding a Cloudflare service token, for every day the archive holds; today's data comes from the broker's API in those applications |
 | **Accounts and sharing** | Each user's strategies and results are their own; a result can be shared read-only and a strategy handed over as an editable copy. An admin manages users, storage, lot sizes, charges and the risk-free rate (the RBI repo rate, with a weekly reminder to update it), and can see everyone's work |
-| **Safe by construction** | Read-only access to the market data, no look-ahead, no invented defaults, no broker credentials or order placement anywhere, and no backtesting while the market is open, so the server's capture is never disturbed |
+| **Safe by construction** | Read-only access to the market data, no look-ahead, no invented defaults, no broker credentials or order placement anywhere, and every job inside the containers' caps, so the server's capture is never disturbed; backtests run through the market session, and the admin can hold them to the close (PRJ-6, D8) |
 
 ## How it works
 

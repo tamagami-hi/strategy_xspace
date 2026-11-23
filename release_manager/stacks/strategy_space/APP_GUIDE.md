@@ -16,7 +16,7 @@ cd /srv/dev_stack/STRATEGY_SPACE/strategy_space
 | `ssp-feed` | `ssp-feed:<version>` (shipped) | 0.5 | 256 MiB | `default`, `internal` | `127.0.0.1:47451` on the host; host nginx's `/api/feed/` → here |
 | `ssp-postgres` | `postgres:17.11-alpine`, pinned in the compose file, pulled here | 1 | 1 GiB | `internal` | `ssp-app`, `ssp-worker` and `ssp-feed` only |
 
-The caps add up to the stack's 7.5 cores and 9.25 GiB (DEP-6), used after the close. `internal` has no way out; `default` is what lets `ssp-app` fetch Cloudflare's keys and the lot master from `images.dhan.co`, and `ssp-feed` fetch the keys.
+The caps add up to the stack's 7.5 cores and 9.25 GiB (DEP-6); work runs through the session, inside them. `internal` has no way out; `default` is what lets `ssp-app` fetch Cloudflare's keys and the lot master from `images.dhan.co`, and `ssp-feed` fetch the keys.
 
 | Mount | In | Host path | Access |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ No container mounts a capture folder, and candles have no mount until tickvault 
 
 **The feed's read-only role.** `ssp-app` makes the role `ssp_feed` at every start, with the password in `SSP_FEED_DATABASE_URL` and `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` and nothing else. Compose hands each container only the keys its service names, so `ssp-feed` holds neither the owner's password nor the admin's.
 
-**The market-hours hold.** While either exchange's F&O session is open, no job runs (PRJ-6, PRJ-8): runs, sweeps, walk-forwards, analyses, transcodes and the lot refresh wait in the queue, and one still running at the open is stopped and queued again. Signing in, building strategies, reading results and the market data API stay available. Deploy outside the session.
+**The market-hours hold** (PRJ-6 as replaced on 2026-11-23). Backtests, sweeps, walk-forwards, analyses, replays with a strategy, transcodes and the system jobs run through the F&O session; the operator measured a backtest and the store's decompression at 15 to 20% of the CPU. The hold stays as the admin's setting **Settings → market_hours_hold**, off: turned on, nothing runs while either exchange's F&O session is open (PRJ-8), work waits in the queue, and a job still running at the open (or when the hold is turned on) is stopped and queued again; turned off, the queue starts at once, with no restart. Signing in, building strategies, reading results and the market data API are never held. A deploy restarts the jobs that are running, so deploy outside the session and when none is.
 
 ## Everyday commands
 
@@ -56,7 +56,7 @@ docker exec -it ssp-app ssp-app admin reset-password
 - **`ssp-app` needs `SSP_ADMIN_USERNAME` and `SSP_ADMIN_PASSWORD`** while no admin exists, and stops without them. Once the admin exists both are ignored, and the password may leave `.env`. No account holds an email (ACC-1): an `SSP_ADMIN_EMAIL` still in `.env` is not read, and every teammate signs in to Access with the company's one Google account, then with their own user id and password.
 - **`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` count only when `ssp_pg_data` is first made.** Editing them later changes no role.
 - **`ssp-feed` starts beside `ssp-app`, before its role exists,** so the first start logs one `the feed's sources were not reloaded` in `ssp-feed` and one failed sign-in for `ssp_feed` in `ssp-postgres`. It tries again each minute, and that clears it.
-- **The first `registry_check` is a long job.** It registers the whole archive and writes the market table (`check register` took 689 s over it on 2026-10-31), and like every job it waits for the close. Until it ends, a day it has not reached cannot be backtested. With `SSP_CACHE_BUDGET_GIB` set it queues a `transcode` for the days it added; unset, nothing is transcoded and every day replays from the archive.
+- **The first `registry_check` is a long job.** It registers the whole archive and writes the market table (`check register` took 689 s over it on 2026-10-31), and with the hold on it waits for the close like every job. Until it ends, a day it has not reached cannot be backtested. With `SSP_CACHE_BUDGET_GIB` set it queues a `transcode` for the days it added; unset, nothing is transcoded and every day replays from the archive.
 - **`risk_free_rates` starts empty, and is never seeded or fetched** (ENG-8). See below.
 
 ## Until the repo rate is entered
