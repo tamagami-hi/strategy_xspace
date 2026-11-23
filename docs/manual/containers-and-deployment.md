@@ -105,7 +105,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
    Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
 3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.
-4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **Deploy outside the market session, when no job is running:** a deploy restarts containers on the box tickvault captures on, and since D8 jobs run through the session (PRJ-6, the admin's hold off), so a deploy stops the ones running.
+4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **A deploy need not wait for the market to close (DEP-7):** it goes out as soon as the push's CI is green, with the operator's go. It restarts only the `ssp-*` containers, never the tunnel, so tickvault and the other `beonedge.in` sites stay up. Since D8 jobs run through the session (PRJ-6, the admin's hold off), so a deploy stops any job running then; check Admin, Jobs first.
 
 [`APP_GUIDE.md`](../../release_manager/stacks/strategy_space/APP_GUIDE.md) has what to expect at the first start, what reads unknown until the repo rate is entered, and how a dump is restored.
 
