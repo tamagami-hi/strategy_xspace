@@ -43,16 +43,16 @@ describe('the market-hours banner', () => {
 })
 
 const GROUPS = {
-  Overview: ['Overview'],
-  Build: ['Strategies'],
-  Test: ['Runs', 'Sweeps', 'Compare', 'Replay'],
+  Dashboard: ['Home'],
+  Build: ['Strategies', 'New strategy'],
+  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay'],
   Activity: ['Jobs', 'Shared with me'],
 }
 const ADMIN_GROUP = {
-  People: '/admin/users',
-  'Market data': '/admin/market',
-  'Costs and rates': '/admin/costs',
-  System: '/admin/jobs',
+  Users: '/admin/users',
+  'Registry and archive': '/admin/market',
+  'Lot sizes': '/admin/costs',
+  'All jobs': '/admin/jobs',
 }
 
 async function signOut(username: string) {
@@ -73,7 +73,7 @@ describe('the shell', () => {
     })
     expect(await screen.findByText('ann')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Pages' })
-    for (const [group, items] of Object.entries({ ...GROUPS, Admin: Object.keys(ADMIN_GROUP) })) {
+    for (const [group, items] of Object.entries(GROUPS)) {
       const listed = within(nav).getByRole('group', { name: group })
       expect(
         within(listed)
@@ -81,7 +81,10 @@ describe('the shell', () => {
           .map((link) => link.textContent),
       ).toEqual(items)
     }
-    expect(within(nav).queryByRole('link', { name: 'New strategy' })).not.toBeInTheDocument()
+    const admin = within(within(nav).getByRole('group', { name: 'Admin' }))
+    for (const name of Object.keys(ADMIN_GROUP)) {
+      expect(admin.getByRole('link', { name })).toBeInTheDocument()
+    }
     await signOut('ann')
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
     expect(changes(sent)).toEqual([{ method: 'POST', path: '/api/v1/auth/logout', csrf: 'the-csrf', body: undefined }])
@@ -91,7 +94,7 @@ describe('the shell', () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
     const nav = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(nav).queryByRole('group', { name: 'Admin' })).not.toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: 'People' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   })
 
   it.each(Object.entries(ADMIN_GROUP))('opens the admin page %s from the menu and marks it', async (name, path) => {
@@ -100,13 +103,14 @@ describe('the shell', () => {
     await userEvent.click(within(nav).getByRole('link', { name }))
     await waitFor(() => expect(router.state.location.pathname).toBe(path))
     expect(within(nav).getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   })
 
   it('marks a page of a group as its item, and a run as Runs', async () => {
     renderAt('/admin/audit', { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await screen.findByRole('navigation', { name: 'Pages' })
-    expect(within(nav).getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Audit' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Users' })).not.toHaveAttribute('aria-current')
   })
 
   it('changes the password from the user menu, and closes the menu on Escape with the focus back', async () => {

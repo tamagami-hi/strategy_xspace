@@ -164,7 +164,10 @@ describe('the home', () => {
 
   it('opens run setup from the new run button, and the builder from the new strategy button', async () => {
     const { router } = renderHome()
-    expect(await screen.findByRole('link', { name: 'New strategy' })).toHaveAttribute('href', '/strategies/new')
+    expect(await within(await screen.findByRole('banner')).findByRole('link', { name: 'New strategy' })).toHaveAttribute(
+      'href',
+      '/strategies/new',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'New run' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/new'))
   })

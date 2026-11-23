@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import type { Catalogue, UnderlyingEntry } from '../../src/api/types'
-import { signedInAsAdmin } from './support'
+import { fromTheMenu, signedInAsAdmin } from './support'
 
 const BEONEDGE_UNDERLYINGS = 230
 const STEP_OF_VIEW = 0.4
@@ -116,7 +116,7 @@ async function openThePicker(page: Page) {
   const real = (await (await page.request.get('/api/v1/market/underlyings')).json()) as Catalogue
   expect(real.underlyings.length).toBeGreaterThan(0)
   const catalogue = widened(real)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: real.underlyings[0].name, exact: true })).toBeVisible()
   return catalogue.underlyings.map((entry) => entry.name)
 }

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, csrfOf, signedInAsAdmin, startTheRun } from './support'
+import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin, startTheRun } from './support'
 
 const IST = 'Asia/Kolkata'
 const WEEKEND = ['Sat', 'Sun']
@@ -49,7 +49,7 @@ test('with the hold off, a backtest runs while the session is open and no page s
     await page.reload()
     await expect(page.getByText(/^The market is open until \d\d:\d\d\. Backtests run through the session$/)).toBeVisible()
     await expect(page.getByText(/Backtesting resumes at the close/)).toHaveCount(0)
-    await page.getByRole('link', { name: 'New strategy' }).click()
+    await fromTheMenu(page, 'New strategy')
     await page.getByRole('radio', { name: 'NIFTY' }).check()
     await page.getByLabel('Name', { exact: true }).fill('run in the session')
     await page.getByRole('button', { name: 'Save as version 1' }).click()
@@ -58,7 +58,7 @@ test('with the hold off, a backtest runs while the session is open and no page s
     await startTheRun(page)
     const after = await (await page.request.get('/api/v1/market/status')).json()
     expect(after.session_open).toBe(true)
-    await page.getByRole('link', { name: 'Replay' }).click()
+    await fromTheMenu(page, 'Replay')
     const picker = page.getByRole('group', { name: 'Strategy' })
     await expect(picker.getByRole('combobox').first()).toBeEnabled()
     await expect(picker).not.toContainText(/can be attached again/)

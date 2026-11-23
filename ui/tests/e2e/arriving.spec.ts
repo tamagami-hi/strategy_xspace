@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, declareParameter, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -53,7 +53,7 @@ async function noAlertInAnyTab(page: Page) {
 
 test('a leg is added from the option chain, kept as a rule, and the document validates', async ({ page }) => {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByRole('button', { name: 'Show the option chain' }).click()
   const pick = page.getByRole('button', { name: /^CE ₹/ }).first()
@@ -89,7 +89,7 @@ test('two runs compare side by side', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the second straddle')
-  await page.getByRole('link', { name: 'Runs', exact: true }).click()
+  await fromTheMenu(page, 'Runs')
   await page
     .getByRole('checkbox', { name: /^Compare .*the second straddle/ })
     .first()
@@ -142,7 +142,7 @@ test('a day opens from the result with the strategy attached, and it trades', as
 test('a strategy with an expression attaches to a replay and trades', async ({ page }) => {
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the watched expression')
   await page.getByRole('radiogroup', { name: 'Entry condition' }).getByRole('radio', { name: 'An expression' }).check()
@@ -181,7 +181,7 @@ test('the replay reads the chart and the chain at the second shown', async ({ pa
 test('a sweep runs its trials and draws its parameter heatmap', async ({ page }) => {
   test.setTimeout(150_000)
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the swept straddle')
   await declareParameter(page, 1, 'sl_pct', '25', '20 30')
@@ -216,7 +216,7 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
 test('a walk-forward runs its windows, in-sample against out-of-sample', async ({ page }) => {
   test.setTimeout(150_000)
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await fromTheMenu(page, 'Strategies')
   await page.getByRole('link', { name: 'the swept straddle', exact: true }).first().click()
   await page.getByRole('link', { name: 'Set up a sweep' }).click()
   await page.getByRole('checkbox', { name: 'Walk-forward' }).check()
@@ -306,7 +306,7 @@ test('the jobs page gives a finished job its three times', async ({ page }) => {
 test('a BTST walk-forward keeps its embargo and says what it purged', async ({ page }) => {
   test.setTimeout(240_000)
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the carried straddle')
   await page.getByRole('combobox', { name: 'Strategy type' }).selectOption('btst')
@@ -359,7 +359,7 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the held straddle')
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await fromTheMenu(page, 'Strategies')
   await page.getByRole('link', { name: 'the held straddle', exact: true }).first().click()
   await page.getByRole('tab', { name: 'Hold-out' }).click()
   const holdout = page.getByRole('group', { name: 'Hold-out' })

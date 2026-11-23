@@ -1,9 +1,9 @@
 import { type Page, expect, test } from '@playwright/test'
-import { signedInAsAdmin } from './support'
+import { fromTheMenu, menu, signedInAsAdmin } from './support'
 
 async function openTheBuilder(page: Page) {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   return page.getByRole('navigation', { name: 'Sections' })
@@ -54,7 +54,7 @@ test('a saved strategy opens on its definition, in plain words, with its tabs', 
   await page.getByLabel('Slippage, % of premium').fill('0.5')
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the builder straddle, version 1' })).toBeVisible()
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await menu(page).getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the builder straddle' }).first().click()
   await expect(page.getByRole('heading', { name: 'the builder straddle' })).toBeVisible()
   await expect(page.getByText(/^Sell 1 lot ATM CE and sell 1 lot ATM PE on NIFTY at 09:20\./)).toBeVisible()

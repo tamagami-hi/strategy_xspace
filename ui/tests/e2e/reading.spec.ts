@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { buildAndRun, enterTheTestRate, signedInAsAdmin, startTheRun, tile } from './support'
+import { fromTheMenu, buildAndRun, enterTheTestRate, signedInAsAdmin, startTheRun, tile } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -121,7 +121,7 @@ test('a benchmark set in run setup reads beside psr_0, named; a run without one 
   expect(named).toMatch(A_PERCENTAGE)
   expect(Number.parseFloat(named)).toBeLessThan(Number.parseFloat(zero))
 
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await fromTheMenu(page, 'Strategies')
   await page
     .getByRole('link', { name: /^Set up a run of the benchmarked straddle/ })
     .first()

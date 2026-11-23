@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMe } from '../../api/queries/admin'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { usePlotlyPreload } from '../../charts/usePlotlyPreload'
@@ -7,8 +7,11 @@ import { Drawer } from '../../components/Drawer'
 import { CollapseIcon, ExpandIcon, MenuIcon } from '../../components/icons'
 import homeStyles from '../../styles/home.module.css'
 import styles from '../../styles/shell.module.css'
+import { trailOf } from './crumbs'
 import { JobIndicator } from './JobIndicator'
-import { HeaderSlot } from './PageHeader'
+import { MarketChip } from './MarketChip'
+import { HeaderSlot, Trail } from './PageHeader'
+import { Search } from './Search'
 import { SideMenu } from './SideMenu'
 import { StatusStrip } from './StatusStrip'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -50,12 +53,34 @@ function Brand() {
 function useCollapse() {
   const [collapsed, setCollapsed] = useState(storedCollapse)
   function toggle() {
-    setCollapsed((was) => {
-      keepCollapse(!was)
-      return !was
-    })
+    keepCollapse(!collapsed)
+    setCollapsed(!collapsed)
   }
   return [collapsed, toggle] as const
+}
+
+function TopBar({ admin, username, drawer, onMenu }: { admin: boolean; username: string; drawer: boolean; onMenu: () => void }) {
+  return (
+    <div className={styles.bar}>
+      <button
+        type="button"
+        data-variant="ghost"
+        className={styles.menuButton}
+        aria-label="Open the menu"
+        aria-expanded={drawer}
+        onClick={onMenu}
+      >
+        <MenuIcon />
+      </button>
+      <Search admin={admin} />
+      <div className={styles.tools}>
+        <MarketChip />
+        <JobIndicator />
+        <ThemeSwitch />
+        <UserMenu username={username} />
+      </div>
+    </div>
+  )
 }
 
 export function AppShell() {
@@ -66,6 +91,7 @@ export function AppShell() {
   const [drawer, setDrawer] = useState(false)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const { pathname } = useLocation()
+  const trail = useMemo(() => trailOf(pathname), [pathname])
   useEffect(() => setDrawer(false), [pathname])
   usePlotlyPreload(Boolean(user))
   if (isFirstRead(me)) {
@@ -98,28 +124,16 @@ export function AppShell() {
       <div className={styles.main}>
         {user && (
           <header className={styles.topBar}>
-            <button
-              type="button"
-              data-variant="ghost"
-              className={styles.menuButton}
-              aria-label="Open the menu"
-              aria-expanded={drawer}
-              onClick={() => setDrawer(true)}
-            >
-              <MenuIcon />
-            </button>
+            <TopBar admin={admin} username={user.username} drawer={drawer} onMenu={() => setDrawer(true)} />
             <div ref={setSlot} className={styles.headerSlot} />
-            <div className={styles.tools}>
-              <JobIndicator />
-              <ThemeSwitch />
-              <UserMenu username={user.username} />
-            </div>
           </header>
         )}
         {user && <StatusStrip admin={admin} />}
         <main className={user ? styles.content : undefined}>
           <HeaderSlot.Provider value={user ? slot : null}>
-            <Outlet />
+            <Trail.Provider value={trail}>
+              <Outlet />
+            </Trail.Provider>
           </HeaderSlot.Provider>
         </main>
       </div>

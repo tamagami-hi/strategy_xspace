@@ -19,6 +19,20 @@ export interface RunSetup {
   plan?: string
 }
 
+export function menu(page: Page) {
+  return page.getByRole('navigation', { name: 'Pages' })
+}
+
+export async function fromTheMenu(page: Page, name: string) {
+  const listed = menu(page).getByRole('link', { name, exact: true })
+  const opener = page.getByRole('button', { name: 'Open the menu' })
+  await expect(listed.or(opener).filter({ visible: true })).toHaveCount(1)
+  if (!(await listed.isVisible())) {
+    await opener.click()
+  }
+  await listed.click()
+}
+
 export async function signIn(page: Page, who: { username: string; password: string } = ADMIN) {
   await page.goto('/')
   await expect(page).toHaveURL(/\/login$/)
@@ -114,7 +128,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
 }
 
 export async function buildAndRun(page: Page, name: string, setup: RunSetup = {}) {
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)

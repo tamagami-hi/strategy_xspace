@@ -1,14 +1,20 @@
 import { type Page, expect, test } from '@playwright/test'
-import { signedInAsAdmin } from './support'
+import { menu, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
 
 const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
-  Overview: [['Overview', /\/$/, 'Home']],
-  Build: [['Strategies', /\/strategies$/, 'Strategies']],
+  Dashboard: [['Home', /\/$/, 'Home']],
+  Build: [
+    ['Strategies', /\/strategies$/, 'Strategies'],
+    ['New strategy', /\/strategies\/new$/, 'New strategy'],
+  ],
   Test: [
+    ['New run', /\/runs\/new(\?strategy=)?$/, 'New run'],
     ['Runs', /\/runs$/, 'Runs'],
+    ['New sweep', /\/sweeps\/new(\?strategy=)?$/, 'New sweep'],
     ['Sweeps', /\/sweeps$/, 'Sweeps'],
+    ['Analyses', /\/analyses$/, 'Analyses'],
     ['Compare', /\/compare$/, 'Compare'],
     ['Replay', /\/replay$/, ''],
   ],
@@ -16,12 +22,30 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
     ['Jobs', /\/jobs$/, 'Jobs'],
     ['Shared with me', /\/shared$/, 'Shared with me'],
   ],
-  Admin: [
-    ['People', /\/admin\/users$/, ''],
-    ['Market data', /\/admin\/market$/, ''],
-    ['Costs and rates', /\/admin\/costs$/, ''],
-    ['System', /\/admin\/jobs$/, ''],
+  People: [
+    ['Users', /\/admin\/users$/, 'Users'],
+    ['Usage', /\/admin\/usage$/, 'Usage'],
+    ['Audit', /\/admin\/audit$/, 'Audit'],
   ],
+  'Market data': [
+    ['Registry and archive', /\/admin\/market$/, 'Registry and archive'],
+    ['Store', /\/admin\/storage$/, 'Store'],
+    ['Holidays', /\/admin\/holidays$/, 'Holidays'],
+    ['Events', /\/admin\/events$/, 'Events'],
+  ],
+  'Costs and rates': [
+    ['Lot sizes', /\/admin\/costs$/, 'Lot sizes'],
+    ['Charges', /\/admin\/costs\/charges$/, 'Charges'],
+    ['Sessions', /\/admin\/costs\/sessions$/, 'Sessions'],
+    ['Brokerage plans', /\/admin\/costs\/plans$/, 'Brokerage plans'],
+    ['Repo rate', /\/admin\/rates$/, 'Repo rate'],
+  ],
+  System: [
+    ['All jobs', /\/admin\/jobs$/, 'All jobs'],
+    ['Settings', /\/admin\/settings$/, 'Settings'],
+    ['Service health', /\/admin\/health$/, 'Service health'],
+  ],
+  Account: [['Change password', /\/change-password$/, '']],
 }
 
 async function fitsThePhone(page: Page, where: string) {
@@ -32,11 +56,13 @@ async function fitsThePhone(page: Page, where: string) {
 for (const [group, items] of Object.entries(GROUPS)) {
   test(`the ${group} group of the menu reaches each of its pages and marks it`, async ({ page }) => {
     await signedInAsAdmin(page)
-    const menu = page.getByRole('navigation', { name: 'Pages' }).getByRole('group', { name: group })
+    const listed = menu(page).getByRole('group', { name: group })
+    await expect(listed.getByRole('link')).toHaveText(items.map(([name]) => name))
     for (const [name, path, title] of items) {
-      await menu.getByRole('link', { name, exact: true }).click()
+      await listed.getByRole('link', { name, exact: true }).click()
       await expect(page).toHaveURL(path)
-      await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+      await expect(listed.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+      await expect(menu(page).locator('[aria-current="page"]')).toHaveCount(1)
       if (title !== '') {
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
       }
@@ -45,12 +71,39 @@ for (const [group, items] of Object.entries(GROUPS)) {
   })
 }
 
+test('the quick New buttons at the top of the menu open each setup', async ({ page }) => {
+  await signedInAsAdmin(page)
+  const quick = page.getByRole('group', { name: 'New' })
+  for (const [name, path] of [
+    ['Strategy', /\/strategies\/new$/],
+    ['Run', /\/runs\/new(\?strategy=)?$/],
+    ['Sweep', /\/sweeps\/new(\?strategy=)?$/],
+  ] as const) {
+    await quick.getByRole('link', { name, exact: true }).click()
+    await expect(page).toHaveURL(path)
+  }
+})
+
+test('a group folds, stays folded after a reload, and unfolds', async ({ page }) => {
+  await signedInAsAdmin(page)
+  const toggle = menu(page).getByRole('button', { name: 'Costs and rates' })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu(page).getByRole('link', { name: 'Brokerage plans' })).toHaveCount(0)
+  await page.reload()
+  await expect(menu(page).getByRole('button', { name: 'Costs and rates' })).toHaveAttribute('aria-expanded', 'false')
+  await menu(page).getByRole('button', { name: 'Costs and rates' }).click()
+  await expect(menu(page).getByRole('link', { name: 'Brokerage plans' })).toBeVisible()
+})
+
 test('the menu folds to its icons and keeps every page reachable', async ({ page }) => {
   await signedInAsAdmin(page)
   await page.getByRole('button', { name: 'Collapse the menu' }).click()
-  const nav = page.getByRole('navigation', { name: 'Pages' })
+  const nav = menu(page)
   await nav.getByRole('link', { name: 'Jobs', exact: true }).click()
   await expect(page).toHaveURL(/\/jobs$/)
+  await nav.getByRole('link', { name: 'Brokerage plans', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/costs\/plans$/)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Expand the menu' })).toBeVisible()
   await page.getByRole('button', { name: 'Expand the menu' }).click()
@@ -59,7 +112,7 @@ test('the menu folds to its icons and keeps every page reachable', async ({ page
 test('at 375 px the menu is a drawer that reaches a page, and the jobs and run lists keep to the screen', async ({ page }) => {
   await signedInAsAdmin(page)
   await page.setViewportSize(PHONE)
-  await expect(page.getByRole('navigation', { name: 'Pages' })).toBeHidden()
+  await expect(menu(page)).toBeHidden()
   await page.getByRole('button', { name: 'Open the menu' }).click()
   const drawer = page.getByRole('dialog', { name: 'Menu' })
   await expect(drawer).toBeInViewport()

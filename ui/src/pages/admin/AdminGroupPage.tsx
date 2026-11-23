@@ -9,9 +9,10 @@ export function AdminGroupPage() {
   const navigate = useNavigate()
   const { group, path } = adminPageAt(pathname)
   const tabs = group.pages.map(([to, name]): readonly [AdminPath, string] => [to, name])
+  const title = tabs.find(([to]) => to === path)?.[1] ?? group.name
   return (
     <div className={styles.group}>
-      <PageHeader title={group.name} />
+      <PageHeader title={title} />
       <Tabs label={group.name} tabs={tabs} chosen={path} onChoose={(to) => void navigate({ to })}>
         <Outlet />
       </Tabs>

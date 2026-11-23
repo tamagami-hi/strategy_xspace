@@ -4,6 +4,8 @@ import {
   buildAndRun,
   closeTheSessionToday,
   csrfOf,
+  fromTheMenu,
+  menu,
   secondPage,
   signIn,
   signOut,
@@ -17,7 +19,7 @@ let runPath = ''
 
 test('an admin creates a user, who must change the password at first sign-in', async ({ page, browser }) => {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'People' }).click()
+  await menu(page).getByRole('link', { name: 'Users' }).click()
   const form = page.getByRole('form', { name: 'Create a user' })
   await form.getByLabel('Username').fill(SECOND.username)
   await form.getByRole('button', { name: 'Create the user' }).click()
@@ -41,7 +43,7 @@ test('the admin enters a risk-free rate and the reminder goes', async ({ page })
   await signedInAsAdmin(page)
   await expect(page.getByText(/^(Enter|Update) the repo rate/)).toBeVisible()
   await page.getByRole('link', { name: 'Open the repo rate' }).click()
-  await expect(page.getByRole('link', { name: 'Costs and rates' })).toHaveAttribute('aria-current', 'page')
+  await expect(menu(page).getByRole('link', { name: 'Repo rate' })).toHaveAttribute('aria-current', 'page')
   const form = page.getByRole('form', { name: 'Enter a rate' })
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   await form.getByLabel(/from/i).fill(today)
@@ -89,9 +91,9 @@ test('build, run and read every tab of the result', async ({ page }) => {
     await expect(page.getByRole('region', { name: section })).toBeVisible()
   }
 
-  await page.getByRole('link', { name: 'Runs', exact: true }).click()
+  await menu(page).getByRole('link', { name: 'Runs', exact: true }).click()
   await expect(page.getByRole('link', { name: /the pages straddle/ }).first()).toBeVisible()
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await menu(page).getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the pages straddle' }).first().click()
   await expect(page.getByRole('heading', { name: 'the pages straddle' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Edit as version 2' })).toBeVisible()
@@ -109,7 +111,7 @@ test('share the run with a second user, who reads it and can change nothing', as
 
   const second = await secondPage(browser)
   await signIn(second, { username: SECOND.username, password: SECOND.chosen })
-  await second.getByRole('link', { name: 'Shared with me' }).click()
+  await menu(second).getByRole('link', { name: 'Shared with me' }).click()
   await second
     .getByRole('link', { name: /the pages straddle/ })
     .first()
@@ -139,7 +141,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
     },
   })
   expect(entered.status()).toBe(201)
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await menu(page).getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the pages straddle' }).first().click()
   await page.getByRole('tab', { name: 'Sharing' }).click()
   const give = page.getByRole('group', { name: 'Give a copy' })
@@ -149,7 +151,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
 
   const second = await secondPage(browser)
   await signIn(second, { username: SECOND.username, password: SECOND.chosen })
-  await second.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await menu(second).getByRole('link', { name: 'Strategies', exact: true }).click()
   await second
     .getByRole('link', { name: /^Set up a run of/ })
     .first()
@@ -188,13 +190,13 @@ test('with the hold on and the session open, Start says the run waits and no str
   )
   await signedInAsAdmin(page)
   await expect(page.getByText(/Backtesting resumes at the close/)).toBeVisible()
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await menu(page).getByRole('link', { name: 'Strategies', exact: true }).click()
   await page
     .getByRole('link', { name: /Set up a run of/ })
     .first()
     .click()
   await expect(page.getByText(/The market is open: the run starts after the close/)).toBeVisible()
-  await page.getByRole('link', { name: 'Replay' }).click()
+  await fromTheMenu(page, 'Replay')
   const picker = page.getByRole('group', { name: 'Strategy' })
   await expect(picker.getByRole('combobox').first()).toBeDisabled()
   await expect(picker).toContainText(/opens again|the close|after/i)

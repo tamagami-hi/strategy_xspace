@@ -1,0 +1,137 @@
+import type { ReactNode } from 'react'
+import {
+  AnalysesIcon,
+  AuditIcon,
+  CompareIcon,
+  CostsIcon,
+  EventsIcon,
+  HealthIcon,
+  HolidaysIcon,
+  JobsIcon,
+  KeyIcon,
+  LotsIcon,
+  MarketIcon,
+  NewIcon,
+  OverviewIcon,
+  PeopleIcon,
+  PlansIcon,
+  RateIcon,
+  ReplayIcon,
+  RunsIcon,
+  SessionsIcon,
+  SettingsIcon,
+  SharedIcon,
+  StoreIcon,
+  StrategiesIcon,
+  SweepsIcon,
+  SystemIcon,
+  UsageIcon,
+} from '../../components/icons'
+import { ADMIN_GROUPS, type AdminPath } from '../admin/adminPages'
+
+export type MenuPath =
+  | '/'
+  | '/strategies'
+  | '/strategies/new'
+  | '/runs/new'
+  | '/runs'
+  | '/sweeps/new'
+  | '/sweeps'
+  | '/analyses'
+  | '/compare'
+  | '/replay'
+  | '/jobs'
+  | '/shared'
+  | '/change-password'
+  | AdminPath
+
+export interface MenuEntry {
+  to: MenuPath
+  name: string
+  icon: ReactNode
+}
+
+export interface MenuGroup {
+  group: string
+  admin?: boolean
+  items: readonly MenuEntry[]
+}
+
+const ADMIN_ICONS: Record<AdminPath, ReactNode> = {
+  '/admin/users': <PeopleIcon />,
+  '/admin/usage': <UsageIcon />,
+  '/admin/audit': <AuditIcon />,
+  '/admin/market': <MarketIcon />,
+  '/admin/storage': <StoreIcon />,
+  '/admin/holidays': <HolidaysIcon />,
+  '/admin/events': <EventsIcon />,
+  '/admin/costs': <LotsIcon />,
+  '/admin/costs/charges': <CostsIcon />,
+  '/admin/costs/sessions': <SessionsIcon />,
+  '/admin/costs/plans': <PlansIcon />,
+  '/admin/rates': <RateIcon />,
+  '/admin/jobs': <SystemIcon />,
+  '/admin/settings': <SettingsIcon />,
+  '/admin/health': <HealthIcon />,
+}
+
+export const ADMIN_MENU: readonly MenuGroup[] = ADMIN_GROUPS.map(({ name, pages }) => ({
+  group: name,
+  admin: true,
+  items: pages.map(([to, page]) => ({ to, name: page, icon: ADMIN_ICONS[to] })),
+}))
+
+export const MENU: readonly MenuGroup[] = [
+  { group: 'Dashboard', items: [{ to: '/', name: 'Home', icon: <OverviewIcon /> }] },
+  {
+    group: 'Build',
+    items: [
+      { to: '/strategies', name: 'Strategies', icon: <StrategiesIcon /> },
+      { to: '/strategies/new', name: 'New strategy', icon: <NewIcon /> },
+    ],
+  },
+  {
+    group: 'Test',
+    items: [
+      { to: '/runs/new', name: 'New run', icon: <NewIcon /> },
+      { to: '/runs', name: 'Runs', icon: <RunsIcon /> },
+      { to: '/sweeps/new', name: 'New sweep', icon: <NewIcon /> },
+      { to: '/sweeps', name: 'Sweeps', icon: <SweepsIcon /> },
+      { to: '/analyses', name: 'Analyses', icon: <AnalysesIcon /> },
+      { to: '/compare', name: 'Compare', icon: <CompareIcon /> },
+      { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
+    ],
+  },
+  {
+    group: 'Activity',
+    items: [
+      { to: '/jobs', name: 'Jobs', icon: <JobsIcon /> },
+      { to: '/shared', name: 'Shared with me', icon: <SharedIcon /> },
+    ],
+  },
+  ...ADMIN_MENU,
+  { group: 'Account', items: [{ to: '/change-password', name: 'Change password', icon: <KeyIcon /> }] },
+]
+
+export const QUICK_NEW = [
+  { to: '/strategies/new', name: 'Strategy' },
+  { to: '/runs/new', name: 'Run' },
+  { to: '/sweeps/new', name: 'Sweep' },
+] as const satisfies readonly { to: MenuPath; name: string }[]
+
+export function menuFor(admin: boolean): readonly MenuGroup[] {
+  return MENU.filter((group) => admin || !group.admin)
+}
+
+function covers(path: string, pathname: string) {
+  return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
+}
+
+export function activeEntry(pathname: string): MenuPath | null {
+  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  const found = MENU.flatMap((group) => group.items)
+    .map((item) => item.to)
+    .filter((path) => covers(path, trimmed))
+    .toSorted((one, other) => other.length - one.length)
+  return found[0] ?? null
+}

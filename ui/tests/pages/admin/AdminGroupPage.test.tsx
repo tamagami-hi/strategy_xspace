@@ -37,7 +37,8 @@ const EVERY_PAGE = Object.entries(GROUPS).flatMap(([group, tabs]) =>
 describe('the admin pages', () => {
   it.each(EVERY_PAGE)('opens %s on %s with its tab %s chosen', async (path, group, tab, names) => {
     renderAt(path, {})
-    expect(await screen.findByRole('heading', { level: 1, name: group })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: tab })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: group })).toBeInTheDocument()
     const tabs = screen.getByRole('tablist', { name: group })
     expect(within(tabs).getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
     expect(within(tabs).getAllByRole('tab').map((each) => each.textContent)).toEqual(names)
@@ -65,15 +66,15 @@ describe('the admin pages', () => {
     expect(screen.getByRole('tab', { name: 'Service health' })).toHaveFocus()
   })
 
-  it('opens the lot sizes from the menu item Costs and rates and the repo rate from its tab', async () => {
+  it('opens the lot sizes from the menu item Lot sizes and the repo rate from its tab', async () => {
     const { router } = renderAt('/', {})
     const nav = await screen.findByRole('navigation', { name: 'Pages' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'Costs and rates' }))
+    await userEvent.click(within(nav).getByRole('link', { name: 'Lot sizes' }))
     expect(await screen.findByRole('tab', { name: 'Lot sizes' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'Repo rate' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/rates'))
     expect(await screen.findByRole('heading', { name: 'The RBI repo rate' })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Costs and rates' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Repo rate' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('keeps a user who is not the admin off every admin page', async () => {

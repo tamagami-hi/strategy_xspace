@@ -1,12 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useLogout } from '../../api/queries/session'
 import { Menu } from '../../components/Menu'
 import { ChevronDownIcon, UserIcon } from '../../components/icons'
 import styles from '../../styles/shell.module.css'
+import { useSignOut } from './signOut'
 
 export function UserMenu({ username }: { username: string }) {
-  const logout = useLogout()
   const navigate = useNavigate()
+  const signOut = useSignOut()
   return (
     <Menu
       label={`Account: ${username}`}
@@ -19,10 +19,7 @@ export function UserMenu({ username }: { username: string }) {
       }
       items={[
         { label: 'Change password', onSelect: () => void navigate({ to: '/change-password' }) },
-        {
-          label: 'Sign out',
-          onSelect: () => logout.mutate(undefined, { onSuccess: () => void navigate({ to: '/login' }) }),
-        },
+        { label: 'Sign out', onSelect: signOut },
       ]}
     />
   )

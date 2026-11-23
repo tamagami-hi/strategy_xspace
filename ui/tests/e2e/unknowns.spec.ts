@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, csrfOf, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, csrfOf, signedInAsAdmin } from './support'
 
 const LATE_PLAN = 'the late plan'
 const PLAN_STARTS = '2026-10-22'
@@ -54,7 +54,7 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
 test('run setup names a plan that does not cover the range before the run starts', async ({ page }) => {
   await signedInAsAdmin(page)
   await enterTheLatePlan(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the covered straddle')

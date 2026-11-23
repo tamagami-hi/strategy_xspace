@@ -1,84 +1,120 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import {
-  CompareIcon,
-  CostsIcon,
-  JobsIcon,
-  MarketIcon,
-  OverviewIcon,
-  PeopleIcon,
-  ReplayIcon,
-  RunsIcon,
-  SharedIcon,
-  StrategiesIcon,
-  SweepsIcon,
-  SystemIcon,
-} from '../../components/icons'
-import styles from '../../styles/shell.module.css'
+import { type ReactNode, useId } from 'react'
+import { ChevronDownIcon, PlusIcon, SignOutIcon } from '../../components/icons'
+import styles from '../../styles/menu.module.css'
+import { useFolded } from './folded'
+import { type MenuGroup, type MenuPath, QUICK_NEW, activeEntry, menuFor } from './menu'
+import { useSignOut } from './signOut'
 
-type Path =
-  | '/'
-  | '/strategies'
-  | '/runs'
-  | '/sweeps'
-  | '/compare'
-  | '/replay'
-  | '/jobs'
-  | '/shared'
-  | '/admin/users'
-  | '/admin/market'
-  | '/admin/costs'
-  | '/admin/jobs'
+export { MENU } from './menu'
 
-interface Item {
-  to: Path
-  name: string
-  icon: ReactNode
-  also?: readonly string[]
+interface Shown {
+  active: MenuPath | null
+  collapsed: boolean
+  onNavigate?: () => void
 }
 
-export function isActive(item: Item, pathname: string) {
-  if (item.to === '/') {
-    return pathname === '/'
-  }
-  return [item.to, ...(item.also ?? [])].some((path) => pathname === path || pathname.startsWith(`${path}/`))
+function Entries({ group, shown }: { group: MenuGroup; shown: Shown }) {
+  return group.items.map((item) => (
+    <Link
+      key={item.to}
+      to={item.to}
+      className={styles.menuItem}
+      activeOptions={{ exact: true }}
+      aria-current={item.to === shown.active ? 'page' : undefined}
+      title={shown.collapsed ? item.name : undefined}
+      onClick={shown.onNavigate}
+    >
+      {item.icon}
+      <span className={styles.menuLabel}>{item.name}</span>
+    </Link>
+  ))
 }
 
-export const MENU: readonly { group: string; admin?: boolean; items: readonly Item[] }[] = [
-  { group: 'Overview', items: [{ to: '/', name: 'Overview', icon: <OverviewIcon /> }] },
-  { group: 'Build', items: [{ to: '/strategies', name: 'Strategies', icon: <StrategiesIcon /> }] },
-  {
-    group: 'Test',
-    items: [
-      { to: '/runs', name: 'Runs', icon: <RunsIcon /> },
-      { to: '/sweeps', name: 'Sweeps', icon: <SweepsIcon /> },
-      { to: '/compare', name: 'Compare', icon: <CompareIcon /> },
-      { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
-    ],
-  },
-  {
-    group: 'Activity',
-    items: [
-      { to: '/jobs', name: 'Jobs', icon: <JobsIcon /> },
-      { to: '/shared', name: 'Shared with me', icon: <SharedIcon /> },
-    ],
-  },
-  {
-    group: 'Admin',
-    admin: true,
-    items: [
-      { to: '/admin/users', name: 'People', icon: <PeopleIcon />, also: ['/admin/usage', '/admin/audit'] },
-      {
-        to: '/admin/market',
-        name: 'Market data',
-        icon: <MarketIcon />,
-        also: ['/admin/storage', '/admin/holidays', '/admin/events'],
-      },
-      { to: '/admin/costs', name: 'Costs and rates', icon: <CostsIcon />, also: ['/admin/rates'] },
-      { to: '/admin/jobs', name: 'System', icon: <SystemIcon />, also: ['/admin/settings', '/admin/health'] },
-    ],
-  },
-]
+function Group({
+  group,
+  shown,
+  folded,
+  onFold,
+  children,
+}: {
+  group: MenuGroup
+  shown: Shown
+  folded: boolean
+  onFold: () => void
+  children?: ReactNode
+}) {
+  const id = useId()
+  const open = shown.collapsed || !folded
+  const headed = group.group !== 'Dashboard'
+  return (
+    <div
+      role="group"
+      aria-labelledby={headed ? `${id}-name` : undefined}
+      aria-label={headed ? undefined : group.group}
+      className={styles.menuGroup}
+      data-nested={group.admin || undefined}
+    >
+      {headed && shown.collapsed && (
+        <p id={`${id}-name`} className={styles.menuHeading}>
+          {group.group}
+        </p>
+      )}
+      {headed && !shown.collapsed && (
+        <button
+          id={`${id}-name`}
+          type="button"
+          className={styles.menuToggle}
+          aria-expanded={open}
+          aria-controls={`${id}-items`}
+          onClick={onFold}
+        >
+          <span>{group.group}</span>
+          <ChevronDownIcon />
+        </button>
+      )}
+      <div id={`${id}-items`} className={styles.menuItems} hidden={!open}>
+        <Entries group={group} shown={shown} />
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function QuickNew({ shown }: { shown: Shown }) {
+  return (
+    <div role="group" aria-label="New" className={styles.quick} data-collapsed={shown.collapsed || undefined}>
+      {QUICK_NEW.map(({ to, name }) => (
+        <Link
+          key={to}
+          to={to}
+          className={styles.quickItem}
+          title={shown.collapsed ? `New ${name.toLowerCase()}` : undefined}
+          onClick={shown.onNavigate}
+        >
+          <PlusIcon />
+          <span className={styles.menuLabel}>{name}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+function SignOut({ shown }: { shown: Shown }) {
+  const signOut = useSignOut()
+  return (
+    <button
+      type="button"
+      data-variant="ghost"
+      className={styles.menuItem}
+      title={shown.collapsed ? 'Sign out' : undefined}
+      onClick={signOut}
+    >
+      <SignOutIcon />
+      <span className={styles.menuLabel}>Sign out</span>
+    </button>
+  )
+}
 
 export function SideMenu({
   admin,
@@ -90,29 +126,38 @@ export function SideMenu({
   onNavigate?: () => void
 }) {
   const { pathname } = useLocation()
+  const [folded, fold] = useFolded()
+  const shown: Shown = { active: activeEntry(pathname), collapsed, onNavigate }
+  const groups = menuFor(admin)
+  const group = (each: MenuGroup, children?: ReactNode) => (
+    <Group
+      key={each.group}
+      group={each}
+      shown={shown}
+      folded={folded.includes(each.group)}
+      onFold={() => fold(each.group)}
+    >
+      {children}
+    </Group>
+  )
+  const adminGroups = groups.filter((each) => each.admin)
   return (
-    <nav className={styles.menu} aria-label="Pages" data-collapsed={collapsed || undefined}>
-      {MENU.filter((each) => admin || !each.admin).map(({ group, items }) => (
-        <div key={group} role="group" aria-labelledby={`menu-${group}`} className={styles.menuGroup}>
-          <p id={`menu-${group}`} className={styles.menuHeading}>
-            {group}
-          </p>
-          {items.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={styles.menuItem}
-              activeOptions={{ exact: true }}
-              aria-current={isActive(item, pathname) ? 'page' : undefined}
-              title={collapsed ? item.name : undefined}
-              onClick={onNavigate}
-            >
-              {item.icon}
-              <span className={styles.menuLabel}>{item.name}</span>
-            </Link>
-          ))}
-        </div>
-      ))}
-    </nav>
+    <>
+      <QuickNew shown={shown} />
+      <nav className={styles.menu} aria-label="Pages" data-collapsed={collapsed || undefined}>
+        {groups.filter((each) => !each.admin && each.group !== 'Account').map((each) => group(each))}
+        {adminGroups.length > 0 && (
+          <div role="group" aria-label="Admin" className={styles.menuSection}>
+            <p className={styles.menuHeading} aria-hidden="true">
+              Admin
+            </p>
+            {adminGroups.map((each) => group(each))}
+          </div>
+        )}
+        {groups
+          .filter((each) => each.group === 'Account')
+          .map((each) => group(each, <SignOut shown={shown} />))}
+      </nav>
+    </>
   )
 }

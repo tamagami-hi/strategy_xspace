@@ -1,28 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { BELOW } from '../../src/pages/shell/crumbs'
+import { searchItems } from '../../src/pages/shell/searchItems'
 import { MENU } from '../../src/pages/shell/SideMenu'
 import { createAppRouter } from '../../src/router'
 
 const OUTSIDE_THE_SHELL = ['/login', '/change-password']
 
-const KNOWN_GAPS_IN_THE_MENU: readonly string[] = [
-  '/analyses',
-  '/admin/usage',
-  '/admin/audit',
-  '/admin/storage',
-  '/admin/holidays',
-  '/admin/events',
-  '/admin/costs/charges',
-  '/admin/costs/sessions',
-  '/admin/costs/plans',
-  '/admin/rates',
-  '/admin/settings',
-  '/admin/health',
-]
+const KNOWN_GAPS_IN_THE_MENU: readonly string[] = []
 
-const KNOWN_DETAIL_PARENTS_MISSING: readonly string[] = ['/analyses/$id']
+const KNOWN_DETAIL_PARENTS_MISSING: readonly string[] = []
 
-const SEARCH_MODULES = import.meta.glob('../../src/pages/shell/*Search*.tsx')
-const SEARCH_IS_BUILT = Object.keys(SEARCH_MODULES).length > 0
+const NO_NAMED_RESULTS = { runs: [], sweeps: [], strategies: [], analyses: [] }
 
 function routePaths() {
   return Object.keys(createAppRouter().routesByPath)
@@ -42,7 +30,7 @@ function homeOf(path: string): 'menu' | 'detail' | 'none' {
   if (menuPaths().includes(path)) {
     return 'menu'
   }
-  const parent = parentOfDetail(path)
+  const parent = BELOW.find(([below]) => below === path)?.[1] ?? parentOfDetail(path)
   if (parent !== undefined && menuPaths().includes(parent)) {
     return 'detail'
   }
@@ -88,7 +76,11 @@ describe('every route has a home', () => {
     expect(inAdmin.every((path) => path.startsWith('/admin'))).toBe(true)
   })
 
-  it('has a search that lists every menu page once shell builds it', () => {
-    expect(SEARCH_IS_BUILT, 'shell has built search: replace this test with one that reads its entries').toBe(false)
+  it('has a search that lists every menu page, and no admin page for a plain user', () => {
+    const listed = (admin: boolean) => searchItems('', admin, NO_NAMED_RESULTS).map((found) => found.href)
+    expect(listed(true)).toEqual(menuPaths())
+    const plain = MENU.filter((group) => !group.admin).flatMap((group) => group.items.map((item) => item.to as string))
+    expect(listed(false)).toEqual(plain)
+    expect(listed(false).filter((path) => path.startsWith('/admin'))).toEqual([])
   })
 })

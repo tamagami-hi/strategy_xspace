@@ -1,9 +1,9 @@
 import { type Page, expect, test } from '@playwright/test'
-import { signedInAsAdmin } from './support'
+import { fromTheMenu, signedInAsAdmin } from './support'
 
 async function saveAndSetUp(page: Page, name: string) {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)

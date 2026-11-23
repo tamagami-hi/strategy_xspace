@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { closeTheSessionToday, signedInAsAdmin } from './support'
+import { fromTheMenu, closeTheSessionToday, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
 const DAY = '2026-10-28'
@@ -30,7 +30,7 @@ test("the replay's picker delays a strategy's fills by whole seconds, 0 being th
   test.setTimeout(60_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the delayed replay')

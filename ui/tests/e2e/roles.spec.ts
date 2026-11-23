@@ -1,11 +1,11 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, signIn, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, menu, signedInAsAdmin, signIn } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const PLAIN = { username: 'e2e-plain', password: '', chosen: 'a plain user picks this phrase' }
 const STRATEGY = 'the plain straddle'
-const PLAIN_GROUPS = ['Overview', 'Build', 'Test', 'Activity']
+const PLAIN_GROUPS = ['Dashboard', 'Build', 'Test', 'Activity', 'Account']
 const OWN_KINDS = new Set(['Run', 'Analysis'])
 const BELOW_THE_RATE_LIMIT_MS = 2_000
 let runPath = ''
@@ -19,14 +19,20 @@ async function asPlain(browser: Browser) {
 }
 
 async function menuGroups(page: Page) {
-  const groups = page.getByRole('navigation', { name: 'Pages' }).getByRole('group')
-  return Promise.all((await groups.all()).map(async (group) => (await group.locator('p').first().textContent()) ?? ''))
+  return menu(page)
+    .getByRole('group')
+    .evaluateAll((groups) =>
+      groups.map(
+        (group) =>
+          group.getAttribute('aria-label') ?? document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent ?? '',
+      ),
+    )
 }
 
 test('the admin makes a plain user, who signs in and changes the password', async ({ page, browser }) => {
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
-  await page.getByRole('link', { name: 'People' }).click()
+  await menu(page).getByRole('link', { name: 'Users' }).click()
   const form = page.getByRole('form', { name: 'Create a user' })
   await form.getByLabel('Username').fill(PLAIN.username)
   await form.getByRole('button', { name: 'Create the user' }).click()
@@ -45,11 +51,27 @@ test('the admin makes a plain user, who signs in and changes the password', asyn
   await plain.context().close()
 })
 
+test('a plain user finds their pages in search and no admin page', async ({ browser }) => {
+  const page = await asPlain(browser)
+  await page.keyboard.press('Control+k')
+  const dialog = page.getByRole('dialog', { name: 'Search' })
+  const field = dialog.getByRole('combobox', { name: 'Search pages and results' })
+  await expect(dialog.getByRole('option', { name: /^Shared with me/ })).toBeVisible()
+  for (const name of ['brokerage', 'users', 'service health', 'repo rate']) {
+    await field.fill(name)
+    await expect(dialog.getByRole('option'), name).toHaveCount(0)
+  }
+  await field.fill('runs')
+  await expect(dialog.getByRole('option', { name: /^Runs/ })).toBeVisible()
+  await page.context().close()
+})
+
 test('a plain user sees no admin menu, no admin page and no admin reminder', async ({ browser }) => {
   const page = await asPlain(browser)
   await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
   expect(await menuGroups(page)).toEqual(PLAIN_GROUPS)
-  await expect(page.getByRole('link', { name: 'People' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Brokerage plans', exact: true })).toHaveCount(0)
   await expect(page.getByText(/repo rate/)).toHaveCount(0)
   await expect(page.getByText(/lot refresh/i)).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Service health' })).toHaveCount(0)
@@ -67,7 +89,7 @@ test('a plain user runs a strategy of their own, and the jobs list holds only th
   const page = await asPlain(browser)
   await buildAndRun(page, STRATEGY)
   runPath = new URL(page.url()).pathname
-  await page.getByRole('link', { name: 'Jobs', exact: true }).click()
+  await fromTheMenu(page, 'Jobs')
   const rows = page.getByRole('table', { name: 'Jobs' }).getByRole('row')
   await expect(rows.nth(1)).toBeVisible()
   const kinds = await Promise.all(
@@ -111,7 +133,7 @@ test('on their own run a plain user has every owner control', async ({ browser }
 
 test('on their own strategy a plain user has every owner control', async ({ browser }) => {
   const page = await asPlain(browser)
-  await page.getByRole('link', { name: 'Strategies', exact: true }).click()
+  await fromTheMenu(page, 'Strategies')
   await page.getByRole('link', { name: STRATEGY }).first().click()
   await expect(page.getByRole('heading', { level: 1, name: STRATEGY })).toBeVisible()
   strategyPath = new URL(page.url()).pathname
@@ -133,7 +155,7 @@ test('on their own strategy a plain user has every owner control', async ({ brow
 
 test("the admin reads the plain user's run and strategy read-only, with the owner named", async ({ page }) => {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'People' }).click()
+  await menu(page).getByRole('link', { name: 'Users' }).click()
   await page.getByRole('link', { name: PLAIN.username, exact: true }).click()
   await expect(page.getByRole('heading', { name: `The work of ${PLAIN.username}` })).toBeVisible()
   await page

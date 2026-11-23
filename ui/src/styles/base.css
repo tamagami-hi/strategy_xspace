@@ -6,6 +6,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::selection {
+  background: var(--color-accent-tint);
+  color: var(--color-text);
 }
 
 body {
@@ -16,6 +22,7 @@ body {
   font-size: var(--text-sm);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+  caret-color: var(--color-accent);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -25,8 +32,10 @@ h3,
 h4 {
   margin: 0;
   line-height: 1.25;
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 h1 {
   font-size: var(--text-xl);
@@ -51,7 +60,8 @@ a {
 }
 a:hover {
   text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
 }
 
 code,
@@ -94,7 +104,12 @@ a[data-variant] {
   white-space: nowrap;
   transition:
     background-color var(--motion),
-    border-color var(--motion);
+    border-color var(--motion),
+    transform var(--motion);
+}
+button:active:not(:disabled),
+a[data-variant]:active {
+  transform: translateY(0.0625rem);
 }
 button:hover:not(:disabled),
 a[data-variant]:hover {
@@ -110,6 +125,7 @@ a[data-variant='primary'] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
+  font-weight: 600;
 }
 button[data-variant='primary']:hover:not(:disabled),
 a[data-variant='primary']:hover {
@@ -134,10 +150,15 @@ select,
 textarea {
   min-height: 2.25rem;
   padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
+  background: var(--color-bg);
   border: var(--hairline) solid var(--color-border-strong);
   border-radius: var(--radius);
+  min-width: 0;
   max-width: 100%;
+}
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 textarea {
   padding: var(--space-2);
@@ -170,7 +191,7 @@ fieldset {
   min-width: 0;
   padding: var(--space-snug) var(--space-3) var(--space-3);
   border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
 }
 legend {
   padding: 0 var(--space-1);
@@ -186,13 +207,13 @@ table {
   border-collapse: collapse;
 }
 th {
-  color: var(--color-text-2);
-  font-weight: 600;
+  color: var(--color-muted);
+  font-weight: 500;
 }
 
 hr {
   border: 0;
-  border-top: var(--hairline) solid var(--color-border);
+  border-top: var(--hairline) solid var(--color-rule);
 }
 
 summary {

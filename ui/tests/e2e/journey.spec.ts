@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { closeTheSessionToday, signedInAsAdmin as signIn, tile } from './support'
+import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile } from './support'
 
 test('sign in, build the straddle, run it, read its trades, and adjust it with no new run', async ({ page }) => {
   test.setTimeout(120_000)
   await signIn(page)
   await closeTheSessionToday(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await expect(page.getByRole('radio', { name: 'INDIAVIX' })).toBeDisabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
@@ -48,7 +48,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await expect.poll(() => tile(page, 'Net P&L')).not.toBe(baseNet)
   expect(await tile(page, 'Trades')).not.toBe(baseTrades)
 
-  await page.getByRole('link', { name: 'Jobs' }).click()
+  await fromTheMenu(page, 'Jobs')
   await expect(page.getByRole('row', { name: /^Analysis / }).first()).toBeVisible()
   expect(await page.getByRole('row', { name: /^Run / }).count()).toBe(runs)
 })

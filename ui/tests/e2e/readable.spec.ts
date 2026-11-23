@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -77,7 +77,7 @@ test('the admin makes a reader, who runs a strategy, and the admin sweeps one', 
   test.setTimeout(240_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
-  await page.getByRole('link', { name: 'People' }).click()
+  await fromTheMenu(page, 'Users')
   const form = page.getByRole('form', { name: 'Create a user' })
   await form.getByLabel('Username').fill(PLAIN.username)
   await form.getByRole('button', { name: 'Create the user' }).click()
@@ -99,7 +99,7 @@ test('the admin makes a reader, who runs a strategy, and the admin sweeps one', 
   await first.context().close()
 
   await page.goto('/')
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill('the read sweep')
   await declareParameter(page, 1, 'sl_pct', '25', '20 30')

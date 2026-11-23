@@ -1,9 +1,9 @@
 import { type Page, expect, test } from '@playwright/test'
-import { declareParameter, signedInAsAdmin } from './support'
+import { fromTheMenu, declareParameter, signedInAsAdmin } from './support'
 
 async function saveAndSweep(page: Page, name: string) {
   await signedInAsAdmin(page)
-  await page.getByRole('link', { name: 'New strategy' }).click()
+  await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)
