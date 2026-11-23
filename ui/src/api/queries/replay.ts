@@ -15,6 +15,7 @@ import type {
   Timeframe,
 } from '../types/replay'
 import { useSend } from './admin'
+import { runKey } from './results'
 
 const REPLAYS = '/api/v1/replays'
 const MARKET = '/api/v1/market'
@@ -55,7 +56,7 @@ export function useInstruments(search: string, date: string) {
 
 export function useRunToAttach(run: string | undefined) {
   return useQuery({
-    queryKey: ['replay', 'run', run],
+    queryKey: runKey(run),
     queryFn: () => getJson<RunToAttach>(`/api/v1/runs/${run}`),
     enabled: run !== undefined,
   })

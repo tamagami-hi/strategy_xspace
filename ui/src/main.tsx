@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { mayRetry } from './api/client'
+import { appQueryClient } from './api/queryClient'
 import { applyStoredTheme } from './pages/shell/ThemeSwitch'
 import { createAppRouter } from './router'
 import './styles/fonts.css'
@@ -16,13 +16,7 @@ if (!root) {
 
 applyStoredTheme()
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: mayRetry,
-    },
-  },
-})
+const queryClient = appQueryClient()
 const router = createAppRouter()
 
 createRoot(root).render(

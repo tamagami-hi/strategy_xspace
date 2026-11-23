@@ -27,7 +27,7 @@ function Refusal({ error }: { error: Error | null }) {
 
 export function DeleteRun({ detail, open, onClose }: { detail: RunDetail; open: boolean; onClose: () => void }) {
   const remove = useDeleteRun(detail.id)
-  const shares = useShares(detail.id, true)
+  const shares = useShares(detail.id, open)
   const navigate = useNavigate()
   const running = ACTIVE.includes(detail.status)
   const sharedWith = shares.data?.items.map((share) => share.grantee.username) ?? []

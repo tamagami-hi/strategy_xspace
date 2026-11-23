@@ -56,6 +56,16 @@ describe('deleting a run', () => {
     expect(changes(sent)).toEqual([{ method: 'DELETE', path: RUN, csrf: 'the-csrf', body: undefined }])
   })
 
+  it('reads who the run is shared with only once its delete question opens', async () => {
+    const { sent } = open()
+    const shares = () => sent.filter((each) => each.path === `${RUN}/shares`)
+    await screen.findByRole('button', { name: 'More actions' })
+    await waitFor(() => expect(sent.some((each) => each.path === `${RUN}/metrics?adjustment=base`)).toBe(true))
+    expect(shares()).toEqual([])
+    await askToDelete()
+    await waitFor(() => expect(shares()).toHaveLength(1))
+  })
+
   it('names who a shared run is taken from', async () => {
     const shares = [
       { grantee: { id: 'u2', username: 'ben' }, created_ts: 0 },
@@ -63,7 +73,7 @@ describe('deleting a run', () => {
     ]
     open({ [`GET ${RUN}/shares`]: json({ items: shares }) })
     await askToDelete()
-    expect(screen.getByText(/Its trials stay counted\. ben, cal will no longer read it\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/Its trials stay counted\. ben, cal will no longer read it\.$/)).toBeInTheDocument()
   })
 
   it.each(['queued', 'running'])('offers no delete of a %s run, and says what to do', async (status) => {

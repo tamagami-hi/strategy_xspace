@@ -107,9 +107,13 @@ export function eventsQuery(filters: EventFilters, cursor: string | null) {
   return [...kept, ...pageParts(PAGE_ROWS, cursor)].join('&')
 }
 
+export function runKey(id: string | undefined) {
+  return ['runs', id]
+}
+
 export function useRun(id: string) {
   return useQuery({
-    queryKey: ['runs', id],
+    queryKey: runKey(id),
     queryFn: () => getJson<RunDetail>(`/api/v1/runs/${id}`),
     refetchInterval: (query) => (['queued', 'running'].includes(query.state.data?.status ?? '') ? RUN_POLL_MS : false),
   })

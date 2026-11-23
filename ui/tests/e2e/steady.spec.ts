@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, closeTheSessionToday, declareParameter, signedInAsAdmin, startTheRun } from './support'
+import { READ_FRESH_MS } from '../../src/api/queryClient'
+import { ADMIN, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun } from './support'
 import {
   DESKTOP,
   LONG_TASK_LIMIT_MS,
@@ -23,6 +24,8 @@ import { NAME, aJobRunning, idOf, menuLinks, running, signedInWatched, theMade, 
 
 const RUN_TABS = ['Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events', 'Overview']
 const EVENTS_EVERY_MS = 1_500
+const FRESH_MARGIN_MS = 500
+const STEADY_JOBS = 10
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
@@ -32,6 +35,7 @@ test('a run, a sweep and an analysis to watch', async ({ page }) => {
   test.setTimeout(240_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
+  await roomForJobs(page, STEADY_JOBS)
   await page.getByRole('link', { name: 'New strategy' }).click()
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
@@ -337,6 +341,7 @@ function asRead(body: Record<string, unknown>) {
 }
 
 async function readAgain(page: Page) {
+  await page.waitForTimeout(READ_FRESH_MS + FRESH_MARGIN_MS)
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
 }
 
@@ -363,7 +368,9 @@ test('a failed re-read keeps the shown data, with a one-line notice', async ({ p
     await settle(page)
     const shown = await shownBy.textContent()
     held.failing(true)
-    await readAgain(page)
+    if (edit === asRead) {
+      await readAgain(page)
+    }
     const notice = page.getByRole('status').filter({ hasText: /could not be read again/ })
     await expect(notice, `the ${what}'s notice`).toBeVisible({ timeout: 30_000 })
     await expect(notice).toContainText('the service is unavailable')
@@ -371,7 +378,9 @@ test('a failed re-read keeps the shown data, with a one-line notice', async ({ p
     await expect(page.getByRole('alert'), `no error in place of the ${what}`).toHaveCount(0)
     console.log(`steady a failed re-read of the ${what}: "${await notice.textContent()}"`)
     held.failing(false)
-    await readAgain(page)
+    if (edit === asRead) {
+      await readAgain(page)
+    }
     await expect(notice, `the ${what}'s notice goes once a read succeeds`).toHaveCount(0, { timeout: 30_000 })
     await page.unroute(polled)
   }

@@ -23,7 +23,7 @@ function readMe() {
   return getJson<Me>('/api/v1/auth/me')
 }
 export function useMe() {
-  return useQuery({ queryKey: meKey, queryFn: readMe })
+  return useQuery({ queryKey: meKey, queryFn: readMe, retryOnMount: false })
 }
 export function useToken() {
   const client = useQueryClient()

@@ -29,7 +29,11 @@ export function signedIn(role: 'admin' | 'user' = 'user', mustChange = false): R
 export const signedOut: Route = () =>
   Response.json({ error: { code: 'session_expired', message: 'no session is signed in' } }, { status: 401 })
 
-export function renderAt(path: string, routes: Record<string, Route>) {
+function testClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+}
+
+export function renderAt(path: string, routes: Record<string, Route>, client: QueryClient = testClient()) {
   const sent = serve({
     'GET /api/v1/auth/me': me(),
     'GET /api/v1/market/status': json(CLOSED),
@@ -38,7 +42,6 @@ export function renderAt(path: string, routes: Record<string, Route>) {
     ...routes,
   })
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const view = render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

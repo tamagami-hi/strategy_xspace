@@ -119,3 +119,17 @@ export async function buildAndRun(page: Page, name: string, setup: RunSetup = {}
   await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
   await startTheRun(page, setup)
 }
+
+const JOBS_A_MINUTE = 30
+const MINUTE_MS = 60_000
+const ROOM_WAIT_MS = 75_000
+
+export async function roomForJobs(page: Page, needed: number) {
+  const createdThisMinute = async () => {
+    const jobs = (await (await page.request.get('/api/v1/jobs?limit=100')).json()) as { items: { created_ts: number }[] }
+    return jobs.items.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
+  }
+  await expect
+    .poll(createdThisMinute, { timeout: ROOM_WAIT_MS, intervals: [1_000] })
+    .toBeLessThanOrEqual(JOBS_A_MINUTE - needed)
+}

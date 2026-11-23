@@ -276,6 +276,7 @@ test('a sweep is analysed again', async ({ page }) => {
     .click()
   await openTab(page, 'Analysis')
   const analysis = page.getByRole('region', { name: 'The analysis' })
+  await expect(analysis.getByText(/^analysis (queued|running)/)).toHaveCount(0, { timeout: 90_000 })
   await analysis.getByRole('button', { name: 'Analyse again' }).click()
   const again = page.getByRole('dialog', { name: 'Analyse the sweep again' }).getByRole('group', { name: 'Analyse again' })
   await again.getByLabel('Kind').selectOption('validation')
