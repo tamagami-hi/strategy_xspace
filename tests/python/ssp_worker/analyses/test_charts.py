@@ -193,3 +193,13 @@ def test_no_days_or_an_unknown_day_draws_nothing_and_says_why():
     output = compute(view_of(rows), NONE, {})
     assert output.items["charts.days"]["params"]["reason"] == "a day of unknown P&L"
     assert output.figures == {}
+
+
+def test_every_bucket_axis_prints_its_buckets_as_labels_never_as_numbers():
+    figures = compute(trades_view(), NONE, {}).figures
+    for name in ("charts_dte", "charts_leg", "charts_weekday", "charts_time_of_day"):
+        assert figure_spec(figures[name])["layout"]["xaxis"].get("type") == "category"
+    layout = figure_spec(figures["charts_dte_weekday"])["layout"]
+    assert layout["yaxis"].get("type") == "category"
+    monthly = figure_spec(figures["charts_monthly"])["layout"]
+    assert monthly["yaxis"].get("type") == "category"

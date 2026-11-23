@@ -14,7 +14,7 @@ from ssp_worker.bocpd import (
     likeliest_run,
     recent_change,
 )
-from ssp_worker.figures.diagnostics import plain_layout
+from ssp_worker.figures.diagnostics import labelled, plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item
@@ -93,10 +93,13 @@ def run_length_figure(dates: list, posterior: np.ndarray) -> go.Figure:
             z=np.round(shown, 4).tolist(),
             colorbar={"title": {"text": "probability"}},
         ),
-        layout=plain_layout(
-            "Run length of the daily net P&L, day by day",
-            "session",
-            "sessions since a break",
+        layout=labelled(
+            plain_layout(
+                "Run length of the daily net P&L, day by day",
+                "session",
+                "sessions since a break",
+            ),
+            "y",
         ),
     )
 

@@ -2,8 +2,10 @@ import { type Ref, useMemo, useState } from 'react'
 import { useInstruments } from '../api/queries/replay'
 import type { Instrument, ReplayFill } from '../api/types/replay'
 import { Choose, Text } from '../builder/fields'
-import { type Mark, PriceChart, type PriceChartHandle } from '../charts/PriceChart'
+import { MARKS_CAPTION, type Mark } from '../charts/fillMarks'
+import { PriceChart, type PriceChartHandle } from '../charts/PriceChart'
 import { instrumentName } from '../format/instrument'
+import { istSeconds } from '../format/time'
 import styles from '../styles/replay.module.css'
 import { barsShown, chartBar } from './chartData'
 import type { ChartChoice, Drawn } from './useChartFeed'
@@ -48,7 +50,11 @@ function SecurityPicker({
 
 function marksOf(fills: ReplayFill[], security: Instrument | null): Mark[] {
   const shown = security ? fills.filter((fill) => fill.security_id === security.security_id) : fills
-  return shown.map(({ ts, side, leg }) => ({ ts, side, text: `${side} leg ${leg}` }))
+  return shown.map(({ ts, side, leg, qty, reason }) => ({
+    ts,
+    side,
+    text: `${istSeconds(ts)} ${side} ${qty}, leg ${leg}, ${reason}`,
+  }))
 }
 
 function barsNote(source: string, shown: { partial: boolean; gapped: boolean }[]) {
@@ -83,6 +89,7 @@ export function ChartPanel({
   return (
     <section className={styles.panel} aria-label="Chart">
       <h2>Chart</h2>
+      <p className={styles.note}>{MARKS_CAPTION}</p>
       <div className={styles.row}>
         <Choose
           label="Timeframe"

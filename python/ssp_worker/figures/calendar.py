@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import plotly.graph_objects as go
 
-from ssp_worker.figures.diagnostics import plain_layout
+from ssp_worker.figures.diagnostics import labelled, plain_layout
 
 MONTHS = [
     "Jan",
@@ -23,7 +23,15 @@ DIVERGING = "RdBu"
 
 
 def heatmap(
-    x, y, z, title: str, x_title: str, y_title: str, text=None, scale: str = "₹"
+    x,
+    y,
+    z,
+    title: str,
+    x_title: str,
+    y_title: str,
+    text=None,
+    scale: str = "₹",
+    labels: tuple[str, ...] = ("x", "y"),
 ) -> go.Figure:
     return go.Figure(
         go.Heatmap(
@@ -35,7 +43,7 @@ def heatmap(
             zmid=0,
             colorbar={"title": {"text": scale}},
         ),
-        layout=plain_layout(title, x_title, y_title),
+        layout=labelled(plain_layout(title, x_title, y_title), *labels),
     )
 
 
@@ -57,6 +65,7 @@ def calendar_heatmap(days: list[date], rupees: list[float]) -> go.Figure:
         "Daily net P&L",
         "week of",
         "weekday",
+        labels=("y",),
     )
 
 

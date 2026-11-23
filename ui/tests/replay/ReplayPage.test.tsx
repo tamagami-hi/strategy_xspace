@@ -8,7 +8,13 @@ import { DAY, PATH, pressWatch, replayRoutes, streamOf, watch } from './page'
 
 const chart = vi.hoisted(() => {
   const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
-  const made = { addSeries: vi.fn(() => series), remove: vi.fn(), applyOptions: vi.fn() }
+  const made = {
+    addSeries: vi.fn(() => series),
+    remove: vi.fn(),
+    applyOptions: vi.fn(),
+    timeScale: () => ({ fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }),
+    subscribeCrosshairMove: vi.fn(),
+  }
   return { series, made }
 })
 

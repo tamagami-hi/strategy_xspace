@@ -1,6 +1,8 @@
 import numpy as np
 import plotly.graph_objects as go
 
+from ssp_worker.figures.diagnostics import whole_steps
+
 BAND = "rgba(31, 119, 180, {})"
 MEDIAN = "#1f77b4"
 OPACITY = (0.15, 0.3)
@@ -33,7 +35,7 @@ def fan_chart(steps, percentiles: dict, title: str, axis: str, unit: str) -> go.
         layout={
             "template": "none",
             "title": {"text": title},
-            "xaxis": {"title": {"text": axis}},
+            "xaxis": {"title": {"text": axis}} | whole_steps(steps),
             "yaxis": {"title": {"text": unit}},
         },
     )

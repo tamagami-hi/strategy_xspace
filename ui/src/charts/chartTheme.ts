@@ -15,8 +15,6 @@ export interface ChartTheme {
   accent: string
   gain: string
   loss: string
-  gainInk: string
-  lossInk: string
   series: readonly string[]
   sequential: readonly string[]
   diverging: readonly string[]
@@ -43,8 +41,6 @@ export function readChartTheme(): ChartTheme {
     accent: read('--color-accent'),
     gain: read('--chart-gain'),
     loss: read('--chart-loss'),
-    gainInk: read('--color-gain'),
-    lossInk: read('--color-loss'),
     series: steps('series', SERIES_SLOTS),
     sequential: steps('sequential', SCALE_STEPS),
     diverging: steps('diverging', SCALE_STEPS),

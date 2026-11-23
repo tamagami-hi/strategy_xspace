@@ -1,5 +1,6 @@
 import { segments } from '../results/Charts'
 import styles from '../styles/home.module.css'
+import './palette.css'
 
 const WIDTH = 100
 const HEIGHT = 28

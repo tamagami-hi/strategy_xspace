@@ -250,6 +250,11 @@ def test_the_parameter_path_and_the_scatter_show_each_window():
     assert scatter["text"] == ["window 0", "window 1"]
 
 
+def test_the_windows_on_the_parameter_path_are_labels():
+    figure = compute(walked(), NONE, {}).figures["walk_forward_parameters"]
+    assert figure_spec(figure)["layout"]["xaxis"].get("type") == "category"
+
+
 def test_a_tested_trial_with_other_parameters_than_the_chosen_is_refused():
     rows = [
         trial_of(0, [10, 20], {"sl": 10}, is_oos=False, window=0),

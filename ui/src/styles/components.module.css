@@ -116,6 +116,37 @@
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-panel);
 }
+.priceFrame {
+  position: relative;
+}
+.fillTip {
+  --tip-gap: var(--space-snug);
+  --tip-x: var(--tip-gap);
+  --tip-y: var(--tip-gap);
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  padding: var(--space-2) var(--space-snug);
+  background: var(--color-surface-2);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-chip);
+  box-shadow: var(--shadow);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(var(--tip-x), var(--tip-y));
+}
+.fillTip[data-across='before'] {
+  --tip-x: calc(-100% - var(--tip-gap));
+}
+.fillTip[data-down='above'] {
+  --tip-y: calc(-100% - var(--tip-gap));
+}
 .failed {
   margin: 0;
   color: var(--color-problem);

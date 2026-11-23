@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { chartTime } from '../../../src/charts/PriceChart'
+import { chartTime } from '../../../src/charts/chartTime'
 import { DETAIL } from '../../results/fixtures'
 import { chart, drawn, resetCharts } from '../../results/plotting'
 import { RUN, runRoutes, viewRoutes } from '../../results/serveRun'
@@ -46,9 +46,10 @@ describe('the run result', () => {
     )
     await waitFor(() =>
       expect(chart.markers.setMarkers).toHaveBeenCalledWith([
-        expect.objectContaining({ time: chartTime(AT), text: 'sell leg 1', position: 'aboveBar' }),
+        { time: chartTime(AT), position: 'aboveBar', shape: 'arrowDown', color: expect.any(String) },
       ]),
     )
+    expect(screen.getByText(/▲ buy, ▼ sell; point at a mark for its fills/)).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'Daily P&L' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
     expect(await screen.findByRole('img', { name: 'Underwater' })).toBeInTheDocument()
@@ -137,7 +138,7 @@ describe('the run result', () => {
     await waitFor(() => expect(chart.series.setData).toHaveBeenCalledWith([{ time: chartTime(day), value: 500 }]))
     await waitFor(() =>
       expect(chart.markers.setMarkers).toHaveBeenCalledWith([
-        expect.objectContaining({ time: chartTime(day), text: 'buy leg 2', position: 'belowBar' }),
+        { time: chartTime(day), position: 'belowBar', shape: 'arrowUp', color: expect.any(String) },
       ]),
     )
   })

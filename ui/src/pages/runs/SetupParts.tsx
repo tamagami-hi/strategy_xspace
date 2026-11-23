@@ -99,7 +99,7 @@ export function RangeSection({
       {left.length > 0 && (
         <>
           <p className={styles.note}>Left out, their strike axis may be wrong (row 28): {left.join(', ')}</p>
-          <label className={styles.check}>
+          <label>
             <input
               type="checkbox"
               checked={form.includeUntrusted}

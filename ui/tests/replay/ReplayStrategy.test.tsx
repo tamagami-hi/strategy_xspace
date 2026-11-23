@@ -11,6 +11,8 @@ vi.mock('lightweight-charts', () => ({
     addSeries: () => ({ setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }),
     remove: vi.fn(),
     applyOptions: vi.fn(),
+    timeScale: () => ({ fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }),
+    subscribeCrosshairMove: vi.fn(),
   }),
   createSeriesMarkers: () => ({ setMarkers: vi.fn() }),
   LineSeries: 'line',

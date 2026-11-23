@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
 import { formatRupees } from '../format/rupees'
-import { type LinePoint, type Mark, PriceChart } from './PriceChart'
+import { istSeconds } from '../format/time'
+import type { Mark } from './fillMarks'
+import { type LinePoint, PriceChart } from './PriceChart'
 
 const NO_MARKS: Mark[] = []
 
@@ -13,8 +15,13 @@ function pointOf({ ts, date, equity_paise: value }: EquityPoint): LinePoint {
   return { ts: ts ?? dayStart(date), value }
 }
 
+function fillLine({ ts, date, side, quantity, leg, reason }: FillRow, daily: boolean) {
+  const when = daily ? date : `${date} ${istSeconds(ts)}`
+  return `${when} ${side} ${quantity}, leg ${leg + 1}, ${reason}`
+}
+
 function markOf(fill: FillRow, daily: boolean): Mark {
-  return { ts: daily ? dayStart(fill.date) : fill.ts, text: `${fill.side} leg ${fill.leg + 1}`, side: fill.side }
+  return { ts: daily ? dayStart(fill.date) : fill.ts, text: fillLine(fill, daily), side: fill.side }
 }
 
 export function fillMarks(fills: FillRow[], daily: boolean, days: Pick<DayRow, 'date' | 'kept'>[] | undefined) {

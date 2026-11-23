@@ -3,23 +3,27 @@ import {
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type ITimeScaleApi,
   LineSeries,
-  type SeriesMarker,
+  type MouseEventParams,
   type SeriesType,
   type Time,
-  type UTCTimestamp,
   createChart,
   createSeriesMarkers,
 } from 'lightweight-charts'
-import { type Ref, useEffect, useImperativeHandle, useRef } from 'react'
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import styles from '../styles/components.module.css'
 import { type ChartTheme, chartTheme, useChartTheme } from './chartTheme'
+import { chartTime } from './chartTime'
+import { FillTip, type FillTipAt } from './FillTip'
+import { type Mark, fillsAt, markersOf, placed, tipLines } from './fillMarks'
 import { rootFontPixels } from './figures'
 
-export const IST_SHIFT_S = 19_800
 const NO_MARKS: Mark[] = []
+const NO_FILLS: ReadonlyMap<number, readonly string[]> = new Map()
 const TRANSPARENT = 'transparent'
 const TICK_REM = 0.75
+const MARK_REACH_REM = 0.75
 const LINE_WIDTH = 2
 
 export interface LinePoint {
@@ -35,18 +39,8 @@ export interface Bar {
   close: number
 }
 
-export interface Mark {
-  ts: number
-  text: string
-  side: 'buy' | 'sell'
-}
-
 export interface PriceChartHandle {
   append: (points: LinePoint[]) => void
-}
-
-export function chartTime(ts: number) {
-  return (Math.floor(ts / 1000) + IST_SHIFT_S) as UTCTimestamp
 }
 
 function lineDatum({ ts, value }: LinePoint) {
@@ -67,15 +61,40 @@ function barDatum({ ts, open, high, low, close }: Bar) {
   return { time: chartTime(ts), open, high, low, close }
 }
 
-function markerOf({ ts, text, side }: Mark, theme: ChartTheme): SeriesMarker<Time> {
-  const sold = side === 'sell'
-  return {
-    time: chartTime(ts),
-    text,
-    position: sold ? 'aboveBar' : 'belowBar',
-    shape: sold ? 'arrowDown' : 'arrowUp',
-    color: sold ? theme.lossInk : theme.gainInk,
+function drawnTimes(bars: Bar[] | undefined, points: LinePoint[] | undefined): number[] {
+  if (bars) {
+    return bars.map((bar) => chartTime(bar.ts))
   }
+  return (points ?? []).filter((point) => point.value !== null).map((point) => chartTime(point.ts))
+}
+
+function fitWidth(chart: IChartApi, live: boolean, count: number, spacing: number) {
+  const scale = chart.timeScale()
+  if (live && count * spacing < scale.width()) {
+    scale.applyOptions({ barSpacing: spacing })
+    return
+  }
+  scale.fitContent()
+}
+
+function nearestFills(fills: ReadonlyMap<number, readonly string[]>, scale: ITimeScaleApi<Time>, x: number) {
+  const reach = MARK_REACH_REM * rootFontPixels()
+  const away = (time: number) => Math.abs((scale.timeToCoordinate(time as Time) ?? Number.POSITIVE_INFINITY) - x)
+  const near = [...fills].map(([time, lines]) => ({ lines, away: away(time) })).filter((each) => each.away <= reach)
+  return near.toSorted((left, right) => left.away - right.away).at(0)?.lines
+}
+
+function tipAt(
+  { point }: MouseEventParams<Time>,
+  fills: ReadonlyMap<number, readonly string[]>,
+  chart: IChartApi,
+  box: HTMLElement,
+): FillTipAt | null {
+  const lines = point && nearestFills(fills, chart.timeScale(), point.x)
+  if (!point || !lines) {
+    return null
+  }
+  return { x: point.x, y: point.y, width: box.clientWidth, height: box.clientHeight, lines: tipLines(lines) }
 }
 
 function crosshairLine(theme: ChartTheme) {
@@ -93,7 +112,7 @@ function chartOptions(theme: ChartTheme) {
     grid: { vertLines: { visible: false }, horzLines: { color: theme.grid } },
     crosshair: { vertLine: crosshairLine(theme), horzLine: crosshairLine(theme) },
     rightPriceScale: { borderColor: theme.grid },
-    timeScale: { timeVisible: true, secondsVisible: true, borderColor: theme.grid },
+    timeScale: { timeVisible: true, secondsVisible: true, borderColor: theme.grid, lockVisibleTimeRangeOnResize: true },
   }
 }
 
@@ -123,33 +142,51 @@ export function PriceChart({
   const series = useRef<ISeriesApi<SeriesType> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const last = useRef<LinePoint | null>(null)
+  const spacing = useRef(0)
+  const fills = useRef(NO_FILLS)
+  const [tip, setTip] = useState<FillTipAt | null>(null)
   const candles = bars !== undefined
+  const live = ref !== undefined
   const theme = useChartTheme()
+  const times = useMemo(() => drawnTimes(bars, points), [bars, points])
+  const shown = useMemo(() => placed(marks, times, candles), [marks, times, candles])
   useEffect(() => {
-    if (!node.current) {
+    const box = node.current
+    if (!box) {
       return undefined
     }
-    const chart = createChart(node.current, { autoSize: true, ...chartOptions(chartTheme()) })
+    const chart = createChart(box, { autoSize: true, ...chartOptions(chartTheme()) })
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
     series.current = candles ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])
+    spacing.current = chart.timeScale().options().barSpacing
+    chart.subscribeCrosshairMove((param) => setTip(tipAt(param, fills.current, chart, box)))
     made.current = chart
     return () => {
       chart.remove()
       made.current = null
       series.current = null
       markers.current = null
+      setTip(null)
     }
   }, [candles, price])
   useEffect(() => {
-    series.current?.setData(bars ? bars.map(barDatum) : lineData(points ?? []))
+    if (!made.current || !series.current) {
+      return
+    }
+    const data = bars ? bars.map(barDatum) : lineData(points ?? [])
+    series.current.setData(data)
+    fitWidth(made.current, live, data.length, spacing.current)
     last.current = points?.at(-1) ?? null
-  }, [bars, points])
+  }, [bars, points, live])
+  useEffect(() => {
+    fills.current = fillsAt(shown)
+  }, [shown])
   useEffect(() => {
     made.current?.applyOptions(chartOptions(theme))
     series.current?.applyOptions(seriesOptions(candles, theme))
-    markers.current?.setMarkers(marks.map((mark) => markerOf(mark, theme)))
-  }, [candles, marks, price, theme])
+    markers.current?.setMarkers(markersOf(shown, theme))
+  }, [candles, shown, price, theme])
   useImperativeHandle(ref, () => ({
     append: (fresh) =>
       fresh.forEach((point) => {
@@ -160,5 +197,10 @@ export function PriceChart({
         last.current = point
       }),
   }))
-  return <div ref={node} role="img" aria-label={label} className={styles.price} />
+  return (
+    <div className={styles.priceFrame}>
+      <div ref={node} role="img" aria-label={label} className={styles.price} />
+      {tip && <FillTip at={tip} />}
+    </div>
+  )
 }

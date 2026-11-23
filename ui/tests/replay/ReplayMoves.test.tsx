@@ -9,7 +9,13 @@ import { DAY, PATH, controls, replayRoutes, seriesPath, watch } from './page'
 const chart = vi.hoisted(() => {
   const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
   const markers = { setMarkers: vi.fn() }
-  const made = { addSeries: vi.fn(() => series), remove: vi.fn(), applyOptions: vi.fn() }
+  const made = {
+    addSeries: vi.fn(() => series),
+    remove: vi.fn(),
+    applyOptions: vi.fn(),
+    timeScale: () => ({ fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }),
+    subscribeCrosshairMove: vi.fn(),
+  }
   return { series, made, markers }
 })
 
@@ -203,8 +209,9 @@ describe('the chart', () => {
       frames.run()
     })
     expect(chart.markers.setMarkers.mock.lastCall?.[0]).toEqual([
-      expect.objectContaining({ text: 'sell leg 1', position: 'aboveBar' }),
+      { time: expect.any(Number), position: 'aboveBar', shape: 'arrowDown', color: expect.any(String) },
     ])
+    expect(screen.getByText('▲ buy, ▼ sell; point at a mark for its fills')).toBeInTheDocument()
   })
 
   it('draws derived bars of a chosen timeframe, each only once it has closed, and flags what is partial', async () => {

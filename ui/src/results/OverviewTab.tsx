@@ -1,6 +1,7 @@
 import { useBreakdown, useEquity, useFills } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
 import { EquityChart } from '../charts/EquityChart'
+import { MARKS_CAPTION } from '../charts/fillMarks'
 import { Card } from '../components/Card'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import { counted, partOf } from '../format/counts'
@@ -76,7 +77,7 @@ export function OverviewTab({
     <>
       {metrics && <TileGrid label="Headline metrics" views={metricTiles(HEADLINE, metrics, basis)} />}
       {metrics && <LookNext run={run} view={view} metrics={metrics} onJump={onJump} />}
-      <Card title="Equity" description="The view's equity through the range, its fills marked.">
+      <Card title="Equity" description={`The view's equity through the range. ${MARKS_CAPTION}.`}>
         <ReadFailure what="The equity curve" query={equity} />
         <ReadFailure what="The fills" query={fills} />
         {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}

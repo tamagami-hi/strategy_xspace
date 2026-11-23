@@ -13,8 +13,6 @@ export const THEME: ChartTheme = {
   accent: '#0b6b53',
   gain: '#43957b',
   loss: '#b42318',
-  gainInk: '#0b6b53',
-  lossInk: '#b42318',
   series: shades('a', 8),
   sequential: shades('b', 7),
   diverging: ['#b42318', '#c00002', '#c00003', '#e3e7ec', '#c00005', '#c00006', '#43957b'],

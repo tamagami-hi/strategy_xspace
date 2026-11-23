@@ -1,14 +1,24 @@
 import plotly.graph_objects as go
 
-from ssp_worker.figures.diagnostics import plain_layout
+from ssp_worker.figures.diagnostics import labelled, plain_layout
 
 
-def lines(x, series: dict, title: str, x_title: str, y_title: str, shapes=()):
+def lines(
+    x,
+    series: dict,
+    title: str,
+    x_title: str,
+    y_title: str,
+    shapes=(),
+    labels: tuple[str, ...] = (),
+):
     traces = [
         go.Scatter(x=list(x), y=list(values), mode="lines", name=name)
         for name, values in series.items()
     ]
-    layout = plain_layout(title, x_title, y_title) | {"shapes": list(shapes)}
+    layout = labelled(plain_layout(title, x_title, y_title), *labels) | {
+        "shapes": list(shapes)
+    }
     return go.Figure(traces, layout=layout)
 
 

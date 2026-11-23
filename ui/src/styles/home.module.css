@@ -31,11 +31,11 @@
 }
 .spark polyline {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--chart-gain);
   stroke-width: 1.5;
 }
 .spark[data-tone='loss'] polyline {
-  stroke: var(--color-loss);
+  stroke: var(--chart-loss);
 }
 .top {
   display: grid;

@@ -7,6 +7,9 @@ LINE = "#d62728"
 BAND = "#7f7f7f"
 NOTE_MARGIN = 130
 ROUNDING = 1e-12
+LABELS = {"type": "category"}
+ONE_STEP = {"dtick": 1}
+FEWEST_AUTO_STEPS = 10
 
 
 def settled(values: np.ndarray) -> np.ndarray:
@@ -24,6 +27,19 @@ def plain_layout(title: str, x: str, y: str) -> dict:
         "xaxis": {"title": {"text": x}},
         "yaxis": {"title": {"text": y}},
     }
+
+
+def labelled(layout: dict, *axes: str) -> dict:
+    return layout | {
+        f"{axis}axis": layout.get(f"{axis}axis", {}) | LABELS for axis in axes
+    }
+
+
+def whole_steps(values) -> dict:
+    found = list(values)
+    if found and max(found) - min(found) < FEWEST_AUTO_STEPS:
+        return ONE_STEP
+    return {}
 
 
 def with_note(layout: dict, note: str | None) -> dict:
@@ -84,6 +100,6 @@ def correlogram(lags, values, band: float, title: str) -> go.Figure:
     shapes = [edge | {"y0": level, "y1": level} for level in (band, -band)]
     return go.Figure(
         go.Bar(x=list(lags), y=list(values), name="correlation"),
-        layout=plain_layout(title, "lag, sessions", "correlation")
+        layout=labelled(plain_layout(title, "lag, sessions", "correlation"), "x")
         | {"shapes": shapes, "showlegend": False},
     )

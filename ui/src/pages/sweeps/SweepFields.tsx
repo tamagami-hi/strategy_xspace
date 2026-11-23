@@ -93,7 +93,7 @@ export function SearchSection({ form, onChange, trials, children }: FormProps & 
 export function WalkForwardSection({ form, onChange, embargo }: FormProps & { embargo: number | null }) {
   return (
     <SetupSection title={SWEEP_TITLES['walk-forward']} id={sweepId('walk-forward')}>
-      <label className={styles.check}>
+      <label>
         <input
           type="checkbox"
           checked={form.walkForward}

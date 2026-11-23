@@ -73,4 +73,12 @@ describe('every CSS module class in ui/src/styles has a reader in ui/src', () =>
     )
     expect(unread, `no file in ${relative(process.cwd(), SOURCE)} reads these`).toEqual([])
   })
+
+  it('reads no class its sheet does not have', () => {
+    const missing = [...everyRead()].flatMap(([sheet, names]) => {
+      const classes = new Set(classesOf(readFileSync(sheet, 'utf8')))
+      return [...names].filter((name) => !classes.has(name)).map((name) => `${basename(sheet)}: .${name}`)
+    })
+    expect(missing, 'these are read but undefined, so the element takes no class').toEqual([])
+  })
 })

@@ -174,6 +174,7 @@ def parameters_figure(windows: list[Window]) -> go.Figure:
         "The parameters chosen in each window",
         "window",
         "value",
+        labels=("x",),
     )
 
 
