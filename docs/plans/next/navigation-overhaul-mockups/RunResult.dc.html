@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run result, Overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none;color:inherit}a:hover{opacity:0.85}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{c.bg}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<nav aria-label="Main menu" style="flex: 1 1 256px; background: {{c.side}}; border-right: 1px solid {{c.border}}; padding: 18px 12px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<div style="width: 30px; height: 30px; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 600">S</div>
+<div style="display: flex; flex-direction: column">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">StrategySpace</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{c.muted}}">0.1.1 · beonedge</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+<a href="#" style="height: 54px; border-radius: 10px; background: {{c.accentSoft}}; color: {{c.accentText}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600"><span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1">+</span>{{q}}</a>
+</sc-for>
+</div>
+<sc-for list="{{groups}}" as="group" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{group.label}}" hint-placeholder-val="{{ true }}">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">{{group.label}}</div>
+</sc-if>
+<sc-for list="{{group.items}}" as="item" hint-placeholder-count="3">
+<sc-if value="{{item.active}}" hint-placeholder-val="{{ false }}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; height: 34px; padding: 0 10px; border-radius: 8px; background: {{c.navActiveBg}}; color: {{c.navActiveFg}}; font-weight: 600">{{item.name}}</a>
+</sc-if>
+<sc-if value="{{item.plain}}" hint-placeholder-val="{{ true }}">
+<a href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; color: {{c.soft}}">{{item.name}}</a>
+</sc-if>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid {{c.border}}; padding-top: 12px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">Admin</div>
+<sc-for list="{{admin}}" as="sub" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="padding: 3px 10px; font-weight: 600; font-size: 13px">{{sub.label}}</span>
+<sc-for list="{{sub.items}}" as="page" hint-placeholder-count="3">
+<a href="#" style="display: flex; align-items: center; height: 28px; padding: 0 10px 0 22px; border-radius: 8px; color: {{c.soft}}; font-size: 13px">{{page.name}}</a>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 28px; flex-wrap: wrap; border-bottom: 1px solid {{c.border}}">
+<label style="display: flex; align-items: center; gap: 10px; height: 40px; flex: 0 1 520px; padding: 0 12px; border-radius: 10px; background: {{c.panel}}; border: 1px solid {{c.border}}; color: {{c.muted}}">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<span style="position: absolute; left: -9999px">Search</span>
+<input type="search" placeholder="Search pages, runs, sweeps, strategies" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{c.text}}; font: 14px Inter, sans-serif; outline: none">
+<kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; border: 1px solid {{c.border}}; border-radius: 5px; padding: 1px 6px">Ctrl K</kbd>
+</label>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 16px; background: {{c.accentSoft}}; color: {{c.accentText}}; font-size: 12.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{c.pos}}"></span>Market open · backtests run</span>
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid {{c.border}}; background: {{c.panel}}; color: {{c.text}}; font: 500 12.5px Inter, sans-serif; cursor: pointer">{{themeLabel}}</button>
+</div>
+</header>
+
+<div style="padding: 20px 28px 40px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; max-width: 1280px; width: 100%">
+<nav aria-label="Breadcrumb" style="display: flex; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: {{c.muted}}"><a href="#">Runs</a><span aria-hidden="true">/</span><span>NIFTY 4-leg, ATM short with wings</span></nav>
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">NIFTY 4-leg, ATM short with wings</h1>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="6">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid {{c.border}}; color: {{c.soft}}">{{f}}</span>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: {{c.muted}}">View
+<select style="height: 34px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.panel}}; color: {{c.text}}; font: 13px Inter, sans-serif; padding: 0 8px"><option>Base view</option></select>
+</label>
+<a href="#" style="height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid {{c.border}}; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500">Adjust</a>
+<a href="#" style="height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid {{c.border}}; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500">Replay a day</a>
+<a href="#" style="height: 34px; padding: 0 12px; border-radius: 9px; background: {{c.accent}}; color: {{c.onAccent}}; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600">Share</a>
+</div>
+</div>
+
+<div role="tablist" aria-label="Result categories" style="display: flex; gap: 2px; border-bottom: 1px solid {{c.border}}; overflow-x: auto">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+<sc-if value="{{t.active}}" hint-placeholder-val="{{ false }}">
+<button type="button" role="tab" aria-selected="true" style="height: 40px; padding: 0 14px; border: 0; background: transparent; color: {{c.text}}; font: 600 13.5px Inter, sans-serif; box-shadow: inset 0 -2px 0 {{c.accent}}; cursor: pointer; white-space: nowrap">{{t.name}}</button>
+</sc-if>
+<sc-if value="{{t.plain}}" hint-placeholder-val="{{ true }}">
+<button type="button" role="tab" aria-selected="false" style="height: 40px; padding: 0 14px; border: 0; background: transparent; color: {{c.muted}}; font: 500 13.5px Inter, sans-serif; cursor: pointer; white-space: nowrap">{{t.name}}</button>
+</sc-if>
+</sc-for>
+</div>
+
+<div role="status" style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: {{c.warnSoft}}; border: 1px solid {{c.warnBorder}}">
+<span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: {{c.warn}}">!</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<strong style="font-weight: 600">Net figures are unknown: brokerage is unknown on 440 fills over 51 days, 23 Jul to 30 Oct</strong>
+<span style="color: {{c.soft}}; font-size: 13px">Basic Brokerage has no row in force before 2 Nov for index options. Gross P&amp;L and every other charge are known. Give the plan a row from 23 Jul, or run again with none (excl. brokerage).</span>
+<div style="display: flex; gap: 12px; margin-top: 2px"><a href="#" style="font-size: 13px; font-weight: 600; color: {{c.accentText}}">Brokerage plans</a><a href="#" style="font-size: 13px; font-weight: 600; color: {{c.accentText}}">Run again</a></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="8">
+<div style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12.5px; color: {{c.muted}}">{{t.label}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; color: {{t.tone}}">{{t.value}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: {{c.muted}}">{{t.basis}}</span>
+<sc-if value="{{t.why}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; color: {{c.warn}}">{{t.why}}</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; align-items: start">
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Equity</h2>
+<p style="margin: 0; color: {{c.muted}}; font-size: 13px">The view's gross equity through the range, its fills marked; net is drawn where it is known.</p>
+<div style="height: 220px; border-radius: 10px; border: 1px dashed {{c.border}}; display: flex; align-items: center; justify-content: center; color: {{c.muted}}; font-family: 'IBM Plex Mono', monospace; font-size: 12px">[the run's equity chart]</div>
+</section>
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; display: flex; flex-direction: column">
+<div style="padding: 14px 16px; border-bottom: 1px solid {{c.border}}"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Charges, by component</h2></div>
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<tbody>
+<sc-for list="{{charges}}" as="ch" hint-placeholder-count="9">
+<tr style="border-top: 1px solid {{c.line}}">
+<td style="padding: 9px 16px; color: {{c.soft}}">{{ch.name}}</td>
+<td style="padding: 9px 16px; text-align: right; font-family: 'IBM Plex Mono', monospace; color: {{ch.tone}}">{{ch.value}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  palette(theme) {
+    if (theme === 'light') {
+      return { bg: '#F4F6F8', side: '#FFFFFF', panel: '#FFFFFF', border: '#E2E6EB', line: '#EEF1F4', text: '#0F172A', muted: '#5B6474', soft: '#374151', accent: '#0B6B53', onAccent: '#FFFFFF', accentSoft: '#E7F4EF', accentText: '#0B6B53', navActiveBg: '#0B6B53', navActiveFg: '#FFFFFF', pos: '#0B6B53', neg: '#B42318', warn: '#8A5A00', warnSoft: '#FFF7E6', warnBorder: '#F2D49B' };
+    }
+    return { bg: '#0B0E11', side: '#0F1318', panel: '#12161B', border: '#222A33', line: '#1B2129', text: '#E6EAF0', muted: '#9AA4B2', soft: '#C9D1DB', accent: '#F2A93B', onAccent: '#111111', accentSoft: '#2A2216', accentText: '#F2A93B', navActiveBg: '#1B2129', navActiveFg: '#F2A93B', pos: '#3FB950', neg: '#FF7B72', warn: '#F2A93B', warnSoft: '#1E1A12', warnBorder: '#4A3A1C' };
+  }
+  renderVals() {
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark';
+    const c = this.palette(theme);
+    const item = (name, active) => ({ name: name, active: !!active, plain: !active });
+    const tab = (name, active) => ({ name: name, active: !!active, plain: !active });
+    const why = 'brokerage unknown on 51 days';
+    return {
+      c: c,
+      themeLabel: theme === 'dark' ? 'Light theme' : 'Dark theme',
+      toggle: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      quick: ['Strategy', 'Run', 'Sweep'],
+      groups: [
+        { label: '', items: [item('Home')] },
+        { label: 'Build', items: [item('Strategies'), item('New strategy')] },
+        { label: 'Test', items: [item('New run'), item('Runs', true), item('New sweep'), item('Sweeps'), item('Analyses'), item('Compare'), item('Replay')] },
+        { label: 'Activity', items: [item('Jobs'), item('Shared with me')] }
+      ],
+      admin: [
+        { label: 'People', items: [{ name: 'Users' }, { name: 'Usage' }, { name: 'Audit' }] },
+        { label: 'Market data', items: [{ name: 'Registry and archive' }, { name: 'Store' }, { name: 'Holidays' }, { name: 'Events' }] },
+        { label: 'Costs and rates', items: [{ name: 'Lot sizes' }, { name: 'Charges' }, { name: 'Sessions' }, { name: 'Brokerage plans' }, { name: 'Repo rate' }] },
+        { label: 'System', items: [{ name: 'All jobs' }, { name: 'Settings' }, { name: 'Service health' }] }
+      ],
+      facts: ['NIFTY', '23 Jul – 20 Nov 2026', '84 days', 'per second', 'next touch, 1 s', 'Basic Brokerage', 'capital ₹2,00,000'],
+      tabs: [tab('Overview', true), tab('Performance'), tab('Risk'), tab('Trades'), tab('Days'), tab('Breakdowns'), tab('Statistics'), tab('Events')],
+      tiles: [
+        { label: 'Net P&L', value: 'unknown', basis: '84 days', why: why, tone: c.warn },
+        { label: 'Gross P&L', value: '−₹9,174.75', basis: '84 days, at the fill prices', why: '', tone: c.neg },
+        { label: 'Win rate', value: 'unknown', basis: '73 trades, wins unknown', why: why, tone: c.warn },
+        { label: 'Profit factor', value: 'unknown', basis: '73 trades', why: why, tone: c.warn },
+        { label: 'Maximum drawdown', value: 'unknown', basis: '84 days', why: why, tone: c.warn },
+        { label: 'Trades', value: '73', basis: '73 trades', why: '', tone: c.text },
+        { label: 'Edge ratio', value: '0.98', basis: '73 trades', why: '', tone: c.text },
+        { label: 'Average holding', value: '2 h 30 min', basis: '73 trades', why: '', tone: c.text }
+      ],
+      charges: [
+        { name: 'STT', value: '₹303.76', tone: c.text },
+        { name: 'Exchange transaction', value: '₹147.16', tone: c.text },
+        { name: 'Stamp duty', value: '₹6.36', tone: c.text },
+        { name: 'SEBI fee', value: '₹0.42', tone: c.text },
+        { name: 'IPFT', value: '₹0.01', tone: c.text },
+        { name: 'Clearing', value: '₹0.00', tone: c.text },
+        { name: 'STT on exercise', value: '₹0.00', tone: c.text },
+        { name: 'Brokerage', value: 'unknown on 51 days', tone: c.warn },
+        { name: 'GST', value: 'unknown, on brokerage', tone: c.warn }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

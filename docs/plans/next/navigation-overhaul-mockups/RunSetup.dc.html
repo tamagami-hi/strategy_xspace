@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New run, setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none;color:inherit}a:hover{opacity:0.85}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{c.bg}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<nav aria-label="Main menu" style="flex: 1 1 256px; background: {{c.side}}; border-right: 1px solid {{c.border}}; padding: 18px 12px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<div style="width: 30px; height: 30px; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 600">S</div>
+<div style="display: flex; flex-direction: column">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">StrategySpace</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{c.muted}}">0.1.1 · beonedge</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+<a href="#" style="height: 54px; border-radius: 10px; background: {{c.accentSoft}}; color: {{c.accentText}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600"><span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1">+</span>{{q}}</a>
+</sc-for>
+</div>
+<sc-for list="{{groups}}" as="group" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{group.label}}" hint-placeholder-val="{{ true }}">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">{{group.label}}</div>
+</sc-if>
+<sc-for list="{{group.items}}" as="item" hint-placeholder-count="3">
+<sc-if value="{{item.active}}" hint-placeholder-val="{{ false }}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; height: 34px; padding: 0 10px; border-radius: 8px; background: {{c.navActiveBg}}; color: {{c.navActiveFg}}; font-weight: 600">{{item.name}}</a>
+</sc-if>
+<sc-if value="{{item.plain}}" hint-placeholder-val="{{ true }}">
+<a href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; color: {{c.soft}}">{{item.name}}</a>
+</sc-if>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid {{c.border}}; padding-top: 12px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">Admin</div>
+<sc-for list="{{admin}}" as="sub" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="padding: 3px 10px; font-weight: 600; font-size: 13px">{{sub.label}}</span>
+<sc-for list="{{sub.items}}" as="page" hint-placeholder-count="3">
+<a href="#" style="display: flex; align-items: center; height: 28px; padding: 0 10px 0 22px; border-radius: 8px; color: {{c.soft}}; font-size: 13px">{{page.name}}</a>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 28px; flex-wrap: wrap; border-bottom: 1px solid {{c.border}}">
+<label style="display: flex; align-items: center; gap: 10px; height: 40px; flex: 0 1 520px; padding: 0 12px; border-radius: 10px; background: {{c.panel}}; border: 1px solid {{c.border}}; color: {{c.muted}}">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<span style="position: absolute; left: -9999px">Search</span>
+<input type="search" placeholder="Search pages, runs, sweeps, strategies" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{c.text}}; font: 14px Inter, sans-serif; outline: none">
+<kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; border: 1px solid {{c.border}}; border-radius: 5px; padding: 1px 6px">Ctrl K</kbd>
+</label>
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid {{c.border}}; background: {{c.panel}}; color: {{c.text}}; font: 500 12.5px Inter, sans-serif; cursor: pointer">{{themeLabel}}</button>
+</header>
+
+<div style="padding: 20px 28px 40px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; max-width: 1180px; width: 100%">
+<nav aria-label="Breadcrumb" style="display: flex; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: {{c.muted}}"><a href="#">Runs</a><span aria-hidden="true">/</span><span>New run</span></nav>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">New run</h1>
+<p style="margin: 0; color: {{c.muted}}">NIFTY 4-leg, ATM short with wings · version [n] · <a href="#" style="color: {{c.accentText}}; font-weight: 600">change strategy</a></p>
+</div>
+</div>
+
+<div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start">
+<nav aria-label="Sections" style="flex: 1 1 180px; max-width: 220px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="5">
+<a href="#" style="display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 10px; border-radius: 8px; color: {{s.fg}}; background: {{s.bg}}; font-weight: 500">{{s.name}}<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{s.markColor}}">{{s.mark}}</span></a>
+</sc-for>
+</nav>
+
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">The range</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">Underlying<select style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px Inter, sans-serif; padding: 0 10px"><option>NIFTY</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">From<input type="text" value="2026-07-23" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">To<input type="text" value="2026-11-20" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+</div>
+<p style="margin: 0; font-size: 13px; color: {{c.muted}}">84 archived dates in the range.</p>
+</section>
+
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">The run</h2>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-size: 13px; color: {{c.muted}}; padding: 0; margin-bottom: 8px">Fill model</legend>
+<sc-for list="{{fills}}" as="f" hint-placeholder-count="3">
+<label style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid {{f.border}}; background: {{f.bg}}">
+<input type="radio" name="fill" checked="{{f.checked}}" style="margin-top: 3px; accent-color: {{c.accent}}">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{f.name}}</span><span style="font-size: 12.5px; color: {{c.muted}}">{{f.about}}</span></span>
+</label>
+</sc-for>
+</fieldset>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">Fill delay, seconds<input type="number" value="1" min="0" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"><span style="font-size: 12px">0 fills at the decision second, 1 at the next.</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">Capital, ₹<input type="text" value="2,00,000" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">Brokerage plan<select style="height: 38px; border-radius: 9px; border: 1px solid {{c.warnBorder}}; background: {{c.bg}}; color: {{c.text}}; font: 14px Inter, sans-serif; padding: 0 10px"><option>Basic Brokerage, index options, from 2 Nov 2026</option><option>none (excl. brokerage)</option></select></label>
+<div role="status" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; background: {{c.warnSoft}}; border: 1px solid {{c.warnBorder}}">
+<span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: {{c.warn}}">!</span>
+<span style="font-size: 13px; color: {{c.soft}}">Basic Brokerage starts on 2 Nov. 51 of the range's 84 days come before it, so their brokerage, and every net figure, will read unknown. Pick a plan in force from 23 Jul, or none (excl. brokerage). <a href="#" style="color: {{c.accentText}}; font-weight: 600">Brokerage plans</a></span>
+</div>
+</section>
+
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">The base view</h2>
+<p style="margin: 0; font-size: 13px; color: {{c.muted}}">The VIX condition, the DTE set, weekdays and a slippage percentage, each adjustable after the run without running it again.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">VIX at entry, above<input type="text" value="12.00" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">Slippage, % of premium<input type="text" placeholder="unset" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{c.muted}}">DTE<input type="text" value="0 – 1" style="height: 38px; border-radius: 9px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.text}}; font: 14px 'IBM Plex Mono', monospace; padding: 0 10px; box-sizing: border-box"></label>
+</div>
+</section>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 12px; background: {{c.panel}}; border: 1px solid {{c.border}}">
+<span style="font-size: 13px; color: {{c.muted}}">It starts now: backtests run during the session (the hold is off).</span>
+<button type="button" style="height: 40px; padding: 0 18px; border-radius: 10px; border: 0; background: {{c.accent}}; color: {{c.onAccent}}; font: 600 14px Inter, sans-serif; cursor: pointer">Start the run</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  palette(theme) {
+    if (theme === 'light') {
+      return { bg: '#F4F6F8', side: '#FFFFFF', panel: '#FFFFFF', border: '#E2E6EB', line: '#EEF1F4', text: '#0F172A', muted: '#5B6474', soft: '#374151', accent: '#0B6B53', onAccent: '#FFFFFF', accentSoft: '#E7F4EF', accentText: '#0B6B53', navActiveBg: '#0B6B53', navActiveFg: '#FFFFFF', warn: '#8A5A00', warnSoft: '#FFF7E6', warnBorder: '#F2D49B' };
+    }
+    return { bg: '#0B0E11', side: '#0F1318', panel: '#12161B', border: '#222A33', line: '#1B2129', text: '#E6EAF0', muted: '#9AA4B2', soft: '#C9D1DB', accent: '#F2A93B', onAccent: '#111111', accentSoft: '#2A2216', accentText: '#F2A93B', navActiveBg: '#1B2129', navActiveFg: '#F2A93B', warn: '#F2A93B', warnSoft: '#1E1A12', warnBorder: '#4A3A1C' };
+  }
+  renderVals() {
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark';
+    const c = this.palette(theme);
+    const item = (name, active) => ({ name: name, active: !!active, plain: !active });
+    const section = (name, mark, current, warn) => ({ name: name, mark: mark, bg: current ? c.accentSoft : 'transparent', fg: current ? c.accentText : c.soft, markColor: warn ? c.warn : c.muted });
+    const fill = (name, about, checked) => ({ name: name, about: about, checked: !!checked, bg: checked ? c.accentSoft : 'transparent', border: checked ? c.accent : c.border });
+    return {
+      c: c,
+      themeLabel: theme === 'dark' ? 'Light theme' : 'Dark theme',
+      toggle: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      quick: ['Strategy', 'Run', 'Sweep'],
+      groups: [
+        { label: '', items: [item('Home')] },
+        { label: 'Build', items: [item('Strategies'), item('New strategy')] },
+        { label: 'Test', items: [item('New run', true), item('Runs'), item('New sweep'), item('Sweeps'), item('Analyses'), item('Compare'), item('Replay')] },
+        { label: 'Activity', items: [item('Jobs'), item('Shared with me')] }
+      ],
+      admin: [
+        { label: 'People', items: [{ name: 'Users' }, { name: 'Usage' }, { name: 'Audit' }] },
+        { label: 'Market data', items: [{ name: 'Registry and archive' }, { name: 'Store' }, { name: 'Holidays' }, { name: 'Events' }] },
+        { label: 'Costs and rates', items: [{ name: 'Lot sizes' }, { name: 'Charges' }, { name: 'Sessions' }, { name: 'Brokerage plans' }, { name: 'Repo rate' }] },
+        { label: 'System', items: [{ name: 'All jobs' }, { name: 'Settings' }, { name: 'Service health' }] }
+      ],
+      sections: [section('The range', 'ok', false, false), section('The run', '1 warning', true, true), section('The benchmark', 'ok', false, false), section('The base view', 'ok', false, false), section('The DTE filter', 'ok', false, false)],
+      fills: [
+        fill("Next second's bid or ask", 'Decided at one second, filled at the next captured second: a buy at the ask, a sale at the bid.', true),
+        fill("The same second's bid or ask, optimistic", "Filled at the decision second's bid or ask: no latency.", false),
+        fill("The second's last traded price, the most optimistic", 'It ignores the spread; no delay applies.', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

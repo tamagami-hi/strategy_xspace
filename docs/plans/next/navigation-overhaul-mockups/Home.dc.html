@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, dark and light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none;color:inherit}a:hover{opacity:0.85}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{c.bg}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<nav aria-label="Main menu" style="flex: 1 1 256px; background: {{c.side}}; border-right: 1px solid {{c.border}}; padding: 18px 12px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<div style="width: 30px; height: 30px; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 600">S</div>
+<div style="display: flex; flex-direction: column">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">StrategySpace</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{c.muted}}">0.1.1 · beonedge</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+<a href="#" style="height: 54px; border-radius: 10px; background: {{c.accentSoft}}; color: {{c.accentText}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600"><span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1">+</span>{{q}}</a>
+</sc-for>
+</div>
+<sc-for list="{{groups}}" as="group" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{group.label}}" hint-placeholder-val="{{ true }}">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">{{group.label}}</div>
+</sc-if>
+<sc-for list="{{group.items}}" as="item" hint-placeholder-count="3">
+<sc-if value="{{item.active}}" hint-placeholder-val="{{ false }}">
+<a href="#" aria-current="page" style="display: flex; align-items: center; height: 34px; padding: 0 10px; border-radius: 8px; background: {{c.navActiveBg}}; color: {{c.navActiveFg}}; font-weight: 600">{{item.name}}</a>
+</sc-if>
+<sc-if value="{{item.plain}}" hint-placeholder-val="{{ true }}">
+<a href="#" style="display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; color: {{c.soft}}">{{item.name}}</a>
+</sc-if>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid {{c.border}}; padding-top: 12px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{c.muted}}; padding: 4px 10px">Admin</div>
+<sc-for list="{{admin}}" as="sub" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<span style="padding: 3px 10px; font-weight: 600; font-size: 13px">{{sub.label}}</span>
+<sc-for list="{{sub.items}}" as="page" hint-placeholder-count="3">
+<a href="#" style="display: flex; align-items: center; height: 28px; padding: 0 10px 0 22px; border-radius: 8px; color: {{c.soft}}; font-size: 13px">{{page.name}}</a>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; border-top: 1px solid {{c.border}}; padding: 12px 8px 0; display: flex; align-items: center; gap: 10px">
+<div style="width: 32px; height: 32px; border-radius: 50%; background: {{c.panel}}; border: 1px solid {{c.border}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: {{c.accentText}}">AD</div>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-weight: 600">admin</span>
+<span style="font-size: 12px; color: {{c.muted}}">Change password · Sign out</span>
+</div>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 28px; flex-wrap: wrap; border-bottom: 1px solid {{c.border}}">
+<label style="display: flex; align-items: center; gap: 10px; height: 40px; flex: 0 1 520px; padding: 0 12px; border-radius: 10px; background: {{c.panel}}; border: 1px solid {{c.border}}; color: {{c.muted}}">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<span style="position: absolute; left: -9999px">Search</span>
+<input type="search" placeholder="Search pages, runs, sweeps, strategies" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{c.text}}; font: 14px Inter, sans-serif; outline: none">
+<kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; border: 1px solid {{c.border}}; border-radius: 5px; padding: 1px 6px">Ctrl K</kbd>
+</label>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 16px; background: {{c.accentSoft}}; color: {{c.accentText}}; font-size: 12.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{c.pos}}"></span>Market open · backtests run</span>
+<a href="#" style="display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid {{c.border}}; font-size: 12.5px">No jobs running</a>
+<button type="button" onClick="{{toggle}}" aria-label="{{themeLabel}}" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid {{c.border}}; background: {{c.panel}}; color: {{c.text}}; font: 500 12.5px Inter, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer">{{themeLabel}}</button>
+</div>
+</header>
+
+<div style="padding: 22px 28px 40px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; max-width: 1240px; width: 100%">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<nav aria-label="Breadcrumb" style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: {{c.muted}}">Home</nav>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">Home</h1>
+<p style="margin: 0; color: {{c.muted}}">Monday 23 November 2026 · the session is open and backtests run through it</p>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px">
+<div style="grid-column: span 2; min-width: 0; background: {{c.hero}}; color: {{c.heroText}}; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; border: 1px solid {{c.heroBorder}}">
+<span style="font-size: 12.5px; color: {{c.heroMuted}}">Your latest run</span>
+<a href="#" style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">NIFTY 4-leg, ATM short with wings</a>
+<div style="display: flex; gap: 28px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{c.heroMuted}}">Gross P&amp;L</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; color: {{c.heroNeg}}">−₹9,174.75</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{c.heroMuted}}">Net P&amp;L</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; color: {{c.heroWarn}}">unknown</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{c.heroMuted}}">Trades</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">73</span></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: {{c.heroMuted}}">Net is unknown: Basic Brokerage has no row before 2 Nov, so brokerage is unknown on 51 days.</p>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<a href="#" style="height: 34px; padding: 0 14px; border-radius: 9px; background: {{c.accent}}; color: {{c.onAccent}}; display: inline-flex; align-items: center; font-weight: 600; font-size: 13px">Open the result</a>
+<a href="#" style="height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid {{c.heroMuted}}; display: inline-flex; align-items: center; font-weight: 500; font-size: 13px">Brokerage plans</a>
+</div>
+</div>
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="2">
+<div style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: {{c.muted}}">{{k.label}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">{{k.value}}</span>
+<span style="font-size: 12.5px; color: {{c.muted}}">{{k.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; align-items: start">
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid {{c.border}}">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Recent results</h2>
+<a href="#" style="font-size: 12.5px; font-weight: 600; color: {{c.accentText}}">All runs</a>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: {{c.muted}}; text-align: left"><th style="padding: 8px 16px; font-weight: 500">Run</th><th style="padding: 8px 16px; font-weight: 500">Range</th><th style="padding: 8px 16px; font-weight: 500; text-align: right">Net P&amp;L</th></tr></thead>
+<tbody>
+<sc-for list="{{runs}}" as="r" hint-placeholder-count="3">
+<tr style="border-top: 1px solid {{c.line}}">
+<td style="padding: 10px 16px"><a href="#" style="font-weight: 600">{{r.name}}</a><div style="color: {{c.muted}}; font-size: 12px">{{r.when}} · {{r.trades}}</div></td>
+<td style="padding: 10px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: {{c.soft}}">{{r.range}}</td>
+<td style="padding: 10px 16px; text-align: right"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: {{r.tone}}">{{r.net}}</span><div style="color: {{c.muted}}; font-size: 12px">{{r.basis}}</div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid {{c.border}}">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Activity</h2>
+<a href="#" style="font-size: 12.5px; font-weight: 600; color: {{c.accentText}}">Jobs</a>
+</div>
+<ol style="list-style: none; margin: 0; padding: 6px 16px 12px; display: flex; flex-direction: column">
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="4">
+<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid {{c.line}}; align-items: baseline">
+<span style="font-family: 'IBM Plex Mono', monospace; color: {{c.muted}}; font-size: 12.5px">{{j.at}}</span>
+<span>{{j.what}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{j.tone}}">{{j.state}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid {{c.border}}">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Data and market</h2>
+<a href="#" style="font-size: 12.5px; font-weight: 600; color: {{c.accentText}}">Registry and archive</a>
+</div>
+<div style="padding: 6px 16px 12px; display: flex; flex-direction: column">
+<sc-for list="{{data}}" as="d" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid {{c.line}}">
+<span style="color: {{c.muted}}">{{d.label}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; text-align: right">{{d.value}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="background: {{c.panel}}; border: 1px solid {{c.border}}; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid {{c.border}}">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Admin</h2>
+<a href="#" style="font-size: 12.5px; font-weight: 600; color: {{c.accentText}}">Service health</a>
+</div>
+<div style="padding: 6px 16px 12px; display: flex; flex-direction: column">
+<sc-for list="{{adminCard}}" as="d" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid {{c.line}}">
+<span style="color: {{c.muted}}">{{d.label}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; text-align: right; color: {{d.tone}}">{{d.value}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  palette(theme) {
+    if (theme === 'light') {
+      return { bg: '#F4F6F8', side: '#FFFFFF', panel: '#FFFFFF', border: '#E2E6EB', line: '#EEF1F4', text: '#0F172A', muted: '#5B6474', soft: '#374151', accent: '#0B6B53', onAccent: '#FFFFFF', accentSoft: '#E7F4EF', accentText: '#0B6B53', navActiveBg: '#0B6B53', navActiveFg: '#FFFFFF', pos: '#0B6B53', neg: '#B42318', warn: '#9A6700', hero: '#0F172A', heroBorder: '#0F172A', heroText: '#FFFFFF', heroMuted: '#CBD5E1', heroNeg: '#FCA5A5', heroWarn: '#FCD34D' };
+    }
+    return { bg: '#0B0E11', side: '#0F1318', panel: '#12161B', border: '#222A33', line: '#1B2129', text: '#E6EAF0', muted: '#9AA4B2', soft: '#C9D1DB', accent: '#F2A93B', onAccent: '#111111', accentSoft: '#2A2216', accentText: '#F2A93B', navActiveBg: '#1B2129', navActiveFg: '#F2A93B', pos: '#3FB950', neg: '#FF7B72', warn: '#F2A93B', hero: '#161B22', heroBorder: '#2E3742', heroText: '#E6EAF0', heroMuted: '#9AA4B2', heroNeg: '#FF7B72', heroWarn: '#F2A93B' };
+  }
+  renderVals() {
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark';
+    const c = this.palette(theme);
+    const item = (name, active) => ({ name: name, active: !!active, plain: !active });
+    return {
+      c: c,
+      themeLabel: theme === 'dark' ? 'Light theme' : 'Dark theme',
+      toggle: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      quick: ['Strategy', 'Run', 'Sweep'],
+      groups: [
+        { label: '', items: [item('Home', true)] },
+        { label: 'Build', items: [item('Strategies'), item('New strategy')] },
+        { label: 'Test', items: [item('New run'), item('Runs'), item('New sweep'), item('Sweeps'), item('Analyses'), item('Compare'), item('Replay')] },
+        { label: 'Activity', items: [item('Jobs'), item('Shared with me')] }
+      ],
+      admin: [
+        { label: 'People', items: [{ name: 'Users' }, { name: 'Usage' }, { name: 'Audit' }] },
+        { label: 'Market data', items: [{ name: 'Registry and archive' }, { name: 'Store' }, { name: 'Holidays' }, { name: 'Events' }] },
+        { label: 'Costs and rates', items: [{ name: 'Lot sizes' }, { name: 'Charges' }, { name: 'Sessions' }, { name: 'Brokerage plans' }, { name: 'Repo rate' }] },
+        { label: 'System', items: [{ name: 'All jobs' }, { name: 'Settings' }, { name: 'Service health' }] }
+      ],
+      kpis: [
+        { label: 'Archive', value: '636', note: 'source-days on 84 dates, newest 20 Nov' },
+        { label: 'Replay store', value: '84 days', note: 'every archived date' }
+      ],
+      runs: [
+        { name: 'NIFTY 4-leg, ATM short with wings', when: 'today 09:05', trades: '73 trades', range: '23 Jul – 20 Nov', net: 'unknown', basis: 'no plan before 2 Nov', tone: c.warn },
+        { name: 'Example A, NIFTY straddle', when: 'Stage A gate', trades: '40 days traded', range: '23 Jul – 30 Oct', net: '₹34,896.51', basis: 'base view, excl. brokerage', tone: c.pos },
+        { name: '[a sweep, its best trial]', when: '[when]', trades: '[trials]', range: '[range]', net: '[net]', basis: '[basis]', tone: c.muted }
+      ],
+      jobs: [
+        { at: '09:05', what: 'Analysis of the base view: NIFTY 4-leg', state: 'done', tone: c.pos },
+        { at: '09:05', what: 'Run: NIFTY 4-leg, ATM short with wings', state: 'done', tone: c.pos },
+        { at: '08:41', what: 'Registry check: 0 new days, 636 already', state: 'done', tone: c.pos },
+        { at: '[time]', what: '[the next job]', state: '[state]', tone: c.muted }
+      ],
+      data: [
+        { label: 'NSE F&O session', value: '09:15 – 15:30 · open' },
+        { label: 'Backtests in the session', value: 'run (hold off)' },
+        { label: 'Archive, newest day', value: '20 Nov 2026' },
+        { label: 'Registry', value: '12,614 ids' },
+        { label: 'Candles', value: 'not configured' }
+      ],
+      adminCard: [
+        { label: 'Users', value: '[n] people', tone: c.text },
+        { label: 'Storage', value: '[used] of [quota]', tone: c.text },
+        { label: 'App, worker, database', value: 'healthy', tone: c.pos },
+        { label: 'Market data API', value: 'not configured', tone: c.warn }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
