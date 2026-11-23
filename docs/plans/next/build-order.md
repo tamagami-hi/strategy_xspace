@@ -84,7 +84,7 @@ Each step widens one part to its plan in full. B1 to B3 widen the data; B4 to B7
 | Step | Waits on | Delivers |
 | --- | --- | --- |
 | C1 | tickvault writing its candle files (BAR-4: one file per day) | the `candles` reader, built here against the real files, OHLC mode and the hybrid mode (ENG-3, ENG-4) per [candles-plan](../../market_data/next/candles-plan.md) |
-| C2 | the operator asking for it (ANA-7: a later feature) | return on the margin the positions blocked (SPAN and exposure), with the exchanges' daily SPAN files as a new source |
+| C2 | the operator asking for it, which they did (ANA-21); tasks 1 to 9 and the review's fixes are built, its evidence on `beonedge` (task 10) and its gate are the operator's | return on the margin the positions blocked (SPAN, exposure and the premium payable), worked out when asked from a view's stored trades and NSE's daily SPAN and ELM files, which the operator's script stores, per [span-margin-plan](../../engine/next/span-margin-plan.md) ([report](../../engine/reports/2026-11-24/c2-span-files.md)) |
 | C3 | the operator's request (rule 2) | `release_manager/` extended per [architecture §7](architecture.md) (its first deploy stops and removes the `ssp-placeholder` container before `ssp-app` binds 47450); an export; the operator's deploy behind Access ([manual](../../manual/containers-and-deployment.md)) |
 
 ## 4. What may overlap

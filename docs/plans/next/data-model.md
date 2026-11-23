@@ -161,7 +161,7 @@ holdouts      id, owner_id, strategy_id, from_date date, to_date date,   -- VAL-
               unique (strategy_id) where spent_at is null           -- one locked hold-out per strategy at a time
 analyses      id, owner_id, subject_kind text check (subject_kind in ('run','sweep','compare')), subject_ids uuid[],
               adjustment_id uuid null,               -- the adjustment of a run it analyses; null = the base view
-              kind text,                             -- 'full' after every run (PY-2); 'validation', 'monte_carlo', 'regimes', 'attribution', 'smile' on request
+              kind text,                             -- 'full' after every run (PY-2); 'validation', 'monte_carlo', 'regimes', 'attribution', 'smile', 'margin' on request
               automatic bool,                        -- queued by a run, sweep, walk-forward or adjustment; false when a user asked
               parameters jsonb,
               seed numeric(20,0),                    -- an unsigned 64-bit seed (analytics-worker §4): derived from the run's
@@ -256,6 +256,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
 /app/data/
   registry/                                   the security-id registry (security-id-plan §3)
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by registry_check (below)
+  market/span/nse/<date>/nsccl.YYYYMMDD.<kind>.v1.span   what a margin analysis parsed out of one SPAN file (span-margin-plan §6);
+                                              made again when missing, damaged, of another version or of another file's hash
   users/<user_id>/
     runs/<run_id>/
       fills.parquet  trades.parquet  daily.parquet  equity.parquet  path.parquet  events.parquet   as executed
@@ -274,6 +276,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               and attribution.json; gone once the job is done (ANA-12)
       analysis/<adjustment_id|base>-smile/    laid out as a view's, asked for (ANA-11): report.json, tables/, figures/, manifest.json
         view/                                 while its job runs: a copy of the view's three files, beside smile.parquet and smile.json;
+                                              gone once the job is done
+      analysis/<adjustment_id|base>-margin/   laid out as a view's, asked for (C2): report.json, tables/, figures/, manifest.json
+        view/                                 while its job runs: a copy of the view's three files, beside margin.parquet and margin.json;
                                               gone once the job is done
       (a trial run's directory holds fills.parquet, trades.parquet, daily.parquet, path.parquet, run.json,
        metrics.json and its base view under analysis/base/view/: no equity curve and no events.parquet)
@@ -337,6 +342,8 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 **A trial run's files** are a run's but `equity` and `events` (`fills`, `trades`, `daily`, `path`, `run.json`, `metrics.json` and the base view), so an adjustment applies to a trial exactly as to a run, charged from the sweep's `charged.json`, and the two routes that read those files answer `404` for a trial. A walk-forward's trial also holds `trades_dropped` in its `metrics.json` ([analytics-plan](../../engine/next/analytics-plan.md) §2). The sweep's `summary.parquet` holds one row per finished trial, `parameters` and `metrics` as the `runs` row holds them, and a copy sits in `analysis/base/view/` for the worker; the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
 
 **`validation.json`** (`ssp_schema` 1; [http-api](http-api.md) §5 gives its fields) holds a sweep's or walk-forward's R-sweep figures, one scope for a sweep and one per window. A later release adds keys and keeps these, so the previous one reads it. **`view/cscv.parquet`**, or `cscv.<window>.parquet` for a walk-forward's window, is one row per CSCV combination in `sweep::groups`' order: `in_sample`, `out_of_sample` (`f64`, the chosen trial's Sharpe ratio on each half) and `logit` (`f64`, λ); a table per scope so a job holds one scope's rows at a time. The file is written empty when PBO is unknown, so a re-run leaves nothing stale; a reader keys on `pbo.unknown`, never on the file. **`view/cpcv.parquet`**, or `cpcv.<window>.parquet`, sits beside it: one row per out-of-sample path, `path` (`i32`, from 0) and `sharpe` (`f64`, at the data's frequency), empty when `cpcv_paths` is unknown.
+
+**A margin's `view/`** ([span-margin-plan](../../engine/next/span-margin-plan.md) §7): `margin.parquet`, one row per held day: `date`, `span`, `elm`, `premium`, `m_t` (i64 paise, null when unknown; on a known day the three are those of the peak moment and add to `m_t`), `peak_ts` (Unix ms), `files` (the names read, joined), `prior_eod`, `partial`, `carries_long_option` (bool), `excludes` (`delivery_margin` or null), `unknown_reason` (codes) and `unknown_detail` (words); and `margin.json`: `view`, `underlying`, `exchange`, `days_held`, `days_unknown`, `files` (each `file`, `sha256`, null for one never opened, `days` and `partial`), `decisions`, `open_questions`, `not_modelled` and `ssp_core_version`. Both carry `ssp_schema` 1. The worker reads them once, and no later release does.
 
 **The per-day market table** (`market/daily/<UNDERLYING>.parquet`, the analytics plan's S table), one row per archived trading day of an index, read by the analyses so the worker never opens the archive. It is written by `registry_check`, not by `transcode`, so it exists whatever the store's budget. Its columns are [analytics-plan](../../engine/next/analytics-plan.md) §1's, which owns them: `date`, `spot_open`, `spot_close`, `vix_open`, `vix_close`, `realised_var_1s` (the unannualised variance of the spot's 1-second log returns inside the session), `atm_iv_open`, `atm_iv_close` (null when unknown). The ATM IVs use the risk-free rate in force (ENG-8), so a day whose rate row is added or corrected is written again.
 
