@@ -95,6 +95,59 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it.each([
+    ['below its button when there is room', 100, '8.75rem'],
+    ['above it when there is none below', 700, '31rem'],
+  ])('opens in the window, %s, whatever box it sits in', async (_, top, placed) => {
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute('role') === 'menu' ? new DOMRect(0, 0, 100, 200) : new DOMRect(260, top, 40, 36)
+    })
+    vi.stubGlobal('innerHeight', 768)
+    vi.stubGlobal('innerWidth', 1024)
+    render(<Menu label="More actions" button="More" items={[{ label: 'Remove', onSelect: vi.fn() }]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const { style } = screen.getByRole('menu')
+    expect([style.top, style.left]).toEqual([placed, '12.5rem'])
+    boxes.mockRestore()
+  })
+
+  it('opens outside every box it sits in, so none of them cuts it off or moves it', async () => {
+    render(
+      <div data-testid="box">
+        <Menu label="More actions" button="More" items={[{ label: 'Remove', onSelect: vi.fn() }]} />
+      </div>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(screen.getByTestId('box')).not.toContainElement(screen.getByRole('menu'))
+    expect(screen.getByRole('menuitem', { name: 'Remove' })).toHaveFocus()
+  })
+
+  it('goes on from its button when Tab leaves it', async () => {
+    render(
+      <>
+        <Menu label="More actions" button="More" items={[{ label: 'Remove', onSelect: vi.fn() }]} />
+        <button type="button">Next</button>
+      </>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await userEvent.tab()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus()
+  })
+
+  it('opens from its button\'s own edge when it is told to start there, kept inside the window', async () => {
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute('role') === 'menu' ? new DOMRect(0, 0, 400, 200) : new DOMRect(800, 100, 40, 36)
+    })
+    vi.stubGlobal('innerHeight', 768)
+    vi.stubGlobal('innerWidth', 1024)
+    render(<Menu label="View" align="start" button="View" items={[{ label: 'Base', onSelect: vi.fn() }]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'View' }))
+    const { style } = screen.getByRole('menu')
+    expect([style.top, style.left]).toEqual(['8.75rem', '38.75rem'])
+    boxes.mockRestore()
+  })
+
   it('closes on a click outside it and on Tab', async () => {
     render(
       <>

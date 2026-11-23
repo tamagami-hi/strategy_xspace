@@ -161,9 +161,9 @@ describe('the analysis page', () => {
   it('says when the analysis cannot be read', async () => {
     renderAt('/analyses/an1', {
       'GET /api/v1/auth/me': signedIn(),
-      [`GET ${ANALYSIS}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+      [`GET ${ANALYSIS}`]: json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500),
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+    expect(await screen.findByRole('alert')).toHaveTextContent('the database is unavailable')
   })
 
   it('offers no second attempt here, where a grantee may be reading: the owner asks on the run', async () => {

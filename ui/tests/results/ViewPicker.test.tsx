@@ -63,6 +63,14 @@ describe('the view picker', () => {
     expect(onView).toHaveBeenCalledWith('base')
   })
 
+  it('names no analysis of an adjustment whose analysis was removed', async () => {
+    picker('base', [{ ...ROW, analysis_status: null }])
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
+    expect(await screen.findByRole('menuitemradio', { name: /^slippage/ })).toHaveAccessibleDescription(
+      'net -₹10,410.01, 7 trades; win rate 69.2%, drawdown ₹10,408.47',
+    )
+  })
+
   it('says one trade in the singular', async () => {
     picker('base', [{ ...ROW, metrics: { ...metrics(-1041001, 1), family_trials: 1 } }])
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))

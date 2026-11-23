@@ -1,4 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { ACTIVE } from '../../api/queries/runs'
 import { useSweepList } from '../../api/queries/sweeps'
 import type { Sweep } from '../../api/types/sweeps'
@@ -11,6 +12,8 @@ import { valueText } from '../../results/Tiles'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { objectiveOf } from './objectives'
+import { RemoveSweep } from './RemoveSweep'
+import { sweepName } from './sweepName'
 import { ReadFailure } from '../../components/ReadFailure'
 
 const KINDS: Record<string, string> = { grid: 'Grid', random: 'Random', walk_forward: 'Walk-forward' }
@@ -21,20 +24,16 @@ const FILTERS: readonly ListFilter<Sweep>[] = [
   { name: 'Walk-forward', keeps: (sweep) => sweep.kind === 'walk_forward' },
 ]
 
-function nameOf(sweep: Sweep) {
-  return sweep.run_fields?.name || `${sweep.strategy.name}, version ${sweep.strategy.version}`
-}
-
 function bestText(sweep: Sweep) {
   const metric = sweep.best_trial?.metrics?.[sweep.objective]
   return metric ? valueText(metric) : 'none yet'
 }
 
-function RowActions({ sweep }: { sweep: Sweep }) {
+function RowActions({ sweep, onRemove }: { sweep: Sweep; onRemove: () => void }) {
   const navigate = useNavigate()
   return (
     <Menu
-      label={`Actions for ${nameOf(sweep)}`}
+      label={`Actions for ${sweepName(sweep)}`}
       button={<MoreIcon />}
       items={[
         { label: 'Open the sweep', onSelect: () => void navigate({ to: '/sweeps/$id', params: { id: sweep.id } }) },
@@ -43,6 +42,7 @@ function RowActions({ sweep }: { sweep: Sweep }) {
           onSelect: () =>
             void navigate({ to: '/sweeps/new', search: { strategy: sweep.strategy.id, version: sweep.strategy.version } }),
         },
+        { label: 'Remove this sweep', danger: true, onSelect: onRemove },
       ]}
     />
   )
@@ -54,7 +54,7 @@ const COLUMNS: Column<Sweep>[] = [
     header: 'Sweep',
     cell: (sweep) => (
       <Link to="/sweeps/$id" params={{ id: sweep.id }}>
-        {nameOf(sweep)}
+        {sweepName(sweep)}
       </Link>
     ),
   },
@@ -69,24 +69,31 @@ const COLUMNS: Column<Sweep>[] = [
     header: 'Range',
     cell: (sweep) => (sweep.run_fields ? `${sweep.run_fields.date_from} to ${sweep.run_fields.date_to}` : ''),
   },
-  { key: 'actions', header: '', cell: (sweep) => <RowActions sweep={sweep} /> },
 ]
 
 export function SweepListPage() {
   const sweeps = useSweepList()
+  const [removing, setRemoving] = useState<Sweep | null>(null)
+  const columns: Column<Sweep>[] = [
+    ...COLUMNS,
+    { key: 'actions', header: '', cell: (sweep) => <RowActions sweep={sweep} onRemove={() => setRemoving(sweep)} /> },
+  ]
   return (
     <section className={styles.page} aria-label="Sweeps">
       <PageHeader title="Sweeps" meta={<span>Newest first; the best trial by each sweep's objective</span>} />
       <ReadFailure what="The sweeps" query={sweeps} />
       <ListView
         label="Sweeps"
-        columns={COLUMNS}
+        columns={columns}
         rows={sweeps.data ?? []}
         rowKey={(sweep) => sweep.id}
-        searchText={(sweep) => `${nameOf(sweep)} ${sweep.strategy.name}`}
+        searchText={(sweep) => `${sweepName(sweep)} ${sweep.strategy.name}`}
         filters={FILTERS}
         empty={sweeps.isPending ? 'Reading the sweeps…' : 'No sweep yet: set one up from a strategy'}
       />
+      {removing && (
+        <RemoveSweep sweep={removing} onClose={() => setRemoving(null)} onRemoved={() => setRemoving(null)} />
+      )}
     </section>
   )
 }

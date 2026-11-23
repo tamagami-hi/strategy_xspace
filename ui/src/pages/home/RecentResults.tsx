@@ -7,6 +7,7 @@ import { Card } from '../../components/Card'
 import { counted, partOf } from '../../format/counts'
 import styles from '../../styles/home.module.css'
 import { objectiveOf } from '../sweeps/objectives'
+import { sweepName } from '../sweeps/sweepName'
 import { type Figure, NET, figureOf } from './figures'
 
 const RUNS_SHOWN = 4
@@ -53,10 +54,6 @@ function bestOf(sweep: Sweep): Figure {
   const net = figureOf(NET, metrics as unknown as Metrics)
   const objective = objectiveOf(sweep.objective)?.label ?? sweep.objective
   return { ...net, basis: `best trial by ${objective}, ${net.basis}` }
-}
-
-export function sweepName(sweep: Sweep) {
-  return sweep.run_fields?.name || versionOf(sweep.strategy)
 }
 
 function sweepRow(sweep: Sweep): Row {

@@ -85,6 +85,7 @@ describe('the run list', () => {
       'Open the result',
       'Set up another run of this version',
       'Open the strategy',
+      'Remove this run',
     ])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Set up another run of this version' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/new'))

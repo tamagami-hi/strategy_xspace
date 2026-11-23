@@ -56,10 +56,10 @@ describe('the analyses list', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Analyses' })).toBeInTheDocument()
     const table = await screen.findByRole('table', { name: 'Analyses' })
     expect(rowsOf(table)).toEqual([
-      ['Validation', 'Runs October and November', "each run's base view", 'running', '2026-11-20 09:30', 'not finished', 'you'],
-      ['Regimes', 'Run October', 'an adjustment', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'shared by bea'],
-      ['The full suite', 'Sweep the strike sweep', 'the base view', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'you'],
-      ['The full suite', 'Run a run since removed', 'the base view', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'you'],
+      ['Validation', 'Runs October and November', "each run's base view", 'running', '2026-11-20 09:30', 'not finished', 'you', ''],
+      ['Regimes', 'Run October', 'an adjustment', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'shared by bea', ''],
+      ['The full suite', 'Sweep the strike sweep', 'the base view', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'you', ''],
+      ['The full suite', 'Run a run since removed', 'the base view', 'done', '2026-11-20 09:30', '2026-11-20 09:35', 'you', ''],
     ])
     expect(within(table).getAllByRole('link', { name: 'Validation' })[0]).toHaveAttribute('href', '/analyses/a3')
     expect(within(table).getByRole('link', { name: 'the strike sweep' })).toHaveAttribute('href', '/sweeps/w1')

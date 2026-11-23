@@ -1,19 +1,29 @@
 import { useQueries } from '@tanstack/react-query'
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
 import { getJson } from '../../api/client'
+import { isGone } from '../../api/gone'
+import { useMe } from '../../api/queries/admin'
 import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useMetrics, useRun } from '../../api/queries/results'
 import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
+import type { Sweep } from '../../api/types/sweeps'
+import { Gone } from '../../components/Gone'
+import { Menu } from '../../components/Menu'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadFailure } from '../../components/ReadFailure'
+import { MoreIcon } from '../../components/icons'
 import { linesOf } from '../../format/causes'
 import { AnalysisTables } from '../../results/AnalysisTables'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { sweepName } from '../sweeps/sweepName'
 import { kindName } from './kindNames'
+import { RemoveAnalysis, removeItem } from './RemoveAnalysis'
+import { REMOVED } from './subjectNames'
 
 function RunLink({ id }: { id: string }) {
   const run = useRun(id)
@@ -26,7 +36,7 @@ function RunLink({ id }: { id: string }) {
 
 function SweepLink({ id }: { id: string }) {
   const sweep = useSweep(id)
-  const named = sweep.data && (sweep.data.run_fields?.name || `${sweep.data.strategy.name}, version ${sweep.data.strategy.version}`)
+  const named = sweep.data && sweepName(sweep.data)
   return (
     <Link to="/sweeps/$id" params={{ id }}>
       {named ?? (sweep.error ? 'a sweep since removed' : 'the sweep')}
@@ -56,18 +66,48 @@ function Subject({ detail: { subject_kind: kind, subject_ids: ids } }: { detail:
   )
 }
 
-function useSubjectsRead({ subject_kind: kind, subject_ids: ids }: AnalysisDetail) {
+type Subject = Pick<Sweep, 'owner' | 'run_fields' | 'strategy'> & { name?: string; shared_by?: string | null }
+
+function useSubjects({ subject_kind: kind, subject_ids: ids }: AnalysisDetail) {
   const kept = kind === 'sweep' ? 'sweeps' : 'runs'
   return useQueries({
-    queries: ids.map((id) => ({ queryKey: [kept, id], queryFn: () => getJson<unknown>(`/api/v1/${kept}/${id}`) })),
-    combine: (subjects) => subjects.every((subject) => !isFirstRead(subject)),
+    queries: ids.map((id) => ({ queryKey: [kept, id], queryFn: () => getJson<Subject>(`/api/v1/${kept}/${id}`) })),
+    combine: (subjects) => ({
+      read: subjects.every((subject) => !isFirstRead(subject)),
+      owners: subjects.map(({ data }) => (data?.shared_by ? null : data?.owner?.username)),
+      names: subjects.map(({ data }) => (data === undefined ? REMOVED[kind === 'sweep' ? 'sweep' : 'run'] : (data.name ?? sweepName(data)))),
+    }),
   })
 }
 
+function OwnerActions({ detail, of }: { detail: AnalysisDetail; of: string }) {
+  const [removing, setRemoving] = useState(false)
+  const navigate = useNavigate()
+  return (
+    <>
+      <Menu
+        label="More actions"
+        button={<MoreIcon />}
+        items={[removeItem(detail, () => setRemoving(true))]}
+      />
+      {removing && (
+        <RemoveAnalysis
+          analysis={detail}
+          of={of}
+          onClose={() => setRemoving(false)}
+          onRemoved={() => navigate({ to: '/analyses' })}
+        />
+      )}
+    </>
+  )
+}
+
 function Header({ detail }: { detail: AnalysisDetail }) {
-  const read = useSubjectsRead(detail)
+  const { read, owners, names } = useSubjects(detail)
+  const me = useMe().data?.user.username
+  const mine = me !== undefined && owners.every((owner) => owner === me)
   if (!read) {
-    return <PendingHeader title="Reading the analysis…" meta />
+    return <PendingHeader title="Reading the analysis…" meta actions />
   }
   return (
     <PageHeader
@@ -79,6 +119,7 @@ function Header({ detail }: { detail: AnalysisDetail }) {
           <span>{detail.status}</span>
         </>
       }
+      actions={mine && <OwnerActions detail={detail} of={names.join(' and ')} />}
     />
   )
 }
@@ -110,8 +151,11 @@ export function AnalysisPage() {
   const analysis = useAnalysis(id)
   const report = useReport(id, analysis.data?.status === 'done')
   const metrics = useViewMetrics(analysis.data)
+  if (isGone(analysis.error)) {
+    return <Gone what="analysis" />
+  }
   if (analysis.isPending || isFirstRead(report) || isFirstRead(metrics)) {
-    return <PendingHeader title="Reading the analysis…" meta />
+    return <PendingHeader title="Reading the analysis…" meta actions />
   }
   if (analysis.data === undefined) {
     return (

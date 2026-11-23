@@ -29,9 +29,10 @@ async function queueALotRefresh(page: Page) {
   await asked.getByRole('button', { name: 'Confirm' }).click()
 }
 
-async function askToDelete(page: Page) {
+async function askToRemove(page: Page) {
   await page.getByRole('button', { name: 'More actions' }).click()
-  await page.getByRole('menuitem', { name: 'Delete this run' }).click()
+  await page.getByRole('menuitem', { name: 'Remove this run' }).click()
+  return page.getByRole('alertdialog', { name: /^Remove the run “/ })
 }
 
 async function fitsThePhone(page: Page, where: string) {
@@ -68,33 +69,36 @@ test('a failed lot refresh shows in the shell, and a queued one that works clear
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('a run is deleted through its confirm step and is gone', async ({ page }) => {
+test('a run is removed through its confirm step and is gone', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
-  await buildAndRun(page, 'the deleted straddle')
+  await buildAndRun(page, 'the removed straddle')
   const path = new URL(page.url()).pathname
   await page.getByRole('tab', { name: 'Statistics' }).click()
   await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
 
-  await askToDelete(page)
-  await expect(
-    page.getByText(/^Delete the deleted straddle.* for good\? Its results, adjustments and analyses go with it\./),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Keep it' }).click()
+  const asked = await askToRemove(page)
+  await expect(asked.getByRole('heading', { name: /^Remove the run “the removed straddle.*”\?$/ })).toBeVisible()
+  await expect(asked.getByText(/^Its results, adjustments and analyses go with it, and any comparison of it\./)).toBeVisible()
+  await expect(asked.getByText('This cannot be undone.')).toBeVisible()
+  await expect(asked.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(asked).toHaveCount(0)
   await expect(page).toHaveURL(path)
   await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible()
 
-  await askToDelete(page)
-  await page.getByRole('button', { name: 'Yes, delete' }).click()
+  await (await askToRemove(page)).getByRole('button', { name: 'Remove the run' }).click()
   await expect(page).toHaveURL(/\/runs$/)
-  await expect(page.getByRole('link', { name: /the deleted straddle/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /the removed straddle/ })).toHaveCount(0)
 
   await page.goto(path)
-  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'This run is not here' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Net P&L' })).toHaveCount(0)
+  await page.getByRole('main').getByRole('link', { name: 'All runs' }).click()
+  await expect(page).toHaveURL(/\/runs$/)
 })
 
-test('at 375 px the run page and the admin pages keep to the screen, the delete question whole', async ({ page }) => {
+test('at 375 px the run page and the admin pages keep to the screen, the removal question whole', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the straddle held in one hand, with the long name a person gives it')
@@ -103,12 +107,10 @@ test('at 375 px the run page and the admin pages keep to the screen, the delete 
     await page.getByRole('tab', { name: tab }).click()
     await fitsThePhone(page, `the ${tab} tab`)
   }
-  await askToDelete(page)
-  await expect(page.getByText(/ for good\? Its results, adjustments and analyses go with it\./)).toBeInViewport({
-    ratio: 1,
-  })
-  await expect(page.getByRole('button', { name: 'Yes, delete' })).toBeInViewport({ ratio: 1 })
-  await page.getByRole('button', { name: 'Keep it' }).click()
+  const asked = await askToRemove(page)
+  await expect(asked.getByText(/^Its results, adjustments and analyses go with it/)).toBeInViewport({ ratio: 1 })
+  await expect(asked.getByRole('button', { name: 'Remove the run' })).toBeInViewport({ ratio: 1 })
+  await asked.getByRole('button', { name: 'Cancel' }).click()
   for (const name of ADMIN_PAGES) {
     await page.goto(`/admin/${name}`)
     await fitsThePhone(page, `/admin/${name}`)

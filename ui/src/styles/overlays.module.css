@@ -1,10 +1,9 @@
 .menu {
-  position: relative;
   display: inline-flex;
+  vertical-align: middle;
 }
 .menuList {
-  position: absolute;
-  top: calc(100% + var(--space-1));
+  position: fixed;
   z-index: 40;
   display: grid;
   min-width: 12rem;
@@ -13,13 +12,10 @@
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.4;
   animation: drop var(--motion) ease-out;
-}
-.menuList[data-align='end'] {
-  right: 0;
-}
-.menuList[data-align='start'] {
-  left: 0;
 }
 .menuList [role='menuitem'] {
   justify-content: flex-start;
@@ -30,6 +26,12 @@
   border-radius: var(--radius-chip);
   font-weight: 400;
   text-align: left;
+}
+.menuList [role='menuitem'][aria-describedby] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  padding: var(--space-1) var(--space-2);
 }
 .menuList [role='menuitem']:hover,
 .menuList [role='menuitem']:focus-visible {
@@ -211,6 +213,72 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+.dialogActions button[data-variant='danger'] {
+  background: var(--color-problem);
+  border-color: var(--color-problem);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+.dialogActions button[data-variant='danger']:hover {
+  filter: brightness(1.08);
+}
+.dialogActions button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.refused {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-problem);
+  font-weight: 600;
+}
+.refused p,
+.refused ul {
+  margin: 0;
+}
+.refused ul {
+  padding-left: var(--space-3);
+  font-weight: 500;
+}
+.refused a {
+  color: inherit;
+  text-decoration: underline;
+}
+.refusedNote {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  padding: 0 0 var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.125rem var(--space-2);
+  align-items: center;
+}
+.choice label {
+  font-weight: 600;
+}
+.choice input:disabled + label {
+  color: var(--color-muted);
+}
+.choice p {
+  grid-column: 2;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 @keyframes fade {

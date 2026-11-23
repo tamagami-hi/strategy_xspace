@@ -13,6 +13,17 @@ export function noAnalysisText(subject: 'sweep' | 'view') {
   return `This ${subject} has no analysis.`
 }
 
+export const REPLACED = 'Its outputs were replaced by a newer analysis, so it has none to show.'
+
+function wrote(names: unknown) {
+  return Array.isArray(names) && names.length > 0
+}
+
+export function isReplaced({ figures, tables, summary }: Pick<AnalysisDetail, 'figures' | 'tables' | 'summary'>) {
+  const shown = figures.length > 0 || tables.length > 0
+  return !shown && (wrote(summary?.figures) || wrote(summary?.tables))
+}
+
 export function requestedText(startsTs: number | null) {
   return startingText('analysis requested', startsTs)
 }

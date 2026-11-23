@@ -266,21 +266,21 @@ describe('the run result', () => {
     expect(await screen.findByText('The run is running: 0 of 1 day')).toBeInTheDocument()
   })
 
-  it('puts the share and the delete behind their own buttons, and none of them for a grantee', async () => {
+  it('puts the share and the removal behind their own buttons, and none of them for a grantee', async () => {
     renderAt('/runs/r1', runRoutes())
     await userEvent.click(await screen.findByRole('button', { name: 'Share' }))
     expect(screen.getByRole('dialog', { name: 'Share the run' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete this run' }))
-    expect(screen.getByRole('alertdialog', { name: 'Delete this run' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove this run' }))
+    expect(screen.getByRole('alertdialog', { name: 'Remove the run “straddle Oct”?' })).toBeInTheDocument()
   })
 
   it("says a refusal when the run can't be read", async () => {
     renderAt('/runs/r1', {
       [ME]: signedIn(),
-      [`GET ${RUN}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+      [`GET ${RUN}`]: json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500),
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+    expect(await screen.findByRole('alert')).toHaveTextContent('the database is unavailable')
   })
 })

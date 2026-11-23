@@ -98,10 +98,6 @@ export function useChangeStrategy(id: string) {
   return useSend<{ archived: boolean }, StrategyFull>('PATCH', () => `/api/v1/strategies/${id}`, (change) => change, [strategiesKey])
 }
 
-export function useDeleteStrategy(id: string) {
-  return useSend<void, void>('DELETE', () => `/api/v1/strategies/${id}`, () => undefined, [])
-}
-
 export function useGiveCopy(id: string) {
   return useSend<{ grantee_username: string; version: number }, { strategy_id: string; version: number }>(
     'POST',

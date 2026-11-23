@@ -9,6 +9,7 @@ import { MoreIcon } from '../../components/icons'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { RemoveRun } from './RemoveRun'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from './runColumns'
 import { ReadFailure } from '../../components/ReadFailure'
 
@@ -35,7 +36,7 @@ function CompareLink({ chosen }: { chosen: string[] }) {
   )
 }
 
-function RowActions({ run }: { run: RunSummary }) {
+function RowActions({ run, onRemove }: { run: RunSummary; onRemove: () => void }) {
   const navigate = useNavigate()
   return (
     <Menu
@@ -52,6 +53,7 @@ function RowActions({ run }: { run: RunSummary }) {
           label: 'Open the strategy',
           onSelect: () => void navigate({ to: '/strategies/$id', params: { id: run.strategy.id } }),
         },
+        { label: 'Remove this run', danger: true, onSelect: onRemove },
       ]}
     />
   )
@@ -60,7 +62,12 @@ function RowActions({ run }: { run: RunSummary }) {
 export function RunListPage() {
   const runs = useRunList()
   const [chosen, setChosen] = useState<string[]>([])
+  const [removing, setRemoving] = useState<RunSummary | null>(null)
   const rows = runs.data ?? []
+  function removed() {
+    setChosen((current) => current.filter((id) => id !== removing?.id))
+    setRemoving(null)
+  }
   const columns: Column<RunSummary>[] = [
     {
       key: 'compare',
@@ -80,7 +87,7 @@ export function RunListPage() {
     ...headlineColumns<RunSummary>(),
     { key: 'strategy', header: 'Strategy', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
     { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
-    { key: 'actions', header: '', cell: (run) => <RowActions run={run} /> },
+    { key: 'actions', header: '', cell: (run) => <RowActions run={run} onRemove={() => setRemoving(run)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Runs">
@@ -99,6 +106,9 @@ export function RunListPage() {
         filters={FILTERS}
         empty={runs.isPending ? 'Reading the runs…' : 'No run yet'}
       />
+      {removing && (
+        <RemoveRun run={removing} onClose={() => setRemoving(null)} onRemoved={removed} />
+      )}
     </section>
   )
 }

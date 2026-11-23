@@ -1,8 +1,10 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
+import { isGone } from '../../api/gone'
 import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
 import type { SetupSpec } from '../../api/types/runs'
+import { Gone } from '../../components/Gone'
 import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
@@ -37,6 +39,9 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const onChange = (change: Partial<SweepForm>) => setForm((current) => ({ ...current, ...change }))
   const strategy = setup.strategy.data
   const version = setup.version.data
+  if (isGone(setup.trouble)) {
+    return <Gone what={isGone(setup.strategy.error) ? 'strategy' : 'version'} />
+  }
   if (setup.trouble) {
     return (
       <p role="alert" className={styles.problem}>

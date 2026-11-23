@@ -133,7 +133,7 @@ describe('the home', () => {
     ])
     const finished = screen.getByRole('list', { name: 'Finished lately' })
     expect(within(finished).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-      '2026-10-30 15:40The analysisfailed',
+      '2026-10-30 15:40an analysis since removedfailed',
       '2026-10-30 15:39Runthe October rundone',
     ])
     expect(within(finished).getByRole('link', { name: 'the October run' })).toHaveAttribute('href', '/runs/run-1')
@@ -180,11 +180,29 @@ describe('the home', () => {
     expect(within(finished).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Analysis of NIFTY 09:20 short straddle, 2026-07-23 to 2026-11-23',
       'Analysis of a sweep since removed',
-      'The analysis',
     ])
+    expect(within(finished).getAllByRole('listitem')[2]).toHaveTextContent('an analysis since removed')
     expect(within(finished).getAllByRole('listitem')[0]).toHaveTextContent(
       /^2026-10-30 15:39Analysis of NIFTY 09:20 short straddle, 2026-07-23 to 2026-11-23done$/,
     )
+  })
+
+  it('says a finished job is of a run or a sweep since removed, and links it nowhere, once its list is read', async () => {
+    renderHome({
+      [RUNS_PATH]: json(page([run('run-9')])),
+      [SWEEPS_PATH]: json({ error: { code: 'internal', message: 'the sweeps could not be read' } }, 500),
+      [JOBS_PATH]: json(
+        page([
+          job('1', { status: 'done', finished_ts: CLOSE_1540 }),
+          job('2', { status: 'done', kind: 'sweep', target: { sweep_id: 'w9' }, finished_ts: CLOSE_1540 - 60_000 }),
+        ]),
+      ),
+    })
+    const finished = within(await screen.findByRole('list', { name: 'Finished lately' }))
+    const [first, second] = finished.getAllByRole('listitem')
+    expect(first).toHaveTextContent('2026-10-30 15:40Runa run since removeddone')
+    expect(within(first).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(second).getByRole('link', { name: 'The sweep' })).toHaveAttribute('href', '/sweeps/w9')
   })
 
   it('shows the five strategies changed most recently, each with a run and a sweep of its latest version', async () => {

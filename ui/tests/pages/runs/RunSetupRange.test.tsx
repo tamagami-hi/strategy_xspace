@@ -59,8 +59,10 @@ describe('run setup: the strategy', () => {
   })
 
   it("says why a strategy could not be read", async () => {
-    renderAt('/runs/new?strategy=gone', {})
-    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+    renderAt('/runs/new?strategy=s9', {
+      'GET /api/v1/strategies/s9': json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('the database is unavailable')
   })
 })
 

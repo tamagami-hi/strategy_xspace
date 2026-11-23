@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
 import { ApiError, getJson, sendJson } from '../client'
+import { isGone } from '../gone'
 import { paced } from '../paced'
 import type {
   AnalysisCreated,
@@ -25,7 +26,7 @@ function mayPass(error: Error | null) {
 }
 
 export function analysisPollMs({ data, error }: { data: AnalysisDetail | undefined; error: Error | null }) {
-  const reading = data === undefined ? mayPass(error) : UNFINISHED.includes(data.status)
+  const reading = data === undefined ? mayPass(error) : UNFINISHED.includes(data.status) && !isGone(error)
   return reading ? ANALYSIS_POLL_MS : false
 }
 

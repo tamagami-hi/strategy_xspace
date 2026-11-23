@@ -1,16 +1,19 @@
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { type ReactNode, useState } from 'react'
 import { useMe } from '../../api/queries/admin'
 import { useAnalysisList } from '../../api/queries/analysisList'
 import { ACTIVE } from '../../api/queries/runs'
 import type { AnalysisListItem, AnalysisSubject } from '../../api/types/analysisList'
 import { type ListFilter, ListView } from '../../components/ListView'
+import { Menu } from '../../components/Menu'
 import { ReadFailure } from '../../components/ReadFailure'
 import type { Column } from '../../components/VirtualTable'
+import { MoreIcon } from '../../components/icons'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { kindTitle } from './kindNames'
+import { RemoveAnalysis, removeItem } from './RemoveAnalysis'
 import { REMOVED, subjectNames } from './subjectNames'
 
 const EMPTY = 'No analysis yet. Each run and sweep gets one once it is done, and a result asks for more.'
@@ -51,7 +54,24 @@ function viewText({ subject_kind: kind, adjustment_id: adjustment }: AnalysisLis
   return adjustment === null ? 'the base view' : 'an adjustment'
 }
 
-function columns(me: string | undefined): Column<AnalysisListItem>[] {
+function RowActions({ analysis, onRemove }: { analysis: AnalysisListItem; onRemove: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <Menu
+      label={`Actions for ${kindTitle(analysis.kind)} of ${subjectNames(analysis)}`}
+      button={<MoreIcon />}
+      items={[
+        {
+          label: 'Open the analysis',
+          onSelect: () => void navigate({ to: '/analyses/$id', params: { id: analysis.id } }),
+        },
+        removeItem(analysis, onRemove),
+      ]}
+    />
+  )
+}
+
+function columns(me: string | undefined, remove: (analysis: AnalysisListItem) => void): Column<AnalysisListItem>[] {
   return [
     {
       key: 'kind',
@@ -76,6 +96,12 @@ function columns(me: string | undefined): Column<AnalysisListItem>[] {
       header: 'From',
       cell: (analysis) => (analysis.owner.username === me ? 'you' : `shared by ${analysis.owner.username}`),
     },
+    {
+      key: 'actions',
+      header: '',
+      cell: (analysis) =>
+        analysis.owner.username === me && <RowActions analysis={analysis} onRemove={() => remove(analysis)} />,
+    },
   ]
 }
 
@@ -91,19 +117,28 @@ function filters(me: string | undefined): readonly ListFilter<AnalysisListItem>[
 export function AnalysisListPage() {
   const analyses = useAnalysisList()
   const me = useMe().data?.user.username
+  const [removing, setRemoving] = useState<AnalysisListItem | null>(null)
   return (
     <section className={styles.page} aria-label="Analyses">
       <PageHeader title="Analyses" meta={<span>Newest first: yours, and those of the runs shared with you</span>} />
       <ReadFailure what="The analyses" query={analyses} />
       <ListView
         label="Analyses"
-        columns={columns(me)}
+        columns={columns(me, setRemoving)}
         rows={analyses.data ?? []}
         rowKey={(analysis) => analysis.id}
         searchText={(analysis) => `${kindTitle(analysis.kind)} ${subjectNames(analysis)} ${analysis.status}`}
         filters={filters(me)}
         empty={analyses.isPending ? 'Reading the analyses…' : EMPTY}
       />
+      {removing && (
+        <RemoveAnalysis
+          analysis={removing}
+          of={subjectNames(removing)}
+          onClose={() => setRemoving(null)}
+          onRemoved={() => setRemoving(null)}
+        />
+      )}
     </section>
   )
 }

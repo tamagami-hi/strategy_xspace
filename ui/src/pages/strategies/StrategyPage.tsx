@@ -1,8 +1,10 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { isGone } from '../../api/gone'
 import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
+import { Gone } from '../../components/Gone'
 import { PendingHeader } from '../../components/PendingHeader'
 import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
@@ -74,6 +76,9 @@ function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
 export function StrategyPage() {
   const { id = '', version } = useParams({ strict: false })
   const detail = useStrategyDetail(id)
+  if (isGone(detail.error)) {
+    return <Gone what="strategy" />
+  }
   return (
     <section className={styles.page} aria-label="Strategy">
       {detail.isPending && <PendingHeader title="Reading the strategy…" actions />}

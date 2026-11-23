@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
+import { isGone } from '../gone'
 import type {
   AdjustmentRow,
   Applied,
@@ -116,7 +117,8 @@ export function useRun(id: string) {
   return useQuery({
     queryKey: runKey(id),
     queryFn: () => getJson<RunDetail>(`/api/v1/runs/${id}`),
-    refetchInterval: (query) => (['queued', 'running'].includes(query.state.data?.status ?? '') ? RUN_POLL_MS : false),
+    refetchInterval: ({ state: { data, error } }) =>
+      ['queued', 'running'].includes(data?.status ?? '') && !isGone(error) ? RUN_POLL_MS : false,
   })
 }
 

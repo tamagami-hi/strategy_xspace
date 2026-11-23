@@ -11,11 +11,12 @@ import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
 import { subjectNames } from '../analyses/subjectNames'
 import { PageHeader } from '../shell/PageHeader'
+import { sweepName } from '../sweeps/sweepName'
 import { Activity, type Names } from './Activity'
 import { AdminCard } from './AdminCard'
 import { DataAndMarket } from './DataAndMarket'
 import { LatestResult } from './LatestResult'
-import { RecentResults, recentRows, sweepName } from './RecentResults'
+import { RecentResults, recentRows } from './RecentResults'
 import { RecentStrategies } from './RecentStrategies'
 
 function useHomeReads(admin: boolean) {
@@ -43,11 +44,14 @@ function HomeCards({ admin }: { admin: boolean }) {
   if (reading) {
     return <p className={styles.note}>Reading the home…</p>
   }
-  const names: Names = new Map([
-    ...(runs.data ?? []).map((run) => [run.id, run.name] as const),
-    ...(sweeps.data ?? []).map((sweep) => [sweep.id, sweepName(sweep)] as const),
-    ...(analyses.data ?? []).map((analysis) => [analysis.id, subjectNames(analysis)] as const),
-  ])
+  const names: Names = {
+    of: new Map([
+      ...(runs.data ?? []).map((run) => [run.id, run.name] as const),
+      ...(sweeps.data ?? []).map((sweep) => [sweep.id, sweepName(sweep)] as const),
+      ...(analyses.data ?? []).map((analysis) => [analysis.id, subjectNames(analysis)] as const),
+    ]),
+    read: { run: runs.data !== undefined, sweep: sweeps.data !== undefined, analysis: analyses.data !== undefined },
+  }
   return (
     <>
       <div className={styles.top}>

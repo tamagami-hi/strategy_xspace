@@ -1,6 +1,8 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { isGone } from '../../api/gone'
 import { ACCEPTED_NO_DTE, useCreateRun } from '../../api/queries/runs'
 import { FailedRead } from '../../components/FailedRead'
+import { Gone } from '../../components/Gone'
 import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
@@ -36,6 +38,9 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const { spec, form, range, dte } = setup
   const strategy = setup.strategy.data
   const version = setup.version.data
+  if (isGone(setup.trouble)) {
+    return <Gone what={isGone(setup.strategy.error) ? 'strategy' : 'version'} />
+  }
   if (setup.trouble) {
     return (
       <p role="alert" className={styles.problem}>

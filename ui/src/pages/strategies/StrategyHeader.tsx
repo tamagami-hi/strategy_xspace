@@ -1,9 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useChangeStrategy, useDeleteStrategy } from '../../api/queries/strategies'
+import { runListKey } from '../../api/queries/runs'
+import { useChangeStrategy } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
-import { Dialog } from '../../components/Dialog'
 import { Reserved } from '../../components/Reserved'
 import { MoreIcon } from '../../components/icons'
 import { Menu } from '../../components/Menu'
@@ -11,6 +12,7 @@ import { istDateTime } from '../../format/time'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import styles from '../../styles/strategies.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { RemoveStrategy, type StrategyCounts } from './RemoveStrategy'
 
 function VersionPicker({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const navigate = useNavigate()
@@ -33,44 +35,29 @@ function VersionPicker({ detail, shown }: { detail: StrategyFull; shown: number 
   )
 }
 
-function DeleteDialog({ detail, open, onClose }: { detail: StrategyFull; open: boolean; onClose: () => void }) {
-  const remove = useDeleteStrategy(detail.id)
+function useReadCounts(detail: StrategyFull): StrategyCounts {
+  const client = useQueryClient()
+  const read = (key: string[]) => client.getQueryData<unknown[]>([...key, 'strategy', detail.id])?.length
+  return { versions: detail.versions.length, runs: read(runListKey), sweeps: read(['sweeps']) }
+}
+
+function Remove({ detail, onClose }: { detail: StrategyFull; onClose: () => void }) {
   const navigate = useNavigate()
-  const close = () => {
-    remove.reset()
-    onClose()
-  }
+  const counts = useReadCounts(detail)
   return (
-    <Dialog
-      title={`Delete ${detail.name} for good?`}
-      open={open}
-      onClose={close}
-      alert
-      actions={
-        <>
-          <button type="button" onClick={close}>
-            Keep it
-          </button>
-          <button
-            type="button"
-            data-variant="danger"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: '/strategies' }) })}
-          >
-            Yes, delete
-          </button>
-        </>
-      }
-    >
-      <p>Its versions go with it. A strategy a run cites cannot be deleted: archive it instead.</p>
-      <Refusal error={remove.error} />
-    </Dialog>
+    <RemoveStrategy
+      id={detail.id}
+      name={detail.name}
+      counts={counts}
+      onClose={onClose}
+      onRemoved={() => navigate({ to: '/strategies' })}
+    />
   )
 }
 
 function OwnerActions({ detail }: { detail: StrategyFull }) {
   const change = useChangeStrategy(detail.id)
-  const [deleting, setDeleting] = useState(false)
+  const [removing, setRemoving] = useState(false)
   return (
     <>
       <Menu
@@ -82,10 +69,10 @@ function OwnerActions({ detail }: { detail: StrategyFull }) {
             disabled: change.isPending,
             onSelect: () => change.mutate({ archived: !detail.archived }),
           },
-          { label: 'Delete', danger: true, onSelect: () => setDeleting(true) },
+          { label: 'Remove this strategy', danger: true, onSelect: () => setRemoving(true) },
         ]}
       />
-      <DeleteDialog detail={detail} open={deleting} onClose={() => setDeleting(false)} />
+      {removing && <Remove detail={detail} onClose={() => setRemoving(false)} />}
       <Refusal error={change.error} />
     </>
   )

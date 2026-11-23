@@ -178,8 +178,10 @@ describe('a strategy version', () => {
   })
 
   it('says why a strategy cannot be read', async () => {
-    renderAt('/strategies/gone', { [`GET /api/v1/strategies/gone`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
-    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+    renderAt('/strategies/s9', {
+      'GET /api/v1/strategies/s9': json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('the database is unavailable')
   })
 })
 
@@ -227,32 +229,6 @@ describe('giving a copy and keeping the strategy', () => {
     expect(screen.getByText('Archived')).toBeInTheDocument()
     await action('Bring back')
     await waitFor(() => expect(changes(sent)[0]).toMatchObject({ body: { archived: false } }))
-  })
-
-  it('deletes only once confirmed, then goes to the list', async () => {
-    const { sent, router } = await opened({
-      [`DELETE ${STRATEGY}`]: () => new Response(null, { status: 204 }),
-      'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),
-    })
-    await action('Delete')
-    expect(changes(sent)).toEqual([])
-    expect(screen.getByRole('alertdialog', { name: 'Delete the straddle for good?' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    await action('Delete')
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/strategies'))
-    expect(changes(sent)).toEqual([{ method: 'DELETE', path: STRATEGY, csrf: 'the-csrf', body: undefined }])
-  })
-
-  it('says when a run cites the strategy', async () => {
-    await opened({
-      [`DELETE ${STRATEGY}`]: json({ error: { code: 'conflict', message: 'a run cites this strategy: archive it instead' } }, 409),
-    })
-    await action('Delete')
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
-    const dialog = within(screen.getByRole('alertdialog'))
-    expect(await dialog.findByRole('alert')).toHaveTextContent('a run cites this strategy: archive it instead')
   })
 })
 

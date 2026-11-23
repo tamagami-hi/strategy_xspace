@@ -1,9 +1,11 @@
-import { useParams } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { isGone } from '../../api/gone'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { type Access, useAccess, useAdjustments, useRun } from '../../api/queries/results'
 import type { RunDetail } from '../../api/types'
 import { Dialog } from '../../components/Dialog'
+import { Gone } from '../../components/Gone'
 import { Menu } from '../../components/Menu'
 import { MoreIcon } from '../../components/icons'
 import { PendingHeader } from '../../components/PendingHeader'
@@ -15,10 +17,11 @@ import { RunView, type RunViewState, ViewActions, useRunView } from '../../resul
 import { SharePanel } from '../../results/SharePanel'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
-import { DeleteRun } from './DeleteRun'
+import { RemoveRun } from './RemoveRun'
 
 function OwnerActions({ detail }: { detail: RunDetail }) {
-  const [asked, setAsked] = useState<'share' | 'delete' | null>(null)
+  const [asked, setAsked] = useState<'share' | 'remove' | null>(null)
+  const navigate = useNavigate()
   return (
     <>
       <button type="button" data-variant="primary" aria-haspopup="dialog" onClick={() => setAsked('share')}>
@@ -27,12 +30,14 @@ function OwnerActions({ detail }: { detail: RunDetail }) {
       <Menu
         label="More actions"
         button={<MoreIcon />}
-        items={[{ label: 'Delete this run', danger: true, onSelect: () => setAsked('delete') }]}
+        items={[{ label: 'Remove this run', danger: true, onSelect: () => setAsked('remove') }]}
       />
       <Dialog title="Share the run" open={asked === 'share'} onClose={() => setAsked(null)}>
         <SharePanel run={detail.id} />
       </Dialog>
-      <DeleteRun detail={detail} open={asked === 'delete'} onClose={() => setAsked(null)} />
+      {asked === 'remove' && (
+        <RemoveRun run={detail} onClose={() => setAsked(null)} onRemoved={() => navigate({ to: '/runs' })} />
+      )}
     </>
   )
 }
@@ -108,6 +113,9 @@ export function RunResultPage() {
   const run = useRun(id)
   if (run.isPending) {
     return <PendingHeader title="Reading the run…" meta actions />
+  }
+  if (isGone(run.error)) {
+    return <Gone what="run" />
   }
   if (run.data === undefined) {
     return (

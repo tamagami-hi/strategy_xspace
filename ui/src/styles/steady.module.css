@@ -9,6 +9,14 @@
 .shown {
   display: contents;
 }
+.gone {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.gone p {
+  margin: 0;
+}
 .readAgain {
   margin: 0;
   padding: var(--space-1) var(--space-2);

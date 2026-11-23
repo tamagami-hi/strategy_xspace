@@ -1,3 +1,4 @@
+import { isGone } from '../api/gone'
 import { useAnalysis, useFigure, useReport, useRequestAnalysis } from '../api/queries/analyses'
 import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '../api/types/analyses'
 import { Card } from '../components/Card'
@@ -16,7 +17,7 @@ import {
   groupOfFigure,
   groupOfItem,
 } from './analysisLabels'
-import { endedText, requestedText, unfinishedText } from './analysisStatus'
+import { REPLACED, endedText, isReplaced, requestedText, unfinishedText } from './analysisStatus'
 import { ReportTable } from './ReportTable'
 
 function partialText({ failed, missing }: AnalysisReport) {
@@ -86,6 +87,9 @@ function Group({
 
 function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: readonly string[] }) {
   const report = useReport(detail.id)
+  if (isReplaced(detail) || isGone(report.error)) {
+    return <p className={styles.note}>{REPLACED}</p>
+  }
   const items = Object.entries(report.data?.items ?? {})
   const groups = GROUP_ORDER.map((title) => ({
     title,

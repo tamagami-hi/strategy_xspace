@@ -1,5 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import styles from '../styles/overlays.module.css'
+import { useMenuPlace } from './useMenuPlace'
 
 export interface MenuItem {
   label: string
@@ -36,6 +38,7 @@ export function Menu({
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  useMenuPlace(trigger, list, open, align)
 
   function entries() {
     return [
@@ -49,7 +52,7 @@ export function Menu({
     if (!open) {
       return
     }
-    entries()[0]?.focus()
+    entries()[0]?.focus({ preventScroll: true })
     function outside(event: MouseEvent) {
       const target = event.target as Node
       if (!list.current?.contains(target) && !trigger.current?.contains(target)) {
@@ -91,7 +94,7 @@ export function Menu({
       event.preventDefault()
       close()
     } else if (event.key === 'Tab') {
-      setOpen(false)
+      close()
     }
   }
 
@@ -110,46 +113,47 @@ export function Menu({
       >
         {button}
       </button>
-      {open && (
-        <div
-          ref={list}
-          id={id}
-          role="menu"
-          aria-label={label}
-          className={styles.menuList}
-          data-align={align}
-          data-wide={wide || undefined}
-          onKeyDown={onListKey}
-        >
-          {items.map((item, index) => (
-            <button
-              key={item.label}
-              type="button"
-              role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-              aria-checked={item.checked}
-              aria-labelledby={item.detail ? `${id}-${index}-label` : undefined}
-              aria-describedby={item.detail ? `${id}-${index}` : undefined}
-              tabIndex={-1}
-              aria-disabled={item.disabled || undefined}
-              data-danger={item.danger || undefined}
-              onClick={() => {
-                if (item.disabled) {
-                  return
-                }
-                close()
-                item.onSelect()
-              }}
-            >
-              <span id={`${id}-${index}-label`}>{item.label}</span>
-              {item.detail && (
-                <span id={`${id}-${index}`} className={styles.menuDetail}>
-                  {item.detail}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={list}
+            id={id}
+            role="menu"
+            aria-label={label}
+            className={styles.menuList}
+            data-wide={wide || undefined}
+            onKeyDown={onListKey}
+          >
+            {items.map((item, index) => (
+              <button
+                key={item.label}
+                type="button"
+                role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                aria-checked={item.checked}
+                aria-labelledby={item.detail ? `${id}-${index}-label` : undefined}
+                aria-describedby={item.detail ? `${id}-${index}` : undefined}
+                tabIndex={-1}
+                aria-disabled={item.disabled || undefined}
+                data-danger={item.danger || undefined}
+                onClick={() => {
+                  if (item.disabled) {
+                    return
+                  }
+                  close()
+                  item.onSelect()
+                }}
+              >
+                <span id={`${id}-${index}-label`}>{item.label}</span>
+                {item.detail && (
+                  <span id={`${id}-${index}`} className={styles.menuDetail}>
+                    {item.detail}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

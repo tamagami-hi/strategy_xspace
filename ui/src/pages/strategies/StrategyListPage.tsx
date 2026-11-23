@@ -1,17 +1,42 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import type { StrategyRow } from '../../api/types/strategies'
+import { Menu } from '../../components/Menu'
 import { ReadFailure } from '../../components/ReadFailure'
+import { MoreIcon } from '../../components/icons'
 import builder from '../../styles/builder.module.css'
 import styles from '../../styles/strategies.module.css'
 import { PageHeader } from '../shell/PageHeader'
+import { RemoveStrategy } from './RemoveStrategy'
 
 function counted(rows: number) {
   return rows === 1 ? '1 strategy' : `${rows} strategies`
 }
 
-function Row({ row }: { row: StrategyRow }) {
+function RowActions({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <Menu
+      label={`Actions for ${row.name}`}
+      button={<MoreIcon />}
+      items={[
+        {
+          label: 'Open the strategy',
+          onSelect: () => void navigate({ to: '/strategies/$id', params: { id: row.id } }),
+        },
+        {
+          label: 'Set up a sweep',
+          onSelect: () =>
+            void navigate({ to: '/sweeps/new', search: { strategy: row.id, version: row.latest_version } }),
+        },
+        { label: 'Remove this strategy', danger: true, onSelect: onRemove },
+      ]}
+    />
+  )
+}
+
+function Row({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
   return (
     <tr>
       <td>
@@ -31,6 +56,7 @@ function Row({ row }: { row: StrategyRow }) {
         <Link to="/runs/new" search={{ strategy: row.id, version: row.latest_version }}>
           Set up a run of {row.name}
         </Link>
+        <RowActions row={row} onRemove={onRemove} />
       </td>
     </tr>
   )
@@ -38,6 +64,7 @@ function Row({ row }: { row: StrategyRow }) {
 
 export function StrategyListPage() {
   const [archived, setArchived] = useState(false)
+  const [removing, setRemoving] = useState<StrategyRow | null>(null)
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
   return (
@@ -71,7 +98,7 @@ export function StrategyListPage() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <Row key={row.id} row={row} />
+                <Row key={row.id} row={row} onRemove={() => setRemoving(row)} />
               ))}
             </tbody>
           </table>
@@ -80,6 +107,15 @@ export function StrategyListPage() {
           <p className={styles.empty}>No strategy yet: New strategy builds the first.</p>
         )}
       </div>
+      {removing && (
+        <RemoveStrategy
+          id={removing.id}
+          name={removing.name}
+          counts={{ versions: removing.latest_version, runs: removing.runs }}
+          onClose={() => setRemoving(null)}
+          onRemoved={() => setRemoving(null)}
+        />
+      )}
     </section>
   )
 }

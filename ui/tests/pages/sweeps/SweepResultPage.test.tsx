@@ -234,8 +234,8 @@ describe('the sweep result', () => {
   })
 
   it('shows why the sweep could not be read', async () => {
-    renderAt(PATH, {})
-    expect(await screen.findByRole('alert')).toHaveTextContent('not found')
+    renderAt(PATH, { [API]: json({ error: { code: 'internal', message: 'the database is unavailable' } }, 500) })
+    expect(await screen.findByRole('alert')).toHaveTextContent('the database is unavailable')
   })
 })
 

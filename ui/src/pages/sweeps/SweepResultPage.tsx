@@ -1,9 +1,13 @@
-import { useParams } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { isGone } from '../../api/gone'
 import { useMe } from '../../api/queries/admin'
 import { ACTIVE } from '../../api/queries/runs'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
+import { Gone } from '../../components/Gone'
+import { Menu } from '../../components/Menu'
+import { MoreIcon } from '../../components/icons'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
 import { Tabs } from '../../components/Tabs'
@@ -15,6 +19,7 @@ import { PageHeader } from '../shell/PageHeader'
 import { BestTrial } from './BestTrial'
 import { IsItReal } from './IsItReal'
 import { objectiveOf, objectiveText } from './objectives'
+import { RemoveSweep } from './RemoveSweep'
 import { SurfaceSection } from './SurfaceSection'
 import { SweepAnalysis } from './SweepAnalysis'
 import { TrialTable } from './TrialTable'
@@ -79,15 +84,38 @@ function Summary({ sweep }: { sweep: Sweep }) {
   )
 }
 
+function useOwnsSweep(sweep: Sweep) {
+  const me = useMe().data?.user
+  return me !== undefined && (me.role !== 'admin' || sweep.owner?.username === me.username)
+}
+
 function useOtherOwner(sweep: Sweep) {
   const me = useMe().data?.user
   const owner = sweep.owner?.username
   return me?.role === 'admin' && owner !== undefined && owner !== me.username ? owner : null
 }
 
+function OwnerActions({ sweep }: { sweep: Sweep }) {
+  const [removing, setRemoving] = useState(false)
+  const navigate = useNavigate()
+  return (
+    <>
+      <Menu
+        label="More actions"
+        button={<MoreIcon />}
+        items={[{ label: 'Remove this sweep', danger: true, onSelect: () => setRemoving(true) }]}
+      />
+      {removing && (
+        <RemoveSweep sweep={sweep} onClose={() => setRemoving(false)} onRemoved={() => navigate({ to: '/sweeps' })} />
+      )}
+    </>
+  )
+}
+
 function Header({ sweep }: { sweep: Sweep }) {
   const range = sweep.run_fields
   const owner = useOtherOwner(sweep)
+  const mine = useOwnsSweep(sweep)
   return (
     <PageHeader
       title={`Sweep of ${sweep.strategy.name}, version ${sweep.strategy.version}`}
@@ -102,6 +130,7 @@ function Header({ sweep }: { sweep: Sweep }) {
           )}
         </>
       }
+      actions={mine && <OwnerActions sweep={sweep} />}
     />
   )
 }
@@ -133,13 +162,16 @@ function Result({ sweep }: { sweep: Sweep }) {
 export function SweepResultPage() {
   const { id } = useParams({ from: '/signed/sweeps/$id' })
   const sweep = useSweep(id)
+  if (isGone(sweep.error)) {
+    return <Gone what="sweep" />
+  }
   if (sweep.data === undefined) {
     return sweep.isError ? (
       <p role="alert" className={resultStyles.problem}>
         {sweep.error.message}
       </p>
     ) : (
-      <PendingHeader title="Reading the sweep…" meta />
+      <PendingHeader title="Reading the sweep…" meta actions />
     )
   }
   return (

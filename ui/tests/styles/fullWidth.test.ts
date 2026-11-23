@@ -7,7 +7,6 @@ const RULE = /([^{}]+)\{([^{}]*)\}/g
 const CAP = /(?:^|;)\s*max-(?:width|inline-size)\s*:\s*([^;]+)/g
 const FLOATING_OR_CUT_WITH_DOTS = new Set([
   'components.module.css .tip',
-  'results.module.css .pickerText',
   'shell.module.css .userName',
 ])
 

@@ -4,15 +4,33 @@ import type { JobRow } from '../../api/types/runs'
 import { Card } from '../../components/Card'
 import { istDate, istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/home.module.css'
+import { REMOVED } from '../analyses/subjectNames'
 import { Subject, kindName, noteOf, progressText } from '../jobs/JobsPage'
 
 const FINISHED_SHOWN = 4
 
-export type Names = ReadonlyMap<string, string>
+export interface Names {
+  of: ReadonlyMap<string, string>
+  read: { run: boolean; sweep: boolean; analysis: boolean }
+}
+
+function removedText(job: JobRow, { read }: Names) {
+  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
+  if (ACTIVE.includes(job.status)) {
+    return null
+  }
+  if (run) {
+    return read.run ? REMOVED.run : null
+  }
+  if (sweep) {
+    return read.sweep ? REMOVED.sweep : null
+  }
+  return analysis && read.analysis ? REMOVED.analysis : null
+}
 
 function Named({ job, names }: { job: JobRow; names: Names }) {
   const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
-  const name = [run, sweep, analysis].map((id) => id && names.get(id)).find(Boolean)
+  const name = [run, sweep, analysis].map((id) => id && names.of.get(id)).find(Boolean)
   if (run && name) {
     return (
       <Link to="/runs/$id" params={{ id: run }}>
@@ -34,7 +52,7 @@ function Named({ job, names }: { job: JobRow; names: Names }) {
       </Link>
     )
   }
-  return <Subject job={job} />
+  return removedText(job, names) ?? <Subject job={job} />
 }
 
 function What({ job, names }: { job: JobRow; names: Names }) {

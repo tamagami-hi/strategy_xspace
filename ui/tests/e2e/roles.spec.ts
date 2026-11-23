@@ -115,7 +115,7 @@ test('on their own run a plain user has every owner control', async ({ browser }
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'More actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Delete this run' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Remove this run' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Trades' }).click()
   await expect(
@@ -142,7 +142,7 @@ test('on their own strategy a plain user has every owner control', async ({ brow
   await expect(page.getByRole('button', { name: 'Edit as version 2' })).toBeVisible()
   await page.getByRole('button', { name: 'More actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Remove this strategy' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Sharing' }).click()
   await expect(

@@ -9,7 +9,7 @@ import { PlotlyFigure } from '../../charts/PlotlyFigure'
 import { Card } from '../../components/Card'
 import { Dialog } from '../../components/Dialog'
 import { ReadAgain } from '../../components/ReadAgain'
-import { endedText, noAnalysisText, unfinishedText } from '../../results/analysisStatus'
+import { REPLACED, endedText, isReplaced, noAnalysisText, unfinishedText } from '../../results/analysisStatus'
 import { AnalyseSweepAgain } from '../../results/RequestAnalysis'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
@@ -96,6 +96,9 @@ function Report({ id, sweep }: { id: string; sweep: Sweep }) {
   const unfinished = unfinishedText(status, starts)
   if (unfinished !== null) {
     return <p className={resultStyles.note}>{unfinished}</p>
+  }
+  if (isReplaced(analysis.data)) {
+    return <p className={resultStyles.note}>{REPLACED}</p>
   }
   const failed = summary?.failed ?? []
   const groups = figureGroups(figures, Object.keys(sweep.parameters), sweep.kind === 'walk_forward')

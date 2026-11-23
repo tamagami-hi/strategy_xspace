@@ -69,5 +69,5 @@ test('a saved strategy opens on its definition, in plain words, with its tabs', 
   await expect(page.getByRole('button', { name: 'Save as new version' })).toBeVisible()
   await page.getByRole('button', { name: 'More actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Remove this strategy' })).toBeVisible()
 })

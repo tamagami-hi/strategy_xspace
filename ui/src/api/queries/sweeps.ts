@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
 import { paced } from '../paced'
 import { getJson, sendJson } from '../client'
+import { isGone } from '../gone'
 import type { Page } from '../types'
 import type { Axes, Surface, Sweep, SweepBody, SweepCreated, Trial } from '../types/sweeps'
 import { useToken } from './admin'
@@ -45,7 +46,8 @@ export function useSweep(id: string) {
   return useQuery({
     queryKey: ['sweeps', id],
     queryFn: () => getJson<Sweep>(`/api/v1/sweeps/${id}`),
-    refetchInterval: (query) => (ACTIVE.includes(query.state.data?.status ?? '') ? SWEEP_POLL_MS : false),
+    refetchInterval: ({ state: { data, error } }) =>
+      ACTIVE.includes(data?.status ?? '') && !isGone(error) ? SWEEP_POLL_MS : false,
   })
 }
 

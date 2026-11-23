@@ -13,6 +13,9 @@ export interface Problem {
   problem?: string
   code?: string
   message?: string
+  kind?: string
+  id?: string
+  name?: string
 }
 export interface ErrorEnvelope {
   error: {
