@@ -49,6 +49,17 @@ describe('the run fields', () => {
     expect(screen.getByText("Filled at the next bar's open, in OHLC mode.")).toBeInTheDocument()
   })
 
+  it("gives each fill model its explanation as the radio's description", () => {
+    render(<Form candles />)
+    expect(screen.getByRole('radio', { name: "next second's bid or ask" })).toHaveAccessibleDescription(
+      'Decided at one second, filled at the next captured second: a buy at the ask, a sale at the bid.',
+    )
+    expect(screen.getByRole('radio', { name: "the same second's bid or ask, optimistic" })).toHaveAccessibleDescription(
+      "Filled at the decision second's bid or ask: no latency.",
+    )
+    expect(screen.getByRole('radio', { name: 'next_bar_open' })).toHaveAccessibleDescription("Filled at the next bar's open, in OHLC mode.")
+  })
+
   it('says what no capital and no brokerage plan mean', () => {
     render(<Form />)
     expect(screen.getByText('No capital: P&L-only metrics')).toBeInTheDocument()

@@ -9,6 +9,7 @@ import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { kindsTraded } from '../runs/planCover'
 import { RunFields } from '../runs/RunFields'
+import { SetupProblems } from '../runs/SetupSection'
 import {
   BaseViewSection,
   DteSection,
@@ -100,11 +101,13 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
           <WalkForwardSection form={form} onChange={onChange} embargo={embargo} />
           <Reasons reasons={setup.reasons} />
           {problems.length > 0 && (
-            <ul className={styles.reasons} aria-label="Why the sweep cannot start">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
+            <SetupProblems>
+              <ul aria-label="Why the sweep cannot start">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </SetupProblems>
           )}
           <StartProblems error={create.error} />
           <div className={layout.start}>

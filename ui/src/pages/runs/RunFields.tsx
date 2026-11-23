@@ -1,11 +1,13 @@
 import type { Range } from '../../api/queries/strategies'
 import type { PlanRow } from '../../api/types'
 import type { DataMode, RunFillModel } from '../../api/types/runs'
-import { Choose, Section, Text } from '../../builder/fields'
+import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
+import layout from '../../styles/setup.module.css'
 import { FillDelayField } from './FillDelayField'
 import { PlanCover } from './PlanCover'
 import { type RunForm, capitalOf, modelChosen } from './setup'
+import { SetupSection } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
 
 const NO_CANDLES = 'no candle data yet'
@@ -32,7 +34,7 @@ const BAR_FILL: RunFillModel = 'next_bar_open'
 
 function DataModes({ form, onChange, candles }: Props) {
   return (
-    <div role="radiogroup" aria-label="Data mode" className={styles.choices}>
+    <div role="radiogroup" aria-label="Data mode" className={layout.pills}>
       {MODES.map(([mode, label]) => {
         const waits = mode !== 'per_second' && !candles
         return (
@@ -54,19 +56,20 @@ function DataModes({ form, onChange, candles }: Props) {
 
 function FillModels({ form, onChange, candles }: Props) {
   return (
-    <div role="radiogroup" aria-label="Fill model" className={`${styles.choices} ${styles.fills}`}>
+    <div role="radiogroup" aria-label="Fill model" className={layout.cards}>
       {FILL_MODELS.map(([model, label, explained]) => (
         <div key={model}>
           <label>
             <input
               type="radio"
               name="fill_model"
+              aria-describedby={`fill-${model}`}
               checked={form.fillModel === model}
               onChange={() => onChange(modelChosen(model, form.fillDelay))}
             />
             {label}
           </label>
-          <p className={styles.note}>{explained}</p>
+          <p id={`fill-${model}`}>{explained}</p>
         </div>
       ))}
       <div>
@@ -74,13 +77,14 @@ function FillModels({ form, onChange, candles }: Props) {
           <input
             type="radio"
             name="fill_model"
+            aria-describedby={`fill-${BAR_FILL}`}
             checked={form.fillModel === BAR_FILL}
             disabled={form.dataMode === 'per_second'}
             onChange={() => onChange({ fillModel: BAR_FILL })}
           />
           {candles ? BAR_FILL : `${BAR_FILL}: ${NO_CANDLES}`}
         </label>
-        <p className={styles.note}>Filled at the next bar's open, in OHLC mode.</p>
+        <p id={`fill-${BAR_FILL}`}>Filled at the next bar's open, in OHLC mode.</p>
       </div>
     </div>
   )
@@ -111,12 +115,22 @@ export function RunFields({
     ...plans.map((row) => [String(row.id), `${row.name}, ${row.instrument_kind}, from ${row.effective_from}`] as const),
   ]
   return (
-    <Section title={SETUP_TITLES.run} prefix="/run" issues={[]} id={setupId('run')}>
+    <SetupSection title={SETUP_TITLES.run} id={setupId('run')}>
       <label>
         Run name
-        <input value={form.name} placeholder={namePlaceholder} onChange={(event) => onChange({ name: event.target.value })} />
+        <input
+          className={layout.words}
+          value={form.name}
+          placeholder={namePlaceholder}
+          onChange={(event) => onChange({ name: event.target.value })}
+        />
       </label>
-      <DataModes form={form} onChange={onChange} candles={candles} />
+      <div className={layout.field}>
+        <p className={layout.legend} aria-hidden="true">
+          Data mode
+        </p>
+        <DataModes form={form} onChange={onChange} candles={candles} />
+      </div>
       {form.dataMode !== 'per_second' && (
         <Choose
           label="Bar timeframe"
@@ -125,13 +139,24 @@ export function RunFields({
           onChange={(barTimeframe) => onChange({ barTimeframe })}
         />
       )}
-      <FillModels form={form} onChange={onChange} candles={candles} />
-      <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />
-      <Text label="Capital, ₹" value={form.capital} onChange={(text) => onChange({ capital: text })} />
-      {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}
-      {capital.problem && <p className={styles.problem}>{capital.problem}</p>}
-      <Choose label="Brokerage plan" value={form.plan} options={choices} onChange={(plan) => onChange({ plan })} />
-      <PlanCover plans={plans} chosen={form.plan} kinds={covering.kinds} range={covering.range} />
-    </Section>
+      <div className={layout.field}>
+        <p className={layout.legend} aria-hidden="true">
+          Fill model
+        </p>
+        <FillModels form={form} onChange={onChange} candles={candles} />
+      </div>
+      <div className={layout.fields}>
+        <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />
+        <div className={layout.field}>
+          <Text label="Capital, ₹" value={form.capital} onChange={(text) => onChange({ capital: text })} />
+          {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}
+          {capital.problem && <p className={styles.problem}>{capital.problem}</p>}
+        </div>
+      </div>
+      <div className={layout.plan}>
+        <Choose label="Brokerage plan" value={form.plan} options={choices} onChange={(plan) => onChange({ plan })} />
+        <PlanCover plans={plans} chosen={form.plan} kinds={covering.kinds} range={covering.range} />
+      </div>
+    </SetupSection>
   )
 }

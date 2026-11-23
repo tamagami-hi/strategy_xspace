@@ -1,5 +1,6 @@
 import type { RunFillModel } from '../../api/types/runs'
 import styles from '../../styles/runs.module.css'
+import layout from '../../styles/setup.module.css'
 import { type TouchChoice, delayOf, isTouch, touchAfter } from './setup'
 
 const EXPLAINED =
@@ -18,7 +19,7 @@ export function FillDelayField({
   const delay = delayOf({ fillModel, fillDelay })
   const touch = isTouch(fillModel)
   return (
-    <div>
+    <div className={layout.field}>
       <label>
         Fill delay, seconds
         <input

@@ -1,13 +1,13 @@
 .page {
   display: grid;
   gap: var(--space-3);
-  max-width: 80rem;
+  max-width: 74rem;
   min-width: 0;
 }
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 1.25rem;
   align-items: start;
 }
 .index {
@@ -18,9 +18,277 @@
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: 0.875rem;
   min-width: 0;
 }
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.125rem;
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  scroll-margin-top: 5.5rem;
+}
+.panel:focus {
+  outline: none;
+}
+.panel:focus-visible {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+.panelHead,
+.panelHead h2 {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.panelHead h2 {
+  float: none;
+}
+
+.panel label {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.panel label:has(> input[type='radio']),
+.panel label:has(> input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+.panel :is(input:not([type='checkbox'], [type='radio']), select) {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0 0.625rem;
+  background: var(--color-bg);
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-item);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.panel input:not([type='checkbox'], [type='radio']) {
+  font-family: var(--font-mono);
+}
+.panel input.words {
+  font-family: var(--font-body);
+}
+.panel :is(input, select):disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.panel > button {
+  justify-self: start;
+}
+.panel button[aria-pressed='true'] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-snug);
+  align-items: start;
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  min-width: 0;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+
+.legend {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.panel .pills label {
+  min-height: 2.25rem;
+  padding: 0 var(--space-snug);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-item);
+  color: var(--color-text-2);
+  cursor: pointer;
+  transition:
+    background-color var(--motion),
+    border-color var(--motion);
+}
+.panel .pills label:hover {
+  background: var(--color-surface-2);
+}
+.panel .pills label:has(input:checked) {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.panel .pills label:has(input:disabled) {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.panel .pills label:has(input:disabled):hover {
+  background: none;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-2);
+}
+.cards > div {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.625rem var(--space-snug);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius);
+  transition:
+    background-color var(--motion),
+    border-color var(--motion);
+}
+.cards > div:has(input:checked) {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+}
+.cards > div:has(input:not(:disabled):not(:checked)):hover {
+  border-color: var(--color-border-strong);
+}
+.panel .cards label {
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel .cards label:has(input:disabled) {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.cards > div > p {
+  padding-left: 1.5rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.plan {
+  display: grid;
+  gap: var(--space-snug);
+  min-width: 0;
+}
+.plan:has([role='note']) select {
+  border-color: var(--color-warning);
+}
+
+.warning,
+.problems {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-snug) 0.875rem;
+  border: var(--hairline) solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-tint);
+  color: var(--color-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.warning > svg {
+  margin-top: 0.0625rem;
+  color: var(--color-warning);
+}
+.problems {
+  border-color: transparent;
+  background: var(--color-loss-tint);
+  color: var(--color-problem);
+  font-weight: 500;
+}
+.problems > svg {
+  margin-top: 0.0625rem;
+}
+.problems ul {
+  margin: 0;
+  padding-left: var(--space-3);
+}
+.problems p {
+  font-weight: 600;
+}
+
+.count {
+  justify-self: start;
+  padding: 0.375rem 0.625rem;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-item);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.table th {
+  padding: var(--space-2) var(--space-snug);
+  border-bottom: var(--hairline) solid var(--color-border);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-align: left;
+}
+.table td {
+  padding: var(--space-2) var(--space-snug);
+  border-bottom: var(--hairline) solid var(--color-rule);
+  font-family: var(--font-mono);
+  text-align: left;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fold {
+  justify-self: start;
+  padding: 0;
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .start {
   position: sticky;
   bottom: var(--space-2);
@@ -29,30 +297,35 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   align-items: center;
-  padding: var(--space-snug) var(--space-4);
+  justify-content: space-between;
+  padding: 0.875rem 1.125rem;
   background: var(--color-surface);
   border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
 }
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+.start > button {
+  order: 2;
+  min-height: 2.5rem;
+  margin-left: auto;
+  padding: 0 1.125rem;
 }
-.fold {
-  justify-self: start;
-  padding: 0;
-  color: var(--color-accent);
-  font-size: var(--text-sm);
+.start > span {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
 }
+
 @media (min-width: 48rem) {
   .columns {
-    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-columns: 13rem minmax(0, 1fr);
   }
   .index {
     position: sticky;
     top: 5rem;
   }
+}
+.picker {
+  justify-self: start;
+  width: 100%;
+  max-width: 30rem;
 }

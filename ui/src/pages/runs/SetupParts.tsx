@@ -4,13 +4,14 @@ import { ApiError } from '../../api/client'
 import { useStrategies } from '../../api/queries/strategies'
 import type { Problem } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
-import { Choose, Section, Text } from '../../builder/fields'
+import { Choose, Text } from '../../builder/fields'
 import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { filtersText, slippageText } from './baseView'
 import { SourceCalendar } from './DayCalendar'
 import { type Backing, type RunForm, benchmarkOf, daySources, underlyingOf } from './setup'
+import { SetupProblems, SetupSection, SetupWarning } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
 import type { DteQuestion } from './useSetup'
 
@@ -25,11 +26,13 @@ function instrumentText(name: string, instrument: Backing['instruments'][number]
 export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: (change: Partial<RunForm>) => void }) {
   const { problem } = benchmarkOf(form.benchmark)
   return (
-    <Section title={SETUP_TITLES.benchmark} prefix="/benchmark" issues={[]} id={setupId('benchmark')}>
-      <Text label="Benchmark Sharpe, annualised" value={form.benchmark} onChange={(benchmark) => onChange({ benchmark })} />
+    <SetupSection title={SETUP_TITLES.benchmark} id={setupId('benchmark')}>
+      <div className={layout.fields}>
+        <Text label="Benchmark Sharpe, annualised" value={form.benchmark} onChange={(benchmark) => onChange({ benchmark })} />
+      </div>
       <p className={styles.note}>{BENCHMARK_NOTE}</p>
       {problem && <p className={styles.problem}>{problem}</p>}
-    </Section>
+    </SetupSection>
   )
 }
 
@@ -50,8 +53,8 @@ export function RangeSection({
   const [shown, setShown] = useState(false)
   const calendar = useId()
   return (
-    <Section title={SETUP_TITLES.range} prefix="/range" issues={[]} id={setupId('range')}>
-      <div className={styles.row}>
+    <SetupSection title={SETUP_TITLES.range} id={setupId('range')}>
+      <div className={layout.fields}>
         <label>
           From
           <input
@@ -106,13 +109,13 @@ export function RangeSection({
           </label>
         </>
       )}
-    </Section>
+    </SetupSection>
   )
 }
 
 export function BaseViewSection({ spec }: { spec: SetupSpec }) {
   return (
-    <Section title={SETUP_TITLES.base} prefix="/base" issues={[]} id={setupId('base')}>
+    <SetupSection title={SETUP_TITLES.base} id={setupId('base')}>
       <p className={styles.plain}>
         {filtersText(spec.filters)}; {slippageText(spec.slippage.pct_of_premium)}
       </p>
@@ -121,16 +124,14 @@ export function BaseViewSection({ spec }: { spec: SetupSpec }) {
           ? 'Applied after the run, changeable on the result'
           : 'Its filters run inside the test and change only by a new version'}
       </p>
-    </Section>
+    </SetupSection>
   )
 }
 
 export function DteSection({ question }: { question: DteQuestion }) {
   return (
-    <Section title={SETUP_TITLES.dte} prefix="/filters/dte" issues={[]} id={setupId('dte')}>
-      <p role="note" className={styles.warning}>
-        {question.message}
-      </p>
+    <SetupSection title={SETUP_TITLES.dte} id={setupId('dte')}>
+      <SetupWarning>{question.message}</SetupWarning>
       <div className={styles.row}>
         <button type="button" aria-pressed={question.choice === 'continue'} onClick={() => question.choose('continue')}>
           Continue without the DTE filter
@@ -141,7 +142,7 @@ export function DteSection({ question }: { question: DteQuestion }) {
       </div>
       {question.choice === 'continue' && <p className={styles.note}>The run goes without the DTE filter, and its results will say so</p>}
       {question.choice === 'stop' && <p className={styles.note}>Stopped: a new version without the DTE filter runs as it is</p>}
-    </Section>
+    </SetupSection>
   )
 }
 
@@ -150,11 +151,13 @@ export function Reasons({ reasons }: { reasons: string[] }) {
     return null
   }
   return (
-    <ul className={styles.reasons} aria-label="Why the range cannot be backtested">
-      {reasons.map((reason) => (
-        <li key={reason}>{reason}</li>
-      ))}
-    </ul>
+    <SetupProblems>
+      <ul aria-label="Why the range cannot be backtested">
+        {reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
+        ))}
+      </ul>
+    </SetupProblems>
   )
 }
 
@@ -171,14 +174,16 @@ export function StartProblems({ error }: { error: Error | null }) {
   }
   const details = error instanceof ApiError ? error.details : []
   return (
-    <div role="alert" className={styles.problem}>
-      <p>{error.message}</p>
-      <ul>
-        {details.map(detailText).map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-    </div>
+    <SetupProblems alert>
+      <div>
+        <p>{error.message}</p>
+        <ul>
+          {details.map(detailText).map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </div>
+    </SetupProblems>
   )
 }
 
@@ -195,14 +200,14 @@ export function StrategyPicker({ to }: { to: '/runs/new' | '/sweeps/new' }) {
   }
   if (strategies.data !== undefined && rows.length === 0) {
     return (
-      <div className={styles.row}>
+      <div className={`${layout.panel} ${layout.picker}`}>
         <span className={styles.note}>No strategy yet</span>
         <Link to="/strategies/new">Build one</Link>
       </div>
     )
   }
   return (
-    <div className={styles.fields}>
+    <div className={`${layout.panel} ${layout.picker}`}>
       <Choose
         label="Strategy"
         value=""

@@ -8,6 +8,7 @@ import { Refusal } from '../../builder/DocumentParts'
 import { paise } from '../../builder/draft'
 import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
+import layout from '../../styles/setup.module.css'
 import { FillDelayField } from '../runs/FillDelayField'
 import { PlanCover } from '../runs/PlanCover'
 import { kindsTraded } from '../runs/planCover'
@@ -53,8 +54,11 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   return (
     <>
       <ReadFailure what="The brokerage plans" query={plans} />
-      <div className={styles.row}>
-        <Text label="Run name" value={name} onChange={setName} />
+      <div className={layout.fields}>
+        <label>
+          Run name
+          <input className={layout.words} value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
         <Choose label="Version" value={chosen} options={versions} onChange={setChosen} />
         <Text label="Capital, ₹" value={capital} onChange={setCapital} />
         {planOptions.length > 0 && (
@@ -68,20 +72,27 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
         kinds={legs.data ? kindsTraded(legs.data.spec) : []}
         range={covering}
       />
-      <div role="radiogroup" aria-label="Fill model" className={styles.row}>
-        {FILL_MODELS.map(([model, label]) => (
-          <label key={model}>
-            <input
-              type="radio"
-              name="holdout_fill_model"
-              checked={fill.fillModel === model}
-              onChange={() => setFill(modelChosen(model, fill.fillDelay))}
-            />
-            {label}
-          </label>
-        ))}
+      <div className={layout.field}>
+        <p className={layout.legend} aria-hidden="true">
+          Fill model
+        </p>
+        <div role="radiogroup" aria-label="Fill model" className={layout.pills}>
+          {FILL_MODELS.map(([model, label]) => (
+            <label key={model}>
+              <input
+                type="radio"
+                name="holdout_fill_model"
+                checked={fill.fillModel === model}
+                onChange={() => setFill(modelChosen(model, fill.fillDelay))}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
       </div>
-      <FillDelayField fillModel={fill.fillModel} fillDelay={fill.fillDelay} onChange={setFill} />
+      <div className={layout.fields}>
+        <FillDelayField fillModel={fill.fillModel} fillDelay={fill.fillDelay} onChange={setFill} />
+      </div>
       <label>
         <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
         Include days whose strike axis may be wrong (row 28)

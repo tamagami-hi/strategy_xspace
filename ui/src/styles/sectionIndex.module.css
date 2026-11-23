@@ -1,8 +1,5 @@
 .index {
-  padding: var(--space-2);
-  background: var(--color-surface);
-  border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-panel);
+  padding: 0;
 }
 .index ol {
   display: grid;
@@ -12,14 +9,14 @@
   list-style: none;
 }
 .index button {
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: var(--space-snug);
   width: 100%;
-  min-height: 2.5rem;
-  padding: var(--space-2) var(--space-snug);
+  min-height: 2.125rem;
+  padding: var(--space-1) 0.625rem;
   background: transparent;
   border-color: transparent;
-  border-radius: var(--radius-chip);
+  border-radius: var(--radius-item);
   color: var(--color-text-2);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -31,42 +28,47 @@
 }
 .index button[aria-current] {
   background: var(--color-accent-tint);
-  color: var(--color-accent-hover);
+  color: var(--color-accent);
   font-weight: 600;
 }
 .mark {
   display: inline-flex;
   flex: none;
+  order: 2;
   align-items: center;
   justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 0.125rem solid transparent;
-  border-radius: 50%;
+  min-width: 1rem;
+  height: 1rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 .title {
   flex: 1;
   min-width: 0;
 }
-[data-mark='done'] .mark {
-  background: var(--color-gain-tint);
-  color: var(--color-gain);
-}
 [data-mark='warned'] .mark {
-  background: var(--color-warning-tint);
   color: var(--color-warning);
 }
 [data-mark='wrong'] .mark {
-  background: var(--color-loss-tint);
   color: var(--color-problem);
 }
 [data-mark='unset'] .mark {
-  border-color: var(--color-border-strong);
+  width: 0.625rem;
+  min-width: 0;
+  height: 0.625rem;
+  border: 0.09375rem solid var(--color-border-strong);
+  border-radius: var(--radius-chip);
 }
 @media (max-width: 48rem) {
+  .index {
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--hairline) solid var(--color-border);
+    border-radius: var(--radius-panel);
+  }
   .index ol {
     display: flex;
     gap: var(--space-1);

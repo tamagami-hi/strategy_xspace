@@ -5,6 +5,7 @@ import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
+import layout from '../../styles/setup.module.css'
 import { Confirm } from './Confirm'
 import { SpendHoldout } from './SpendHoldout'
 import { ReadAgain } from '../../components/ReadAgain'
@@ -18,7 +19,7 @@ function Lock({ id }: { id: string }) {
       <p className={styles.note}>
         Keep the most recent dates of the archive for one last run: nothing of this strategy may touch them until the hold-out is spent.
       </p>
-      <div className={styles.row}>
+      <div className={layout.fields}>
         <Text label="Hold-out from" type="date" value={from} onChange={setFrom} />
         <Text label="Hold-out to" type="date" value={to} onChange={setTo} />
       </div>
@@ -113,8 +114,8 @@ export function HoldoutPanel({
   canChange: boolean
 }) {
   return (
-    <fieldset className={styles.section}>
-      <legend>Hold-out</legend>
+    <fieldset className={layout.panel}>
+      <legend className={layout.panelHead}>Hold-out</legend>
       <Body detail={detail} version={version} canChange={canChange} />
     </fieldset>
   )
