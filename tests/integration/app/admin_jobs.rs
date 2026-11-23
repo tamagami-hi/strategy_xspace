@@ -84,8 +84,9 @@ fn names(reply: &Reply, field: &str) -> Vec<Value> {
 }
 
 #[tokio::test]
-async fn the_admin_lists_every_users_jobs_with_their_owner_and_when_held_ones_start() {
-    let app = TestApp::start_at(IN_SESSION, &[]).await;
+async fn with_the_hold_on_the_admin_lists_every_users_jobs_with_their_owner_and_when_held_ones_start()
+ {
+    let app = TestApp::start_held(IN_SESSION, &[]).await;
     let admin = app.admin().await;
     let alice = app.user(&admin, "alice").await;
     let bob_auth = app.user(&admin, "bob").await;

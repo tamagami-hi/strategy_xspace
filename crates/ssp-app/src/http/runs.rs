@@ -52,7 +52,7 @@ pub async fn create(
     let position = queue::ahead_of(&mut transaction, job.id).await?;
     transaction.commit().await?;
     let hold = hold::current(pool, now).await.map_err(ApiError::internal)?;
-    let starts_after = hold.held_until.filter(|_| hold.holds_work()).map(unix_ms);
+    let starts_after = hold.starts_after().map(unix_ms);
     Ok((
         StatusCode::ACCEPTED,
         Json(json!({

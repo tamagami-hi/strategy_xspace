@@ -14,6 +14,7 @@ mod as_a_run;
 mod attached;
 mod chain;
 mod expressions;
+mod hold_switch;
 mod limits;
 mod market_hours;
 mod slippage;

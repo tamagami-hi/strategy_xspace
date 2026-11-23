@@ -9,10 +9,10 @@ use time::Duration;
 use time::macros::datetime;
 
 #[tokio::test]
-async fn once_the_market_opens_a_strategy_neither_plays_nor_seeks_nor_steps() {
+async fn with_the_hold_on_once_the_market_opens_a_strategy_neither_plays_nor_seeks_nor_steps() {
     let root = archive();
     let before_the_open = datetime!(2026-11-02 09:05:00 +05:30);
-    let app = TestApp::start_at(before_the_open, &[("SSP_ARCHIVE_DIR", Some(&root))]).await;
+    let app = TestApp::start_held(before_the_open, &[("SSP_ARCHIVE_DIR", Some(&root))]).await;
     settled(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;

@@ -128,6 +128,15 @@ def set_limit(url: str, analyses: int) -> None:
         )
 
 
+def set_hold(url: str, on: bool) -> None:
+    with psycopg.connect(url, autocommit=True) as connection:
+        connection.execute(
+            "insert into settings (key, value) values ('market_hours_hold', %s) "
+            "on conflict (key) do update set value = excluded.value",
+            (Jsonb(on),),
+        )
+
+
 def job_row(url: str, job: uuid.UUID) -> dict:
     with psycopg.connect(url, row_factory=dict_row) as connection:
         return connection.execute("select * from jobs where id = %s", (job,)).fetchone()

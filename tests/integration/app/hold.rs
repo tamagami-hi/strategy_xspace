@@ -20,6 +20,17 @@ const TICK: Wait = Wait::from_millis(20);
 const PATIENCE: Wait = Wait::from_secs(5);
 const FRIDAY_10: OffsetDateTime = datetime!(2026-10-30 10:00 +05:30);
 
+pub async fn switch_hold(pool: &PgPool, on: bool) {
+    sqlx::query(
+        "insert into settings (key, value) values ('market_hours_hold', $1) \
+         on conflict (key) do update set value = excluded.value",
+    )
+    .bind(json!(on))
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
 struct Harness {
     database: TestDatabase,
     pool: PgPool,
@@ -211,8 +222,9 @@ impl Harness {
 }
 
 #[tokio::test]
-async fn inside_the_session_a_run_waits_and_starts_at_the_close() {
+async fn with_the_hold_on_inside_the_session_a_run_waits_and_starts_at_the_close() {
     let harness = harness(FRIDAY_10, done).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.stays(job, "queued").await;
     assert_eq!(harness.started.load(Ordering::SeqCst), 0);
@@ -229,8 +241,9 @@ async fn inside_the_session_a_run_waits_and_starts_at_the_close() {
 }
 
 #[tokio::test]
-async fn a_holiday_on_one_exchange_still_holds_and_on_both_releases_the_hold() {
+async fn with_the_hold_on_a_holiday_on_one_exchange_still_holds_and_on_both_releases_the_hold() {
     let harness = harness(FRIDAY_10, done).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.holiday("NSE").await;
     harness.stays(job, "queued").await;
@@ -240,8 +253,9 @@ async fn a_holiday_on_one_exchange_still_holds_and_on_both_releases_the_hold() {
 }
 
 #[tokio::test]
-async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
+async fn with_the_hold_on_a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
     let harness = harness(datetime!(2026-10-30 09:14 +05:30), forever).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.wait_for(job, "running").await;
     harness.clock.advance(Duration::minutes(1));
@@ -267,8 +281,9 @@ async fn a_run_running_at_the_open_is_requeued_with_no_attempt_counted() {
 }
 
 #[tokio::test]
-async fn blocking_work_running_at_the_open_is_told_to_stop_and_ends() {
+async fn with_the_hold_on_blocking_work_running_at_the_open_is_told_to_stop_and_ends() {
     let harness = harness(datetime!(2026-10-30 09:14 +05:30), blocking_until_stopped).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.wait_for(job, "running").await;
     let running = &harness.started;
@@ -281,8 +296,9 @@ async fn blocking_work_running_at_the_open_is_told_to_stop_and_ends() {
 }
 
 #[tokio::test]
-async fn a_weekday_with_no_fo_row_in_force_holds_work_all_day() {
+async fn with_the_hold_on_a_weekday_with_no_fo_row_in_force_holds_work_all_day() {
     let harness = harness(datetime!(2026-10-30 20:00 +05:30), done).await;
+    switch_hold(&harness.pool, true).await;
     sqlx::query("delete from market_sessions where exchange = 'BSE' and segment = 'fo'")
         .execute(&harness.pool)
         .await
@@ -315,8 +331,10 @@ async fn a_cancel_reaches_a_running_job_within_a_second() {
 }
 
 #[tokio::test]
-async fn a_running_job_asked_to_stop_as_the_session_opens_ends_cancelled_not_queued() {
+async fn with_the_hold_on_a_running_job_asked_to_stop_as_the_session_opens_ends_cancelled_not_queued()
+ {
     let harness = harness(datetime!(2026-10-30 09:14 +05:30), forever).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.wait_for(job, "running").await;
     harness.ask_to_stop(job).await;
@@ -365,3 +383,5 @@ async fn a_running_job_renews_its_lease_so_it_never_lapses() {
 
 #[path = "hold_late.rs"]
 mod late;
+#[path = "hold_switch.rs"]
+mod switch;

@@ -54,7 +54,7 @@ async fn day_net(ready: &Ready) -> i64 {
 }
 
 #[tokio::test]
-async fn a_replay_with_a_strategy_is_refused_while_the_market_is_open() {
+async fn with_the_hold_on_a_replay_with_a_strategy_is_refused_while_the_market_is_open() {
     let held = held().await;
     let reply = post(&held.app, &held.ann, attached(held.strategy)).await;
     assert_eq!(reply.status, 409, "{}", reply.text);
@@ -195,9 +195,10 @@ async fn a_seek_back_runs_the_strategy_again_from_the_days_start() {
 }
 
 #[tokio::test]
-async fn the_market_opening_stops_a_playing_replay_with_a_strategy() {
+async fn with_the_hold_on_the_market_opening_stops_a_playing_replay_with_a_strategy() {
     let ready = ready().await;
     let work = &ready.work;
+    crate::hold::switch_hold(&work.app.pool, true).await;
     let (id, _) = opened(work).await;
     let heard = listen(&work.app, &work.owner, &id).await;
     let played = control(&work.app, &work.owner, &id, json!({"action": "play"})).await;

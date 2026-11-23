@@ -265,8 +265,11 @@ pub async fn registry_checks_done(app: &TestApp) -> i64 {
 }
 
 #[tokio::test]
-async fn a_leftover_partial_folder_is_removed_and_a_refused_run_fails_with_the_reason() {
-    let app = start(FRIDAY_10, &examples()).await;
+async fn with_the_hold_on_a_leftover_partial_folder_is_removed_and_a_refused_run_fails_with_the_reason()
+ {
+    let root = examples();
+    let changes = [("SSP_ARCHIVE_DIR", Some(root.to_str().unwrap()))];
+    let app = TestApp::start_held(FRIDAY_10, &changes).await;
     let admin = app.admin().await;
     let (strategy, run) = queued(&app, &admin).await;
     let admin_id = caller_of(&app, "admin").await.id;

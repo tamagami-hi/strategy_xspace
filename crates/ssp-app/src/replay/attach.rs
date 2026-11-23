@@ -87,6 +87,7 @@ pub(crate) async fn attached_of(
     let pool = state.pool()?;
     let now = state.clock.now();
     let held = hold::current(pool, now).await.map_err(ApiError::internal)?;
+    state.replays.hold_switched(held.switched_on);
     if held.holds_work() {
         return Err(ApiError::market_open(held.held_until.map(unix_ms)));
     }

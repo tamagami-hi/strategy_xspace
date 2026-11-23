@@ -33,7 +33,7 @@ async fn strategy(app: &TestApp, auth: &Auth, name: &str, spec: Value) -> Uuid {
 
 pub async fn held() -> Held {
     let root = archive();
-    let app = TestApp::start_at(FRIDAY_MORNING, &[("SSP_ARCHIVE_DIR", Some(&root))]).await;
+    let app = TestApp::start_held(FRIDAY_MORNING, &[("SSP_ARCHIVE_DIR", Some(&root))]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy(&app, &ann, "swept", edited(|_| {})).await;

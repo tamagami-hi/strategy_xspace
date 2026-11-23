@@ -70,11 +70,13 @@ pub async fn market_status(
             .await?;
     Ok(Json(json!({
         "trading_day": hold.hours.trading_day,
-        "session_open": hold.holds_work(),
+        "session_open": hold.session_open(),
         "opens_ts": hold.opens.map(unix_ms),
         "closes_ts": hold.closes.map(unix_ms),
+        "hold_on": hold.switched_on,
+        "work_held": hold.holds_work(),
         "held_jobs": held_jobs,
-        "queued_work_starts_ts": hold.held_until.map(unix_ms),
+        "queued_work_starts_ts": hold.starts_after().map(unix_ms),
         "holidays_entered": holidays_entered,
     })))
 }

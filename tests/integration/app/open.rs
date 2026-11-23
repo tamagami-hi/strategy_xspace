@@ -1,5 +1,5 @@
 use crate::app::TestApp;
-use crate::builder::{copied, ended, examples, queued, registry_checks_done, start};
+use crate::builder::{copied, ended, examples, queued, registry_checks_done};
 use crate::isolation::caller_of;
 use ssp_app::jobs::builder::run_folder;
 use std::fs::{File, OpenOptions};
@@ -61,10 +61,12 @@ async fn until(what: &str, mut done: impl AsyncFnMut() -> bool) {
 }
 
 #[tokio::test]
-async fn a_run_running_at_the_open_stops_leaves_no_output_and_runs_after_the_close() {
+async fn with_the_hold_on_a_run_running_at_the_open_stops_leaves_no_output_and_runs_after_the_close()
+ {
     let archive = tempfile::tempdir().unwrap();
     copied(&examples(), archive.path());
-    let app = start(BEFORE_THE_OPEN, archive.path()).await;
+    let root = archive.path().to_str().unwrap();
+    let app = TestApp::start_held(BEFORE_THE_OPEN, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
     until("no registry_check at start", async || {
         registry_checks_done(&app).await > 0

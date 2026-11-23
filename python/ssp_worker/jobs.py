@@ -133,7 +133,7 @@ def claim(connection: psycopg.Connection, worker: str, clock: Callable[[], datet
         if found is None:
             return None
         now = clock()
-        if market_hours.current(connection, now).holds_work:
+        if market_hours.held(connection, now):
             return None
         connection.execute(
             "update jobs set status = 'claimed', claimed_by = %s, lease_until = %s, "

@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 const WALK: &str = "/api/v1/sweeps/walk-forward";
 
-fn body(strategy: Uuid) -> Value {
+pub fn body(strategy: Uuid) -> Value {
     let mut body = grid_body(strategy);
     body["date_from"] = json!("2026-10-23");
     body["split"] = json!({

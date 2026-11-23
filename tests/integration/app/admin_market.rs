@@ -185,11 +185,11 @@ async fn a_requested_check_runs_the_rebuild_is_audited_and_shows_on_the_page() {
 }
 
 #[tokio::test]
-async fn a_check_asked_during_the_session_waits_for_the_close() {
+async fn with_the_hold_on_a_check_asked_during_the_session_waits_for_the_close() {
     let archive = fixtures();
     let changes = [("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))];
     let morning = datetime!(2026-10-30 11:00:00 +05:30);
-    let app = TestApp::start_at(morning, &changes).await;
+    let app = TestApp::start_held(morning, &changes).await;
     let admin = app.admin().await;
     let asked = app.call(Method::POST, CHECK, &admin, None).await;
     assert_eq!(asked.status, 202, "{}", asked.text);

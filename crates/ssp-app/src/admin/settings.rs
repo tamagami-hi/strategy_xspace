@@ -31,6 +31,14 @@ fn checked(
             vec![detail("key", "the storage route owns cache budget changes")],
         ));
     }
+    if key == settings::MARKET_HOURS_HOLD {
+        if value.is_boolean() {
+            return Ok(value);
+        }
+        return Err(invalid(
+            "true to hold work through the market's session, or false",
+        ));
+    }
     if key == settings::DEFAULT_QUOTA {
         if settings::quota_bytes(&value).is_some() {
             return Ok(value);
@@ -133,6 +141,7 @@ pub async fn change(
         state.clock.now(),
     )
     .await?;
+    let hold_on = (key == settings::MARKET_HOURS_HOLD).then(|| value == Value::Bool(true));
     let mut event = actor_event(
         &admin.user,
         "setting_changed",
@@ -144,6 +153,9 @@ pub async fn change(
     event.detail = Some(json!({ "was": was.value.0, "now": value }));
     audit::record(&mut transaction, &event, state.clock.now()).await?;
     transaction.commit().await?;
+    if let Some(on) = hold_on {
+        state.replays.hold_switched(on);
+    }
     Ok(Json(view(now)))
 }
 

@@ -95,7 +95,8 @@ async fn set_job(work: &crate::limits::support::Work, job: Uuid, status: &str, b
 }
 
 #[tokio::test]
-async fn a_trial_s_market_read_holds_the_delete_and_a_queued_one_goes_with_the_sweep() {
+async fn with_the_hold_on_a_trial_s_market_read_holds_the_delete_and_a_queued_one_goes_with_the_sweep()
+ {
     let ready = ready().await;
     let id = swept(&ready).await;
     let work = &ready.work;
@@ -104,6 +105,7 @@ async fn a_trial_s_market_read_holds_the_delete_and_a_queued_one_goes_with_the_s
         .fetch_one(&work.app.pool)
         .await
         .unwrap();
+    crate::hold::switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
     let (_, read) = asked(&ask_for(work, trial, "attribution").await);
     let path = format!("{SWEEPS}/{id}");

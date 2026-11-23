@@ -8,6 +8,7 @@ SESSIONS = (
     "where segment = 'fo'"
 )
 HOLIDAYS = "select date, exchange from exchange_holidays"
+HOLD = "select value from settings where key = 'market_hours_hold'"
 
 
 @dataclass(frozen=True)
@@ -62,3 +63,12 @@ def current(connection, now: datetime) -> Hours:
     sessions = [Session(*row) for row in connection.execute(SESSIONS).fetchall()]
     holidays = set(connection.execute(HOLIDAYS).fetchall())
     return market_at(now, sessions, holidays)
+
+
+def switched_on(connection) -> bool:
+    row = connection.execute(HOLD).fetchone()
+    return row is not None and row[0] is True
+
+
+def held(connection, now: datetime) -> bool:
+    return switched_on(connection) and current(connection, now).holds_work

@@ -110,9 +110,10 @@ async fn the_admin_asks_for_a_refresh_and_it_is_audited() {
 }
 
 #[tokio::test]
-async fn a_refresh_asked_in_the_session_waits_and_a_second_is_refused() {
+async fn with_the_hold_on_a_refresh_asked_in_the_session_waits_and_a_second_is_refused() {
     let url = served(StatusCode::OK, FILE).await;
     let app = app_at(FRIDAY_MORNING, &url).await;
+    crate::hold::switch_hold(&app.pool, true).await;
     let admin = app.admin().await;
     assert_eq!(ask(&app, &admin).await.status, 202);
     let refused = ask(&app, &admin).await;

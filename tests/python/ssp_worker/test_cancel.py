@@ -2,7 +2,14 @@ import os
 import time
 
 import psycopg
-from conftest import CLOSED, analysis_row, job_row, queue_analysis, set_limit
+from conftest import (
+    CLOSED,
+    analysis_row,
+    job_row,
+    queue_analysis,
+    set_hold,
+    set_limit,
+)
 from test_hold import BEFORE_OPEN, FRIDAY_OPEN, Clock
 from test_supervisor import children_of, drive, ended, supervisor
 
@@ -160,10 +167,11 @@ def test_a_job_asked_to_stop_ends_cancelled_when_the_worker_shuts_down(
     assert analysis["results_bytes"] == stored_bytes(queued.folder)
 
 
-def test_a_stop_asked_after_the_tick_looked_ends_the_job_cancelled_at_the_open(
+def test_with_the_hold_on_a_stop_asked_after_the_tick_looked_ends_cancelled_at_the_open(
     database, tmp_path, monkeypatch
 ):
     set_limit(database, 2)
+    set_hold(database, True)
     queued = held(database, tmp_path)
     clock = Clock(BEFORE_OPEN)
     worker = Supervisor(

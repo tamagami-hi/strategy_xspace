@@ -60,6 +60,7 @@ mod login;
 mod lot_refresh;
 mod market_data;
 mod market_days;
+mod market_open;
 mod market_read;
 mod market_read_runner;
 mod market_read_smile;

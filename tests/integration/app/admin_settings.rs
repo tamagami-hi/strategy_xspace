@@ -54,6 +54,7 @@ async fn settings_list_only_known_keys_and_planned_defaults_with_no_invented_quo
         [
             ("cache_budget_gib", Value::Null),
             ("default_user_quota_bytes", Value::Null),
+            ("market_hours_hold", Value::Null),
             ("max_analysis_jobs", json!(2)),
             ("max_builder_jobs", json!(2)),
             ("max_jobs_per_user", json!(1)),
@@ -62,7 +63,7 @@ async fn settings_list_only_known_keys_and_planned_defaults_with_no_invented_quo
             ("max_trials_per_sweep", json!(5000)),
         ]
     );
-    assert_eq!(reply.body["total"], 8);
+    assert_eq!(reply.body["total"], 9);
     assert!(reply.body["next_cursor"].is_null());
     assert!(
         rows(&app)
@@ -83,14 +84,14 @@ async fn settings_list_only_known_keys_and_planned_defaults_with_no_invented_quo
     let second = app
         .call(
             Method::GET,
-            &format!("{SETTINGS}?limit=5&cursor={cursor}"),
+            &format!("{SETTINGS}?limit=6&cursor={cursor}"),
             &admin,
             None,
         )
         .await;
-    assert_eq!(second.body["items"].as_array().unwrap().len(), 5);
+    assert_eq!(second.body["items"].as_array().unwrap().len(), 6);
     assert!(second.body["next_cursor"].is_null());
-    assert_eq!(second.body["total"], 8);
+    assert_eq!(second.body["total"], 9);
     for query in ["limit=0", "limit=501", "cursor=bad"] {
         let bad = app
             .call(Method::GET, &format!("{SETTINGS}?{query}"), &admin, None)
@@ -261,6 +262,50 @@ async fn invalid_values_unknown_keys_cache_writes_and_resource_violations_leave_
     assert_eq!(
         put(&app, &admin, "max_builder_jobs", json!(1)).await.status,
         200
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_market_hours_hold_takes_only_true_or_false_and_each_change_is_audited() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    for value in [
+        Value::Null,
+        json!(1),
+        json!(0),
+        json!("true"),
+        json!([]),
+        json!({}),
+    ] {
+        let refused = put(&app, &admin, "market_hours_hold", value.clone()).await;
+        assert_eq!(
+            code(&refused),
+            (400, Some("validation_failed")),
+            "{value}: {}",
+            refused.text
+        );
+        assert_eq!(refused.body["error"]["details"][0]["path"], "value");
+    }
+    assert!(audits(&app).await.is_empty());
+    let on = put(&app, &admin, "market_hours_hold", json!(true)).await;
+    assert_eq!(on.status, 200, "{}", on.text);
+    assert_eq!(on.body["value"], true);
+    let off = put(&app, &admin, "market_hours_hold", json!(false)).await;
+    assert_eq!(off.status, 200, "{}", off.text);
+    assert_eq!(off.body["value"], false);
+    assert_eq!(
+        audits(&app).await,
+        [
+            (
+                "market_hours_hold".into(),
+                json!({"was": null, "now": true})
+            ),
+            (
+                "market_hours_hold".into(),
+                json!({"was": true, "now": false})
+            ),
+        ]
     );
     app.stop().await;
 }

@@ -18,10 +18,12 @@ pub const DEFAULT_QUOTA: &str = "default_user_quota_bytes";
 pub const MAX_REPLAYS: &str = "max_replays_per_user";
 pub const MAX_TRIALS: &str = "max_trials_per_sweep";
 pub const MAX_QUEUED: &str = "max_queued_jobs_per_user";
+pub const MARKET_HOURS_HOLD: &str = "market_hours_hold";
 pub const DEFAULT_QUEUED: i64 = 50;
-pub const KEYS: [&str; 8] = [
+pub const KEYS: [&str; 9] = [
     CACHE_BUDGET,
     DEFAULT_QUOTA,
+    MARKET_HOURS_HOLD,
     MAX_ANALYSIS_JOBS,
     MAX_BUILDER_JOBS,
     MAX_JOBS_PER_USER,
@@ -37,6 +39,15 @@ pub async fn cache_budget_gib<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result
             .fetch_optional(executor)
             .await?;
     Ok(value.and_then(|value| value.0.as_i64()))
+}
+
+pub async fn market_hours_hold<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
+    let value: Option<Json<Value>> =
+        sqlx::query_scalar("select value from settings where key = $1")
+            .bind(MARKET_HOURS_HOLD)
+            .fetch_optional(executor)
+            .await?;
+    Ok(value.is_some_and(|value| value.0 == Value::Bool(true)))
 }
 
 pub async fn seed_cache_budget(pool: &PgPool, gib: i64) -> sqlx::Result<u64> {

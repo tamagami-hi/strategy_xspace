@@ -135,7 +135,7 @@ pub async fn apply(
         .to_vec();
     let now = state.clock.now();
     let hold = hold::current(pool, now).await.map_err(ApiError::internal)?;
-    let starts = hold.held_until.filter(|_| hold.holds_work()).map(unix_ms);
+    let starts = hold.starts_after().map(unix_ms);
     if let Some(row) = adjustments::by_hash(pool, id, &hash).await? {
         let answer = answered(pool, id, row, starts).await?;
         return Ok((StatusCode::OK, Json(answer)));

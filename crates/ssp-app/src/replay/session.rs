@@ -225,8 +225,8 @@ fn no_pnl() -> Value {
 
 type Held = Option<Option<i64>>;
 
-fn held_at(attached: &Attached, now: OffsetDateTime) -> Held {
-    let hold = hold_at(now, &attached.sessions, &attached.holidays);
+fn held_at(attached: &Attached, switched_on: bool, now: OffsetDateTime) -> Held {
+    let hold = hold_at(now, switched_on, &attached.sessions, &attached.holidays);
     hold.holds_work().then(|| hold.held_until.map(unix_ms))
 }
 
@@ -260,6 +260,8 @@ pub fn run(thread: Thread) {
         events,
         replays,
     } = thread;
+    let switch = replays.clone();
+    let switched_on = || switch.upgrade().is_some_and(|replays| replays.hold_on());
     let _forget = Forget { id, replays };
     let Ok(replay) = Replay::new(View::new(Arc::clone(&day), &registry)) else {
         return;
@@ -296,7 +298,8 @@ pub fn run(thread: Thread) {
             Ok(Command::Close) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Command::Control(control, reply)) => {
                 used = clock.now();
-                let held = attached.as_ref().and_then(|held| held_at(held, used));
+                let on = switched_on();
+                let held = attached.as_ref().and_then(|held| held_at(held, on, used));
                 let answer = session
                     .control(control, held)
                     .map(|()| session.publish(used));
@@ -311,7 +314,7 @@ pub fn run(thread: Thread) {
         if let Some(closes) = attached
             .as_ref()
             .filter(|_| due)
-            .and_then(|held| held_at(held, now))
+            .and_then(|held| held_at(held, switched_on(), now))
         {
             let details = json!([{ "closes_ts": closes }]);
             session.fail("market_open", "the market opened", details);

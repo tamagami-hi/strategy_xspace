@@ -170,7 +170,7 @@ class Supervisor:
     def tick(self) -> None:
         now = self.clock()
         self.watch(now)
-        if market_hours.current(self.connection, now).holds_work:
+        if market_hours.held(self.connection, now):
             self.stop_at_the_open()
             return
         while (

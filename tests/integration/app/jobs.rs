@@ -58,8 +58,8 @@ async fn until<T>(mut probe: impl AsyncFnMut() -> Option<T>) -> T {
 }
 
 #[tokio::test]
-async fn market_status_reports_the_hold_and_when_queued_work_starts() {
-    let app = TestApp::start_at(FRIDAY_10, &[]).await;
+async fn with_the_hold_on_market_status_reports_the_hold_and_when_queued_work_starts() {
+    let app = TestApp::start_held(FRIDAY_10, &[]).await;
     let admin = app.admin().await;
     let user = app.user(&admin, "ann").await;
     enqueue(&app, user_id(&app, "ann").await).await;
@@ -80,6 +80,7 @@ async fn market_status_reports_the_hold_and_when_queued_work_starts() {
         json!({
             "trading_day": true, "session_open": true,
             "opens_ts": ms(datetime!(2026-10-30 09:15 +05:30)), "closes_ts": ms(close),
+            "hold_on": true, "work_held": true,
             "held_jobs": 1, "queued_work_starts_ts": ms(close), "holidays_entered": false,
         })
     );
@@ -119,8 +120,8 @@ async fn a_weekend_has_no_session_and_a_holiday_row_counts_as_entered() {
 }
 
 #[tokio::test]
-async fn the_jobs_route_lists_only_the_callers_own_jobs() {
-    let app = TestApp::start_at(FRIDAY_10, &[]).await;
+async fn with_the_hold_on_the_jobs_route_lists_only_the_callers_own_jobs() {
+    let app = TestApp::start_held(FRIDAY_10, &[]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let ben = app.user(&admin, "ben").await;
@@ -224,8 +225,8 @@ impl Events {
 }
 
 #[tokio::test]
-async fn the_job_stream_sends_the_callers_job_changes_and_ends_with_the_session() {
-    let app = TestApp::start_at(FRIDAY_10, &[]).await;
+async fn with_the_hold_on_the_job_stream_sends_the_callers_job_changes_and_ends_with_the_session() {
+    let app = TestApp::start_held(FRIDAY_10, &[]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     app.user(&admin, "ben").await;
@@ -290,14 +291,14 @@ async fn checks_settle(app: &TestApp, count: usize) -> Vec<(Value, String, Optio
 }
 
 #[tokio::test]
-async fn registry_check_is_queued_after_the_close_each_time_a_days_file_appears() {
+async fn with_the_hold_on_registry_check_is_queued_after_the_close_each_time_a_days_file_appears() {
     let archive = tempfile::tempdir().unwrap();
     for name in ["NIFTY", "SENSEX"] {
         std::fs::create_dir_all(archive.path().join("INDICES").join(name)).unwrap();
     }
     let at = datetime!(2026-10-29 15:39 +05:30);
     let root = archive.path().to_str().unwrap();
-    let app = TestApp::start_at(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
+    let app = TestApp::start_held(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     tokio::time::sleep(Wait::from_millis(300)).await;
     assert_eq!(registry_checks(&app).await[0].1, "queued");
     app.clock.advance(Duration::minutes(2));

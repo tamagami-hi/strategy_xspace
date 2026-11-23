@@ -123,10 +123,10 @@ async fn the_route_answers_the_catalogue_of_the_archive_the_registry_and_the_adm
 }
 
 #[tokio::test]
-async fn the_catalogue_is_built_at_start_and_again_after_registry_check() {
+async fn with_the_hold_on_the_catalogue_is_built_at_start_and_again_after_registry_check() {
     let archive = fixtures();
     let root = archive.to_str().unwrap();
-    let app = TestApp::start_at(FRIDAY_10, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
+    let app = TestApp::start_held(FRIDAY_10, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
     let before = ask(&app, &admin, "").await;
     assert_eq!(before.status, 200, "{}", before.text);

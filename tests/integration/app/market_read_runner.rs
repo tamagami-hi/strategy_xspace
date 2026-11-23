@@ -130,9 +130,10 @@ async fn read_runner(
 }
 
 #[tokio::test]
-async fn at_the_open_a_running_read_goes_back_to_the_queue_with_its_analysis() {
+async fn with_the_hold_on_at_the_open_a_running_read_goes_back_to_the_queue_with_its_analysis() {
     let friday_before_open = datetime!(2026-10-30 09:14 +05:30);
     let (database, pool, clock, running, runner) = read_runner(friday_before_open).await;
+    crate::hold::switch_hold(&pool, true).await;
     let (owner, id) = owner_and_analysis(&pool).await;
     let mut connection = pool.acquire().await.unwrap();
     let target = json!({ "analysis_id": id });

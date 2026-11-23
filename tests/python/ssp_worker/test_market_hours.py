@@ -1,9 +1,9 @@
 from datetime import date, datetime, time, timedelta, timezone
 
 import psycopg
-from conftest import owner_of
+from conftest import owner_of, set_hold
 
-from ssp_worker.market_hours import Session, current, market_at
+from ssp_worker.market_hours import Session, current, held, market_at, switched_on
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -130,3 +130,18 @@ def test_the_rows_in_force_are_read_from_postgres_at_each_call(database):
         assert current(connection, ist(2026, 10, 30, 10, 0)).state == "open"
         connection.execute("delete from market_sessions where exchange = 'BSE'")
         assert current(connection, ist(2026, 10, 30, 10, 0)).state == "unknown"
+
+
+def test_the_hold_is_off_unless_its_setting_is_true(database):
+    in_session = ist(2026, 10, 30, 10, 0)
+    saturday = ist(2026, 10, 31, 10, 0)
+    with psycopg.connect(database, autocommit=True) as connection:
+        assert (switched_on(connection), held(connection, in_session)) == (False, False)
+        set_hold(database, False)
+        assert (switched_on(connection), held(connection, in_session)) == (False, False)
+        set_hold(database, True)
+        assert switched_on(connection)
+        assert held(connection, in_session)
+        assert not held(connection, saturday)
+        connection.execute("delete from market_sessions where exchange = 'BSE'")
+        assert held(connection, ist(2026, 10, 30, 20, 0))

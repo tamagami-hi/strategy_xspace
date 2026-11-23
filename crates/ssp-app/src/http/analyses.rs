@@ -70,7 +70,7 @@ async fn starts_after(state: &AppState, now: OffsetDateTime) -> Result<Option<i6
     let hold = hold::current(state.pool()?, now)
         .await
         .map_err(ApiError::internal)?;
-    Ok(hold.held_until.filter(|_| hold.holds_work()).map(unix_ms))
+    Ok(hold.starts_after().map(unix_ms))
 }
 
 async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<AnalysisRow, ApiError> {

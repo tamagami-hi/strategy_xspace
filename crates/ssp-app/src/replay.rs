@@ -19,6 +19,7 @@ use ssp_core::registry::table::Registry;
 use ssp_core::store::day_source::{StoreAccess, StoredDaySource};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use time::{Date, OffsetDateTime};
@@ -112,6 +113,7 @@ pub struct Opened {
 #[derive(Default)]
 pub struct Replays {
     sessions: Mutex<HashMap<Uuid, Arc<Handle>>>,
+    hold_on: AtomicBool,
 }
 
 pub fn open_day(
@@ -148,6 +150,14 @@ pub fn open_day(
 impl Replays {
     fn held(&self) -> std::sync::MutexGuard<'_, HashMap<Uuid, Arc<Handle>>> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn hold_switched(&self, on: bool) {
+        self.hold_on.store(on, Ordering::SeqCst);
+    }
+
+    pub fn hold_on(&self) -> bool {
+        self.hold_on.load(Ordering::SeqCst)
     }
 
     pub fn of(&self, id: Uuid, owner: Uuid) -> Option<Arc<Handle>> {

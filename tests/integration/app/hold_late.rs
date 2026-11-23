@@ -69,8 +69,10 @@ async fn until_counted_at_least(counter: &AtomicUsize, count: usize, what: &str)
 }
 
 #[tokio::test]
-async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_once_it_sees_the_hold() {
+async fn with_the_hold_on_a_tick_that_read_the_clock_before_the_open_claims_nothing_once_it_sees_the_hold()
+ {
     let harness = harness(datetime!(2026-10-30 09:15 +05:30), forever).await;
+    switch_hold(&harness.pool, true).await;
     sqlx::query("update settings set value = '9' where key = any($1)")
         .bind(["max_builder_jobs", "max_jobs_per_user"].as_slice())
         .execute(&harness.pool)
@@ -90,8 +92,10 @@ async fn a_tick_that_read_the_clock_before_the_open_claims_nothing_once_it_sees_
 }
 
 #[tokio::test]
-async fn a_tick_that_read_the_clock_before_the_open_never_takes_the_job_and_it_runs_at_the_close() {
+async fn with_the_hold_on_a_tick_that_read_the_clock_before_the_open_never_takes_the_job_and_it_runs_at_the_close()
+ {
     let harness = harness(datetime!(2026-10-30 09:15 +05:30), forever).await;
+    switch_hold(&harness.pool, true).await;
     let job = harness.enqueue().await;
     harness.stays(job, "queued").await;
     let late = ticked_late(&harness).await;

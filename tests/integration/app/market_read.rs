@@ -1,4 +1,5 @@
 use crate::app::{Reply, START, TestApp};
+use crate::hold::switch_hold;
 use crate::limits::support::{Ready, Work, ready};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -261,9 +262,10 @@ async fn a_grantee_reads_the_attribution_of_a_shared_run() {
 }
 
 #[tokio::test]
-async fn a_run_s_delete_takes_a_queued_read_and_the_folder_with_it() {
+async fn with_the_hold_on_a_run_s_delete_takes_a_queued_read_and_the_folder_with_it() {
     let ready = ready().await;
     let work = &ready.work;
+    switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
     let (id, read) = asked(&ask(work, ready.run).await);
     let (_, status, _) = job(&work.app.pool, read).await;
@@ -287,9 +289,10 @@ async fn a_run_s_delete_takes_a_queued_read_and_the_folder_with_it() {
 }
 
 #[tokio::test]
-async fn asked_in_the_session_it_waits_for_the_close_and_says_so() {
+async fn with_the_hold_on_asked_in_the_session_it_waits_for_the_close_and_says_so() {
     let ready = ready().await;
     let work = &ready.work;
+    switch_hold(&work.app.pool, true).await;
     rate(&work.app, "2026-01-01").await;
     work.app.clock.advance(IN_SESSION - START);
     let reply = ask(work, ready.run).await;
@@ -303,9 +306,10 @@ async fn asked_in_the_session_it_waits_for_the_close_and_says_so() {
 }
 
 #[tokio::test]
-async fn an_admin_cancel_of_a_queued_read_ends_its_analysis() {
+async fn with_the_hold_on_an_admin_cancel_of_a_queued_read_ends_its_analysis() {
     let ready = ready().await;
     let work = &ready.work;
+    switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
     let (id, read) = asked(&ask(work, ready.run).await);
     let path = format!("/api/v1/admin/jobs/{read}/cancel");
@@ -317,9 +321,10 @@ async fn an_admin_cancel_of_a_queued_read_ends_its_analysis() {
 }
 
 #[tokio::test]
-async fn an_admin_cancel_of_a_read_claimed_but_not_started_ends_it_at_once() {
+async fn with_the_hold_on_an_admin_cancel_of_a_read_claimed_but_not_started_ends_it_at_once() {
     let ready = ready().await;
     let work = &ready.work;
+    switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
     let (id, read) = asked(&ask(work, ready.run).await);
     claimed_elsewhere(&work.app.pool, read, IN_SESSION).await;

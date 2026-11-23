@@ -229,9 +229,10 @@ async fn a_close_is_refreshed_once_even_across_a_restart() {
 }
 
 #[tokio::test]
-async fn a_queued_refresh_stays_held_through_the_session() {
+async fn with_the_hold_on_a_queued_refresh_stays_held_through_the_session() {
     let url = served(StatusCode::OK, FILE).await;
     let app = app_at(FRIDAY_MORNING, &url).await;
+    crate::hold::switch_hold(&app.pool, true).await;
     let mut connection = app.pool.acquire().await.unwrap();
     let target = json!({"after_close": "2026-10-29"});
     let now = app.clock.now();

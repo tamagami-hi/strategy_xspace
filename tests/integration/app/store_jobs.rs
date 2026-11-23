@@ -62,7 +62,7 @@ pub fn dates(body: &Value) -> Vec<String> {
     dates.collect()
 }
 
-async fn transcodes(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
+pub async fn transcodes(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
     sqlx::query_as(
         "select target, status, progress from jobs where kind = 'transcode' order by created_at",
     )
@@ -71,7 +71,7 @@ async fn transcodes(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
     .unwrap()
 }
 
-async fn ask(app: &TestApp, admin: &Auth, from: &str, to: &str) -> Reply {
+pub async fn ask(app: &TestApp, admin: &Auth, from: &str, to: &str) -> Reply {
     let body = json!({"from": from, "to": to});
     app.call(Method::POST, TRANSCODE, admin, Some(body)).await
 }
@@ -187,7 +187,7 @@ async fn a_range_with_no_archived_day_or_backwards_is_refused() {
 }
 
 #[tokio::test]
-async fn a_transcode_asked_in_the_session_waits_for_the_close() {
+async fn with_the_hold_on_a_transcode_asked_in_the_session_waits_for_the_close() {
     let cache = tempfile::tempdir().unwrap();
     let archive = fixtures();
     let changes = [
@@ -196,7 +196,7 @@ async fn a_transcode_asked_in_the_session_waits_for_the_close() {
         ("SSP_CACHE_BUDGET_GIB", Some("1")),
     ];
     let morning = datetime!(2026-10-30 11:00:00 +05:30);
-    let app = TestApp::start_at(morning, &changes).await;
+    let app = TestApp::start_held(morning, &changes).await;
     let admin = app.admin().await;
     let asked = ask(&app, &admin, "2026-09-01", "2026-10-29").await;
     assert_eq!(asked.status, 202, "{}", asked.text);

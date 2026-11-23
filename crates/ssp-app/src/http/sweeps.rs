@@ -233,7 +233,7 @@ pub async fn create(
     let job = queue::enqueue(&mut transaction, owner, Kind::Sweep, &target, now).await?;
     transaction.commit().await?;
     let hold = hold::current(pool, now).await.map_err(ApiError::internal)?;
-    let starts = hold.held_until.filter(|_| hold.holds_work()).map(unix_ms);
+    let starts = hold.starts_after().map(unix_ms);
     let answer = json!({
         "sweep_id": id,
         "trials_total": trials.len(),

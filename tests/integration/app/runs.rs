@@ -13,7 +13,7 @@ const FRIDAY_10: OffsetDateTime = datetime!(2026-10-30 10:00 +05:30);
 pub async fn started_at(at: OffsetDateTime) -> TestApp {
     let archive = fixtures();
     let root = archive.to_str().unwrap();
-    TestApp::start_at(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await
+    TestApp::start_held(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await
 }
 
 pub async fn started() -> TestApp {
@@ -134,7 +134,7 @@ async fn a_run_is_queued_as_a_builder_job_with_the_fields_it_was_given() {
 }
 
 #[tokio::test]
-async fn inside_the_session_a_run_is_accepted_and_starts_after_the_close() {
+async fn with_the_hold_on_inside_the_session_a_run_is_accepted_and_starts_after_the_close() {
     let app = started_at(FRIDAY_10).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, "straddle", "NIFTY").await;

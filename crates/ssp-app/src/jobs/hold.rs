@@ -1,3 +1,4 @@
+use crate::db::settings;
 use crate::db::tables::{self, TablesError};
 use sqlx::PgPool;
 use ssp_core::archive::chain::header::IST;
@@ -8,6 +9,7 @@ use time::{Date, OffsetDateTime, PrimitiveDateTime, Time};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Hold {
+    pub switched_on: bool,
     pub hours: MarketHours,
     pub opens: Option<OffsetDateTime>,
     pub closes: Option<OffsetDateTime>,
@@ -15,13 +17,21 @@ pub struct Hold {
 }
 
 impl Hold {
-    pub fn holds_work(&self) -> bool {
+    pub fn session_open(&self) -> bool {
         self.hours.holds_work()
+    }
+
+    pub fn holds_work(&self) -> bool {
+        self.switched_on && self.session_open()
+    }
+
+    pub fn starts_after(&self) -> Option<OffsetDateTime> {
+        self.held_until.filter(|_| self.holds_work())
     }
 
     pub fn closed_after_session(&self, now: OffsetDateTime) -> Option<Date> {
         let closes = self.closes?;
-        (!self.holds_work() && now >= closes).then_some(self.hours.date)
+        (!self.session_open() && now >= closes).then_some(self.hours.date)
     }
 }
 
@@ -29,7 +39,12 @@ pub fn at_ist(date: Date, time: Time) -> OffsetDateTime {
     PrimitiveDateTime::new(date, time).assume_offset(IST)
 }
 
-pub fn hold_at(now: OffsetDateTime, sessions: &[SessionRow], holidays: &[HolidayRow]) -> Hold {
+pub fn hold_at(
+    now: OffsetDateTime,
+    switched_on: bool,
+    sessions: &[SessionRow],
+    holidays: &[HolidayRow],
+) -> Hold {
     let hours = market_at(now, sessions, holidays);
     let rows: Vec<&SessionRow> = Exchange::ALL
         .into_iter()
@@ -46,6 +61,7 @@ pub fn hold_at(now: OffsetDateTime, sessions: &[SessionRow], holidays: &[Holiday
         MarketState::Closed | MarketState::Unknown => None,
     };
     Hold {
+        switched_on,
         hours,
         opens: window(|row| row.open, true),
         closes: window(|row| row.close, false),
@@ -56,7 +72,8 @@ pub fn hold_at(now: OffsetDateTime, sessions: &[SessionRow], holidays: &[Holiday
 pub async fn current(pool: &PgPool, now: OffsetDateTime) -> Result<Hold, TablesError> {
     let sessions = tables::sessions(pool).await?;
     let holidays = tables::holidays(pool).await?;
-    Ok(hold_at(now, &sessions, &holidays))
+    let switched_on = settings::market_hours_hold(pool).await?;
+    Ok(hold_at(now, switched_on, &sessions, &holidays))
 }
 
 #[cfg(test)]

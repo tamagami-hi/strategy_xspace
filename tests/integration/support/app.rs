@@ -120,19 +120,27 @@ impl TestApp {
     }
 
     pub async fn start_at(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
-        Self::launch(at, changes, None).await
+        Self::launch(at, changes, None, false).await
+    }
+
+    pub async fn start_held(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
+        Self::launch(at, changes, None, true).await
     }
 
     pub async fn start_with_feed(role: &str, password: &str) -> Self {
-        Self::launch(START, &[], Some((role, password))).await
+        Self::launch(START, &[], Some((role, password)), false).await
     }
 
     async fn launch(
         at: OffsetDateTime,
         changes: &[(&'static str, Option<&str>)],
         feed: Option<(&str, &str)>,
+        held: bool,
     ) -> Self {
         let database = TestDatabase::empty().await;
+        if held {
+            hold_from_the_start(&database.url).await;
+        }
         let jwks = Jwks::start().await;
         let data = tempfile::tempdir().unwrap();
         let mut vars = base_vars(&database.url, &jwks, data.path().to_str().unwrap());
@@ -342,6 +350,15 @@ impl TestApp {
         self.server.await.unwrap().unwrap();
         self.database.drop(Some(self.pool)).await;
     }
+}
+
+async fn hold_from_the_start(url: &str) {
+    let pool = ssp_app::db::connect_and_migrate(url).await.unwrap();
+    sqlx::query("insert into settings (key, value) values ('market_hours_hold', 'true')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
 }
 
 pub fn feed_url(database_url: &str, role: &str, password: &str) -> String {
