@@ -107,8 +107,11 @@ export async function startArchiveSite({
   entries = {},
   lateCalendarMs = 0,
   readyAfterMs = 0,
+  slowMs = 0,
+  failFor = null,
 } = {}) {
   const requested = [];
+  const load = { active: 0, most: 0 };
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === PAGE_PATH) {
@@ -120,11 +123,24 @@ export async function startArchiveSite({
       const date = isoOf(url.searchParams.get('date'));
       requested.push({ date, picked: Number(url.searchParams.get('picked')) });
       const given = wrongDate[date] ?? date;
+      load.active += 1;
+      load.most = Math.max(load.most, load.active);
+      response.once('close', () => {
+        load.active -= 1;
+      });
       response.writeHead(200, {
         'content-type': 'application/zip',
         'content-disposition': `attachment; filename="Reports-Archives-Multiple-${compact(given)}.zip"`,
       });
-      response.end(await zipBuffer(entries[date] ?? { [`ael_${compact(date)}.csv`]: 'ael' }));
+      if (failFor === date) {
+        response.write('not a whole zip');
+        setTimeout(() => response.destroy(), 200);
+        return;
+      }
+      const body = await zipBuffer(entries[date] ?? { [`ael_${compact(date)}.csv`]: 'ael' });
+      response.write(body.subarray(0, 1));
+      await new Promise((resolve) => setTimeout(resolve, slowMs));
+      response.end(body.subarray(1));
       return;
     }
     response.writeHead(204);
@@ -134,6 +150,7 @@ export async function startArchiveSite({
   return {
     url: `http://127.0.0.1:${server.address().port}${PAGE_PATH}`,
     requested,
+    load,
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

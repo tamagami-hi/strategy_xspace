@@ -2,6 +2,7 @@ import { mkdir, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   REPORTS_URL,
+  firstLine,
   TIMEOUTS,
   launchBrowser,
   nextDownload,
@@ -157,7 +158,7 @@ async function tickEverything(page, date, timeouts, log) {
   log(`${date}: ticked ${ticked} of ${total} reports, ${left} discontinued left out`);
 }
 
-async function downloadDay({ context, page, date, dir, timeouts, log }) {
+async function startDownload({ context, page, date, timeouts, log }) {
   const reason = await pageBlockReason(page, 200);
   if (reason) throw new Error(`blocked, and will not retry: ${reason}`);
   await pickDate(page, date, timeouts);
@@ -174,6 +175,10 @@ async function downloadDay({ context, page, date, dir, timeouts, log }) {
     throw new Error(`the page offered ${sourceZip} for ${date}, which is another day's archive, and will not retry`);
   }
   log(`${date}: download started`);
+  return { download, sourceZip };
+}
+
+async function saveDownload({ download, sourceZip, date, dir, log }) {
   const zipPath = path.join(dir, sourceZip);
   await download.saveAs(`${zipPath}${PARTIAL_SUFFIX}`);
   await rename(`${zipPath}${PARTIAL_SUFFIX}`, zipPath);
@@ -190,6 +195,7 @@ export async function downloadArchives({
   slowMo = 0,
   channel,
   pauseMs = 60_000,
+  downloads = 1,
   timeouts = TIMEOUTS,
   onZip = async () => {},
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -199,6 +205,17 @@ export async function downloadArchives({
   const browser = await launchBrowser({ headed, slowMo, channel, log });
   const downloaded = [];
   const unavailable = [];
+  const running = new Set();
+  let failure = null;
+  const finish = async (started) => {
+    try {
+      const zipPath = await saveDownload({ ...started, dir, log });
+      downloaded.push(started.date);
+      await onZip(started.date, zipPath);
+    } catch (error) {
+      failure ??= new Error(`${started.date}: the download failed: ${firstLine(error.message)}, and will not retry`);
+    }
+  };
   try {
     const context = await browser.newContext({ acceptDownloads: true });
     const page = await context.newPage();
@@ -207,18 +224,23 @@ export async function downloadArchives({
       await waitForRows(page, timeouts);
       await openArchives(page, timeouts);
       for (const [index, date] of dates.entries()) {
+        if (failure) break;
         if (index > 0) await sleep(pauseMs);
         try {
-          const zipPath = await downloadDay({ context, page, date, dir, timeouts, log });
-          downloaded.push(date);
-          await onZip(date, zipPath);
+          const started = { date, ...(await startDownload({ context, page, date, timeouts, log })) };
+          const task = finish(started).finally(() => running.delete(task));
+          running.add(task);
+          if (running.size >= downloads) await Promise.race(running);
         } catch (error) {
           if (!(error instanceof DayUnavailable)) throw error;
           log(error.message);
           unavailable.push(date);
         }
       }
+      await Promise.all(running);
+      if (failure) throw failure;
     } catch (error) {
+      await Promise.allSettled(running);
       await saveFailure(page, failureDir, log);
       throw error;
     }

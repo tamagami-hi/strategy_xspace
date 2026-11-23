@@ -98,6 +98,31 @@ test('a pause comes between dates and never before the first or after the last',
     assert.deepEqual(waits, [5, 5]);
   }));
 
+test('several dates download at once from the one page, up to the number asked for', () =>
+  backfill(['2026-10-28', '2026-10-27', '2026-10-26', '2026-10-23'], { slowMs: 900 }, async ({ run, site, dir }) => {
+    const handed = [];
+
+    const result = await run({ downloads: 2, onZip: async (date) => handed.push(date) });
+
+    assert.equal(site.load.most, 2);
+    assert.deepEqual(result.downloaded.sort(), ['2026-10-23', '2026-10-26', '2026-10-27', '2026-10-28']);
+    assert.deepEqual(handed.sort(), ['2026-10-23', '2026-10-26', '2026-10-27', '2026-10-28']);
+    assert.equal((await readdir(path.join(dir, 'raw'))).length, 4);
+  }));
+
+test('a download that fails stops the run once the others have finished', () =>
+  backfill(['2026-10-28', '2026-10-27', '2026-10-26'], { slowMs: 400, failFor: '2026-10-27' }, async ({ run, dir }) => {
+    const handed = [];
+
+    await assert.rejects(run({ downloads: 3, onZip: async (date) => handed.push(date) }), /2026-10-27: the download failed/);
+
+    assert.deepEqual(handed.sort(), ['2026-10-26', '2026-10-28']);
+    assert.deepEqual((await readdir(path.join(dir, 'raw'))).sort(), [
+      'Reports-Archives-Multiple-26102026.zip',
+      'Reports-Archives-Multiple-28102026.zip',
+    ]);
+  }));
+
 test('a date the calendar refuses is skipped, and the rest go on', () =>
   backfill(['2026-10-28', '2026-10-27', '2026-10-26'], { unavailable: ['2026-10-27'] }, async ({ run, site, lines }) => {
     const result = await run();

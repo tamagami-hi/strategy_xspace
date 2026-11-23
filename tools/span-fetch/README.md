@@ -78,10 +78,10 @@ docker run --rm --name ssp-span-fetch --user 1000:1000 -e HOME=/tmp -v /srv/dev_
 
 ## Backfilling past days
 
-`backfill.mjs` fetches past days one after another from the page's Archives section (ANA-19): for each date it picks the date in the calendar, ticks every report, uses the page's multi-file download and saves the zip. Then the days are unpacked and stored in parallel, as `fetch.mjs --zip` does, checked against their manifests, and their zips removed once they match. A day already complete is skipped, and a zip already in the incoming folder is not downloaded again. A day the calendar does not offer is skipped and named. A block, a challenge, a timeout or a zip for another date stops the run, without a retry, and the zips already there are still processed. The operator watches the visible browser; there is a pause of at least 20 seconds between dates.
+`backfill.mjs` fetches past days one after another from the page's Archives section (ANA-19): for each date it picks the date in the calendar, ticks every report, uses the page's multi-file download and saves the zip. Then the days are unpacked and stored in parallel, as `fetch.mjs --zip` does, checked against their manifests, and their zips removed once they match. A day already complete is skipped, and a zip already in the incoming folder is not downloaded again. A day the calendar does not offer is skipped and named. A block, a challenge, a timeout or a zip for another date stops the run, without a retry, and the zips already there are still processed. The operator watches the visible browser. Up to `--downloads` zips (3 by default) come down at once from the one page, each date started after a `--pause` (10 seconds by default, at least 5) and after a wait of 3 seconds between the last tick and the press.
 
 ```
-SPAN_BACKFILL_DATES=<file of dates, one YYYY-MM-DD a line> ./run-on-screen.sh backfill [--pause 60] [--workers 4] [--limit 1] [--keep-zips]
+SPAN_BACKFILL_DATES=<file of dates, one YYYY-MM-DD a line> ./run-on-screen.sh backfill [--downloads 3] [--pause 10] [--workers 4] [--limit 1] [--keep-zips]
 ```
 
 Zips wait in `incoming/` beside `nse/`. The run exits 1 when anything is partial, failed or stopped, and its last lines say which days.

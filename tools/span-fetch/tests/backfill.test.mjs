@@ -181,21 +181,23 @@ test('dates are read from a file, sorted, once each, and a bad line is refused',
     await assert.rejects(readDates(file), /2026-09-31/);
   }));
 
-test('the pause is at least twenty seconds and the workers one to eight', () => {
+test('the pause is at least five seconds, the workers one to eight and the downloads one to five', () => {
   const base = ['--dates-file', 'd', '--raw', 'r', '--out', 'o'];
   assert.deepEqual(parseBackfillOptions(base), {
     datesFile: 'd',
     raw: 'r',
     out: 'o',
     workers: 4,
-    pauseMs: 60_000,
+    downloads: 3,
+    pauseMs: 10_000,
     limit: null,
     keepZips: false,
     headed: false,
     slowMo: 0,
   });
   assert.equal(parseBackfillOptions([...base, '--pause', '30', '--workers', '2', '--limit', '3', '--keep-zips', '--headed']).pauseMs, 30_000);
-  assert.throws(() => parseBackfillOptions([...base, '--pause', '5']), /pause/);
+  assert.throws(() => parseBackfillOptions([...base, '--pause', '4']), /pause/);
+  assert.throws(() => parseBackfillOptions([...base, '--downloads', '6']), /downloads/);
   assert.throws(() => parseBackfillOptions([...base, '--workers', '9']), /workers/);
   assert.throws(() => parseBackfillOptions(['--raw', 'r', '--out', 'o']), /dates-file/);
 });

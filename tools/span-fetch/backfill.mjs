@@ -7,15 +7,17 @@ import { isCalendarDate } from './reports.mjs';
 import { isDayComplete, storeDay } from './store.mjs';
 import { verifyDay } from './verify.mjs';
 
-const LEAST_PAUSE_SECONDS = 20;
+const LEAST_PAUSE_SECONDS = 5;
 const MOST_WORKERS = 8;
+const MOST_DOWNLOADS = 5;
 
 const OPTIONS = {
   'dates-file': { type: 'string' },
   raw: { type: 'string' },
   out: { type: 'string' },
   workers: { type: 'string', default: '4' },
-  pause: { type: 'string', default: '60' },
+  downloads: { type: 'string', default: '3' },
+  pause: { type: 'string', default: '10' },
   limit: { type: 'string' },
   'keep-zips': { type: 'boolean', default: false },
   headed: { type: 'boolean', default: false },
@@ -38,6 +40,7 @@ export function parseBackfillOptions(argv) {
     raw: values.raw,
     out: values.out,
     workers: wholeNumber('workers', values.workers, 1, MOST_WORKERS),
+    downloads: wholeNumber('downloads', values.downloads, 1, MOST_DOWNLOADS),
     pauseMs: wholeNumber('pause', values.pause, LEAST_PAUSE_SECONDS, 3_600) * 1_000,
     limit: values.limit === undefined ? null : wholeNumber('limit', values.limit, 1, 1_000),
     keepZips: values['keep-zips'],
@@ -109,6 +112,7 @@ export async function runBackfill({
   rawDir,
   outDir,
   workers,
+  downloads = 3,
   pauseMs,
   keepZips = false,
   limit = null,
@@ -142,6 +146,7 @@ export async function runBackfill({
         failureDir: path.join(outDir, '.last-failure'),
         headed,
         slowMo,
+        downloads,
         pauseMs,
         onZip: async (date, zipPath) => {
           processing.push(take(date, zipPath));
@@ -178,6 +183,7 @@ async function main() {
     rawDir: options.raw,
     outDir: options.out,
     workers: options.workers,
+    downloads: options.downloads,
     pauseMs: options.pauseMs,
     keepZips: options.keepZips,
     limit: options.limit,
