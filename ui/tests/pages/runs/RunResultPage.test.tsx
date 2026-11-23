@@ -217,7 +217,7 @@ describe('the run result', () => {
     renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, job }) }))
     await screen.findByRole('group', { name: 'Net P&L' })
     expect(screen.queryByRole('note', { name: '' })?.textContent).toBe(
-      'Lot size from an unverified row: 65, NIFTY index_option, from the expiry 2026-01-06',
+      'Lot size from an unverified row: 65, NIFTY index options, from the expiry 2026-01-06',
     )
   })
 

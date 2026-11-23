@@ -141,7 +141,7 @@ describe('the headline tiles', () => {
       <Unverified metrics={metrics(0, 1, ['charges from unverified rates'])} rows={rows} lots={[]} />,
     )
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Charged from unverified rates: stt (NSE index_option, sell, from 2026-04-01)',
+      'Charged from unverified rates: STT (NSE index options, sell, from 2026-04-01)',
     )
     expect(screen.getByRole('note')).not.toHaveTextContent('sebi_fee')
     rerender(<Unverified metrics={metrics(0, 1, [])} rows={rows} lots={[]} />)
@@ -151,13 +151,13 @@ describe('the headline tiles', () => {
   it('name each unverified lot-size row a run traded, and none once the row is verified', () => {
     const { rerender } = render(<Unverified metrics={metrics(0, 1, [])} rows={[]} lots={[LOT]} />)
     expect(screen.queryByRole('note')?.textContent).toBe(
-      'Lot size from an unverified row: 65, NIFTY index_option, from the expiry 2026-01-06',
+      'Lot size from an unverified row: 65, NIFTY index options, from the expiry 2026-01-06',
     )
     const older = { ...LOT, id: 1, lot_size: 75, first_expiry: '2025-01-02' }
     rerender(<Unverified metrics={metrics(0, 1, ['charges from unverified rates'])} rows={[]} lots={[older, LOT]} />)
     expect(screen.queryByRole('note')?.textContent).toBe(
-      'Lot sizes from unverified rows: 75, NIFTY index_option, from the expiry 2025-01-02; ' +
-        '65, NIFTY index_option, from the expiry 2026-01-06. Charged from unverified rates',
+      'Lot sizes from unverified rows: 75, NIFTY index options, from the expiry 2025-01-02; ' +
+        '65, NIFTY index options, from the expiry 2026-01-06. Charged from unverified rates',
     )
     rerender(<Unverified metrics={metrics(0, 1, [])} rows={[]} lots={[{ ...LOT, verified: true }]} />)
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
