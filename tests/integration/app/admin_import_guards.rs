@@ -1,5 +1,6 @@
 use super::*;
 use crate::archive::fixtures;
+use crate::store_jobs::settled;
 use ssp_app::clock::Clock;
 use time::Duration;
 use time::macros::datetime;
@@ -89,6 +90,7 @@ async fn success_rebuilds_the_catalogue_and_matching_verified_rows_are_not_chang
         &[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))],
     )
     .await;
+    settled(&app).await;
     let admin = app.admin().await;
     let path = "/api/v1/market/underlyings";
     let before = app.call(Method::GET, path, &admin, None).await;
