@@ -13,8 +13,8 @@ use uuid::Uuid;
 
 const AT_COMMIT: &str = "deferrable initially deferred";
 pub const AT_THE_GATE: &str = "select exists (select 1 from pg_locks where locktype = 'advisory' \
-    and not granted and database = (select oid from pg_database where datname = \
-    current_database()))";
+    and classid = 0 and objid = 74601 and objsubid = 1 and not granted and database = \
+    (select oid from pg_database where datname = current_database()))";
 pub const BEHIND_A_ROW: &str = "select exists (select 1 from pg_stat_activity where datname = \
     current_database() and wait_event_type = 'Lock' \
     and wait_event in ('transactionid', 'tuple'))";
