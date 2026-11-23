@@ -90,13 +90,15 @@ async function chosen(page: Page, theme: (typeof THEMES)[number]) {
 async function drawnWith(plot: Locator) {
   return plot.evaluate((node) => {
     const drawn = node as unknown as {
-      _fullLayout: { colorway: string[]; title?: { text?: string }; xaxis: { tickfont: { family: string } } }
+      layout: { title?: { text?: string }; xaxis: { title: { text: string } } }
+      _fullLayout: { colorway: string[]; xaxis: { tickfont: { family: string } } }
       _fullData: { marker?: { color?: unknown }; colorscale?: [number, string][] }[]
     }
     return {
       colorway: drawn._fullLayout.colorway[0],
       family: drawn._fullLayout.xaxis.tickfont.family,
-      title: drawn._fullLayout.title?.text ?? '',
+      title: drawn.layout.title?.text ?? '',
+      across: drawn.layout.xaxis.title.text,
       marker: drawn._fullData[0]?.marker?.color,
       scale: drawn._fullData[0]?.colorscale?.[0]?.[1],
     }
@@ -113,7 +115,7 @@ test("the run's own and worker charts redraw in each theme's palette and fonts, 
   for (const plot of [histogram, monthly]) {
     await expect(plot).toHaveClass(/js-plotly-plot/, { timeout: ANALYSED_WITHIN_MS })
   }
-  const words = (await drawnWith(monthly)).title
+  const words = (await drawnWith(monthly)).across
   expect(words).not.toBe('')
   for (const theme of THEMES) {
     const expected = await chosen(page, theme)
@@ -122,7 +124,8 @@ test("the run's own and worker charts redraw in each theme's palette and fonts, 
     const drawn = await drawnWith(monthly)
     expect(drawn.colorway, `the worker's figure takes the ${theme} palette`).toBe(expected.first)
     expect(drawn.family, `ticks in the ${theme} theme's figures font`).toBe(expected.mono)
-    expect(drawn.title, 'the worker figure keeps its title').toBe(words)
+    expect(drawn.across, "the worker's figure keeps its axes' words").toBe(words)
+    expect(drawn.title, 'the card alone gives the title').toBe('')
   }
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

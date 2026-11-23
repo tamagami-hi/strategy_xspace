@@ -17,6 +17,7 @@ export interface RunSetup {
   capital?: string
   benchmark?: string
   plan?: string
+  slippage?: string
 }
 
 export function menu(page: Page) {
@@ -132,7 +133,7 @@ export async function buildAndRun(page: Page, name: string, setup: RunSetup = {}
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Slippage, % of premium').fill('0.5')
+  await page.getByLabel('Slippage, % of premium').fill(setup.slippage ?? '0.5')
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
   await startTheRun(page, setup)

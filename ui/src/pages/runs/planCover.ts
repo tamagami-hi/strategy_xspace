@@ -2,6 +2,7 @@ import type { Range } from '../../api/queries/strategies'
 import type { PlanRow } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
 import { kindName } from '../../format/causes'
+import { formatRupees } from '../../format/rupees'
 
 const DAY_MS = 86_400_000
 const NO_PLAN = 'none (excl. brokerage)'
@@ -48,6 +49,43 @@ export function uncovered(plans: PlanRow[], chosen: string, kinds: string[], ran
     }
     return first > range.from ? [{ kind, from: first }] : []
   })
+}
+
+export interface Nothing {
+  kind: string
+  why: 'percentage' | 'cap'
+}
+
+function inForce(rows: PlanRow[], range: Range): PlanRow[] {
+  const dated = rows.toSorted((left, right) => left.effective_from.localeCompare(right.effective_from))
+  const first = dated.findLastIndex((row) => row.effective_from <= range.from)
+  return dated.slice(Math.max(first, 0)).filter((row) => row.effective_from <= range.to)
+}
+
+function whyNothing(row: PlanRow): Nothing['why'] | null {
+  if (row.pct_ppb === null) {
+    return null
+  }
+  if (row.pct_ppb === 0) {
+    return 'percentage'
+  }
+  return row.cap_paise === 0 ? 'cap' : null
+}
+
+export function chargesNothing(plans: PlanRow[], chosen: string, kinds: string[], range: Range | null): Nothing[] {
+  const named = plans.find((row) => String(row.id) === chosen)?.name
+  if (named === undefined || range === null) {
+    return []
+  }
+  return kinds.flatMap((kind): Nothing[] => {
+    const rows = plans.filter((row) => row.name === named && row.instrument_kind === kind)
+    const why = inForce(rows, range).map(whyNothing).find((each) => each !== null)
+    return why === undefined || why === null ? [] : [{ kind, why }]
+  })
+}
+
+export function nothingText(plan: string, { kind, why }: Nothing) {
+  return `${plan} charges ${formatRupees(0)} an order on ${kindName(kind)}: its ${why} is 0`
 }
 
 function dayBefore(date: string) {

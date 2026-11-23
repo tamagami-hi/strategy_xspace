@@ -1,9 +1,9 @@
 import type { DayRow, Metric, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
-import { causesLine } from '../format/causes'
+import { causesLine, causesOf } from '../format/causes'
 import { counted, unitOf } from '../format/counts'
 import { UNKNOWN } from '../format/unknown'
-import { isGap, longestDrawdown } from './drawdown'
+import { longestDrawdown, sessionsOf } from './drawdown'
 import { PSR_BENCHMARK } from './metricList'
 import {
   EXCL_BROKERAGE,
@@ -123,7 +123,7 @@ function keptView(days: DayRow[] | null): TileView {
   if (days === null) {
     return { label: 'Days kept', value: 'reading…', sample: '' }
   }
-  const sessions = days.filter((day) => !isGap(day))
+  const sessions = sessionsOf(days)
   const removed = sessions.filter((day) => !day.kept).map((day) => day.removed_by ?? "the strategy's filters")
   const named = [...new Set(removed)].map((filter) => `${filter} ${removed.filter((each) => each === filter).length}`)
   const gaps = days.length - sessions.length
@@ -135,14 +135,18 @@ function keptView(days: DayRow[] | null): TileView {
   }
 }
 
-function longestView(days: DayRow[] | null): TileView {
+function longestView({ days, unknown }: TileBasis): TileView {
   const label = 'Longest drawdown'
   if (days === null) {
     return { label, value: 'reading…', sample: '' }
   }
   const longest = longestDrawdown(days)
+  const sample = counted(sessionsOf(days).length, 'days')
+  if (longest === UNKNOWN) {
+    return { label, value: UNKNOWN, tone: UNKNOWN, sample, more: [causesOf(unknown, 'net_pnl')] }
+  }
   if (longest === null) {
-    return { label, value: 'none', sample: counted(days.length, 'days') }
+    return { label, value: 'none', sample }
   }
   const ending = longest.recovered ? 'recovered' : 'not yet recovered'
   return {
@@ -181,7 +185,7 @@ export function metricTile(line: TileLine, metrics: Metrics, basis: TileBasis = 
     return { ...keptView(basis.days), tip }
   }
   if (key === 'longest_drawdown') {
-    return { ...longestView(basis.days), tip }
+    return { ...longestView(basis), tip }
   }
   if (key === 'family_trials') {
     return { ...trialsView(basis.trials), tip }

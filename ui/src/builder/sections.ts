@@ -1,6 +1,7 @@
 import type { Problem } from '../api/types'
 import type { SectionMark } from '../components/SectionIndex'
 import { type Draft, type ParameterDraft, WEEKDAYS, notDates, waits } from './draft'
+import { hasOverallStop, isMoreOverallSet } from './overallSet'
 import { fractionOfPercent } from './values'
 
 export type SectionKey = 'basics' | 'timing' | 'entry' | 'legs' | 'exits' | 'filters' | 'parameters' | 'execution'
@@ -66,7 +67,7 @@ const NOTHING_SET: Partial<Record<SectionKey, Check>> = {
   filters: keepsEveryDay,
   parameters: (draft) => draft.parameters.length === 0,
   exits: (draft) =>
-    draft.overallStop.trim() === '' && draft.overallTargetKind === 'none' && draft.exits.length === 0 && draft.hybridMode === 'none',
+    !hasOverallStop(draft) && draft.overallTargetKind === 'none' && draft.exits.length === 0 && !isMoreOverallSet(draft),
 }
 
 export function sectionMark(section: BuilderSection, draft: Draft, issues: readonly Problem[]): SectionMark {

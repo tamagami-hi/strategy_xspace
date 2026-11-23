@@ -164,7 +164,7 @@ describe('the statistics tab', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Mean daily net P&L, permutation p-value',
-      '0.0312 p-value',
+      'p-value 0.0312',
       '61',
       '',
       'sign-flip permutation test',

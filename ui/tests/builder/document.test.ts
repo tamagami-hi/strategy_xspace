@@ -237,7 +237,7 @@ describe('the parameters', () => {
       at: bound('entry_time'),
       exitTime: bound('exit'),
       overallStop: bound('stop'),
-      legs: [{ ...bare, lots: bound('n'), stopValue: sl, reentries: bound('tries'), strike: 'exact', strikeRupees: bound('strike') }],
+      legs: [{ ...bare, lots: bound('n'), stopValue: sl, reentryKind: 're_cost', reentries: bound('tries'), strike: 'exact', strikeRupees: bound('strike') }],
     })
     expect(made.timing.entry).toEqual({ at: { param: 'entry_time' } })
     expect(made.timing.exit_time).toEqual({ param: 'exit' })

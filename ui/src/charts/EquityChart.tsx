@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
+import { curveStop, drawnPart } from './curve'
 import type { Mark } from './fillMarks'
 import { type LinePoint, PriceChart } from './PriceChart'
 
@@ -24,9 +25,18 @@ function markOf(fill: FillRow, daily: boolean): Mark {
   return { ts: daily ? dayStart(fill.date) : fill.ts, text: fillLine(fill, daily), side: fill.side }
 }
 
-export function fillMarks(fills: FillRow[], daily: boolean, days: Pick<DayRow, 'date' | 'kept'>[] | undefined) {
+export function fillMarks(
+  fills: FillRow[],
+  curve: Pick<EquityCurve, 'resolution' | 'points'>,
+  days: Pick<DayRow, 'date' | 'kept'>[] | undefined,
+): Mark[] {
   const kept = new Set(days?.filter((day) => day.kept).map((day) => day.date))
-  return fills.filter((fill) => !daily || kept.has(fill.date)).map((fill) => markOf(fill, daily))
+  const stop = curveStop(curve.points)
+  const end = stop === null ? Number.POSITIVE_INFINITY : pointOf(stop).ts
+  return fills
+    .filter((fill) => kept.has(fill.date))
+    .map((fill) => markOf(fill, curve.resolution === 'day'))
+    .filter((mark) => mark.ts < end)
 }
 
 export function EquityChart({
@@ -38,9 +48,9 @@ export function EquityChart({
   fills: FillRow[] | undefined
   days: DayRow[] | undefined
 }) {
-  const points = useMemo(() => curve?.points.map(pointOf) ?? [], [curve])
+  const points = useMemo(() => drawnPart(curve?.points ?? []).map(pointOf), [curve])
   const marks = useMemo(
-    () => (fills === undefined ? NO_MARKS : fillMarks(fills, curve?.resolution === 'day', days)),
+    () => (fills === undefined || curve === undefined ? NO_MARKS : fillMarks(fills, curve, days)),
     [fills, curve, days],
   )
   return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} />

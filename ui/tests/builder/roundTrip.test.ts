@@ -27,6 +27,19 @@ describe('fromDocument, the reverse of toDocument', () => {
     again({ ...straddle(), ...patch })
   })
 
+  it('reads back no overall stop as none, and a leg with no re-entry as none', () => {
+    const draft: Draft = { ...straddle(), overallStopKind: 'none', overallStop: '' }
+    expect(fromDocument(toDocument(draft))).toEqual(draft)
+  })
+
+  it('keeps a stored re-entry as it was saved, one that never re-enters among them', () => {
+    const legs = [{ ...leg('a', 'CE'), reentryKind: 're_cost' as const, reentries: '0' }]
+    const stored = toDocument({ ...straddle(), legs })
+    expect(stored.legs[0].reentry).toEqual({ on: 'stop_loss', type: 're_cost', max_count: 0 })
+    expect(readDocument(stored).unread).toEqual([])
+    expect(fromDocument(stored).legs[0]).toMatchObject({ reentryKind: 're_cost', reentries: '0' })
+  })
+
   it('reads back a range breakout from each source', () => {
     const base = straddle().breakout
     const entry = { entryKind: 'range_breakout', entry: 'between' } as const

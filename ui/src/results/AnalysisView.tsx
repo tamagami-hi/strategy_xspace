@@ -1,10 +1,7 @@
 import { useAnalysis, useFigure, useReport, useRequestAnalysis } from '../api/queries/analyses'
 import type { AnalysisDetail, AnalysisItem, AnalysisReport, NewAnalysis } from '../api/types/analyses'
 import { Card } from '../components/Card'
-import { percentOfFraction } from '../builder/values'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
-import { formatRupees } from '../format/rupees'
-import { UNKNOWN } from '../format/unknown'
 import { Problems, problemsOf } from '../pages/admin/Problems'
 import { FailedRead } from '../components/FailedRead'
 import { ReadAgain } from '../components/ReadAgain'
@@ -18,77 +15,9 @@ import {
   groupAbout,
   groupOfFigure,
   groupOfItem,
-  itemLabel,
 } from './analysisLabels'
 import { endedText, requestedText, unfinishedText } from './analysisStatus'
-
-const PAISE_UNIT = 'paise'
-const RUPEE_UNIT = '₹'
-const PAISE_PER_RUPEE = 100
-const SIGNIFICANT_DIGITS = 4
-const WHOLE_CAPITAL = 1
-
-function significant(value: number) {
-  return String(Number(value.toPrecision(SIGNIFICANT_DIGITS)))
-}
-
-function rupeesText(rupees: number) {
-  return formatRupees(rupees * PAISE_PER_RUPEE)
-}
-
-function scaled(unit = '') {
-  if (unit.startsWith(PAISE_UNIT)) {
-    return { show: formatRupees, suffix: unit.slice(PAISE_UNIT.length) }
-  }
-  if (unit.startsWith(RUPEE_UNIT)) {
-    return { show: rupeesText, suffix: unit.slice(RUPEE_UNIT.length) }
-  }
-  return { show: significant, suffix: unit === '' ? '' : ` ${unit}` }
-}
-
-function unknownText({ error, params }: AnalysisItem) {
-  const reason = error ?? params?.reason
-  return typeof reason === 'string' ? `${UNKNOWN}: ${reason}` : UNKNOWN
-}
-
-function valueOf(item: AnalysisItem) {
-  if (item.value === null) {
-    return item.needs ? `needs ${item.needs}` : unknownText(item)
-  }
-  const { show, suffix } = scaled(item.unit)
-  return `${show(item.value)}${suffix}`
-}
-
-function intervalOf(item: AnalysisItem) {
-  if (!item.ci) {
-    return ''
-  }
-  const { show, suffix } = scaled(item.unit)
-  const [low, high] = item.ci
-  return `${show(low)} to ${show(high)}${suffix}`
-}
-
-function ruinText(level: unknown) {
-  if (typeof level !== 'number') {
-    return ''
-  }
-  return level === WHOLE_CAPITAL
-    ? 'ruin at equity reaching zero'
-    : `ruin at a loss of ${percentOfFraction(level)}% of capital`
-}
-
-function pValueText(value: unknown) {
-  return typeof value === 'number' ? `p-value ${significant(value)}` : ''
-}
-
-function said(text: unknown) {
-  return typeof text === 'string' ? text : ''
-}
-
-function methodOf({ method, params }: AnalysisItem) {
-  const notes = [ruinText(params?.ruin_level), pValueText(params?.p_value), said(params?.reading), said(params?.label)]
-  return [method, ...notes].filter(Boolean).join('; ')
-}
+import { ReportTable } from './ReportTable'
 
 function partialText({ failed, missing }: AnalysisReport) {
   const parts = [
@@ -97,34 +26,6 @@ function partialText({ failed, missing }: AnalysisReport) {
     missing.tables?.length ? `tables not written: ${missing.tables.join(', ')}` : '',
   ]
   return `This report is partial: ${parts.filter((part) => part !== '').join('; ')}`
-}
-
-function ReportTable({ title, items }: { title: string; items: [string, AnalysisItem][] }) {
-  return (
-    <div className={styles.wide}>
-      <table aria-label={`${title} in numbers`} className={styles.metrics}>
-        <thead>
-          <tr>
-            {['Number', 'Value', 'Basis', 'Interval', 'Method', 'Seed'].map((header) => (
-              <th key={header}>{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map(([name, item]) => (
-            <tr key={name}>
-              <td title={name}>{itemLabel(name)}</td>
-              <td data-figure={item.value !== null || undefined}>{valueOf(item)}</td>
-              <td data-figure>{item.n}</td>
-              <td data-figure>{intervalOf(item)}</td>
-              <td>{methodOf(item)}</td>
-              <td data-figure>{item.seed}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
 }
 
 export function FigureBody({ id, name }: { id: string; name: string }) {

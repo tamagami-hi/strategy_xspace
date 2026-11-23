@@ -151,7 +151,7 @@ test('the marked straddle runs and is analysed', async ({ page }) => {
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
-  await buildAndRun(page, STRATEGY)
+  await buildAndRun(page, STRATEGY, { slippage: '' })
   runPath = new URL(page.url()).pathname
   await page.getByRole('tab', { name: 'Performance' }).click()
   const monthly = page.getByRole('region', { name: 'Returns' }).getByRole('region', { name: 'Monthly P&L' })

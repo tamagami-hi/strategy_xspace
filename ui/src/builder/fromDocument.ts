@@ -143,6 +143,9 @@ function overallStopFrom(value: unknown): Partial<Draft> {
   if (stop.type === 'premium_pct') {
     return { overallStopKind: 'premium_pct', overallStop: text(stop.value) }
   }
+  if (stop.type === undefined) {
+    return { overallStopKind: 'none', overallStop: '' }
+  }
   const amount = stop.value_paise
   return { overallStopKind: 'mtm', overallStop: typeof amount === 'number' ? rupeesText(-amount) : text(amount) }
 }

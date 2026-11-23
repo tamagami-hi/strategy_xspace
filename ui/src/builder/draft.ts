@@ -68,7 +68,7 @@ export interface LegDraft {
   checkOn: CheckKind
   checkTimeframe: string
   reentries: string
-  reentryKind: ReentryKind
+  reentryKind: 'none' | ReentryKind
   reentryOn: ReentryOn
   momentum: MomentumKind
   momentumValue: string
@@ -145,7 +145,7 @@ export interface Draft {
   exits: ExitDraft[]
   legs: LegDraft[]
   lazyLegs: LegDraft[]
-  overallStopKind: OverallKind
+  overallStopKind: 'none' | OverallKind
   overallStop: string
   overallTargetKind: 'none' | OverallKind
   overallTarget: string
@@ -215,8 +215,8 @@ export function leg(id: string, side: 'CE' | 'PE'): LegDraft {
     trailBy: '',
     checkOn: 'ltp',
     checkTimeframe: '1m',
-    reentries: '1',
-    reentryKind: 're_cost',
+    reentries: '',
+    reentryKind: 'none',
     reentryOn: 'stop_loss',
     momentum: 'none',
     momentumValue: '',
@@ -267,7 +267,7 @@ export function straddle(): Draft {
     from: '09:20:00',
     to: '09:30:00',
     exitTime: '15:15:00',
-    noReentryAfter: '14:30:00',
+    noReentryAfter: '',
     dte: [...DTES],
     dteEvery: false,
     dteMore: '',

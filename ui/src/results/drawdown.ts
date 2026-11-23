@@ -1,9 +1,9 @@
 import type { DayRow } from '../api/types'
+import { isGap } from '../format/dayStatus'
+import { UNKNOWN } from '../format/unknown'
 
-const GAPS = ['no_data', 'axis_untrusted']
-
-export function isGap(day: Pick<DayRow, 'status'>) {
-  return GAPS.includes(day.status)
+export function sessionsOf<D extends Pick<DayRow, 'status'>>(days: D[]): D[] {
+  return days.filter((day) => !isGap(day))
 }
 
 export interface LongestDrawdown {
@@ -23,14 +23,16 @@ function extended(open: LongestDrawdown | null, date: string): LongestDrawdown {
     : { ...open, days: open.days + 1, end: date }
 }
 
-export function longestDrawdown(days: Pick<DayRow, 'date' | 'status' | 'net_pnl_paise'>[]) {
+export type Longest = LongestDrawdown | null | typeof UNKNOWN
+
+export function longestDrawdown(days: Pick<DayRow, 'date' | 'status' | 'net_pnl_paise'>[]): Longest {
   let equity = 0
   let peak = 0
   let open: LongestDrawdown | null = null
   let longest: LongestDrawdown | null = null
-  for (const day of days.filter((each) => !isGap(each))) {
+  for (const day of sessionsOf(days)) {
     if (day.net_pnl_paise === null) {
-      break
+      return UNKNOWN
     }
     equity += day.net_pnl_paise
     if (equity < peak) {

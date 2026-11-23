@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HelpLine, MoreOptions } from '../../src/builder/Disclosure'
@@ -115,6 +115,39 @@ describe('the sections of the builder', () => {
     expect(leg.getByLabelText('Stop-loss')).toBeVisible()
     expect(leg.getByLabelText('Re-entry')).toBeVisible()
     expect(leg.getByLabelText('Momentum')).toBeVisible()
+  })
+
+  it('says on the closed row what its opened part holds, so a re-entry is never hidden', async () => {
+    await open()
+    const leg = within(screen.getByRole('group', { name: 'Leg 1' }))
+    const opener = leg.getByRole('button', { name: 'Stops, targets and re-entry' })
+    await userEvent.click(opener)
+    await userEvent.selectOptions(leg.getByLabelText('Re-entry'), 're_cost')
+    await userEvent.type(leg.getByLabelText('Re-entries at cost'), '1')
+    await userEvent.selectOptions(leg.getByLabelText('Checked on'), 'touch')
+    await userEvent.click(opener)
+    expect(leg.getByLabelText('Re-entry')).not.toBeVisible()
+    expect(leg.getByText('a 25% stop, checks its levels on the touch, re-enters once at cost after its stop')).toBeVisible()
+  })
+
+  it('says beside a closed More options what is set inside it, and nothing while it is open or holds nothing', async () => {
+    await open()
+    const exits = within(screen.getByRole('group', { name: 'Exits and risk' }))
+    const more = exits.getByRole('button', { name: /^More options/ })
+    expect(exits.queryByText(/^Set here/)).not.toBeInTheDocument()
+    await userEvent.click(more)
+    await userEvent.selectOptions(exits.getByLabelText('Overall re-entry'), 're_asap')
+    await userEvent.type(exits.getByLabelText('Overall re-entries'), '1')
+    expect(exits.queryByText(/^Set here/)).not.toBeInTheDocument()
+    await userEvent.click(more)
+    expect(exits.getByText('Set here: the whole strategy re-enters once straight away after its overall stop.')).toBeVisible()
+    const timing = within(screen.getByRole('group', { name: 'Timing' }))
+    await userEvent.click(timing.getByRole('button', { name: /^More options/ }))
+    fireEvent.change(timing.getByLabelText('No re-entry after'), { target: { value: '14:30:00' } })
+    await userEvent.click(timing.getByRole('button', { name: /^More options/ }))
+    expect(timing.getByText('Set here: no re-entry after 14:30.')).toBeVisible()
+    const execution = within(screen.getByRole('group', { name: 'Execution' }))
+    expect(execution.getByText('Set here: strikes are chosen by LTP; a leg that cannot be resolved skips the day.')).toBeVisible()
   })
 
   it('opens a leg the server refused a stop of, and every leg once the entry waits on momentum', async () => {

@@ -87,6 +87,14 @@ function open(name: keyof typeof PAGES) {
 }
 
 describe('AdminCostsPage: brokerage plans', () => {
+  it('says how to enter a flat fee: the percentage and the cap left blank', () => {
+    tables({})
+    open('Brokerage plans')
+    expect(screen.getByRole('form', { name: 'Enter a brokerage plan' })).toHaveTextContent(
+      'For a flat fee leave the percentage and the cap blank: an order pays the lesser of its fee and its percentage up to the cap, so a 0 in either charges nothing.',
+    )
+  })
+
   it('enters a plan with paise as numbers and the percentage as typed', async () => {
     const sent = tables({ [`POST ${PLANS}`]: json(plan(4, 'flat 20', false), 201) })
     open('Brokerage plans')

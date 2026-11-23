@@ -50,6 +50,9 @@ export const EARLY_DAY = { ...DAY, charges_paise: null, net_pnl_paise: null, unk
 export const PRICED_DAY = { ...DAY, date: '2026-10-22', unknown: [] }
 export const EARLY_TRADE = { ...TRADE, charges_nano_paise: null, net_pnl_nano_paise: null, unknown: PARTS }
 
+const EARLY_OPEN = Date.parse('2026-10-19T09:15:00+05:30')
+const DAYS_BETWEEN_MS = 3 * 86_400_000
+
 const TRADES = json({
   view: 'base',
   items: [EARLY_TRADE],
@@ -75,6 +78,14 @@ export function lateRoutes() {
   return {
     [`GET ${RUN}/metrics?adjustment=base`]: json({ view: 'base', metrics: LATE_METRICS, unknown: LATE_UNKNOWN }),
     [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [EARLY_DAY, PRICED_DAY] }),
+    [`GET ${RUN}/equity?adjustment=base`]: json({
+      view: 'base',
+      resolution: 'downsampled',
+      points: [
+        { ts: EARLY_OPEN, date: EARLY_DAY.date, equity_paise: null },
+        { ts: EARLY_OPEN + DAYS_BETWEEN_MS, date: PRICED_DAY.date, equity_paise: null },
+      ],
+    }),
     [`GET ${RUN}/trades?adjustment=base&limit=500`]: TRADES,
     [`GET ${RUN}/trades?adjustment=base&limit=20`]: TRADES,
     [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),

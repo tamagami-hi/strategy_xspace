@@ -1,12 +1,11 @@
 import type { ChartTheme } from './chartTheme'
-import { plotlyScale, rootFontPixels } from './figures'
+import { compactMargin, plotlyScale, rootFontPixels } from './figures'
 
 type Plain = Record<string, unknown>
 
 const TRANSPARENT = 'rgba(0,0,0,0)'
 const TICK_REM = 0.75
 const LABEL_REM = 0.8125
-const TITLE_REM = 0.875
 const HAIRLINE_REM = 0.0625
 const LINE_REM = 0.125
 const MARKER_REM = 0.5
@@ -15,6 +14,7 @@ const BAR_END_REM = 0.125
 const HEX = /^#[0-9a-f]{6}$/i
 const RGBA = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/i
 const COLOUR_KEYS = new Set(['color', 'fillcolor'])
+const LEVEL_LEGEND = { orientation: 'h', x: 0, xanchor: 'left', y: 1, yanchor: 'bottom' }
 
 const WORKER_COLOURS: Record<string, (theme: ChartTheme) => string> = {
   '#1f77b4': (theme) => theme.series[0],
@@ -102,6 +102,7 @@ function sizes() {
 function axisOf(theme: ChartTheme, size: (rems: number) => number) {
   const hairline = size(HAIRLINE_REM)
   return {
+    automargin: true,
     gridcolor: theme.grid,
     gridwidth: hairline,
     zerolinecolor: theme.axis,
@@ -124,7 +125,6 @@ function layoutTemplate(theme: ChartTheme, size: (rems: number) => number) {
     paper_bgcolor: TRANSPARENT,
     plot_bgcolor: TRANSPARENT,
     font: label,
-    title: { font: { family: theme.body, color: theme.text, size: size(TITLE_REM) }, x: 0, xanchor: 'left', xref: 'paper' },
     colorway: theme.series,
     colorscale: {
       sequential: plotlyScale(theme.sequential),
@@ -174,8 +174,26 @@ export function themedData(data: unknown[], theme: ChartTheme): unknown[] {
   return themedList(data, theme)
 }
 
+export function figureNote(layout: object | undefined): string | null {
+  const { title } = { ...layout } as Plain
+  const subtitle = isPlain(title) && isPlain(title.subtitle) ? title.subtitle.text : null
+  return typeof subtitle === 'string' ? subtitle : null
+}
+
+function marginOf(margin: unknown, titled: boolean) {
+  const room = compactMargin()
+  const own = isPlain(margin) ? margin : {}
+  return { ...room, ...own, ...(titled ? { t: room.t } : {}) }
+}
+
 export function themedLayout(layout: object | undefined, theme: ChartTheme): object {
   const size = sizes()
-  const own = themedObject({ ...layout }, theme)
-  return { ...own, template: { layout: layoutTemplate(theme, size), data: dataTemplate(theme, size) }, autosize: true }
+  const { title, margin, legend, ...own } = themedObject({ ...layout }, theme)
+  return {
+    ...own,
+    margin: marginOf(margin, title !== undefined),
+    legend: { ...(isPlain(legend) ? legend : {}), ...LEVEL_LEGEND },
+    template: { layout: layoutTemplate(theme, size), data: dataTemplate(theme, size) },
+    autosize: true,
+  }
 }

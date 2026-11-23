@@ -5,7 +5,7 @@ import { json } from '../admin/serve'
 import { metrics } from '../../results/fixtures'
 import { CLOSE_1540, JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, job, page, run, shared } from '../runs/fixtures'
 import { SWEEP } from '../sweeps/fixtures'
-import { SWEEPS_PATH, renderHome, renderPlainHome } from './homeFixtures'
+import { ANALYSES_PATH, SWEEPS_PATH, renderHome, renderPlainHome } from './homeFixtures'
 
 function strategy(id: string, updated: number) {
   return { id, name: `strategy ${id}`, latest_version: 3, updated_ts: updated, runs: 0, copied_from: null }
@@ -133,12 +133,58 @@ describe('the home', () => {
     ])
     const finished = screen.getByRole('list', { name: 'Finished lately' })
     expect(within(finished).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-      '2026-10-30 15:40AnalysisThe analysisfailed',
+      '2026-10-30 15:40The analysisfailed',
       '2026-10-30 15:39Runthe October rundone',
     ])
     expect(within(finished).getByRole('link', { name: 'the October run' })).toHaveAttribute('href', '/runs/run-1')
     const card = screen.getByRole('region', { name: 'Activity' })
     expect(within(card).getByRole('link', { name: 'Jobs' })).toHaveAttribute('href', '/jobs')
+  })
+
+  it('names an analysis by what it analysed, waiting or finished, and links to it', async () => {
+    const listed = (id: string, kind: string, subjects: { id: string; name: string | null }[], patch = {}) => ({
+      id,
+      kind: 'full',
+      status: 'done',
+      subject_kind: kind,
+      subjects,
+      adjustment_id: null,
+      owner: { username: 'admin' },
+      created_ts: 0,
+      finished_ts: 0,
+      ...patch,
+    })
+    renderHome({
+      [ANALYSES_PATH]: json(
+        page([
+          listed('a1', 'run', [{ id: 'r1', name: 'NIFTY 09:20 short straddle, 2026-07-23 to 2026-11-23' }]),
+          listed('a2', 'compare', [
+            { id: 'r1', name: 'the straddle' },
+            { id: 'r2', name: 'the strangle' },
+          ]),
+          listed('a3', 'sweep', [{ id: 'w1', name: null }]),
+        ]),
+      ),
+      [JOBS_PATH]: json(
+        page([
+          job('1', { status: 'done', kind: 'analysis', target: { analysis_id: 'a1' }, finished_ts: CLOSE_1540 - 60_000 }),
+          job('2', { status: 'running', kind: 'analysis', target: { analysis_id: 'a2' } }),
+          job('3', { status: 'done', kind: 'analysis', target: { analysis_id: 'a3' }, finished_ts: CLOSE_1540 - 120_000 }),
+          job('4', { status: 'done', kind: 'analysis', target: { analysis_id: 'a4' }, finished_ts: CLOSE_1540 - 180_000 }),
+        ]),
+      ),
+    })
+    const strip = await screen.findByRole('list', { name: 'Running and queued' })
+    expect(within(strip).getByRole('link', { name: 'Analysis of the straddle and the strangle' })).toHaveAttribute('href', '/analyses/a2')
+    const finished = screen.getByRole('list', { name: 'Finished lately' })
+    expect(within(finished).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Analysis of NIFTY 09:20 short straddle, 2026-07-23 to 2026-11-23',
+      'Analysis of a sweep since removed',
+      'The analysis',
+    ])
+    expect(within(finished).getAllByRole('listitem')[0]).toHaveTextContent(
+      /^2026-10-30 15:39Analysis of NIFTY 09:20 short straddle, 2026-07-23 to 2026-11-23done$/,
+    )
   })
 
   it('shows the five strategies changed most recently, each with a run and a sweep of its latest version', async () => {

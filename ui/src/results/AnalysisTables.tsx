@@ -1,0 +1,123 @@
+import { useId, useState } from 'react'
+import { useTable } from '../api/queries/analyses'
+import type { TableRow, TableValue } from '../api/types/analyses'
+import { Card } from '../components/Card'
+import { ReadFailure } from '../components/ReadFailure'
+import { type Column, VirtualTable } from '../components/VirtualTable'
+import { ChevronDownIcon } from '../components/icons'
+import { readableDetail } from '../format/detail'
+import { formatRupees } from '../format/rupees'
+import { istDate, istSeconds } from '../format/time'
+import { UNKNOWN } from '../format/unknown'
+import styles from '../styles/results.module.css'
+import { measureText } from './measureText'
+import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
+
+const TIME = 'ts'
+const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
+const MEASURED = ['value', 'low', 'high']
+const MONEY_OF: Record<string, readonly string[]> = {
+  attribution_days: ['delta', 'gamma', 'theta', 'vega'],
+  stability_rolling: ['mean', 'volatility'],
+  conditioning_target: ['raw', 'targeted'],
+  distribution_qq: ['ordered'],
+  montecarlo_fan: ['p5', 'p25', 'p50', 'p75', 'p95'],
+}
+
+interface Placed {
+  at: number
+  row: TableRow
+}
+
+function numberText(table: string, column: string, value: number, row: TableRow) {
+  if (column === TIME) {
+    return `${istDate(value)} ${istSeconds(value)}`
+  }
+  const measure = row.metric ?? row.measure
+  if (typeof measure === 'string' && MEASURED.includes(column)) {
+    return measureText(measure, value)
+  }
+  return MONEY_OF[table]?.includes(column) ? formatRupees(value) : measureText(column, value)
+}
+
+function wordsText(text: string) {
+  if (text.startsWith('{')) {
+    return readableDetail(JSON.parse(text))
+  }
+  return CODE.test(text) ? inWords(text) : text
+}
+
+export function cellText(table: string, column: string, row: TableRow) {
+  const value: TableValue = row[column] ?? null
+  if (value === null) {
+    return UNKNOWN
+  }
+  if (typeof value === 'number') {
+    return numberText(table, column, value, row)
+  }
+  return typeof value === 'string' ? wordsText(value) : value ? 'yes' : 'no'
+}
+
+function columnsOf(table: string, rows: TableRow[]): Column<Placed>[] {
+  return shownColumns(Object.keys(rows[0] ?? {})).map((column) => ({
+    key: column,
+    header: columnTitle(column),
+    cell: ({ row }) => cellText(table, column, row),
+  }))
+}
+
+function Rows({ id, name }: { id: string; name: string }) {
+  const table = useTable(id, name)
+  const rows = table.data?.rows ?? []
+  return (
+    <>
+      <ReadFailure what="The table" query={table} />
+      {table.isPending && <p className={styles.note}>Reading the table…</p>}
+      {table.data && (
+        <VirtualTable
+          label={tableTitle(name)}
+          columns={columnsOf(name, rows)}
+          rows={rows.map((row, at) => ({ at, row }))}
+          rowKey={({ at }) => at}
+          empty="The table holds no row"
+        />
+      )}
+    </>
+  )
+}
+
+function Table({ id, name }: { id: string; name: string }) {
+  const [open, setOpen] = useState(false)
+  const body = useId()
+  return (
+    <div className={styles.reportTable}>
+      <button
+        type="button"
+        data-variant="ghost"
+        className={styles.reportTableButton}
+        aria-expanded={open}
+        aria-controls={body}
+        onClick={() => setOpen(!open)}
+      >
+        {tableTitle(name)}
+        <ChevronDownIcon />
+      </button>
+      <div id={body} hidden={!open}>
+        {open && <Rows id={id} name={name} />}
+      </div>
+    </div>
+  )
+}
+
+export function AnalysisTables({ id, names }: { id: string; names: string[] }) {
+  if (names.length === 0) {
+    return null
+  }
+  return (
+    <Card title="Tables" description="The rows behind the numbers and the figures; open one to read it.">
+      {names.map((name) => (
+        <Table key={name} id={id} name={name} />
+      ))}
+    </Card>
+  )
+}

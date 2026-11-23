@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Figure } from '../../charts/PlotlyFigure'
 import { ApiError, getJson, sendJson } from '../client'
 import { paced } from '../paced'
-import type { AnalysisCreated, AnalysisDetail, AnalysisReport, Comparison, NewAnalysis } from '../types/analyses'
+import type {
+  AnalysisCreated,
+  AnalysisDetail,
+  AnalysisReport,
+  AnalysisTable,
+  Comparison,
+  NewAnalysis,
+} from '../types/analyses'
 import { useToken } from './admin'
 
 const ANALYSIS_POLL_MS = 2_000
@@ -42,6 +49,13 @@ export function useFigure(id: string, name: string) {
   return useQuery({
     queryKey: ['analyses', id, 'figures', name],
     queryFn: () => paced(() => getJson<Figure>(`/api/v1/analyses/${id}/figures/${name}`)),
+  })
+}
+
+export function useTable(id: string, name: string) {
+  return useQuery({
+    queryKey: ['analyses', id, 'tables', name],
+    queryFn: () => getJson<AnalysisTable>(`/api/v1/analyses/${id}/tables/${name}`),
   })
 }
 

@@ -11,8 +11,8 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { kindTitle } from './kindNames'
+import { REMOVED, subjectNames } from './subjectNames'
 
-const REMOVED = { run: 'a run since removed', sweep: 'a sweep since removed' }
 const EMPTY = 'No analysis yet. Each run and sweep gets one once it is done, and a result asks for more.'
 
 function subjectLink(kind: AnalysisListItem['subject_kind'], subject: AnalysisSubject) {
@@ -49,10 +49,6 @@ function viewText({ subject_kind: kind, adjustment_id: adjustment }: AnalysisLis
     return "each run's base view"
   }
   return adjustment === null ? 'the base view' : 'an adjustment'
-}
-
-function subjectWords({ subject_kind: kind, subjects }: AnalysisListItem) {
-  return subjects.map((subject) => subject.name ?? (kind === 'sweep' ? REMOVED.sweep : REMOVED.run)).join(' ')
 }
 
 function columns(me: string | undefined): Column<AnalysisListItem>[] {
@@ -104,7 +100,7 @@ export function AnalysisListPage() {
         columns={columns(me)}
         rows={analyses.data ?? []}
         rowKey={(analysis) => analysis.id}
-        searchText={(analysis) => `${kindTitle(analysis.kind)} ${subjectWords(analysis)} ${analysis.status}`}
+        searchText={(analysis) => `${kindTitle(analysis.kind)} ${subjectNames(analysis)} ${analysis.status}`}
         filters={filters(me)}
         empty={analyses.isPending ? 'Reading the analyses…' : EMPTY}
       />

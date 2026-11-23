@@ -45,6 +45,9 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
   await expect(rate).toContainText('unknown wins')
   await expect(rate).not.toContainText('0 wins')
   await expect(page.getByRole('region', { name: 'Daily P&L' }).getByText(/with no net P&L (is|are) not drawn: Brokerage/)).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Equity' }).getByText(/^The curve stops on 2026-10-\d\d, the first day with no net P&L: Brokerage/),
+  ).toBeVisible()
   await page.getByRole('tab', { name: 'Days' }).click()
   const early = page.getByRole('table', { name: 'Days' }).getByRole('row', { name: /^2026-10-19/ })
   await expect(early).toContainText('unknownbrokerage, GST')

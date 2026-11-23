@@ -13,6 +13,7 @@ describe('the strategy in plain words', () => {
       'A 25% stop on each leg; an overall stop at ₹6000 of MTM loss.',
       'Exits at 15:15.',
       'On DTE 0 to 6, every weekday.',
+      'Strikes are chosen by LTP; a leg that cannot be resolved skips the day.',
       'Slippage unset.',
     ])
   })
@@ -29,6 +30,7 @@ describe('the strategy in plain words', () => {
       'Leg a: a ₹20 stop; leg b: a 25% stop and a 50% target; leg c: no stop or target; an overall stop at ₹6000 of MTM loss.',
       'Exits at 15:15.',
       'On DTE 0 to 6, every weekday.',
+      'Strikes are chosen by LTP; a leg that cannot be resolved skips the day.',
       'Slippage unset.',
     ])
   })
@@ -42,7 +44,7 @@ describe('the strategy in plain words', () => {
       'Sell 1 lot ATM CE and sell 1 lot ATM PE on NIFTY between 09:20 and parameter late, when spot > 25000 turns true.',
     )
     expect(words({ entry: 'between', entryKind: 'range_breakout', breakout: { ...straddle().breakout, start: '09:15:00', end: '09:30:00' } })[0]).toMatch(
-      /, on a breakout of the 09:15 to 09:30 range\.$/,
+      /, on a breakout of either end of the 09:15 to 09:30 range\.$/,
     )
     expect(words({ entry: 'between', entryKind: 'momentum' })[0]).toMatch(/, once each leg's momentum is met\.$/)
     expect(words({ parameters: declared }).at(-1)).toBe('Sweeps may vary late.')
@@ -53,20 +55,24 @@ describe('the strategy in plain words', () => {
     expect(words({ holding: 'positional', entryDte: '4', exitDte: '0', exitAt: '15:15:00' })[2]).toBe(
       'Enters at DTE 4 and exits at DTE 0 at 15:15.',
     )
-    expect(words({ exits: [{ expr: 'mtm < 0', exit: 'all' }] })[2]).toBe('Exits at 15:15, or when its exit condition holds.')
+    expect(words({ exits: [{ expr: 'mtm < 0', exit: 'all' }] })[2]).toBe('Exits at 15:15, or when mtm < 0 holds.')
   })
 
   it('says the overall risk in its units, a target and a hybrid stop', () => {
     expect(
       words({ overallStopKind: 'premium_pct', overallStop: '40', overallTargetKind: 'mtm', overallTarget: '3000', hybridMode: 'cut_loss' })[1],
     ).toBe('A 25% stop on each leg; an overall stop at 40% of the combined premium, an overall target at ₹3000 of MTM profit and a hybrid stop that cuts loss.')
-    expect(words({ overallStop: '' })[1]).toBe('A 25% stop on each leg; no overall stop or target.')
+    expect(words({ overallStop: '' })[1]).toBe('A 25% stop on each leg.')
   })
 
   it('says the filters and the slippage set', () => {
     expect(
       words({ dte: [0], weekdays: ['mon', 'fri'], vixOp: 'above', vixValue: '15', excludedDates: '2026-08-15 2026-01-26', slippage: '0.5' }).slice(3),
-    ).toEqual(['On DTE 0, on mon and fri, when India VIX is above 15 at the entry, 2 dates left out.', 'Slippage 0.5% of the premium.'])
+    ).toEqual([
+      'On DTE 0, on mon and fri, when India VIX is above 15 at the entry, 2 dates left out.',
+      'Strikes are chosen by LTP; a leg that cannot be resolved skips the day.',
+      'Slippage 0.5% of the premium.',
+    ])
     expect(words({ dteEvery: true })[3]).toBe('On every DTE, every weekday.')
     expect(words({ dte: [0, 1], dteMore: '28' })[3]).toBe('On DTE 0, 1 and 28, every weekday.')
   })

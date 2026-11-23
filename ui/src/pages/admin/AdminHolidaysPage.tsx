@@ -3,7 +3,7 @@ import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { Panel, Submit } from './Panel'
+import { Fields, Panel, Submit } from './Panel'
 import { Problems, field } from './Problems'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -35,25 +35,27 @@ export function AdminHolidaysPage() {
       <ReadFailure what="The holidays" query={holidays} />
       <form className={styles.form} onSubmit={submit} aria-label="Enter a holiday">
         <h2>Enter a holiday</h2>
-        <label>
-          Date
-          <input name="date" type="date" required />
-        </label>
-        <label>
-          Exchange
-          <select name="exchange">
-            <option>NSE</option>
-            <option>BSE</option>
-          </select>
-        </label>
-        <label>
-          Description
-          <input name="description" required />
-        </label>
-        <label>
-          Source
-          <input name="source" required />
-        </label>
+        <Fields>
+          <label>
+            Date
+            <input name="date" type="date" required />
+          </label>
+          <label>
+            Exchange
+            <select name="exchange">
+              <option>NSE</option>
+              <option>BSE</option>
+            </select>
+          </label>
+          <label>
+            Description
+            <input name="description" required />
+          </label>
+          <label>
+            Source
+            <input name="source" required />
+          </label>
+        </Fields>
         <Submit>
           <button type="submit" data-variant="primary">
             Enter the holiday

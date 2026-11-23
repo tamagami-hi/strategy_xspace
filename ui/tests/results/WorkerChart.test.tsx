@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DETAIL } from './fixtures'
+import { LATE_LINE, lateRoutes } from './late'
 import { drawn, resetCharts } from './plotting'
 import { RUN, runRoutes } from './serveRun'
 
@@ -194,6 +195,20 @@ describe("the worker's charts, each in its category", () => {
     const monthly = within(performance).getByRole('region', { name: 'Monthly P&L' })
     expect(await within(monthly).findByText('Drawn by the analysis of this view: analysis queued')).toBeInTheDocument()
     expect(within(performance).queryByRole('button', { name: 'Request the charts analysis' })).not.toBeInTheDocument()
+  })
+
+  it("says why a chart was not drawn when the view's net P&L is unknown", async () => {
+    renderAt(
+      '/runs/r1',
+      drawnRun({
+        ...lateRoutes(),
+        [`GET ${ANALYSIS}`]: json({ ...DONE, figures: ['permutation'] }),
+      }),
+    )
+    const performance = await tab('Performance')
+    const monthly = within(performance).getByRole('region', { name: 'Monthly P&L' })
+    expect(await within(monthly).findByText(`Not drawn: ${LATE_LINE}`)).toBeInTheDocument()
+    expect(within(performance).queryByText('The analysis of this view drew no such chart.')).not.toBeInTheDocument()
   })
 
   it('says the analysis drew no such chart when it ended without it, and shows equity as % of capital only with capital', async () => {

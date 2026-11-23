@@ -102,6 +102,28 @@ describe('the days tab', () => {
     expect(cells(gap)[15]).toBe('23000')
   })
 
+  it('reads a day never run unknown for its open profit, its open loss and its gaps, whatever zeros its row holds', async () => {
+    const left = { ...GAP, status: 'axis_untrusted', max_open_profit_paise: 0, max_open_loss_paise: 0, gaps: 0 }
+    const { table } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [left] }) })
+    const [, row] = within(table).getAllByRole('row')
+    const shown = cells(row)
+    expect([shown[9], shown[11], shown[15]]).toEqual(['unknown', 'unknown', 'unknown'])
+  })
+
+  it("reads each day's status in words", async () => {
+    const statuses = ['traded', 'no_trade', 'filtered', 'no_data', 'axis_untrusted']
+    const days = statuses.map((status, at) => ({ ...DAY, status, date: `2026-10-${19 + at}` }))
+    const { table } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days }) })
+    const [, ...rows] = within(table).getAllByRole('row')
+    expect(rows.map((row) => cells(row)[3])).toEqual([
+      'traded',
+      'no trade',
+      'filtered out',
+      'no data',
+      'strike axis untrusted',
+    ])
+  })
+
   it('opens a day in the replay with the run attached', async () => {
     const { table, router } = await openDays()
     await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(1))

@@ -3,6 +3,9 @@ import styles from '../styles/builder.module.css'
 import { HelpLine, MoreOptions } from './Disclosure'
 import { type Draft, straddle, waits } from './draft'
 import { Choose, Numeric, SectionFor, Text } from './fields'
+import { lastReentry } from './plainOverall'
+import { said } from './plainParts'
+import { sessionWords } from './plainWords'
 
 export interface FormProps {
   draft: Draft
@@ -70,28 +73,37 @@ function EntrySwitch({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
           Within a range
         </label>
       </div>
-      {draft.entry === 'at' ? (
-        <>
-          <Numeric label="Enters at" type="time" value={draft.at} onChange={(at) => update({ at })} path="/timing/entry/at" />
-          <HelpLine
-            about="entering at a time"
-            short="At that second, or soon after it."
-            rest="Enters at that second, or the first captured second within 60 s after it; otherwise no entry that day."
-          />
-          {waits(draft) && <p className={styles.problem}>E_ENTRY_WINDOW: an entry that waits needs a range.</p>}
-        </>
-      ) : (
-        <>
-          <Numeric label="From" type="time" value={draft.from} onChange={(from) => update({ from })} path="/timing/entry/between/0" />
-          <Numeric label="To" type="time" value={draft.to} onChange={(to) => update({ to })} path="/timing/entry/between/1" />
-          <HelpLine
-            about="entering within a range"
-            short="At the first second its conditions hold."
-            rest="Enters at the first second its conditions hold; no entry that day if they never do."
-          />
-        </>
-      )}
     </>
+  )
+}
+
+function EntryTimes({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
+  return draft.entry === 'at' ? (
+    <Numeric label="Enters at" type="time" value={draft.at} onChange={(at) => update({ at })} path="/timing/entry/at" />
+  ) : (
+    <>
+      <Numeric label="From" type="time" value={draft.from} onChange={(from) => update({ from })} path="/timing/entry/between/0" />
+      <Numeric label="To" type="time" value={draft.to} onChange={(to) => update({ to })} path="/timing/entry/between/1" />
+    </>
+  )
+}
+
+function EntryHelp({ draft }: Pick<FormProps, 'draft'>) {
+  return draft.entry === 'at' ? (
+    <>
+      <HelpLine
+        about="entering at a time"
+        short="At that second, or soon after it."
+        rest="Enters at that second, or the first captured second within 60 s after it; otherwise no entry that day."
+      />
+      {waits(draft) && <p className={styles.problem}>E_ENTRY_WINDOW: an entry that waits needs a range.</p>}
+    </>
+  ) : (
+    <HelpLine
+      about="entering within a range"
+      short="At the first second its conditions hold."
+      rest="Enters at the first second its conditions hold; no entry that day if they never do."
+    />
   )
 }
 
@@ -107,16 +119,20 @@ export function TimingSection({ draft, update, issues }: FormProps) {
     <SectionFor of="timing" issues={issues}>
       <Holding draft={draft} update={update} />
       <EntrySwitch draft={draft} update={update} />
-      {draft.holding === 'intraday' && (
-        <Numeric
-          label="Exit time"
-          type="time"
-          value={draft.exitTime}
-          onChange={(exitTime) => update({ exitTime })}
-          path="/timing/exit_time"
-        />
-      )}
-      <MoreOptions holds="the session's hours, no re-entry after" isSet={sessionChanged(draft)}>
+      <div className={styles.row}>
+        <EntryTimes draft={draft} update={update} />
+        {draft.holding === 'intraday' && (
+          <Numeric
+            label="Exit time"
+            type="time"
+            value={draft.exitTime}
+            onChange={(exitTime) => update({ exitTime })}
+            path="/timing/exit_time"
+          />
+        )}
+      </div>
+      <EntryHelp draft={draft} />
+      <MoreOptions holds="the session's hours, no re-entry after" isSet={sessionChanged(draft)} says={said([sessionWords(draft), lastReentry(draft)])}>
         <div className={styles.row}>
           <Text
             label="Session starts"

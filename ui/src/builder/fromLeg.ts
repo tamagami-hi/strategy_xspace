@@ -137,8 +137,11 @@ function riskFrom(value: unknown): Partial<LegDraft> {
 
 function reentryFrom(value: unknown): Partial<LegDraft> {
   const reentry = record(value)
+  if (reentry.type === undefined) {
+    return { reentryKind: 'none', reentries: '' }
+  }
   return {
-    reentries: text(reentry.max_count) || '0',
+    reentries: text(reentry.max_count),
     reentryKind: reentryKind(reentry.type),
     reentryOn: choice(reentry.on, REENTRY_ON, 'stop_loss'),
   }

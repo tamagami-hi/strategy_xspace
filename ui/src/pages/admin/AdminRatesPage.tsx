@@ -3,7 +3,7 @@ import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { Panel, Submit } from './Panel'
+import { Fields, Panel, Submit } from './Panel'
 import { Problems, field, optional } from './Problems'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -46,18 +46,20 @@ export function AdminRatesPage() {
       <ReadFailure what="The rates" query={rates} />
       <form className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
         <h2>Enter a rate</h2>
-        <label>
-          From
-          <input name="effective_from" type="date" required />
-        </label>
-        <label>
-          Rate, %
-          <input name="rate_pct" inputMode="decimal" required />
-        </label>
-        <label>
-          Note
-          <input name="note" />
-        </label>
+        <Fields>
+          <label>
+            From
+            <input name="effective_from" type="date" required />
+          </label>
+          <label>
+            Rate, %
+            <input name="rate_pct" inputMode="decimal" required />
+          </label>
+          <label>
+            Note
+            <input name="note" />
+          </label>
+        </Fields>
         <Submit>
           <button type="submit" data-variant="primary">
             Enter the rate
@@ -68,24 +70,26 @@ export function AdminRatesPage() {
       {rows.length > 0 && (
         <form className={styles.form} onSubmit={submitCorrection} aria-label="Correct a rate">
           <h2>Correct a rate</h2>
-          <label>
-            The row from
-            <select name="id">
-              {rows.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.effective_from}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Corrected rate, %
-            <input name="rate_pct" inputMode="decimal" required />
-          </label>
-          <label>
-            Why
-            <input name="note" required />
-          </label>
+          <Fields>
+            <label>
+              The row from
+              <select name="id">
+                {rows.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.effective_from}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Corrected rate, %
+              <input name="rate_pct" inputMode="decimal" required />
+            </label>
+            <label>
+              Why
+              <input name="note" required />
+            </label>
+          </Fields>
           <Submit>
             <button type="submit" data-variant="primary">
               Correct the rate

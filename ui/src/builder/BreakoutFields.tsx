@@ -2,6 +2,7 @@ import styles from '../styles/builder.module.css'
 import { MoreOptions } from './Disclosure'
 import type { BreakoutDraft, Draft } from './draft'
 import { CheckOn, Chips, Choose, Numeric } from './fields'
+import { moreBreakout } from './plainEntry'
 
 const KINDS = [
   ['intraday', 'the same day'],
@@ -77,7 +78,7 @@ export function BreakoutFields({ draft, update }: { draft: Draft; update: (patch
       <div className={styles.row}>
         <Choose label="Breakout counts on" value={breakout.side} options={SIDES} onChange={(side) => change({ side })} path={`${PATH}/breakout`} />
       </div>
-      <MoreOptions holds="a buffer, what checks it, the legs each side opens" isSet={breakoutSet(breakout)}>
+      <MoreOptions holds="a buffer, what checks it, the legs each side opens" isSet={breakoutSet(breakout)} says={moreBreakout(breakout)}>
         <div className={styles.row}>
           <Choose label="Buffer" value={breakout.bufferKind} options={BUFFERS} onChange={(bufferKind) => change({ bufferKind })} />
           {breakout.bufferKind !== 'none' && (

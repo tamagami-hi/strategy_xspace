@@ -67,6 +67,30 @@ describe('the Legs section', () => {
     expect(leg.reentry).toEqual({ on: 'both', type: 're_momentum', max_count: 2 })
   })
 
+  it('re-enters only once a kind is chosen, its count blank until typed, for a leg that starts there, is added or is lazy', async () => {
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Add a leg' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add a lazy leg' }))
+    for (const name of ['Leg 1', 'Leg 3', 'Lazy leg 1']) {
+      const row = await openLeg(name)
+      const kinds = within(row.getByLabelText('Re-entry')).getAllByRole('option').map((each) => each.textContent)
+      expect(kinds[0]).toBe('none')
+      expect(row.getByLabelText('Re-entry')).toHaveValue('none')
+      expect(row.queryByLabelText('Re-enters after')).not.toBeInTheDocument()
+      expect(row.queryByLabelText(/^Re-entries/)).not.toBeInTheDocument()
+    }
+    expect(preview().legs.map((each: { reentry: unknown }) => each.reentry)).toEqual([null, null, null])
+    expect(preview().lazy_legs[0].reentry).toBeNull()
+    const first = within(screen.getByRole('group', { name: 'Leg 1' }))
+    await userEvent.selectOptions(first.getByLabelText('Re-entry'), 're_cost')
+    expect(first.getByLabelText('Re-enters after')).toHaveValue('stop_loss')
+    expect(first.getByLabelText('Re-entries at cost')).toHaveValue('')
+    await type(first.getByLabelText('Re-entries at cost'), '1')
+    expect(preview().legs[0].reentry).toEqual({ on: 'stop_loss', type: 're_cost', max_count: 1 })
+    await userEvent.selectOptions(first.getByLabelText('Re-entry'), 'none')
+    expect(preview().legs[0].reentry).toBeNull()
+  })
+
   it('adds a lazy leg, links it, and a removed lazy leg takes its links with it', async () => {
     await open()
     await userEvent.click(screen.getByRole('button', { name: 'Add a lazy leg' }))
@@ -122,6 +146,23 @@ describe('the Exits and risk section', () => {
     })
     expect(made.leg_settings.trail_to_breakeven).toEqual({ mode: 'sl_legs_only' })
     expect(made.overall_reentry).toEqual({ on: 'stop_loss', type: 're_asap', max_count: 1 })
+  })
+})
+
+describe('the overall stop-loss', () => {
+  it('can be none: the first choice, which hides its value and writes null, and the summary says nothing of it', async () => {
+    await open()
+    const overall = section('Exits and risk')
+    const kind = overall.getByLabelText('Overall stop-loss in')
+    expect(within(kind).getAllByRole('option').map((each) => each.textContent)).toEqual(['none', '₹ of MTM', '% of combined premium'])
+    expect(kind).toHaveValue('mtm')
+    expect(preview().overall_risk.stop_loss).toEqual({ type: 'mtm', value_paise: -600000 })
+    await userEvent.selectOptions(kind, 'none')
+    expect(overall.queryByLabelText(/^Overall stop-loss,/)).not.toBeInTheDocument()
+    expect(preview().overall_risk.stop_loss).toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Summary' })).not.toHaveTextContent(/overall/)
+    await userEvent.selectOptions(kind, 'mtm')
+    expect(overall.getByLabelText('Overall stop-loss, ₹ of MTM loss')).toHaveValue('6000')
   })
 })
 

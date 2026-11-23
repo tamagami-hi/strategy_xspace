@@ -3,10 +3,13 @@ import { Link, useParams } from '@tanstack/react-router'
 import { getJson } from '../../api/client'
 import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { isFirstRead } from '../../api/queries/firstRead'
-import { useRun } from '../../api/queries/results'
+import { useMetrics, useRun } from '../../api/queries/results'
 import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import { PendingHeader } from '../../components/PendingHeader'
+import { ReadFailure } from '../../components/ReadFailure'
+import { linesOf } from '../../format/causes'
+import { AnalysisTables } from '../../results/AnalysisTables'
 import { AnalysisView } from '../../results/AnalysisView'
 import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -80,17 +83,34 @@ function Header({ detail }: { detail: AnalysisDetail }) {
   )
 }
 
-function viewText({ subject_kind: kind, adjustment_id: adjustment, seed }: AnalysisDetail) {
+function viewText({ subject_kind: kind, adjustment_id: adjustment }: AnalysisDetail) {
   const base = kind === 'compare' ? "Of each run's base view" : 'Of the base view'
-  const view = adjustment === null ? base : 'Of an adjustment'
-  return seed === null ? view : `${view}, seed ${seed}`
+  return adjustment === null ? base : 'Of an adjustment'
+}
+
+function useViewMetrics(detail: AnalysisDetail | undefined) {
+  const done = detail?.subject_kind === 'run' && detail.status === 'done'
+  return useMetrics(detail?.subject_ids[0] ?? '', detail?.adjustment_id ?? 'base', done)
+}
+
+function UnknownView({ metrics }: { metrics: ReturnType<typeof useViewMetrics> }) {
+  const causes = metrics.data?.unknown?.causes ?? []
+  return (
+    <>
+      <ReadFailure what="The run's metrics" query={metrics} />
+      {causes.length > 0 && (
+        <p className={styles.note}>Unknown in this view, with every number that needs it: {linesOf(causes)}</p>
+      )}
+    </>
+  )
 }
 
 export function AnalysisPage() {
   const { id } = useParams({ from: '/signed/analyses/$id' })
   const analysis = useAnalysis(id)
   const report = useReport(id, analysis.data?.status === 'done')
-  if (analysis.isPending || isFirstRead(report)) {
+  const metrics = useViewMetrics(analysis.data)
+  if (analysis.isPending || isFirstRead(report) || isFirstRead(metrics)) {
     return <PendingHeader title="Reading the analysis…" meta />
   }
   if (analysis.data === undefined) {
@@ -104,8 +124,9 @@ export function AnalysisPage() {
   return (
     <section aria-label="Analysis" className={styles.page}>
       <Header detail={detail} />
+      <UnknownView metrics={metrics} />
       <AnalysisView id={id} listed={null} starts={null} canAgain={false} />
-      {detail.tables.length > 0 && <p className={styles.note}>Tables: {detail.tables.join(', ')}</p>}
+      <AnalysisTables id={id} names={detail.tables} />
     </section>
   )
 }

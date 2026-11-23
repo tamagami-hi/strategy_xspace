@@ -68,7 +68,7 @@ describe("the app's own charts, in the theme they are drawn in", () => {
   })
 
   it('draws one series in the first slot of the palette, and several in its slots in order', () => {
-    expect(tracesOf(histogramFigure([{ net_pnl_paise: 100 }], null, THEME))[0].marker?.color).toBe(THEME.series[0])
+    expect(tracesOf(histogramFigure([{ net_pnl_paise: 100, kept: true }], null, THEME))[0].marker?.color).toBe(THEME.series[0])
     expect(tracesOf(spreadFigure([{ from_paise: 0, to_paise: 100, fills: 3 }], THEME))[0].marker?.color).toBe(THEME.series[0])
     expect(tracesOf(hourFigure([HOUR as never], true, THEME)).map((trace) => trace.marker?.color)).toEqual(THEME.series.slice(0, 4))
     const comparison = {
@@ -83,7 +83,7 @@ describe("the app's own charts, in the theme they are drawn in", () => {
   })
 
   it('shades the calendar on the diverging scale about zero, and a sweep surface on the sequential one', () => {
-    const [calendar] = tracesOf(calendarFigure([{ date: '2026-10-19', net_pnl_paise: 100, removed_by: null }], THEME))
+    const [calendar] = tracesOf(calendarFigure([{ date: '2026-10-19', net_pnl_paise: 100, removed_by: null, status: 'traded' }], THEME))
     expect(calendar.colorscale).toEqual(scaleOf(THEME.diverging))
     expect(calendar.zmid).toBe(0)
     const surface = { unit: 'paise', x: { name: 'a', values: [1] }, y: { name: 'b', values: [2] }, z: [[5]], fixed: {} }

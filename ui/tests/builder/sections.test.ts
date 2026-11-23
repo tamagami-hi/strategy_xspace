@@ -67,5 +67,8 @@ describe("the builder's sections", () => {
     expect(markOf('filters', { ...everyDay, vixOp: 'above', vixValue: '15' })).toBe('done')
     expect(markOf('exits', { overallStop: '' })).toBe('unset')
     expect(markOf('exits', { overallStop: '', exits: [{ expr: 'mtm < 0', exit: 'all' }] })).toBe('done')
+    expect(markOf('exits', { overallStopKind: 'none' })).toBe('unset')
+    expect(markOf('exits', { overallStopKind: 'none', dailyMaxLoss: '8000' })).toBe('done')
+    expect(markOf('exits', { overallStopKind: 'none', overallReentryKind: 're_asap' })).toBe('done')
   })
 })

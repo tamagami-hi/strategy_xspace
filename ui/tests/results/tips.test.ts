@@ -17,6 +17,12 @@ describe('the tooltips, each on its number’s own basis', () => {
     )
   })
 
+  it('says the day averages are over every session, and the intraday drawdown falls from a peak of any second', () => {
+    expect(tipOf('avg_day')).toBe('The mean net P&L of a session, a day without a trade counted as 0.')
+    expect(tipOf('expectancy_day')).toBe('What a session made on average, after costs, a day without a trade counted as 0.')
+    expect(tipOf('intraday_max_drawdown')).toBe('The deepest fall of the equity from its peak, second by second.')
+  })
+
   it('says gain to pain sums the losing months', () => {
     expect(tipOf('gain_to_pain')).toBe('Net P&L over the sum of the losing months.')
   })

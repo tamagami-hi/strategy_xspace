@@ -15,7 +15,7 @@ const EXAMPLE_A_CE_LEG = {
     lock_and_trail: null,
     check_on: { type: 'ltp' },
   },
-  reentry: { on: 'stop_loss', type: 're_cost', max_count: 1 },
+  reentry: null,
   momentum: null,
   on_stop_loss: { open_lazy: [] },
   on_target: { open_lazy: [] },
@@ -26,10 +26,10 @@ function edited(patch: Partial<Draft>) {
 }
 
 describe('the builder document', () => {
-  it("writes example A's straddle: its timing, filters, legs, overall stop and session", () => {
+  it("writes the starting straddle: its timing, filters, legs, overall stop and session", () => {
     const document = toDocument(straddle())
     expect(document.underlying).toEqual({ type: 'index', name: 'NIFTY' })
-    expect(document.timing).toEqual({ entry: { at: '09:20:00' }, exit_time: '15:15:00', no_reentry_after: '14:30:00' })
+    expect(document.timing).toEqual({ entry: { at: '09:20:00' }, exit_time: '15:15:00', no_reentry_after: null })
     expect(document.filters).toEqual({
       dte: [0, 1, 2, 3, 4, 5, 6],
       weekdays: null,
@@ -42,6 +42,51 @@ describe('the builder document', () => {
     expect(document.overall_risk.stop_loss).toEqual({ type: 'mtm', value_paise: -600000 })
     expect(document.slippage).toEqual({ pct_of_premium: null })
     expect(document.entry).toEqual({ type: 'at_time' })
+  })
+
+  it('re-enters no leg until its owner chooses a kind, whether it starts there, is added or is lazy (rule 7)', () => {
+    const draft = { ...straddle(), legs: [...straddle().legs, leg('leg_3', 'CE')], lazyLegs: [leg('lazy_4', 'PE')] }
+    const made = toDocument(draft)
+    expect([...made.legs, ...made.lazy_legs].map((each) => each.reentry)).toEqual([null, null, null, null])
+    expect(made.overall_reentry).toBeNull()
+    expect(made.timing.no_reentry_after).toBeNull()
+  })
+
+  it('writes a kind chosen with no count as it is, for the server to name', () => {
+    const chosen = edited({ legs: [{ ...leg('a', 'CE'), reentryKind: 're_cost' }] }).legs[0]
+    expect(chosen.reentry).toEqual({ on: 'stop_loss', type: 're_cost', max_count: null })
+  })
+
+  it('writes no overall stop as null, with the rest of the overall risk as set', () => {
+    const made = edited({
+      overallStopKind: 'none',
+      overallTargetKind: 'mtm',
+      overallTarget: '3000',
+      overallLockAt: '3000',
+      overallLockProfit: '1000',
+      overallTrailEvery: '500',
+      overallTrailBy: '250',
+      dailyMaxLoss: '8000',
+      hybridMode: 'protect_profit',
+      hybridActivation: '30',
+      hybridBase: '150',
+      hybridHard: '100',
+    }).overall_risk
+    expect(made).toEqual({
+      stop_loss: null,
+      target: { type: 'mtm', value_paise: 300000 },
+      trailing: null,
+      lock_and_trail: { lock_at_paise: 300000, lock_profit_paise: 100000, trail_every_paise: 50000, trail_by_paise: 25000 },
+      daily_limits: { max_loss_paise: 800000, max_profit_paise: null },
+      hybrid_stop_loss: {
+        mode: 'protect_profit',
+        activation_decay_percent: 30,
+        base_sl: 15000,
+        hard_sl: 10000,
+        trail_down_with_profit: false,
+      },
+      check_on: { type: 'ltp' },
+    })
   })
 
   it('the entry switch writes an "at" and a "between" document', () => {
@@ -88,7 +133,6 @@ describe('the builder document', () => {
       stopValue: '20.5',
       targetKind: 'pct' as const,
       targetValue: '50',
-      reentries: '0',
       checkOn: 'touch' as const,
     }
     const away = { ...leg('b', 'CE'), strike: 'OTM' as const, steps: '2', momentum: 'points_down' as const, momentumValue: '10' }

@@ -96,7 +96,7 @@ function entryOf(draft: Draft) {
 }
 
 function overallStopOf(draft: Draft) {
-  if (isBlank(draft.overallStop)) {
+  if (draft.overallStopKind === 'none' || isBlank(draft.overallStop)) {
     return null
   }
   if (draft.overallStopKind === 'premium_pct') {

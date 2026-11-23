@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanRow } from '../../../src/api/types'
 import type { SetupSpec } from '../../../src/api/types/runs'
-import { coverText, kindsTraded, uncovered } from '../../../src/pages/runs/planCover'
+import { chargesNothing, coverText, kindsTraded, nothingText, uncovered } from '../../../src/pages/runs/planCover'
 
 function row(id: number, name: string, kind: string, from: string): PlanRow {
   return {
@@ -63,6 +63,43 @@ describe('a plan against the range and what the strategy trades', () => {
     expect(uncovered(PLANS, '2', ['index_option'], RANGE)).toEqual([])
     expect(uncovered(PLANS, '', ['index_option'], RANGE)).toEqual([])
     expect(uncovered(PLANS, '1', ['index_option'], null)).toEqual([])
+  })
+
+  it('names a kind whose row in force charges nothing, by its percentage or its cap of 0', () => {
+    const plans = [
+      { ...row(1, 'zero', 'index_option', '2026-01-01'), pct: '0.00', pct_ppb: 0, cap_paise: 0 },
+      { ...row(2, 'capped', 'index_option', '2026-01-01'), pct: '0.03', pct_ppb: 300_000, cap_paise: 0 },
+      { ...row(3, 'only a share', 'index_option', '2026-01-01'), per_order_paise: null, pct: '0.00', pct_ppb: 0 },
+      { ...row(4, 'flat', 'index_option', '2026-01-01'), cap_paise: 0 },
+      { ...row(5, 'lesser', 'index_option', '2026-01-01'), pct: '0.03', pct_ppb: 300_000, cap_paise: 2000 },
+    ]
+    const named = (id: string) => chargesNothing(plans, id, ['index_option'], RANGE)
+    expect(named('1')).toEqual([{ kind: 'index_option', why: 'percentage' }])
+    expect(named('2')).toEqual([{ kind: 'index_option', why: 'cap' }])
+    expect(named('3')).toEqual([{ kind: 'index_option', why: 'percentage' }])
+    expect(named('4')).toEqual([])
+    expect(named('5')).toEqual([])
+    expect(named('')).toEqual([])
+    expect(chargesNothing(plans, '1', ['index_future'], RANGE)).toEqual([])
+    expect(chargesNothing(plans, '1', ['index_option'], null)).toEqual([])
+    expect(nothingText('Basic Brokerage', { kind: 'index_option', why: 'percentage' })).toBe(
+      'Basic Brokerage charges ₹0.00 an order on index options: its percentage is 0',
+    )
+    expect(nothingText('Basic Brokerage', { kind: 'index_future', why: 'cap' })).toBe(
+      'Basic Brokerage charges ₹0.00 an order on index futures: its cap is 0',
+    )
+  })
+
+  it('reads only the rows in force in the range for that', () => {
+    const zero = { pct: '0.00', pct_ppb: 0 }
+    const plans = [
+      { ...row(1, 'the plan', 'index_option', '2026-01-01'), ...zero },
+      row(2, 'the plan', 'index_option', '2026-06-01'),
+      { ...row(3, 'the plan', 'index_option', '2026-11-01'), ...zero },
+    ]
+    expect(chargesNothing(plans, '1', ['index_option'], RANGE)).toEqual([])
+    expect(chargesNothing(plans, '1', ['index_option'], { from: '2026-10-19', to: '2026-11-23' })).toHaveLength(1)
+    expect(chargesNothing(plans, '1', ['index_option'], { from: '2026-05-01', to: '2026-05-31' })).toHaveLength(1)
   })
 
   it('says which days or kinds read unknown and what to do', () => {

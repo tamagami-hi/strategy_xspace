@@ -3,6 +3,7 @@ import { useEquity } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
 import { CalendarHeatmap } from '../charts/CalendarHeatmap'
+import { drawnPart } from '../charts/curve'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { Card } from '../components/Card'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
@@ -12,7 +13,7 @@ import { LineChart, underwater } from './Charts'
 import { SlippageSection } from './slippage/SlippageSection'
 import { TileGrid } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
-import { UnknownDays } from './Unknown'
+import { CurveStops, UnknownDays } from './Unknown'
 import { ChartCard, type ViewCharts, WorkerChart, WorkerFigure } from './WorkerChart'
 
 function SectionCard({
@@ -53,7 +54,7 @@ function ReturnCharts({
             <CalendarHeatmap days={days} />
             <UnknownDays days={days} unknown={unknown} />
           </ChartCard>
-          <ChartCard title="Return histogram" line="How the daily net P&L is spread.">
+          <ChartCard title="Return histogram" line="How the daily net P&L of the days this view kept is spread.">
             <ReturnHistogram days={days} capitalPaise={capitalPaise} />
             <UnknownDays days={days} unknown={unknown} />
           </ChartCard>
@@ -98,13 +99,14 @@ export function PerformanceTab({
   ))
 }
 
-function AppUnderwater({ run, view }: { run: string; view: string }) {
+function AppUnderwater({ run, view, unknown }: { run: string; view: string; unknown: Unknowns | undefined }) {
   const equity = useEquity(run, view, true)
-  const values = (equity.data?.points ?? []).map((point) => point.equity_paise)
+  const values = drawnPart(equity.data?.points ?? []).map((point) => point.equity_paise)
   return (
     <>
       <ReadFailure what="The equity curve" query={equity} />
       {!failedFirst(equity) && <LineChart label="Underwater" values={underwater(values)} caption={false} />}
+      <CurveStops curve={equity.data} unknown={unknown} />
     </>
   )
 }
@@ -112,8 +114,11 @@ function AppUnderwater({ run, view }: { run: string; view: string }) {
 function Underwater({ run, view, charts, basis }: { run: string; view: string; charts: ViewCharts; basis: TileBasis }) {
   return (
     <ChartCard title="Underwater" line="How far below its peak the equity stood each day.">
-      <WorkerFigure charts={charts} name="charts_underwater" fallback={<AppUnderwater run={run} view={view} />} />
-      <UnknownDays days={basis.days ?? undefined} unknown={basis.unknown} />
+      <WorkerFigure
+        charts={charts}
+        name="charts_underwater"
+        fallback={<AppUnderwater run={run} view={view} unknown={basis.unknown} />}
+      />
     </ChartCard>
   )
 }

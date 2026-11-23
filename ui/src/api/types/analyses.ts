@@ -18,6 +18,12 @@ export interface AnalysisReport {
   failed: string[]
   missing: { figures?: string[]; tables?: string[] }
 }
+export type TableValue = number | string | boolean | null
+export type TableRow = Record<string, TableValue>
+export interface AnalysisTable {
+  name: string
+  rows: TableRow[]
+}
 export interface AnalysisDetail {
   id: string
   status: string

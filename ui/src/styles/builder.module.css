@@ -1,7 +1,6 @@
 .page {
   display: grid;
   gap: var(--space-3);
-  max-width: 100rem;
 }
 .page h2 {
   margin: 0;
@@ -13,7 +12,7 @@
 }
 .section {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 0.875rem;
   min-width: 0;
   margin: 0;
@@ -65,12 +64,19 @@
   font-size: 0.8125rem;
   font-weight: 500;
 }
-:is(.section, .moreBody, .legBody) > label:not(:has(> input[type='checkbox'], > input[type='radio'])) {
-  justify-self: start;
-  width: min(100%, 20rem);
+:is(.section, .moreBody, .legBody) > :not(label) {
+  grid-column: 1 / -1;
 }
-:is(.section, .moreBody, .legBody) > label > :is(input, select) {
+:is(.section, .moreBody, .legBody, .row, .legLine) > label > :is(select, input:not([type='checkbox'], [type='radio'])) {
   width: 100%;
+}
+.row:has(> label > :is(select, input:not([type='checkbox'], [type='radio']))),
+.row:has(> .expression) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.row > button {
+  justify-self: start;
 }
 .row > label:has(> input[type='checkbox']) {
   align-self: center;
@@ -166,6 +172,12 @@
 .pair label {
   margin-right: 0;
 }
+.noted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+}
 .pair input {
   width: 100%;
 }
@@ -195,7 +207,7 @@
 .moreBody,
 .legBody {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--space-snug);
   padding: var(--space-snug) 0 0 var(--space-3);
   border-left: var(--hairline) solid var(--color-border-strong);
@@ -238,16 +250,13 @@
   align-items: end;
 }
 .legLine {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr));
   gap: var(--space-snug);
   align-items: end;
 }
 .section .legLine > label {
   margin-right: 0;
-}
-.legLine input {
-  width: 6rem;
 }
 .legName {
   display: inline-flex;
@@ -283,6 +292,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+}
+.picker [role='radiogroup'] :is(th, td) {
+  text-align: left;
+}
+.picker [role='radiogroup'] td label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: 0;
 }
 .reasons,
 .issues {

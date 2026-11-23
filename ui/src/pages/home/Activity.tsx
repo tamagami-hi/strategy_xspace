@@ -11,8 +11,8 @@ const FINISHED_SHOWN = 4
 export type Names = ReadonlyMap<string, string>
 
 function Named({ job, names }: { job: JobRow; names: Names }) {
-  const { run_id: run, sweep_id: sweep } = job.target
-  const name = (run && names.get(run)) || (sweep && names.get(sweep))
+  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
+  const name = [run, sweep, analysis].map((id) => id && names.get(id)).find(Boolean)
   if (run && name) {
     return (
       <Link to="/runs/$id" params={{ id: run }}>
@@ -27,7 +27,23 @@ function Named({ job, names }: { job: JobRow; names: Names }) {
       </Link>
     )
   }
+  if (analysis && name) {
+    return (
+      <Link to="/analyses/$id" params={{ id: analysis }}>
+        Analysis of {name}
+      </Link>
+    )
+  }
   return <Subject job={job} />
+}
+
+function What({ job, names }: { job: JobRow; names: Names }) {
+  return (
+    <>
+      {job.target.analysis_id === undefined && <span className={styles.kind}>{kindName(job.kind)}</span>}
+      <Named job={job} names={names} />
+    </>
+  )
 }
 
 function whenText(ts: number, now: number) {
@@ -52,8 +68,7 @@ export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: Names; n
         <ul className={styles.strip} aria-label="Running and queued">
           {active.map((job) => (
             <li key={job.job_id}>
-              <span className={styles.kind}>{kindName(job.kind)}</span>
-              <Named job={job} names={names} />
+              <What job={job} names={names} />
               <span data-status={job.status} className={styles.status}>
                 {job.status}
               </span>
@@ -73,8 +88,7 @@ export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: Names; n
                 {whenText(job.finished_ts, now)}
               </time>
               <span className={styles.what}>
-                <span className={styles.kind}>{kindName(job.kind)}</span>
-                <Named job={job} names={names} />
+                <What job={job} names={names} />
               </span>
               <span className={styles.ended} data-status={job.status}>
                 {job.status}

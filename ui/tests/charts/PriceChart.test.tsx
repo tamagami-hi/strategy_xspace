@@ -39,6 +39,7 @@ const AT = Date.UTC(2026, 9, 30, 4, 0)
 const SECOND = 1000
 
 const MARKED_X = 40
+const LONG_CURVE = 100_000
 
 function pointAt(x: number | null, y = 30) {
   act(() => chart.pointed.at?.({ point: x === null ? undefined : { x, y } }))
@@ -115,6 +116,19 @@ describe('PriceChart', () => {
     expect(chart.series.setData.mock.invocationCallOrder[0]).toBeLessThan(chart.scale.fitContent.mock.invocationCallOrder[0])
     rerender(<PriceChart label="Equity" points={seconds(4)} />)
     expect(chart.scale.fitContent).toHaveBeenCalledTimes(2)
+  })
+
+  it('can draw a curve of any length across its width, so a long one is never cut to its last points', () => {
+    render(<PriceChart label="Equity" points={seconds(3)} />)
+    const [, created] = chart.createChart.mock.calls[0] as unknown as [unknown, { timeScale: { minBarSpacing: number } }]
+    expect(created.timeScale.minBarSpacing * LONG_CURVE).toBeLessThan(chart.scale.width())
+  })
+
+  it('never applies a spacing limit again after it, which the library would take as a spacing to set and undo the fit', () => {
+    render(<PriceChart label="Equity" points={seconds(3)} />)
+    const applied = chart.made.applyOptions.mock.calls as unknown as [{ timeScale: object }][]
+    expect(applied.length).toBeGreaterThan(0)
+    expect(applied.every(([options]) => !('minBarSpacing' in options.timeScale))).toBe(true)
   })
 
   it('keeps a live chart too short to fill its width at the default spacing, and fits it once it would fill', () => {

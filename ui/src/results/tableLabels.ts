@@ -1,0 +1,101 @@
+const TITLES: Record<string, string> = {
+  bootstrap: 'Bootstrap intervals',
+  permutation: 'Permutation quantiles',
+  montecarlo: 'Monte Carlo percentiles',
+  montecarlo_fan: 'Equity fan percentiles',
+  distribution_qq: 'Q–Q plot points',
+  dependence: 'Autocorrelation by lag',
+  clustering_forecast: 'Volatility forecast, day by day',
+  stability_rolling: 'Rolling mean and spread, day by day',
+  breaks_bocpd: 'Run length, day by day',
+  breaks_hindsight: 'Change points in hindsight',
+  conditional: 'Results by regime label',
+  conditional_transitions: 'Moves between regime labels',
+  conditioning_terciles: 'P&L by volatility third',
+  conditioning_target: 'Volatility targeted, day by day',
+  conditioning_har: 'HAR forecast, day by day',
+  regimes_markov: 'Markov regimes, day by day',
+  regimes_markov_conditional: 'Results by Markov regime',
+  regimes_markov_transitions: 'Moves between Markov regimes',
+  regimes_hmm: 'Hidden regimes, day by day',
+  regimes_hmm_conditional: 'Results by hidden regime',
+  regimes_hmm_transitions: 'Moves between hidden regimes',
+  options_rank: 'Volatility rank, day by day',
+  options_iv_realised: 'Implied against realised, day by day',
+  attribution_days: 'P&L by Greek, day by day',
+  attribution_book: 'The book, read by read',
+  smile: 'The smile, day by day',
+  sizing_curve: 'Growth by size',
+  charts_breakdowns: 'Breakdowns',
+  walk_forward: 'Walk-forward windows',
+  snooping: 'Trials tested for snooping',
+  sweep_surface: 'Trials by parameter',
+}
+
+const WORDS: Record<string, string> = {
+  pnl: 'P&L',
+  iv: 'IV',
+  atm: 'ATM',
+  vix: 'VIX',
+  dte: 'DTE',
+  pi: 'π',
+  sd: 'spread of',
+  pct: 'percentage',
+  garch: 'GARCH',
+  gjr: 'GJR-GARCH',
+  egarch: 'EGARCH',
+  acf: 'autocorrelation',
+  pacf: 'partial autocorrelation',
+  avg: 'average',
+  ts: 'time',
+}
+
+const FIRST = [
+  'date',
+  'ts',
+  'moment',
+  'window',
+  'trial_index',
+  'regime',
+  'label',
+  'from_label',
+  'to_label',
+  'sampling',
+  'measure',
+  'metric',
+  'percentile',
+  'quantile',
+  'breakdown',
+  'bucket',
+  'lag',
+  'trade',
+  'multiple',
+]
+const ID = /_id$/
+const IN_PAISE = /_paise$/
+
+function capitalised(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function inWords(code: string) {
+  return code
+    .replace(IN_PAISE, '')
+    .split('_')
+    .map((word) => WORDS[word] ?? word)
+    .join(' ')
+}
+
+export function tableTitle(name: string) {
+  return TITLES[name] ?? capitalised(inWords(name))
+}
+
+export function columnTitle(column: string) {
+  return capitalised(inWords(column))
+}
+
+export function shownColumns(columns: string[]) {
+  const known = columns.filter((column) => !ID.test(column))
+  const first = FIRST.filter((column) => known.includes(column))
+  return [...first, ...known.filter((column) => !first.includes(column))]
+}

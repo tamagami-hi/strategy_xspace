@@ -5,7 +5,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { More } from './More'
-import { Panel, Submit } from './Panel'
+import { Fields, Panel, Submit } from './Panel'
 import { Problems } from './Problems'
 
 const EVENTS = '/api/v1/admin/market-events'
@@ -50,35 +50,37 @@ export function AdminEventsPage() {
       <p className={styles.lead}>The calendar the analytics break results down by.</p>
       <form className={styles.form} onSubmit={submit} aria-label="Enter an event">
         <h2>Enter an event</h2>
-        <label>
-          Date
-          <input
-            type="date"
-            required
-            value={draft.date}
-            onChange={(event) => setDraft({ ...draft, date: event.target.value })}
-          />
-        </label>
-        <label>
-          Kind
-          <select value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value })}>
-            {KINDS.map((kind) => (
-              <option key={kind}>{kind}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Description
-          <input
-            required
-            value={draft.description}
-            onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-          />
-        </label>
-        <label>
-          Source
-          <input required value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })} />
-        </label>
+        <Fields>
+          <label>
+            Date
+            <input
+              type="date"
+              required
+              value={draft.date}
+              onChange={(event) => setDraft({ ...draft, date: event.target.value })}
+            />
+          </label>
+          <label>
+            Kind
+            <select value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value })}>
+              {KINDS.map((kind) => (
+                <option key={kind}>{kind}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Description
+            <input
+              required
+              value={draft.description}
+              onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+            />
+          </label>
+          <label>
+            Source
+            <input required value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })} />
+          </label>
+        </Fields>
         <Submit>
           <button type="submit" data-variant="primary">
             Enter the event

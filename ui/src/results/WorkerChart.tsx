@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { useAnalysis, useRequestAnalysis } from '../api/queries/analyses'
 import { useMarketStatus } from '../api/queries/session'
 import type { Applied, RunAnalysis, RunDetail } from '../api/types'
+import type { Unknowns } from '../api/types/unknowns'
 import { PlotlyFigure } from '../charts/PlotlyFigure'
 import { Card } from '../components/Card'
+import { causesOf } from '../format/causes'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { figureLine, figureTitle } from './analysisLabels'
@@ -19,14 +21,21 @@ export interface ViewCharts {
   suite: RunAnalysis | null
   starts: number | null
   owner: boolean
+  unknown: Unknowns | undefined
 }
 
-export function useViewCharts(detail: RunDetail, view: string, applied: Applied | null, owner: boolean): ViewCharts {
+export function useViewCharts(
+  detail: RunDetail,
+  view: string,
+  applied: Applied | null,
+  owner: boolean,
+  unknown: Unknowns | undefined,
+): ViewCharts {
   const adjustment = view === 'base' ? null : view
   const suite = newestOf(analysesOf(detail, adjustment, applied).filter((each) => each.kind === CHARTS_SUITE))
   const market = useMarketStatus(true)
   const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
-  return { run: detail.id, adjustment, suite, starts: told ?? market.data?.queued_work_starts_ts ?? null, owner }
+  return { run: detail.id, adjustment, suite, starts: told ?? market.data?.queued_work_starts_ts ?? null, owner, unknown }
 }
 
 export function ChartCard({ title, line, children }: { title: string; line: string | null; children: ReactNode }) {
@@ -71,6 +80,11 @@ function NotDrawn({ charts }: { charts: ViewCharts }) {
   )
 }
 
+function notDrawnText(unknown: Unknowns | undefined) {
+  const cause = causesOf(unknown, 'net_pnl')
+  return cause === null ? 'The analysis of this view drew no such chart.' : `Not drawn: ${cause}`
+}
+
 function FromSuite({
   charts,
   suite,
@@ -98,7 +112,7 @@ function FromSuite({
     return <p className={styles.note}>Drawn by the analysis of this view: {waiting}</p>
   }
   return status === 'done' ? (
-    <p className={styles.note}>The analysis of this view drew no such chart.</p>
+    <p className={styles.note}>{notDrawnText(charts.unknown)}</p>
   ) : (
     <NotDrawn charts={charts} />
   )

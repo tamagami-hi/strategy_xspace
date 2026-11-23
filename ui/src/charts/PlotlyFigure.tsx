@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import styles from '../styles/components.module.css'
 import { useChartTheme } from './chartTheme'
 import { type Plotly, plotlyFor } from './plotlyBundles'
-import { themedData, themedLayout } from './plotlyTheme'
+import { figureNote, themedData, themedLayout } from './plotlyTheme'
 
 export interface Figure {
   data: unknown[]
@@ -42,7 +42,11 @@ export function PlotlyFigure({ label, figure }: { label: string; figure: Figure 
       left = true
     }
   }, [figure, theme])
+  const note = figureNote(figure?.layout)
   return (
-    <div ref={node} role="img" aria-label={label} aria-busy={figure === undefined || undefined} className={styles.figure} />
+    <>
+      <div ref={node} role="img" aria-label={label} aria-busy={figure === undefined || undefined} className={styles.figure} />
+      {note !== null && <p className={styles.figureNote}>{note}</p>}
+    </>
   )
 }

@@ -5,6 +5,7 @@ import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page } from '../run
 import { CLOSED, renderAt, signedIn } from '../../support/routed'
 
 export const SWEEPS_PATH = 'GET /api/v1/sweeps?limit=500'
+export const ANALYSES_PATH = 'GET /api/v1/analyses?limit=500'
 export const CATALOGUE_PATH = 'GET /api/v1/market/underlyings'
 export const ADMIN_MARKET_PATH = 'GET /api/v1/admin/market'
 export const USAGE_PATH = 'GET /api/v1/admin/usage'
@@ -74,6 +75,7 @@ export const HOME_ROUTES = {
   [JOBS_PATH]: json(page([])),
   [RUNS_PATH]: json(page([])),
   [SWEEPS_PATH]: json(page([])),
+  [ANALYSES_PATH]: json(page([])),
   [SHARED_PATH]: json(page([])),
   [STRATEGIES_PATH]: json(page([])),
   [CATALOGUE_PATH]: json(CATALOGUE),

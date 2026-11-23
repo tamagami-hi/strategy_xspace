@@ -55,6 +55,25 @@ describe('the run result', () => {
     expect(await screen.findByRole('img', { name: 'Underwater' })).toBeInTheDocument()
   })
 
+  it('draws the equity only to where it stops', async () => {
+    renderAt(
+      '/runs/r1',
+      runRoutes({
+        [`GET ${RUN}/equity?adjustment=base`]: json({
+          view: 'base',
+          resolution: 'downsampled',
+          points: [
+            { ts: AT, date: '2026-10-19', equity_paise: 100 },
+            { ts: AT + 86_400_000, date: '2026-10-20', equity_paise: null },
+            { ts: AT + 2 * 86_400_000, date: '2026-10-21', equity_paise: null },
+          ],
+        }),
+      }),
+    )
+    await waitFor(() => expect(chart.series.setData).toHaveBeenLastCalledWith([{ time: chartTime(AT), value: 100 }]))
+    expect(await screen.findByText(/^The curve stops on 2026-10-20, the first day with no net P&L/)).toBeInTheDocument()
+  })
+
   it('reads the equity axis in rupees, as every other figure is, from the paise it is drawn in', async () => {
     renderAt('/runs/r1', runRoutes())
     await waitFor(() => expect(chart.made.addSeries).toHaveBeenCalled())
@@ -78,7 +97,7 @@ describe('the run result', () => {
         }),
       }),
     )
-    expect(await screen.findByText('The first 1 of 1,200 fills are marked')).toBeInTheDocument()
+    expect(await screen.findByText('Marked from the first 1 of 1,200 fills')).toBeInTheDocument()
   })
 
   it("puts an adjustment's fills on its days, and leaves a removed day's out", async () => {

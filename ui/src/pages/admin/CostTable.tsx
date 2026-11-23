@@ -7,7 +7,7 @@ import { counted } from '../../format/counts'
 import { istDate } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { Panel, Submit } from './Panel'
+import { Fields, Panel, Submit } from './Panel'
 import { Problems } from './Problems'
 
 export type Draft = Record<string, string>
@@ -31,6 +31,7 @@ export interface CostSpec<Row extends CostRow, Input> {
   path: string
   queryKey: string[]
   fields: Field[]
+  help?: string
   columns: Column<Row>[]
   draft: (row: Row) => Draft
   input: (draft: Draft) => Input
@@ -171,14 +172,17 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
     <div className={styles.page}>
       <form ref={form} className={styles.form} onSubmit={submit} aria-label={formName}>
         <h2>{formName}</h2>
-        {spec.fields.map((field) => (
-          <Entry
-            key={field.name}
-            field={field}
-            value={draft[field.name]}
-            onChange={(value) => setDraft({ ...draft, [field.name]: value })}
-          />
-        ))}
+        {spec.help && <p className={styles.formHelp}>{spec.help}</p>}
+        <Fields>
+          {spec.fields.map((field) => (
+            <Entry
+              key={field.name}
+              field={field}
+              value={draft[field.name]}
+              onChange={(value) => setDraft({ ...draft, [field.name]: value })}
+            />
+          ))}
+        </Fields>
         <Submit>
           {changing && (
             <button type="button" onClick={finish}>

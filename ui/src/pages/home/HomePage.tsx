@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMe } from '../../api/queries/admin'
+import { useAnalysisList } from '../../api/queries/analysisList'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useAdminMarket, useServiceHealth, useUsage } from '../../api/queries/home'
 import { useJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
@@ -8,6 +9,7 @@ import { useStrategies, useUnderlyings } from '../../api/queries/strategies'
 import { useSweepList } from '../../api/queries/sweeps'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
+import { subjectNames } from '../analyses/subjectNames'
 import { PageHeader } from '../shell/PageHeader'
 import { Activity, type Names } from './Activity'
 import { AdminCard } from './AdminCard'
@@ -23,6 +25,7 @@ function useHomeReads(admin: boolean) {
     sweeps: useSweepList(),
     shared: useSharedRuns(),
     strategies: useStrategies(),
+    analyses: useAnalysisList(),
   }
   const shown = [
     ...Object.values(reads),
@@ -36,13 +39,14 @@ function useHomeReads(admin: boolean) {
 }
 
 function HomeCards({ admin }: { admin: boolean }) {
-  const { jobs, runs, sweeps, shared, strategies, reading } = useHomeReads(admin)
+  const { jobs, runs, sweeps, shared, strategies, analyses, reading } = useHomeReads(admin)
   if (reading) {
     return <p className={styles.note}>Reading the home…</p>
   }
   const names: Names = new Map([
     ...(runs.data ?? []).map((run) => [run.id, run.name] as const),
     ...(sweeps.data ?? []).map((sweep) => [sweep.id, sweepName(sweep)] as const),
+    ...(analyses.data ?? []).map((analysis) => [analysis.id, subjectNames(analysis)] as const),
   ])
   return (
     <>
@@ -58,6 +62,7 @@ function HomeCards({ admin }: { admin: boolean }) {
         </RecentResults>
         <div className={styles.activity}>
           <ReadFailure what="The jobs" query={jobs} />
+          <ReadFailure what="The analyses" query={analyses} />
           <Activity jobs={jobs.data?.items ?? []} names={names} now={Date.now()} />
         </div>
         <div>

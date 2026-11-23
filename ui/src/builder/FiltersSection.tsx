@@ -2,6 +2,8 @@ import styles from '../styles/builder.module.css'
 import { HelpLine, MoreOptions } from './Disclosure'
 import { DTES, type Draft, WEEKDAYS, notDates } from './draft'
 import { Chips, Choose, SectionFor, Text } from './fields'
+import { said } from './plainParts'
+import { moreFilters } from './plainWords'
 import type { FormProps } from './TimingSection'
 
 const REGIMES = [
@@ -80,6 +82,10 @@ function moreSet(draft: Draft) {
   return draft.dteMore.trim() !== '' || regimes || draft.excludedDates.trim() !== ''
 }
 
+function furtherDtes({ dteMore, dteEvery }: Draft) {
+  return dteEvery || dteMore.trim() === '' ? null : `further DTEs ${dteMore.trim()}`
+}
+
 function Regimes({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
   return REGIMES.map(([regime, label, labels]) => (
     <Chips
@@ -101,7 +107,7 @@ export function FiltersSection({ draft, update, issues }: FormProps) {
       <Dte draft={draft} update={update} />
       <Chips label="Weekdays" all={WEEKDAYS} chosen={draft.weekdays} onChange={(weekdays) => update({ weekdays })} />
       <Vix draft={draft} update={update} />
-      <MoreOptions holds="further DTEs, regimes, excluded dates" isSet={moreSet(draft)}>
+      <MoreOptions holds="further DTEs, regimes, excluded dates" isSet={moreSet(draft)} says={said([furtherDtes(draft), ...moreFilters(draft)])}>
         <Text
           label="Further DTEs, 7 to 40"
           figure

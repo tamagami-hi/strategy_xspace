@@ -26,6 +26,7 @@
 }
 .scroll {
   overflow-x: auto;
+  overflow-y: hidden;
   min-width: 0;
 }
 .table {
@@ -96,7 +97,6 @@
 }
 .versions {
   display: grid;
-  max-width: 40rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -140,7 +140,7 @@
   font-weight: 500;
 }
 .versionPicker select {
-  max-width: 22rem;
+  max-width: 100%;
   color: var(--color-text);
   font-size: var(--text-sm);
 }

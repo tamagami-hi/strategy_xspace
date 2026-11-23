@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { compactMargin } from '../../src/charts/figures'
 import { themedData, themedLayout } from '../../src/charts/plotlyTheme'
 import { OTHER_THEME, THEME } from './themes'
 
@@ -7,6 +8,7 @@ interface Axis {
   title: { font: { family: string; color: string } }
   gridcolor: string
   zerolinecolor: string
+  automargin: boolean
 }
 
 interface Template {
@@ -54,7 +56,7 @@ describe("a theme template laid over a worker's figure", () => {
     document.documentElement.style.fontSize = ''
   })
 
-  it("styles the figure in the theme's palette and fonts, and keeps its titles and words", () => {
+  it("styles the figure in the theme's palette and fonts, and keeps its axes' titles and words", () => {
     document.documentElement.style.fontSize = '16px'
     const layout = themedLayout(WORKER_LAYOUT, THEME)
     const { layout: template, data } = templateOf(layout)
@@ -77,12 +79,30 @@ describe("a theme template laid over a worker's figure", () => {
     expect(data.heatmap[0].colorscale).toEqual(scaleOf(THEME.sequential))
     expect(data.bar[0].marker.line.color).toBe(THEME.surface)
     expect(layout).toMatchObject({
-      title: WORKER_LAYOUT.title,
       xaxis: WORKER_LAYOUT.xaxis,
       yaxis: WORKER_LAYOUT.yaxis,
       annotations: WORKER_LAYOUT.annotations,
       autosize: true,
     })
+  })
+
+  it('drops the title its card already gives, with the room kept for it, and leaves the rest of its margins', () => {
+    document.documentElement.style.fontSize = '1rem'
+    const drawn = (layout: object) => themedLayout(layout, THEME) as { title?: object; margin: Record<string, number> }
+    expect(drawn(WORKER_LAYOUT).title).toBeUndefined()
+    expect(drawn(WORKER_LAYOUT).margin).toEqual(compactMargin())
+    expect(drawn({ ...WORKER_LAYOUT, margin: { t: 130, b: 110 } }).margin).toEqual({ ...compactMargin(), b: 110 })
+    expect(drawn({ margin: compactMargin(3) }).margin).toEqual(compactMargin(3))
+  })
+
+  it('lays every legend level above its plot, which takes the width of its card', () => {
+    const level = { orientation: 'h', x: 0, xanchor: 'left', y: 1, yanchor: 'bottom' }
+    expect(themedLayout(WORKER_LAYOUT, THEME)).toMatchObject({ legend: level })
+    expect(themedLayout({ legend: { x: 1.02, title: { text: 'days' } } }, THEME)).toMatchObject({
+      legend: { ...level, title: { text: 'days' } },
+    })
+    const { xaxis, yaxis } = templateOf(themedLayout(WORKER_LAYOUT, THEME)).layout
+    expect([xaxis.automargin, yaxis.automargin]).toEqual([true, true])
   })
 
   it("recolours the worker's own marks into the theme and leaves the original figure as it was", () => {

@@ -15,17 +15,30 @@ describe('PlotlyFigure', () => {
     plotly.purge.mockClear()
   })
 
-  it('draws the figure the worker returned as it is, keeping its layout', async () => {
-    const figure = { data: [{ type: 'bar', x: [1], y: [2] }], layout: { title: { text: 'Daily' } } }
+  it("draws the figure the worker returned as it is, keeping its layout but the title its card gives", async () => {
+    const figure = {
+      data: [{ type: 'bar', x: [1], y: [2] }],
+      layout: { title: { text: 'Daily' }, xaxis: { title: { text: 'session' } } },
+    }
     const { unmount } = render(<PlotlyFigure label="Daily" figure={figure} />)
     await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
     const [node, data, layout, config] = plotly.react.mock.calls[0]
     expect(node).toBe(screen.getByRole('img', { name: 'Daily' }))
     expect(data).toBe(figure.data)
-    expect(layout).toMatchObject({ title: { text: 'Daily' }, autosize: true })
+    expect(layout).toMatchObject({ xaxis: { title: { text: 'session' } }, autosize: true })
+    expect(layout).not.toHaveProperty('title')
     expect(config).toMatchObject({ responsive: true, displaylogo: false })
     unmount()
     expect(plotly.purge).toHaveBeenCalledOnce()
+  })
+})
+
+describe("PlotlyFigure's note", () => {
+  it("says a figure's own subtitle under it, where its words wrap, so dropping the title loses no reading", async () => {
+    const title = { text: 'PBO', subtitle: { text: 'unpurged: this strategy carries positions' } }
+    render(<PlotlyFigure label="PBO" figure={{ data: [], layout: { title } }} />)
+    expect(await screen.findByText('unpurged: this strategy carries positions')).toBeInTheDocument()
+    expect(screen.queryByText('PBO')).not.toBeInTheDocument()
   })
 })
 
@@ -108,13 +121,13 @@ describe('PlotlyFigure on a theme switch', () => {
     expect(light.trace).toMatchObject({ name: 'median', x: [1, 2], y: [3, 4], line: { color: chartColour('--chart-series-1', 'light') } })
     expect(light.template.colorway[0]).toBe(chartColour('--chart-series-1', 'light'))
     expect(light.template.xaxis.tickfont.family).toBe(TOKEN_VALUES.light['--font-mono'])
-    expect(light.layout).toMatchObject({ title: { text: 'Bootstrap fan' }, yaxis: { title: { text: '₹' } } })
+    expect(light.layout).toMatchObject({ yaxis: { title: { text: '₹' } } })
     act(() => chooseTheme('dark'))
     await waitFor(() => expect(plotly.react).toHaveBeenCalledTimes(2))
     const dark = drawnIn(1)
     expect(dark.trace.line.color).toBe(chartColour('--chart-series-1', 'dark'))
     expect(dark.template.colorway).toEqual(Array.from({ length: 8 }, (_, at) => chartColour(`--chart-series-${at + 1}`, 'dark')))
-    expect(dark.layout).toMatchObject({ title: { text: 'Bootstrap fan' }, yaxis: { title: { text: '₹' } } })
+    expect(dark.layout).toMatchObject({ yaxis: { title: { text: '₹' } } })
     expect(figure.data[0].line.color).toBe('#1f77b4')
   })
 })

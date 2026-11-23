@@ -103,11 +103,10 @@ function momentumOf(draft: LegDraft) {
 }
 
 function reentryOf(draft: LegDraft) {
-  const count = numberOr(draft.reentries)
-  if (count === null || count === 0) {
+  if (draft.reentryKind === 'none') {
     return null
   }
-  return { on: draft.reentryOn, type: draft.reentryKind, max_count: count }
+  return { on: draft.reentryOn, type: draft.reentryKind, max_count: numberOr(draft.reentries) }
 }
 
 export function legOf(draft: LegDraft) {

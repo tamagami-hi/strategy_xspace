@@ -5,7 +5,7 @@ import type { AccountIssued, AdminAccount } from '../../api/types/admin'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { Panel, Submit } from './Panel'
+import { Fields, Panel, Submit } from './Panel'
 import { bytesText } from './format'
 import { Problems, field } from './Problems'
 import { type Issued, UserActions } from './UserActions'
@@ -72,10 +72,12 @@ export function AdminUsersPage() {
     <section className={styles.page} aria-label="Users">
       <form className={styles.form} onSubmit={submit} aria-label="Create a user">
         <h2>Create a user</h2>
-        <label>
-          Username
-          <input name="username" required />
-        </label>
+        <Fields>
+          <label>
+            Username
+            <input name="username" required />
+          </label>
+        </Fields>
         <Submit>
           <button type="submit" data-variant="primary" disabled={create.isPending}>
             Create the user

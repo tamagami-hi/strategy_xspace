@@ -24,6 +24,10 @@ export function Panel({
   )
 }
 
+export function Fields({ children }: { children: ReactNode }) {
+  return <div className={styles.fields}>{children}</div>
+}
+
 export function Submit({ children }: { children: ReactNode }) {
   return <div className={styles.submit}>{children}</div>
 }

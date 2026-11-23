@@ -27,22 +27,47 @@ describe('the charts', () => {
       <DailyChart
         days={[
           { date: '2026-10-19', status: 'traded', trades: 2, net_pnl_paise: 173486, kept: true },
-          { date: '2026-10-20', status: 'no_trade', trades: 0, net_pnl_paise: 0, kept: false },
+          { date: '2026-10-20', status: 'filtered', trades: 0, net_pnl_paise: 0, kept: false, removed_by: 'dte' },
           { date: '2026-10-21', status: 'traded', trades: 2, net_pnl_paise: null },
           { date: '2026-10-22', status: 'traded', trades: 2, net_pnl_paise: -761896 },
+          { date: '2026-10-23', status: 'axis_untrusted', trades: 0, net_pnl_paise: null, kept: false },
         ]}
       />,
     )
-    const bars = [...container.querySelectorAll('rect')]
-    expect(bars.map((bar) => bar.querySelector('title')?.textContent)).toEqual([
-      '2026-10-19: 173486 paise',
-      '2026-10-20: 0 paise',
-      '2026-10-22: -761896 paise',
-    ])
+    const bars = [...container.querySelectorAll('rect:not([class*="reach"])')]
     expect(bars.map((bar) => bar.getAttribute('class'))).toEqual([
       expect.stringContaining('gain'),
       expect.stringContaining('removed'),
       expect.stringContaining('loss'),
     ])
+  })
+
+  it('names each day in rupees, a filtered one as filtered, an unknown one as unknown and one never run by why', () => {
+    const { container } = render(
+      <DailyChart
+        days={[
+          { date: '2026-11-09', status: 'traded', trades: 4, net_pnl_paise: 960620, kept: true },
+          { date: '2026-11-10', status: 'filtered', trades: 0, net_pnl_paise: 0, kept: false, removed_by: 'dte' },
+          { date: '2026-11-11', status: 'filtered', trades: 0, net_pnl_paise: 0, kept: false },
+          { date: '2026-11-12', status: 'traded', trades: 2, net_pnl_paise: null, kept: true },
+          { date: '2026-11-13', status: 'axis_untrusted', trades: 0, net_pnl_paise: null, kept: false },
+        ]}
+      />,
+    )
+    const named = [...container.querySelectorAll('title')].map((title) => title.textContent)
+    expect(named).toEqual([
+      '2026-11-09: ₹9,606.20',
+      '2026-11-10: filtered out by dte',
+      '2026-11-11: filtered out',
+      '2026-11-12: unknown',
+      '2026-11-13: not run, strike axis untrusted',
+    ])
+  })
+
+  it('spans its card, whatever the shape of the card', () => {
+    render(<DailyChart days={[{ date: '2026-11-09', status: 'traded', trades: 4, net_pnl_paise: 1, kept: true }]} />)
+    expect(screen.getByRole('img', { name: 'Daily P&L' })).toHaveAttribute('preserveAspectRatio', 'none')
+    render(<LineChart label="Underwater" values={[0, -5]} />)
+    expect(screen.getByRole('img', { name: 'Underwater' })).toHaveAttribute('preserveAspectRatio', 'none')
   })
 })

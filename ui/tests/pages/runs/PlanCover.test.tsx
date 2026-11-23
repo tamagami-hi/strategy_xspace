@@ -54,6 +54,20 @@ describe('a brokerage plan that does not cover the range', () => {
     expect(screen.queryByText(NO_ROW)).toBeNull()
   })
 
+  it('is named beside the plan when its row charges nothing an order', async () => {
+    const free = { ...plan(9, 'the late plan', 'index_option', '2026-01-01'), pct: '0.00', pct_ppb: 0, cap_paise: 0 }
+    renderAt(SETUP, {
+      ...strategyRoutes(),
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'GET /api/v1/brokerage-plans': json({ items: [free] }),
+    })
+    await choose('9')
+    expect(
+      await screen.findByText('the late plan charges ₹0.00 an order on index options: its percentage is 0'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+  })
+
   it('names a kind the strategy trades that the plan has no row for', async () => {
     renderAt(SETUP, {
       ...strategyRoutes({ legs: [OPTION_LEG, FUTURE_LEG] }),

@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import type { DayRow } from '../api/types'
+import { isGap, statusText } from '../format/dayStatus'
 import { formatRupees } from '../format/rupees'
+import { UNKNOWN } from '../format/unknown'
 import { type ChartTheme, useChartTheme } from './chartTheme'
 import { compactMargin, plotlyScale, rootFontPixels } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
@@ -9,8 +11,10 @@ const DAY_MS = 86_400_000
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 const WORK_DAYS = 5
 const CELL_GAP_REM = 0.125
+const MOST_WEEK_LABELS = 6
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-type CalendarDay = Pick<DayRow, 'date' | 'net_pnl_paise' | 'removed_by'>
+type CalendarDay = Pick<DayRow, 'date' | 'status' | 'net_pnl_paise' | 'removed_by'>
 
 function place(date: string) {
   const at = Date.parse(`${date}T00:00:00Z`)
@@ -20,10 +24,29 @@ function place(date: string) {
 
 function hover(day: CalendarDay) {
   if (day.net_pnl_paise === null) {
-    return `${day.date}: no data`
+    return `${day.date}: ${isGap(day) ? statusText(day.status) : UNKNOWN}`
   }
   const removed = day.removed_by === null ? '' : `, removed by ${day.removed_by}`
   return `${day.date}: ${formatRupees(day.net_pnl_paise)}${removed}`
+}
+
+function shortDate(date: string) {
+  const [, month, day] = date.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]}`
+}
+
+function weekAxis(weeks: string[]) {
+  const step = Math.max(1, Math.ceil(weeks.length / MOST_WEEK_LABELS))
+  const tickvals = weeks.filter((_, at) => at % step === 0)
+  const years = [...new Set([weeks.at(0), weeks.at(-1)].map((week) => week?.slice(0, 4)))]
+  return {
+    type: 'category',
+    tickmode: 'array',
+    tickvals,
+    ticktext: tickvals.map(shortDate),
+    tickangle: 0,
+    title: { text: `Week of, ${years.join(' to ')}` },
+  }
 }
 
 export function calendarFigure(days: CalendarDay[], theme: ChartTheme): Figure {
@@ -43,7 +66,7 @@ export function calendarFigure(days: CalendarDay[], theme: ChartTheme): Figure {
   const gap = CELL_GAP_REM * rootFontPixels()
   return {
     data: [{ type: 'heatmap', x: weeks, y: rows, z, text, hoverinfo: 'text', zmid: 0, colorscale, showscale: false, xgap: gap, ygap: gap }],
-    layout: { margin: compactMargin(), yaxis: { autorange: 'reversed' }, xaxis: { type: 'category', title: { text: 'Week of' } } },
+    layout: { margin: compactMargin(), yaxis: { autorange: 'reversed' }, xaxis: weekAxis(weeks) },
   }
 }
 

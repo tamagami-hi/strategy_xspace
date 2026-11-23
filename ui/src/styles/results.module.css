@@ -125,11 +125,13 @@
 }
 .axis {
   stroke: var(--color-border-strong);
+  vector-effect: non-scaling-stroke;
 }
 .line {
   fill: none;
   stroke: var(--chart-series-1);
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 .gain {
   fill: var(--chart-gain);
@@ -140,6 +142,11 @@
 .removed {
   fill: none;
   stroke: var(--color-muted);
+  vector-effect: non-scaling-stroke;
+}
+.reach {
+  fill: none;
+  pointer-events: all;
 }
 
 .section {
@@ -281,6 +288,24 @@
 }
 .wide {
   overflow-x: auto;
+  overflow-y: hidden;
+}
+.reportTable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.reportTableButton {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.reportTableButton svg {
+  transition: transform var(--motion);
+}
+.reportTableButton[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .metrics {
   border-collapse: collapse;

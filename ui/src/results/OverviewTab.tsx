@@ -9,7 +9,7 @@ import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
 import { TileGrid, valueText } from './Tiles'
-import { UnknownDays } from './Unknown'
+import { CurveStops, UnknownDays } from './Unknown'
 import { type TileBasis, metricTiles } from './tileViews'
 import { type ViewCharts, WorkerChart } from './WorkerChart'
 
@@ -17,7 +17,7 @@ export type Jump = 'risk' | 'breakdowns'
 
 function FillsNote({ shown, total }: { shown: number; total: number | null }) {
   return total !== null && total > shown ? (
-    <p className={styles.note}>The first {partOf(shown, total, 'fills')} are marked</p>
+    <p className={styles.note}>Marked from the first {partOf(shown, total, 'fills')}</p>
   ) : null
 }
 
@@ -82,7 +82,7 @@ export function OverviewTab({
         <ReadFailure what="The fills" query={fills} />
         {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
         {!failedFirst(fills) && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
-        <UnknownDays days={days} unknown={basis.unknown} />
+        <CurveStops curve={equity.data} unknown={basis.unknown} />
       </Card>
       {days && (
         <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">

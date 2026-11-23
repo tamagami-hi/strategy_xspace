@@ -20,7 +20,8 @@ export const STRIKES: Partial<LegDraft>[] = [
 ]
 
 export const LEG_RISK: Partial<LegDraft>[] = [
-  { stopKind: 'none', stopValue: '', reentries: '0' },
+  { stopKind: 'none', stopValue: '' },
+  { reentryKind: 're_cost', reentryOn: 'stop_loss', reentries: '1' },
   { stopKind: 'points', stopValue: '20.5', targetKind: 'pct', targetValue: '50' },
   { stopKind: 'premium', stopValue: '150', targetKind: 'expr', targetValue: '2 * atr(bar(spot, "5m"), 14)' },
   { trailXKind: 'pct', trailX: '10', trailYKind: 'points', trailY: '5', timedAfter: '30m' },
@@ -31,7 +32,7 @@ export const LEG_RISK: Partial<LegDraft>[] = [
   { reentries: '2', reentryKind: 're_momentum_reverse', reentryOn: 'both' },
   { momentum: 'pct_up', momentumValue: '5' },
   { momentum: 'points_down', momentumValue: '10.5' },
-  { lots: bound('n'), stopValue: bound('sl'), reentries: bound('tries') },
+  { lots: bound('n'), stopValue: bound('sl'), reentryKind: 're_asap', reentries: bound('tries') },
 ]
 
 export const DRAFTS: Partial<Draft>[] = [
@@ -40,7 +41,7 @@ export const DRAFTS: Partial<Draft>[] = [
   { holding: 'btst', exitNextDayAt: '09:20:00' },
   { holding: 'positional', entryDte: '4', exitDte: '0', exitAt: bound('out') },
   { entry: 'between', from: '09:20:00', to: bound('late') },
-  { noReentryAfter: '' },
+  { noReentryAfter: '14:30:00' },
   { dte: [0, 3], dteMore: '7, 28' },
   { dteEvery: true },
   { dte: [] },
@@ -52,7 +53,8 @@ export const DRAFTS: Partial<Draft>[] = [
   { entryKind: 'condition', entry: 'between', expr: 'spot > 25000', maxEntries: '3' },
   { exits: [{ expr: 'mtm < 0', exit: 'all' }] },
   { overallStopKind: 'premium_pct', overallStop: '40' },
-  { overallStop: '', overallTargetKind: 'mtm', overallTarget: '3000' },
+  { overallStopKind: 'none', overallStop: '', overallTargetKind: 'mtm', overallTarget: '3000' },
+  { overallStopKind: 'none', overallStop: '', dailyMaxLoss: '8000' },
   { overallTargetKind: 'premium_pct', overallTarget: '60' },
   { overallTrailX: '1000', overallTrailY: '500' },
   { overallLockAt: '3000', overallLockProfit: '1000', overallTrailEvery: '500', overallTrailBy: '250' },

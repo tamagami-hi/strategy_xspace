@@ -25,6 +25,7 @@ const TRANSPARENT = 'transparent'
 const TICK_REM = 0.75
 const MARK_REACH_REM = 0.75
 const LINE_WIDTH = 2
+const MIN_BAR_SPACING = 0.0001
 
 export interface LinePoint {
   ts: number
@@ -116,6 +117,11 @@ function chartOptions(theme: ChartTheme) {
   }
 }
 
+function firstOptions(theme: ChartTheme) {
+  const options = chartOptions(theme)
+  return { ...options, autoSize: true, timeScale: { ...options.timeScale, minBarSpacing: MIN_BAR_SPACING } }
+}
+
 function seriesOptions(candles: boolean, theme: ChartTheme) {
   return candles
     ? { upColor: theme.gain, downColor: theme.loss, wickUpColor: theme.gain, wickDownColor: theme.loss, borderVisible: false }
@@ -155,7 +161,7 @@ export function PriceChart({
     if (!box) {
       return undefined
     }
-    const chart = createChart(box, { autoSize: true, ...chartOptions(chartTheme()) })
+    const chart = createChart(box, firstOptions(chartTheme()))
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
     series.current = candles ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])

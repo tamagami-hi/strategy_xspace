@@ -14,6 +14,9 @@ export const NOT_YET = 'not computed yet'
 export const NEEDS_CAPITAL_TEXT = 'needs capital'
 const NEEDS_BENCHMARK_TEXT = 'needs benchmark'
 const NO_RATE_TEXT = 'no rate entered'
+const INDEX_BETA = 'beta_index'
+const PAISE_PER_INDEX = 'paise_per_index'
+const PERCENT = 100
 
 export interface TileView {
   label: string
@@ -25,16 +28,20 @@ export interface TileView {
   long?: boolean
 }
 
-export function metricOf(metrics: Metrics, key: string) {
-  return (metrics as unknown as Record<string, Metric | undefined>)[key]
+export function metricOf(metrics: Metrics, key: string): Metric | undefined {
+  const metric = (metrics as unknown as Record<string, Metric | undefined>)[key]
+  return key === INDEX_BETA && metric !== undefined ? { ...metric, unit: PAISE_PER_INDEX } : metric
 }
 
 export function formatValue(value: number, unit: string) {
   if (unit === 'paise') {
     return formatRupees(value)
   }
+  if (unit === PAISE_PER_INDEX) {
+    return `${formatRupees(value / PERCENT)} per 1%`
+  }
   if (unit === 'ratio') {
-    return `${(value * 100).toFixed(1)}%`
+    return `${(value * PERCENT).toFixed(1)}%`
   }
   if (unit === 'seconds') {
     return spanText(value)

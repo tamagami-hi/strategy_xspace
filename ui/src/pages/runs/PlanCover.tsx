@@ -1,6 +1,6 @@
 import type { Range } from '../../api/queries/strategies'
 import type { PlanRow } from '../../api/types'
-import { coverText, uncovered } from './planCover'
+import { chargesNothing, coverText, nothingText, uncovered } from './planCover'
 import { SetupWarning } from './SetupSection'
 
 export function PlanCover({
@@ -16,8 +16,15 @@ export function PlanCover({
 }) {
   const name = plans.find((row) => String(row.id) === chosen)?.name
   const gaps = uncovered(plans, chosen, kinds, range)
-  if (name === undefined || range === null || gaps.length === 0) {
+  if (name === undefined || range === null) {
     return null
   }
-  return <SetupWarning>{coverText(name, gaps, range)}</SetupWarning>
+  return (
+    <>
+      {gaps.length > 0 && <SetupWarning>{coverText(name, gaps, range)}</SetupWarning>}
+      {chargesNothing(plans, chosen, kinds, range).map((nothing) => (
+        <SetupWarning key={nothing.kind}>{nothingText(name, nothing)}</SetupWarning>
+      ))}
+    </>
+  )
 }

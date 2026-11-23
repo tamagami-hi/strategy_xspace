@@ -15,7 +15,7 @@ export const TIPS: Record<string, string> = {
   avg_loss: 'The mean net P&L of the losing trades.',
   payoff_ratio: 'The average win over the average loss.',
   expectancy_trade: 'What a trade made on average, after costs.',
-  expectancy_day: 'What a day traded made on average, after costs.',
+  expectancy_day: 'What a session made on average, after costs, a day without a trade counted as 0.',
   profit_factor: 'Gross profits over gross losses: above 1 makes money.',
   best_day: 'The day with the highest net P&L.',
   worst_day: 'The day with the lowest net P&L.',
@@ -35,12 +35,12 @@ export const TIPS: Record<string, string> = {
   pnl_by_month: 'Net P&L summed by month.',
   pi: 'The share of the sessions in the range that the strategy traded.',
   sqn: "Van Tharp's System Quality Number: expectancy over its spread, scaled by trades.",
-  avg_day: 'The mean net P&L of a day traded.',
+  avg_day: 'The mean net P&L of a session, a day without a trade counted as 0.',
   win_days_share: 'The share of days traded that made money.',
   intraday_worst: 'The lowest open P&L seen inside any day.',
   time_under_water: 'The share of days the equity stood below its last peak.',
   drawdowns_top5: 'The five deepest falls from a peak, with their dates.',
-  intraday_max_drawdown: 'The deepest fall of the open P&L inside a day.',
+  intraday_max_drawdown: 'The deepest fall of the equity from its peak, second by second.',
   sharpe_lo: "Sharpe with Lo's correction for days that resemble each other.",
   omega_0: 'Gains over losses around zero, over every day.',
   gain_to_pain: 'Net P&L over the sum of the losing months.',
@@ -75,7 +75,7 @@ export const TIPS: Record<string, string> = {
   cost_per_trade: 'Charges and slippage per trade.',
   corr_index_oc: "How the daily P&L moved with NIFTY's open to close.",
   corr_vix_change: "How the daily P&L moved with India VIX's daily change.",
-  beta_index: 'The daily P&L for each unit of the index move.',
+  beta_index: "How much the daily P&L moved, in rupees, for each 1% of NIFTY's open to close.",
 }
 
 const CHARGES_EXCL_BROKERAGE = 'Taxes and exchange charges paid on every fill; this view charged no brokerage.'

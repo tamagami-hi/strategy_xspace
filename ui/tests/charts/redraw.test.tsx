@@ -35,13 +35,13 @@ const CHARTS: [string, ReactElement, (trace: Trace, theme: Theme) => unknown, (t
   ],
   [
     'Calendar of daily P&L',
-    <CalendarHeatmap days={[{ date: '2026-10-19', net_pnl_paise: 100, removed_by: null }]} />,
+    <CalendarHeatmap days={[{ date: '2026-10-19', status: 'traded', net_pnl_paise: 100, removed_by: null }]} />,
     (trace) => trace.colorscale?.[0][1],
     (theme) => chartColour('--chart-diverging-1', theme),
   ],
   [
     'Return histogram',
-    <ReturnHistogram days={[{ net_pnl_paise: 100 }]} capitalPaise={null} />,
+    <ReturnHistogram days={[{ net_pnl_paise: 100, kept: true }]} capitalPaise={null} />,
     (trace) => trace.marker?.color,
     (theme) => chartColour('--chart-series-1', theme),
   ],

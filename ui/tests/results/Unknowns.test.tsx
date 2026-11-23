@@ -49,6 +49,29 @@ describe('an unknown number on the run result', () => {
     expect(card.getByText(`1 day with no net P&L is not drawn: ${LATE_LINE}`)).toBeInTheDocument()
   })
 
+  it('says where the equity curve stops and why, in place of a count of the days not drawn', async () => {
+    await openLate()
+    const card = within(await screen.findByRole('region', { name: 'Equity' }))
+    expect(await card.findByText(`The curve stops on 2026-10-19, the first day with no net P&L: ${LATE_LINE}`)).toBeInTheDocument()
+    expect(card.queryByText(/not drawn/)).not.toBeInTheDocument()
+  })
+
+  it('says where the underwater curve, drawn from the same equity, stops and why', async () => {
+    await openLate('Risk')
+    const card = within(await screen.findByRole('region', { name: 'Underwater' }))
+    expect(await card.findByText(`The curve stops on 2026-10-19, the first day with no net P&L: ${LATE_LINE}`)).toBeInTheDocument()
+    expect(card.queryByText(/not drawn/)).not.toBeInTheDocument()
+  })
+
+  it('reads the longest drawdown unknown with its cause when a session has no net, never none', async () => {
+    await openLate('Risk')
+    const longest = await tile('Longest drawdown')
+    expect(longest.getByText('unknown').tagName).toBe('STRONG')
+    expect(longest.getByText('unknown')).toHaveAttribute('data-tone', 'unknown')
+    expect(longest.getByText(LATE_LINE)).toBeInTheDocument()
+    expect(longest.getByText('2 days')).toBeInTheDocument()
+  })
+
   it('names the unknown parts of the charges by component, and a figure with nothing missing as not defined', async () => {
     await openLate('Performance')
     const parts = await tile('Charges by component')

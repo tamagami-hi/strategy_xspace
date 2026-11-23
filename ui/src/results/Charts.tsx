@@ -1,5 +1,8 @@
 import type { DayRow } from '../api/types'
 import '../charts/palette.css'
+import { isGap, statusText } from '../format/dayStatus'
+import { formatRupees } from '../format/rupees'
+import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
 
 const WIDTH = 600
@@ -62,7 +65,7 @@ export function LineChart({
   return (
     <figure className={styles.chart}>
       {caption && <figcaption>{label}</figcaption>}
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label}>
         <line x1={0} x2={WIDTH} y1={y(0)} y2={y(0)} className={styles.axis} />
         {segments(values).map((segment) => (
           <polyline
@@ -76,7 +79,24 @@ export function LineChart({
   )
 }
 
-type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> & Partial<Pick<DayRow, 'kept'>>
+type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> & Partial<Pick<DayRow, 'kept' | 'removed_by'>>
+
+function dayText(day: DailyBar) {
+  if (isGap(day)) {
+    return `not run, ${statusText(day.status)}`
+  }
+  if (day.kept === false) {
+    return day.removed_by ? `filtered out by ${day.removed_by}` : 'filtered out'
+  }
+  return day.net_pnl_paise === null ? UNKNOWN : formatRupees(day.net_pnl_paise)
+}
+
+function barClass(day: DailyBar, net: number) {
+  if (day.kept === false) {
+    return styles.removed
+  }
+  return net < 0 ? styles.loss : styles.gain
+}
 
 export function DailyChart({ days, caption = true }: { days: DailyBar[]; caption?: boolean }) {
   const values = days.map((day) => day.net_pnl_paise)
@@ -85,22 +105,23 @@ export function DailyChart({ days, caption = true }: { days: DailyBar[]; caption
   return (
     <figure className={styles.chart}>
       {caption && <figcaption>Daily P&L</figcaption>}
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Daily P&L">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label="Daily P&L">
         <line x1={0} x2={WIDTH} y1={y(0)} y2={y(0)} className={styles.axis} />
-        {days.map((day, at) =>
-          day.net_pnl_paise === null ? null : (
-            <rect
-              key={day.date}
-              x={at * width + width * 0.1}
-              width={width * 0.8}
-              y={Math.min(y(day.net_pnl_paise), y(0))}
-              height={Math.abs(y(day.net_pnl_paise) - y(0))}
-              className={day.kept === false ? styles.removed : day.net_pnl_paise < 0 ? styles.loss : styles.gain}
-            >
-              <title>{`${day.date}: ${day.net_pnl_paise} paise`}</title>
-            </rect>
-          ),
-        )}
+        {days.map((day, at) => (
+          <g key={day.date}>
+            <title>{`${day.date}: ${dayText(day)}`}</title>
+            <rect x={at * width} width={width} y={0} height={HEIGHT} className={styles.reach} />
+            {day.net_pnl_paise !== null && (
+              <rect
+                x={at * width + width * 0.1}
+                width={width * 0.8}
+                y={Math.min(y(day.net_pnl_paise), y(0))}
+                height={Math.abs(y(day.net_pnl_paise) - y(0))}
+                className={barClass(day, day.net_pnl_paise)}
+              />
+            )}
+          </g>
+        ))}
       </svg>
     </figure>
   )

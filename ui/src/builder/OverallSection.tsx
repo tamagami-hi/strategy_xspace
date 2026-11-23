@@ -1,18 +1,21 @@
 import styles from '../styles/builder.module.css'
 import { MoreOptions } from './Disclosure'
-import { type Draft, straddle } from './draft'
+import type { Draft } from './draft'
 import { ExitConditions } from './ExitConditions'
 import { CheckOn, Choose, Numeric, SectionFor } from './fields'
 import { HybridStop } from './HybridStop'
 import { REENTRIES, REENTRY_ON } from './LegRow'
+import { isMoreOverallSet } from './overallSet'
+import { moreOverall } from './plainOverall'
 import type { FormProps } from './TimingSection'
 
-const STOP_UNITS = [
+const LEVELS = [
+  ['none', 'none'],
   ['mtm', '₹ of MTM'],
   ['premium_pct', '% of combined premium'],
 ] as const
 
-const TARGETS = [['none', 'none'], ...STOP_UNITS] as const
+const IN: Record<Draft['overallStopKind'], string> = { none: '', mtm: '₹ of MTM', premium_pct: '% of combined premium' }
 
 const BREAKEVEN = [
   ['none', 'none'],
@@ -26,13 +29,15 @@ const SQUARE_OFF = [
 ] as const
 
 function StopAndTarget({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
-  const stopLabel = draft.overallStopKind === 'mtm' ? 'Overall stop-loss, ₹ of MTM loss' : 'Overall stop-loss, % of combined premium'
-  const targetLabel = draft.overallTargetKind === 'mtm' ? 'Overall target, ₹ of MTM profit' : 'Overall target, % of combined premium'
+  const stopLabel = `Overall stop-loss, ${IN[draft.overallStopKind]}${draft.overallStopKind === 'mtm' ? ' loss' : ''}`
+  const targetLabel = `Overall target, ${IN[draft.overallTargetKind]}${draft.overallTargetKind === 'mtm' ? ' profit' : ''}`
   return (
     <div className={styles.row}>
-      <Choose label="Overall stop-loss in" value={draft.overallStopKind} options={STOP_UNITS} onChange={(overallStopKind) => update({ overallStopKind })} />
-      <Numeric label={stopLabel} value={draft.overallStop} onChange={(overallStop) => update({ overallStop })} path="/overall_risk/stop_loss" />
-      <Choose label="Overall target" value={draft.overallTargetKind} options={TARGETS} onChange={(overallTargetKind) => update({ overallTargetKind })} />
+      <Choose label="Overall stop-loss in" value={draft.overallStopKind} options={LEVELS} onChange={(overallStopKind) => update({ overallStopKind })} />
+      {draft.overallStopKind !== 'none' && (
+        <Numeric label={stopLabel} value={draft.overallStop} onChange={(overallStop) => update({ overallStop })} path="/overall_risk/stop_loss" />
+      )}
+      <Choose label="Overall target" value={draft.overallTargetKind} options={LEVELS} onChange={(overallTargetKind) => update({ overallTargetKind })} />
       {draft.overallTargetKind !== 'none' && (
         <Numeric label={targetLabel} value={draft.overallTarget} onChange={(overallTarget) => update({ overallTarget })} path="/overall_risk/target" />
       )}
@@ -95,33 +100,12 @@ function Reentry({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
   )
 }
 
-const MORE_FIELDS: readonly (keyof Draft)[] = [
-  'overallTrailX',
-  'overallTrailY',
-  'overallLockAt',
-  'overallLockProfit',
-  'overallTrailEvery',
-  'overallTrailBy',
-  'hybridMode',
-  'dailyMaxLoss',
-  'dailyMaxProfit',
-  'overallCheckOn',
-  'overallReentryKind',
-  'squareOff',
-  'trailToBreakeven',
-]
-
-function moreSet(draft: Draft) {
-  const start = straddle()
-  return MORE_FIELDS.some((field) => draft[field] !== start[field])
-}
-
 export function OverallSection({ draft, update, issues }: FormProps) {
   return (
     <SectionFor of="exits" issues={issues}>
       <StopAndTarget draft={draft} update={update} />
       <ExitConditions draft={draft} update={update} />
-      <MoreOptions holds="trailing, the hybrid stop, daily limits, re-entry, square-off" isSet={moreSet(draft)}>
+      <MoreOptions holds="trailing, the hybrid stop, daily limits, re-entry, square-off" isSet={isMoreOverallSet(draft)} says={moreOverall(draft)}>
         <TrailAndLock draft={draft} update={update} />
         <HybridStop draft={draft} update={update} />
         <Limits draft={draft} update={update} />

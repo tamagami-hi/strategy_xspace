@@ -33,6 +33,25 @@ describe('the calendar heatmap', () => {
     expect(trace.text[0]).toEqual(['2026-10-19: ₹1,734.86', '2026-10-26: -₹7,618.96'])
     expect(trace.text[1][1]).toBe('2026-10-27: ₹0.00, removed by dte')
     expect(trace.text[2]).toEqual(['2026-10-21: no data', ''])
+    const [unknown] = calendarFigure([day('2026-10-21', null)], THEME).data as { text: string[][] }[]
+    expect(unknown.text[2]).toEqual(['2026-10-21: unknown'])
+  })
+
+  it('labels a few of its weeks, each short and level, and names the years once', () => {
+    const weeks = Array.from({ length: 19 }, (_, at) =>
+      day(new Date(Date.UTC(2026, 6, 20) + at * 7 * 86_400_000).toISOString().slice(0, 10), 100),
+    )
+    const { xaxis } = calendarFigure(weeks, THEME).layout as {
+      xaxis: { type: string; tickvals: string[]; ticktext: string[]; tickangle: number; title: { text: string } }
+    }
+    expect(xaxis.type).toBe('category')
+    expect(xaxis.tickvals).toEqual(['2026-07-20', '2026-08-17', '2026-09-14', '2026-10-12', '2026-11-09'])
+    expect(xaxis.ticktext).toEqual(['20 Jul', '17 Aug', '14 Sep', '12 Oct', '9 Nov'])
+    expect(xaxis.tickangle).toBe(0)
+    expect(xaxis.title.text).toBe('Week of, 2026')
+    const two = calendarFigure([day('2025-12-29', 1), day('2026-01-05', 1)], THEME).layout as typeof xaxis & { xaxis: typeof xaxis }
+    expect(two.xaxis.ticktext).toEqual(['29 Dec', '5 Jan'])
+    expect(two.xaxis.title.text).toBe('Week of, 2025 to 2026')
   })
 
   it('adds the weekend rows only when a day falls on one', () => {
@@ -47,6 +66,13 @@ describe('the return histogram', () => {
     const figure = histogramFigure([day('2026-10-19', 500), day('2026-10-20', -1000), day('2026-10-21', null)], 100000, THEME)
     expect(figure.data).toMatchObject([{ type: 'histogram', x: [0.5, -1] }])
     expect(figure.layout).toMatchObject({ xaxis: { title: { text: 'Daily return, % of capital' } } })
+  })
+
+  it('counts only the days the view kept, so the days its filters removed do not pile up at zero', () => {
+    const removed = day('2026-10-20', 0, { status: 'filtered', kept: false, removed_by: 'dte' })
+    const flat = day('2026-10-21', 0, { status: 'no_trade' })
+    const figure = histogramFigure([day('2026-10-19', 500), removed, flat], null, THEME)
+    expect(figure.data).toMatchObject([{ x: [5, 0] }])
   })
 
   it('counts in rupees when the run has no capital, and says the return needs it', () => {
@@ -69,19 +95,19 @@ describe('the longest drawdown', () => {
     expect(longestDrawdown(days)).toEqual({ days: 2, start: '2026-10-20', end: '2026-10-22', recovered: true })
   })
 
-  it('counts one still open as not recovered, and stops at a day of unknown P&L', () => {
+  it('counts one still open as not recovered, and none where the equity never fell', () => {
     expect(longestDrawdown([day('2026-10-19', -1), day('2026-10-20', 0)])).toEqual({
       days: 2,
       start: '2026-10-19',
       end: '2026-10-20',
       recovered: false,
     })
-    expect(longestDrawdown([day('2026-10-19', -1), day('2026-10-20', null), day('2026-10-21', -1)])).toEqual({
-      days: 1,
-      start: '2026-10-19',
-      end: '2026-10-19',
-      recovered: false,
-    })
     expect(longestDrawdown([day('2026-10-19', 1)])).toBeNull()
+  })
+
+  it('is unknown when a session has no net, never a shorter one or none', () => {
+    expect(longestDrawdown([day('2026-10-19', -1), day('2026-10-20', null), day('2026-10-21', -1)])).toBe('unknown')
+    expect(longestDrawdown([day('2026-10-19', 1), day('2026-10-20', null)])).toBe('unknown')
+    expect(longestDrawdown([day('2026-10-19', 1), day('2026-10-20', null, { status: 'axis_untrusted', kept: false })])).toBeNull()
   })
 })

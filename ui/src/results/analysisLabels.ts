@@ -165,11 +165,14 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   conditioning_har: ['HAR forecast', 'Realised volatility and its HAR forecast.'],
   regimes_markov_equity: [
     'Equity by Markov regime',
-    'The equity coloured by the regime the Markov model gives each day.',
+    'The equity coloured by the regime the Markov model predicted for each day from the days before it, not smoothed.',
   ],
-  regimes_markov_probability: ['Markov regime probability', 'The probability of each regime, day by day.'],
-  regimes_hmm_equity: ['Equity by hidden regime', 'The equity coloured by the hidden Markov model’s regime.'],
-  regimes_hmm_probability: ['Hidden regime probability', 'The probability of each hidden regime, day by day.'],
+  regimes_markov_probability: ['Markov regime probability', 'The predicted probability of the turbulent regime, day by day.'],
+  regimes_hmm_equity: [
+    'Equity by hidden regime',
+    'The equity coloured by the regime the hidden Markov model predicted for each day from the days before it, not smoothed.',
+  ],
+  regimes_hmm_probability: ['Hidden regime probability', 'The predicted probability of the turbulent regime, day by day.'],
   options_rank: ['Volatility rank', 'India VIX and at-the-money IV, ranked against their own history.'],
   options_iv_realised: ['Implied against realised', 'Implied volatility beside the volatility that followed.'],
   attribution_stack: [

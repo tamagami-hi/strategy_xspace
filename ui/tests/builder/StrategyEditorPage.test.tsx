@@ -86,7 +86,8 @@ describe('the strategy builder', () => {
     await userEvent.selectOptions(leg.getByLabelText('Target'), 'pct')
     await typeInto('Target value', '50', leg)
     await userEvent.selectOptions(leg.getByLabelText('Checked on'), 'touch')
-    await typeInto('Re-entries at cost', '0', leg)
+    await userEvent.selectOptions(leg.getByLabelText('Re-entry'), 're_cost')
+    await typeInto('Re-entries at cost', '2', leg)
     const first = within(screen.getByRole('group', { name: 'Leg 1' }))
     await userEvent.selectOptions(first.getByLabelText('Strike'), 'exact')
     await typeInto('Strike, ₹', '25000', first)
@@ -121,7 +122,8 @@ describe('the strategy builder', () => {
           targetKind: 'pct',
           targetValue: '50',
           checkOn: 'touch',
-          reentries: '0',
+          reentryKind: 're_cost',
+          reentries: '2',
         },
       ],
     })

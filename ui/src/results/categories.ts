@@ -57,7 +57,7 @@ export const PERFORMANCE: readonly Section[] = [
       ['avg_holding_seconds', 'Average holding', 'trades'],
       ['streak_win_days', 'Longest run of winning days', 'days'],
       ['streak_loss_days', 'Longest run of losing days', 'days'],
-      ['runs_test_p', 'Runs test p-value', 'days'],
+      ['runs_test_p', 'Runs test p-value', 'trades'],
     ],
   },
   {
@@ -98,7 +98,7 @@ export const RISK: readonly Section[] = [
       ['time_under_water', 'Time under water', 'days'],
       ['drawdowns_top5', 'Five deepest drawdowns', 'days'],
       ['intraday_max_drawdown', 'Intraday maximum drawdown', 'seconds'],
-      ['intraday_worst', 'Intraday worst', 'seconds'],
+      ['intraday_worst', 'Intraday worst', 'days'],
     ],
   },
   {

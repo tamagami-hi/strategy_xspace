@@ -6,7 +6,7 @@ import type { LegDraft, ReentryKind } from './draft'
 import { Chips, Choose, FieldContext, Numeric } from './fields'
 import { LegRisk } from './LegRisk'
 import { LegStrike } from './LegStrike'
-import { legRisk } from './plainWords'
+import { legHolds } from './plainLeg'
 
 const MOMENTA = [
   ['none', 'none'],
@@ -74,9 +74,19 @@ function Reentry({ draft, change, path }: Pick<RowProps, 'draft' | 'change' | 'p
   const words = REENTRIES.find(([kind]) => kind === draft.reentryKind)?.[1]
   return (
     <>
-      <Choose label="Re-entry" value={draft.reentryKind} options={REENTRIES} onChange={(reentryKind) => change({ reentryKind })} path={`${path}/reentry/type`} />
-      <Choose label="Re-enters after" value={draft.reentryOn} options={REENTRY_ON} onChange={(reentryOn) => change({ reentryOn })} />
-      <Numeric label={`Re-entries ${words}`} value={draft.reentries} onChange={(reentries) => change({ reentries })} path={`${path}/reentry/max_count`} />
+      <Choose
+        label="Re-entry"
+        value={draft.reentryKind}
+        options={[['none', 'none'], ...REENTRIES]}
+        onChange={(reentryKind) => change({ reentryKind })}
+        path={`${path}/reentry/type`}
+      />
+      {draft.reentryKind !== 'none' && (
+        <>
+          <Choose label="Re-enters after" value={draft.reentryOn} options={REENTRY_ON} onChange={(reentryOn) => change({ reentryOn })} />
+          <Numeric label={`Re-entries ${words}`} value={draft.reentries} onChange={(reentries) => change({ reentries })} path={`${path}/reentry/max_count`} />
+        </>
+      )}
     </>
   )
 }
@@ -123,7 +133,7 @@ export function LegRow({ draft, title, path, lazyIds, entry, momentumAsked, chan
         {draft.instrument === 'option' && <LegStrike draft={draft} change={change} path={`${path}/strike`} />}
       </div>
       <div className={styles.legFoot}>
-        <span className={styles.note}>{legRisk(draft)}</span>
+        <span className={styles.note}>{legHolds(draft)}</span>
         <button type="button" data-variant="ghost" aria-expanded={open} aria-controls={id} onClick={() => setChosen(!open)}>
           Stops, targets and re-entry
         </button>

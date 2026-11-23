@@ -143,7 +143,7 @@ export function RunView({ state }: { state: RunViewState }) {
   const row = adjustments.data?.items.find((each) => each.adjustment_id === view)
   const shown = metrics.data?.metrics
   const days = daily.data?.days
-  const charts = useViewCharts(detail, view, applied, owner)
+  const charts = useViewCharts(detail, view, applied, owner, metrics.data?.unknown)
   const basis = {
     capitalPaise: detail.capital_paise,
     days: days ?? null,

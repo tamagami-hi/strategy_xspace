@@ -12,6 +12,8 @@ const LEVIED_ON = [...COMPONENTS, 'brokerage']
 const SIDES = ['buy', 'sell', 'both']
 const BASES = ['premium_turnover', 'turnover', 'settlement_value', 'charges']
 const SEGMENTS = ['fo', 'cm']
+const FLAT_FEE =
+  'For a flat fee leave the percentage and the cap blank: an order pays the lesser of its fee and its percentage up to the cap, so a 0 in either charges nothing.'
 const NOTE: Field = { name: 'note', label: 'Note' }
 
 function text(draft: Draft, name: string) {
@@ -185,6 +187,7 @@ export const PLANS: CostSpec<PlanRow, NewPlan> = {
     { name: 'effective_from', label: 'From', kind: 'date', required: true },
     NOTE,
   ],
+  help: FLAT_FEE,
   columns: [
     { key: 'name', header: 'Name', cell: (row) => row.name },
     { key: 'kind', header: 'Kind', cell: (row) => row.instrument_kind },
