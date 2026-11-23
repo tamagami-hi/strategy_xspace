@@ -110,9 +110,26 @@ describe('the days tab', () => {
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
   })
 
-  it('opens a day without the strategy while the session is open, and says so', async () => {
+  it('with the hold off, opens a day with the run attached while the session is open', async () => {
     const { table, router } = await openDays({
       'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: 1792403400000 }),
+    })
+    expect(await screen.findByText('A click opens the day in the replay, with the strategy attached.')).toBeInTheDocument()
+    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(1))
+    await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
+  })
+
+  it('with the hold on, opens a day without the strategy while the session is open, and says so', async () => {
+    const { table, router } = await openDays({
+      'GET /api/v1/market/status': json({
+        ...CLOSED,
+        session_open: true,
+        hold_on: true,
+        work_held: true,
+        closes_ts: 1792403400000,
+      }),
     })
     expect(await screen.findByText('While the session is open a day opens without the strategy.')).toBeInTheDocument()
     await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))

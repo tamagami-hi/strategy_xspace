@@ -8,17 +8,31 @@ import { FakeEventSource } from '../../support/fakeEventSource'
 import { CLOSED, renderAt, signedIn, signedOut } from '../../support/routed'
 
 const CLOSE_1540 = Date.UTC(2026, 9, 30, 10, 10)
+const HELD = { ...CLOSED, trading_day: true, session_open: true, hold_on: true, work_held: true }
+const UNHELD = { ...CLOSED, trading_day: true, session_open: true, hold_on: false, work_held: false }
 
 describe('the market-hours banner', () => {
-  it('shows while market/status says the session is open, with the close in force', async () => {
+  it('with the hold on, shows while the session is open that backtesting resumes at the close in force', async () => {
     renderAt('/', {
-      'GET /api/v1/market/status': json({ ...CLOSED, trading_day: true, session_open: true, closes_ts: CLOSE_1540 }),
+      'GET /api/v1/market/status': json({ ...HELD, closes_ts: CLOSE_1540 }),
     })
     expect(await screen.findByRole('status')).toHaveTextContent('Backtesting resumes at the close, 15:40')
   })
 
-  it('says every weekday is held when no holiday is entered, and is absent while closed', () => {
-    const open = { ...CLOSED, trading_day: true, session_open: true, closes_ts: CLOSE_1540, holidays_entered: false }
+  it('with the hold off, says the market is open and that work runs through the session', async () => {
+    renderAt('/', {
+      'GET /api/v1/market/status': json({ ...UNHELD, closes_ts: CLOSE_1540 }),
+    })
+    const banner = await screen.findByRole('status')
+    expect(banner).toHaveTextContent('The market is open until 15:40. Backtests run through the session')
+    expect(banner).not.toHaveTextContent(/resumes|waits|held/)
+    expect(bannerText({ ...UNHELD, closes_ts: null, holidays_entered: false })).toBe(
+      'The market is open. Backtests run through the session',
+    )
+  })
+
+  it('with the hold on, says every weekday is held when no holiday is entered, and is absent while closed', () => {
+    const open = { ...HELD, closes_ts: CLOSE_1540, holidays_entered: false }
     expect(bannerText(open)).toBe(
       'Backtesting resumes at the close, 15:40. No exchange holiday is entered, so every weekday is held',
     )

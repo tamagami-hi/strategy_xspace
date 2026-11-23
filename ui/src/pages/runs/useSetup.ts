@@ -81,7 +81,7 @@ export function useSetup(search: { strategy: string; version?: number }) {
     plans: plans.data?.items ?? [],
     plansError: plans.error,
     ready,
-    closes: market.data?.session_open && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
+    closes: market.data?.work_held && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
     fields: () => (range ? fieldsOf(form, range, capital.paise) : null),
     trouble: strategy.error ?? version.error,
     reading: [everything, asked, plans, market].some(isFirstRead),

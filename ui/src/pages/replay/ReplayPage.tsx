@@ -13,7 +13,7 @@ function OpenProblem({ error }: { error: Error | null }) {
   if (!isMarketOpen(error)) {
     return <Problems error={error} />
   }
-  const closes = market.data?.session_open ? market.data.closes_ts : null
+  const closes = market.data?.work_held ? market.data.closes_ts : null
   return (
     <p role="alert" className={styles.problem}>
       The market is open, so a strategy cannot be attached until {closeText(closes)}. The day can still be watched

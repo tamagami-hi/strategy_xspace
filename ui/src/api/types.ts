@@ -100,6 +100,8 @@ export interface MarketStatus {
   session_open: boolean
   opens_ts: number | null
   closes_ts: number | null
+  hold_on: boolean
+  work_held: boolean
   held_jobs: number
   queued_work_starts_ts: number | null
   holidays_entered: boolean

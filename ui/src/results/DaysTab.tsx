@@ -53,7 +53,7 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
   const navigate = useNavigate()
   const market = useMarketStatus(true)
   const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
-  const held = market.data?.session_open === true
+  const held = market.data?.work_held === true
   const underlying = trades.data?.items.at(0)?.underlying
   const open = (day: DayRow) =>
     void navigate({ to: '/replay', search: { date: day.date, underlying, run: held ? undefined : run } })

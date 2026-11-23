@@ -12,10 +12,13 @@ import { WideTable } from './WideTable'
 const SETTINGS = '/api/v1/admin/settings'
 const BUDGET = 'cache_budget_gib'
 const QUOTA = 'default_user_quota_bytes'
+const HOLD = 'market_hours_hold'
 const WHOLE = '[0-9]{1,15}'
 const MEANINGS: Record<string, string> = {
   [BUDGET]: "The replay store's budget, in GiB",
   [QUOTA]: 'Storage of a user with no quota of their own, in bytes; empty means no quota',
+  [HOLD]:
+    "The market-hours hold: on, runs, sweeps, analyses, replays with a strategy and store builds wait for the close while either exchange's F&O session is open; off, they run through it",
   max_analysis_jobs: 'Analysis jobs at once, all users',
   max_builder_jobs: 'Builder runs at once, all users',
   max_jobs_per_user: 'Running jobs per user; the rest queue',
@@ -24,9 +27,14 @@ const MEANINGS: Record<string, string> = {
   max_trials_per_sweep: 'Trials in one sweep or walk-forward',
 }
 
-function valueText(key: string, value: number | null) {
+type Value = SettingRow['value']
+
+function valueText(key: string, value: Value) {
+  if (key === HOLD) {
+    return value === true ? 'on' : 'off'
+  }
   if (key === QUOTA) {
-    return value === null ? 'no quota' : bytesText(value)
+    return typeof value === 'number' ? bytesText(value) : 'no quota'
   }
   return value === null ? 'unset' : String(value)
 }
@@ -36,6 +44,15 @@ function changedText(row: SettingRow) {
     return ''
   }
   return `${row.updated_by.username}, ${istDateTime(row.updated_ts)}`
+}
+
+function HoldSwitch({ row, onChange }: { row: SettingRow; onChange: (value: boolean) => void }) {
+  const on = row.value === true
+  return (
+    <button type="button" onClick={() => onChange(!on)}>
+      {on ? 'Turn the hold off' : 'Turn the hold on'}
+    </button>
+  )
 }
 
 function ChangeForm({ row, onChange }: { row: SettingRow; onChange: (value: number | null) => void }) {
@@ -67,13 +84,13 @@ function ChangeForm({ row, onChange }: { row: SettingRow; onChange: (value: numb
 export function AdminSettingsPage() {
   const pages = usePages<SettingRow>(settingsKey, `${SETTINGS}?limit=50`)
   const { ask, question } = useConfirm()
-  const change = useSend<{ key: string; value: number | null }, SettingRow>(
+  const change = useSend<{ key: string; value: Value }, SettingRow>(
     'PUT',
     ({ key }) => `${SETTINGS}/${key}`,
     ({ value }) => ({ value }),
     [settingsKey],
   )
-  function asked(row: SettingRow, value: number | null) {
+  function asked(row: SettingRow, value: Value) {
     ask(`Change ${row.key} from ${valueText(row.key, row.value)} to ${valueText(row.key, value)}.`, () =>
       change.mutate({ key: row.key, value }),
     )
@@ -97,9 +114,9 @@ export function AdminSettingsPage() {
               <td>{MEANINGS[row.key] ?? row.key}</td>
               <td>{valueText(row.key, row.value)}</td>
               <td>
-                {row.key === BUDGET ? (
-                  <Link to="/admin/storage">Change it on the storage page</Link>
-                ) : (
+                {row.key === BUDGET && <Link to="/admin/storage">Change it on the storage page</Link>}
+                {row.key === HOLD && <HoldSwitch row={row} onChange={(value) => asked(row, value)} />}
+                {row.key !== BUDGET && row.key !== HOLD && (
                   <ChangeForm key={String(row.value)} row={row} onChange={(value) => asked(row, value)} />
                 )}
               </td>

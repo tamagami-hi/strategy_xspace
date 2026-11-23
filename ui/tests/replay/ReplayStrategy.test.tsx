@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { state, stubFrames } from './fixtures'
-import { DAY, PATH, SESSION, pressWatch, replayRoutes, watch } from './page'
+import { DAY, PATH, SESSION, UNHELD_SESSION, pressWatch, replayRoutes, watch } from './page'
 
 vi.mock('lightweight-charts', () => ({
   createChart: () => ({ addSeries: () => ({ setData: vi.fn(), update: vi.fn() }), remove: vi.fn() }),
@@ -153,7 +153,14 @@ describe('a strategy in the replay', () => {
     expect(changes(sent)).toEqual([])
   })
 
-  it('disables the strategy picker during the session, with the time it opens again', async () => {
+  it('with the hold off, attaches a strategy while the session is open', async () => {
+    renderAt(PATH, replayRoutes({ ...PICKING, 'GET /api/v1/market/status': json(UNHELD_SESSION) }))
+    await strategyOption()
+    await waitFor(() => expect(screen.getByLabelText('Strategy')).toBeEnabled())
+    expect(screen.queryByText(/can be attached again/)).not.toBeInTheDocument()
+  })
+
+  it('with the hold on, disables the strategy picker during the session, with the time it opens again', async () => {
     renderAt(PATH, replayRoutes({ ...PICKING, ...HELD }))
     await screen.findByText('A strategy can be attached again at the close, 15:40. The day can be watched without one.')
     expect(screen.getByLabelText('Strategy')).toBeDisabled()

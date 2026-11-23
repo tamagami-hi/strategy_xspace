@@ -5,7 +5,7 @@ import { renderAt } from '../../support/routed'
 import { type Route, changes, confirmChange, json } from './serve'
 
 const SETTINGS = '/api/v1/admin/settings'
-const setting = (key: string, value: number | null, by: string | null = null) => ({
+const setting = (key: string, value: number | boolean | null, by: string | null = null) => ({
   key,
   value,
   updated_by: by && { id: 'u1', username: by },
@@ -14,6 +14,7 @@ const setting = (key: string, value: number | null, by: string | null = null) =>
 const ALL = [
   setting('cache_budget_gib', null),
   setting('default_user_quota_bytes', null),
+  setting('market_hours_hold', null),
   setting('max_analysis_jobs', 2),
   setting('max_builder_jobs', 2),
   setting('max_jobs_per_user', 1, 'admin'),
@@ -84,6 +85,30 @@ describe('AdminSettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Change max_jobs_per_user' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(changes(sent)).toEqual([])
+  })
+
+  it('shows the market-hours hold off when unset and turns it on after a confirmation', async () => {
+    const hold = 'market_hours_hold'
+    const { sent } = open({ [`PUT ${SETTINGS}/${hold}`]: json(setting(hold, true, 'admin')) })
+    const meaning = await screen.findByText(/^The market-hours hold:/)
+    const row = meaning.closest('tr') as HTMLElement
+    expect(meaning).toHaveTextContent("wait for the close while either exchange's F&O session is open")
+    expect(within(row).getByText('off')).toBeInTheDocument()
+    await userEvent.click(within(row).getByRole('button', { name: 'Turn the hold on' }))
+    expect(changes(sent)).toEqual([])
+    await confirmChange('Change market_hours_hold from off to on')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0]).toMatchObject({ method: 'PUT', path: `${SETTINGS}/${hold}`, body: { value: true } })
+  })
+
+  it('turns the hold off when it is on', async () => {
+    const hold = 'market_hours_hold'
+    const { sent } = open({ [`PUT ${SETTINGS}/${hold}`]: json(setting(hold, false, 'admin')) }, [setting(hold, true)])
+    const row = (await screen.findByText('on')).closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Turn the hold off' }))
+    await confirmChange('Change market_hours_hold from on to off')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ value: false })
   })
 
   it('sets a default quota in bytes and takes it away with an empty field', async () => {

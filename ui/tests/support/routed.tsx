@@ -10,6 +10,8 @@ export const CLOSED: MarketStatus = {
   session_open: false,
   opens_ts: null,
   closes_ts: null,
+  hold_on: false,
+  work_held: false,
   held_jobs: 0,
   queued_work_starts_ts: null,
   holidays_entered: true,

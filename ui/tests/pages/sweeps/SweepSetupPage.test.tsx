@@ -219,10 +219,26 @@ describe('the sweep form', () => {
     ).toBeInTheDocument()
   })
 
-  it("shows a refusal's reasons, the session's wait, and the base view", async () => {
+  it('with the hold off, says nothing of the close while the session is open', async () => {
     renderAt(SETUP, {
       ...routes(),
       'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: Date.UTC(2026, 9, 30, 10, 10) }),
+    })
+    await ready()
+    expect(screen.getByText('Applied after the run, changeable on the result')).toBeInTheDocument()
+    expect(screen.queryByText(/the sweep starts after the close/)).not.toBeInTheDocument()
+  })
+
+  it("with the hold on, shows a refusal's reasons, the session's wait, and the base view", async () => {
+    renderAt(SETUP, {
+      ...routes(),
+      'GET /api/v1/market/status': json({
+        ...CLOSED,
+        session_open: true,
+        hold_on: true,
+        work_held: true,
+        closes_ts: Date.UTC(2026, 9, 30, 10, 10),
+      }),
       'POST /api/v1/sweeps': json({ error: { code: 'too_large', message: 'the sweep has more trials than the limit' } }, 413),
     })
     await ready()

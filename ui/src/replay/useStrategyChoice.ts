@@ -75,7 +75,7 @@ export function useStrategyChoice(runId: string | undefined) {
   const run = useRunToAttach(runId)
   const [picked, setPicked] = useState(NOTHING_PICKED)
   const detail = useStrategy(picked.strategy)
-  const held = market.data?.session_open !== false
+  const held = market.data?.work_held !== false
   const attached = () => {
     if (held) {
       return NOTHING_ATTACHED

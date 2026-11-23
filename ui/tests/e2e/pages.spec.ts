@@ -167,7 +167,9 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   await second.context().close()
 })
 
-test('with the session open, Start says the run waits and no strategy can be attached', async ({ page }) => {
+test('with the hold on and the session open, Start says the run waits and no strategy can be attached', async ({
+  page,
+}) => {
   const closes = Date.now() + 3_600_000
   await page.route('**/api/v1/market/status', (route) =>
     route.fulfill({
@@ -176,6 +178,8 @@ test('with the session open, Start says the run waits and no strategy can be att
         session_open: true,
         opens_ts: Date.now() - 3_600_000,
         closes_ts: closes,
+        hold_on: true,
+        work_held: true,
         held_jobs: 0,
         queued_work_starts_ts: closes,
         holidays_entered: true,

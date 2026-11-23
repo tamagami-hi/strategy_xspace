@@ -146,7 +146,7 @@ export interface NewEvent {
 }
 export interface SettingRow {
   key: string
-  value: number | null
+  value: number | boolean | null
   updated_by: UserName | null
   updated_ts: number | null
 }

@@ -16,7 +16,10 @@ export const SESSION: MarketStatus = {
   session_open: true,
   opens_ts: Date.UTC(2026, 10, 4, 3, 45),
   closes_ts: CLOSE_TS,
+  hold_on: true,
+  work_held: true,
 }
+export const UNHELD_SESSION: MarketStatus = { ...SESSION, hold_on: false, work_held: false }
 
 const CATALOGUE: Catalogue = {
   as_of_ts: 0,

@@ -171,11 +171,27 @@ describe('run setup', () => {
     expect(changes(sent)[0].body).toMatchObject({ name: 'with the untrusted day', include_untrusted_days: true })
   })
 
-  it('says during the session that the run starts after the close, and offers only what is built', async () => {
+  it('with the hold off, says nothing of the close while the session is open', async () => {
     renderAt(SETUP, {
       ...STRATEGY,
       [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
       'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: Date.UTC(2026, 9, 30, 10, 10) }),
+    })
+    expect(await screen.findByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
+    expect(screen.queryByText(/the run starts after the close/)).not.toBeInTheDocument()
+  })
+
+  it('with the hold on, says during the session that the run starts after the close, and offers only what is built', async () => {
+    renderAt(SETUP, {
+      ...STRATEGY,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'GET /api/v1/market/status': json({
+        ...CLOSED,
+        session_open: true,
+        hold_on: true,
+        work_held: true,
+        closes_ts: Date.UTC(2026, 9, 30, 10, 10),
+      }),
     })
     expect(await screen.findByText('The market is open: the run starts after the close, 15:40')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'ohlc: no candle data yet' })).toBeDisabled()
