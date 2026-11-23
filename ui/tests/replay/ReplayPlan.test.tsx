@@ -7,7 +7,11 @@ import { state, stubFrames } from './fixtures'
 import { DAY, PATH, pressWatch, replayRoutes, streamOf } from './page'
 
 vi.mock('lightweight-charts', () => ({
-  createChart: () => ({ addSeries: () => ({ setData: vi.fn(), update: vi.fn() }), remove: vi.fn() }),
+  createChart: () => ({
+    addSeries: () => ({ setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }),
+    remove: vi.fn(),
+    applyOptions: vi.fn(),
+  }),
   createSeriesMarkers: () => ({ setMarkers: vi.fn() }),
   LineSeries: 'line',
   CandlestickSeries: 'candles',

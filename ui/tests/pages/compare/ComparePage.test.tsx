@@ -5,6 +5,7 @@ import { compareFigure } from '../../../src/charts/CompareEquity'
 import { MIN_SHARED_DAYS, correlation } from '../../../src/results/correlation'
 import { compareIds } from '../../../src/pages/compare/ComparePage'
 import { DETAIL, metrics } from '../../results/fixtures'
+import { THEME } from '../../charts/themes'
 import { LATE_LINE, LATE_METRICS, LATE_UNKNOWN } from '../../results/late'
 import { drawn, resetCharts } from '../../results/plotting'
 import { type Route, json } from '../admin/serve'
@@ -102,7 +103,7 @@ describe('the compare page', () => {
       { type: 'scatter', name: 'straddle', x: DATES, y: [1, 0.5, null, 2.5, 5.5, 4.5] },
       { type: 'scatter', name: 'strangle', y: [2, 1, 1.5, 5.5, 11.5, 9.5] },
     ])
-    expect(compareFigure({ ...REPLY, runs: [] }).data).toEqual([])
+    expect(compareFigure({ ...REPLY, runs: [] }, THEME).data).toEqual([])
   })
 
   it('computes the correlation in the browser when the server sends none, naming its shared days', async () => {

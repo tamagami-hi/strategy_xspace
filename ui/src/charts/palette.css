@@ -1,0 +1,82 @@
+:root {
+  --chart-series-1: #2a78d6;
+  --chart-series-2: #e76530;
+  --chart-series-3: #0aa06e;
+  --chart-series-4: #be8108;
+  --chart-series-5: #d56a93;
+  --chart-series-6: #008300;
+  --chart-series-7: #6250d6;
+  --chart-series-8: #e34948;
+  --chart-gain: #43957b;
+  --chart-loss: #b42318;
+  --chart-sequential-1: #cde2fb;
+  --chart-sequential-2: #9ec5f4;
+  --chart-sequential-3: #6da7ec;
+  --chart-sequential-4: #3987e5;
+  --chart-sequential-5: #256abf;
+  --chart-sequential-6: #184f95;
+  --chart-sequential-7: #0d366b;
+  --chart-diverging-1: #b42318;
+  --chart-diverging-2: #cb6e62;
+  --chart-diverging-3: #dbaba6;
+  --chart-diverging-4: #e3e7ec;
+  --chart-diverging-5: #b0ccc5;
+  --chart-diverging-6: #7cb09f;
+  --chart-diverging-7: #43957b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --chart-series-1: #3987e5;
+    --chart-series-2: #d95926;
+    --chart-series-3: #199e70;
+    --chart-series-4: #c98500;
+    --chart-series-5: #d55181;
+    --chart-series-6: #0ca30c;
+    --chart-series-7: #9085e9;
+    --chart-series-8: #e66767;
+    --chart-gain: #1de38f;
+    --chart-loss: #f83c5c;
+    --chart-sequential-1: #0d366b;
+    --chart-sequential-2: #184f95;
+    --chart-sequential-3: #256abf;
+    --chart-sequential-4: #3987e5;
+    --chart-sequential-5: #6da7ec;
+    --chart-sequential-6: #9ec5f4;
+    --chart-sequential-7: #cde2fb;
+    --chart-diverging-1: #f83c5c;
+    --chart-diverging-2: #b34454;
+    --chart-diverging-3: #71414b;
+    --chart-diverging-4: #2e3640;
+    --chart-diverging-5: #396c5b;
+    --chart-diverging-6: #38a675;
+    --chart-diverging-7: #1de38f;
+  }
+}
+
+:root[data-theme='dark'] {
+  --chart-series-1: #3987e5;
+  --chart-series-2: #d95926;
+  --chart-series-3: #199e70;
+  --chart-series-4: #c98500;
+  --chart-series-5: #d55181;
+  --chart-series-6: #0ca30c;
+  --chart-series-7: #9085e9;
+  --chart-series-8: #e66767;
+  --chart-gain: #1de38f;
+  --chart-loss: #f83c5c;
+  --chart-sequential-1: #0d366b;
+  --chart-sequential-2: #184f95;
+  --chart-sequential-3: #256abf;
+  --chart-sequential-4: #3987e5;
+  --chart-sequential-5: #6da7ec;
+  --chart-sequential-6: #9ec5f4;
+  --chart-sequential-7: #cde2fb;
+  --chart-diverging-1: #f83c5c;
+  --chart-diverging-2: #b34454;
+  --chart-diverging-3: #71414b;
+  --chart-diverging-4: #2e3640;
+  --chart-diverging-5: #396c5b;
+  --chart-diverging-6: #38a675;
+  --chart-diverging-7: #1de38f;
+}

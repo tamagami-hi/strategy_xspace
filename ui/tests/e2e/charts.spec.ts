@@ -1,9 +1,11 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import { buildAndRun, closeTheSessionToday, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const ANALYSED_WITHIN_MS = 90_000
+const THEMES = ['light', 'dark'] as const
+const DESKTOP = { width: 1280, height: 800 }
 let runPath = ''
 
 async function panel(page: Page, name: string) {
@@ -72,4 +74,55 @@ test('a chart no analysis has drawn says so, and offers the owner the analysis t
   await expect(monthly.getByText(/^analysis requested/)).toBeVisible()
   await panel(page, 'Risk')
   await expect(page.getByRole('region', { name: 'Underwater' }).getByRole('img', { name: 'Underwater' })).toBeVisible()
+})
+
+async function chosen(page: Page, theme: (typeof THEMES)[number]) {
+  await page.evaluate((each) => {
+    document.documentElement.dataset.theme = each
+  }, theme)
+  return page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement)
+    const read = (name: string) => style.getPropertyValue(name).trim()
+    return { first: read('--chart-series-1'), loss: read('--chart-diverging-1'), mono: read('--font-mono') }
+  })
+}
+
+async function drawnWith(plot: Locator) {
+  return plot.evaluate((node) => {
+    const drawn = node as unknown as {
+      _fullLayout: { colorway: string[]; title?: { text?: string }; xaxis: { tickfont: { family: string } } }
+      _fullData: { marker?: { color?: unknown }; colorscale?: [number, string][] }[]
+    }
+    return {
+      colorway: drawn._fullLayout.colorway[0],
+      family: drawn._fullLayout.xaxis.tickfont.family,
+      title: drawn._fullLayout.title?.text ?? '',
+      marker: drawn._fullData[0]?.marker?.color,
+      scale: drawn._fullData[0]?.colorscale?.[0]?.[1],
+    }
+  })
+}
+
+test("the run's own and worker charts redraw in each theme's palette and fonts, keeping their words", async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await signedInAsAdmin(page)
+  await page.goto(runPath)
+  await panel(page, 'Performance')
+  const histogram = page.getByRole('img', { name: 'Return histogram', exact: true })
+  const monthly = (await drawnIn(page, 'Returns', 'Monthly P&L')).getByRole('img', { name: 'Monthly P&L' }).first()
+  for (const plot of [histogram, monthly]) {
+    await expect(plot).toHaveClass(/js-plotly-plot/, { timeout: ANALYSED_WITHIN_MS })
+  }
+  const words = (await drawnWith(monthly)).title
+  expect(words).not.toBe('')
+  for (const theme of THEMES) {
+    const expected = await chosen(page, theme)
+    await expect.poll(async () => (await drawnWith(histogram)).marker, { message: `the histogram in ${theme}` }).toBe(expected.first)
+    await expect.poll(async () => (await drawnWith(monthly)).scale, { message: `Monthly P&L in ${theme}` }).toBe(expected.loss)
+    const drawn = await drawnWith(monthly)
+    expect(drawn.colorway, `the worker's figure takes the ${theme} palette`).toBe(expected.first)
+    expect(drawn.family, `ticks in the ${theme} theme's figures font`).toBe(expected.mono)
+    expect(drawn.title, 'the worker figure keeps its title').toBe(words)
+  }
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })

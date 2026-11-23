@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import styles from '../styles/components.module.css'
+import { useChartTheme } from './chartTheme'
 import { type Plotly, plotlyFor } from './plotlyBundles'
+import { themedData, themedLayout } from './plotlyTheme'
 
 export interface Figure {
   data: unknown[]
@@ -9,20 +11,10 @@ export interface Figure {
 
 const CONFIG = { responsive: true, displaylogo: false }
 
-function themed(layout: object | undefined) {
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim()
-  return {
-    paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor: 'rgba(0,0,0,0)',
-    font: { color },
-    ...layout,
-    autosize: true,
-  }
-}
-
 export function PlotlyFigure({ label, figure }: { label: string; figure: Figure | undefined }) {
   const node = useRef<HTMLDivElement>(null)
   const drawer = useRef<Plotly | null>(null)
+  const theme = useChartTheme()
   useEffect(() => {
     const target = node.current
     return () => {
@@ -43,13 +35,13 @@ export function PlotlyFigure({ label, figure }: { label: string; figure: Figure 
           drawer.current.purge(target)
         }
         drawer.current = Plotly
-        void Plotly.react(target, figure.data, themed(figure.layout), CONFIG)
+        void Plotly.react(target, themedData(figure.data, theme), themedLayout(figure.layout, theme), CONFIG)
       })
     }
     return () => {
       left = true
     }
-  }, [figure])
+  }, [figure, theme])
   return (
     <div ref={node} role="img" aria-label={label} aria-busy={figure === undefined || undefined} className={styles.figure} />
   )

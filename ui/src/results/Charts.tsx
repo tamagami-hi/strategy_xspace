@@ -1,4 +1,5 @@
 import type { DayRow } from '../api/types'
+import '../charts/palette.css'
 import styles from '../styles/results.module.css'
 
 const WIDTH = 600

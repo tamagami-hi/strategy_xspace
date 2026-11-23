@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { windowsOf } from '../../../src/pages/sweeps/WindowsSection'
@@ -8,6 +8,7 @@ import { renderAt } from '../../support/routed'
 import { trial } from './fixtures'
 import { API, PATH, SURFACE, SURFACE_REPLY, TRIALS, routes } from './sweepRoutes'
 import { openTab } from './tabs'
+import { chartColour, chooseTheme, themeSheet } from '../../charts/themeSheet'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
 vi.mock('../../../src/charts/plotlyBundles', () => ({ plotlyFor: () => Promise.resolve(plotly), preloadPlotly: () => Promise.resolve() }))
@@ -178,6 +179,19 @@ describe('the sweep result', () => {
       hoverongaps: false,
     })
     expect(layout).toMatchObject({ xaxis: { title: { text: 'sl_pct' }, type: 'category' } })
+  })
+
+  it("shades the parameter heatmap on the theme's sequential scale, and again on the other theme's when it switches", async () => {
+    const removeSheet = themeSheet()
+    chooseTheme('light')
+    renderAt(PATH, routes())
+    await openTab('Heatmap')
+    const shading = () => plotly.react.mock.calls.at(-1)?.[1][0].colorscale.at(-1)[1]
+    await waitFor(() => expect(shading()).toBe(chartColour('--chart-sequential-7', 'light')))
+    act(() => chooseTheme('dark'))
+    await waitFor(() => expect(shading()).toBe(chartColour('--chart-sequential-7', 'dark')))
+    removeSheet()
+    chooseTheme(null)
   })
 
   it('asks again for the parameters and the metric chosen', async () => {

@@ -7,9 +7,9 @@ import { GRID, SECOND, T0, fill, point, state, stubFrames } from './fixtures'
 import { DAY, PATH, controls, replayRoutes, seriesPath, watch } from './page'
 
 const chart = vi.hoisted(() => {
-  const series = { setData: vi.fn(), update: vi.fn() }
+  const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
   const markers = { setMarkers: vi.fn() }
-  const made = { addSeries: vi.fn(() => series), remove: vi.fn() }
+  const made = { addSeries: vi.fn(() => series), remove: vi.fn(), applyOptions: vi.fn() }
   return { series, made, markers }
 })
 

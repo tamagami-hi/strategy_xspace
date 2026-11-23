@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlotlyFigure } from '../../src/charts/PlotlyFigure'
+import { TOKEN_VALUES, chartColour, chooseTheme, themeSheet } from './themeSheet'
 
 const plotly = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
 const other = vi.hoisted(() => ({ react: vi.fn(), purge: vi.fn() }))
@@ -75,5 +76,45 @@ describe('PlotlyFigure when its traces need another bundle', () => {
     unmount()
     expect(other.purge).toHaveBeenCalledWith(box)
     expect(plotly.purge).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PlotlyFigure on a theme switch', () => {
+  let removeSheet: () => void
+
+  beforeEach(() => {
+    plotly.react.mockClear()
+    removeSheet = themeSheet()
+    chooseTheme('light')
+  })
+
+  afterEach(() => {
+    removeSheet()
+    chooseTheme(null)
+  })
+
+  it("lays the theme over a worker's figure and draws it again in the other theme, its words and values kept", async () => {
+    const figure = {
+      data: [{ type: 'scatter', name: 'median', x: [1, 2], y: [3, 4], line: { color: '#1f77b4' } }],
+      layout: { template: {}, title: { text: 'Bootstrap fan' }, yaxis: { title: { text: '₹' } } },
+    }
+    render(<PlotlyFigure label="Bootstrap fan" figure={figure} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
+    const drawnIn = (call: number) => {
+      const [, data, layout] = plotly.react.mock.calls[call]
+      return { trace: data[0], layout, template: layout.template.layout }
+    }
+    const light = drawnIn(0)
+    expect(light.trace).toMatchObject({ name: 'median', x: [1, 2], y: [3, 4], line: { color: chartColour('--chart-series-1', 'light') } })
+    expect(light.template.colorway[0]).toBe(chartColour('--chart-series-1', 'light'))
+    expect(light.template.xaxis.tickfont.family).toBe(TOKEN_VALUES.light['--font-mono'])
+    expect(light.layout).toMatchObject({ title: { text: 'Bootstrap fan' }, yaxis: { title: { text: '₹' } } })
+    act(() => chooseTheme('dark'))
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledTimes(2))
+    const dark = drawnIn(1)
+    expect(dark.trace.line.color).toBe(chartColour('--chart-series-1', 'dark'))
+    expect(dark.template.colorway).toEqual(Array.from({ length: 8 }, (_, at) => chartColour(`--chart-series-${at + 1}`, 'dark')))
+    expect(dark.layout).toMatchObject({ title: { text: 'Bootstrap fan' }, yaxis: { title: { text: '₹' } } })
+    expect(figure.data[0].line.color).toBe('#1f77b4')
   })
 })

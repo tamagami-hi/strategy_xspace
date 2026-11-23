@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Comparison } from '../api/types/analyses'
+import { type ChartTheme, useChartTheme } from './chartTheme'
 import { compactMargin } from './figures'
 import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
@@ -16,21 +17,28 @@ function runningRupees(series: (number | null)[]) {
   })
 }
 
-export function compareFigure({ runs, dates, daily }: Comparison): Figure {
+export function compareFigure({ runs, dates, daily }: Comparison, theme: ChartTheme): Figure {
   return {
-    data: runs.map((run) => ({
+    data: runs.map((run, at) => ({
       type: 'scatter',
       mode: 'lines',
       name: run.name,
       x: dates,
       y: runningRupees(daily[run.run_id] ?? []),
+      line: { color: theme.series[at] },
       connectgaps: false,
     })),
-    layout: { margin: compactMargin(), yaxis: { title: { text: 'Net P&L, ₹' } } },
+    layout: {
+      margin: compactMargin(),
+      hovermode: 'x unified',
+      xaxis: { showspikes: true },
+      yaxis: { title: { text: 'Net P&L, ₹' } },
+    },
   }
 }
 
 export function CompareEquity({ comparison }: { comparison: Comparison }) {
-  const figure = useMemo(() => compareFigure(comparison), [comparison])
+  const theme = useChartTheme()
+  const figure = useMemo(() => compareFigure(comparison, theme), [comparison, theme])
   return <PlotlyFigure label="Equity curves" figure={figure} />
 }

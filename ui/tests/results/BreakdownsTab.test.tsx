@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { breakdownFigure } from '../../src/charts/BreakdownBars'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
+import { THEME } from '../charts/themes'
 import { drawn, resetCharts } from './plotting'
 import { RUN, runRoutes } from './serveRun'
 
@@ -95,7 +96,7 @@ describe('the breakdowns tab', () => {
     const cells = within(table).getAllByRole('cell').map((cell) => cell.textContent)
     expect(cells[2]).toBe('unknown')
     expect(cells[3]).toBe('unknown')
-    expect(breakdownFigure('DTE', [{ ...ROW, net_pnl_paise: null }]).data).toMatchObject([{ y: [null] }])
+    expect(breakdownFigure('DTE', [{ ...ROW, net_pnl_paise: null }], THEME).data).toMatchObject([{ y: [null] }])
   })
 
   it('says when the view has no trades to break down, and when the route is not served', async () => {

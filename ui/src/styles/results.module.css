@@ -135,14 +135,14 @@
 }
 .line {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--chart-series-1);
   stroke-width: 1.5;
 }
 .gain {
-  fill: var(--color-gain);
+  fill: var(--chart-gain);
 }
 .loss {
-  fill: var(--color-loss);
+  fill: var(--chart-loss);
 }
 .removed {
   fill: none;

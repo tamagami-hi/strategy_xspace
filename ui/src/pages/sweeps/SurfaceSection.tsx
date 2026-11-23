@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { useSurface } from '../../api/queries/sweeps'
 import type { Axes, Surface, Sweep } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
+import { type ChartTheme, useChartTheme } from '../../charts/chartTheme'
+import { plotlyScale } from '../../charts/figures'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
 import { Card } from '../../components/Card'
 import { ReadAgain } from '../../components/ReadAgain'
@@ -13,7 +15,7 @@ import { parametersText } from './trialText'
 
 const PAISE_PER_RUPEE = 100
 
-function surfaceFigure(surface: Surface, label: string): Figure {
+export function surfaceFigure(surface: Surface, label: string, theme: ChartTheme): Figure {
   const paise = surface.unit === 'paise'
   const shown = (value: number | null) => (value !== null && paise ? value / PAISE_PER_RUPEE : value)
   const text = (value: number | null) => (value === null ? '' : valueText({ value, n: 0, unit: surface.unit }))
@@ -28,6 +30,7 @@ function surfaceFigure(surface: Surface, label: string): Figure {
         text: surface.z.map((row) => row.map(text)),
         hovertemplate: `${surface.x.name} %{x}<br>${surface.y.name} %{y}<br>%{text}<extra></extra>`,
         hoverongaps: false,
+        colorscale: plotlyScale(theme.sequential),
         colorbar: { title: { text: paise ? `${label}, ₹` : label } },
       },
     ],
@@ -38,7 +41,8 @@ function surfaceFigure(surface: Surface, label: string): Figure {
 function Heatmap({ id, axes }: { id: string; axes: Axes }) {
   const surface = useSurface(id, axes)
   const label = objectiveOf(axes.metric)?.label ?? axes.metric
-  const figure = useMemo(() => surface.data && surfaceFigure(surface.data, label), [surface.data, label])
+  const theme = useChartTheme()
+  const figure = useMemo(() => surface.data && surfaceFigure(surface.data, label, theme), [surface.data, label, theme])
   if (axes.x === axes.y) {
     return <p className={resultStyles.note}>Choose two different parameters</p>
   }

@@ -1,5 +1,6 @@
 import {
   CandlestickSeries,
+  type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   LineSeries,
@@ -12,10 +13,14 @@ import {
 } from 'lightweight-charts'
 import { type Ref, useEffect, useImperativeHandle, useRef } from 'react'
 import styles from '../styles/components.module.css'
+import { type ChartTheme, chartTheme, useChartTheme } from './chartTheme'
+import { rootFontPixels } from './figures'
 
 export const IST_SHIFT_S = 19_800
 const NO_MARKS: Mark[] = []
 const TRANSPARENT = 'transparent'
+const TICK_REM = 0.75
+const LINE_WIDTH = 2
 
 export interface LinePoint {
   ts: number
@@ -62,28 +67,40 @@ function barDatum({ ts, open, high, low, close }: Bar) {
   return { time: chartTime(ts), open, high, low, close }
 }
 
-function markerOf({ ts, text, side }: Mark): SeriesMarker<Time> {
+function markerOf({ ts, text, side }: Mark, theme: ChartTheme): SeriesMarker<Time> {
   const sold = side === 'sell'
   return {
     time: chartTime(ts),
     text,
     position: sold ? 'aboveBar' : 'belowBar',
     shape: sold ? 'arrowDown' : 'arrowUp',
-    color: colour(sold ? '--color-problem' : '--color-gain'),
+    color: sold ? theme.lossInk : theme.gainInk,
   }
 }
 
-function colour(token: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+function crosshairLine(theme: ChartTheme) {
+  return { color: theme.muted, labelBackgroundColor: theme.accent }
 }
 
-function options() {
+function chartOptions(theme: ChartTheme) {
   return {
-    autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: colour('--color-text') },
-    grid: { vertLines: { visible: false }, horzLines: { color: colour('--color-border') } },
-    timeScale: { timeVisible: true, secondsVisible: true },
+    layout: {
+      background: { color: TRANSPARENT },
+      textColor: theme.muted,
+      fontFamily: theme.mono,
+      fontSize: TICK_REM * rootFontPixels(),
+    },
+    grid: { vertLines: { visible: false }, horzLines: { color: theme.grid } },
+    crosshair: { vertLine: crosshairLine(theme), horzLine: crosshairLine(theme) },
+    rightPriceScale: { borderColor: theme.grid },
+    timeScale: { timeVisible: true, secondsVisible: true, borderColor: theme.grid },
   }
+}
+
+function seriesOptions(candles: boolean, theme: ChartTheme) {
+  return candles
+    ? { upColor: theme.gain, downColor: theme.loss, wickUpColor: theme.gain, wickDownColor: theme.loss, borderVisible: false }
+    : { color: theme.series[0], lineWidth: LINE_WIDTH }
 }
 
 export function PriceChart({
@@ -102,20 +119,24 @@ export function PriceChart({
   ref?: Ref<PriceChartHandle>
 }) {
   const node = useRef<HTMLDivElement>(null)
+  const made = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<SeriesType> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const last = useRef<LinePoint | null>(null)
   const candles = bars !== undefined
+  const theme = useChartTheme()
   useEffect(() => {
     if (!node.current) {
       return undefined
     }
-    const made = createChart(node.current, options())
+    const chart = createChart(node.current, { autoSize: true, ...chartOptions(chartTheme()) })
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
-    series.current = candles ? made.addSeries(CandlestickSeries, format) : made.addSeries(LineSeries, { lineWidth: 1, ...format })
+    series.current = candles ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])
+    made.current = chart
     return () => {
-      made.remove()
+      chart.remove()
+      made.current = null
       series.current = null
       markers.current = null
     }
@@ -125,8 +146,10 @@ export function PriceChart({
     last.current = points?.at(-1) ?? null
   }, [bars, points])
   useEffect(() => {
-    markers.current?.setMarkers(marks.map(markerOf))
-  }, [marks])
+    made.current?.applyOptions(chartOptions(theme))
+    series.current?.applyOptions(seriesOptions(candles, theme))
+    markers.current?.setMarkers(marks.map((mark) => markerOf(mark, theme)))
+  }, [candles, marks, price, theme])
   useImperativeHandle(ref, () => ({
     append: (fresh) =>
       fresh.forEach((point) => {

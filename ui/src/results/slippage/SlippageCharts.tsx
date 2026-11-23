@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { SlippageAnalysis, SlippageHour } from '../../api/types/slippage'
-import { compactMargin, token } from '../../charts/figures'
+import { type ChartTheme, useChartTheme } from '../../charts/chartTheme'
+import { compactMargin } from '../../charts/figures'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
 import { formatRupees } from '../../format/rupees'
 import styles from '../../styles/results.module.css'
@@ -19,15 +20,17 @@ export function hourName(hour: number) {
 
 type HourKey = 'slippage_paise' | 'spread_paise' | 'delay_paise' | 'percentage_paise'
 
-const HOUR_SERIES: [HourKey, string, string][] = [
-  ['slippage_paise', 'Measured', '--color-accent'],
-  ['spread_paise', 'Spread', '--color-text'],
-  ['delay_paise', 'Delay', '--color-warning'],
+type HourSeries = [key: HourKey, name: string, slot: number]
+
+const HOUR_SERIES: HourSeries[] = [
+  ['slippage_paise', 'Measured', 0],
+  ['spread_paise', 'Spread', 1],
+  ['delay_paise', 'Delay', 2],
 ]
 
-const PERCENTAGE_SERIES: [HourKey, string, string] = ['percentage_paise', 'The percentage', '--color-muted']
+const PERCENTAGE_SERIES: HourSeries = ['percentage_paise', 'The percentage', 3]
 
-function hourBars(rows: SlippageHour[], [key, name, color]: [HourKey, string, string]) {
+function hourBars(rows: SlippageHour[], [key, name, slot]: HourSeries, theme: ChartTheme) {
   return {
     type: 'bar',
     name,
@@ -38,14 +41,14 @@ function hourBars(rows: SlippageHour[], [key, name, color]: [HourKey, string, st
       return paise === null ? 'unknown' : formatRupees(paise)
     }),
     hoverinfo: 'x+name+text',
-    marker: { color: token(color) },
+    marker: { color: theme.series[slot] },
   }
 }
 
-export function hourFigure(rows: SlippageHour[], percentage: boolean): Figure {
+export function hourFigure(rows: SlippageHour[], percentage: boolean, theme: ChartTheme): Figure {
   const series = percentage ? [...HOUR_SERIES, PERCENTAGE_SERIES] : HOUR_SERIES
   return {
-    data: series.map((each) => hourBars(rows, each)),
+    data: series.map((each) => hourBars(rows, each, theme)),
     layout: {
       barmode: 'group',
       margin: compactMargin(LEGEND_ROOM_REM),
@@ -57,7 +60,7 @@ export function hourFigure(rows: SlippageHour[], percentage: boolean): Figure {
   }
 }
 
-export function spreadFigure(bins: SlippageAnalysis['distribution']['bins']): Figure {
+export function spreadFigure(bins: SlippageAnalysis['distribution']['bins'], theme: ChartTheme): Figure {
   return {
     data: [
       {
@@ -67,7 +70,7 @@ export function spreadFigure(bins: SlippageAnalysis['distribution']['bins']): Fi
         width: bins.map((bin) => rupees(bin.to_paise - bin.from_paise)),
         hovertext: bins.map((bin) => `${formatRupees(bin.from_paise)} to ${formatRupees(bin.to_paise)}`),
         hoverinfo: 'y+text',
-        marker: { color: token('--color-accent') },
+        marker: { color: theme.series[0] },
       },
     ],
     layout: {
@@ -92,8 +95,9 @@ function quantiles(spread: SlippageAnalysis['distribution']) {
 
 export function SlippageCharts({ analysis }: { analysis: SlippageAnalysis }) {
   const percentage = analysis.percentage.value !== null
-  const byHour = useMemo(() => hourFigure(analysis.by_hour, percentage), [analysis.by_hour, percentage])
-  const spread = useMemo(() => spreadFigure(analysis.distribution.bins), [analysis.distribution.bins])
+  const theme = useChartTheme()
+  const byHour = useMemo(() => hourFigure(analysis.by_hour, percentage, theme), [analysis.by_hour, percentage, theme])
+  const spread = useMemo(() => spreadFigure(analysis.distribution.bins, theme), [analysis.distribution.bins, theme])
   return (
     <div className={styles.figures}>
       <ChartCard
