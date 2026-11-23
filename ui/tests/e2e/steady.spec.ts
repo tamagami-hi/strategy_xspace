@@ -1,6 +1,6 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type Page, expect } from '@playwright/test'
 import { READ_FRESH_MS } from '../../src/api/queryClient'
-import { fromTheMenu, ADMIN, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun } from './support'
+import { ADMIN } from './support'
 import {
   DESKTOP,
   LONG_TASK_LIMIT_MS,
@@ -20,49 +20,17 @@ import {
   throughPolls,
   watchFrames,
 } from './steadiness'
-import { NAME, aJobRunning, idOf, menuLinks, running, signedInWatched, theMade, throughTheMenu } from './steadyMade'
+import { aJobRunning, idOf, menuLinks, running, signedInWatched, test, theMade, throughTheMenu } from './steadyMade'
 
 const RUN_TABS = ['Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events', 'Overview']
 const EVENTS_EVERY_MS = 1_500
 const FRESH_MARGIN_MS = 500
-const STEADY_JOBS = 10
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
-test('a run, a sweep and an analysis to watch', async ({ page }) => {
-  test.setTimeout(240_000)
-  await signedInAsAdmin(page)
-  await closeTheSessionToday(page)
-  await roomForJobs(page, STEADY_JOBS)
-  await fromTheMenu(page, 'New strategy')
-  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
-  await page.getByRole('radio', { name: 'NIFTY' }).check()
-  await page.getByLabel('Name', { exact: true }).fill(NAME)
-  await page.getByLabel('Slippage, % of premium').fill('0.5')
-  await declareParameter(page, 1, 'sl_pct', '25', '20 30')
-  const leg = page.getByRole('group', { name: 'Leg 1' })
-  await leg.getByRole('button', { name: 'Stops, targets and re-entry' }).click()
-  await leg.getByRole('combobox', { name: 'Stop-loss value: set to' }).selectOption('sl_pct')
-  await page.getByRole('button', { name: 'Save as version 1' }).click()
-  await expect(page.getByRole('heading', { name: `Run ${NAME}, version 1` })).toBeVisible()
-  const setup = new URL(page.url())
-  await page.getByRole('link', { name: 'Sweep this version instead' }).click()
-  await expect(page.getByLabel('Trial count')).toHaveText('2 trials')
-  await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
-  await page.getByRole('button', { name: 'Start' }).click()
-  await expect(page).toHaveURL(/\/jobs$/)
-  await page.goto(`${setup.pathname}${setup.search}`)
-  await startTheRun(page)
-  await page.getByRole('button', { name: 'Adjust' }).click()
-  const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
-  await adjust.getByLabel('Slippage %', { exact: true }).fill('1.5')
-  await adjust.getByRole('button', { name: 'Apply' }).click()
-  await expect(page.getByText(/^An adjustment: slippage 1\.5%/)).toBeVisible()
-  await page.goto('/jobs')
-  await expect(page.getByRole('row', { name: /^Sweep / }).first()).toContainText('done', { timeout: 120_000 })
-  const made = await theMade(page)
+test('a run, a sweep and an analysis to watch', async ({ made }) => {
   expect(made.sweep).not.toBe('/sweeps/')
   expect(made.analysis).not.toBe('/analyses/')
 })

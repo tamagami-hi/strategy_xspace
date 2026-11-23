@@ -1,8 +1,13 @@
-import { type Page, expect } from '@playwright/test'
-import { signedInAsAdmin } from './support'
+import { type Page, test as base, expect } from '@playwright/test'
+import { closeTheSessionToday, declareParameter, fromTheMenu, roomForJobs, signedInAsAdmin, startTheRun } from './support'
 import { DESKTOP, forget, slowAnswers, watchFrames } from './steadiness'
 
 export const NAME = 'the steady straddle'
+const STEADY_JOBS = 10
+const MADE_WITHIN_MS = 240_000
+const SWEEP_DONE_WITHIN_MS = 120_000
+const FINISHED_WITHIN_MS = 60_000
+const FINISHED = ['done', 'failed', 'cancelled']
 
 export interface Made {
   run: string
@@ -38,6 +43,76 @@ export async function theMade(page: Page): Promise<Made> {
     analysis: `/analyses/${detail.analyses[0]?.analysis_id ?? ''}`,
   }
 }
+
+async function isMade(page: Page) {
+  const strategies = await read<{ items: { name: string }[] }>(page, '/api/v1/strategies?limit=500')
+  return strategies.items.some((each) => each.name === NAME)
+}
+
+async function make(page: Page) {
+  await closeTheSessionToday(page)
+  await roomForJobs(page, STEADY_JOBS)
+  await fromTheMenu(page, 'New strategy')
+  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill(NAME)
+  await page.getByLabel('Slippage, % of premium').fill('0.5')
+  await declareParameter(page, 1, 'sl_pct', '25', '20 30')
+  const leg = page.getByRole('group', { name: 'Leg 1' })
+  await leg.getByRole('button', { name: 'Stops, targets and re-entry' }).click()
+  await leg.getByRole('combobox', { name: 'Stop-loss value: set to' }).selectOption('sl_pct')
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await expect(page.getByRole('heading', { name: `Run ${NAME}, version 1` })).toBeVisible()
+  const setup = new URL(page.url())
+  await page.getByRole('link', { name: 'Sweep this version instead' }).click()
+  await expect(page.getByLabel('Trial count')).toHaveText('2 trials')
+  await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/jobs$/)
+  await page.goto(`${setup.pathname}${setup.search}`)
+  await startTheRun(page)
+  await page.getByRole('button', { name: 'Adjust' }).click()
+  const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
+  await adjust.getByLabel('Slippage %', { exact: true }).fill('1.5')
+  await adjust.getByRole('button', { name: 'Apply' }).click()
+  await expect(page.getByText(/^An adjustment: slippage 1\.5%/)).toBeVisible()
+  await page.goto('/jobs')
+  await expect(page.getByRole('row', { name: /^Sweep / }).first()).toContainText('done', { timeout: SWEEP_DONE_WITHIN_MS })
+}
+
+async function statusesOf(page: Page, made: Made) {
+  const run = await read<{ analyses: { status: string }[] }>(page, `/api/v1${made.run}`)
+  const sweep = await read<{ status: string; analysis_id: string | null }>(page, `/api/v1${made.sweep}`)
+  const sweepAnalysis = sweep.analysis_id === null ? [] : [await read<{ status: string }>(page, `/api/v1/analyses/${sweep.analysis_id}`)]
+  return [...run.analyses, sweep, ...sweepAnalysis].map((each) => each.status)
+}
+
+async function finished(page: Page, made: Made) {
+  await expect
+    .poll(async () => (await statusesOf(page, made)).filter((status) => !FINISHED.includes(status)), {
+      timeout: FINISHED_WITHIN_MS,
+      message: `the jobs of ${NAME} finish`,
+    })
+    .toEqual([])
+}
+
+export const test = base.extend<{}, { made: Made }>({
+  made: [
+    async ({ browser }, use, workerInfo) => {
+      const context = await browser.newContext({ baseURL: workerInfo.project.use.baseURL })
+      const page = await context.newPage()
+      await signedInAsAdmin(page)
+      if (!(await isMade(page))) {
+        await make(page)
+      }
+      const made = await theMade(page)
+      await finished(page, made)
+      await context.close()
+      await use(made)
+    },
+    { scope: 'worker', auto: true, timeout: MADE_WITHIN_MS },
+  ],
+})
 
 export function running(body: Record<string, unknown>) {
   return { ...body, status: 'running', finished_ts: null }
