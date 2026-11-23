@@ -11,10 +11,11 @@ const compact = (date) => {
   return `${day}${month}${year}`;
 };
 
-const script = ({ unavailable, challengeAfter, lateCalendarMs }) => `
+const script = ({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs }) => `
 const unavailable = ${JSON.stringify(unavailable)};
 const challengeAfter = ${challengeAfter};
 let downloads = 0;
+let tickedAt = 0;
 const months = ${JSON.stringify(MONTHS)};
 const input = document.getElementById('cr_deriv_equity_archives_date');
 const picker = document.querySelector('.gj-picker');
@@ -58,11 +59,13 @@ document.querySelector('.gj-datepicker button').onclick = () => {
   picker.style.display = open ? 'none' : 'block';
   if (!open) render();
 };
+document.querySelector('#cr_deriv_equity_archives').addEventListener('change', () => { tickedAt = Date.now(); });
 document.querySelector('input.check_uncheck').onchange = (event) => {
   document.querySelectorAll('.reportsDownload input').forEach((box) => { box.checked = event.target.checked; });
 };
 document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event) => {
   event.preventDefault();
+  if (Date.now() - tickedAt < ${readyAfterMs}) return;
   const picked = document.querySelectorAll('.reportsDownload input:checked').length;
   location.href = '/archive.zip?date=' + encodeURIComponent(input.value) + '&picked=' + picked;
   downloads += 1;
@@ -103,13 +106,14 @@ export async function startArchiveSite({
   wrongDate = {},
   entries = {},
   lateCalendarMs = 0,
+  readyAfterMs = 0,
 } = {}) {
   const requested = [];
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === PAGE_PATH) {
       response.writeHead(200, { 'content-type': 'text/html' });
-      response.end(page({ unavailable, challengeAfter, lateCalendarMs }));
+      response.end(page({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs }));
       return;
     }
     if (url.pathname === '/archive.zip') {

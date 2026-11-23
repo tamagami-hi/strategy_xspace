@@ -8,6 +8,7 @@ export const TIMEOUTS = {
   navigationMs: 60_000,
   rowsMs: 45_000,
   settleMs: 3_000,
+  tickedMs: 3_000,
   controlMs: 15_000,
   downloadMs: 300_000,
 };

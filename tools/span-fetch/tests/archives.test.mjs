@@ -9,7 +9,7 @@ import { startArchiveSite } from './fake-archives.mjs';
 import { withTempDir } from './support.mjs';
 
 const CHANNEL = existsSync(chromium.executablePath()) ? undefined : 'chrome';
-const TIMEOUTS = { navigationMs: 5_000, rowsMs: 2_000, settleMs: 100, controlMs: 1_000, downloadMs: 3_000 };
+const TIMEOUTS = { navigationMs: 5_000, rowsMs: 2_000, settleMs: 100, tickedMs: 50, controlMs: 1_000, downloadMs: 3_000 };
 async function backfill(dates, options, use, extra = {}) {
   const site = await startArchiveSite(options);
   try {
@@ -76,6 +76,14 @@ test('each zip is handed on as it is saved, before the next date is asked for', 
 test('a calendar that the page sets up late is waited for', () =>
   backfill(['2026-10-28'], { lateCalendarMs: 700 }, async ({ run, site }) => {
     const result = await run();
+
+    assert.deepEqual(result.downloaded, ['2026-10-28']);
+    assert.equal(site.requested.length, 1);
+  }));
+
+test('the download is pressed only once the ticks have settled', () =>
+  backfill(['2026-10-28'], { readyAfterMs: 400 }, async ({ run, site }) => {
+    const result = await run({ timeouts: { ...TIMEOUTS, tickedMs: 700 } });
 
     assert.deepEqual(result.downloaded, ['2026-10-28']);
     assert.equal(site.requested.length, 1);

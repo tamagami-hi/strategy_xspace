@@ -163,6 +163,7 @@ async function downloadDay({ context, page, date, dir, timeouts, log }) {
   await pickDate(page, date, timeouts);
   await page.waitForTimeout(timeouts.settleMs);
   await tickEverything(page, date, timeouts, log);
+  await page.waitForTimeout(timeouts.tickedMs);
   const control = page.locator(DOWNLOAD);
   const [download] = await Promise.all([
     nextDownload(context, timeouts.downloadMs),
