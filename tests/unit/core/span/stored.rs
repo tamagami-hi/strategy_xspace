@@ -1,16 +1,10 @@
 use super::{OpenError, Stored};
 use crate::span::name::Kind;
 use crate::span::refusal::Refusal;
-use crate::span::support::{BEGIN_OF_DAY, DAY, name_of, read};
-use aws_lc_rs::digest::{SHA256, digest};
+use crate::span::support::{BEGIN_OF_DAY, DAY, hex, name_of, read, symbols};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-
-fn hex(bytes: &[u8]) -> String {
-    let digest = digest(&SHA256, bytes);
-    digest.as_ref().iter().map(|b| format!("{b:02x}")).collect()
-}
 
 fn stored(root: &Path, text: &str) -> Stored {
     let name = name_of(DAY, Kind::BeginOfDay);
@@ -26,7 +20,7 @@ fn stored(root: &Path, text: &str) -> Stored {
 }
 
 fn nifty() -> BTreeSet<String> {
-    BTreeSet::from(["NIFTY".to_string()])
+    symbols(&["NIFTY"])
 }
 
 #[test]
@@ -39,7 +33,7 @@ fn a_stored_file_is_parsed_once_and_then_read_from_its_compact_table() {
     assert_eq!(first.commodities["NIFTY"], whole.commodities["NIFTY"]);
     fs::remove_file(&stored.source).unwrap();
     assert_eq!(stored.open(&nifty()).unwrap(), first);
-    let stock = BTreeSet::from(["M&M".to_string()]);
+    let stock = symbols(&["M&M"]);
     let other = stored.open(&stock).unwrap();
     assert_eq!(other.commodities["M&M"], whole.commodities["M&M"]);
     let names: Vec<_> = fs::read_dir(stored.table.parent().unwrap())

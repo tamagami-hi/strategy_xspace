@@ -152,7 +152,7 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 | a held day missing an intra-day file | known: the file before it stays in force, and `files` shows the gap |
 | the file refused (§4) | `file_refused`, with why |
 | a held contract not in the file, such as a strike listed that day | `contract_missing`, naming it: never a nearby strike |
-| no ELM file, or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not |
+| no ELM file, or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not. With no contract file, a stock's future takes its stock's `OTH` rate from `ael_`, which equals it on all 55 days that hold both; the two disagreeing refuses the day's ELM |
 | a held equity leg (cash is VaR-margined, not SPAN) | `not_in_span` |
 | a trade with no known price, where a premium needs one | `no_price`: `premium` is unknown |
 | a stock derivative held into its delivery window | known, and the day carries `excludes: ["delivery_margin"]`, a floor |

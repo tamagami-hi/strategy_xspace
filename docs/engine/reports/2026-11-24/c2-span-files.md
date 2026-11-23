@@ -93,3 +93,7 @@ Alone, over files already on `falcon` (2026-11-05's `i1`, `i2`, `i3`), as an ana
 | every later open, a fresh process: NIFTY's 4,118 contracts from the compact table | 3.9 to 4.1 ms | 8.3 to 8.5 MiB |
 
 The compact table of a whole file is 3,684,612 to 3,687,090 bytes, about half its `.spn.zst`; encoding it takes 54 to 59 ms. A `market_read` job has 384 MiB, so six files of a day fit many times over. A run over one day's five files costs about 4 s the first time and 20 ms after.
+
+## 9. The ELM readers, over every stored day (task 3)
+
+`ssp-core::span::elm`, built in release and run from a scratch harness on `falcon` over the 57 `ael_` and 55 contract files: none refused, 7,409,015 contract rates held for the 218 or so stocks and seven indices asked for. One day's contract file takes at most 104 ms for every underlying and 16 ms for NIFTY alone. 2026-09-04 and 2026-09-07 have no contract file, so an option held then is `no_elm` and a stock's future takes its stock's rate from `ael_`.

@@ -1,0 +1,5 @@
+Sr No.,Symbol,Instrument Type,Normal ELM Margin%,Additional ELM% for Trade Date 04-Nov-2026,Total applicable ELM%
+1,M&M,OTH,3.5,1.75,5.25
+2,M&M,OTM,5.25,1.75,7
+3,SBIN,OTH,3.5,0,3.5
+4,SBIN,OTM,5.25,0,5.25

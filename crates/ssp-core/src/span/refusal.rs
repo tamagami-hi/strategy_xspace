@@ -36,8 +36,17 @@ pub enum Refusal {
     },
     #[error("the file holds an inter-commodity spread, and none is modelled")]
     InterCommodity,
+    #[error("the two ELM files disagree on {0}'s futures")]
+    ElmDisagrees(String),
     #[error("the scan tiers of {0} are not one tier, or the file's own day apart from the rest")]
     ScanTiers(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{file}: {refusal}")]
+pub struct Refused {
+    pub file: String,
+    pub refusal: Refusal,
 }
 
 pub(super) fn not_modelled(
