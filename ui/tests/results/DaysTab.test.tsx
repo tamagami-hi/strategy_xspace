@@ -137,6 +137,18 @@ describe('the days tab', () => {
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY' })
   })
 
+  it('opens a day clicked before its underlying is read once the read arrives', async () => {
+    let answer: (trades: Response) => void = () => undefined
+    const { table, router } = await openDays({
+      [`GET ${RUN}/trades?adjustment=base&limit=20`]: (() => new Promise((done) => (answer = done))) as never,
+    })
+    await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
+    expect(router.state.location.pathname).toBe('/runs/r1')
+    answer(tradesPage('base', 1)(undefined))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
+  })
+
   it('opens a day with no underlying when no trade names one', async () => {
     const { table, router, sent } = await openDays({
       [`GET ${RUN}/trades?adjustment=base&limit=20`]: tradesPage('base', 0, []),

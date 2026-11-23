@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
 import type { DayRow } from '../api/types'
@@ -53,10 +54,15 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
   const navigate = useNavigate()
   const market = useMarketStatus(true)
   const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
+  const [asked, setAsked] = useState<string | null>(null)
   const held = market.data?.work_held === true
+  const read = trades.data !== undefined
   const underlying = trades.data?.items.at(0)?.underlying
-  const open = (day: DayRow) =>
-    void navigate({ to: '/replay', search: { date: day.date, underlying, run: held ? undefined : run } })
+  useEffect(() => {
+    if (asked !== null && read) {
+      void navigate({ to: '/replay', search: { date: asked, underlying, run: held ? undefined : run } })
+    }
+  }, [asked, read, underlying, held, run, navigate])
   return (
     <section aria-label="Days" className={styles.section}>
       <p className={styles.note}>
@@ -70,7 +76,7 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
         columns={COLUMNS}
         rows={days ?? []}
         rowKey={(day) => day.date}
-        onRow={trades.data === undefined ? undefined : open}
+        onRow={(day) => setAsked(day.date)}
         empty={days ? 'No days in this view' : 'Reading the days…'}
       />
     </section>
