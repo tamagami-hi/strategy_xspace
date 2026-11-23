@@ -17,32 +17,39 @@ export function hourName(hour: number) {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
-export function hourFigure(rows: SlippageHour[], percentage: boolean): Figure {
-  const x = rows.map((row) => hourName(row.hour))
-  const measured = {
-    type: 'bar',
-    name: 'Measured',
-    x,
-    y: rows.map((row) => rupees(row.slippage_paise)),
-    hovertext: rows.map((row) => (row.slippage_paise === null ? 'unknown' : formatRupees(row.slippage_paise))),
-    hoverinfo: 'x+name+text',
-    marker: { color: token('--color-accent') },
-  }
-  const taken = {
-    type: 'bar',
-    name: 'The percentage',
-    x,
-    y: rows.map((row) => rupees(row.percentage_paise)),
-    hovertext: rows.map((row) => (row.percentage_paise === null ? '' : formatRupees(row.percentage_paise))),
-    hoverinfo: 'x+name+text',
-    marker: { color: token('--color-muted') },
-  }
+type HourKey = 'slippage_paise' | 'spread_paise' | 'delay_paise' | 'percentage_paise'
+
+const HOUR_SERIES: [HourKey, string, string][] = [
+  ['slippage_paise', 'Measured', '--color-accent'],
+  ['spread_paise', 'Spread', '--color-text'],
+  ['delay_paise', 'Delay', '--color-warning'],
+]
+
+const PERCENTAGE_SERIES: [HourKey, string, string] = ['percentage_paise', 'The percentage', '--color-muted']
+
+function hourBars(rows: SlippageHour[], [key, name, color]: [HourKey, string, string]) {
   return {
-    data: percentage ? [measured, taken] : [measured],
+    type: 'bar',
+    name,
+    x: rows.map((row) => hourName(row.hour)),
+    y: rows.map((row) => rupees(row[key])),
+    hovertext: rows.map((row) => {
+      const paise = row[key]
+      return paise === null ? 'unknown' : formatRupees(paise)
+    }),
+    hoverinfo: 'x+name+text',
+    marker: { color: token(color) },
+  }
+}
+
+export function hourFigure(rows: SlippageHour[], percentage: boolean): Figure {
+  const series = percentage ? [...HOUR_SERIES, PERCENTAGE_SERIES] : HOUR_SERIES
+  return {
+    data: series.map((each) => hourBars(rows, each)),
     layout: {
       barmode: 'group',
       margin: compactMargin(LEGEND_ROOM_REM),
-      showlegend: percentage,
+      showlegend: true,
       legend: { orientation: 'h', x: 0, y: 1, yanchor: 'bottom' },
       xaxis: { type: 'category', automargin: true, title: { text: 'Hour of the fill, IST' } },
       yaxis: { title: { text: 'Slippage, ₹' } },
@@ -93,8 +100,8 @@ export function SlippageCharts({ analysis }: { analysis: SlippageAnalysis }) {
         title="Slippage by time of day"
         line={
           percentage
-            ? 'What the fills met each hour, beside what the percentage takes.'
-            : 'What the fills met each hour.'
+            ? 'What the fills met each hour, as the spread and the delay, beside what the percentage takes.'
+            : 'What the fills met each hour, as the spread and the delay.'
         }
       >
         <PlotlyFigure label="Slippage by time of day" figure={byHour} />

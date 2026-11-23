@@ -1,5 +1,5 @@
 import type { Metric } from '../../api/types'
-import type { SlippageAnalysis } from '../../api/types/slippage'
+import type { SlippageAnalysis, SlippageParts } from '../../api/types/slippage'
 import { counted } from '../../format/counts'
 import { formatRupees } from '../../format/rupees'
 import { UNKNOWN, known } from '../../format/unknown'
@@ -7,12 +7,22 @@ import { SLIPPAGE_UNSET, type TileView, valueText } from '../Tiles'
 
 const SHARE_PLACES = 3
 
+export const SPREAD_TIP =
+  "What crossing the book cost at the decision second: its ask less the seen price for a buy, the seen price less its bid for a sale."
+
+export const DELAY_TIP =
+  "How far the price moved while the order waited: the fill less the decision second's ask for a buy, its bid less the fill for a sale, over the fill delay and any wait for OI; 0 at a delay of 0."
+
 export function shareText(share: number | null) {
   return known(share, (value) => `${(value * 100).toFixed(SHARE_PLACES)}%`)
 }
 
 function tile(label: string, metric: Metric, units: string, tip: string, more: (string | null)[] = []): TileView {
   return { label, value: valueText(metric), sample: counted(metric.n, units), more, tip }
+}
+
+function partsLine(parts: SlippageParts) {
+  return `spread ${valueText(parts.spread)}, delay ${valueText(parts.delay)}`
 }
 
 function money(metric: Metric) {
@@ -32,26 +42,29 @@ function percentageTile(analysis: SlippageAnalysis): TileView {
 }
 
 export function slippageTiles(analysis: SlippageAnalysis): TileView[] {
-  const share = analysis.share_of_premium
+  const { share_of_premium: share, split } = analysis
   return [
     tile(
       'Measured slippage',
       analysis.total,
       'fills',
-      "Each fill against its seen price: the decision second's LTP, or a leg's first trade of the day.",
+      "Each fill against its seen price, the decision second's LTP or a leg's first trade of the day: the spread plus the delay.",
     ),
-    tile(
-      'The spread, against the mid',
-      analysis.against_mid,
-      'fills',
-      "Each fill against its decision second's mid: half the spread it crossed, and any move by its fill second.",
-    ),
+    tile('The spread', split.total.spread, 'fills', SPREAD_TIP),
+    tile('The delay', split.total.delay, 'fills', DELAY_TIP),
     tile('Per trade', analysis.per_trade, 'trades', "A trade's entry and exit slippage, averaged over the trades.", [
+      partsLine(split.per_trade),
       analysis.unknown_trades > 0 ? `${counted(analysis.unknown_trades, 'trades')} with no seen price left out` : null,
     ]),
-    tile('Per fill', analysis.per_fill, 'fills', 'The measured slippage averaged over the fills with a price.'),
-    tile('On entries', analysis.entries, 'entry fills', 'The measured slippage of the fills that opened a trade.'),
-    tile('On exits', analysis.exits, 'exit fills', 'The measured slippage of the fills that closed a trade.'),
+    tile('Per fill', analysis.per_fill, 'fills', 'The measured slippage averaged over the fills with a price.', [
+      partsLine(split.per_fill),
+    ]),
+    tile('On entries', analysis.entries, 'entry fills', 'The measured slippage of the fills that opened a trade.', [
+      partsLine(split.entries),
+    ]),
+    tile('On exits', analysis.exits, 'exit fills', 'The measured slippage of the fills that closed a trade.', [
+      partsLine(split.exits),
+    ]),
     {
       label: 'Share of premium',
       value: shareText(share.value),

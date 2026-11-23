@@ -8,7 +8,8 @@ import { SlippageCharts } from './SlippageCharts'
 import { HourTable, LegTable, WorstTable } from './SlippageTables'
 import { delayText, slippageTiles } from './slippageTiles'
 
-const ABOUT = 'What each fill actually met against its seen price, under this view.'
+const ABOUT =
+  'What each fill actually met against its seen price under this view: the spread it crossed at its decision second, plus the delay until it filled.'
 
 export function SlippageSection({ run, view, delay }: { run: string; view: string; delay: number }) {
   const read = useSlippage(run, view)

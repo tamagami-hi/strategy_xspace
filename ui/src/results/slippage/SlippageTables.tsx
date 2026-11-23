@@ -7,7 +7,7 @@ import { money } from '../tradeColumns'
 import { hourName } from './SlippageCharts'
 import { shareText } from './slippageTiles'
 
-const FIGURES = ['Fills', 'Slippage', 'Share of premium', 'The percentage takes']
+const FIGURES = ['Fills', 'Measured slippage', 'Spread', 'Delay', 'Share of premium', 'The percentage takes']
 
 function sideName(side: 'buy' | 'sell') {
   return side === 'sell' ? 'sold' : 'bought'
@@ -18,6 +18,8 @@ function FigureCells({ row }: { row: SlippageFigures }) {
     <>
       <td>{row.fills}</td>
       <td>{money(row.slippage_paise)}</td>
+      <td>{money(row.spread_paise)}</td>
+      <td>{money(row.delay_paise)}</td>
       <td>{shareText(row.share_of_premium)}</td>
       <td>{row.percentage_paise === null ? 'unset' : money(row.percentage_paise)}</td>
     </>
@@ -81,8 +83,11 @@ const WORST = [
   'Fill',
   'Quantity',
   'Seen',
+  'Touch at decision',
   'Filled',
-  'Slippage',
+  'Measured slippage',
+  'Spread',
+  'Delay',
   'Share of premium',
 ]
 
@@ -101,8 +106,11 @@ export function WorstTable({ rows }: { rows: SlippageWorst[] }) {
               <td>{`${row.side} to ${row.opens ? 'enter' : 'exit'}`}</td>
               <td>{row.quantity}</td>
               <td>{money(row.decision_ltp_paise)}</td>
+              <td>{money(row.decision_touch_paise)}</td>
               <td>{money(row.fill_price_paise)}</td>
               <td>{money(row.slippage_paise)}</td>
+              <td>{money(row.spread_paise)}</td>
+              <td>{money(row.delay_paise)}</td>
               <td>{shareText(row.share_of_premium)}</td>
             </tr>
           ))}

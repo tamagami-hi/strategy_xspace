@@ -169,7 +169,6 @@ fn the_measured_slippage_of_the_kept_fills_is_worked_out_by_hand() {
     let analysis = analysed(&fills(), every_fill());
     assert_eq!(whole(&analysis.total), (Some(3_900), 5));
     assert_eq!(analysis.total.unit, Unit::Paise);
-    assert_eq!(whole(&analysis.against_mid), (Some(6_175), 5));
     assert_eq!(whole(&analysis.entries), (Some(3_250), 3));
     assert_eq!(whole(&analysis.exits), (Some(650), 2));
     assert_eq!(real(&analysis.per_trade), (1_300.0, 3));
@@ -179,6 +178,20 @@ fn the_measured_slippage_of_the_kept_fills_is_worked_out_by_hand() {
     assert_eq!((n, analysis.share_of_premium.unit), (5, Unit::Ratio));
     assert_eq!(analysis.unknown_fills, 0);
     assert!(analysis.labels.is_empty(), "{:?}", analysis.labels);
+}
+
+#[test]
+fn the_measured_slippage_is_its_spread_plus_its_delay_worked_out_by_hand() {
+    let split = analysed(&fills(), every_fill()).split;
+    let parts =
+        |parts: &crate::metrics::slippage_split::Parts| (whole(&parts.spread), whole(&parts.delay));
+    assert_eq!(parts(&split.total), ((Some(1_950), 5), (Some(1_950), 5)));
+    assert_eq!(parts(&split.entries), ((Some(1_950), 3), (Some(1_300), 3)));
+    assert_eq!(parts(&split.exits), ((Some(0), 2), (Some(650), 2)));
+    assert_eq!(real(&split.per_trade.spread), (650.0, 3));
+    assert_eq!(real(&split.per_trade.delay), (650.0, 3));
+    assert_eq!(real(&split.per_fill.spread), (390.0, 5));
+    assert_eq!(real(&split.per_fill.delay), (390.0, 5));
 }
 
 #[test]
@@ -226,17 +239,58 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 row.figures.slippage_paise,
                 row.figures.premium_paise,
                 row.figures.percentage_paise,
+                (row.figures.spread_paise, row.figures.delay_paise),
             )
         })
         .collect();
     assert_eq!(
         rows,
         [
-            (0, "buy", 1, Some(1_950), 521_950, Some(2_610)),
-            (0, "sell", 1, Some(1_300), 648_700, Some(3_244)),
-            (1, "buy", 1, Some(1_300), 651_300, Some(3_257)),
-            (1, "sell", 1, Some(-1_300), 781_300, Some(3_907)),
-            (2, "sell", 1, Some(650), 129_350, Some(647)),
+            (
+                0,
+                "buy",
+                1,
+                Some(1_950),
+                521_950,
+                Some(2_610),
+                (Some(1_300), Some(650))
+            ),
+            (
+                0,
+                "sell",
+                1,
+                Some(1_300),
+                648_700,
+                Some(3_244),
+                (Some(650), Some(650))
+            ),
+            (
+                1,
+                "buy",
+                1,
+                Some(1_300),
+                651_300,
+                Some(3_257),
+                (Some(650), Some(650))
+            ),
+            (
+                1,
+                "sell",
+                1,
+                Some(-1_300),
+                781_300,
+                Some(3_907),
+                (Some(-1_300), Some(0))
+            ),
+            (
+                2,
+                "sell",
+                1,
+                Some(650),
+                129_350,
+                Some(647),
+                (Some(650), Some(0))
+            ),
         ]
     );
     let share = analysis.by_leg[0].figures.share_of_premium.unwrap();
@@ -249,15 +303,19 @@ fn by_time_of_day_each_fill_falls_in_its_ist_hour() {
     let rows: Vec<_> = analysis
         .by_hour
         .iter()
-        .map(|row| (row.hour, row.figures.fills, row.figures.slippage_paise))
+        .map(|row| {
+            let figures = &row.figures;
+            let parts = (figures.spread_paise, figures.delay_paise);
+            (row.hour, figures.fills, figures.slippage_paise, parts)
+        })
         .collect();
     assert_eq!(
         rows,
         [
-            (9, 2, Some(2_600)),
-            (10, 1, Some(-1_300)),
-            (14, 1, Some(650)),
-            (15, 1, Some(1_950)),
+            (9, 2, Some(2_600), (Some(1_300), Some(1_300))),
+            (10, 1, Some(-1_300), (Some(-1_300), Some(0))),
+            (14, 1, Some(650), (Some(650), Some(0))),
+            (15, 1, Some(1_950), (Some(1_300), Some(650))),
         ]
     );
 }
@@ -303,28 +361,6 @@ fn each_fill_is_counted_by_the_seconds_from_its_decision_to_its_fill() {
 }
 
 #[test]
-fn a_fill_with_no_decision_price_leaves_the_totals_unknown_and_the_rest_counted() {
-    let mut unknown = fills();
-    unknown[1].decision = DecisionPrices {
-        ltp: None,
-        bid: None,
-        ask: None,
-    };
-    unknown[1].spread_slippage = None;
-    let analysis = analysed(&unknown, every_fill());
-    assert_eq!(whole(&analysis.total), (None, 5));
-    assert_eq!(whole(&analysis.exits), (None, 2));
-    assert_eq!(whole(&analysis.entries), (Some(3_250), 3));
-    assert_eq!(whole(&analysis.against_mid), (None, 5));
-    assert_eq!(real(&analysis.per_fill), (487.5, 4));
-    assert_eq!(analysis.unknown_fills, 1);
-    assert_eq!(analysis.distribution.n, 4);
-    assert_eq!(analysis.worst.len(), 4);
-    assert_eq!(analysis.by_leg[0].figures.slippage_paise, None);
-    assert_eq!(analysis.labels, ["1 fill with no seen price"]);
-}
-
-#[test]
 fn a_view_with_no_fills_has_nothing_to_measure() {
     let analysis = analysed(&[], None);
     assert_eq!(whole(&analysis.total), (Some(0), 0));
@@ -340,3 +376,6 @@ mod unknown;
 
 #[path = "slippage_worst.rs"]
 mod worst;
+
+#[path = "slippage_delays.rs"]
+mod delays;

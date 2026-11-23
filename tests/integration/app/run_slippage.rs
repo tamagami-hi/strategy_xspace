@@ -39,6 +39,27 @@ async fn the_slippage_analysis_reads_the_views_fills_and_agrees_with_its_metrics
     assert_eq!(count(&analysis["fill_delays"]), fills);
     assert_eq!(analysis["distribution"]["n"], fills);
     assert!(analysis["worst"].as_array().unwrap().len() <= 10);
+    let split = &analysis["split"];
+    for (measured, parts) in [
+        ("total", "total"),
+        ("entries", "entries"),
+        ("exits", "exits"),
+    ] {
+        let paise = |part: &str| split[parts][part]["value"].as_i64().unwrap();
+        let total = analysis[measured]["value"].as_i64().unwrap();
+        assert_eq!(
+            paise("spread") + paise("delay"),
+            total,
+            "{measured}: {split}"
+        );
+    }
+    for row in analysis["by_leg"].as_array().unwrap() {
+        let paise = |key: &str| row[key].as_i64().unwrap();
+        assert_eq!(
+            paise("spread_paise") + paise("delay_paise"),
+            paise("slippage_paise")
+        );
+    }
     ready.work.app.stop().await;
 }
 

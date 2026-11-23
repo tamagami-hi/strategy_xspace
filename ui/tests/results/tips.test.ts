@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PERFORMANCE } from '../../src/results/categories'
 import { EXCL_BROKERAGE } from '../../src/results/Tiles'
-import { slippageTiles } from '../../src/results/slippage/slippageTiles'
+import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
 import { metricTiles } from '../../src/results/tileViews'
 import type { SlippageAnalysis } from '../../src/api/types/slippage'
 import { SLIPPAGE, metrics } from './fixtures'
@@ -31,9 +31,22 @@ describe('the tooltips, each on its number’s own basis', () => {
   it('gives the measured slippage one name, and names the spread as the spread', () => {
     const costs = PERFORMANCE.find((section) => section.title === 'Costs')
     expect(costs?.lines.find(([key]) => key === 'slippage_measured')?.[1]).toBe('Measured slippage')
-    const labels = slippageTiles(SLIPPAGE as SlippageAnalysis).map((tile) => tile.label)
-    expect(labels).toContain('Measured slippage')
-    expect(labels).toContain('The spread, against the mid')
-    expect(labels).not.toContain('Against the mid')
+    const tiles = slippageTiles(SLIPPAGE as SlippageAnalysis)
+    const labels = tiles.map((tile) => tile.label)
+    expect(labels.slice(0, 3)).toEqual(['Measured slippage', 'The spread', 'The delay'])
+    expect(labels.filter((label) => /mid/i.test(label))).toEqual([])
+    const tip = (label: string) => tiles.find((tile) => tile.label === label)?.tip
+    expect(tip('Measured slippage')).toMatch(/the spread plus the delay\.$/)
+    expect(tip('The spread')).toBe(SPREAD_TIP)
+    expect(tip('The delay')).toBe(DELAY_TIP)
+  })
+
+  it('gives the spread and the delay each its basis, against the decision second’s touch', () => {
+    expect(SPREAD_TIP).toBe(
+      'What crossing the book cost at the decision second: its ask less the seen price for a buy, the seen price less its bid for a sale.',
+    )
+    expect(DELAY_TIP).toBe(
+      "How far the price moved while the order waited: the fill less the decision second's ask for a buy, its bid less the fill for a sale, over the fill delay and any wait for OI; 0 at a delay of 0.",
+    )
   })
 })

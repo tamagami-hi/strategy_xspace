@@ -124,10 +124,13 @@ export const INSTRUMENT_72 = {
 }
 
 const whole = (value: number | null, n: number) => ({ value, n, unit: 'paise' })
+const parts = (spread: number | null, delay: number | null, n: number) => ({
+  spread: whole(spread, n),
+  delay: whole(delay, n),
+})
 
 export const SLIPPAGE = {
   total: whole(3_900, 5),
-  against_mid: whole(6_175, 5),
   per_trade: whole(1_300, 3),
   per_fill: whole(780, 5),
   entries: whole(3_250, 3),
@@ -136,6 +139,13 @@ export const SLIPPAGE = {
   percentage: whole(13_663, 5),
   percentage_entries: whole(7_147, 3),
   percentage_exits: whole(6_517, 2),
+  split: {
+    total: parts(1_950, 1_950, 5),
+    per_trade: parts(650, 650, 3),
+    per_fill: parts(390, 390, 5),
+    entries: parts(1_950, 1_300, 3),
+    exits: parts(0, 650, 2),
+  },
   unknown_fills: 0,
   unknown_trades: 0,
   by_leg: [
@@ -144,6 +154,8 @@ export const SLIPPAGE = {
       side: 'sell',
       fills: 2,
       slippage_paise: 3_250,
+      spread_paise: 1_950,
+      delay_paise: 1_300,
       premium_paise: 1_170_650,
       share_of_premium: 3_250 / 1_170_650,
       percentage_paise: 5_854,
@@ -153,6 +165,8 @@ export const SLIPPAGE = {
       side: 'buy',
       fills: 2,
       slippage_paise: 0,
+      spread_paise: -650,
+      delay_paise: 650,
       premium_paise: 1_432_600,
       share_of_premium: 0,
       percentage_paise: 7_163,
@@ -162,6 +176,8 @@ export const SLIPPAGE = {
       side: 'sell',
       fills: 1,
       slippage_paise: 650,
+      spread_paise: 650,
+      delay_paise: 0,
       premium_paise: 129_350,
       share_of_premium: 650 / 129_350,
       percentage_paise: 647,
@@ -172,6 +188,8 @@ export const SLIPPAGE = {
       hour: 9,
       fills: 2,
       slippage_paise: 2_600,
+      spread_paise: 1_300,
+      delay_paise: 1_300,
       premium_paise: 1_300_000,
       share_of_premium: 0.002,
       percentage_paise: 6_500,
@@ -180,6 +198,8 @@ export const SLIPPAGE = {
       hour: 10,
       fills: 1,
       slippage_paise: -1_300,
+      spread_paise: -1_300,
+      delay_paise: 0,
       premium_paise: 781_300,
       share_of_premium: -1_300 / 781_300,
       percentage_paise: 3_907,
@@ -188,6 +208,8 @@ export const SLIPPAGE = {
       hour: 14,
       fills: 1,
       slippage_paise: 650,
+      spread_paise: 650,
+      delay_paise: 0,
       premium_paise: 129_350,
       share_of_premium: 650 / 129_350,
       percentage_paise: 647,
@@ -196,6 +218,8 @@ export const SLIPPAGE = {
       hour: 15,
       fills: 1,
       slippage_paise: 1_950,
+      spread_paise: 1_300,
+      delay_paise: 650,
       premium_paise: 521_950,
       share_of_premium: 1_950 / 521_950,
       percentage_paise: 2_610,
@@ -229,7 +253,10 @@ export const SLIPPAGE = {
       quantity: 65,
       fill_price_paise: 8_030,
       decision_ltp_paise: 8_000,
+      decision_touch_paise: 8_020,
       slippage_paise: 1_950,
+      spread_paise: 1_300,
+      delay_paise: 650,
       share_of_premium: 1_950 / 521_950,
       instrument: {
         kind: 'OPT',

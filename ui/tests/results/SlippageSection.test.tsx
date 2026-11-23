@@ -48,15 +48,44 @@ describe('the slippage section of Performance, Costs', () => {
       'This run fills each order at the touch 1 s after its decision, and every fill did.',
     )
     expect(tile(section, 'Measured slippage')).toHaveTextContent('₹39.005 fills')
-    expect(tile(section, 'The spread, against the mid')).toHaveTextContent('₹61.75')
     expect(tile(section, 'Per trade')).toHaveTextContent('₹13.003 trades')
     expect(tile(section, 'Per fill')).toHaveTextContent('₹7.80')
     expect(tile(section, 'On entries')).toHaveTextContent('₹32.503 entry fills')
     expect(tile(section, 'On exits')).toHaveTextContent('₹6.502 exit fills')
+    expect(within(section).queryByText(/against the mid/)).not.toBeInTheDocument()
     expect(tile(section, 'Share of premium')).toHaveTextContent('0.143%')
     const taken = tile(section, 'What the percentage takes')
     expect(taken).toHaveTextContent('₹136.635 fills in its scope')
     expect(taken).toHaveTextContent('entries ₹71.47, exits ₹65.17')
+  })
+
+  it('shows the spread and the delay beside the measured slippage, each adding up to it', async () => {
+    const section = await slippage()
+    await within(section).findByRole('group', { name: 'Measured slippage' })
+    expect(tile(section, 'The spread')).toHaveTextContent('₹19.505 fills')
+    expect(tile(section, 'The delay')).toHaveTextContent('₹19.505 fills')
+    expect(tile(section, 'Per trade')).toHaveTextContent('spread ₹6.50, delay ₹6.50')
+    expect(tile(section, 'Per fill')).toHaveTextContent('spread ₹3.90, delay ₹3.90')
+    expect(tile(section, 'On entries')).toHaveTextContent('spread ₹19.50, delay ₹13.00')
+    expect(tile(section, 'On exits')).toHaveTextContent('spread ₹0.00, delay ₹6.50')
+    const names = within(section)
+      .getAllByRole('group')
+      .map((group) => group.getAttribute('aria-label'))
+    expect(names.slice(0, 3)).toEqual(['Measured slippage', 'The spread', 'The delay'])
+  })
+
+  it('keeps a part unknown when its touch is unknown, and says why', async () => {
+    const touchless = {
+      ...SLIPPAGE,
+      split: { ...SLIPPAGE.split, total: { ...SLIPPAGE.split.total, delay: { value: null, n: 5, unit: 'paise' } } },
+      labels: ['1 fill with no touch at its decision second, so its spread and delay are unknown'],
+    }
+    const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: touchless }) })
+    expect(
+      await within(section).findByText('1 fill with no touch at its decision second, so its spread and delay are unknown'),
+    ).toBeInTheDocument()
+    expect(tile(section, 'The delay')).toHaveTextContent('unknown5 fills')
+    expect(tile(section, 'The spread')).toHaveTextContent('₹19.50')
   })
 
   it('says how many trades had no seen price beside the per-trade average', async () => {
@@ -75,10 +104,46 @@ describe('the slippage section of Performance, Costs', () => {
   it('breaks it down by leg and side, by the hour, and lists the worst fills by their instrument', async () => {
     const section = await slippage()
     const legs = within(section).getByRole('table', { name: 'Slippage by leg and side' })
-    expect(cells(within(legs).getAllByRole('row')[1])).toEqual(['1', 'sold', '2', '₹32.50', '0.278%', '₹58.54'])
-    expect(cells(within(legs).getAllByRole('row')[2])).toEqual(['2', 'bought', '2', '₹0.00', '0.000%', '₹71.63'])
+    expect(within(legs).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Leg',
+      'Side',
+      'Fills',
+      'Measured slippage',
+      'Spread',
+      'Delay',
+      'Share of premium',
+      'The percentage takes',
+    ])
+    expect(cells(within(legs).getAllByRole('row')[1])).toEqual([
+      '1',
+      'sold',
+      '2',
+      '₹32.50',
+      '₹19.50',
+      '₹13.00',
+      '0.278%',
+      '₹58.54',
+    ])
+    expect(cells(within(legs).getAllByRole('row')[2])).toEqual([
+      '2',
+      'bought',
+      '2',
+      '₹0.00',
+      '-₹6.50',
+      '₹6.50',
+      '0.000%',
+      '₹71.63',
+    ])
     const hours = within(section).getByRole('table', { name: 'Slippage by time of day' })
-    expect(cells(within(hours).getAllByRole('row')[2])).toEqual(['10:00', '1', '-₹13.00', '-0.166%', '₹39.07'])
+    expect(cells(within(hours).getAllByRole('row')[2])).toEqual([
+      '10:00',
+      '1',
+      '-₹13.00',
+      '-₹13.00',
+      '₹0.00',
+      '-0.166%',
+      '₹39.07',
+    ])
     const worst = within(section).getByRole('table', { name: 'The worst fills' })
     await within(worst).findByText('NIFTY ₹25,000.00 CE 2026-10-20')
     expect(cells(within(worst).getAllByRole('row')[1])).toEqual([
@@ -89,8 +154,11 @@ describe('the slippage section of Performance, Costs', () => {
       'buy to exit',
       '65',
       '₹80.00',
+      '₹80.20',
       '₹80.30',
       '₹19.50',
+      '₹13.00',
+      '₹6.50',
       '0.374%',
     ])
   })
@@ -107,9 +175,12 @@ describe('the slippage section of Performance, Costs', () => {
     const byHour = within(section).getByRole('region', { name: 'Slippage by time of day' })
     expect(within(byHour).getByRole('img', { name: 'Slippage by time of day' })).toBeInTheDocument()
     const hours = drawn.find((each) => each.label === 'Slippage by time of day')!.figure
-    expect(hours.data).toHaveLength(2)
-    expect((hours.data[0] as { y: number[] }).y).toEqual([26, -13, 6.5, 19.5])
-    expect((hours.data[1] as { x: string[] }).x).toEqual(['09:00', '10:00', '14:00', '15:00'])
+    const series = hours.data as { name: string; x: string[]; y: number[] }[]
+    expect(series.map((each) => each.name)).toEqual(['Measured', 'Spread', 'Delay', 'The percentage'])
+    expect(series[0].y).toEqual([26, -13, 6.5, 19.5])
+    expect(series[1].y).toEqual([13, -13, 6.5, 13])
+    expect(series[2].y).toEqual([13, 0, 0, 6.5])
+    expect(series[3].x).toEqual(['09:00', '10:00', '14:00', '15:00'])
     const spread = within(section).getByRole('region', { name: 'Distribution of slippage' })
     expect(spread).toHaveTextContent(
       'lowest -₹13.00, quartile ₹6.50, median ₹13.00, upper quartile ₹13.00, 95th percentile ₹18.20, highest ₹19.50',
@@ -124,7 +195,8 @@ describe('the slippage section of Performance, Costs', () => {
     expect(tile(section, 'What the percentage takes')).toHaveTextContent('unsetno slippage percentage in this view')
     const legs = within(section).getByRole('table', { name: 'Slippage by leg and side' })
     expect(cells(within(legs).getAllByRole('row')[1]).at(-1)).toBe('unset')
-    expect(drawn.find((each) => each.label === 'Slippage by time of day')!.figure.data).toHaveLength(1)
+    const alone = drawn.find((each) => each.label === 'Slippage by time of day')!.figure.data as { name: string }[]
+    expect(alone.map((each) => each.name)).toEqual(['Measured', 'Spread', 'Delay'])
     expect(within(section).queryByText('slippage % not set')).not.toBeInTheDocument()
   })
 

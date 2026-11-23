@@ -4,6 +4,8 @@ import type { Metric } from '../types'
 export interface SlippageFigures {
   fills: number
   slippage_paise: number | null
+  spread_paise: number | null
+  delay_paise: number | null
   premium_paise: number
   share_of_premium: number | null
   percentage_paise: number | null
@@ -36,14 +38,29 @@ export interface SlippageWorst {
   quantity: number
   fill_price_paise: number
   decision_ltp_paise: number | null
+  decision_touch_paise: number | null
   slippage_paise: number
+  spread_paise: number | null
+  delay_paise: number | null
   share_of_premium: number | null
   instrument: Named | null
 }
 
+export interface SlippageParts {
+  spread: Metric
+  delay: Metric
+}
+
+export interface SlippageSplit {
+  total: SlippageParts
+  per_trade: SlippageParts
+  per_fill: SlippageParts
+  entries: SlippageParts
+  exits: SlippageParts
+}
+
 export interface SlippageAnalysis {
   total: Metric
-  against_mid: Metric
   per_trade: Metric
   per_fill: Metric
   entries: Metric
@@ -52,6 +69,7 @@ export interface SlippageAnalysis {
   percentage: Metric
   percentage_entries: Metric
   percentage_exits: Metric
+  split: SlippageSplit
   unknown_fills: number
   unknown_trades: number
   by_leg: SlippageLeg[]

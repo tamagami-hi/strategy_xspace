@@ -23,6 +23,14 @@ fn the_worst_fills_come_first_named_by_their_trade_and_share_of_premium() {
         (first.decision_ltp_paise, first.fill_price_paise),
         (Some(8_000), 8_030)
     );
+    assert_eq!(
+        (
+            first.decision_touch_paise,
+            first.spread_paise,
+            first.delay_paise
+        ),
+        (Some(8_020), Some(1_300), Some(650))
+    );
     assert_eq!((first.date, first.ts, first.side), (KEPT, AT_1515, "buy"));
     assert!((first.share_of_premium.unwrap() - 1_950.0 / 521_950.0).abs() < 1e-15);
     let named = first.instrument.as_ref().unwrap();

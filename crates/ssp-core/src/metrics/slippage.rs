@@ -1,6 +1,9 @@
 use super::report::SLIPPAGE_UNSET;
 use super::slippage_rows::{Distribution, distribution};
-use super::value::{Metric, Unit, Value};
+use super::slippage_split::{
+    Split, decision_touch, fill_parts, mean, split, summed, touchless_label,
+};
+use super::value::{Metric, Unit};
 use crate::adjust::slippage::{Percentage, in_scope, pct_cost_nano};
 use crate::archive::chain::header::IST;
 use crate::costs::units::{NANO, ceil_div};
@@ -28,6 +31,8 @@ pub struct SlippageInput<'a> {
 pub struct Figures {
     pub fills: u64,
     pub slippage_paise: Option<i64>,
+    pub spread_paise: Option<i64>,
+    pub delay_paise: Option<i64>,
     pub premium_paise: i64,
     pub share_of_premium: Option<f64>,
     pub percentage_paise: Option<i64>,
@@ -62,7 +67,10 @@ pub struct WorstFill {
     pub quantity: i64,
     pub fill_price_paise: i64,
     pub decision_ltp_paise: Option<i64>,
+    pub decision_touch_paise: Option<i64>,
     pub slippage_paise: i64,
+    pub spread_paise: Option<i64>,
+    pub delay_paise: Option<i64>,
     pub share_of_premium: Option<f64>,
     pub instrument: Option<Named>,
 }
@@ -86,7 +94,6 @@ pub struct Delay {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SlippageAnalysis {
     pub total: Metric,
-    pub against_mid: Metric,
     pub per_trade: Metric,
     pub per_fill: Metric,
     pub entries: Metric,
@@ -95,6 +102,7 @@ pub struct SlippageAnalysis {
     pub percentage: Metric,
     pub percentage_entries: Metric,
     pub percentage_exits: Metric,
+    pub split: Split,
     pub unknown_fills: u64,
     pub unknown_trades: u64,
     pub by_leg: Vec<LegRow>,
@@ -131,22 +139,6 @@ fn total_of(fills: &[&Fill]) -> Option<i64> {
         .try_fold(0i64, |total, fill| total.checked_add(fill.spread_slippage?))
 }
 
-fn against_mid_halves(fill: &Fill) -> Option<i128> {
-    let mid_twice = i128::from(fill.decision.bid?) + i128::from(fill.decision.ask?);
-    let price_twice = 2 * i128::from(fill.fill_price);
-    let against = match fill.side {
-        Side::Buy => price_twice - mid_twice,
-        Side::Sell => mid_twice - price_twice,
-    };
-    Some(against * i128::from(fill.quantity))
-}
-
-fn against_mid(fills: &[&Fill]) -> Metric {
-    let halves: Option<i128> = fills.iter().map(|fill| against_mid_halves(fill)).sum();
-    let paise = halves.and_then(|halves| i64::try_from(ceil_div(halves, 2)).ok());
-    Metric::paise(paise, fills.len())
-}
-
 fn pct_paise(fills: &[&Fill], percentage: Option<Percentage>) -> Option<i64> {
     let percentage = percentage?;
     let nano: i128 = fills
@@ -168,20 +160,17 @@ fn pct_metric(fills: &[&Fill], percentage: Option<Percentage>) -> Metric {
 
 fn figures(fills: &[&Fill], percentage: Option<Percentage>) -> Figures {
     let slippage = total_of(fills);
+    let parts = summed(fills);
     let premium: i128 = fills.iter().map(|fill| premium(fill)).sum();
     Figures {
         fills: fills.len() as u64,
         slippage_paise: slippage,
+        spread_paise: parts.spread,
+        delay_paise: parts.delay,
         premium_paise: i64::try_from(premium).unwrap_or(i64::MAX),
         share_of_premium: slippage.and_then(|slippage| share(slippage, premium)),
         percentage_paise: pct_paise(fills, percentage),
     }
-}
-
-fn mean(values: &[i64]) -> Metric {
-    let total: i128 = values.iter().map(|value| i128::from(*value)).sum();
-    let value = (!values.is_empty()).then(|| Value::Real(total as f64 / values.len() as f64));
-    Metric::new(value, values.len(), Unit::Paise)
 }
 
 fn known_share(fills: &[&Fill]) -> Metric {
@@ -239,7 +228,8 @@ fn worst(fills: &[&Fill], trades: &[ViewTrade]) -> Vec<WorstFill> {
     known
         .into_iter()
         .take(WORST)
-        .map(|(fill, slippage)| WorstFill {
+        .map(|(fill, slippage)| (fill, slippage, fill_parts(fill)))
+        .map(|(fill, slippage, parts)| WorstFill {
             fill_id: fill.fill_id,
             trade_id: trade_of.get(&fill.fill_id).map(|trade| trade.trade_id),
             date: fill.date,
@@ -251,14 +241,22 @@ fn worst(fills: &[&Fill], trades: &[ViewTrade]) -> Vec<WorstFill> {
             quantity: fill.quantity,
             fill_price_paise: fill.fill_price,
             decision_ltp_paise: fill.decision.ltp,
+            decision_touch_paise: decision_touch(fill),
             slippage_paise: slippage,
+            spread_paise: parts.spread,
+            delay_paise: parts.delay,
             share_of_premium: share(slippage, premium(fill)),
             instrument: trade_of.get(&fill.fill_id).map(|trade| named(trade)),
         })
         .collect()
 }
 
-fn labels(unknown: usize, unknown_trades: usize, percentage: Option<Percentage>) -> Vec<String> {
+fn labels(
+    fills: &[&Fill],
+    unknown: usize,
+    unknown_trades: usize,
+    percentage: Option<Percentage>,
+) -> Vec<String> {
     let mut labels = Vec::new();
     if percentage.is_none() {
         labels.push(SLIPPAGE_UNSET.to_string());
@@ -268,6 +266,7 @@ fn labels(unknown: usize, unknown_trades: usize, percentage: Option<Percentage>)
         1 => labels.push("1 fill with no seen price".to_string()),
         many => labels.push(format!("{many} fills with no seen price")),
     }
+    labels.extend(touchless_label(fills));
     let left_out = "with no seen price, left out of the per-trade average";
     match unknown_trades {
         0 => {}
@@ -324,7 +323,6 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
     let unknown = fills.len() - known.len();
     SlippageAnalysis {
         total: Metric::paise(total_of(&fills), fills.len()),
-        against_mid: against_mid(&fills),
         per_trade: mean(&per_trade),
         per_fill: mean(&known),
         entries: Metric::paise(total_of(&entries), entries.len()),
@@ -333,6 +331,7 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         percentage: pct_metric(&fills, percentage),
         percentage_entries: pct_metric(&entries, percentage),
         percentage_exits: pct_metric(&exits, percentage),
+        split: split(input, &fills, &entries, &exits),
         unknown_fills: unknown as u64,
         unknown_trades: unknown_trades as u64,
         by_leg,
@@ -340,7 +339,7 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         distribution: distribution(&known),
         worst: worst(&fills, input.trades),
         fill_delays,
-        labels: labels(unknown, unknown_trades, percentage),
+        labels: labels(&fills, unknown, unknown_trades, percentage),
     }
 }
 
