@@ -1,0 +1,82 @@
+[
+ {
+  "name": "a short call",
+  "scan": 13650000.0,
+  "calendar": 0.0,
+  "nov": -1950000.0,
+  "span": 15600000.0,
+  "elm": 3120000.0
+ },
+ {
+  "name": "a long call",
+  "scan": 1943500.0,
+  "calendar": 0.0,
+  "nov": 1950000.0,
+  "span": 0.0,
+  "elm": 0.0
+ },
+ {
+  "name": "a short straddle",
+  "scan": 12096500.0,
+  "calendar": 0.0,
+  "nov": -3510000.0,
+  "span": 15606500.0,
+  "elm": 6240000.0
+ },
+ {
+  "name": "an iron condor",
+  "scan": 5785000.0,
+  "calendar": 0.0,
+  "nov": -3217500.0,
+  "span": 9002500.0,
+  "elm": 6240000.0
+ },
+ {
+  "name": "a future",
+  "scan": 15665000.0,
+  "calendar": 0.0,
+  "nov": 0.0,
+  "span": 15665000.0,
+  "elm": 3127800.0
+ },
+ {
+  "name": "a futures calendar",
+  "scan": 143000.0,
+  "calendar": 2834000.0,
+  "nov": 0.0,
+  "span": 2977000.0,
+  "elm": 6273800.0
+ },
+ {
+  "name": "an option calendar",
+  "scan": 2080000.0,
+  "calendar": 1411898.8,
+  "nov": 2080000.0,
+  "span": 1411898.8,
+  "elm": 3120000.0
+ },
+ {
+  "name": "two spreads",
+  "scan": 14924000.0,
+  "calendar": 2844062.0,
+  "nov": -910000.0,
+  "span": 18678062.0,
+  "elm": 9386000.0
+ },
+ {
+  "name": "a short weekly beside a long one",
+  "scan": 455000.0,
+  "calendar": 1391780.0,
+  "nov": 390000.0,
+  "span": 1456780.0,
+  "elm": 3120000.0
+ },
+ {
+  "name": "a short stock future",
+  "scan": 11970000.0,
+  "calendar": 0.0,
+  "nov": 0.0,
+  "span": 11970000.0,
+  "elm": 3792967.5
+ }
+]

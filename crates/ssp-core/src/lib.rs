@@ -11,6 +11,7 @@ pub mod exposure;
 pub mod expr;
 pub mod feed;
 pub mod greeks;
+pub mod margin;
 pub mod metrics;
 pub mod registry;
 pub mod results;

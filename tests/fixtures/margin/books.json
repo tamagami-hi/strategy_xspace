@@ -1,0 +1,12 @@
+[
+  { "name": "a short call", "legs": [["NIFTY", "CE", "20261123", 24000, -65]] },
+  { "name": "a long call", "legs": [["NIFTY", "CE", "20261123", 24000, 65]] },
+  { "name": "a short straddle", "legs": [["NIFTY", "CE", "20261123", 24000, -65], ["NIFTY", "PE", "20261123", 24000, -65]] },
+  { "name": "an iron condor", "legs": [["NIFTY", "CE", "20261123", 24000, -65], ["NIFTY", "PE", "20261123", 24000, -65], ["NIFTY", "CE", "20261123", 25500, 65], ["NIFTY", "PE", "20261123", 22500, 65]] },
+  { "name": "a future", "legs": [["NIFTY", "FUT", "20261123", 0, 65]] },
+  { "name": "a futures calendar", "legs": [["NIFTY", "FUT", "20261123", 0, 65], ["NIFTY", "FUT", "20261229", 0, -65]] },
+  { "name": "an option calendar", "legs": [["NIFTY", "CE", "20261109", 24000, -65], ["NIFTY", "CE", "20261117", 24000, 130]] },
+  { "name": "two spreads", "legs": [["NIFTY", "CE", "20261109", 24000, -130], ["NIFTY", "CE", "20261117", 24000, 65], ["NIFTY", "FUT", "20261229", 0, 65]] },
+  { "name": "a short weekly beside a long one", "legs": [["NIFTY", "CE", "20261109", 24000, -65], ["NIFTY", "CE", "20261117", 24000, 65]] },
+  { "name": "a short stock future", "legs": [["M&M", "FUT", "20261123", 0, -200]] }
+]
