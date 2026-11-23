@@ -2,6 +2,7 @@ use crate::db::sweeps;
 use crate::http::error::ApiError;
 use crate::jobs::sweep_files::CHARGED_FILE;
 use crate::jobs::{charged, queue};
+use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -25,7 +26,7 @@ use ssp_core::results::trades::{TRADES_FILE, Trade};
 use ssp_core::results::view::{RateUsed, VIEW_DIR, VIEW_FILE};
 use ssp_core::tables::{BrokeragePlanRow, ChargeRow, InstrumentKind};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use uuid::Uuid;
 
 const CARRIED: [&str; 2] = [OPTIMISTIC_FILLS, DTE_NOT_APPLIED];
@@ -43,24 +44,7 @@ pub(super) struct Context {
 pub(super) struct Written {
     pub adjusted: Adjusted,
     pub bytes: i64,
-    folder: PathBuf,
-    kept: bool,
-}
-
-impl Written {
-    pub(super) fn keep(&mut self) {
-        self.kept = true;
-    }
-}
-
-impl Drop for Written {
-    fn drop(&mut self) {
-        if !self.kept
-            && let Err(error) = fs::remove_dir_all(&self.folder)
-        {
-            tracing::warn!("adjustments: an uncommitted view stayed: {error}");
-        }
-    }
+    pub folder: Uncommitted,
 }
 
 async fn rows_of(pool: &PgPool, run: Uuid, folder: &Path) -> Result<Value, ApiError> {
@@ -185,8 +169,7 @@ pub(super) fn computed(
     let mut written = Written {
         adjusted,
         bytes: 0,
-        folder: partial.path().to_path_buf(),
-        kept: false,
+        folder: Uncommitted::new(partial.path().to_path_buf()),
     };
     let view = partial.path().join(VIEW_DIR);
     fs::create_dir_all(&view).map_err(|e| text(&e))?;
@@ -201,6 +184,8 @@ pub(super) fn computed(
             .checked_add(bytes)
             .ok_or("view size exceeds int64")?;
     }
-    written.folder = partial.finish().map_err(|e| text(&e))?;
+    written
+        .folder
+        .moved_to(partial.finish().map_err(|e| text(&e))?);
     Ok(written)
 }

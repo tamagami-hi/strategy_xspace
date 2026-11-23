@@ -155,7 +155,7 @@ pub async fn apply(
     let now = crate::http::limits::admission::admit(&mut transaction, &state, &signed).await?;
     let adjustment = Uuid::now_v7();
     let (inside, asked) = (folder.clone(), settings.clone());
-    let mut written =
+    let written =
         tokio::task::spawn_blocking(move || computed(&inside, &context, &asked, adjustment))
             .await
             .map_err(ApiError::internal)?
@@ -200,8 +200,7 @@ pub async fn apply(
         return Err(ApiError::not_found());
     }
     let family = trials::family_count(&mut transaction, id).await?;
-    transaction.commit().await?;
-    written.keep();
+    written.folder.commit(transaction).await?;
     let mut shown = metrics;
     shown["family_trials"] = json!(family);
     Ok((

@@ -7,10 +7,9 @@ use crate::jobs::builder::{
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
-use crate::jobs::sweep_files::{
-    Unrecorded, counted, finish_trial, keep_rows, report_of, write_summary,
-};
+use crate::jobs::sweep_files::{counted, finish_trial, keep_rows, report_of, write_summary};
 use crate::jobs::sweep_plan::{Search, combinations, declared_values};
+use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
 use ssp_core::backtest::input::{AdminRows, RunFields};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
@@ -51,7 +50,7 @@ pub(crate) struct Wave {
 
 struct Finished {
     id: Uuid,
-    folder: Result<Unrecorded, String>,
+    folder: Result<Uncommitted, String>,
     report: Result<Value, String>,
 }
 
@@ -110,9 +109,7 @@ impl Sweeper {
         sweeps::count_trial(&mut transaction, sweep.id)
             .await
             .map_err(text)?;
-        transaction.commit().await.map_err(text)?;
-        folder.keep();
-        Ok(())
+        folder.commit(transaction).await.map_err(text)
     }
 
     async fn report(&self, job: &JobRow, sweep: &SweepRow, before: usize, step: &TrialProgress) {

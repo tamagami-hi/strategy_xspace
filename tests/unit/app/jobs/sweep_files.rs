@@ -13,18 +13,6 @@ fn a_finished_trial_carries_what_its_folder_holds() {
 }
 
 #[test]
-fn a_trial_folder_goes_unless_its_row_was_recorded() {
-    let parent = tempfile::tempdir().unwrap();
-    let (lost, kept) = (parent.path().join("lost"), parent.path().join("kept"));
-    fs::create_dir(&lost).unwrap();
-    fs::create_dir(&kept).unwrap();
-    drop(Unrecorded::new(lost.clone()));
-    Unrecorded::new(kept.clone()).keep();
-    assert!(!lost.exists());
-    assert!(kept.exists());
-}
-
-#[test]
 fn a_trial_done_after_its_job_stopped_stays_partial() {
     let parent = tempfile::tempdir().unwrap();
     let mut partial = Some(PartialFolder::create(parent.path(), "trial").unwrap());

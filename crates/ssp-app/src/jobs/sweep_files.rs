@@ -3,6 +3,7 @@ use crate::jobs::builder::{Tables, text};
 use crate::jobs::charged::{
     BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS, brokerage_used, charges_used, lots_used,
 };
+use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
 use ssp_core::backtest::RunSummary;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
@@ -14,7 +15,7 @@ use ssp_core::results::table::write_table;
 use ssp_core::results::view::VIEW_DIR;
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const CHARGED_FILE: &str = "charged.json";
@@ -34,49 +35,16 @@ pub(crate) fn counted(report: Result<Value, String>, bytes: u64) -> Result<Value
     Ok(report)
 }
 
-pub(crate) struct Unrecorded {
-    folder: PathBuf,
-    kept: bool,
-}
-
-impl Unrecorded {
-    pub(crate) fn new(folder: PathBuf) -> Self {
-        Self {
-            folder,
-            kept: false,
-        }
-    }
-
-    pub(crate) fn path(&self) -> &Path {
-        &self.folder
-    }
-
-    pub(crate) fn keep(mut self) {
-        self.kept = true;
-    }
-}
-
-impl Drop for Unrecorded {
-    fn drop(&mut self) {
-        if self.kept {
-            return;
-        }
-        if let Err(error) = fs::remove_dir_all(&self.folder) {
-            tracing::warn!("sweep: {} stayed: {error}", self.folder.display());
-        }
-    }
-}
-
 pub(crate) fn finish_trial(
     partial: &mut Option<PartialFolder>,
     stop: &AtomicBool,
-) -> Option<Result<Unrecorded, String>> {
+) -> Option<Result<Uncommitted, String>> {
     if stop.load(Ordering::Relaxed) {
         return None;
     }
     let kept = partial.take().map(PartialFolder::finish);
     let folder = kept.ok_or("the trial finished twice".to_string());
-    Some(folder.and_then(|kept| kept.map(Unrecorded::new).map_err(text)))
+    Some(folder.and_then(|kept| kept.map(Uncommitted::new).map_err(text)))
 }
 
 pub(crate) fn keep_rows(folder: &Path, tables: &Tables) -> Result<(), String> {

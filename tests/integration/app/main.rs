@@ -44,6 +44,7 @@ mod check_attribution;
 mod check_run;
 mod check_signature;
 mod check_store;
+mod commit_races;
 mod console;
 mod copies;
 mod feed_role;

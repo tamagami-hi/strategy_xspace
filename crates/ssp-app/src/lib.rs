@@ -22,6 +22,7 @@ pub mod register;
 pub mod register_report;
 pub mod replay;
 mod signature;
+mod uncommitted;
 
 use auth::gate::AccessGate;
 use auth::seed::{Seeded, seed_admin};
