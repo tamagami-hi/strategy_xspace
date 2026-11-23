@@ -40,14 +40,18 @@ async function writeReport(zipfile, entry, report, target) {
   return {};
 }
 
-async function describeFile(folder, file, report, sourceZip, fetchedAt) {
+export async function digestFile(filePath) {
   const hash = createHash('sha256');
   let bytes = 0;
-  for await (const chunk of createReadStream(path.join(folder, file))) {
+  for await (const chunk of createReadStream(filePath)) {
     hash.update(chunk);
     bytes += chunk.length;
   }
-  return { file, report, bytes, sha256: hash.digest('hex'), sourceZip, fetchedAt };
+  return { bytes, sha256: hash.digest('hex') };
+}
+
+async function describeFile(folder, file, report, sourceZip, fetchedAt) {
+  return { file, report, ...(await digestFile(path.join(folder, file))), sourceZip, fetchedAt };
 }
 
 async function extractReports({ zipPath, sourceZip, reports, folder, fetchedAt }) {

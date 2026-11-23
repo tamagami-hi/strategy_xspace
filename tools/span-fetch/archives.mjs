@@ -1,0 +1,194 @@
+import { mkdir, rename, stat } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  REPORTS_URL,
+  TIMEOUTS,
+  launchBrowser,
+  nextDownload,
+  openReportsPage,
+  pageBlockReason,
+  saveFailure,
+  waitForRows,
+} from './download.mjs';
+
+const SECTION = '#cr_deriv_equity_archives';
+const TAB = `a[href="${SECTION}"]`;
+const DATE_INPUT = `${SECTION}_date`;
+const DOWNLOAD = `${SECTION}_downloadbtn`;
+const CALENDAR_BUTTON = `${SECTION} .gj-datepicker button`;
+const SELECT_ALL = `${SECTION} input.check_uncheck`;
+const BOXES = `${SECTION} .reportsDownload input[type=checkbox]`;
+const MOST_MONTHS = 60;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const PARTIAL_SUFFIX = '.part';
+
+export class DayUnavailable extends Error {}
+
+const partsOf = (date) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return { year, month, day };
+};
+
+export const zipNameOf = (date) => {
+  const [year, month, day] = date.split('-');
+  return `Reports-Archives-Multiple-${day}${month}${year}.zip`;
+};
+
+export function dateShown(text) {
+  const match = /^(\d{1,2})[-/ .]([A-Za-z]{3,9}|\d{1,2})[-/ .](\d{4})$/.exec(text.trim());
+  if (!match) return null;
+  const [, day, monthText, year] = match;
+  const named = MONTHS.indexOf(monthText.slice(0, 3).toLowerCase());
+  const month = named === -1 ? Number(monthText) : named + 1;
+  return { year: Number(year), month, day: Number(day) };
+}
+
+const sameDay = (left, right) =>
+  left !== null && left.year === right.year && left.month === right.month && left.day === right.day;
+
+async function press(control, timeouts) {
+  await control.waitFor({ state: 'visible', timeout: timeouts.controlMs });
+  await control.dispatchEvent('click');
+}
+
+async function openArchives(page, timeouts) {
+  const dateBox = page.locator(DATE_INPUT);
+  if (await dateBox.isVisible()) return;
+  await press(page.locator(TAB).first(), timeouts);
+  await dateBox.waitFor({ state: 'visible', timeout: timeouts.controlMs });
+}
+
+async function openCalendar(page, timeouts) {
+  const guid = await page.locator(DATE_INPUT).getAttribute('data-guid');
+  const calendar = page.locator(`.gj-picker[guid="${guid}"]`);
+  if (!(await calendar.isVisible())) {
+    await press(page.locator(CALENDAR_BUTTON), timeouts);
+    await calendar.waitFor({ state: 'visible', timeout: timeouts.controlMs });
+  }
+  return calendar;
+}
+
+const monthsShown = async (calendar) =>
+  Number(await calendar.getAttribute('year')) * 12 + Number(await calendar.getAttribute('month'));
+
+async function turnTo(calendar, wanted, timeouts) {
+  const target = wanted.year * 12 + (wanted.month - 1);
+  for (let step = 0; step <= MOST_MONTHS; step += 1) {
+    const off = target - (await monthsShown(calendar));
+    if (off === 0) return;
+    const arrows = calendar.locator('[role="navigator"] > div');
+    const arrow = off < 0 ? arrows.first() : arrows.last();
+    const before = await monthsShown(calendar);
+    await press(arrow, timeouts);
+    const moved = await calendar.evaluate(
+      (node, was) =>
+        Number(node.getAttribute('year')) * 12 + Number(node.getAttribute('month')) !== was,
+      before,
+    );
+    if (!moved) throw new Error('the calendar did not turn to the month asked for, and will not retry');
+  }
+  throw new Error('the calendar never reached the month asked for, and will not retry');
+}
+
+async function closeCalendar(page, calendar, timeouts) {
+  if (await calendar.isVisible()) await press(page.locator(CALENDAR_BUTTON), timeouts);
+}
+
+async function pickDate(page, date, timeouts) {
+  const wanted = partsOf(date);
+  const calendar = await openCalendar(page, timeouts);
+  await turnTo(calendar, wanted, timeouts);
+  const cell = calendar.locator(`td[day="${wanted.day}"][month="${wanted.month - 1}"][year="${wanted.year}"]`);
+  if ((await cell.count()) === 0 || (await cell.first().evaluate((node) => node.classList.contains('disabled')))) {
+    await closeCalendar(page, calendar, timeouts);
+    throw new DayUnavailable(`${date}: not offered by the calendar`);
+  }
+  await press(cell.first().locator('div').first(), timeouts);
+  const shown = dateShown(await page.locator(DATE_INPUT).inputValue());
+  if (!sameDay(shown, wanted)) {
+    throw new Error(`the date box shows ${await page.locator(DATE_INPUT).inputValue()}, not ${date}`);
+  }
+}
+
+const tickedCount = (boxes) => boxes.evaluateAll((all) => all.filter((box) => box.checked).length);
+
+async function tickEverything(page, date, timeouts, log) {
+  const boxes = page.locator(BOXES);
+  const total = await boxes.count();
+  for (let attempt = 0; attempt < 2 && (await tickedCount(boxes)) < total; attempt += 1) {
+    await page.locator(SELECT_ALL).first().dispatchEvent('click');
+  }
+  const ticked = await tickedCount(boxes);
+  if (ticked === 0) throw new DayUnavailable(`${date}: no report can be ticked`);
+  log(`${date}: ticked ${ticked} of ${total} reports`);
+}
+
+async function downloadDay({ context, page, date, dir, timeouts, log }) {
+  const reason = await pageBlockReason(page, 200);
+  if (reason) throw new Error(`blocked, and will not retry: ${reason}`);
+  await pickDate(page, date, timeouts);
+  await page.waitForTimeout(timeouts.settleMs);
+  await tickEverything(page, date, timeouts, log);
+  const control = page.locator(DOWNLOAD);
+  const [download] = await Promise.all([
+    nextDownload(context, timeouts.downloadMs),
+    press(control, timeouts),
+  ]);
+  const sourceZip = path.basename(download.suggestedFilename());
+  if (sourceZip !== zipNameOf(date)) {
+    throw new Error(`the page offered ${sourceZip} for ${date}, which is another day's archive, and will not retry`);
+  }
+  log(`${date}: download started`);
+  const zipPath = path.join(dir, sourceZip);
+  await download.saveAs(`${zipPath}${PARTIAL_SUFFIX}`);
+  await rename(`${zipPath}${PARTIAL_SUFFIX}`, zipPath);
+  log(`${date}: file saved: ${sourceZip}, ${(await stat(zipPath)).size} bytes`);
+  return zipPath;
+}
+
+export async function downloadArchives({
+  dates,
+  dir,
+  failureDir,
+  url = REPORTS_URL,
+  headed = false,
+  slowMo = 0,
+  channel,
+  pauseMs = 60_000,
+  timeouts = TIMEOUTS,
+  onZip = async () => {},
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log = () => {},
+}) {
+  await mkdir(dir, { recursive: true });
+  const browser = await launchBrowser({ headed, slowMo, channel, log });
+  const downloaded = [];
+  const unavailable = [];
+  try {
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+    try {
+      await openReportsPage(page, url, timeouts, log);
+      await waitForRows(page, timeouts);
+      await openArchives(page, timeouts);
+      for (const [index, date] of dates.entries()) {
+        if (index > 0) await sleep(pauseMs);
+        try {
+          const zipPath = await downloadDay({ context, page, date, dir, timeouts, log });
+          downloaded.push(date);
+          await onZip(date, zipPath);
+        } catch (error) {
+          if (!(error instanceof DayUnavailable)) throw error;
+          log(error.message);
+          unavailable.push(date);
+        }
+      }
+    } catch (error) {
+      await saveFailure(page, failureDir, log);
+      throw error;
+    }
+  } finally {
+    await browser.close();
+  }
+  return { downloaded, unavailable };
+}

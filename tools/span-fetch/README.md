@@ -54,7 +54,13 @@ The operator does this, or says to. `beonedge` is a desktop with a monitor, so t
 
 **It needs the desktop session.** `beonedge` must be logged in on its own screen at 21:00. With no session the launcher says `no desktop session` and exits 1, so a reboot needs a login or automatic login. A locked screen has not been tried. **The screen is never replaced by a virtual one:** ANA-14 rules out anything that gets around bot protection, and if NSE refuses the visible browser too, the run stops and says so.
 
-The output goes in the app's own data folder, so the app needs no new mount: `/srv/dev_stack/STRATEGY_SPACE/data` is the app's `/app/data`, and the days land under `market/span/nse/`. The run is uid 1000, because the display is `beonedge`'s, and `data` is 10001:10001, mode 750, so uid 10001 makes that one folder once and opens it. The log sits above `data`, which `beonedge` cannot write inside.
+The days land under `/srv/data/STRATEGY_SPACE/span/nse/` (ANA-20), on the data disk and outside the app's own folder, so the app will need a read-only mount of it when C2 is built. The run is uid 1000, because the display is `beonedge`'s, so the folder is `beonedge`'s once:
+
+```
+sudo chown 1000:1000 /srv/data/STRATEGY_SPACE
+```
+
+`SPAN_STORE` names another folder. The log sits in the tool's parent, which `beonedge` can write.
 
 Add the line with `crontab -e`, never by loading a file, so that nothing else in the crontab changes.
 
@@ -64,15 +70,21 @@ Once, from this folder on your machine:
 rsync -a --exclude node_modules ./ beonedge:/srv/dev_stack/STRATEGY_SPACE/span-fetch/
 ```
 
-Once, on `beonedge`. The first writes `node_modules` into the tool's own folder, and the second makes the output folder:
+Once, on `beonedge`. It writes `node_modules` into the tool's own folder; the output folder is made by the first run:
 
 ```
 docker run --rm --name ssp-span-fetch --user 1000:1000 -e HOME=/tmp -v /srv/dev_stack/STRATEGY_SPACE/span-fetch:/tool -w /tool mcr.microsoft.com/playwright:v1.63.0-noble npm ci --omit=dev
 ```
 
+## Backfilling past days
+
+`backfill.mjs` fetches past days one after another from the page's Archives section (ANA-19): for each date it picks the date in the calendar, ticks every report, uses the page's multi-file download and saves the zip. Then the days are unpacked and stored in parallel, as `fetch.mjs --zip` does, checked against their manifests, and their zips removed once they match. A day already complete is skipped, and a zip already in the incoming folder is not downloaded again. A day the calendar does not offer is skipped and named. A block, a challenge, a timeout or a zip for another date stops the run, without a retry, and the zips already there are still processed. The operator watches the visible browser; there is a pause of at least 20 seconds between dates.
+
 ```
-docker run --rm --name ssp-span-fetch --user 10001:10001 -v /srv/dev_stack/STRATEGY_SPACE/data:/data mcr.microsoft.com/playwright:v1.63.0-noble sh -c 'mkdir -p /data/market/span/nse && chmod 777 /data/market/span/nse'
+SPAN_BACKFILL_DATES=<file of dates, one YYYY-MM-DD a line> ./run-on-screen.sh backfill [--pause 60] [--workers 4] [--limit 1] [--keep-zips]
 ```
+
+Zips wait in `incoming/` beside `nse/`. The run exits 1 when anything is partial, failed or stopped, and its last lines say which days.
 
 One run by hand:
 

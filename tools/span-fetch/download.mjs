@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 export const REPORTS_URL = 'https://www.nseindia.com/all-reports-derivatives';
 
-const TIMEOUTS = {
+export const TIMEOUTS = {
   navigationMs: 60_000,
   rowsMs: 45_000,
   settleMs: 3_000,
@@ -25,7 +25,7 @@ const BLOCK_PATTERNS = [
   /unusual traffic/i,
 ];
 
-const firstLine = (message) => message.split('\n')[0];
+export const firstLine = (message) => message.split('\n')[0];
 
 export function blockReason({ status, title, text }) {
   if (status >= 400) return `the site answered HTTP ${status}`;
@@ -33,7 +33,7 @@ export function blockReason({ status, title, text }) {
   return pattern ? `the page shows a challenge or a denial (${pattern.source})` : null;
 }
 
-async function launchBrowser({ headed, slowMo, channel, log }) {
+export async function launchBrowser({ headed, slowMo, channel, log }) {
   if (!headed) return chromium.launch({ headless: true, slowMo, channel });
   try {
     const browser = await chromium.launch({ headless: false, slowMo, channel: 'chrome' });
@@ -45,12 +45,12 @@ async function launchBrowser({ headed, slowMo, channel, log }) {
   }
 }
 
-async function pageBlockReason(page, status) {
+export async function pageBlockReason(page, status) {
   const text = await page.locator('body').innerText();
   return blockReason({ status, title: await page.title(), text });
 }
 
-async function openReportsPage(page, url, timeouts, log) {
+export async function openReportsPage(page, url, timeouts, log) {
   let response;
   try {
     response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeouts.navigationMs });
@@ -62,7 +62,7 @@ async function openReportsPage(page, url, timeouts, log) {
   log(`page opened: ${url}`);
 }
 
-async function waitForRows(page, timeouts) {
+export async function waitForRows(page, timeouts) {
   try {
     await page.waitForFunction(
       (minimum) => document.querySelectorAll('input[type=checkbox]').length >= minimum,
@@ -124,7 +124,7 @@ async function tickNeededReports(page, reports, log) {
   return true;
 }
 
-function nextDownload(context, timeoutMs) {
+export function nextDownload(context, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error(`no download started within ${timeoutMs} ms, and will not retry`));
@@ -157,7 +157,7 @@ async function saveDownload(context, page, dir, timeouts, log) {
   return { zipPath, sourceZip };
 }
 
-async function saveFailure(page, failureDir, log) {
+export async function saveFailure(page, failureDir, log) {
   try {
     await mkdir(failureDir, { recursive: true });
     await writeFile(path.join(failureDir, 'page.html'), await page.content());

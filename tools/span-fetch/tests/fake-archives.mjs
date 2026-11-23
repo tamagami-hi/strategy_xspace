@@ -1,0 +1,121 @@
+import http from 'node:http';
+import { zipBuffer } from './support.mjs';
+
+const PAGE_PATH = '/all-reports-derivatives';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ROWS = ['Span 1', 'Span 2', 'ELM'];
+
+const compact = (date) => {
+  const [year, month, day] = date.split('-');
+  return `${day}${month}${year}`;
+};
+
+const script = ({ unavailable, challengeAfter }) => `
+const unavailable = ${JSON.stringify(unavailable)};
+const challengeAfter = ${challengeAfter};
+let downloads = 0;
+const months = ${JSON.stringify(MONTHS)};
+const input = document.getElementById('cr_deriv_equity_archives_date');
+const picker = document.querySelector('.gj-picker');
+const body = picker.querySelector('[role="body"]');
+const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+function render() {
+  const month = Number(picker.getAttribute('month')), year = Number(picker.getAttribute('year'));
+  body.innerHTML = '<div role="navigator"><div><i class="left">&lsaquo;</i></div><div role="period">' + months[month] + ' ' + year + '</div><div><i class="right">&rsaquo;</i></div></div><table><tbody></tbody></table>';
+  const total = new Date(year, month + 1, 0).getDate();
+  let row = '';
+  for (let day = 1; day <= total; day += 1) {
+    const closed = unavailable.includes(iso(year, month, day));
+    row += '<td class="' + (closed ? 'disabled' : 'current-month') + '" day="' + day + '" month="' + month + '" year="' + year + '"><div>' + day + '</div></td>';
+  }
+  body.querySelector('tbody').innerHTML = '<tr>' + row + '</tr>';
+  body.querySelectorAll('[role="navigator"] > div').forEach((cell, at) => {
+    if (cell.getAttribute('role') === 'period') return;
+    cell.onclick = () => {
+      const moved = new Date(year, month + (at === 0 ? -1 : 1), 1);
+      picker.setAttribute('month', moved.getMonth());
+      picker.setAttribute('year', moved.getFullYear());
+      render();
+    };
+  });
+  body.querySelectorAll('td:not(.disabled) div').forEach((cell) => {
+    cell.onclick = () => {
+      const td = cell.parentElement;
+      input.value = String(td.getAttribute('day')).padStart(2, '0') + '-' + months[Number(td.getAttribute('month'))] + '-' + td.getAttribute('year');
+      picker.style.display = 'none';
+      document.querySelectorAll('.reportsDownload input').forEach((box) => { box.checked = false; });
+    };
+  });
+}
+document.querySelector('a[href="#cr_deriv_equity_archives"]').onclick = (event) => {
+  event.preventDefault();
+  document.getElementById('cr_deriv_equity_archives').style.display = 'block';
+};
+document.querySelector('.gj-datepicker button').onclick = () => {
+  const open = picker.style.display !== 'none';
+  picker.style.display = open ? 'none' : 'block';
+  if (!open) render();
+};
+document.querySelector('input.check_uncheck').onchange = (event) => {
+  document.querySelectorAll('.reportsDownload input').forEach((box) => { box.checked = event.target.checked; });
+};
+document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event) => {
+  event.preventDefault();
+  const picked = document.querySelectorAll('.reportsDownload input:checked').length;
+  location.href = '/archive.zip?date=' + encodeURIComponent(input.value) + '&picked=' + picked;
+  downloads += 1;
+  if (challengeAfter === downloads) {
+    document.title = 'Just a moment';
+  }
+};
+`;
+
+const rowsHtml = ROWS.map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`).join('');
+
+const page = (options) => `<!doctype html><title>Reports</title><body>
+<div><input type="checkbox" hidden><input type="checkbox" hidden></div>
+<a href="#cr_deriv_equity_archives">Archives</a>
+<div id="cr_deriv_equity_archives" style="display:none">
+  <span class="gj-datepicker"><input id="cr_deriv_equity_archives_date" value="Select Date" readonly data-guid="guid-1"><button type="button">calendar</button></span>
+  <label>Select All Reports <input type="checkbox" class="check_uncheck"></label>
+  <a id="cr_deriv_equity_archives_downloadbtn" href="#">Multiple file Download</a>
+  ${rowsHtml}
+</div>
+<div class="gj-picker" guid="guid-1" month="10" year="2026" style="display:none"><div role="body"></div></div>
+<script>${script(options)}</script></body>`;
+
+const isoOf = (shown) => {
+  const [day, month, year] = shown.split('-');
+  return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}-${day}`;
+};
+
+export async function startArchiveSite({ unavailable = [], challengeAfter = 0, wrongDate = {}, entries = {} } = {}) {
+  const requested = [];
+  const server = http.createServer(async (request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    if (url.pathname === PAGE_PATH) {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end(page({ unavailable, challengeAfter }));
+      return;
+    }
+    if (url.pathname === '/archive.zip') {
+      const date = isoOf(url.searchParams.get('date'));
+      requested.push({ date, picked: Number(url.searchParams.get('picked')) });
+      const given = wrongDate[date] ?? date;
+      response.writeHead(200, {
+        'content-type': 'application/zip',
+        'content-disposition': `attachment; filename="Reports-Archives-Multiple-${compact(given)}.zip"`,
+      });
+      response.end(await zipBuffer(entries[date] ?? { [`ael_${compact(date)}.csv`]: 'ael' }));
+      return;
+    }
+    response.writeHead(204);
+    response.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}${PAGE_PATH}`,
+    requested,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
