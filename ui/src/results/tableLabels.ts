@@ -25,6 +25,8 @@ const TITLES: Record<string, string> = {
   attribution_days: 'P&L by Greek, day by day',
   attribution_book: 'The book, read by read',
   smile: 'The smile, day by day',
+  margin_days: 'Margin, each held day',
+  margin_files: 'The files read',
   sizing_curve: 'Growth by size',
   charts_breakdowns: 'Breakdowns',
   walk_forward: 'Walk-forward windows',
@@ -48,6 +50,9 @@ const WORDS: Record<string, string> = {
   pacf: 'partial autocorrelation',
   avg: 'average',
   ts: 'time',
+  span: 'SPAN',
+  elm: 'exposure (ELM)',
+  sha256: 'SHA-256',
 }
 
 const FIRST = [
@@ -70,6 +75,12 @@ const FIRST = [
   'lag',
   'trade',
   'multiple',
+  'span',
+  'elm',
+  'premium',
+  'margin',
+  'peak_ts',
+  'file',
 ]
 const ID = /_id$/
 const IN_PAISE = /_paise$/

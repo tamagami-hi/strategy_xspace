@@ -13,11 +13,12 @@ import styles from '../styles/results.module.css'
 import { measureText } from './measureText'
 import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
 
-const TIME = 'ts'
+const TIMES = ['ts', 'peak_ts']
 const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
 const MEASURED = ['value', 'low', 'high']
 const MONEY_OF: Record<string, readonly string[]> = {
   attribution_days: ['delta', 'gamma', 'theta', 'vega'],
+  margin_days: ['span', 'elm', 'premium', 'margin'],
   stability_rolling: ['mean', 'volatility'],
   conditioning_target: ['raw', 'targeted'],
   distribution_qq: ['ordered'],
@@ -30,7 +31,7 @@ interface Placed {
 }
 
 function numberText(table: string, column: string, value: number, row: TableRow) {
-  if (column === TIME) {
+  if (TIMES.includes(column)) {
     return `${istDate(value)} ${istSeconds(value)}`
   }
   const measure = row.metric ?? row.measure

@@ -10,13 +10,15 @@ worker=
 cleanup() {
   [ -n "$master" ] && kill -TERM "$master" 2>/dev/null
   psql "$SSP_TEST_DATABASE_URL" -qc "drop database if exists $name with (force)"
-  rm -rf "$data"
+  rm -rf "$data" "$data-span"
 }
 trap cleanup EXIT
 trap 'for each in "$first" "$second" "$worker"; do [ -n "$each" ] && kill -TERM "$each" 2>/dev/null; done' TERM INT
 mkdir -p "$data"
 export SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name"
 export SSP_APP_DATA_DIR="$data"
+export SSP_SPAN_DIR="$data-span"
+node "$SSP_HOME/ui/tests/e2e/spanDays.mjs" "$SSP_SPAN_DIR" || exit 1
 node "$SSP_HOME/ui/tests/e2e/lotMaster.mjs" &
 master=$!
 "$SSP_HOME/target/debug/ssp-app" &

@@ -198,3 +198,16 @@ ssp-app check span --span <folder> --from 2026-11-17 --to 2026-11-17 \
 | 2026-11-17 i1 | 2026-11-16 20:54:00 | 25,291.10 | 22,220.90, 5 | -10,994.75 | 33,215.65 | 131,513.72 | 164,729.37 |
 
 They are §10's figures where the file is the same. Each scenario's line gives every leg's loss and the book's, so a difference from a calculator can be read leg by leg.
+
+## 14. The job, the worker and the page (tasks 7 to 9)
+
+Run on `falcon` through the app's own API and the worker (`ui/tests/e2e/serve.sh` on another port, no browser), over `tests/fixtures/examples` and a SPAN day that `ui/tests/e2e/spanDays.mjs` writes by hand: the builder's default NIFTY straddle, one lot of 65.
+
+| run | reads |
+| --- | --- |
+| 2026-10-28, capital ₹50,000 | peak 72,800.00 at 09:20:03: SPAN 7,800.00, ELM 65,000.00, premium 0.00; 1 day above the capital; the day's net P&L -7,078.19 is -9.72% of it |
+| 2026-10-26 to 2026-10-28, no file stored for the 26th | 2 days held, 1 unknown ("1 with no SPAN file in force"), every figure null with "every held day's margin", the 28th's row and bar kept |
+
+`ssp-app check span` over the same files gives SPAN 7,800.00 and ELM 65,000.00 for the two legs, worked by hand as 65 × 100.00 of scan, 2 × 65 × 10.00 of net option value and 2 × 2% × 25,000 × 65. The compact table was written at `market/span/nse/2026-10-28/` under the data folder, and deleting the analysis answered 204. Nothing here is measured on real files or on `beonedge`: that is task 10's.
+
+Tests at the end of task 9: 2,954 Rust (`cargo test --workspace --locked`), 1,692 Vitest, and 1,032 of the worker's 1,033, the one failing being the metrics fixture's manifest, stale at this branch's base and fixed on `main` by `e98eb2e4`. `cargo llvm-cov --locked -p ssp-core --lib --summary-only -- margin span exposure::step` covers 97.4% of the lines under `span` and `margin` (51 of 1,945 missed); the worker's whole suite covers 98%.

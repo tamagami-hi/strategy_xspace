@@ -1,4 +1,4 @@
-import { type Browser, type Page, expect } from '@playwright/test'
+import { type Browser, type Locator, type Page, expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
@@ -126,6 +126,34 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   await expect(newest).toContainText('done', { timeout: 60_000 })
   await newest.getByRole('link', { name: 'Results' }).click()
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
+}
+
+const ANALYSED_WITHIN_MS = 90_000
+
+export async function cellsOf(table: Locator, name: string) {
+  const row = table.getByRole('row').filter({ has: table.page().getByRole('cell', { name, exact: true }) })
+  await expect(row).toBeVisible()
+  return row.getByRole('cell').allTextContents()
+}
+
+export async function askFor(page: Page, kind: string, section: string) {
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  const analysis = page.getByRole('region', { name: 'Statistics' })
+  await analysis.getByRole('button', { name: 'Another analysis' }).click()
+  const asked = page.getByRole('dialog', { name: 'Another analysis' })
+  await asked.getByLabel('Kind').selectOption(kind)
+  await asked.getByRole('button', { name: 'Request the analysis' }).click()
+  await expect(asked.getByText(/^analysis requested/)).toBeVisible()
+  await asked.getByRole('button', { name: 'Close' }).click()
+  const listed = analysis.getByRole('combobox', { name: 'Analysis', exact: true })
+  const row = listed.getByRole('option', { name: new RegExp(`^${kind},`) })
+  await expect(row).toBeAttached()
+  const id = (await row.getAttribute('value')) ?? ''
+  await listed.selectOption(id)
+  const numbers = analysis.getByRole('table', { name: `${section} in numbers` })
+  await expect(numbers).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
+  await expect(analysis.getByRole('alert')).toHaveCount(0)
+  return { analysis, numbers, id }
 }
 
 export async function buildAndRun(page: Page, name: string, setup: RunSetup = {}) {

@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, enterTheTestRate, signedInAsAdmin, startTheRun, tile } from './support'
+import { askFor, buildAndRun, cellsOf, enterTheTestRate, fromTheMenu, signedInAsAdmin, startTheRun, tile } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -8,7 +8,6 @@ const PARTS = ['Delta', 'Gamma', 'Theta', 'Vega', 'Execution', 'Residual']
 const MOMENTS = ['open', 'entry', 'close']
 const MEASURES = ['Risk reversal', 'Butterfly', 'Smile slope']
 const DRAWN = ['25-delta risk reversal', '25-delta butterfly', 'Slope']
-const ANALYSED_WITHIN_MS = 90_000
 const CAPITAL = '1000000'
 const BENCHMARK = '1.5'
 const PSR_ZERO = 'Probabilistic Sharpe against zero'
@@ -21,34 +20,9 @@ function paiseOf(rupees: string) {
   return rupees.startsWith('-') ? -whole : whole
 }
 
-async function cellsOf(table: Locator, name: string) {
-  const row = table.getByRole('row').filter({ has: table.page().getByRole('cell', { name, exact: true }) })
-  await expect(row).toBeVisible()
-  return row.getByRole('cell').allTextContents()
-}
-
 async function partsAdded(numbers: Locator) {
   const values = await Promise.all(PARTS.map(async (part) => (await cellsOf(numbers, `${part} P&L`))[1]))
   return values.reduce((sum, value) => sum + paiseOf(value), 0)
-}
-
-async function askFor(page: Page, kind: string) {
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  const analysis = page.getByRole('region', { name: 'Statistics' })
-  await analysis.getByRole('button', { name: 'Another analysis' }).click()
-  const asked = page.getByRole('dialog', { name: 'Another analysis' })
-  await asked.getByLabel('Kind').selectOption(kind)
-  await asked.getByRole('button', { name: 'Request the analysis' }).click()
-  await expect(asked.getByText(/^analysis requested/)).toBeVisible()
-  await asked.getByRole('button', { name: 'Close' }).click()
-  const listed = analysis.getByRole('combobox', { name: 'Analysis', exact: true })
-  const row = listed.getByRole('option', { name: new RegExp(`^${kind},`) })
-  await expect(row).toBeAttached()
-  await listed.selectOption((await row.getAttribute('value')) ?? '')
-  const numbers = analysis.getByRole('table', { name: 'Options in numbers' })
-  await expect(numbers).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
-  await expect(analysis.getByRole('alert')).toHaveCount(0)
-  return { analysis, numbers }
 }
 
 async function grossTile(page: Page) {
@@ -72,7 +46,7 @@ test("a day's attribution reads its parts, and they add up to the day's gross", 
   const gross = await grossTile(page)
   expect(await grossOfTheDay(page)).toBe(gross)
 
-  const { analysis, numbers } = await askFor(page, 'attribution')
+  const { analysis, numbers } = await askFor(page, 'attribution', 'Options')
   expect(await partsAdded(numbers)).toBe(paiseOf(gross))
   const stack = analysis.getByRole('img', { name: 'P&L by Greek' })
   for (const part of PARTS) {
@@ -86,7 +60,7 @@ test("a range's attribution adds up to the range's gross", async ({ page }) => {
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the attributed range')
   const gross = await grossTile(page)
-  const { numbers } = await askFor(page, 'attribution')
+  const { numbers } = await askFor(page, 'attribution', 'Options')
   expect(await partsAdded(numbers)).toBe(paiseOf(gross))
 })
 
@@ -94,7 +68,7 @@ test("the smile reads its nine medians and draws each moment's figure", async ({
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the smiling straddle')
-  const { analysis, numbers } = await askFor(page, 'smile')
+  const { analysis, numbers } = await askFor(page, 'smile', 'Options')
   for (const moment of MOMENTS) {
     for (const measure of MEASURES) {
       const [, value, basis] = await cellsOf(numbers, `${measure} at the ${moment}, median`)

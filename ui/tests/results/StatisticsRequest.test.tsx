@@ -105,6 +105,35 @@ describe('the statistics tab', () => {
     expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'smile', parameters: {} })
   })
 
+  it('asks for a margin by name and says what it is and what it reads', async () => {
+    const { region, sent } = await openAnalysis({
+      'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
+    })
+    const form = await requestForm(region)
+    expect(
+      within(form).getByText(/Margin reads the SPAN files stored for each day a position was open/),
+    ).toBeInTheDocument()
+    expect(
+      within(form).getByText(/exchange margin, latest published parameters, no broker add-ons/),
+    ).toBeInTheDocument()
+    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'margin')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'margin', parameters: {} })
+  })
+
+  it('says plainly when no SPAN file is configured, and nothing is asked', async () => {
+    const message = 'the SPAN files are not configured, so no margin is worked out'
+    const { region } = await openAnalysis({
+      'POST /api/v1/analyses': json({ error: { code: 'unconfigured', message } }, 422),
+    })
+    const form = await requestForm(region)
+    await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'margin')
+    await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent(message)
+    expect(within(form).queryByText(/^analysis requested/)).not.toBeInTheDocument()
+  })
+
   it('refuses a seed or parameters it cannot send, before sending', async () => {
     const { region, sent } = await openAnalysis()
     const form = await requestForm(region)

@@ -143,7 +143,7 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 
 The report's table `margin_days` is one row a held day (`date`, `span`, `elm`, `premium`, `margin`, `peak_ts`, `net_pnl`, `files`, `note`, the note in words: why it is unknown, the stand-in, the floor), and `margin_files` each file read with its hash and how many days read it. The figure `margin_stack` stacks SPAN, exposure (ELM) and the premium payable, for the known days only, with the label and what is not in it as its note; a view with no known day draws none.
 
-**Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)). Each figure's label says "exchange margin, latest published parameters, no broker add-ons".
+**Where they show:** **Another analysis** on the results page offers `margin`, and its report, a daily `M_t` bar with `span`, `elm` and `premium` stacked, and the table of files read, show as any analysis does ([dashboard](../../plans/next/dashboard.md)), in a section of its own, **Margin**. Each figure's label says "exchange margin, latest published parameters, no broker add-ons". With no SPAN folder configured the form says so in the route's words.
 
 **They stay out of `metrics.json`:** nothing rewrites a finished run's file, so none is a sweep objective or a compare column, and analytics-plan §1's line that nothing there is labelled "return on margin" stays true. Ratios on capital (ANA-4, ANA-7) do not change: this sits beside them.
 
@@ -194,9 +194,9 @@ One commit each, in order. The list waits on nothing the operator owes: rows 53 
 | 4 | `ssp-core::margin`, the arithmetic | §3 for one book and one file: scan, calendar, the expiry split, `nov`, `elm` |
 | 5 | The day walk | from `exposure::holding`: the opening book, each fill, each new file, `premium`, `M_t`, §9's reasons |
 | 6 | `ssp-app check span` | §6's report, and one book's margin from a file, printed per scenario. **Built 2026-11-24** ([report](../reports/2026-11-24/c2-span-files.md) §13) |
-| 7 | The `margin` job | `market_read`'s new kind, the route's kind, the folder, `view/margin.*` |
-| 8 | The worker's `margin` analysis | §8's keys, its table and figures, from the view alone |
-| 9 | The results page | **Another analysis**, the labels, the journey |
+| 7 | The `margin` job | `market_read`'s new kind, the route's kind, the folder, `view/margin.*`, the read-only mount. **Built 2026-11-24** |
+| 8 | The worker's `margin` analysis | §8's keys, its tables and figure, from the view alone. **Built 2026-11-24** |
+| 9 | The results page | **Another analysis**, the labels, the journey (`ui/tests/e2e/margin.spec.ts`, over a SPAN day `spanDays.mjs` writes by hand). **Built 2026-11-24** |
 | 10 | Evidence | on `beonedge` while tickvault is idle: example A over the archive's days with files; held days, unknown days, peak, time and `VmHWM`. Three books (short straddle, iron condor, a future) against a broker's calculator on one day, the operator reading the calculator's figure, the gap stated and not tuned away |
 | 11 | Close | one independent review, then the docs: data-model §3, http-api, analytics-plan §1 and §13, dashboard, architecture's module table and the classifier's readings, the manual; the risk reference's "unverified detail" line corrected from §3; ANA-7's status; [build-order](../../plans/next/build-order.md) C2; this plan moved to `completed/`. The gate is the operator's |
 
