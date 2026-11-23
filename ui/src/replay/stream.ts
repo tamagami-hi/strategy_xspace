@@ -11,6 +11,7 @@ import type {
   ReplaySummary,
 } from '../api/types/replay'
 import type { ErrorEnvelope } from '../api/types'
+import type { Unknowns } from '../api/types/unknowns'
 import type { LinePoint } from '../charts/PriceChart'
 import { linePoint, withBreaks } from './chartData'
 
@@ -30,6 +31,7 @@ export interface ReplayView {
   crossed: ReplayGapEvent[]
   gaps: Gap[]
   summary: ReplaySummary | null
+  unknown: Unknowns | null
   error: ReplayError | null
   lost: boolean
   lastPointTs: number
@@ -49,6 +51,7 @@ export function initialView(grid: ReplayGrid): ReplayView {
     crossed: [],
     gaps: grid.gaps,
     summary: null,
+    unknown: null,
     error: null,
     lost: false,
     lastPointTs: Number.NEGATIVE_INFINITY,
@@ -80,7 +83,7 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
     case 'gap':
       return crossedGap(view, event.data)
     case 'end':
-      return { ...view, summary: event.data.summary }
+      return { ...view, summary: event.data.summary, unknown: event.data.unknown ?? null }
     case 'error':
       return { ...view, error: event.data.error, state: view.state && { ...view.state, playing: false } }
     case 'lost':
@@ -128,5 +131,6 @@ export function rewound(view: ReplayView, ts: number): ReplayView {
     events: view.events.filter((event) => event.ts <= ts),
     crossed: view.crossed.filter((gap) => gap.from_ts <= ts),
     summary: null,
+    unknown: null,
   }
 }

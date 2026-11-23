@@ -47,6 +47,12 @@ describe('Positions', () => {
     expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('1 fill · excl. brokerage')
   })
 
+  it('names the brokerage plan in the charges basis when the replay has one', () => {
+    render(<Positions positions={[]} pnl={PNL} fills={3} plan="the flat plan" />)
+    expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('3 fills · brokerage by the flat plan')
+    expect(screen.getByRole('group', { name: 'Charges' })).not.toHaveTextContent('excl. brokerage')
+  })
+
   it("shows the version's slippage percentage as its own line, moving no other", () => {
     render(<Positions positions={[]} pnl={PNL} fills={3} />)
     const line = screen.getByRole('group', { name: 'Percentage slippage' })

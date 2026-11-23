@@ -9,6 +9,7 @@ export interface OpenAsked {
   replay: NewReplay
   spotKind: Instrument['kind']
   attached: string | null
+  plan: string | null
 }
 
 export interface ReplaySession {
@@ -18,6 +19,7 @@ export interface ReplaySession {
   underlying: string
   spotKind: Instrument['kind']
   attached: string | null
+  plan: string | null
 }
 
 const NOT_FOUND = 404
@@ -67,13 +69,13 @@ export function useReplaySession() {
     }
   }
 
-  const open = async ({ replay, spotKind, attached }: OpenAsked) => {
+  const open = async ({ replay, spotKind, attached, plan }: OpenAsked) => {
     setProblem(null)
     try {
       await closeOlder()
       const opened = await opening.mutateAsync(replay)
       const { date, underlying } = replay
-      hold({ id: opened.replay_id, grid: opened.grid, date, underlying, spotKind, attached })
+      hold({ id: opened.replay_id, grid: opened.grid, date, underlying, spotKind, attached, plan })
       if (opened.closed_replay_id) {
         setNote(ELSEWHERE)
       }

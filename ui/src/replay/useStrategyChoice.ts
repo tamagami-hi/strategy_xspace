@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useRunToAttach } from '../api/queries/replay'
-import { useStrategy } from '../api/queries/runs'
+import { usePlanChoices, useStrategy, useVersion } from '../api/queries/runs'
 import { useMarketStatus } from '../api/queries/session'
 import type { FillModel } from '../api/types'
 import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
 import { istTime } from '../format/time'
+import { kindsTraded } from '../pages/runs/planCover'
 import { delayOf } from '../pages/runs/setup'
 
 export interface Picked {
@@ -14,6 +15,7 @@ export interface Picked {
   fillModel: FillModel
   fillDelay: string
   capital: string
+  plan: string
 }
 
 export interface Attachment {
@@ -22,11 +24,27 @@ export interface Attachment {
   ready: boolean
 }
 
-const NOTHING_PICKED: Picked = { strategy: '', version: null, fillModel: 'next_touch', fillDelay: '1', capital: '' }
+const NOTHING_PICKED: Picked = {
+  strategy: '',
+  version: null,
+  fillModel: 'next_touch',
+  fillDelay: '1',
+  capital: '',
+  plan: '',
+}
 const NOTHING_ATTACHED: Attachment = { strategy: null, name: null, ready: true }
 
 export function closeText(closesTs: number | null | undefined) {
   return closesTs === null || closesTs === undefined ? 'the close' : `the close, ${istTime(closesTs)}`
+}
+
+function planOf(plan: string) {
+  return plan === '' ? {} : { brokerage_plan_id: Number(plan) }
+}
+
+function runPlan(run: RunToAttach | undefined) {
+  const plan = run?.brokerage_plan_id
+  return plan === null || plan === undefined ? '' : String(plan)
 }
 
 function runAttachment(run: RunToAttach | undefined): Attachment {
@@ -41,6 +59,7 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
       fill_model: fillModel,
       fill_delay_seconds: delay,
       capital_paise: capital,
+      ...planOf(runPlan(run)),
     },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,
@@ -64,10 +83,22 @@ function pickedAttachment(picked: Picked, name: string | undefined, latest: numb
       fill_model: picked.fillModel,
       fill_delay_seconds: delay.seconds,
       capital_paise: capital,
+      ...planOf(picked.plan),
     },
     name: `${name}, version ${version}`,
     ready: true,
   }
+}
+
+function usePlanCovering(runId: string | undefined, run: RunToAttach | undefined, picked: Picked, latest?: number) {
+  const plan = runId ? runPlan(run) : picked.plan
+  const plans = usePlanChoices(runId ? plan !== '' : picked.strategy !== '')
+  const strategy = runId ? (run?.strategy.id ?? '') : picked.strategy
+  const version = runId ? run?.strategy.version : (picked.version ?? latest)
+  const legs = useVersion(strategy, plan === '' ? undefined : version)
+  const rows = plans.data?.items ?? []
+  const name = rows.find((row) => String(row.id) === plan)?.name ?? null
+  return { plan, plans, rows, name, legs, kinds: legs.data ? kindsTraded(legs.data.spec) : [] }
 }
 
 export function useStrategyChoice(runId: string | undefined) {
@@ -75,12 +106,14 @@ export function useStrategyChoice(runId: string | undefined) {
   const run = useRunToAttach(runId)
   const [picked, setPicked] = useState(NOTHING_PICKED)
   const detail = useStrategy(picked.strategy)
+  const latest = detail.data?.latest_version
+  const covering = usePlanCovering(runId, run.data, picked, latest)
   const held = market.data?.work_held !== false
   const attached = () => {
     if (held) {
       return NOTHING_ATTACHED
     }
-    return runId ? runAttachment(run.data) : pickedAttachment(picked, detail.data?.name, detail.data?.latest_version)
+    return runId ? runAttachment(run.data) : pickedAttachment(picked, detail.data?.name, latest)
   }
   return {
     held,
@@ -90,7 +123,8 @@ export function useStrategyChoice(runId: string | undefined) {
     picked,
     onPicked: setPicked,
     versions: detail.data?.versions ?? [],
-    latest: detail.data?.latest_version ?? null,
+    latest: latest ?? null,
+    covering,
     attachment: attached(),
   }
 }

@@ -4,6 +4,7 @@ import type { SetupSpec } from '../../api/types/runs'
 import { kindName } from '../../format/causes'
 
 const DAY_MS = 86_400_000
+const NO_PLAN = 'none (excl. brokerage)'
 
 export interface Uncovered {
   kind: string
@@ -23,6 +24,11 @@ export function kindsTraded(spec: SetupSpec): string[] {
     return intraday ? ['equity_intraday'] : ['equity_delivery', 'equity_intraday']
   })
   return [...new Set(kinds)]
+}
+
+export function planChoices(plans: PlanRow[]): (readonly [string, string])[] {
+  const rows = plans.map((row) => [String(row.id), `${row.name}, ${row.instrument_kind}, from ${row.effective_from}`] as const)
+  return [['', NO_PLAN], ...rows]
 }
 
 export function uncovered(plans: PlanRow[], chosen: string, kinds: string[], range: Range | null): Uncovered[] {

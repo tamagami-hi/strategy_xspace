@@ -1,8 +1,11 @@
-import { useStrategies } from '../api/queries/strategies'
+import { type Range, useStrategies } from '../api/queries/strategies'
 import type { FillModel } from '../api/types'
 import { paise } from '../builder/draft'
+import { Choose } from '../builder/fields'
 import { Problems, problemsOf } from '../pages/admin/Problems'
 import { FillDelayField } from '../pages/runs/FillDelayField'
+import { PlanCover } from '../pages/runs/PlanCover'
+import { planChoices } from '../pages/runs/planCover'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
 import type { StrategyChoice } from './useStrategyChoice'
@@ -14,7 +17,27 @@ const FILL_MODELS: [FillModel, string][] = [
   ['ltp', "the second's last traded price, the most optimistic"],
 ]
 
-function RunNote({ choice }: { choice: StrategyChoice }) {
+function Covered({ choice, range }: { choice: StrategyChoice; range: Range | null }) {
+  const { plan, plans, rows, legs, kinds } = choice.covering
+  return (
+    <>
+      <ReadFailure what="The brokerage plans" query={plans} alone={problemsOf} />
+      <ReadFailure what="The legs of the version" query={legs} alone={problemsOf} />
+      <PlanCover plans={rows} chosen={plan} kinds={kinds} range={range} />
+    </>
+  )
+}
+
+function attachesText({ run, covering }: StrategyChoice) {
+  const strategy = run.data?.strategy
+  if (!strategy) {
+    return 'Reading the run…'
+  }
+  const attaches = `Attaches the run's strategy: ${strategy.name}, version ${strategy.version}`
+  return covering.name === null ? attaches : `${attaches}, with its brokerage plan, ${covering.name}`
+}
+
+function RunNote({ choice, range }: { choice: StrategyChoice; range: Range | null }) {
   const { run, held, closes } = choice
   const strategy = run.data?.strategy
   if (held) {
@@ -29,9 +52,10 @@ function RunNote({ choice }: { choice: StrategyChoice }) {
     return <Problems error={run.error} />
   }
   return (
-    <p className={styles.note}>
-      {strategy ? `Attaches the run's strategy: ${strategy.name}, version ${strategy.version}` : 'Reading the run…'}
-    </p>
+    <>
+      <p className={styles.note}>{attachesText(choice)}</p>
+      <Covered choice={choice} range={range} />
+    </>
   )
 }
 
@@ -41,8 +65,8 @@ function heldText({ statusKnown, closes }: StrategyChoice) {
     : 'The market status is not known yet, so no strategy can be attached.'
 }
 
-function PickedDetails({ choice }: { choice: StrategyChoice }) {
-  const { picked, onPicked, versions, latest } = choice
+function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range | null }) {
+  const { picked, onPicked, versions, latest, covering } = choice
   const badCapital = typeof paise(picked.capital) === 'string'
   return (
     <>
@@ -86,15 +110,23 @@ function PickedDetails({ choice }: { choice: StrategyChoice }) {
         />
       </label>
       {badCapital && <p className={styles.problem}>Capital must be a sum of rupees</p>}
+      <Choose
+        label="Brokerage plan"
+        value={picked.plan}
+        options={planChoices(covering.rows)}
+        onChange={(plan) => onPicked({ ...picked, plan })}
+      />
+      <Covered choice={choice} range={range} />
     </>
   )
 }
 
-export function StrategyPicker({ choice, fromRun }: { choice: StrategyChoice; fromRun: boolean }) {
+export function StrategyPicker({ choice, fromRun, date }: { choice: StrategyChoice; fromRun: boolean; date: string }) {
   const strategies = useStrategies()
   const { picked, onPicked, held } = choice
+  const range = date === '' ? null : { from: date, to: date }
   if (fromRun) {
-    return <RunNote choice={choice} />
+    return <RunNote choice={choice} range={range} />
   }
   return (
     <fieldset disabled={held} className={styles.picker}>
@@ -113,7 +145,7 @@ export function StrategyPicker({ choice, fromRun }: { choice: StrategyChoice; fr
           ))}
         </select>
       </label>
-      {picked.strategy !== '' && !held && <PickedDetails choice={choice} />}
+      {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} />}
       {held && <p className={styles.note}>{heldText(choice)}</p>}
       <ReadFailure what="The strategies" query={strategies} alone={problemsOf} />
     </fieldset>

@@ -17,6 +17,7 @@ mod expressions;
 mod hold_switch;
 mod limits;
 mod market_hours;
+mod plan;
 mod slippage;
 mod stream;
 mod untrusted;

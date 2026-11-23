@@ -56,7 +56,8 @@ export function OpenForm({
     event.preventDefault()
     if (entry) {
       const replay = { date, underlying, ...(strategy ? { strategy } : {}) }
-      onOpen({ replay, spotKind: spotKindOf(entry), attached: name })
+      const plan = strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
+      onOpen({ replay, spotKind: spotKindOf(entry), attached: name, plan })
     }
   }
   return (
@@ -86,7 +87,7 @@ export function OpenForm({
           </select>
         </label>
       </div>
-      <StrategyPicker choice={choice} fromRun={search.run !== undefined} />
+      <StrategyPicker choice={choice} fromRun={search.run !== undefined} date={date} />
       <Problems error={catalogue.error ?? days.error} />
       <div>
         <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>

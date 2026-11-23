@@ -28,14 +28,20 @@ function percentageText(pnl: ReplayPnl | null) {
   return pnl.slippage_pct_paise === null ? 'unset' : formatRupees(pnl.slippage_pct_paise)
 }
 
+function chargesBasis(fills: number, plan: string | null) {
+  return `${counted(fills, 'fills')} · ${plan === null ? 'excl. brokerage' : `brokerage by ${plan}`}`
+}
+
 export function Positions({
   positions,
   pnl,
   fills,
+  plan = null,
 }: {
   positions: ReplayPosition[]
   pnl: ReplayPnl | null
   fills: number
+  plan?: string | null
 }) {
   return (
     <section className={styles.panel} aria-label="Positions and P&L">
@@ -43,7 +49,7 @@ export function Positions({
       <div className={styles.tiles}>
         <Tile label="Realised" value={money(pnl?.realised_paise)} />
         <Tile label="Unrealised" value={money(pnl?.unrealised_paise)} />
-        <Tile label="Charges" value={money(pnl?.charges_paise)} basis={`${counted(fills, 'fills')} · excl. brokerage`} />
+        <Tile label="Charges" value={money(pnl?.charges_paise)} basis={chargesBasis(fills, plan)} />
         <Tile label="Measured slippage" value={money(pnl?.slippage_paise)} />
         <Tile label="Percentage slippage" value={percentageText(pnl)} basis="moves no decision" />
       </div>

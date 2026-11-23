@@ -9,8 +9,10 @@ use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::base_adjusted;
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::backtest::vix::VixDay;
+use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::report::OPTIMISTIC_FILLS;
+use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
@@ -21,7 +23,9 @@ use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
 use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::expressions::{ExpressionDay, Expressions};
-use ssp_core::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
+use ssp_core::tables::{
+    BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
+};
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -38,6 +42,7 @@ pub struct Attached {
     pub holidays: Vec<HolidayRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
+    pub plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub risk_free_rates: Vec<RiskFreeRateRow>,
     pub market_rows: Vec<MarketRow>,
     pub expressions: Option<Mutex<Expressions>>,
@@ -91,7 +96,12 @@ fn event(event: &Event) -> Value {
     json!({"ts": event.ts, "kind": event.kind, "detail": event.detail})
 }
 
-fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> {
+fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
+    let plan = attached.plan.as_ref();
+    plan.map(|(name, rows)| Plan { name, rows })
+}
+
+fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> {
     let document = &attached.document;
     let (_, exchange) = traded_underlying(document).map_err(|error| text(&error))?;
     let rate = |row: &RiskFreeRateRow| RateUsed {
@@ -99,12 +109,13 @@ fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String
         effective_from: row.effective_from,
         rate_ppb: row.rate_ppb,
     };
+    let run_kind = kind(document).map_err(|error| text(&error))?;
     let run = Run {
         exchange,
-        kind: kind(document).map_err(|error| text(&error))?,
+        kind: run_kind,
         tables: Tables {
             charges: &attached.charges,
-            plan: None,
+            plan: plan_of(attached),
         },
         unverified_rates: outcome.unverified_rates,
         capital_paise: attached.capital_paise,
@@ -118,11 +129,21 @@ fn summary_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String
         days: std::slice::from_ref(&outcome.row),
         path: &outcome.path,
     };
-    let mut metrics = base_adjusted(&stored, document, &run).metrics;
+    let adjusted = base_adjusted(&stored, document, &run);
+    let mut metrics = adjusted.metrics;
     if attached.optimistic {
         metrics.labels.push(OPTIMISTIC_FILLS.to_string());
     }
-    serde_json::to_value(metrics).map_err(|error| error.to_string())
+    let metrics = serde_json::to_value(metrics).map_err(|error| error.to_string())?;
+    let sources = Sources {
+        days: &adjusted.days,
+        trades: &adjusted.trades,
+        fills: &outcome.fills,
+        events: &outcome.events,
+    };
+    let seen = plan_of(attached).map(|plan| PlanSeen { plan, run_kind });
+    let unknown = unknowns(&sources, seen, &metrics);
+    Ok(json!({ "summary": metrics, "unknown": unknown }))
 }
 
 pub fn range_of(
@@ -152,7 +173,7 @@ fn setup_of<'a>(
             lot_sizes: &attached.lot_sizes,
             charges: &attached.charges,
         },
-        brokerage: None,
+        brokerage: plan_of(attached),
         model: attached.model,
         in_run: held.then_some(&attached.settings),
         risk_free_rates: &attached.risk_free_rates,
@@ -276,7 +297,7 @@ impl<'a> Stepper<'a> {
     }
 
     fn ended_pnl(&self) -> Value {
-        let summary = self.ended.as_ref();
+        let summary = self.ended.as_ref().map(|ended| &ended["summary"]);
         let value =
             |key: &str| summary.map_or(Value::Null, |summary| summary[key]["value"].clone());
         json!({
@@ -289,13 +310,13 @@ impl<'a> Stepper<'a> {
     }
 
     pub fn finish(&mut self) -> Result<Value, String> {
-        if let Some(summary) = &self.ended {
-            return Ok(summary.clone());
+        if let Some(ended) = &self.ended {
+            return Ok(ended.clone());
         }
         let run = self.run.take().ok_or("the day has already ended")?;
         let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
-        let summary = summary_of(self.attached, &outcome)?;
-        self.ended = Some(summary.clone());
-        Ok(summary)
+        let ended = ended_of(self.attached, &outcome)?;
+        self.ended = Some(ended.clone());
+        Ok(ended)
     }
 }

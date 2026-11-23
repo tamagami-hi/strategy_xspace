@@ -32,14 +32,22 @@ fn fill_of(fill: &Value) -> Value {
     ])
 }
 
-async fn run_with(ready: &Ready, strategy: Uuid, day: &str, model: &str, delay: Value) -> Uuid {
-    if model == "next_touch" && delay.is_null() {
+pub(super) struct Setup {
+    pub(super) model: &'static str,
+    pub(super) delay: Value,
+    pub(super) plan: Value,
+}
+
+async fn run_with(ready: &Ready, strategy: Uuid, day: &str, setup: &Setup) -> Uuid {
+    let plain = setup.delay.is_null() && setup.plan.is_null();
+    if setup.model == "next_touch" && plain {
         return plain_run(ready, strategy, day, day).await;
     }
     let work = &ready.work;
     let mut body = run_body(strategy, day, day);
-    body["fill_model"] = json!(model);
-    body["fill_delay_seconds"] = delay;
+    body["fill_model"] = json!(setup.model);
+    body["fill_delay_seconds"] = setup.delay.clone();
+    body["brokerage_plan_id"] = setup.plan.clone();
     let posted = post_run(&work.app, &work.owner, body).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run = posted.body["run_id"].as_str().unwrap().parse().unwrap();
@@ -55,7 +63,12 @@ async fn run_fills(work: &Work, run: Uuid) -> Vec<Value> {
     items.iter().map(fill_of).collect()
 }
 
-async fn the_same_as_its_run(ready: &Ready, strategy: Uuid, day: &str, model: &str) -> Vec<Value> {
+async fn the_same_as_its_run(
+    ready: &Ready,
+    strategy: Uuid,
+    day: &str,
+    model: &'static str,
+) -> Vec<Value> {
     the_same_at(ready, strategy, day, model, Value::Null).await
 }
 
@@ -63,18 +76,35 @@ async fn the_same_at(
     ready: &Ready,
     strategy: Uuid,
     day: &str,
-    model: &str,
+    model: &'static str,
     delay: Value,
 ) -> Vec<Value> {
+    let setup = Setup {
+        model,
+        delay,
+        plan: Value::Null,
+    };
+    the_same_end(ready, strategy, day, &setup).await.0
+}
+
+pub(super) async fn the_same_end(
+    ready: &Ready,
+    strategy: Uuid,
+    day: &str,
+    setup: &Setup,
+) -> (Vec<Value>, Value) {
     let work = &ready.work;
-    let run = run_with(ready, strategy, day, model, delay.clone()).await;
+    let run = run_with(ready, strategy, day, setup).await;
     let wanted = run_fills(work, run).await;
     let folder = run_folder(work.app.data_path(), work.owner_id, run);
     let metrics: Value = read_json(&folder.join("metrics.json")).unwrap();
     let mut asked = attached_on(strategy, day);
-    asked["strategy"]["fill_model"] = json!(model);
-    if !delay.is_null() {
-        asked["strategy"]["fill_delay_seconds"] = delay;
+    asked["strategy"]["fill_model"] = json!(setup.model);
+    if !setup.delay.is_null() {
+        asked["strategy"]["fill_delay_seconds"] = setup.delay.clone();
+    }
+    if !setup.plan.is_null() {
+        asked["strategy"]["brokerage_plan_id"] = setup.plan.clone();
     }
     let reply = post(&work.app, &work.owner, asked).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
@@ -87,7 +117,7 @@ async fn the_same_at(
     assert_eq!(fills, wanted);
     assert_eq!(end["summary"], metrics);
     heard.hang_up();
-    wanted
+    (wanted, end)
 }
 
 #[tokio::test]

@@ -1,4 +1,5 @@
 import type { ErrorEnvelope, FillModel, Metric, MetricKey, RunDetail } from '../types'
+import type { Unknowns } from './unknowns'
 
 export type Gap = [number, number]
 export type ReplaySpeed = 1 | 2 | 5 | 10 | 30 | 60
@@ -16,6 +17,7 @@ export interface ReplayStrategy {
   fill_model: FillModel
   fill_delay_seconds: number | null
   capital_paise: number | null
+  brokerage_plan_id?: number
 }
 export interface NewReplay {
   date: string
@@ -75,9 +77,10 @@ export interface ReplayGapEvent {
   from_ts: number
   to_ts: number
 }
-export type ReplaySummary = Partial<Record<MetricKey, Metric>>
+export type ReplaySummary = Partial<Record<MetricKey, Metric>> & { labels?: string[] }
 export interface ReplayEnd {
   summary: ReplaySummary
+  unknown?: Unknowns
 }
 export type ReplayError = ErrorEnvelope['error']
 export type ReplayControl =
@@ -134,4 +137,5 @@ export interface RunToAttach extends RunDetail {
   fill_model: FillModel
   fill_delay_seconds: number
   capital_paise: number | null
+  brokerage_plan_id?: number | null
 }

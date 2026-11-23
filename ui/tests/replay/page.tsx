@@ -67,6 +67,7 @@ export function replayRoutes(overrides: Record<string, Route> = {}): Record<stri
     [`GET ${SPOT_PATH}`]: json({ items: [SPOT], next_cursor: null, total: 1 }),
     [`GET ${seriesPath(T0)}`]: json({ rows: [{ ts: T0, spot_price: 2_500_000 }], gaps: [] }),
     'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),
+    'GET /api/v1/brokerage-plans': json({ items: [] }),
     'POST /api/v1/replays': json({ replay_id: 'r1', grid: GRID }, 201),
     'GET /api/v1/replays/r1': json({ ts: T0, speed: 1, playing: false, spot_paise: 2_500_000, vix_x100: 1425, chart_points: [], positions: [], pnl: null, chain_version: 0 }),
     'POST /api/v1/replays/r1/control': json({ state: {} }),

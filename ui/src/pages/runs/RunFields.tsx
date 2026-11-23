@@ -6,6 +6,7 @@ import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { FillDelayField } from './FillDelayField'
 import { PlanCover } from './PlanCover'
+import { planChoices } from './planCover'
 import { type RunForm, capitalOf, modelChosen } from './setup'
 import { SetupSection } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
@@ -110,10 +111,7 @@ export function RunFields({
   covering = { kinds: [], range: null },
 }: Omit<Props, 'candles'> & { plans: PlanRow[]; namePlaceholder: string; candles?: boolean; covering?: Covering }) {
   const capital = capitalOf(form.capital)
-  const choices = [
-    ['', 'none (excl. brokerage)'] as const,
-    ...plans.map((row) => [String(row.id), `${row.name}, ${row.instrument_kind}, from ${row.effective_from}`] as const),
-  ]
+  const choices = planChoices(plans)
   return (
     <SetupSection title={SETUP_TITLES.run} id={setupId('run')}>
       <label>

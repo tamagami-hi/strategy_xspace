@@ -129,15 +129,15 @@ impl Session<'_> {
         }
     }
 
-    fn summary(&mut self) -> Value {
+    fn ended(&mut self) -> Value {
         let Some(stepper) = self.stepper.as_mut() else {
-            return Value::Null;
+            return json!({ "summary": null });
         };
         match stepper.finish() {
-            Ok(summary) => summary,
+            Ok(ended) => ended,
             Err(message) => {
                 self.fail("strategy_failed", &message, json!([]));
-                Value::Null
+                json!({ "summary": null })
             }
         }
     }
@@ -179,8 +179,8 @@ impl Session<'_> {
         self.sent_at = now;
         if ending {
             self.ended = true;
-            let summary = self.summary();
-            self.send("end", json!({ "summary": summary }));
+            let ended = self.ended();
+            self.send("end", ended);
         }
         state
     }

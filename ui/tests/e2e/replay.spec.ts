@@ -1,8 +1,39 @@
-import { expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, signedInAsAdmin } from './support'
+import { type Page, expect, test } from '@playwright/test'
+import { fromTheMenu, closeTheSessionToday, csrfOf, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
 const DAY = '2026-10-28'
+const LATE_PLAN = 'the replay plan'
+const PLAN_STARTS = '2026-10-29'
+
+async function enterTheLatePlan(page: Page) {
+  const plans = (await (await page.request.get('/api/v1/brokerage-plans')).json()) as { items: { name: string }[] }
+  if (plans.items.some((row) => row.name === LATE_PLAN)) {
+    return
+  }
+  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+    headers: { 'X-SSP-CSRF': await csrfOf(page) },
+    data: {
+      name: LATE_PLAN,
+      instrument_kind: 'index_option',
+      per_order_paise: 2000,
+      pct: null,
+      cap_paise: null,
+      effective_from: PLAN_STARTS,
+      note: null,
+    },
+  })
+  expect(entered.status()).toBe(201)
+}
+
+async function savedStraddle(page: Page, name: string) {
+  await fromTheMenu(page, 'New strategy')
+  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
+}
 
 test('at 375 px the replay keeps to the screen, the chart first and the chain in a drawer', async ({ page }) => {
   test.setTimeout(60_000)
@@ -80,5 +111,26 @@ test("a press the session's limit refused is sent again after its Retry-After, s
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   expect(refused).toBe(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test("the replay's picker offers a brokerage plan, names one with no row for the day, and charges by it", async ({ page }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await enterTheLatePlan(page)
+  await savedStraddle(page, 'the planned replay')
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the planned replay' })
+  const plan = page.getByRole('combobox', { name: 'Brokerage plan' })
+  await plan.selectOption({ label: `${LATE_PLAN}, index_option, from ${PLAN_STARTS}` })
+  await expect(page.getByRole('note').filter({ hasText: LATE_PLAN })).toHaveText(
+    `${LATE_PLAN} has no row in force for index options in the range, so brokerage, GST and every net figure read unknown on their fills. Choose a plan in force from ${DAY}, or none (excl. brokerage).`,
+  )
+  const posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/replays'))
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  expect((await posted).postDataJSON().strategy.brokerage_plan_id).toEqual(expect.any(Number))
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Charges' })).toContainText(`brokerage by ${LATE_PLAN}`)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

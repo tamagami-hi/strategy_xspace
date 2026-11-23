@@ -133,6 +133,13 @@ describe('the replay reducer', () => {
     expect(view.summary).toEqual(summary)
   })
 
+  it("keeps the causes of the day's unknown figures beside its summary, and forgets them on a seek back", () => {
+    const unknown = { causes: [], metrics: {} }
+    const { view } = applyEvents(initialView(GRID), [{ kind: 'end', data: { summary: {}, unknown } }])
+    expect(view.unknown).toEqual(unknown)
+    expect(rewound(view, T0).unknown).toBeNull()
+  })
+
   it('appends nothing while the chart is held, and only what follows the position after', () => {
     const start = applyEvents(initialView(GRID), [stateEvent(state(5, { chart_points: [point(5)] }))])
     const held = applyEvents(holdChart(start.view), [stateEvent(state(6, { chart_points: [point(6)] }))])

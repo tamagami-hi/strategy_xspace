@@ -49,6 +49,8 @@ pub struct AttachBody {
     #[serde(default)]
     pub fill_delay_seconds: Option<i64>,
     pub capital_paise: Option<i64>,
+    #[serde(default)]
+    pub brokerage_plan_id: Option<i64>,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -115,11 +117,20 @@ pub(crate) async fn attached_of(
             "a positive number of paise, or null",
         ));
     }
+    let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
+    let plan = match asked.brokerage_plan_id {
+        None => None,
+        Some(id) => Some(
+            tables::brokerage_plan(pool, id)
+                .await
+                .map_err(internal)?
+                .ok_or_else(|| refused("brokerage_plan_id", "no such brokerage plan"))?,
+        ),
+    };
     let document = resolved(&version.spec.0)?;
     checked(&document, underlying)?;
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
     let settings = base_settings(&document);
-    let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
     Ok(Attached {
         document,
         strategy: StrategyVersion {
@@ -134,6 +145,7 @@ pub(crate) async fn attached_of(
         holidays: tables::holidays(pool).await.map_err(internal)?,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
         charges: tables::charges(pool).await.map_err(internal)?,
+        plan,
         risk_free_rates: tables::risk_free_rates(pool).await.map_err(internal)?,
         market_rows: state
             .app_data

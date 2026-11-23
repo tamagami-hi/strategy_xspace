@@ -16,7 +16,7 @@ import { useReplayStream } from './useReplayStream'
 const SPOT_LINE: ChartChoice = { security: null, timeframe: 'second' }
 
 export function ReplayViewer({ session }: { session: ReplaySession }) {
-  const { id, grid, date, underlying, attached } = session
+  const { id, grid, date, underlying, attached, plan } = session
   const [choice, setChoice] = useState(SPOT_LINE)
   const feed = useChartFeed(session, choice)
   const { view, moves: streamMoves } = useReplayStream(id, grid, feed.takeFrame)
@@ -48,7 +48,7 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
           </p>
         )}
         <Problems error={moves.problem} />
-        {view.summary && <DayEnd summary={view.summary} />}
+        {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
       </div>
       <div className={styles.main}>
         <ChartPanel
@@ -75,7 +75,7 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
       </div>
       <div className={styles.side}>
         {attached ? (
-          <Positions positions={state?.positions ?? []} pnl={state?.pnl ?? null} fills={view.fills.length} />
+          <Positions positions={state?.positions ?? []} pnl={state?.pnl ?? null} fills={view.fills.length} plan={plan} />
         ) : (
           <p className={styles.panel}>No strategy is attached, so there are no positions or P&amp;L.</p>
         )}

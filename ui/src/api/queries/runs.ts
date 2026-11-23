@@ -34,10 +34,11 @@ export function useVersion(id: string, version: number | undefined) {
   })
 }
 
-export function usePlanChoices() {
+export function usePlanChoices(enabled = true) {
   return useQuery({
     queryKey: ['brokerage-plans'],
     queryFn: () => getJson<Items<PlanRow>>('/api/v1/brokerage-plans'),
+    enabled,
   })
 }
 
