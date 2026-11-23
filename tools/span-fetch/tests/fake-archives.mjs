@@ -4,6 +4,7 @@ import { zipBuffer } from './support.mjs';
 const PAGE_PATH = '/all-reports-derivatives';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ROWS = ['Span 1', 'Span 2', 'ELM'];
+const DISCONTINUED = ['Bhavcopy(csv)', 'Common Bhavcopy(csv)'];
 
 const compact = (date) => {
   const [year, month, day] = date.split('-');
@@ -70,7 +71,13 @@ document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event
 };
 `;
 
-const rowsHtml = ROWS.map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`).join('');
+const rowsHtml = [
+  ...ROWS.map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`),
+  ...DISCONTINUED.map(
+    (name) =>
+      `<div class="reportsDownload"><label>${name}<input type="checkbox"></label><p>Discontinued w.e.f July 08,2024. Refer NSE Circular No. 62424</p></div>`,
+  ),
+].join('');
 
 const page = (options) => `<!doctype html><title>Reports</title><body>
 <div><input type="checkbox" hidden><input type="checkbox" hidden></div>

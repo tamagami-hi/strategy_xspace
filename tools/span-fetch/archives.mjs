@@ -17,7 +17,9 @@ const DATE_INPUT = `${SECTION}_date`;
 const DOWNLOAD = `${SECTION}_downloadbtn`;
 const CALENDAR_BUTTON = `${SECTION} .gj-datepicker button`;
 const SELECT_ALL = `${SECTION} input.check_uncheck`;
-const BOXES = `${SECTION} .reportsDownload input[type=checkbox]`;
+const ROWS = `${SECTION} .reportsDownload`;
+const BOXES = `${ROWS} input[type=checkbox]`;
+const DISCONTINUED = /discontinued/i;
 const MOST_MONTHS = 60;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const PARTIAL_SUFFIX = '.part';
@@ -116,15 +118,30 @@ async function pickDate(page, date, timeouts) {
 
 const tickedCount = (boxes) => boxes.evaluateAll((all) => all.filter((box) => box.checked).length);
 
+async function untickDiscontinued(page) {
+  const rows = page.locator(ROWS);
+  const old = await rows.evaluateAll(
+    (all, source) => all.flatMap((row, at) => (new RegExp(source, 'i').test(row.textContent) ? [at] : [])),
+    DISCONTINUED.source,
+  );
+  for (const at of old) {
+    const box = rows.nth(at).locator('input[type=checkbox]');
+    if (await box.isChecked()) await box.dispatchEvent('click');
+  }
+  return old.length;
+}
+
 async function tickEverything(page, date, timeouts, log) {
   const boxes = page.locator(BOXES);
   const total = await boxes.count();
   for (let attempt = 0; attempt < 2 && (await tickedCount(boxes)) < total; attempt += 1) {
     await page.locator(SELECT_ALL).first().dispatchEvent('click');
   }
+  const left = await untickDiscontinued(page);
   const ticked = await tickedCount(boxes);
   if (ticked === 0) throw new DayUnavailable(`${date}: no report can be ticked`);
-  log(`${date}: ticked ${ticked} of ${total} reports`);
+  if (ticked !== total - left) throw new Error(`${ticked} reports stayed ticked on ${date}, not ${total - left}, and will not retry`);
+  log(`${date}: ticked ${ticked} of ${total} reports, ${left} discontinued left out`);
 }
 
 async function downloadDay({ context, page, date, dir, timeouts, log }) {
