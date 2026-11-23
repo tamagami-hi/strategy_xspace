@@ -21,7 +21,7 @@ const body = picker.querySelector('[role="body"]');
 const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 function render() {
   const month = Number(picker.getAttribute('month')), year = Number(picker.getAttribute('year'));
-  body.innerHTML = '<div role="navigator"><div><i class="left">&lsaquo;</i></div><div role="period">' + months[month] + ' ' + year + '</div><div><i class="right">&rsaquo;</i></div></div><table><tbody></tbody></table>';
+  body.innerHTML = '<div data-role="navigator"><div><i class="left">&lsaquo;</i></div><div data-role="period">' + months[month] + ' ' + year + '</div><div><i class="right">&rsaquo;</i></div></div><table><tbody></tbody></table>';
   const total = new Date(year, month + 1, 0).getDate();
   let row = '';
   for (let day = 1; day <= total; day += 1) {
@@ -29,8 +29,8 @@ function render() {
     row += '<td class="' + (closed ? 'disabled' : 'current-month') + '" day="' + day + '" month="' + month + '" year="' + year + '"><div>' + day + '</div></td>';
   }
   body.querySelector('tbody').innerHTML = '<tr>' + row + '</tr>';
-  body.querySelectorAll('[role="navigator"] > div').forEach((cell, at) => {
-    if (cell.getAttribute('role') === 'period') return;
+  body.querySelectorAll('[data-role="navigator"] > div').forEach((cell, at) => {
+    if (cell.dataset.role === "period") return;
     cell.onclick = () => {
       const moved = new Date(year, month + (at === 0 ? -1 : 1), 1);
       picker.setAttribute('month', moved.getMonth());

@@ -46,15 +46,19 @@ export function dateShown(text) {
 const sameDay = (left, right) =>
   left !== null && left.year === right.year && left.month === right.month && left.day === right.day;
 
-async function press(control, timeouts) {
-  await control.waitFor({ state: 'visible', timeout: timeouts.controlMs });
+async function press(control, name, timeouts) {
+  try {
+    await control.waitFor({ state: 'visible', timeout: timeouts.controlMs });
+  } catch {
+    throw new Error(`${name} did not appear within ${timeouts.controlMs} ms, and will not retry`);
+  }
   await control.dispatchEvent('click');
 }
 
 async function openArchives(page, timeouts) {
   const dateBox = page.locator(DATE_INPUT);
   if (await dateBox.isVisible()) return;
-  await press(page.locator(TAB).first(), timeouts);
+  await press(page.locator(TAB).first(), 'the Archives tab', timeouts);
   await dateBox.waitFor({ state: 'visible', timeout: timeouts.controlMs });
 }
 
@@ -62,7 +66,7 @@ async function openCalendar(page, timeouts) {
   const guid = await page.locator(DATE_INPUT).getAttribute('data-guid');
   const calendar = page.locator(`.gj-picker[guid="${guid}"]`);
   if (!(await calendar.isVisible())) {
-    await press(page.locator(CALENDAR_BUTTON), timeouts);
+    await press(page.locator(CALENDAR_BUTTON), 'the calendar button', timeouts);
     await calendar.waitFor({ state: 'visible', timeout: timeouts.controlMs });
   }
   return calendar;
@@ -76,10 +80,10 @@ async function turnTo(calendar, wanted, timeouts) {
   for (let step = 0; step <= MOST_MONTHS; step += 1) {
     const off = target - (await monthsShown(calendar));
     if (off === 0) return;
-    const arrows = calendar.locator('[role="navigator"] > div');
+    const arrows = calendar.locator(':is([role="navigator"], [data-role="navigator"]) > div');
     const arrow = off < 0 ? arrows.first() : arrows.last();
     const before = await monthsShown(calendar);
-    await press(arrow, timeouts);
+    await press(arrow, 'the calendar arrow', timeouts);
     const moved = await calendar.evaluate(
       (node, was) =>
         Number(node.getAttribute('year')) * 12 + Number(node.getAttribute('month')) !== was,
@@ -91,7 +95,7 @@ async function turnTo(calendar, wanted, timeouts) {
 }
 
 async function closeCalendar(page, calendar, timeouts) {
-  if (await calendar.isVisible()) await press(page.locator(CALENDAR_BUTTON), timeouts);
+  if (await calendar.isVisible()) await press(page.locator(CALENDAR_BUTTON), 'the calendar button', timeouts);
 }
 
 async function pickDate(page, date, timeouts) {
@@ -103,7 +107,7 @@ async function pickDate(page, date, timeouts) {
     await closeCalendar(page, calendar, timeouts);
     throw new DayUnavailable(`${date}: not offered by the calendar`);
   }
-  await press(cell.first().locator('div').first(), timeouts);
+  await press(cell.first().locator('div').first(), 'the day in the calendar', timeouts);
   const shown = dateShown(await page.locator(DATE_INPUT).inputValue());
   if (!sameDay(shown, wanted)) {
     throw new Error(`the date box shows ${await page.locator(DATE_INPUT).inputValue()}, not ${date}`);
@@ -132,7 +136,7 @@ async function downloadDay({ context, page, date, dir, timeouts, log }) {
   const control = page.locator(DOWNLOAD);
   const [download] = await Promise.all([
     nextDownload(context, timeouts.downloadMs),
-    press(control, timeouts),
+    press(control, 'the multi-file download', timeouts),
   ]);
   const sourceZip = path.basename(download.suggestedFilename());
   if (sourceZip !== zipNameOf(date)) {
