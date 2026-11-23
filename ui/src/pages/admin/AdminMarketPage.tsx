@@ -4,6 +4,7 @@ import type { ArchiveSource, NewestRate, StoreState } from '../../api/types/admi
 import { countText, counted } from '../../format/counts'
 import { percentOfPpb } from '../../format/numbers'
 import styles from '../../styles/admin.module.css'
+import shared from '../../styles/components.module.css'
 import { AskLotRefresh } from './AskLotRefresh'
 import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
@@ -31,8 +32,8 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
         <thead>
           <tr>
             <th>Source</th>
-            <th>Days</th>
-            <th>Registered</th>
+            <th className={styles.figure}>Days</th>
+            <th className={styles.figure}>Registered</th>
             <th>First</th>
             <th>Last</th>
           </tr>
@@ -41,8 +42,8 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
           {sources.map((source) => (
             <tr key={source.source}>
               <td>{source.source}</td>
-              <td>{countText(source.days)}</td>
-              <td>{countText(source.registered)}</td>
+              <td className={styles.figure}>{countText(source.days)}</td>
+              <td className={styles.figure}>{countText(source.registered)}</td>
               <td>{source.first_date ?? ''}</td>
               <td>{source.last_date ?? ''}</td>
             </tr>
@@ -68,7 +69,7 @@ export function AdminMarketPage() {
   const data = market.data
   return (
     <section className={styles.page} aria-label="Market data">
-      <h2>Market data</h2>
+      <h2 className={shared.visuallyHidden}>Market data</h2>
       <ReadFailure what="The market data" query={market} alone={problemsOf} />
       {data && (
         <div className={styles.sections}>

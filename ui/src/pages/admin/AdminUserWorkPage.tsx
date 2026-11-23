@@ -7,6 +7,7 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { More } from './More'
+import { Panel } from './Panel'
 import { Problems, problemsOf } from './Problems'
 import { ReadFailure } from '../../components/ReadFailure'
 
@@ -60,23 +61,25 @@ function Work({ id }: { id: string }) {
   return (
     <>
       <Problems error={strategies.error ?? runs.error} />
-      <h3>Strategies</h3>
-      <VirtualTable
-        label="Strategies"
-        columns={STRATEGY_COLUMNS}
-        rows={rowsOf(strategies.data)}
-        rowKey={(row) => row.id}
-        empty="No strategy is saved"
-      />
+      <Panel title="Strategies" level={3}>
+        <VirtualTable
+          label="Strategies"
+          columns={STRATEGY_COLUMNS}
+          rows={rowsOf(strategies.data)}
+          rowKey={(row) => row.id}
+          empty="No strategy is saved"
+        />
+      </Panel>
       <More pages={strategies} noun="strategies" />
-      <h3>Runs</h3>
-      <VirtualTable
-        label="Runs"
-        columns={RUN_COLUMNS}
-        rows={rowsOf(runs.data)}
-        rowKey={(row) => row.id}
-        empty="No run is started"
-      />
+      <Panel title="Runs" level={3}>
+        <VirtualTable
+          label="Runs"
+          columns={RUN_COLUMNS}
+          rows={rowsOf(runs.data)}
+          rowKey={(row) => row.id}
+          empty="No run is started"
+        />
+      </Panel>
       <More pages={runs} noun="runs" />
     </>
   )
@@ -94,7 +97,7 @@ export function AdminUserWorkPage() {
       <PageHeader title="People" meta={<Link to="/admin/users">All users</Link>} />
       <ReadFailure what="The users" query={accounts} alone={problemsOf} />
       {account && <h2>The work of {account.username}</h2>}
-      <p className={styles.note}>
+      <p className={styles.lead}>
         Everything here opens read-only: the server refuses any change to another user's work. Each opening is recorded
         in the audit log.
       </p>

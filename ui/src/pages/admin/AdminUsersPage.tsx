@@ -5,6 +5,7 @@ import type { AccountIssued, AdminAccount } from '../../api/types/admin'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { Panel, Submit } from './Panel'
 import { bytesText } from './format'
 import { Problems, field } from './Problems'
 import { type Issued, UserActions } from './UserActions'
@@ -69,15 +70,17 @@ export function AdminUsersPage() {
   const chosen = rows.find((account) => account.id === managing)
   return (
     <section className={styles.page} aria-label="Users">
-      <h2>Users</h2>
       <form className={styles.form} onSubmit={submit} aria-label="Create a user">
+        <h2>Create a user</h2>
         <label>
           Username
           <input name="username" required />
         </label>
-        <button type="submit" disabled={create.isPending}>
-          Create the user
-        </button>
+        <Submit>
+          <button type="submit" data-variant="primary" disabled={create.isPending}>
+            Create the user
+          </button>
+        </Submit>
       </form>
       <Problems error={accounts.error ?? create.error} />
       {issued && (
@@ -85,23 +88,25 @@ export function AdminUsersPage() {
           {issued.told} <code className={styles.secret}>{issued.password}</code>
         </p>
       )}
-      <WideTable>
-        <thead>
-          <tr>
-            <th>Username</th>
-            <th>Role</th>
-            <th>State</th>
-            <th>Last sign-in</th>
-            <th>Quota</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((account) => (
-            <AccountLine key={account.id} account={account} onManage={() => setManaging(account.id)} />
-          ))}
-        </tbody>
-      </WideTable>
+      <Panel title="Users">
+        <WideTable>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Role</th>
+              <th>State</th>
+              <th>Last sign-in</th>
+              <th>Quota</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((account) => (
+              <AccountLine key={account.id} account={account} onManage={() => setManaging(account.id)} />
+            ))}
+          </tbody>
+        </WideTable>
+      </Panel>
       {chosen && <UserActions key={chosen.id} account={chosen} onIssued={setIssued} />}
       {question}
     </section>

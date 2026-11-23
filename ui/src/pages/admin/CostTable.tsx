@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { useItems, useSend } from '../../api/queries/admin'
 import type { CostRow } from '../../api/types/admin'
 import { Chips } from '../../builder/fields'
@@ -7,6 +7,7 @@ import { counted } from '../../format/counts'
 import { istDate } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { Panel, Submit } from './Panel'
 import { Problems } from './Problems'
 
 export type Draft = Record<string, string>
@@ -101,6 +102,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
   const [changing, setChanging] = useState<Row | null>(null)
   const [draft, setDraft] = useState<Draft>(() => blank(spec.fields))
   const [finding, setFinding] = useState('')
+  const form = useRef<HTMLFormElement>(null)
 
   function finish() {
     setChanging(null)
@@ -109,6 +111,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
   function open(row: Row) {
     setChanging(row)
     setDraft(spec.draft(row))
+    form.current?.querySelector<HTMLElement>('input, select')?.focus()
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -158,10 +161,16 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
     { key: 'source', header: 'Source', cell: (row) => row.source },
     { key: 'note', header: 'Note', cell: (row) => row.note },
   ]
+  const formName = changing ? `Change ${spec.name(changing)}` : spec.formLabel
+  const count = rows.isSuccess ? (
+    <>
+      {counted(all.length, 'rows')}, {unverified} unverified
+    </>
+  ) : undefined
   return (
     <div className={styles.page}>
-      <h2>{spec.title}</h2>
-      <form className={styles.form} onSubmit={submit} aria-label={changing ? `Change ${spec.name(changing)}` : spec.formLabel}>
+      <form ref={form} className={styles.form} onSubmit={submit} aria-label={formName}>
+        <h2>{formName}</h2>
         {spec.fields.map((field) => (
           <Entry
             key={field.name}
@@ -170,26 +179,33 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
             onChange={(value) => setDraft({ ...draft, [field.name]: value })}
           />
         ))}
-        <button type="submit">{changing ? 'Change the row' : spec.enterLabel}</button>
-        {changing && (
-          <button type="button" onClick={finish}>
-            Stop changing it
+        <Submit>
+          {changing && (
+            <button type="button" onClick={finish}>
+              Stop changing it
+            </button>
+          )}
+          <button type="submit" data-variant="primary">
+            {changing ? 'Change the row' : spec.enterLabel}
           </button>
-        )}
+        </Submit>
       </form>
       <Problems error={rows.error ?? enter.error ?? change.error ?? verify.error} />
-      <div className={styles.tools}>
-        <label>
-          Find a row
-          <input value={finding} onChange={(event) => setFinding(event.target.value)} />
-        </label>
-        {rows.isSuccess && (
-          <p className={styles.note}>
-            {counted(all.length, 'rows')}, {unverified} unverified
-          </p>
-        )}
-      </div>
-      <VirtualTable label={spec.title} columns={columns} rows={shown} rowKey={(row) => row.id} empty="No row is entered" />
+      <Panel title={spec.title} count={count}>
+        <div className={styles.tools}>
+          <label>
+            Find a row
+            <input value={finding} onChange={(event) => setFinding(event.target.value)} />
+          </label>
+        </div>
+        <VirtualTable
+          label={spec.title}
+          columns={columns}
+          rows={shown}
+          rowKey={(row) => row.id}
+          empty="No row is entered"
+        />
+      </Panel>
       {question}
     </div>
   )

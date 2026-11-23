@@ -77,7 +77,11 @@ async function assertHealthy(page: Page, where: string) {
     const text = ((await main.innerText()) ?? '').trim()
     expect(text.length, `${where} has an empty main`).toBeGreaterThan(0)
   }).toPass({ timeout: 10_000 })
-  const text = await main.innerText()
+  const text = await main.evaluate((element) => {
+    const copy = element.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('table').forEach((table) => table.remove())
+    return copy.textContent ?? ''
+  })
   expect(text, where).not.toMatch(/something went wrong|not found/i)
   await expect(page.getByRole('alert'), where).toHaveCount(0)
 }

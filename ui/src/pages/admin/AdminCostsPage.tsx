@@ -7,7 +7,7 @@ import { LotImport } from './LotImport'
 function CostPage({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className={styles.page} aria-label={label}>
-      <p className={styles.note}>
+      <p className={styles.lead}>
         A run that uses a row not verified says so in its results. Each row applies from its date; a second row for the same
         date is refused.
       </p>

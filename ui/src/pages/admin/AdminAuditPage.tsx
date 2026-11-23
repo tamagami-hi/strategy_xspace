@@ -7,6 +7,7 @@ import { istDateTime } from '../../format/time'
 import { kindName } from '../jobs/JobsPage'
 import styles from '../../styles/admin.module.css'
 import { More } from './More'
+import { Panel } from './Panel'
 import { ReadFailure } from '../../components/ReadFailure'
 import { problemsOf } from './Problems'
 
@@ -76,26 +77,27 @@ export function AdminAuditPage() {
   }
   return (
     <section className={styles.page} aria-label="Audit log">
-      <h2>Audit log</h2>
-      <form className={styles.tools} onSubmit={submit} aria-label="Filter the log">
-        <label>
-          Action
-          <input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} />
-        </label>
-        <label>
-          Actor
-          <input value={draft.actor} onChange={(event) => setDraft({ ...draft, actor: event.target.value })} />
-        </label>
-        <button type="submit">Filter</button>
-      </form>
       <ReadFailure what="The audit log" query={pages} alone={problemsOf} />
-      <VirtualTable
-        label="Audit log"
-        columns={COLUMNS}
-        rows={rowsOf(pages.data)}
-        rowKey={(row) => row.id}
-        empty="No event is recorded"
-      />
+      <Panel title="Audit log">
+        <form className={styles.tools} onSubmit={submit} aria-label="Filter the log">
+          <label>
+            Action
+            <input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} />
+          </label>
+          <label>
+            Actor
+            <input value={draft.actor} onChange={(event) => setDraft({ ...draft, actor: event.target.value })} />
+          </label>
+          <button type="submit">Filter</button>
+        </form>
+        <VirtualTable
+          label="Audit log"
+          columns={COLUMNS}
+          rows={rowsOf(pages.data)}
+          rowKey={(row) => row.id}
+          empty="No event is recorded"
+        />
+      </Panel>
       <More pages={pages} noun="events" />
     </section>
   )

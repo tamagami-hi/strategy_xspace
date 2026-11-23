@@ -3,6 +3,7 @@ import { holidaysKey, useHolidays, useSend } from '../../api/queries/admin'
 import type { HolidayRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { Panel, Submit } from './Panel'
 import { Problems, field } from './Problems'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -31,12 +32,9 @@ export function AdminHolidaysPage() {
   const rows = holidays.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Exchange holidays">
-      <h2>Exchange holidays</h2>
       <ReadFailure what="The holidays" query={holidays} />
-      {holidays.data !== undefined && rows.length === 0 && (
-        <p>No holiday is entered, so the session holds work on every weekday.</p>
-      )}
       <form className={styles.form} onSubmit={submit} aria-label="Enter a holiday">
+        <h2>Enter a holiday</h2>
         <label>
           Date
           <input name="date" type="date" required />
@@ -56,40 +54,52 @@ export function AdminHolidaysPage() {
           Source
           <input name="source" required />
         </label>
-        <button type="submit">Enter the holiday</button>
+        <Submit>
+          <button type="submit" data-variant="primary">
+            Enter the holiday
+          </button>
+        </Submit>
       </form>
       <Problems error={add.error ?? remove.error} />
-      <WideTable>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Exchange</th>
-            <th>Description</th>
-            <th>Source</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td>{row.date}</td>
-              <td>{row.exchange}</td>
-              <td>{row.description}</td>
-              <td>{row.source}</td>
-              <td>
-                <button
-                  type="button"
-                  onClick={() =>
-                    ask(`Remove the ${row.exchange} holiday on ${row.date}, ${row.description}.`, () => remove.mutate(row))
-                  }
-                >
-                  Remove {row.exchange} {row.date}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </WideTable>
+      <Panel title="Exchange holidays">
+        {holidays.data !== undefined && rows.length === 0 ? (
+          <p>No holiday is entered, so the session holds work on every weekday.</p>
+        ) : (
+          <WideTable>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Exchange</th>
+                <th>Description</th>
+                <th>Source</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.date}</td>
+                  <td>{row.exchange}</td>
+                  <td>{row.description}</td>
+                  <td>{row.source}</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        ask(`Remove the ${row.exchange} holiday on ${row.date}, ${row.description}.`, () =>
+                          remove.mutate(row),
+                        )
+                      }
+                    >
+                      Remove {row.exchange} {row.date}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </WideTable>
+        )}
+      </Panel>
       {question}
     </section>
   )

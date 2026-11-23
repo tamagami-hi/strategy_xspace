@@ -7,6 +7,7 @@ import styles from '../../styles/admin.module.css'
 import { kindName, noteOf, progressText } from '../jobs/JobsPage'
 import { useConfirm } from './Confirm'
 import { More } from './More'
+import { Panel } from './Panel'
 import { Problems } from './Problems'
 
 const ACTIVE = ['queued', 'claimed', 'running']
@@ -73,28 +74,29 @@ export function AdminJobsPage() {
   ]
   return (
     <section className={styles.page} aria-label="All jobs">
-      <h2>All jobs</h2>
-      <div className={styles.tools}>
-        <label>
-          Status
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">every status</option>
-            {STATUSES.map((each) => (
-              <option key={each}>{each}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <Panel title="All jobs">
+        <div className={styles.tools}>
+          <label>
+            Status
+            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="">every status</option>
+              {STATUSES.map((each) => (
+                <option key={each}>{each}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <VirtualTable
+          label="All jobs"
+          columns={columns}
+          rows={rowsOf(pages.data)}
+          rowKey={(job) => job.job_id}
+          empty="No job is listed"
+        />
+      </Panel>
+      <More pages={pages} noun="jobs" />
       <Problems error={pages.error ?? cancel.error} />
       {cancel.isSuccess && <p role="status">{cancel.data.cancelled ? 'The job is cancelled' : 'The job is asked to stop'}</p>}
-      <VirtualTable
-        label="All jobs"
-        columns={columns}
-        rows={rowsOf(pages.data)}
-        rowKey={(job) => job.job_id}
-        empty="No job is listed"
-      />
-      <More pages={pages} noun="jobs" />
       {question}
     </section>
   )

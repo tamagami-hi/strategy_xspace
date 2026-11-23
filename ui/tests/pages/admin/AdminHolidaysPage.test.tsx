@@ -13,6 +13,7 @@ describe('AdminHolidaysPage', () => {
     })
     renderWithClient(<AdminHolidaysPage />)
     expect(await screen.findByText(/holds work on every weekday/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-09' } })
     await userEvent.selectOptions(screen.getByLabelText('Exchange'), 'BSE')
     await userEvent.type(screen.getByLabelText('Description'), 'Diwali')

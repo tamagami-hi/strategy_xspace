@@ -37,6 +37,12 @@ describe('AdminRatesPage', () => {
       { method: 'POST', path: RATES, csrf: 'the-csrf', body: { effective_from: '2026-10-30', rate_pct: '5.50', note: null } },
     ])
   })
+  it('says no rate is entered in place of an empty table', async () => {
+    serve({ 'GET /api/v1/auth/me': me(), [`GET ${RATES}`]: json({ items: [] }) })
+    renderWithClient(<AdminRatesPage />)
+    expect(await screen.findByText('No rate is entered')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
   it('corrects a row with its reason', async () => {
     const sent = serve({
       'GET /api/v1/auth/me': me(),

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useStorage } from '../../api/queries/admin'
 import type { Disk } from '../../api/types/admin'
 import styles from '../../styles/admin.module.css'
+import shared from '../../styles/components.module.css'
 import { bytesText, storeText } from './format'
 import { StoreBudget } from './StoreBudget'
 import { StoreDays } from './StoreDays'
@@ -24,16 +25,16 @@ function Disks({ disks }: { disks: Disk[] }) {
         <thead>
           <tr>
             <th>Folder</th>
-            <th>Free</th>
-            <th>Size</th>
+            <th className={styles.figure}>Free</th>
+            <th className={styles.figure}>Size</th>
           </tr>
         </thead>
         <tbody>
           {disks.map((disk) => (
             <tr key={disk.path}>
               <td>{disk.path}</td>
-              <td>{measured(disk.free_bytes)}</td>
-              <td>{measured(disk.total_bytes)}</td>
+              <td className={styles.figure}>{measured(disk.free_bytes)}</td>
+              <td className={styles.figure}>{measured(disk.total_bytes)}</td>
             </tr>
           ))}
         </tbody>
@@ -48,11 +49,11 @@ export function AdminStoragePage() {
   const data = storage.data
   return (
     <section className={styles.page} aria-label="Storage">
-      <h2>Storage</h2>
+      <h2 className={shared.visuallyHidden}>Storage</h2>
       <ReadFailure what="The storage" query={storage} alone={problemsOf} />
       {data && (
         <>
-          <p>{storeText(data.store)}</p>
+          <p className={styles.lead}>{storeText(data.store)}</p>
           <div className={styles.sections}>
             <StoreBudget store={data.store} />
             <StoreTranscode configured={data.store.configured} />

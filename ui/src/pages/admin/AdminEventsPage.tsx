@@ -5,6 +5,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { More } from './More'
+import { Panel, Submit } from './Panel'
 import { Problems } from './Problems'
 
 const EVENTS = '/api/v1/admin/market-events'
@@ -46,9 +47,9 @@ export function AdminEventsPage() {
   ]
   return (
     <section className={styles.page} aria-label="Market events">
-      <h2>Market events</h2>
-      <p className={styles.note}>The calendar the analytics break results down by.</p>
+      <p className={styles.lead}>The calendar the analytics break results down by.</p>
       <form className={styles.form} onSubmit={submit} aria-label="Enter an event">
+        <h2>Enter an event</h2>
         <label>
           Date
           <input
@@ -78,16 +79,22 @@ export function AdminEventsPage() {
           Source
           <input required value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })} />
         </label>
-        <button type="submit">Enter the event</button>
+        <Submit>
+          <button type="submit" data-variant="primary">
+            Enter the event
+          </button>
+        </Submit>
       </form>
       <Problems error={pages.error ?? add.error ?? remove.error} />
-      <VirtualTable
-        label="Market events"
-        columns={columns}
-        rows={rowsOf(pages.data)}
-        rowKey={(row) => row.id}
-        empty="No event is entered"
-      />
+      <Panel title="Market events">
+        <VirtualTable
+          label="Market events"
+          columns={columns}
+          rows={rowsOf(pages.data)}
+          rowKey={(row) => row.id}
+          empty="No event is entered"
+        />
+      </Panel>
       <More pages={pages} noun="events" />
       {question}
     </section>

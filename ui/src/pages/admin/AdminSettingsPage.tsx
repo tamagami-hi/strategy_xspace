@@ -6,6 +6,7 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { bytesText } from './format'
+import { Panel } from './Panel'
 import { Problems } from './Problems'
 import { WideTable } from './WideTable'
 
@@ -97,34 +98,35 @@ export function AdminSettingsPage() {
   }
   return (
     <section className={styles.page} aria-label="Settings">
-      <h2>Settings</h2>
       <Problems error={pages.error ?? change.error} />
-      <WideTable>
-        <thead>
-          <tr>
-            <th>Meaning</th>
-            <th>Now</th>
-            <th>Change</th>
-            <th>Last changed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rowsOf(pages.data).map((row) => (
-            <tr key={row.key}>
-              <td>{MEANINGS[row.key] ?? row.key}</td>
-              <td>{valueText(row.key, row.value)}</td>
-              <td>
-                {row.key === BUDGET && <Link to="/admin/storage">Change it on the storage page</Link>}
-                {row.key === HOLD && <HoldSwitch row={row} onChange={(value) => asked(row, value)} />}
-                {row.key !== BUDGET && row.key !== HOLD && (
-                  <ChangeForm key={String(row.value)} row={row} onChange={(value) => asked(row, value)} />
-                )}
-              </td>
-              <td>{changedText(row)}</td>
+      <Panel title="Settings">
+        <WideTable>
+          <thead>
+            <tr>
+              <th>Meaning</th>
+              <th>Now</th>
+              <th>Change</th>
+              <th>Last changed</th>
             </tr>
-          ))}
-        </tbody>
-      </WideTable>
+          </thead>
+          <tbody>
+            {rowsOf(pages.data).map((row) => (
+              <tr key={row.key}>
+                <td className={styles.prose}>{MEANINGS[row.key] ?? row.key}</td>
+                <td>{valueText(row.key, row.value)}</td>
+                <td>
+                  {row.key === BUDGET && <Link to="/admin/storage">Change it on the storage page</Link>}
+                  {row.key === HOLD && <HoldSwitch row={row} onChange={(value) => asked(row, value)} />}
+                  {row.key !== BUDGET && row.key !== HOLD && (
+                    <ChangeForm key={String(row.value)} row={row} onChange={(value) => asked(row, value)} />
+                  )}
+                </td>
+                <td>{changedText(row)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
+      </Panel>
       {question}
     </section>
   )

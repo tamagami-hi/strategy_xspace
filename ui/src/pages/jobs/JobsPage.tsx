@@ -8,7 +8,7 @@ import { MoreIcon } from '../../components/icons'
 import { partOf } from '../../format/counts'
 import { spanText } from '../../format/duration'
 import { istDateTime, istTime } from '../../format/time'
-import styles from '../../styles/runs.module.css'
+import styles from '../../styles/admin.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -141,15 +141,17 @@ export function JobsPage() {
       <PageHeader title="Jobs" />
       <ReadFailure what="The jobs" query={jobs} />
       <Problems error={cancel.error} />
-      <ListView
-        label="Jobs"
-        columns={columns}
-        rows={jobs.data?.items ?? []}
-        rowKey={(job) => job.job_id}
-        searchText={searchText}
-        filters={FILTERS}
-        empty="No job yet"
-      />
+      <div className={styles.listPanel}>
+        <ListView
+          label="Jobs"
+          columns={columns}
+          rows={jobs.data?.items ?? []}
+          rowKey={(job) => job.job_id}
+          searchText={searchText}
+          filters={FILTERS}
+          empty="No job yet"
+        />
+      </div>
     </section>
   )
 }

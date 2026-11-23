@@ -33,7 +33,7 @@ export function LotImport() {
     }
   }
   return (
-    <div className={styles.page}>
+    <div className={styles.box}>
       <div className={styles.tools}>
         <label>
           NSE fo_mktlots.csv

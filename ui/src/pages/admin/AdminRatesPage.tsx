@@ -3,6 +3,7 @@ import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { Panel, Submit } from './Panel'
 import { Problems, field, optional } from './Problems'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -42,9 +43,9 @@ export function AdminRatesPage() {
   }
   return (
     <section className={styles.page} aria-label="Risk-free rate">
-      <h2>The RBI repo rate</h2>
       <ReadFailure what="The rates" query={rates} />
       <form className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
+        <h2>Enter a rate</h2>
         <label>
           From
           <input name="effective_from" type="date" required />
@@ -57,11 +58,16 @@ export function AdminRatesPage() {
           Note
           <input name="note" />
         </label>
-        <button type="submit">Enter the rate</button>
+        <Submit>
+          <button type="submit" data-variant="primary">
+            Enter the rate
+          </button>
+        </Submit>
       </form>
       <Problems error={enter.error} />
       {rows.length > 0 && (
         <form className={styles.form} onSubmit={submitCorrection} aria-label="Correct a rate">
+          <h2>Correct a rate</h2>
           <label>
             The row from
             <select name="id">
@@ -80,30 +86,40 @@ export function AdminRatesPage() {
             Why
             <input name="note" required />
           </label>
-          <button type="submit">Correct the rate</button>
+          <Submit>
+            <button type="submit" data-variant="primary">
+              Correct the rate
+            </button>
+          </Submit>
         </form>
       )}
       <Problems error={correct.error} />
-      <WideTable>
-        <thead>
-          <tr>
-            <th>From</th>
-            <th>Rate</th>
-            <th>Entered by</th>
-            <th>Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td>{row.effective_from}</td>
-              <td>{row.rate_pct}%</td>
-              <td>{row.entered_by.username}</td>
-              <td>{row.note ?? ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </WideTable>
+      <Panel title="The RBI repo rate">
+        {rates.data !== undefined && rows.length === 0 ? (
+          <p className={styles.note}>No rate is entered</p>
+        ) : (
+          <WideTable>
+            <thead>
+              <tr>
+                <th>From</th>
+                <th className={styles.figure}>Rate</th>
+                <th>Entered by</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.effective_from}</td>
+                  <td className={styles.figure}>{row.rate_pct}%</td>
+                  <td>{row.entered_by.username}</td>
+                  <td>{row.note ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </WideTable>
+        )}
+      </Panel>
       {question}
     </section>
   )
