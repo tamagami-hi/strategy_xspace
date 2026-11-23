@@ -63,11 +63,11 @@ fn contract_of(trade: &Trade) -> Option<Contract> {
     })
 }
 
-fn second_of(ms: i64) -> Option<u64> {
+pub fn second_of(ms: i64) -> Option<u64> {
     u64::try_from(ms / MS_PER_SECOND).ok()
 }
 
-fn date_of(second: u64) -> Option<Date> {
+pub fn date_of(second: u64) -> Option<Date> {
     let moment = OffsetDateTime::from_unix_timestamp(i64::try_from(second).ok()?).ok()?;
     Some(moment.to_offset(IST).date())
 }

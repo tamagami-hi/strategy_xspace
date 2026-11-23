@@ -63,17 +63,18 @@ impl SpanName {
         let kind = Kind::from_name(parts.next()?)?;
         (parts.next()? == SUFFIX).then_some(Self { date, kind })
     }
+
+    pub fn stem(&self) -> String {
+        let (year, month, day) = self.date.to_calendar_date();
+        let month = u8::from(month);
+        let kind = self.kind.name();
+        format!("{PREFIX}.{year:04}{month:02}{day:02}.{kind}")
+    }
 }
 
 impl fmt::Display for SpanName {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (year, month, day) = self.date.to_calendar_date();
-        let month = u8::from(month);
-        let kind = self.kind.name();
-        write!(
-            formatter,
-            "{PREFIX}.{year:04}{month:02}{day:02}.{kind}.{SUFFIX}"
-        )
+        write!(formatter, "{}.{SUFFIX}", self.stem())
     }
 }
 

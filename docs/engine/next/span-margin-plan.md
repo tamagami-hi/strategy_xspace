@@ -51,7 +51,7 @@ elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate    
 - **Index and stock, futures and options, are one method:** the file's arrays differ, the arithmetic does not. A long option's array nets in the scan and it bears no ELM, so it needs only its premium. A short option's negative `nov` raises its margin by the premium. NCL's price scan range is 6σ scaled by √2, at least 9.3% of the price for index products, 17.7% for index options over 9 months and 14.2% for stocks, all already inside the arrays. ELM's rates (NCL's FAQ: index 2%, deep out-of-the-money 3%, long-dated 5%; stock 3.5%, deep out-of-the-money 5.25%) are read from each day's file, never from this table (rule 7).
 - **The expiry day splits the book.** On the day a contract expires, the worst scenario is worked separately for the contracts expiring that day and for the rest, the two added, with no calendar spread between them (SEBI 2024/132 §5.2). **The file says so itself:** a commodity with a contract expiring on the file's date has two `scanTiers`, that date and the rest, and no spread names it, for indices and stocks alike on every stored expiry (indices from 2026-09-01, stocks from 2026-09-24). So the rule needs no dates; the reader refuses a file whose tiers are anything else, and NCL's own start dates are *not settled*.
 - **A short option expiring today bears 2% more ELM** (SEBI 2024/132 §5.6), for index options by NCL's FAQ. NSE's contract file already includes it on every index expiry stored (4% and 5% where the day before reads 2% and 3%), as ICCL's is said to, so nothing is added.
-- **`premium(s)`** is the net premium payable: the day's option buys less its sells up to *s*, at fill prices, across the client's book, floored at 0. It has been part of the upfront requirement since 2025-02 (SEBI: 2025-02-01; NCL: 2025-02-10). It is kept apart from `nov`, which values the book at the file's price.
+- **`premium(s)`** is the net premium payable: the day's option buys less its sells up to *s*, at fill prices, across the client's book, floored at 0. It has been part of the upfront requirement since 2025-02 (SEBI: 2025-02-01; NCL: 2025-02-10). It is kept apart from `nov`, which values the book at the file's price. An expiry's settlement is no option bought or sold, so it is not in it.
 
 **A hedged book against single legs.** Margin is the worst of 16 sums, so a leg that gains in the scenario where another loses lowers the worst sum: that is the whole of the benefit, and why a book must be margined as one and never leg by leg. An iron condor's wings cap `loss[j]` in the extreme scenarios and its `span` falls far below the sum of its legs. **ELM does not net that way:** it is charged on every short option and every future, so a hedged book's floor is its ELM. Hedges work only inside one underlying: the file's inter-commodity spreads are empty, so NIFTY against BANKNIFTY gets nothing here. Exiting a hedge first raises `M` at that fill, which `M_t` catches.
 
@@ -94,10 +94,10 @@ So it stays out of the product, and is the independent side of the tests (§10).
 | before the open | D's begin-of-day file, built on D−1's close, and D−1's end-of-day file |
 | the open to the first intra-day file | the same |
 | from "shortly after" 11:00, 12:30, 14:00 and 15:30 | each intra-day file, on prices of that time; the release time is not stated, and `created` and the zip's time give the bound |
-| after the close | the fifth, `i5`, finished at 15:33 to 15:53 on every stored day: it values only what is held past the close |
+| the last minutes, or after the 15:40 close | the fifth, `i5`, finished at 15:33 to 15:35 up to 2026-09-09 and at 15:43 to 15:53 since: it then values only what is held past the close |
 | from 16:06 to 17:34 | D's end-of-day file, **never usable for D** |
 
-Two margins exist, and they are different numbers. **The latest file** is applied to live portfolios at each update (SEBI's master circular, *unconfirmed*: read through a search summary), which is what a broker's screen shows. **The begin-of-day file, fixed all day,** is what NCL's intra-day and end-of-day checks use, with the premium payable at the snapshot.
+Two margins exist, and they are different numbers. **The latest file** is applied to live portfolios at each update (SEBI's master circular, *not settled*: read through a search summary, and no file can show it), which is what a broker's screen shows. **The begin-of-day file, fixed all day,** is what NCL's intra-day and end-of-day checks use, with the premium payable at the snapshot.
 
 **This plan uses the latest file (ANA-15).** Each moment of D is valued on the latest of D's files that existed by then, so a day whose parameters move shows it. Nobody publishes a file's release second, so a file counts from the later of its `created` and the time on its `.spn` inside the published zip, the two bounds there are: on 2026-11-05 `i2` to `i5` read `created` 11:02, 12:32, 14:03 and 15:32 and zipped 11:05, 12:33, 14:04 and 15:43, so `created` alone can be 11 minutes early (21 on 2026-10-28). Nothing is added to that time: any lag would be invented (rule 7). **Both are written to the minute,** so a file surely existed only once that minute was over, and it counts from the next second (11:06:00 for 11:05, rule 6): the minute is the stamp's own width, not a lag, and the operator is asked whether to read it as the minute's start. The margin then changes at a fill and at each of the day's four new files, so a day's `M` is still a short list of steps. No market day is opened: `scan`, `calendar`, `nov` and `elm` all read the file's own prices.
 
@@ -121,7 +121,7 @@ As the attribution does (ANA-12's spirit): **calculated when asked, from stored 
 
 1. `POST /api/v1/analyses` with `kind: "margin"` writes the `analyses` row and queues the existing `market_read` job (`READS_MARKET` gains the kind). `analyses.kind` is free text, so no migration. Its folder is `runs/<run_id>/analysis/<adjustment_id|base>-margin/`.
 2. The runner reads the view's `trades.parquet` and `daily.parquet`. `exposure::holding` already turns a trade into a `Holding`: the signed quantity, the contract (`Option` with side, strike and expiry, or `Quoted`), the entry and the exit. A carried position is held across its days, and a day a view removed is gone from its trades. So **an adjustment gets its own margin with no rerun, and a run kept before this works as it is.**
-3. For each held day, `ssp-core::margin` opens that day's files per exchange (`exchange::exchange_of`, one more reading of the classifier, which architecture records at the close), and walks the changes of the book: the opening book, then each second with a fill or a new file in force.
+3. For each held day, `ssp-core::margin::walk` (task 5) opens that day's files per exchange (`exchange::exchange_of`, one more reading of the classifier, which architecture records at the close), from `<date>/` or else `<date>.partial/`, and walks the changes of the book: the opening book at the session's open, then each second with a fill, or with a new file in force while something is held. An option or future left open with no known exit is held to its expiry's close.
 4. It writes `view/margin.parquet` (one row per held day: `date`, `span`, `elm`, `premium`, `m_t`, `peak_ts`, `files`, `unknown_reason`), `view/margin.json` (the files read with their hashes, the row answers in force and what is not modelled) and a copy of the view's three files, each with `ssp_schema` 1 and money in `i64` paise, rounded against the trader.
 5. It queues the ordinary `analysis` job. The worker's `margin` analysis writes the report, its daily table and figures from those files alone. Once that job is `done`, `view/` goes, as for attribution.
 
@@ -149,15 +149,19 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 
 | Case | Reads |
 | --- | --- |
-| a held day with no begin-of-day file | the previous session's end-of-day file stands in until the day's first file, marked `prior_eod` on the day (ANA-16). With no such file, `no_file`: the day is unknown, and no other day's file stands in |
+| a held day with no begin-of-day file | the previous session's end-of-day file stands in until the day's first file, marked `prior_eod` on the day (ANA-16). With no such file, `no_file`: the day is unknown, and no other day's file stands in. The previous session is the last earlier date whose folder is stored, past weekends and listed holidays only: a trading day with no folder ends the search |
+| an underlying whose clearing corporation's files are not stored (SENSEX, BANKEX) | `no_file` |
 | a held day missing an intra-day file | known: the file before it stays in force, and `files` shows the gap |
-| the file refused (§4) | `file_refused`, with why |
+| the file refused (§4), its hash not its manifest's, or the manifest refused | `file_refused`, with why, while that file would be the one in force |
 | a held contract not in the file, such as a strike listed that day | `contract_missing`, naming it: never a nearby strike |
 | no ELM file, or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not. With no contract file, a stock's future takes its stock's `OTH` rate from `ael_`, which equals it on all 55 days that hold both; the two disagreeing refuses the day's ELM |
 | a held equity leg (cash is VaR-margined, not SPAN) | `not_in_span` |
 | a trade with no known price, where a premium needs one | `no_price`: `premium` is unknown |
-| a stock derivative held into its delivery window | known, and the day carries `excludes: ["delivery_margin"]`, a floor |
-| no position all day | `M_t` = 0, known, not a held day |
+| a stock derivative held into its delivery window, four sessions before its expiry to it | known, and the day carries `excludes: ["delivery_margin"]`, a floor |
+| no session row, or an amount past what paise hold | `no_session`, `too_large` |
+| a day the archive could not open, with a position held across it | known, and a held day |
+| no position all day | `M_t` = 0, known, not a held day: no row |
+| an unknown day's other columns | each known column shows its own highest; on a known day the three are the peak moment's and add to `M_t` |
 
 **A figure over the view needs every held day:** with any held day unknown, §8's figures are `null` and name how many days and why, never worked over the survivors (as a sweep's figures are, analytics-plan §5). The daily table still shows every known day. `days_held` and `days_unknown` always show.
 

@@ -28,7 +28,7 @@ python3 -I span_contracts.py nsccl.20261104.s.spn nsccl.20261105.i1.spn BhavCopy
 | `i5` | 56 | 15:31 to 15:33 | 15:33 to 15:53 | 1, 12, 21 |
 | `s` | 57 | 16:05 to 17:33 | 16:06 to 17:34 | 0, 1, 1 |
 
-- **`i5` is finished after the 15:30 close on every stored day,** so it values only a position held past the close. The plan's "each of the day's four new files" is three inside the session.
+- **`i5` falls either side of the 15:40 close** (F&O has traded to 15:40 since 2026-08-03): finished at 15:33 to 15:35 on the seven stored days to 2026-09-09, and at 15:43 to 15:53 on the 49 since, when it values only a position held past the close. (This line first said 15:30 and every day; corrected in task 5.)
 - **The contracts of a day do not change through it:** on 2026-11-05 `i1` to `i5` hold the same 141,390 options and 1,344 futures, and `s` drops the 396 SENSEX options that expired that day. A strike first listed on a day is already in its `i1`: the 36,000 options NSE traded or listed on 2026-11-04 are all in the next morning's file, and the 38,351 of 2026-11-05's bhavcopy are all in that day's own `i1`.
 - **An end-of-day file is not the next morning's:** the `s` of 2026-11-04 lacks 2,750 options of the next `i1` (new strikes, and 306 of COALINDIA, whose strikes a corporate action moved) and holds 161 that are gone from it. 138,617 of the 138,640 options in both have the same price. A book valued on `prior_eod` (ANA-16) can therefore meet `contract_missing`.
 
@@ -148,3 +148,29 @@ Worked by `ssp-core::margin` from a scratch harness and by marginism 0.1.1 ([rea
 | 2026-11-17 i5 | 25,387.40 | 2026-11-17, 25,400 | one future of 2026-11-23 bought | 154,258.65 | 0.00 | 154,258.65 | 33,013.50 | 187,272.15 | 154,258.65, 33,013.50 |
 
 The four-leg book's wings at ₹5 sit far out on some days (21,750 to 24,850 around 23,800 on 2026-11-04), and the nearer they are the more they cut the scan: 108,421.95 there, 70,337.15 on 2026-11-05. Its ELM is the straddle's, since ELM does not net.
+
+## 11. The day walk over six real days (task 5)
+
+`ssp-core::margin::walk` run from a scratch harness on `falcon` over 2026-11-04, 05, 16, 17, 20 and 23, the strikes of §10 taken from each day's `i1`, sold at 09:20:00 and bought back at 15:20:00, 1 lot = 65. Rupees, at the day's peak moment:
+
+| day | straddle: span, ELM, `M_t`, peak | four legs: span, ELM, `M_t`, peak |
+| --- | --- | --- |
+| 2026-11-04 | 149,203.60, 62,138.57, 211,342.17 at 14:05:00 | 132,111.20, 61,908.21, 194,019.41 at 09:20:00 |
+| 2026-11-05 | 187,649.15, 63,841.44, 251,490.59 at 14:05:00 | 89,896.95, 63,360.05, 153,257.00 at 11:06:00 |
+| 2026-11-16 | 157,338.35, 65,653.12, 222,991.47 at 12:36:00 | 59,671.30, 65,375.18, 125,046.48 at 09:20:00 |
+| 2026-11-17, expiry | 165,387.30, 132,530.32, 297,917.62 at 12:34:00 | 33,215.65, 131,513.72, 164,729.37 at 09:20:00 |
+| 2026-11-20 | 169,237.90, 66,936.87, 236,174.77 at 14:06:00 | 56,617.60, 66,419.47, 123,037.07 at 11:07:00 |
+| 2026-11-23, expiry | 175,392.10, 132,451.80, 307,843.90 at 14:07:00 | 71,204.25, 134,163.12, 205,367.37 at 09:20:00 |
+
+Each day read four files (`i1` to `i4`; `i5` was after the exit) and none was unknown. The premium payable is 0 for both, net sellers. A straddle sold at 15:00:00 on 2026-11-04 and bought back at 10:00:00 the next day peaks at 15:44:00 on the first day, at `i5` (214,446.96), and at the open on the second, on that day's own `i1` (215,156.11).
+
+The first walk of the six days parsed 24 files in 18.2 s (0.76 s each) at `VmHWM` 59.2 MiB, the harness's own reading of the six `i1` files included; every walk after it took 126 to 133 ms, 21 to 22 ms a day, at 40.8 MiB. So a first analysis of 57 days costs about three minutes and any later one about 1.3 s, inside a `market_read` job's 384 MiB. The 25 compact tables are 88 MB.
+
+## 12. For the operator, not decided here
+
+1. **A BSE index under NCL's file.** `nsccl` holds SENSEX and BANKEX and their ELM. Meanwhile each underlying reads its own exchange's clearing corporation, ICCL's files are not stored, and a SENSEX or BANKEX day is `no_file`.
+2. **A stamp's minute.** `created` and the zip time hold minutes. Meanwhile a file counts from the second after that minute (11:06:00 for 11:05), the first at which it surely existed. Read as the minute's start it would count from 11:05:00. Only a fill inside that minute can tell the two apart.
+3. **A day the archive could not open, with a position held across it.** Meanwhile it is a held day and its margin is worked out, since no market day is opened for it; its P&L is unknown, so §8's mean daily return on margin will be too.
+4. **A begin-of-day file finished after the open.** None has been (the latest is 02:02). Meanwhile the moments before it are `no_file`: ANA-16's stand-in is read as for a day that has none.
+5. **The delivery window.** Meanwhile a stock's future held from four sessions before its expiry to it marks the day a floor. Two brokers' pages give four days (Zerodha, Navia, read by search on 2026-11-24); NCL's own text was not read.
+6. **The ELM file's publication time** is not stored. Meanwhile it is in force for the whole of its trade date, which its own heading names.

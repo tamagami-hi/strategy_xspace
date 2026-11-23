@@ -1,0 +1,217 @@
+use crate::margin::store::{Store, days, held, peak, read_day, read_days, reasons, spans};
+use crate::margin::support::{ATM, LOT, MONTHLY, NEXT_WEEKLY};
+use crate::results::trades::Trade;
+use crate::span::name::Kind;
+use crate::span::support::{BEGIN_OF_DAY, CONTRACT_ELM, DAY, call};
+use time::macros::{date, time};
+use time::{Date, Time};
+
+const NEXT_DAY: Date = date!(2026 - 11 - 05);
+const FRIDAY: Date = date!(2026 - 11 - 06);
+const MONDAY: Date = date!(2026 - 11 - 09);
+const SPAN: i64 = 15_600_000;
+const WORSE: i64 = 16_250_000;
+const ELM: i64 = 3_120_000;
+
+fn worse() -> String {
+    BEGIN_OF_DAY.replace("<a>-2100.00</a>", "<a>-2200.00</a>")
+}
+
+fn short(date: Date, at: Time, left: Option<(Date, Time)>) -> Vec<Trade> {
+    let exit = left.map(|(date, time)| (date, time, 30_000));
+    let entry = (date, at, 30_000);
+    vec![held(1, call(MONTHLY, ATM), -LOT, entry, exit)]
+}
+
+fn second_file(store: &Store, created: &str, zipped: &str) {
+    store.span_of(DAY, Kind::Intraday2, created, zipped, &worse());
+}
+
+#[test]
+fn no_moment_reads_a_file_before_the_later_of_its_two_stamps() {
+    for (created, zipped) in [
+        ("202611041102", "2026-11-04T11:05"),
+        ("202611041105", "2026-11-04T11:02"),
+    ] {
+        let store = Store::new();
+        store.whole_day(DAY);
+        second_file(&store, created, zipped);
+        let trades = short(DAY, time!(09:20), Some((DAY, time!(11:05:59))));
+        let day = read_day(&store, &trades, DAY);
+        assert_eq!((day.span, day.m_t), (Some(SPAN), Some(SPAN + ELM)));
+        assert_eq!(spans(&day), ["nsccl.20261104.i1"]);
+        let trades = short(DAY, time!(11:05:59), Some((DAY, time!(11:06:01))));
+        let day = read_day(&store, &trades, DAY);
+        assert_eq!(day.span, Some(WORSE));
+        assert_eq!(peak(&day, DAY), time!(11:06));
+        assert_eq!(spans(&day), ["nsccl.20261104.i1", "nsccl.20261104.i2"]);
+    }
+}
+
+#[test]
+fn a_day_s_end_of_day_file_is_never_read_for_it() {
+    let store = Store::new();
+    store.whole_day(DAY);
+    store.span_of(
+        DAY,
+        Kind::EndOfDay,
+        "202611040900",
+        "2026-11-04T09:01",
+        &worse(),
+    );
+    let trades = short(DAY, time!(09:20), None);
+    let day = read_day(&store, &trades, DAY);
+    assert_eq!((day.span, day.m_t), (Some(SPAN), Some(SPAN + ELM)));
+    assert_eq!(spans(&day), ["nsccl.20261104.i1"]);
+    let store = Store::new();
+    store.span(DAY, Kind::EndOfDay, "202611040900", "2026-11-04T09:01");
+    store.contract_elm(DAY, CONTRACT_ELM);
+    let day = read_day(&store, &trades, DAY);
+    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+}
+
+#[test]
+fn a_file_finished_after_the_close_values_only_what_is_held_past_it() {
+    let store = Store::new();
+    store.whole_day(DAY);
+    store.span_of(
+        DAY,
+        Kind::Intraday5,
+        "202611041532",
+        "2026-11-04T15:43",
+        &worse(),
+    );
+    let overnight = short(DAY, time!(15:00), None);
+    let day = read_day(&store, &overnight, DAY);
+    assert_eq!(day.m_t, Some(WORSE + ELM));
+    assert_eq!(peak(&day, DAY), time!(15:44));
+    let intraday = short(DAY, time!(15:00), Some((DAY, time!(15:40))));
+    let day = read_day(&store, &intraday, DAY);
+    assert_eq!(day.m_t, Some(SPAN + ELM));
+    assert_eq!(spans(&day), ["nsccl.20261104.i1"]);
+}
+
+#[test]
+fn a_day_missing_an_intra_day_file_keeps_the_one_before_it_and_shows_the_gap() {
+    let store = Store::new();
+    store.whole_day(DAY);
+    store.span_of(
+        DAY,
+        Kind::Intraday3,
+        "202611041231",
+        "2026-11-04T12:33",
+        &worse(),
+    );
+    let trades = short(DAY, time!(11:30), Some((DAY, time!(13:00))));
+    let day = read_day(&store, &trades, DAY);
+    assert_eq!(day.m_t, Some(WORSE + ELM));
+    assert_eq!(peak(&day, DAY), time!(12:34));
+    assert_eq!(spans(&day), ["nsccl.20261104.i1", "nsccl.20261104.i3"]);
+}
+
+#[test]
+fn a_begin_of_day_file_that_came_late_leaves_the_day_unknown_until_it() {
+    let store = Store::new();
+    store.span(DAY, Kind::BeginOfDay, "202611041000", "2026-11-04T10:00");
+    store.contract_elm(DAY, CONTRACT_ELM);
+    store.span(
+        date!(2026 - 11 - 03),
+        Kind::EndOfDay,
+        "202611031700",
+        "2026-11-03T17:00",
+    );
+    let early = short(DAY, time!(09:20), Some((DAY, time!(11:00))));
+    let day = read_day(&store, &early, DAY);
+    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    assert_eq!((day.span, day.m_t, day.prior_eod), (None, None, false));
+    let late = short(DAY, time!(10:01), Some((DAY, time!(11:00))));
+    assert_eq!(read_day(&store, &late, DAY).m_t, Some(SPAN + ELM));
+}
+
+fn day_with_no_begin_of_day_file(store: &Store) {
+    store.span(
+        NEXT_DAY,
+        Kind::Intraday2,
+        "202611051102",
+        "2026-11-05T11:05",
+    );
+    store.contract_elm(NEXT_DAY, CONTRACT_ELM);
+}
+
+#[test]
+fn the_previous_session_s_end_of_day_file_stands_in_until_the_day_s_first_file() {
+    let store = Store::new();
+    store.span_of(
+        DAY,
+        Kind::EndOfDay,
+        "202611041700",
+        "2026-11-04T17:00",
+        &worse(),
+    );
+    store.whole_day(DAY);
+    day_with_no_begin_of_day_file(&store);
+    let trades = short(NEXT_DAY, time!(09:20), Some((NEXT_DAY, time!(12:00))));
+    let day = read_day(&store, &trades, NEXT_DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+    assert_eq!(peak(&day, NEXT_DAY), time!(09:20));
+    assert_eq!(spans(&day), ["nsccl.20261104.s", "nsccl.20261105.i2"]);
+    let late = short(NEXT_DAY, time!(11:06), Some((NEXT_DAY, time!(12:00))));
+    let day = read_day(&store, &late, NEXT_DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(SPAN + ELM), false));
+    assert_eq!(spans(&day), ["nsccl.20261105.i2"]);
+}
+
+#[test]
+fn friday_s_end_of_day_file_stands_in_on_monday_and_no_older_one_ever_does() {
+    let store = Store::new();
+    store.span(FRIDAY, Kind::EndOfDay, "202611061700", "2026-11-06T17:00");
+    store.contract_elm(MONDAY, CONTRACT_ELM);
+    let trades = short(MONDAY, time!(09:20), Some((MONDAY, time!(12:00))));
+    let day = read_day(&store, &trades, MONDAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(SPAN + ELM), true));
+    let store = Store::new();
+    store.span(NEXT_DAY, Kind::EndOfDay, "202611051700", "2026-11-05T17:00");
+    store.contract_elm(MONDAY, CONTRACT_ELM);
+    let day = read_day(&store, &trades, MONDAY);
+    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    let store = Store::new();
+    store.whole_day(FRIDAY);
+    store.contract_elm(MONDAY, CONTRACT_ELM);
+    let day = read_day(&store, &trades, MONDAY);
+    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+}
+
+#[test]
+fn no_day_s_file_stands_in_for_another_day_that_has_its_own() {
+    let store = Store::new();
+    store.span_of(
+        DAY,
+        Kind::EndOfDay,
+        "202611041700",
+        "2026-11-04T17:00",
+        &worse(),
+    );
+    store.whole_day(DAY);
+    store.whole_day(NEXT_DAY);
+    let trades = short(DAY, time!(15:00), Some((NEXT_DAY, time!(12:00))));
+    let read = read_days(&store, &trades, &days(&[DAY, NEXT_DAY]));
+    for (day, file) in read.iter().zip(["nsccl.20261104.i1", "nsccl.20261105.i1"]) {
+        assert_eq!((day.m_t, day.prior_eod), (Some(SPAN + ELM), false));
+        assert_eq!(spans(day), [file]);
+    }
+}
+
+#[test]
+fn an_expiry_day_valued_on_the_evening_before_still_splits_the_expiring_contracts() {
+    let store = Store::new();
+    store.span(FRIDAY, Kind::EndOfDay, "202611061700", "2026-11-06T17:00");
+    store.contract_elm(MONDAY, CONTRACT_ELM);
+    let exit = Some((MONDAY, time!(12:00), 20_000));
+    let entry = (MONDAY, time!(09:20), 20_000);
+    let trades = [
+        held(1, call(MONDAY, ATM), -LOT, entry, exit),
+        held(2, call(NEXT_WEEKLY, ATM), LOT, entry, exit),
+    ];
+    let day = read_day(&store, &trades, MONDAY);
+    assert_eq!((day.span, day.prior_eod), (Some(15_600_000), true));
+}
