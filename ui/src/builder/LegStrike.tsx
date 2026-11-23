@@ -34,7 +34,7 @@ function Picked({ draft, change, path }: StrikeProps) {
   return (
     <>
       {draft.chainMode === 'offset' ? (
-        <Text label="Strikes from ATM" value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/steps`} />
+        <Text label="Strikes from ATM" figure value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/steps`} />
       ) : (
         <Numeric label="Strike, ₹" value={draft.strikeRupees} onChange={(strikeRupees) => change({ strikeRupees })} path={`${path}/strike_paise`} />
       )}
@@ -59,9 +59,9 @@ function Rule(props: StrikeProps) {
   switch (draft.strike) {
     case 'ITM':
     case 'OTM':
-      return <Text label="Strikes away" value={draft.steps} onChange={(steps) => change({ steps })} path={`${path}/selection`} />
+      return <Text label="Strikes away" figure value={draft.steps} onChange={(steps) => change({ steps })} path={`${path}/selection`} />
     case 'offset':
-      return <Text label="Strikes from ATM" value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/selection`} />
+      return <Text label="Strikes from ATM" figure value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/selection`} />
     case 'premium_range':
     case 'closest_premium':
     case 'premium_gte':

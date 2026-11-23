@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from 'react'
+import { ChevronDownIcon } from '../components/icons'
 import styles from '../styles/builder.module.css'
 
 export function MoreOptions({ holds, isSet, children }: { holds: string; isSet: boolean; children: ReactNode }) {
@@ -16,6 +17,7 @@ export function MoreOptions({ holds, isSet, children }: { holds: string; isSet: 
         onClick={() => setChosen(!open)}
       >
         More options: {holds}
+        <ChevronDownIcon />
       </button>
       <div id={id} className={styles.moreBody} hidden={!open}>
         {children}

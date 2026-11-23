@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useAddVersion, useStoredVersion, useValidate } from '../../api/queries/strategies'
 import type { StoredVersion, StrategyFull } from '../../api/types/strategies'
 import { Builder, PlainWords, Summary } from '../../builder/Builder'
@@ -20,9 +20,10 @@ interface Props {
 function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { onEdit: (draft: Draft) => void; validate: ReturnType<typeof useValidate> }) {
   const read = useMemo(() => readDocument(stored.spec), [stored.spec])
   const whole = read.unread.length === 0
+  const title = useId()
   return (
-    <div className={layout.definition}>
-      <h3>Version {shown}</h3>
+    <section className={layout.definition} aria-labelledby={title}>
+      <h3 id={title}>Version {shown}</h3>
       {whole ? (
         <PlainWords draft={read.draft} />
       ) : (
@@ -41,7 +42,7 @@ function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { on
       <Refusal error={validate.error} />
       {validate.data && <Valid validated={validate.data} />}
       <JsonPreview spec={stored.spec} open />
-    </div>
+    </section>
   )
 }
 

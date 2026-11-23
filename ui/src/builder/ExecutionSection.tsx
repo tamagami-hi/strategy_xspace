@@ -20,6 +20,7 @@ export function ExecutionSection({ draft, update, issues }: FormProps) {
     <SectionFor of="execution" issues={issues}>
       <Text
         label="Slippage, % of premium"
+        figure
         value={draft.slippage}
         onChange={(slippage) => update({ slippage })}
         path="/slippage/pct_of_premium"
@@ -29,6 +30,7 @@ export function ExecutionSection({ draft, update, issues }: FormProps) {
       </p>
       <Text
         label="Ruin level, % of capital lost"
+        figure
         value={draft.ruinLevel}
         onChange={(ruinLevel) => update({ ruinLevel })}
         path="/ruin_level"

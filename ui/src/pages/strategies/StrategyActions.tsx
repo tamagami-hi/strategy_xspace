@@ -18,6 +18,7 @@ export function GiveCopy({ detail, version }: { detail: StrategyFull; version: n
         <Choose label="Version" value={chosen} options={options} onChange={setChosen} />
         <button
           type="button"
+          data-variant="primary"
           disabled={username.trim() === '' || give.isPending}
           onClick={() => give.mutate({ grantee_username: username.trim(), version: Number(chosen) })}
         >

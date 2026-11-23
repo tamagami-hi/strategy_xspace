@@ -59,7 +59,7 @@ function Trailing({ draft, change, path }: RiskProps) {
           <Numeric label="For every move of" value={draft.trailX} onChange={(trailX) => change({ trailX })} path={`${path}/trailing/x`} />
           <Choose label="Stop moves in" value={draft.trailYKind} options={STEPS} onChange={(trailYKind) => change({ trailYKind })} />
           <Numeric label="Stop moves by" value={draft.trailY} onChange={(trailY) => change({ trailY })} path={`${path}/trailing/y`} />
-          <Text label="Trailing starts after" value={draft.timedAfter} onChange={(timedAfter) => change({ timedAfter })} path={`${path}/timed_trailing`} />
+          <Text label="Trailing starts after" figure value={draft.timedAfter} onChange={(timedAfter) => change({ timedAfter })} path={`${path}/timed_trailing`} />
         </>
       )}
     </div>

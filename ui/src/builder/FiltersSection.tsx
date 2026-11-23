@@ -49,7 +49,7 @@ function Vix({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
       />
       {draft.vixOp !== 'off' && (
         <>
-          <Text label="India VIX" value={draft.vixValue} onChange={(vixValue) => update({ vixValue })} path="/filters/vix/value_x100" />
+          <Text label="India VIX" figure value={draft.vixValue} onChange={(vixValue) => update({ vixValue })} path="/filters/vix/value_x100" />
           <Choose
             label="VIX read at"
             value={draft.vixAt}
@@ -104,6 +104,7 @@ export function FiltersSection({ draft, update, issues }: FormProps) {
       <MoreOptions holds="further DTEs, regimes, excluded dates" isSet={moreSet(draft)}>
         <Text
           label="Further DTEs, 7 to 40"
+          figure
           value={draft.dteMore}
           onChange={(dteMore) => update({ dteMore })}
           disabled={draft.dteEvery}
@@ -112,6 +113,7 @@ export function FiltersSection({ draft, update, issues }: FormProps) {
         <Regimes draft={draft} update={update} />
         <Text
           label="Excluded dates"
+          figure
           value={draft.excludedDates}
           onChange={(excludedDates) => update({ excludedDates })}
           path="/filters/excluded_dates"

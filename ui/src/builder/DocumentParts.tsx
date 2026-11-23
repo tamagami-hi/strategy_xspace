@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import type { Problem, Validated } from '../api/types'
 import styles from '../styles/builder.module.css'
+import layout from '../styles/builderLayout.module.css'
 
 export function refusals(error: Error | null): Problem[] {
   return error instanceof ApiError ? error.details : []
@@ -72,7 +73,7 @@ export function JsonPreview({ spec, open = false }: { spec: unknown; open?: bool
         () => setCopying('refused'),
       )
   return (
-    <details className={styles.preview} open={open}>
+    <details className={layout.preview} open={open}>
       <summary>The document</summary>
       <div className={styles.row}>
         <button type="button" onClick={copy}>

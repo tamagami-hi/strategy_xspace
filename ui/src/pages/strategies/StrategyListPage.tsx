@@ -1,16 +1,47 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
-import styles from '../../styles/admin.module.css'
-import { PageHeader } from '../shell/PageHeader'
+import type { StrategyRow } from '../../api/types/strategies'
 import { ReadFailure } from '../../components/ReadFailure'
+import builder from '../../styles/builder.module.css'
+import styles from '../../styles/strategies.module.css'
+import { PageHeader } from '../shell/PageHeader'
+
+function counted(rows: number) {
+  return rows === 1 ? '1 strategy' : `${rows} strategies`
+}
+
+function Row({ row }: { row: StrategyRow }) {
+  return (
+    <tr>
+      <td>
+        <span className={styles.name}>
+          <Link to="/strategies/$id" params={{ id: row.id }}>
+            {row.name}
+          </Link>
+          {row.archived && <small className={styles.tag}>archived</small>}
+          {row.copied_from && (
+            <small className={styles.tag}>from {row.copied_from.owner_username ?? 'an account now gone'}</small>
+          )}
+        </span>
+      </td>
+      <td className={styles.figure}>{row.latest_version}</td>
+      <td className={styles.figure}>{row.runs}</td>
+      <td className={styles.go}>
+        <Link to="/runs/new" search={{ strategy: row.id, version: row.latest_version }}>
+          Set up a run of {row.name}
+        </Link>
+      </td>
+    </tr>
+  )
+}
 
 export function StrategyListPage() {
   const [archived, setArchived] = useState(false)
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
   return (
-    <section className={styles.page} aria-label="Strategies">
+    <section className={builder.page} aria-label="Strategies">
       <PageHeader
         title="Strategies"
         actions={
@@ -19,41 +50,36 @@ export function StrategyListPage() {
           </Link>
         }
       />
-      <label>
-        <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
-        Show archived
-      </label>
       <ReadFailure what="The strategies" query={strategies} />
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Latest version</th>
-            <th>Runs</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td>
-                <Link to="/strategies/$id" params={{ id: row.id }}>
-                  {row.name}
-                </Link>
-                {row.archived && <small> archived</small>}
-                {row.copied_from && <small> from {row.copied_from.owner_username ?? 'an account now gone'}</small>}
-              </td>
-              <td>{row.latest_version}</td>
-              <td>{row.runs}</td>
-              <td>
-                <Link to="/runs/new" search={{ strategy: row.id, version: row.latest_version }}>
-                  Set up a run of {row.name}
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className={styles.listPanel}>
+        <div className={styles.listHead}>
+          <p className={styles.note}>{strategies.data ? counted(rows.length) : 'Reading the strategies…'}</p>
+          <label>
+            <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
+            Show archived
+          </label>
+        </div>
+        <div className={styles.scroll}>
+          <table className={styles.table} aria-label="Strategies">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th className={styles.figure}>Latest version</th>
+                <th className={styles.figure}>Runs</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <Row key={row.id} row={row} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {strategies.data && rows.length === 0 && (
+          <p className={styles.empty}>No strategy yet: New strategy builds the first.</p>
+        )}
+      </div>
     </section>
   )
 }

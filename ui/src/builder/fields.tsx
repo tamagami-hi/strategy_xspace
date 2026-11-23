@@ -98,6 +98,7 @@ export function Text({
   onChange,
   type = 'text',
   disabled = false,
+  figure = false,
   path,
 }: {
   label: string
@@ -105,6 +106,7 @@ export function Text({
   onChange: (value: string) => void
   type?: 'text' | 'time' | 'date'
   disabled?: boolean
+  figure?: boolean
   path?: string
 }) {
   return (
@@ -112,6 +114,7 @@ export function Text({
       {label}
       <input
         type={type}
+        className={figure || type !== 'text' ? styles.figure : undefined}
         step={type === 'time' ? 1 : undefined}
         value={value}
         disabled={disabled}
@@ -146,6 +149,7 @@ export function Numeric({
         value={name ?? value}
         type={name === null ? type : 'text'}
         disabled={name !== null}
+        figure
         onChange={onChange}
         path={path}
       />

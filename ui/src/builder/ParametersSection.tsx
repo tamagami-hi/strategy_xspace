@@ -26,14 +26,14 @@ function Row({
   return (
     <div role="group" aria-label={`Parameter ${number}`} className={styles.row}>
       <Text label="Parameter name" value={draft.name} onChange={(name) => change({ name })} path={path} />
-      <Text label="Value" value={draft.value} onChange={(value) => change({ value })} path={`${path}/value`} />
+      <Text label="Value" figure value={draft.value} onChange={(value) => change({ value })} path={`${path}/value`} />
       <Choose label="Sweep" value={draft.sweep} options={SWEEPS} onChange={(sweep) => change({ sweep })} path={`${path}/sweep`} />
-      {draft.sweep === 'values' && <Text label="Sweep values" value={draft.values} onChange={(values) => change({ values })} />}
+      {draft.sweep === 'values' && <Text label="Sweep values" figure value={draft.values} onChange={(values) => change({ values })} />}
       {draft.sweep === 'range' && (
         <>
-          <Text label="From" value={draft.from} onChange={(from) => change({ from })} />
-          <Text label="To" value={draft.to} onChange={(to) => change({ to })} />
-          <Text label="Step" value={draft.step} onChange={(step) => change({ step })} />
+          <Text label="From" figure value={draft.from} onChange={(from) => change({ from })} />
+          <Text label="To" figure value={draft.to} onChange={(to) => change({ to })} />
+          <Text label="Step" figure value={draft.step} onChange={(step) => change({ step })} />
         </>
       )}
       <button type="button" onClick={remove}>

@@ -9,7 +9,7 @@ import { MoreIcon } from '../../components/icons'
 import { Menu } from '../../components/Menu'
 import { istDateTime } from '../../format/time'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
-import styles from '../../styles/builder.module.css'
+import styles from '../../styles/strategies.module.css'
 import { PageHeader } from '../shell/PageHeader'
 
 function VersionPicker({ detail, shown }: { detail: StrategyFull; shown: number }) {

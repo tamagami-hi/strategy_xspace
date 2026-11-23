@@ -7,6 +7,7 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { Tabs } from '../../components/Tabs'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/builder.module.css'
+import list from '../../styles/strategies.module.css'
 import { DefinitionTab } from './Definition'
 import { HoldoutPanel } from './HoldoutPanel'
 import { GiveCopy } from './StrategyActions'
@@ -27,7 +28,7 @@ const TABS: readonly (readonly [StrategyTab, string])[] = [
 
 function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
   return (
-    <ul className={styles.versions} aria-label="Versions">
+    <ul className={list.versions} aria-label="Versions">
       {detail.versions.map(({ version, created_ts: created }) => (
         <li key={version}>
           <Link
@@ -37,7 +38,7 @@ function Versions({ detail, shown }: { detail: StrategyFull; shown: number }) {
           >
             Version {version}
           </Link>{' '}
-          <span className={styles.note}>{istDateTime(created)}</span>
+          <span className={list.when}>{istDateTime(created)}</span>
         </li>
       ))}
     </ul>
