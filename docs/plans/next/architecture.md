@@ -209,7 +209,7 @@ Concurrency, counted per kind: a user may run all four `builder_run`, `sweep`, `
 
 Phase 0 built it for one image and no database. C3 extended it, and its README, `APP_GUIDE.md` and `paths.json` with it:
 
-- `images`: `app`, `worker`, `feed`; each with its own acceptance run in the export (the log lines each prints when started unconfigured, uid not root);
+- `images`: `app`, `worker`, `feed`; each with its own acceptance run in the export (the log lines each prints when started unconfigured, uid not root, and for the worker one copy of `ssp_worker`, the tree's, because its analysis child runs the installed one);
 - `database`: enabled, container `ssp-postgres`, dump before every deploy, `keep_dumps` as env_home's 14. The feed's role `ssp_feed` is made by `ssp-app` at start, idempotently: `CREATE ROLE ssp_feed LOGIN` (the user `SSP_FEED_DATABASE_URL` names: `ssp_feed` in production, a name of its own in each test, since roles are shared by the whole Postgres cluster) with the password in `SSP_FEED_DATABASE_URL`, `GRANT SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` only, nothing else granted (§5);
 - `paths.json`: in `data`, `candles_root` (null until tickvault writes candles, BAR-4, and mounted by nothing until then) and `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`); no capture-folder path or mount is planned (FEED-3, FEED-4);
 - `health`: both `http://127.0.0.1:47450/health` and `http://127.0.0.1:47451/health` (`http_urls`), then all four containers running;

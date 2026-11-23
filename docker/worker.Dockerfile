@@ -14,8 +14,8 @@ COPY python/pyproject.toml python/uv.lock python/.python-version ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
 COPY python/ssp_worker ssp_worker
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-editable
+RUN uv sync --locked --no-dev --no-editable --no-cache \
+    && rm -rf ssp_worker
 RUN groupadd --gid 10001 ssp \
     && useradd --uid 10001 --gid 10001 --home-dir /app --no-create-home --shell /usr/sbin/nologin ssp
 ENV PATH=/opt/venv/bin:$PATH \

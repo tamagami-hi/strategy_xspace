@@ -224,6 +224,27 @@ export_accept_image() {
     group="$(docker run --rm --network none --entrypoint id "$tag" -g 2>/dev/null || echo unknown)"
     [[ "$user:$group" == "$uid:$uid" ]] || { err "$key runs as $user:$group, not $uid:$uid"; exit 1; }
     ok "runs as $user:$group"
+    [[ "$key" != worker ]] || export_assert_worker_source "$tag"
+}
+
+export_assert_worker_source() {
+    local tag="$1" copies built tree
+    step "installs this tree's ssp_worker, once"
+    copies="$(docker run --rm --network none --entrypoint sh "$tag" -c \
+        'find / -xdev -type d -name ssp_worker 2>/dev/null')" || true
+    [[ "$(wc -l <<<"$copies")" -eq 1 ]] \
+        || { err "$tag holds more than one ssp_worker: ${copies//$'\n'/, }"; exit 1; }
+    built="$(docker run --rm --network none --entrypoint sh "$tag" -c \
+        'cd "$(python -I -c "import os, ssp_worker; print(os.path.dirname(ssp_worker.__file__))")" \
+            && find . -type f ! -path "*/__pycache__/*" -print0 | LC_ALL=C sort -z | xargs -0 sha256sum')" \
+        || { err "$tag does not import ssp_worker"; exit 1; }
+    tree="$(cd "$ROOT_DIR/python/ssp_worker" \
+        && find . -type f ! -path '*/__pycache__/*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)"
+    [[ "$built" == "$tree" ]] || {
+        err "$tag installs another ssp_worker than python/ssp_worker"
+        diff <(printf '%s\n' "$built") <(printf '%s\n' "$tree") | head -6 >&2 || true
+        exit 1; }
+    ok "$(wc -l <<<"$built") files, one copy, as python/ssp_worker"
 }
 
 export_stage_files() {
