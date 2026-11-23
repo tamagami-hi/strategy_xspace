@@ -118,7 +118,10 @@ pub(crate) fn run_files(ready: &Ready) -> BTreeMap<PathBuf, Vec<u8>> {
     let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
     let mut found = BTreeMap::new();
     files_under(&folder, &folder, &mut found);
-    found.retain(|path, _| !path.starts_with("analysis/base-attribution"));
+    found.retain(|path, _| {
+        let beside = ["analysis/base-attribution", "analysis/base-margin"];
+        !beside.iter().any(|folder| path.starts_with(folder))
+    });
     found
 }
 

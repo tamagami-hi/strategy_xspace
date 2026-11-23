@@ -145,6 +145,8 @@ show_status() {
     esac
     [[ "$(rs ARCHIVE)" == present ]] && ok "market data archive: $(rs ARCHIVE_FILES) file(s), newest $(rs ARCHIVE_NEWEST)" \
         || err "market data archive missing"
+    [[ "$(rs SPAN)" == present ]] && ok "SPAN files: $(rs SPAN_DAYS) day folder(s), newest $(rs SPAN_NEWEST)" \
+        || err "SPAN folder missing"
     [[ "$(rs CACHE)" == ready ]] && ok "replay cache ready" || warn "replay cache $(rs CACHE) — Provision shows the fix"
     field "free disk" "stack $(rs DISK_STACK) · backup $(rs DISK_BACKUP) · docker $(rs DISK_DOCKER)"
 

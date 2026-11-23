@@ -61,7 +61,11 @@ fn source_of(sources: Sources, store: Option<&StoreAccess>) -> Source {
     }
 }
 
-fn written(part: impl ViewPart, from: &Path, output: &Path) -> Result<(), StepError> {
+pub fn published(
+    from: &Path,
+    output: &Path,
+    write: impl FnOnce(&Path) -> Result<(), ResultsError>,
+) -> Result<(), StepError> {
     let leftover = output.join(format!(".{VIEW_DIR}.partial"));
     if leftover.exists() {
         fs::remove_dir_all(&leftover)?;
@@ -74,7 +78,7 @@ fn written(part: impl ViewPart, from: &Path, output: &Path) -> Result<(), StepEr
     for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE] {
         fs::copy(from.join(name), partial.path().join(name))?;
     }
-    part.write(partial.path())?;
+    write(partial.path())?;
     partial.finish()?;
     Ok(())
 }
@@ -88,5 +92,5 @@ pub fn read_market<P: ViewPart>(
     let dates = part.dates();
     let source = source_of(place.sources, place.store);
     walk(source, dates, &mut part, progress, stop)?;
-    written(part, place.view, place.output)
+    published(place.view, place.output, |view| part.write(view))
 }

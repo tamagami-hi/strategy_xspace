@@ -146,17 +146,12 @@ pub async fn run_with(
     };
     let jobs = match (&pool, &sources, &config.app_data_dir) {
         (Some(pool), Some(sources), Some(app_data)) => {
-            let refresh = config.lot_master_url.clone();
-            let cache = config.cache_dir.clone();
-            let started = start_jobs(
-                pool,
-                &runtime,
-                &catalogues,
-                sources,
-                app_data,
-                refresh,
-                cache,
-            );
+            let optional = Optional {
+                lot_master_url: config.lot_master_url.clone(),
+                cache: config.cache_dir.clone(),
+                span: config.span_dir.clone(),
+            };
+            let started = start_jobs(pool, &runtime, &catalogues, sources, app_data, optional);
             Some(started.await?)
         }
         (Some(_), _, _) => {
@@ -182,6 +177,7 @@ pub async fn run_with(
         sources,
         app_data: config.app_data_dir.clone(),
         lot_refresh_configured: config.lot_master_url.is_some(),
+        span_configured: config.span_dir.is_some(),
         cache_dir: config.cache_dir.clone(),
         replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
@@ -200,15 +196,25 @@ pub async fn run_with(
     Ok(served?)
 }
 
+struct Optional {
+    lot_master_url: Option<String>,
+    cache: Option<PathBuf>,
+    span: Option<PathBuf>,
+}
+
 async fn start_jobs(
     pool: &PgPool,
     runtime: &Runtime,
     catalogues: &Arc<Catalogues>,
     sources: &Sources,
     app_data: &Path,
-    lot_master_url: Option<String>,
-    cache_dir: Option<PathBuf>,
+    optional: Optional,
 ) -> anyhow::Result<JoinHandle<()>> {
+    let Optional {
+        lot_master_url,
+        cache: cache_dir,
+        span,
+    } = optional;
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::RegistryCheck).await? {
         let mut connection = pool.acquire().await?;
@@ -243,6 +249,7 @@ async fn start_jobs(
         archive: archive.clone(),
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
+        span,
     });
     let mut handlers = HashMap::from([
         (

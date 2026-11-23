@@ -287,6 +287,16 @@ fn the_archive_and_the_data_folder_are_read() {
 }
 
 #[test]
+fn the_span_folder_is_read_and_unset_leaves_the_rest_complete() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(config.span_dir, None);
+    assert!(config.is_complete());
+    let set = with(&[("SSP_SPAN_DIR", "/data/span")]);
+    let config = AppConfig::from_lookup(lookup(&set)).unwrap();
+    assert_eq!(config.span_dir, Some(PathBuf::from("/data/span")));
+}
+
+#[test]
 fn replay_and_trial_limits_use_only_the_planned_operational_defaults() {
     let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
     assert_eq!(

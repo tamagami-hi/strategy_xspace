@@ -67,7 +67,10 @@ fn a_day_s_end_of_day_file_is_never_read_for_it() {
     store.span(DAY, Kind::EndOfDay, "202611040900", "2026-11-04T09:01");
     store.contract_elm(DAY, CONTRACT_ELM);
     let day = read_day(&store, &trades, DAY);
-    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for NIFTY"]
+    );
 }
 
 #[test]
@@ -122,7 +125,10 @@ fn a_begin_of_day_file_that_came_late_leaves_the_day_unknown_until_it() {
     );
     let early = short(DAY, time!(09:20), Some((DAY, time!(11:00))));
     let day = read_day(&store, &early, DAY);
-    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for NIFTY"]
+    );
     assert_eq!((day.span, day.m_t, day.prior_eod), (None, None, false));
     let late = short(DAY, time!(10:01), Some((DAY, time!(11:00))));
     assert_eq!(read_day(&store, &late, DAY).m_t, Some(SPAN + ELM));
@@ -173,12 +179,18 @@ fn friday_s_end_of_day_file_stands_in_on_monday_and_no_older_one_ever_does() {
     store.span(NEXT_DAY, Kind::EndOfDay, "202611051700", "2026-11-05T17:00");
     store.contract_elm(MONDAY, CONTRACT_ELM);
     let day = read_day(&store, &trades, MONDAY);
-    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for NIFTY"]
+    );
     let store = Store::new();
     store.whole_day(FRIDAY);
     store.contract_elm(MONDAY, CONTRACT_ELM);
     let day = read_day(&store, &trades, MONDAY);
-    assert_eq!(reasons(&day), ["no_file: no file was in force for NIFTY"]);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for NIFTY"]
+    );
 }
 
 #[test]

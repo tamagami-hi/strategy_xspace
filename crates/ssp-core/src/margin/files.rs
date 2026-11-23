@@ -1,3 +1,4 @@
+use super::day::FileRead;
 use super::sessions::previous_session;
 use super::unknown::Unknown;
 use crate::exchange::Exchange;
@@ -22,6 +23,7 @@ pub(super) struct InForce {
     pub(super) name: String,
     pub(super) from: u64,
     pub(super) prior: bool,
+    sha256: Option<String>,
     table: Result<SpanTable, String>,
 }
 
@@ -29,7 +31,7 @@ pub(super) struct InForce {
 pub(super) struct Clearing {
     files: Vec<InForce>,
     pub(super) elm: Result<ElmDay, Unknown>,
-    pub(super) elm_files: Vec<String>,
+    pub(super) elm_files: Vec<FileRead>,
 }
 
 fn refused(file: Refused) -> Unknown {
@@ -44,6 +46,7 @@ fn unread(file: Refused, prior: bool) -> InForce {
         name: file.file,
         from: 0,
         prior,
+        sha256: None,
         table: Err(file.refusal.to_string()),
     }
 }
@@ -62,11 +65,26 @@ fn opened(
         name: published.stored.name.stem(),
         from,
         prior,
+        sha256: Some(published.stored.sha256.clone()),
         table,
     })
 }
 
+fn elm_read(file: &ElmFile) -> FileRead {
+    FileRead {
+        file: file.name(),
+        sha256: Some(file.sha256.clone()),
+    }
+}
+
 impl InForce {
+    pub(super) fn read(&self) -> FileRead {
+        FileRead {
+            file: self.name.clone(),
+            sha256: self.sha256.clone(),
+        }
+    }
+
     pub(super) fn table(&self) -> Result<&SpanTable, Unknown> {
         self.table.as_ref().map_err(|why| Unknown::FileRefused {
             file: self.name.clone(),
@@ -123,7 +141,7 @@ impl Shelf<'_> {
             elm_files: [contracts, stocks]
                 .into_iter()
                 .flatten()
-                .map(ElmFile::name)
+                .map(elm_read)
                 .collect(),
         })
     }

@@ -35,6 +35,7 @@ remote_state_fetch() {
         "$(paths_get "$file" '.health.http_urls[1]')"
         "$(paths_get "$file" .data.app_data)"
         "$(paths_get_opt "$file" .vps.placeholder_container)"
+        "$(paths_get "$file" .data.span_root)"
     )
     # One argv element per value: the remote shell re-parses the command
     # string, so every value is quoted here.
@@ -48,7 +49,7 @@ set -u
 root="$1"; stack_dir="$2"; backup="$3"; version_name="$4"; env_file="$5"
 project="$6"; rollbacks="$7"; dumps="$8"; edge_unit="$9"; health_url="${10}"
 archive="${11}"; cache="${12}"; data_uid="${13}"; feed_health_url="${14}"
-app_data="${15}"; placeholder="${16}"
+app_data="${15}"; placeholder="${16}"; span="${17}"
 
 yn() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 
@@ -116,6 +117,14 @@ if [[ -d "$archive" ]]; then
     echo "ARCHIVE_NEWEST=$(find "$archive" -maxdepth 3 -type f -name '*.bin.zst' ! -name '.*' -printf '%f\n' 2>/dev/null | sort | tail -n1)"
 else
     echo "ARCHIVE=missing"
+fi
+# One folder a trade date, under the exchange's own.
+if [[ -d "$span" ]]; then
+    echo "SPAN=present"
+    echo "SPAN_DAYS=$(find "$span" -mindepth 2 -maxdepth 2 -type d -name '[0-9]*-[0-9]*-[0-9]*' 2>/dev/null | wc -l)"
+    echo "SPAN_NEWEST=$(find "$span" -mindepth 2 -maxdepth 2 -type d -name '[0-9]*-[0-9]*-[0-9]*' -printf '%f\n' 2>/dev/null | sort | tail -n1)"
+else
+    echo "SPAN=missing"
 fi
 if [[ -d "$cache" ]]; then
     owner="$(stat -c '%u' "$cache" 2>/dev/null || echo '?')"

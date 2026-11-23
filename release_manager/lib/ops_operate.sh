@@ -119,6 +119,11 @@ op_diagnose() {
     else
         err "no archive at $(paths_get "$paths_file" .data.archive_root)"; blockers=$((blockers+1))
     fi
+    if [[ "$(rs SPAN)" == present ]]; then
+        ok "SPAN files present: $(rs SPAN_DAYS) day folder(s), newest $(rs SPAN_NEWEST)"
+    else
+        err "no SPAN folder at $(paths_get "$paths_file" .data.span_root)"; blockers=$((blockers+1))
+    fi
     case "$(rs CACHE)" in
         ready) ok "replay cache ready (uid $(rs CACHE_OWNER)), $(rs DISK_CACHE) free on its disk" ;;
         *)     err "replay cache is $(rs CACHE)"

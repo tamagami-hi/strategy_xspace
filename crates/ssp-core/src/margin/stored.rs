@@ -1,0 +1,33 @@
+use super::day::MarginDay;
+use super::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
+use crate::exposure::step::{StepError, published};
+use crate::exposure::stored::{StoredError, StoredView};
+use crate::results::json::write_json;
+use crate::results::table::{read_table, write_table};
+use crate::results::trades::TRADES_FILE;
+use crate::results::view::ViewTrade;
+use std::path::Path;
+
+pub fn read_view(run: &Path, view: &Path) -> Result<StoredView, StoredError> {
+    let stored = StoredView::read(run, view)?;
+    let trades: Vec<ViewTrade> = read_table(&view.join(TRADES_FILE))?;
+    let trades = trades.into_iter().map(|kept| kept.trade).collect();
+    Ok(StoredView { trades, ..stored })
+}
+
+pub fn write_days(
+    view: &Path,
+    output: &Path,
+    record: &MarginRecord,
+    days: &[MarginDay],
+) -> Result<(), StepError> {
+    let rows: Vec<MarginRow> = days.iter().map(MarginRow::from).collect();
+    published(view, output, |folder| {
+        write_table(&folder.join(MARGIN_FILE), &rows)?;
+        write_json(&folder.join(RECORD_FILE), record)
+    })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/stored.rs"]
+mod tests;

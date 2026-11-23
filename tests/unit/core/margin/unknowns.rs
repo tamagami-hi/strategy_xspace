@@ -16,7 +16,7 @@ use time::macros::{date, time};
 
 const SPAN: i64 = 15_600_000;
 const ELM: i64 = 3_120_000;
-const NO_FILE: &str = "no_file: no file was in force for NIFTY";
+const NO_FILE: &str = "no_file: no SPAN file was in force for NIFTY";
 
 fn short_of(contract: Contract) -> Vec<Trade> {
     let exit = Some((DAY, time!(10:00), 30_000));
@@ -53,7 +53,10 @@ fn a_sensex_day_is_unknown_whatever_nse_s_file_holds() {
         .map(|trade| of_underlying(trade, "SENSEX"))
         .collect();
     let day = read_day(&store, &trades, DAY);
-    assert_eq!(reasons(&day), ["no_file: no file was in force for SENSEX"]);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for SENSEX"]
+    );
 }
 
 #[test]
@@ -168,7 +171,7 @@ fn with_no_elm_file_the_span_shows_and_the_margin_does_not() {
     let spelled = "NIFTY 2026-11-23 24000 CE";
     assert_eq!(
         reasons(&day),
-        [format!("no_elm: {spelled} has no ELM rate")]
+        [format!("no_elm: {spelled} has no exposure margin rate")]
     );
     let long = held(
         1,
@@ -193,7 +196,7 @@ fn a_contract_with_no_elm_row_is_named_and_no_other_day_s_rate_is_used() {
     let spelled = "NIFTY 2026-11-23 24000 CE";
     assert_eq!(
         reasons(&day),
-        [format!("no_elm: {spelled} has no ELM rate")]
+        [format!("no_elm: {spelled} has no exposure margin rate")]
     );
 }
 
@@ -215,7 +218,10 @@ fn an_equity_leg_is_not_in_span() {
     let exit = Some((DAY, time!(10:00), 80_000));
     let share = equity(2, "SBIN", (DAY, time!(09:30), 80_000), exit);
     let day = read_day(&store, &[share], DAY);
-    assert_eq!(reasons(&day), ["not_in_span: SBIN is an equity"]);
+    assert_eq!(
+        reasons(&day),
+        ["not_in_span: SBIN is an equity, which SPAN does not margin"]
+    );
     assert_eq!(amounts(&day), [None, None, Some(0), None]);
 }
 
@@ -245,7 +251,10 @@ fn a_day_with_no_session_row_is_unknown() {
         folder: &store.folder(),
     };
     let read = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
-    assert_eq!(reasons(&read[0]), ["no_session"]);
+    assert_eq!(
+        reasons(&read[0]),
+        ["no_session: the day has no session hours"]
+    );
     assert_eq!(amounts(&read[0]), [None; 4]);
 }
 

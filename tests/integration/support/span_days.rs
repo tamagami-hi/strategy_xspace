@@ -12,6 +12,50 @@ pub const CONTRACT_ELM: &str =
     include_str!("../../fixtures/margin/F_AEL_OPT_CONTRACTS_04112026.csv");
 pub const STOCK_ELM: &str = include_str!("../../fixtures/margin/ael_04112026.csv");
 
+const QUIET: &str = "<a>0.00</a>";
+const LOSSES: usize = 16;
+
+fn option(strike: i64, side: &str) -> String {
+    let worst = if side == "CE" { 10 } else { 12 };
+    let losses: String = (0..LOSSES)
+        .map(|at| if at == worst { "<a>-100.00</a>" } else { QUIET })
+        .collect();
+    let letter = &side[..1];
+    let rupees = strike / 100;
+    format!(
+        "<opt><o>{letter}</o><k>{rupees}.00</k><p>10.00</p>\
+         <ra><r>1</r>{losses}<d>0.0000</d></ra></opt>"
+    )
+}
+
+pub fn nifty_of(expiry: &str, options: &[(i64, &str)]) -> String {
+    let found: String = options
+        .iter()
+        .map(|(strike, side)| option(*strike, side))
+        .collect();
+    let quiet = QUIET.repeat(LOSSES);
+    let expiry = compact(expiry);
+    format!(
+        "<spanFile><fileFormat>4.00</fileFormat><created>202611032225</created>\
+         <pointInTime><date>20261104</date><isSetl>0</isSetl><clearingOrg><exchange>\
+         <phyPf><pfCode>NIFTY</pfCode><cvf>1.00</cvf><phy><p>25000.000000</p><cvf>1.00</cvf>\
+         <sc>1.00</sc><ra><r>1</r>{quiet}<d>1.0000</d></ra></phy></phyPf>\
+         <oopPf><pfCode>NIFTY</pfCode><cvf>1.00</cvf><series><pe>{expiry}</pe><cvf>1.00</cvf>\
+         <sc>1.00</sc>{found}</series></oopPf></exchange>\
+         <ccDef><cc>NIFTY</cc><scanTiers><tier><sPe>{expiry}</sPe><ePe>{expiry}</ePe></tier>\
+         </scanTiers><somTiers><tier><rate><val>0</val></rate></tier></somTiers></ccDef>\
+         </clearingOrg></pointInTime></spanFile>"
+    )
+}
+
+pub fn elm_of(expiry: &str, options: &[(i64, &str)]) -> String {
+    let rows = options.iter().map(|(strike, side)| {
+        let rupees = strike / 100;
+        format!("OPTIDX,NIFTY,{expiry},{rupees},{side},0,2\r\n")
+    });
+    rows.collect()
+}
+
 pub struct SpanDays {
     root: TempDir,
 }

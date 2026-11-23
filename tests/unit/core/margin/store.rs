@@ -207,7 +207,7 @@ pub fn peak(day: &MarginDay, date: Date) -> Time {
 }
 
 pub fn spans(day: &MarginDay) -> Vec<&str> {
-    let files = day.files.iter().map(String::as_str);
+    let files = day.files.iter().map(|read| read.file.as_str());
     files.filter(|file| file.starts_with("nsccl")).collect()
 }
 

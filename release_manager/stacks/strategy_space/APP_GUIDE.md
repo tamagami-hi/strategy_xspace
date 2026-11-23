@@ -21,6 +21,7 @@ The caps add up to the stack's 7.5 cores and 9.25 GiB (DEP-6); work runs through
 | Mount | In | Host path | Access |
 | --- | --- | --- | --- |
 | `/data/archive` | `ssp-app`, `ssp-feed` | `/srv/data/DATA_DOWNLOADER/ARCHIVE` (tickvault's) | read-only |
+| `/data/span` | `ssp-app` | `/srv/data/STRATEGY_SPACE/span` (NSE's SPAN and exposure margin files, from the operator's script) | read-only |
 | `/data/store` | `ssp-app` | `/srv/backup/market_data_cache` (the replay store) | read-write, uid 10001 |
 | `/data/store` | `ssp-feed` | the same | read-only |
 | `/app/data` | `ssp-app`, `ssp-worker` | `/srv/dev_stack/STRATEGY_SPACE/data` (the registry, the market table, every user's results) | read-write, uid 10001 |
@@ -103,6 +104,10 @@ docker start ssp-app ssp-feed
 ```
 
 Never delete or chmod anything under `/srv/data/DATA_DOWNLOADER/ARCHIVE`: it belongs to tickvault.
+
+## The SPAN files
+
+A margin analysis reads NSE's files under `/srv/data/STRATEGY_SPACE/span` (`SSP_SPAN_DIR`, which compose sets; the `.env` needs no line for it). Nothing here writes or deletes them. What the app parses out of them, about 3.7 MB a file, is kept in `/srv/dev_stack/STRATEGY_SPACE/data/market/span` and made again when missing or damaged, so it may be deleted while no job runs. A day with no file reads unknown, with its reason, on the analysis's page.
 
 ## The `ssp-app check` runners
 

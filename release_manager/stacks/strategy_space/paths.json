@@ -37,6 +37,7 @@
   },
   "data": {
     "archive_root": "/srv/data/DATA_DOWNLOADER/ARCHIVE",
+    "span_root": "/srv/data/STRATEGY_SPACE/span",
     "cache_root": "/srv/backup/market_data_cache",
     "app_data": "/srv/dev_stack/STRATEGY_SPACE/data",
     "candles_root": null,

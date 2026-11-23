@@ -105,7 +105,16 @@ fn a_held_book_s_margin_moves_at_a_new_file_with_no_fill() {
             "nsccl.20261104.i3"
         ]
     );
-    assert!(day.files.contains("F_AEL_OPT_CONTRACTS_04112026.csv.gz"));
+    let others = day
+        .files
+        .iter()
+        .filter(|read| !read.file.starts_with("nsccl"));
+    let others: Vec<&str> = others.map(|read| read.file.as_str()).collect();
+    assert_eq!(
+        others,
+        ["F_AEL_OPT_CONTRACTS_04112026.csv.gz", "ael_04112026.csv"]
+    );
+    assert!(day.files.iter().all(|read| read.sha256.is_some()));
     assert!(!day.prior_eod && day.unknown.is_empty());
 }
 

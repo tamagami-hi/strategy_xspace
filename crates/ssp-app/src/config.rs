@@ -63,6 +63,7 @@ pub struct AppConfig {
     pub feed_login: Option<FeedLogin>,
     pub archive_dir: Option<PathBuf>,
     pub app_data_dir: Option<PathBuf>,
+    pub span_dir: Option<PathBuf>,
     pub lot_master_url: Option<String>,
     pub cache_dir: Option<PathBuf>,
     pub cache_budget_gib: Option<i64>,
@@ -234,6 +235,7 @@ impl AppConfig {
                 .map(|url| parse_login(&url))
                 .transpose()?,
             archive_dir: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
+            span_dir: get("SSP_SPAN_DIR").map(PathBuf::from),
             app_data_dir: get("SSP_APP_DATA_DIR").map(PathBuf::from),
             lot_master_url: get("SSP_LOT_MASTER_URL"),
             cache_dir: get("SSP_CACHE_DIR").map(PathBuf::from),

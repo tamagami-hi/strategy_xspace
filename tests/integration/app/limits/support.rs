@@ -22,7 +22,7 @@ pub struct Ready {
     pub run: Uuid,
 }
 
-async fn work(app: TestApp) -> Work {
+pub async fn work(app: TestApp) -> Work {
     let admin = app.admin().await;
     let owner = app.user(&admin, "ann").await;
     let owner_id = caller_of(&app, "ann").await.id;

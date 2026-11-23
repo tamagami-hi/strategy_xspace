@@ -11,7 +11,7 @@ use crate::http::limits::admission::admit;
 use crate::http::results::checked;
 use crate::jobs::analysis::seed as derived_seed;
 use crate::jobs::hold;
-use crate::jobs::market_read::{ATTRIBUTION, SMILE, reads_market};
+use crate::jobs::market_read::{ATTRIBUTION, MARGIN, NO_SPAN_FILES, SMILE, reads_market};
 use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
@@ -25,13 +25,14 @@ use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-const RUN_KINDS: [&str; 6] = [
+const RUN_KINDS: [&str; 7] = [
     "full",
     "validation",
     "monte_carlo",
     "regimes",
     ATTRIBUTION,
     SMILE,
+    MARGIN,
 ];
 const SUITE_KINDS: [&str; 2] = ["full", "validation"];
 const UNFINISHED: [&str; 3] = ["queued", "claimed", "running"];
@@ -251,6 +252,9 @@ pub async fn create(
     let parameters = parameters_of(&body)?;
     let id = Uuid::now_v7();
     let subject = subject_of(&state, &signed, &body, id).await?;
+    if body.kind == MARGIN && !state.span_configured {
+        return Err(ApiError::unconfigured(NO_SPAN_FILES));
+    }
     let seed = seed_of(&body, &subject)?;
     let output_path = subject.output_path;
     let owner = signed.user.id;

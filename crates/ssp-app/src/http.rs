@@ -67,6 +67,7 @@ pub struct AppState {
     pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
+    pub span_configured: bool,
     pub cache_dir: Option<PathBuf>,
     pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,

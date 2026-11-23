@@ -183,18 +183,21 @@ paths_validate() {
 }
 
 # paths_validate_data <file> — the market data the app reads and the cache it
-# writes. Both sit outside this stack's roots on purpose: the archive belongs to
-# tickvault (market_data_dwndr) and the cache is shared by every replay. They are
+# writes. They sit outside this stack's roots on purpose: the archive belongs to
+# tickvault (market_data_dwndr), span_root holds NSE's SPAN files as the operator's
+# script stores them (ANA-20), and the cache is shared by every replay. They are
 # never created, pruned or removed by a script here; the operator makes the
 # cache once with sudo (docs/manual/containers-and-deployment.md). app_data holds
 # the registry and every user's results; the operator makes it once too, for the
 # containers' uid. candles_root stays null until tickvault writes candles (BAR-4).
 paths_validate_data() {
-    local file="$1" archive cache app_data candles uid
+    local file="$1" archive span cache app_data candles uid
     archive="$(paths_get "$file" .data.archive_root)" || return 1
+    span="$(paths_get "$file" .data.span_root)" || return 1
     cache="$(paths_get "$file" .data.cache_root)" || return 1
     app_data="$(paths_get "$file" .data.app_data)" || return 1
     _paths_absolute_under .data.archive_root "$archive" || return 1
+    _paths_absolute_under .data.span_root "$span" || return 1
     _paths_absolute_under .data.cache_root "$cache" || return 1
     _paths_absolute_under .data.app_data "$app_data" "$(paths_get "$file" .vps.root)" || return 1
 
@@ -204,6 +207,10 @@ paths_validate_data() {
     stack_dir="$(paths_get "$file" .vps.stack_dir)" || return 1
     [[ "$app_data" != "$stack_dir" && "$app_data" != "$stack_dir"/* ]] || {
         printf 'data.app_data must not sit inside the stack directory: %s\n' "$app_data" >&2
+        return 1; }
+
+    [[ "$span" != "$cache" && "$span" != "$cache"/* ]] || {
+        printf 'data.span_root must not sit inside the cache: %s\n' "$span" >&2
         return 1; }
 
     candles="$(paths_get_opt "$file" .data.candles_root)"

@@ -9,6 +9,12 @@ use time::Date;
 
 const STILL_OPEN: u64 = u64::MAX;
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct FileRead {
+    pub file: String,
+    pub sha256: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarginDay {
     pub date: Date,
@@ -17,7 +23,7 @@ pub struct MarginDay {
     pub premium: Option<i64>,
     pub m_t: Option<i64>,
     pub peak_second: Option<u64>,
-    pub files: BTreeSet<String>,
+    pub files: BTreeSet<FileRead>,
     pub prior_eod: bool,
     pub excludes_delivery_margin: bool,
     pub unknown: BTreeSet<Unknown>,
@@ -49,7 +55,7 @@ pub(super) struct DayBook<'a> {
     date: Date,
     stays: Vec<Stay<'a>>,
     clearings: &'a Clearings,
-    files: BTreeSet<String>,
+    files: BTreeSet<FileRead>,
     prior_eod: bool,
     unknown: BTreeSet<Unknown>,
 }
@@ -180,7 +186,7 @@ impl<'a> DayBook<'a> {
         let (clearing, file) = found.ok_or_else(|| Unknown::NoFile {
             underlying: position.underlying.clone(),
         })?;
-        self.files.insert(file.name.clone());
+        self.files.insert(file.read());
         self.prior_eod |= file.prior;
         Ok((clearing, file))
     }

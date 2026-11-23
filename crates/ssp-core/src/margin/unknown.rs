@@ -25,26 +25,27 @@ impl Unknown {
             Self::TooLarge { .. } => "too_large",
         }
     }
+
+    pub fn words(&self) -> String {
+        match self {
+            Self::NoFile { underlying } => format!("no SPAN file was in force for {underlying}"),
+            Self::FileRefused { file, why } => format!("{file}: {why}"),
+            Self::ContractMissing { contract, file } => format!("{contract} is not in {file}"),
+            Self::NoElm { contract } => format!("{contract} has no exposure margin rate"),
+            Self::NotInSpan { symbol } => {
+                format!("{symbol} is an equity, which SPAN does not margin")
+            }
+            Self::NoPrice { trade } => format!("trade {trade} has no exit price"),
+            Self::NoSession => "the day has no session hours".to_string(),
+            Self::TooLarge { underlying } => {
+                format!("{underlying}'s margin is past what paise hold")
+            }
+        }
+    }
 }
 
 impl fmt::Display for Unknown {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}", self.code())?;
-        match self {
-            Self::NoFile { underlying } => {
-                write!(formatter, ": no file was in force for {underlying}")
-            }
-            Self::FileRefused { file, why } => write!(formatter, ": {file}: {why}"),
-            Self::ContractMissing { contract, file } => {
-                write!(formatter, ": {contract} is not in {file}")
-            }
-            Self::NoElm { contract } => write!(formatter, ": {contract} has no ELM rate"),
-            Self::NotInSpan { symbol } => write!(formatter, ": {symbol} is an equity"),
-            Self::NoPrice { trade } => write!(formatter, ": trade {trade} has no exit price"),
-            Self::NoSession => Ok(()),
-            Self::TooLarge { underlying } => {
-                write!(formatter, ": {underlying}'s margin is past what paise hold")
-            }
-        }
+        write!(formatter, "{}: {}", self.code(), self.words())
     }
 }

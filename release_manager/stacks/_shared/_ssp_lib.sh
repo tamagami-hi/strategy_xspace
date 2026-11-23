@@ -100,6 +100,7 @@ ssp_load_paths() {
           edge_origin: (.edge.origin_url // ""),
           keep_releases: (.retention.keep_releases | tostring),
           data_archive: .data.archive_root,
+          data_span: .data.span_root,
           data_cache: .data.cache_root,
           data_app: .data.app_data,
           data_uid: (.data.uid | tostring)
@@ -150,6 +151,7 @@ compose() {
     ( cd "${P[stack_dir]}" && \
       SSP_VERSION="${SSP_VERSION_FOR_COMPOSE:?SSP_VERSION_FOR_COMPOSE not set}" \
       SSP_ARCHIVE_ROOT="${P[data_archive]}" \
+      SSP_SPAN_ROOT="${P[data_span]}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
       SSP_APP_DATA_ROOT="${P[data_app]}" \
       SSP_UID="${P[data_uid]}" \
@@ -254,16 +256,20 @@ ssp_assert_owned_by_app() {
         || die "$what $dir belongs to uid $owner, the containers run as ${P[data_uid]}"
 }
 
-# ssp_assert_data_mounts — the archive must exist, and the cache and the app data
-# must belong to the containers' uid. None is created or repaired here: the
-# archive is tickvault's, and fixing an owner needs the operator's sudo. The deploy
+# ssp_assert_data_mounts — the archive and the SPAN folder must exist, and the
+# cache and the app data must belong to the containers' uid. None is created or
+# repaired here: the archive is tickvault's, the SPAN files are the operator's
+# script's, and fixing an owner needs the operator's sudo. Docker would make a
+# missing SPAN folder as root, where that script could no longer write. The deploy
 # user cannot read the archive's files (uid 10001, mode 0600), so readability is
 # proved by the app at start, not here.
 ssp_assert_data_mounts() {
     [[ -d "${P[data_archive]}" ]] || die "market data archive missing: ${P[data_archive]}"
+    [[ -d "${P[data_span]}" ]] \
+        || die "SPAN folder missing: ${P[data_span]} — as the user that fetches the files, run: mkdir -p ${P[data_span]}"
     ssp_assert_owned_by_app "replay cache" "${P[data_cache]}"
     ssp_assert_owned_by_app "app data" "${P[data_app]}"
-    ok "archive present, replay cache and app data owned by uid ${P[data_uid]}"
+    ok "archive and SPAN folder present, replay cache and app data owned by uid ${P[data_uid]}"
 }
 
 # ssp_prepare_app_data <version> — ssp-feed mounts <app_data>/registry read-only,

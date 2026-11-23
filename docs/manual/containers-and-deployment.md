@@ -14,6 +14,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Deploy root | `/srv/dev_stack/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
+| SPAN files | `/srv/data/STRATEGY_SPACE/span` (`beonedge`, 775; one folder a trade date under `nse/`, 755, files 644), fetched by the operator's script (`tools/span-fetch/`, ANA-20), read-only to `ssp-app`. A margin analysis reads them; compose sets `SSP_SPAN_DIR`, so the `.env` needs no line for it |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
 | Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
 | Until the first deploy | `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/`) holds `127.0.0.1:47450`, so the hostname shows a page instead of a 502; `status.sh --diagnose` sees 47450 in use while it runs, and the first deploy stops and removes it before `ssp-app` binds the port (step 3) |
@@ -102,6 +103,8 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
    | `SSP_ACCESS_AUD` | the dashboard application's AUD tag (step 2) |
    | `SSP_CACHE_BUDGET_GIB` | the replay store's budget, your number (CACHE-3); empty, nothing is transcoded and every day replays from the archive |
    | `SSP_LOT_MASTER_URL` | as `.env.example` holds it |
+
+   `SSP_SPAN_DIR` stays empty like the other paths: compose sets it to the mount, `/data/span`. A deploy refuses to start when the folder is missing, because docker would create it as root and the script that fetches the files could no longer write there.
 
    Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
 3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.

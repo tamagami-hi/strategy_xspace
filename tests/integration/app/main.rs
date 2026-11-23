@@ -70,6 +70,8 @@ mod market_data;
 mod market_days;
 mod market_open;
 mod market_read;
+mod market_read_margin;
+mod market_read_margin_removed;
 mod market_read_runner;
 mod market_read_smile;
 mod market_series;

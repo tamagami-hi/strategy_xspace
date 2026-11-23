@@ -12,10 +12,14 @@ use ssp_core::exposure::attribution::{Attribution, Given, STEP_SECONDS};
 use ssp_core::exposure::day::Market;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
+use ssp_core::margin::rows::MarginRecord;
+use ssp_core::margin::stored as margins;
+use ssp_core::margin::walk::{self as margin, margin_days};
 use ssp_core::results::view::VIEW_DIR;
 use ssp_core::smile::part::{self as smile, SmileDays};
+use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
 use ssp_core::store::day_source::StoreAccess;
-use ssp_core::tables::{RiskFreeRateRow, SessionRow};
+use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -25,13 +29,16 @@ use uuid::Uuid;
 
 pub const ATTRIBUTION: &str = "attribution";
 pub const SMILE: &str = "smile";
-const READS_MARKET: [&str; 2] = [ATTRIBUTION, SMILE];
+pub const MARGIN: &str = "margin";
+pub const NO_SPAN_FILES: &str = "the SPAN files are not configured, so no margin is worked out";
+const READS_MARKET: [&str; 3] = [ATTRIBUTION, SMILE, MARGIN];
 
 pub struct MarketRead {
     pub pool: PgPool,
     pub archive: PathBuf,
     pub app_data: PathBuf,
     pub cache: Option<PathBuf>,
+    pub span: Option<PathBuf>,
 }
 
 pub enum ReadEnd<'a> {
@@ -49,7 +56,9 @@ struct Request {
     output: PathBuf,
     archive: PathBuf,
     store: Option<StoreAccess>,
+    span: Option<SpanFolder>,
     sessions: Vec<SessionRow>,
+    holidays: Vec<HolidayRow>,
     rates: Vec<RiskFreeRateRow>,
 }
 
@@ -88,11 +97,35 @@ fn read_view(
     if !reads_market(&request.kind) {
         return Err(format!("a {} analysis reads no market data", request.kind));
     }
+    if request.kind == MARGIN {
+        return read_margin(request, progress, stop);
+    }
     let stored = StoredView::read(&request.run, &request.view).map_err(text)?;
     match request.kind.as_str() {
         SMILE => read_smile(request, &stored, progress, stop),
         _ => read_attribution(request, &stored, progress, stop),
     }
+}
+
+fn read_margin(
+    request: &Request,
+    progress: &mut dyn FnMut(usize, usize),
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let folder = request.span.as_ref().ok_or(NO_SPAN_FILES)?;
+    let stored = margins::read_view(&request.run, &request.view).map_err(text)?;
+    let given = margin::Given {
+        trades: &stored.trades,
+        days: &stored.days,
+        exchange: stored.exchange,
+        sessions: &request.sessions,
+        holidays: &request.holidays,
+        folder,
+    };
+    let days = margin_days(&given, progress, stop).map_err(text)?;
+    let (underlying, exchange) = (&stored.underlying, stored.exchange.name());
+    let record = MarginRecord::of(&request.view_name, underlying, exchange, &days);
+    margins::write_days(&request.view, &request.output, &record, &days).map_err(text)
 }
 
 fn read_smile(
@@ -165,7 +198,12 @@ impl MarketRead {
                 limit: LIMIT_BYTES,
                 allow_untrusted: found.include_untrusted_days,
             }),
+            span: self
+                .span
+                .as_ref()
+                .map(|span| SpanFolder::new(span.clone(), self.app_data.join(TABLES_FOLDER))),
             sessions: tables::sessions(&self.pool).await.map_err(text)?,
+            holidays: tables::holidays(&self.pool).await.map_err(text)?,
             rates: tables::risk_free_rates(&self.pool).await.map_err(text)?,
         })
     }

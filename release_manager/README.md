@@ -33,6 +33,7 @@ Without a terminal, any operation that would prompt needs `--yes`.
 | Rollback archives | `/srv/backup/STRATEGY_SPACE/backup/rollback/images/<version>` |
 | Deploy and app logs | `/srv/backup/STRATEGY_SPACE/logs/{deploy,app}` |
 | Market data archive (tickvault's, read-only) | `/srv/data/DATA_DOWNLOADER/ARCHIVE` |
+| SPAN files (the operator's script's, read-only) | `/srv/data/STRATEGY_SPACE/span` |
 | Replay store (the cache, uid 10001) | `/srv/backup/market_data_cache` |
 | App data (the registry and results, uid 10001) | `/srv/dev_stack/STRATEGY_SPACE/data` |
 | Database dumps | `/srv/backup/STRATEGY_SPACE/backup/db` |
@@ -53,7 +54,7 @@ The layout follows the sibling stacks on this box (`CENTRALISED_BROKER_LOGIN`, `
    ```
 
    `install -d` creates a missing directory and sets the owner and mode of an existing one, without touching anything inside it. The scripts never run sudo.
-2. **Provision:** `status.sh` → Provision → Provision the VPS. This creates the tree (the dump folder among it), stages `.env.example`, and reports on the archive, the replay store and the app data.
+2. **Provision:** `status.sh` → Provision → Provision the VPS. This creates the tree (the dump folder among it), stages `.env.example`, and reports on the archive, the SPAN folder, the replay store and the app data.
 3. **`.env`:** place it yourself at `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` with mode 600. `.env.example` beside it lists every variable. No script reads, writes or removes it.
 4. **The edge:** the tunnel rule, the DNS record, the nginx site and the Access application ([docs/manual/containers-and-deployment.md](../docs/manual/containers-and-deployment.md)). Create the Access application **before** the first deploy.
 5. **Diagnose:** `status.sh --diagnose` should report no blocking issues. It reports 47450 as held by the placeholder until the first deploy removes it.
@@ -81,9 +82,10 @@ If the health gate fails, the deploy **rolls back the images automatically** to 
 ## The market data
 
 - The archive is mounted **read-only** and never created, pruned or removed by a script. It belongs to tickvault (`market_data_dwndr`).
+- The SPAN folder is mounted **read-only** into `ssp-app` and never created: `tools/span-fetch/` writes it as `beonedge`, and the deploy refuses to start without it, since docker would make a missing one as root.
 - The replay store and the app data are checked, never created: Provision and Diagnose print the `sudo install` line when either is missing or owned by anyone but uid 10001, and the deploy refuses to start without them.
 - `candles_root` stays null until tickvault writes candles (BAR-4), and nothing mounts it.
-- `paths_validate` refuses a contract whose archive and cache nest inside each other, whose app data sits outside the root or inside the stack directory, or whose uid is 0.
+- `paths_validate` refuses a contract whose archive and cache nest inside each other, whose SPAN folder sits inside the cache, whose app data sits outside the root or inside the stack directory, or whose uid is 0.
 
 ## This box is shared
 

@@ -36,6 +36,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         sources: None,
         app_data: None,
         lot_refresh_configured: false,
+        span_configured: false,
         cache_dir: None,
         replays: Arc::default(),
         limits: Arc::new(limits::Limits::default()),

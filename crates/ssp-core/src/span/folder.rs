@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use time::macros::format_description;
 use time::{Date, PrimitiveDateTime};
 
+pub const TABLES_FOLDER: &str = "market/span";
 const NSE_CLEARING: &str = "nse";
 const MANIFEST: &str = "manifest.json";
 const PARTIAL: &str = ".partial";

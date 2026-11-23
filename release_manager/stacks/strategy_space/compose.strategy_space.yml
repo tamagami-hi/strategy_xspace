@@ -89,6 +89,7 @@ services:
       SSP_HOME: /app
       SSP_HTTP_ADDR: 0.0.0.0:47450
       SSP_ARCHIVE_DIR: /data/archive
+      SSP_SPAN_DIR: /data/span
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
@@ -117,6 +118,9 @@ services:
     volumes:
       # tickvault's archive, never written: read-only at the mount.
       - ${SSP_ARCHIVE_ROOT:?SSP_ARCHIVE_ROOT must be set by the deploy script}:/data/archive:ro
+      # NSE's SPAN and exposure margin files, fetched by the operator's script
+      # (ANA-20), never written here. What the app keeps of them is in app data.
+      - ${SSP_SPAN_ROOT:?SSP_SPAN_ROOT must be set by the deploy script}:/data/span:ro
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store

@@ -127,31 +127,40 @@ REMOTE
     fi
 }
 
-# provision_check_data <paths.json> — the archive, the cache and the app data are
-# reported, never created: the archive is tickvault's, and the other two must
-# belong to the containers' uid, which needs sudo.
+# provision_check_data <paths.json> — the archive, the SPAN folder, the cache and
+# the app data are reported, never created: the archive is tickvault's, the SPAN
+# files are the operator's script's, and the other two must belong to the
+# containers' uid, which needs sudo.
 provision_check_data() {
-    local paths_file="$1" archive cache app_data uid state
+    local paths_file="$1" archive span cache app_data uid state
     archive="$(paths_get "$paths_file" .data.archive_root)" || exit 1
+    span="$(paths_get "$paths_file" .data.span_root)" || exit 1
     cache="$(paths_get "$paths_file" .data.cache_root)" || exit 1
     app_data="$(paths_get "$paths_file" .data.app_data)" || exit 1
     uid="$(paths_get "$paths_file" .data.uid)" || exit 1
     assert_safe_remote_dir "$archive" || exit 1
+    assert_safe_remote_dir "$span" || exit 1
     assert_safe_remote_dir "$cache" || exit 1
     assert_safe_remote_dir "$app_data" || exit 1
 
-    step "checking the market data archive, the replay cache and the app data"
-    state="$(ssp_ssh "bash -s -- '$archive' '$cache' '$app_data'" <<'REMOTE' || true
+    step "checking the market data archive, the SPAN folder, the replay cache and the app data"
+    state="$(ssp_ssh "bash -s -- '$archive' '$cache' '$app_data' '$span'" <<'REMOTE' || true
 set -u
 if [[ -d "$1" ]]; then echo "archive present"; else echo "archive missing"; fi
 if [[ -d "$2" ]]; then echo "cache $(stat -c '%u' "$2")"; else echo "cache missing"; fi
 if [[ -d "$3" ]]; then echo "app_data $(stat -c '%u' "$3")"; else echo "app_data missing"; fi
+if [[ -d "$4" ]]; then echo "span present"; else echo "span missing"; fi
 REMOTE
 )"
     if grep -qx 'archive present' <<<"$state"; then
         ok "archive present at $archive (read-only to this stack)"
     else
         warn "no market data archive at $archive — is tickvault archiving there?"
+    fi
+    if grep -qx 'span present' <<<"$state"; then
+        ok "SPAN folder present at $span (read-only to this stack)"
+    else
+        warn "no SPAN folder at $span — create it as the user that fetches the files; a deploy refuses without it"
     fi
     case "$(sed -n 's/^cache //p' <<<"$state")" in
         "$uid")  ok "replay cache present at $cache, owned by uid $uid" ;;
