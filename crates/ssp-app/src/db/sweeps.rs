@@ -274,7 +274,7 @@ pub async fn cancel(
     let found: Option<(Uuid, String)> = sqlx::query_as(
         "select j.id, j.status from sweeps s join jobs j on j.kind in ('sweep', 'walk_forward') \
          and j.target->>'sweep_id' = s.id::text where s.id = $1 and s.owner_id = $2 \
-         for update of s, j",
+         for update of j",
     )
     .bind(id)
     .bind(owner)

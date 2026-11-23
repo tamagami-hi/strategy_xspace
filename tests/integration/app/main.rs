@@ -58,6 +58,7 @@ mod job_times;
 mod jobs;
 mod lapsed;
 mod limits;
+mod lock_order;
 mod login;
 mod lot_refresh;
 mod market_data;

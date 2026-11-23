@@ -333,7 +333,7 @@ pub async fn cancel(
     let found: Option<(Uuid, String)> = sqlx::query_as(
         "select j.id, j.status from runs r join jobs j on j.kind = 'builder_run' \
          and j.target->>'run_id' = r.id::text where r.id = $1 and r.owner_id = $2 \
-         for update of r, j",
+         for update of j",
     )
     .bind(id)
     .bind(owner)

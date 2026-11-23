@@ -100,13 +100,13 @@ impl Sweeper {
         let daily = format!("{trial}/{ANALYSIS_DIR}/{BASE_VIEW}/{VIEW_DIR}/{DAILY_FILE}");
         let now = self.builder.clock.now();
         let mut transaction = self.builder.pool.begin().await.map_err(text)?;
+        sweeps::count_trial(&mut transaction, sweep.id)
+            .await
+            .map_err(text)?;
         runs::mark_done(&mut transaction, id, &report, now)
             .await
             .map_err(text)?;
         trials::record(&mut transaction, id, trials::FROM_TRIAL, None, &daily, now)
-            .await
-            .map_err(text)?;
-        sweeps::count_trial(&mut transaction, sweep.id)
             .await
             .map_err(text)?;
         folder.commit(transaction).await.map_err(text)
