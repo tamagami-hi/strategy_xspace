@@ -88,6 +88,12 @@ async function drawn(page: Page, chart: Locator): Promise<Drawn> {
   )
 }
 
+async function drawnWhen(page: Page, chart: Locator, what: string, held: (found: Drawn) => boolean): Promise<Drawn> {
+  const holds = async () => held(await drawn(page, chart))
+  await expect.poll(holds, { message: what, timeout: DRAWN_WITHIN_MS }).toBe(true)
+  return drawn(page, chart)
+}
+
 async function pointAtAMark(page: Page, chart: Locator, marks: number[]) {
   await chart.scrollIntoViewIfNeeded()
   const box = await chart.boundingBox()
@@ -165,7 +171,8 @@ test("the run's equity fills its width from its first point and lists a mark's f
     await expect(equity.getByText(CAPTION)).toBeVisible()
     const chart = equity.getByRole('img', { name: 'Equity' })
     await page.mouse.move(0, 0)
-    const found = await drawn(page, chart)
+    const started = (each: Drawn) => each.leftmost < FIRST_POINT_WITHIN && each.marks.length > 0
+    const found = await drawnWhen(page, chart, `the curve and its fills are drawn in ${theme}`, started)
     expect(found.leftmost, `the curve starts at the left edge in ${theme}`).toBeLessThan(FIRST_POINT_WITHIN)
     expect(found.marks.length, `the fills are marked in ${theme}`).toBeGreaterThan(0)
     readAsFills(await pointAtAMark(page, chart, found.marks), RUN_FILL)
@@ -200,7 +207,8 @@ test('the home and the replay draw their marks in the chart palette, in both the
     await expect(panel.getByText(CAPTION)).toBeVisible()
     const chart = panel.getByRole('img').first()
     await page.mouse.move(0, 0)
-    const found = await drawn(page, chart)
+    const marked = (each: Drawn) => each.marks.length > 0
+    const found = await drawnWhen(page, chart, `the replay's fills are drawn in ${theme}`, marked)
     expect(found.marks.length, `the replay's fills are marked in ${theme}`).toBeGreaterThan(0)
     readAsFills(await pointAtAMark(page, chart, found.marks), REPLAY_FILL)
     await panel.screenshot({ path: `${SHOTS}replay-tooltip-${theme}.png` })
