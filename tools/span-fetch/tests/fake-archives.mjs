@@ -14,6 +14,7 @@ const compact = (date) => {
 const script = ({ unavailable, challengeAfter, lateCalendarMs, readyAfterMs }) => `
 const unavailable = ${JSON.stringify(unavailable)};
 const challengeAfter = ${challengeAfter};
+const tab = String(Math.random());
 let downloads = 0;
 let tickedAt = 0;
 const months = ${JSON.stringify(MONTHS)};
@@ -67,7 +68,7 @@ document.getElementById('cr_deriv_equity_archives_downloadbtn').onclick = (event
   event.preventDefault();
   if (Date.now() - tickedAt < ${readyAfterMs}) return;
   const picked = document.querySelectorAll('.reportsDownload input:checked').length;
-  location.href = '/archive.zip?date=' + encodeURIComponent(input.value) + '&picked=' + picked;
+  location.href = '/archive.zip?tab=' + tab + '&date=' + encodeURIComponent(input.value) + '&picked=' + picked;
   downloads += 1;
   if (challengeAfter === downloads) {
     document.title = 'Just a moment';
@@ -111,7 +112,8 @@ export async function startArchiveSite({
   failFor = null,
 } = {}) {
   const requested = [];
-  const load = { active: 0, most: 0 };
+  const load = { active: 0, most: 0, overlaps: 0, tabs: new Set() };
+  const busy = new Map();
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === PAGE_PATH) {
@@ -123,9 +125,14 @@ export async function startArchiveSite({
       const date = isoOf(url.searchParams.get('date'));
       requested.push({ date, picked: Number(url.searchParams.get('picked')) });
       const given = wrongDate[date] ?? date;
+      const tab = url.searchParams.get('tab');
+      load.tabs.add(tab);
+      if (busy.get(tab)) load.overlaps += 1;
+      busy.set(tab, true);
       load.active += 1;
       load.most = Math.max(load.most, load.active);
       response.once('close', () => {
+        busy.set(tab, false);
         load.active -= 1;
       });
       response.writeHead(200, {

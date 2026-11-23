@@ -98,13 +98,15 @@ test('a pause comes between dates and never before the first or after the last',
     assert.deepEqual(waits, [5, 5]);
   }));
 
-test('several dates download at once from the one page, up to the number asked for', () =>
+test('several dates download at once, each in its own tab, which never holds two', () =>
   backfill(['2026-10-28', '2026-10-27', '2026-10-26', '2026-10-23'], { slowMs: 900 }, async ({ run, site, dir }) => {
     const handed = [];
 
     const result = await run({ downloads: 2, onZip: async (date) => handed.push(date) });
 
     assert.equal(site.load.most, 2);
+    assert.equal(site.load.tabs.size, 2);
+    assert.equal(site.load.overlaps, 0);
     assert.deepEqual(result.downloaded.sort(), ['2026-10-23', '2026-10-26', '2026-10-27', '2026-10-28']);
     assert.deepEqual(handed.sort(), ['2026-10-23', '2026-10-26', '2026-10-27', '2026-10-28']);
     assert.equal((await readdir(path.join(dir, 'raw'))).length, 4);

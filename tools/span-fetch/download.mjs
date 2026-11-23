@@ -125,7 +125,7 @@ async function tickNeededReports(page, reports, log) {
   return true;
 }
 
-export function nextDownload(context, timeoutMs) {
+function nextDownload(context, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error(`no download started within ${timeoutMs} ms, and will not retry`));

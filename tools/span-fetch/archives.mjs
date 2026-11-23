@@ -5,7 +5,6 @@ import {
   firstLine,
   TIMEOUTS,
   launchBrowser,
-  nextDownload,
   openReportsPage,
   pageBlockReason,
   saveFailure,
@@ -158,7 +157,28 @@ async function tickEverything(page, date, timeouts, log) {
   log(`${date}: ticked ${ticked} of ${total} reports, ${left} discontinued left out`);
 }
 
-async function startDownload({ context, page, date, timeouts, log }) {
+function nextDownload(page, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      page.off('download', take);
+      page.off('popup', fromPopup);
+    };
+    const take = (download) => {
+      stop();
+      resolve(download);
+    };
+    const fromPopup = (popup) => popup.once('download', take);
+    const timer = setTimeout(() => {
+      stop();
+      reject(new Error(`no download started within ${timeoutMs} ms, and will not retry`));
+    }, timeoutMs);
+    page.on('download', take);
+    page.on('popup', fromPopup);
+  });
+}
+
+async function startDownload({ page, date, timeouts, log }) {
   const reason = await pageBlockReason(page, 200);
   if (reason) throw new Error(`blocked, and will not retry: ${reason}`);
   await pickDate(page, date, timeouts);
@@ -167,7 +187,7 @@ async function startDownload({ context, page, date, timeouts, log }) {
   await page.waitForTimeout(timeouts.tickedMs);
   const control = page.locator(DOWNLOAD);
   const [download] = await Promise.all([
-    nextDownload(context, timeouts.downloadMs),
+    nextDownload(page, timeouts.downloadMs),
     press(control, 'the multi-file download', timeouts),
   ]);
   const sourceZip = path.basename(download.suggestedFilename());
@@ -184,6 +204,14 @@ async function saveDownload({ download, sourceZip, date, dir, log }) {
   await rename(`${zipPath}${PARTIAL_SUFFIX}`, zipPath);
   log(`${date}: file saved: ${sourceZip}, ${(await stat(zipPath)).size} bytes`);
   return zipPath;
+}
+
+async function openTab(context, { url, timeouts, log }) {
+  const page = await context.newPage();
+  await openReportsPage(page, url, timeouts, log);
+  await waitForRows(page, timeouts);
+  await openArchives(page, timeouts);
+  return page;
 }
 
 export async function downloadArchives({
@@ -203,47 +231,62 @@ export async function downloadArchives({
 }) {
   await mkdir(dir, { recursive: true });
   const browser = await launchBrowser({ headed, slowMo, channel, log });
+  const waiting = [...dates];
   const downloaded = [];
   const unavailable = [];
-  const running = new Set();
   let failure = null;
-  const finish = async (started) => {
-    try {
-      const zipPath = await saveDownload({ ...started, dir, log });
-      downloaded.push(started.date);
-      await onZip(started.date, zipPath);
-    } catch (error) {
-      failure ??= new Error(`${started.date}: the download failed: ${firstLine(error.message)}, and will not retry`);
+  let started = 0;
+  let turns = Promise.resolve();
+  const myTurn = () => {
+    turns = turns.then(async () => {
+      if (started > 0) await sleep(pauseMs);
+      started += 1;
+    });
+    return turns;
+  };
+  const stopAt = async (page, error) => {
+    failure ??= error;
+    await saveFailure(page, failureDir, log);
+  };
+  const workTab = async (page) => {
+    while (waiting.length > 0 && !failure) {
+      const date = waiting.shift();
+      await myTurn();
+      if (failure) break;
+      let startedDay;
+      try {
+        startedDay = await startDownload({ page, date, timeouts, log });
+      } catch (error) {
+        if (!(error instanceof DayUnavailable)) {
+          await stopAt(page, error);
+          break;
+        }
+        log(error.message);
+        unavailable.push(date);
+        continue;
+      }
+      try {
+        const zipPath = await saveDownload({ ...startedDay, date, dir, log });
+        downloaded.push(date);
+        await onZip(date, zipPath);
+      } catch (error) {
+        await stopAt(page, new Error(`${date}: the download failed: ${firstLine(error.message)}, and will not retry`));
+      }
     }
   };
   try {
     const context = await browser.newContext({ acceptDownloads: true });
-    const page = await context.newPage();
-    try {
-      await openReportsPage(page, url, timeouts, log);
-      await waitForRows(page, timeouts);
-      await openArchives(page, timeouts);
-      for (const [index, date] of dates.entries()) {
-        if (failure) break;
-        if (index > 0) await sleep(pauseMs);
-        try {
-          const started = { date, ...(await startDownload({ context, page, date, timeouts, log })) };
-          const task = finish(started).finally(() => running.delete(task));
-          running.add(task);
-          if (running.size >= downloads) await Promise.race(running);
-        } catch (error) {
-          if (!(error instanceof DayUnavailable)) throw error;
-          log(error.message);
-          unavailable.push(date);
-        }
-      }
-      await Promise.all(running);
-      if (failure) throw failure;
-    } catch (error) {
-      await Promise.allSettled(running);
-      await saveFailure(page, failureDir, log);
-      throw error;
+    const pages = [];
+    for (let tab = 0; tab < Math.min(downloads, dates.length); tab += 1) {
+      const page = await openTab(context, { url, timeouts, log }).catch(async (error) => {
+        const shown = context.pages().at(-1);
+        if (shown) await saveFailure(shown, failureDir, log);
+        throw error;
+      });
+      pages.push(page);
     }
+    await Promise.all(pages.map(workTab));
+    if (failure) throw failure;
   } finally {
     await browser.close();
   }
