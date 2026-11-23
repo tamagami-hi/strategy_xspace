@@ -75,6 +75,7 @@ for (const size of SIZES) {
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await backgroundOf(page)).toBe(THEMES.dark)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready
       const title = getComputedStyle(document.querySelector('h1') as Element).fontFamily
