@@ -1,0 +1,10 @@
+kind files created(first,last) zipped(first,last) zipped-created minutes(min,median,max)
+i2 56 ('11:02', '11:41') ('11:05', '11:45') (2, 3, 12)
+i3 56 ('12:31', '12:33') ('12:33', '12:38') (1, 2, 6)
+i4 56 ('14:02', '14:03') ('14:04', '14:14') (1, 2, 11)
+i5 56 ('15:31', '15:33') ('15:33', '15:53') (1, 12, 21)
+s 57 ('16:05', '17:33') ('16:06', '17:34') (0, 1, 1)
+i1 57 before the day itself 56 on the day [('2026-10-28', '2026-10-28T02:01:00', '2026-10-28T02:02:00')] latest, hours after the day began 2.03 zipped-created (0, 1, 2)
+zipped before created 0
+a day folder, bytes: least ('2026-11-08', 20096324) most ('2026-11-13', 51606013) all 2640442211 in 57 days
+a stored .spn.zst, bytes: least 5261216 most 7778048 files 338

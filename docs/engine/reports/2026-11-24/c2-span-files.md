@@ -1,0 +1,82 @@
+# NSE's SPAN and ELM files, read (C2 tasks 1 to 5), 2026-11-24
+
+**Written by the `margin` track on 2026-11-24 over the files the operator's script stores on `beonedge` under `/srv/data/STRATEGY_SPACE/span/nse/`** (ANA-14, ANA-19, ANA-20): 57 day folders from 2026-09-01 to 2026-11-23, 54 complete and 3 `.partial`, 338 SPAN files, 2,640,442,211 bytes. There is no BSE or ICCL file. They were read over ssh with `ls` and `cat` only, and nothing was fetched from an exchange. No exchange file is committed here, only what was measured from them (NSE's terms). Each section says which task wrote it.
+
+## 1. How it was read (task 1)
+
+Every SPAN file was streamed from the store through [span_facts.py](span_facts.py), one JSON line a file, and the 338 lines were added up by [span_summary.py](span_summary.py) into [span-facts.txt](span-facts.txt). The times are each file's own `created` beside its `zippedAt` in the day's `manifest.json` ([file-times.txt](file-times.txt)). The ELM files of every day were read by [elm_facts.py](elm_facts.py) into [elm-facts.txt](elm-facts.txt). The contracts of one evening and the next morning were compared by [span_contracts.py](span_contracts.py).
+
+```
+ssh beonedge 'cat /srv/data/STRATEGY_SPACE/span/nse/<day>/<file>' | zstd -dcq | python3 -I span_facts.py <day>/<file>
+python3 -I span_summary.py                    # over the 338 lines
+python3 -I elm_facts.py                       # over 57 ael_ and 55 F_AEL_OPT_CONTRACTS files
+python3 -I span_contracts.py nsccl.20261104.s.spn nsccl.20261105.i1.spn BhavCopy_NSE_FO_0_0_0_20261104_F_0000.csv.zip
+```
+
+## 2. Names, kinds and times (task 1)
+
+- **The six names hold everywhere:** `nsccl.YYYYMMDD.i1` to `i5` and `.s`, each from a `.zip` of that name holding one `.spn`, stored as `.spn.zst`. Every file's `date` is its name's. `i1` to `i5` carry `isSetl` 0 and the qualifier `early`, `s` carries 1 and `final`; `fileFormat` is 4.00 in all 338.
+- **`i1` is the begin-of-day file.** In 56 of 57 days it was finished the evening before, in one at 02:02 on the day itself (2026-10-28). None came after 02:02, so every stored day has one before its open.
+- **`created` and the zip time hold minutes, no seconds:** the format is `YYYYMMDDhhmm` and the script drops the zip entry's seconds. The zip is never before `created`.
+
+| kind | files | created | zipped | zipped after created, minutes: least, median, most |
+| --- | --- | --- | --- | --- |
+| `i1` | 57 | the evening before, or 02:01 | the evening before, or 02:02 | 0, 1, 2 |
+| `i2` | 56 | 11:02 to 11:41 | 11:05 to 11:45 | 2, 3, 12 |
+| `i3` | 56 | 12:31 to 12:33 | 12:33 to 12:38 | 1, 2, 6 |
+| `i4` | 56 | 14:02 to 14:03 | 14:04 to 14:14 | 1, 2, 11 |
+| `i5` | 56 | 15:31 to 15:33 | 15:33 to 15:53 | 1, 12, 21 |
+| `s` | 57 | 16:05 to 17:33 | 16:06 to 17:34 | 0, 1, 1 |
+
+- **`i5` is finished after the 15:30 close on every stored day,** so it values only a position held past the close. The plan's "each of the day's four new files" is three inside the session.
+- **The contracts of a day do not change through it:** on 2026-11-05 `i1` to `i5` hold the same 141,390 options and 1,344 futures, and `s` drops the 396 SENSEX options that expired that day. A strike first listed on a day is already in its `i1`: the 36,000 options NSE traded or listed on 2026-11-04 are all in the next morning's file, and the 38,351 of 2026-11-05's bhavcopy are all in that day's own `i1`.
+- **An end-of-day file is not the next morning's:** the `s` of 2026-11-04 lacks 2,750 options of the next `i1` (new strikes, and 306 of COALINDIA, whose strikes a corporate action moved) and holds 161 that are gone from it. 138,617 of the 138,640 options in both have the same price. A book valued on `prior_eod` (ANA-16) can therefore meet `contract_missing`.
+
+## 3. What a file holds (task 1)
+
+- **Sizes:** 5,261,216 to 7,778,048 bytes stored; `nsccl.20261105.i1.spn` is 51,926,474 bytes of XML. 239 to 248 combined commodities, 18 of them NSE's test symbols, 1,085 to 1,344 futures and 96,378 to 159,050 options a file. 47,369,458 risk arrays over the 338 files, each of exactly 16 values.
+- **Every amount is whole paise:** each `a`, `p` and `k` is written with 2 decimals, each underlying's `p` with 6 of which at most 2 are not zero, each spread's rate with 6 zeros. Composite deltas have 4 decimals (a future's 5). So the arithmetic is exact in integers.
+- **Everything §4 of the plan refuses is absent from all 338 files:** the short option minimum is 0, `cvf` 1 everywhere, every spread's method `F`, every scaling factor, adjustment rate and spread ratio 1, every spread two legs `A` then `B` of its own commodity with rising priorities, every portfolio linked under its own commodity's name, no contract twice. `interSpreads` holds one empty `dSpread`.
+- **The extreme moves are double the scan range at 35%** in the arrays: for every future of 2026-11-05's `i1` outside the test symbols, scenario 15 is 35% of the loss at twice the range (1,326 futures, to 0.349 in four low-priced ones). The file's own `pointDef` says three times at 30%, which no array holds. Nothing reads `pointDef`.
+- **The scan ranges are the plan's:** 9.3% of the underlying for index futures and near options, 17.7% for index options over 9 months (NIFTY from 2027-09-28, SENSEX from 2027-09-30 on 2026-11-05), 14.2% and above for stocks.
+- **A file's prices are its own time's.** `i1`'s option prices are the last session's settlement prices (35,105 of 36,000 equal the bhavcopy's settlement price, 9,853 its close); `i2` to `i5` carry the prices, the underlyings and the scan ranges of their own run: NIFTY reads 23,960.60 in 2026-11-05's `i1`, 24,369.25 in `i2` and 24,536.60 in `i5`.
+- **Delivery, ad hoc and concentration margins are not in it.**
+
+## 4. The expiry day (task 1)
+
+- **The file itself sets an expiring contract apart.** A commodity with a contract expiring on the file's date has two `scanTiers`, the first that date alone and the second the rest. Every other commodity has one. Over the 338 files the two sets are equal, but for BAJAJHLDNG on 2026-10-29, whose every contract expired that day (one tier, that day).
+- **No `dSpread` names a contract expiring on the file's date,** in any file. So no calendar spread crosses the day.
+- **Stocks split like indices:** 2026-09-24 (212 commodities), 2026-09-29 (217), 2026-10-27 (220), 2026-10-29 (215) and 2026-11-23 (225). NCL's own start date cannot be read from these files; the earliest stock expiry stored is 2026-09-24, and it is in force there.
+
+## 5. The ELM files (task 1)
+
+| | `F_AEL_OPT_CONTRACTS_DDMMYYYY.csv.gz` | `ael_DDMMYYYY.csv` |
+| --- | --- | --- |
+| stored | 55 of 57 days (not 2026-09-04 and 2026-09-07) | 57 of 57 |
+| holds | no header; instrument, symbol, expiry, strike, `CE`/`PE`/`XX`, a number that is 0 in all 7,763,178 rows, the total ELM % | symbol, `OTH` or `OTM`, normal %, additional % for the trade date, total % |
+| of | every contract of that day's `i1`, futures as `XX` with strike -1: the row count equals the file's contracts on all 55 days | stocks only, 2 rows a symbol |
+
+- **A file serves its own date:** the `ael_` header reads "Additional ELM% for Trade Date" and that date in all 57. In the contract file of 2026-11-05 the 3% starts at NIFTY's 26,400 CE and ends at its 21,550 PE, 10% from 2026-11-04's close of 23,960.60.
+- **It holds the expiry day's 2% for index options:** on all 25 of the 55 days with an index option expiring, every such row reads 4% or 5% where the same strikes read 2% or 3% before, calls and puts alike, NIFTY's and SENSEX's. An expiring index future stays at 2%, and an expiring stock option is not raised. So nothing is added to it.
+- **The two agree** on every stock row they share (6,525,040 rows; the 990 that differ are the 18 test symbols, which `ael_` does not list), and `ael_`'s total is its normal plus its additional in all 24,356 rows. The additional reaches 15% for some stocks.
+- **When a file was published is not stored:** `manifest.json` gives a zip time for SPAN files alone. Its content is the previous close and its own trade date, so it is taken as in force for the whole of that date.
+
+## 6. Each unconfirmed fact of the plan (task 1)
+
+| The plan's fact | Now |
+| --- | --- |
+| §2 the end-of-day name `…s.zip`, and `i1` to `i5` | confirmed, §2 above; `original.i01.spn` is not used |
+| §2 format 4.00, about 50 MB, about 2.2 million values, 239 underlyings | confirmed: 51.9 MB, 2,283,744 futures' and options' values, 239 to 248 commodities |
+| §2 whether begin-of-day files are kept in the archive | yes: the Archives downloads of 2026-09-01 to 2026-11-04 hold `i1` to `i5` and `s` (ANA-19's backfill). How far back before 2026-09-01 is not settled |
+| §2 the ELM files' names and columns | corrected: `F_AEL_OPT_CONTRACTS`, not `F_AEL_OTM_CONTRACTS`, and it holds every contract |
+| §2 one file may serve both exchanges | `nsccl` holds SENSEX, BANKEX and SENSEX50, by those names, in all 338 files, and the ELM file holds their contracts. ICCL's own files are not here, so ICCL's figures for them stay open |
+| §3 the split for index derivatives, and NCL's date for stocks | in force for both on every stored expiry, read from the file's own tiers; NCL's start dates are not settled, and no file needs them |
+| §3 the expiry day's 2% | NSE's contract file already includes it; ICCL's is not settled |
+| §3 the inter-commodity spreads are empty | confirmed |
+| §4 the array's order and the extremes | confirmed from the values; `pointDef` disagrees with them |
+| §5 the latest file is applied to live portfolios (SEBI) | no file can show it: not settled. ANA-15 decides it here |
+| §11 ICCL's `cc` names, its kinds and times | not settled: no ICCL file exists here |
+
+## 7. Parse time and memory, before the reader (task 1)
+
+On `falcon` (Intel Core Ultra 7 155H), over 2026-11-05's `i1`: `zstd -dc` 0.075 s; marginism 0.1.1's parser (commit `733c56d`, Python 3.13.15) 4.56 s and `VmHWM` 184,648 kB for every underlying, 3.23 s and 35,580 kB for NIFTY alone. §8 has the reader's own.

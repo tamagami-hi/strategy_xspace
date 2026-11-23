@@ -1,6 +1,6 @@
 # SPAN margin: a plan
 
-**Status: proposed 2026-11-05, nothing built, and every row is answered (§12).** Rows 53 to 57 were answered on 2026-11-05 (ANA-14 to ANA-18), and this plan is corrected to match. This is milestone C2 of [build-order](../../plans/next/build-order.md) §3: ANA-7's later feature, return on the margin the positions actually blocked. It is a plan, not a decision: the operator's answers become decisions, and §3 to §9 are corrected to match them. Every outside fact is in §13 with its URL and how it was read. A fact marked *unconfirmed* rests on a source below a primary one, and task 1 (§11) checks it against real files.
+**Status: being built (C2, ANA-21), and every row is answered (§12). Task 1, 2026-11-24: the real files are read ([report](../reports/2026-11-24/c2-span-files.md)), and what differed is corrected below.** Rows 53 to 57 were answered on 2026-11-05 (ANA-14 to ANA-18), and this plan is corrected to match. This is milestone C2 of [build-order](../../plans/next/build-order.md) §3: ANA-7's later feature, return on the margin the positions actually blocked. It is a plan, not a decision: the operator's answers become decisions, and §3 to §9 are corrected to match them. Every outside fact is in §13 with its URL and how it was read. A fact marked *unconfirmed* rested on a source below a primary one; task 1 settled it from the real files, and where they could not, it says *not settled*.
 
 **The shape, in four lines.** The margin is worked out when a user asks, from a view's stored trades and the exchanges' own files, so no run stores it and nothing is rerun. Each moment is valued on the latest file that existed by then, so the margin moves at a fill and at a new file, and no market day is opened. A daily script fetches the files after the close and keeps each one whole, compressed, in one folder. A held day with no file is unknown, and a run's figures that need that day are unknown too.
 
@@ -22,17 +22,17 @@ M_t   = max over the seconds s of day t at which the book changed or a new file 
 | | NSE Clearing (NCL) | ICCL (BSE) |
 | --- | --- | --- |
 | **What** | the SPAN Risk Parameter File, six a day on NSE's reports page: begin of day, 1st to 4th intra-day, end of day | the Risk Parameter File, as XML and as SPN, by date, with a "Beginning of the Day" row and T0 and T1 columns |
-| **End-of-day name** | `nsccl.YYYYMMDD.s.spn.gz` on the member extranet; `…s.zip` in the public archive (*unconfirmed*) | `BSERISKYYYYMMDD-FINAL.spn` and `.xml` on the member extranet |
-| **Other names** | `nsccl.YYYYMMDD.i1` to `i5` for begin of day and the four intra-day files (*unconfirmed*, from the reader's author; one 2026 copy of a circular spells it `original.i01.spn`) | not found |
-| **Format** | CME SPAN XML, `fileFormat` 4.00; about 50 MB unpacked, about 2.2 million risk values, 239 underlyings (*unconfirmed*: the reader's author, on a 2026 file) | the same family: ICCL's 2021 circular moved to SPAN RM 4.5 and to `PHY`, `FUT` and `OOP` portfolio types |
+| **End-of-day name** | `nsccl.YYYYMMDD.s.spn.gz` on the member extranet; `nsccl.YYYYMMDD.s.zip` on the reports page, one `.spn` in it | `BSERISKYYYYMMDD-FINAL.spn` and `.xml` on the member extranet |
+| **Other names** | `nsccl.YYYYMMDD.i1` to `i5` for begin of day and the four intra-day files, read in all 338 stored files | not found |
+| **Format** | CME SPAN XML, `fileFormat` 4.00; 51.9 MB unpacked, 2.28 million futures' and options' risk values and 247 underlyings on 2026-11-05 (239 to 248 over the stored days) | the same family: ICCL's 2021 circular moved to SPAN RM 4.5 and to `PHY`, `FUT` and `OOP` portfolio types |
 | **When** | run shortly after prices at 11:00, 12:30, 14:00 and 15:30, and at end and beginning of day; end of day by 18:00 as standard | end of day by 19:00 as standard; intra-day times not found |
-| **ELM, a separate file** | `ael_DDMMYYYY.csv` (symbol, instrument type `OTM` or `OTH`, normal %, additional % for the trade date, total %) and `F_AEL_OTM_CONTRACTS_DDMMYYYY.CSV` (deep out-of-the-money contracts); the public list names "Exposure Limit file" and "Contract wise ELM file" | `ICCL_EDXELMDDMMYY`, which since 2024-11-20 already holds the expiry-day 2% |
-| **History** | the reports page has an archives view, depth not stated. A third party reached `nsearchives.nseindia.com/archives/nsccl/span/nsccl.YYYYMMDD.s.zip` back to 2017 on 2026-10-20 (*unconfirmed*), for end-of-day files only: whether begin-of-day files are kept is not known | a date picker whose years run from 1997; the crawled copy stops at 2025, so its real depth is not known |
+| **ELM, a separate file** | `F_AEL_OPT_CONTRACTS_DDMMYYYY.csv.gz`, the total % of every contract, futures included, with the expiry day's 2% in it; and `ael_DDMMYYYY.csv`, stocks only (symbol, instrument type `OTM` or `OTH`, normal %, additional % for the trade date, total %). The date is the trade date served | `ICCL_EDXELMDDMMYY`, which since 2024-11-20 already holds the expiry-day 2% |
+| **History** | the reports page has an archives view, depth not stated. The page's Archives hold all six kinds back to 2026-09-01 at least (ANA-19's backfill), but no `F_AEL_OPT_CONTRACTS` for 2026-09-04 and 2026-09-07. Earlier than 2026-09-01 is *not settled* | a date picker whose years run from 1997; the crawled copy stops at 2025, so its real depth is not known |
 | **Terms** | NSE's terms bar "systematic or automated data collection activities" without written consent, and limit the site to personal, non-commercial use (read on two NSE sites; the crawl of the main site's terms left that part out) | not read: BSE's site refused the fetch. Treat as NSE's until read |
 
 **What StrategySpace needs is short:** the archive starts on 2026-07-23, about 75 sessions ago, so history before that buys nothing. Lot sizes and exchange tokens are not in the file, and it works in units of the underlying, which is how a trade's `quantity` is held.
 
-**One file may serve both exchanges** (*unconfirmed*): ICCL says its files carry contracts of both, and NCL's trade files have a BSE variant. Task 1 reads whether `nsccl` holds SENSEX. Until then each underlying reads its own exchange's clearing corporation.
+**One file serves both exchanges:** every `nsccl` file holds `SENSEX`, `BANKEX` and `SENSEX50`, and NSE's contract ELM file their contracts. Whether a BSE index's margin is NCL's figure or ICCL's is the operator's to say. Until then each underlying reads its own exchange's clearing corporation, and with no ICCL file a SENSEX or BANKEX day is `no_file`.
 
 ## 3. How the margin is worked out
 
@@ -42,17 +42,17 @@ For one underlying (the file's combined commodity, which ties its futures and op
 loss[j]  = Σ q × ra[j]                        j = 1..16, the same scenario across every contract held
 scan     = max(0, max_j loss[j])
 calendar = Σ spreads n × rate                 n from net composite delta per expiry, in the file's priority order
-nov      = Σ over options q × price            the file's price, the last close
+nov      = Σ over options q × price            the file's own price: the last settlement in `i1`, its own time's in `i2` to `i5`
 span     = max(0, scan + calendar − nov)
 elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate      F the file's future, S its underlying
 ```
 
 - **Index and stock, futures and options, are one method:** the file's arrays differ, the arithmetic does not. A long option's array nets in the scan and it bears no ELM, so it needs only its premium. A short option's negative `nov` raises its margin by the premium. NCL's price scan range is 6σ scaled by √2, at least 9.3% of the price for index products, 17.7% for index options over 9 months and 14.2% for stocks, all already inside the arrays. ELM's rates (NCL's FAQ: index 2%, deep out-of-the-money 3%, long-dated 5%; stock 3.5%, deep out-of-the-money 5.25%) are read from each day's file, never from this table (rule 7).
-- **The expiry day splits the book.** On the day a contract expires, the worst scenario is worked separately for the contracts expiring that day and for the rest, the two added, with no calendar spread between them (SEBI 2024/132 §5.2). Index derivatives since 2025-02 (NCL: 2025-02-10, *unconfirmed*). Stock derivatives by a SEBI circular of 2026-02-05, from 2026-05-04 at ICCL (*unconfirmed*; NCL's date not found). Every archived day is later than both, so the rule needs no dates: task 1 confirms NCL's stock date.
-- **A short option expiring today bears 2% more ELM** (SEBI 2024/132 §5.6), for index options by NCL's FAQ. ICCL's file already includes it; task 1 reads whether NSE's does, and the rate is added from that rule only if it does not.
+- **The expiry day splits the book.** On the day a contract expires, the worst scenario is worked separately for the contracts expiring that day and for the rest, the two added, with no calendar spread between them (SEBI 2024/132 §5.2). **The file says so itself:** a commodity with a contract expiring on the file's date has two `scanTiers`, that date and the rest, and no spread names it, for indices and stocks alike on every stored expiry (indices from 2026-09-01, stocks from 2026-09-24). So the rule needs no dates; the reader refuses a file whose tiers are anything else, and NCL's own start dates are *not settled*.
+- **A short option expiring today bears 2% more ELM** (SEBI 2024/132 §5.6), for index options by NCL's FAQ. NSE's contract file already includes it on every index expiry stored (4% and 5% where the day before reads 2% and 3%), as ICCL's is said to, so nothing is added.
 - **`premium(s)`** is the net premium payable: the day's option buys less its sells up to *s*, at fill prices, across the client's book, floored at 0. It has been part of the upfront requirement since 2025-02 (SEBI: 2025-02-01; NCL: 2025-02-10). It is kept apart from `nov`, which values the book at the file's price.
 
-**A hedged book against single legs.** Margin is the worst of 16 sums, so a leg that gains in the scenario where another loses lowers the worst sum: that is the whole of the benefit, and why a book must be margined as one and never leg by leg. An iron condor's wings cap `loss[j]` in the extreme scenarios and its `span` falls far below the sum of its legs. **ELM does not net that way:** it is charged on every short option and every future, so a hedged book's floor is its ELM. Hedges work only inside one underlying: the file's inter-commodity spreads are empty (*unconfirmed*), so NIFTY against BANKNIFTY gets nothing here. Exiting a hedge first raises `M` at that fill, which `M_t` catches.
+**A hedged book against single legs.** Margin is the worst of 16 sums, so a leg that gains in the scenario where another loses lowers the worst sum: that is the whole of the benefit, and why a book must be margined as one and never leg by leg. An iron condor's wings cap `loss[j]` in the extreme scenarios and its `span` falls far below the sum of its legs. **ELM does not net that way:** it is charged on every short option and every future, so a hedged book's floor is its ELM. Hedges work only inside one underlying: the file's inter-commodity spreads are empty, so NIFTY against BANKNIFTY gets nothing here. Exiting a hedge first raises `M` at that fill, which `M_t` catches.
 
 **What the exchange adds and what a broker adds.**
 
@@ -65,7 +65,7 @@ elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate    
 
 ## 4. Reading the file, and whether to use a reader
 
-**Each array is 16 per-unit values, losses positive and gains negative, in rupees,** in NCL's standard order: price unchanged, then ±1/3, ±2/3 and ±3/3 of the scan range, each with volatility up and down (14 rows), then the two extreme moves at double the range, at 35% of their loss, which is already in the value. After the 16 comes the composite delta, which forms calendar spreads; the option's own delta does not. The file's structure, by the XSD published with the reader: `pointInTime` with `date` and `isSetl`, then `futPf > fut`, `oopPf > series > opt` and `phyPf`, then `ccDef` with its `pfLink`, `dSpread` and `somTiers`. `created` gives the file's creation date and time.
+**Each array is 16 per-unit values, losses positive and gains negative, in rupees,** in NCL's standard order: price unchanged, then ±1/3, ±2/3 and ±3/3 of the scan range, each with volatility up and down (14 rows), then the two extreme moves at double the range, at 35% of their loss, which is already in the value (the file's own `pointDef` says three times at 30%, which no array holds, so it is never read). Every amount is whole paise and every composite delta has 4 decimals, so the arithmetic is exact in integers. After the 16 comes the composite delta, which forms calendar spreads; the option's own delta does not. The file's structure, by the XSD published with the reader: `pointInTime` with `date` and `isSetl`, then `futPf > fut`, `oopPf > series > opt` and `phyPf`, then `ccDef` with its `pfLink`, `dSpread` and `somTiers`. `created` gives the file's creation date and time.
 
 **The readers that exist** (GitHub searched 2026-11-05; none in Rust):
 
@@ -82,9 +82,9 @@ elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate    
 - It skips a spread method it does not know, silently.
 - The worker's child reads only the view Rust wrote (B6), so the read belongs in Rust anyway, and the arithmetic is small: `algorithm.py` is 6 KB.
 
-So it stays out of the product, and is the independent side of the tests (§10). `quick-xml` and `flate2` are new crates, the builder's choice; a `.zip` needs `zip` too.
+So it stays out of the product, and is the independent side of the tests (§10). `quick-xml` and `flate2` are new crates, the builder's choice.
 
-**The reader refuses what it does not model** (rule 5): a file with a non-zero short option minimum, an inter-commodity spread, a spread method other than flat, a `cvf` other than 1, or a date or kind that disagrees with its name. NSE's short option minimum went in 2020, so none is expected. If one appears, it is built then (rule 13).
+**The reader refuses what it does not model** (rule 5): a file with a non-zero short option minimum, an inter-commodity spread, a spread method other than flat, a spread of other than two legs of its own commodity at 1 to 1, a `cvf` or a scaling factor other than 1, scan tiers other than one or the file's date apart, another `fileFormat`, a portfolio of another name, or a date or kind that disagrees with its name. None of the 338 stored files holds any. NSE's short option minimum went in 2020, so none is expected. If one appears, it is built then (rule 13).
 
 ## 5. Which file at which moment (rule 6)
 
@@ -93,11 +93,12 @@ So it stays out of the product, and is the independent side of the tests (§10).
 | before the open | D's begin-of-day file, built on D−1's close, and D−1's end-of-day file |
 | the open to the first intra-day file | the same |
 | from "shortly after" 11:00, 12:30, 14:00 and 15:30 | each intra-day file, on prices of that time; the release time is not stated, and `created` and the zip's time give the bound |
-| from about 17:00 | D's end-of-day file (`created` 17:00 on 2026-11-04, 16:53 on 2026-11-05), **never usable for D** |
+| after the close | the fifth, `i5`, finished at 15:33 to 15:53 on every stored day: it values only what is held past the close |
+| from 16:06 to 17:34 | D's end-of-day file, **never usable for D** |
 
 Two margins exist, and they are different numbers. **The latest file** is applied to live portfolios at each update (SEBI's master circular, *unconfirmed*: read through a search summary), which is what a broker's screen shows. **The begin-of-day file, fixed all day,** is what NCL's intra-day and end-of-day checks use, with the premium payable at the snapshot.
 
-**This plan uses the latest file (ANA-15).** Each moment of D is valued on the latest of D's files that existed by then, so a day whose parameters move shows it. Nobody publishes a file's release second, so a file counts from the later of its `created` and the time on its `.spn` inside the published zip, the two bounds there are: on 2026-11-05 `i2` to `i5` read `created` 11:02, 12:32, 14:03 and 15:32 and zipped 11:05, 12:33, 14:04 and 15:43, so `created` alone can be 11 minutes early. Nothing is added to that time: any lag would be invented (rule 7). The margin then changes at a fill and at each of the day's four new files, so a day's `M` is still a short list of steps. No market day is opened: `scan`, `calendar`, `nov` and `elm` all read the file's own prices.
+**This plan uses the latest file (ANA-15).** Each moment of D is valued on the latest of D's files that existed by then, so a day whose parameters move shows it. Nobody publishes a file's release second, so a file counts from the later of its `created` and the time on its `.spn` inside the published zip, the two bounds there are: on 2026-11-05 `i2` to `i5` read `created` 11:02, 12:32, 14:03 and 15:32 and zipped 11:05, 12:33, 14:04 and 15:43, so `created` alone can be 11 minutes early (21 on 2026-10-28). Nothing is added to that time: any lag would be invented (rule 7). **Both are written to the minute,** so a file surely existed only once that minute was over, and it counts from the next second (11:06:00 for 11:05, rule 6): the minute is the stamp's own width, not a lag, and the operator is asked whether to read it as the minute's start. The margin then changes at a fill and at each of the day's four new files, so a day's `M` is still a short list of steps. No market day is opened: `scan`, `calendar`, `nov` and `elm` all read the file's own prices.
 
 **No strategy reads margin.** `M_t` is reported after a run; no builder step or filter sees it, so no fill can depend on it. A later rule that sized by margin would be its own decision, and could read only a file that existed at its entry second.
 
@@ -108,7 +109,7 @@ Two margins exist, and they are different numbers. **The latest file** is applie
 ```
 /srv/data/STRATEGY_SPACE/span/        (ANA-20; the app will mount it read-only)
   nse/<YYYY-MM-DD>/   manifest.json   nsccl.YYYYMMDD.<kind>.spn.zst   ael_DDMMYYYY.csv   F_AEL_OPT_CONTRACTS_DDMMYYYY.csv.gz
-  bse/<YYYY>/   BSERISKYYYYMMDD-<kind>.spn[.gz|.zip]  ICCL_EDXELMDDMMYY…
+  bse/<YYYY>/   BSERISKYYYYMMDD-<kind>.spn[.gz|.zip]  ICCL_EDXELMDDMMYY…       none is stored; its reader waits for one
 ```
 
 **The files are kept whole, and each is parsed once.** A `.spn` is stored as published, compressed with zstd, and the day's `manifest.json` gives its hash and its zip time, so every figure traces to one named file (rule 5). A held day can need six files of about 51 MB of XML, so each file is parsed once into a compact table, and analyses read that. The table is a derived form: it is rebuilt from the `.spn.zst`, and rule 9 applies to it. Task 2 sets its shape and measures it. Disk is about 49 MB a day (48,961,305 bytes on 2026-11-05), so about 12 GB a year. The folder is on the data disk, outside `/app/data` (ANA-20), so C2 adds one read-only mount. Nothing deletes these files. `ssp-app check span <dir>` reports each file's date, kind, `created`, size and hash, each day's coverage, and any refusal.
@@ -163,7 +164,7 @@ All in the `margin` report, each `{ "value", "n", "unit" }` as in [analytics-pla
 
 Tests live in `tests/unit/core/margin/`, `tests/unit/core/span/`, `tests/python/` and `ui/tests/` (rule 12). **Fixtures are hand-written XML in the XSD's shape, with values worked by hand**, and each portfolio is worked again through marginism by `tests/fixtures/margin/marginism_check.py`, its output committed, so the check is independent of our code. Real exchange files are not committed (NSE's terms): their results reach `reports/` as numbers.
 
-- **Reader:** arrays, delta, price and spreads read exactly; streaming keeps only the underlyings asked for; `.zst`, `.gz`, `.zip` and plain read alike; each §4 refusal, and a truncated file, is refused, with a test each.
+- **Reader:** arrays, delta, price and spreads read exactly; only the underlyings asked for are read from the compact table; the stored forms are read (`.spn.zst`, the contract ELM file's `.csv.gz`, the plain `ael_` CSV: no `.zip` or plain `.spn` is stored); each §4 refusal, and a truncated file, is refused, with a test each.
 - **Arithmetic, by hand:** one short call, with `nov` raising `span`; one long call at 0 with no ELM; a short straddle; an iron condor below the sum of its legs, its ELM unchanged; a calendar spread by delta; a scenario tie.
 - **Expiry day:** one book margined on the day before and on expiry: split, no spread across, the 2% on the expiring short; marginism disagrees on this one by design, and the test says so.
 - **The day:** exiting a hedge first raises `M` at that fill; a held book's `M` changes at a new file with no fill; two legs in one second are margined once, after both (ANA-18); a carried position is valued on each day's own file; `premium` nets through the day and floors at 0; `M_t` is at or above `M` at every step.
@@ -179,7 +180,7 @@ One commit each, in order. The list waits on nothing the operator owes: rows 53 
 
 | # | Task | Delivers |
 | --- | --- | --- |
-| 1 | Read the real files | one full day of each exchange's files, from the operator: names against §2, what `created` holds, whether `nsccl` holds SENSEX and under what name, ICCL's `cc` names, whether NSE's ELM holds the expiry 2%, which trade date an ELM file serves, NCL's date for the stock split, size and disk. A report in `docs/engine/reports/<date>/`, every *unconfirmed* above settled, and this plan corrected (rule 20) |
+| 1 | Read the real files | one full day of each exchange's files, from the operator: names against §2, what `created` holds, whether `nsccl` holds SENSEX and under what name, ICCL's `cc` names, whether NSE's ELM holds the expiry 2%, which trade date an ELM file serves, NCL's date for the stock split, size and disk. A report in `docs/engine/reports/<date>/`, every *unconfirmed* above settled, and this plan corrected (rule 20). **Done 2026-11-24** for NSE ([report](../reports/2026-11-24/c2-span-files.md)); no ICCL file exists |
 | 2 | `ssp-core::span`, the file reader | §4's streaming read and refusals, and §6's compact table; parse time and peak memory on a real file, measured |
 | 3 | The ELM readers | NSE's two files and ICCL's, per contract, keyed to their trade date |
 | 4 | `ssp-core::margin`, the arithmetic | §3 for one book and one file: scan, calendar, the expiry split, `nov`, `elm` |

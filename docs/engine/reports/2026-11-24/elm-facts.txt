@@ -1,0 +1,38 @@
+57 55 [datetime.date(2026, 9, 4), datetime.date(2026, 9, 7)]
+mismatch 2026-09-01 ('FUTSTK', '011NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '021NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '031NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '041NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '051NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '061NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '071NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '081NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+mismatch 2026-09-01 ('FUTSTK', '091NSETEST', '27-NOV-2036', '-1', 'XX') 3.5 None None
+2026-09-01 {('SX40', 'OPTIDX'): {'4': 134}, ('NIFTY', 'OPTIDX'): {'5': 135, '4': 327}}
+2026-09-03 {('SENSEX', 'OPTIDX'): {'4': 322, '5': 18}}
+2026-09-08 {('SX40', 'OPTIDX'): {'4': 134}, ('NIFTY', 'OPTIDX'): {'4': 323, '5': 133}}
+2026-09-10 {('SENSEX', 'OPTIDX'): {'5': 38, '4': 328}}
+2026-09-15 {('SX40', 'OPTIDX'): {'4': 144, '5': 4}, ('NIFTY', 'OPTIDX'): {'4': 325, '5': 139}}
+2026-09-17 {('SENSEX', 'OPTIDX'): {'5': 43, '4': 339}}
+2026-09-22 {('SX40', 'OPTIDX'): {'4': 150, '5': 2}, ('NIFTY', 'OPTIDX'): {'4': 330, '5': 142}}
+2026-09-24 {('STK', 'OPTSTK'): {'3.5': 11942, '5.25': 174, '18.5': 984, '8.75': 114, '14': 64, '20.25': 40, '7': 69, '10.5': 1}, ('STK', 'FUTSTK'): {'3.5': 188, '18.5': 16, '8.75': 2, '14': 1, '7': 1}, ('BANKEX', 'OPTIDX'): {'4': 299, '5': 43}, ('SENSEX50', 'OPTIDX'): {'4': 148}, ('FOCIT', 'FUTIDX'): {'2': 1}, ('FOCIT', 'OPTIDX'): {'5': 120, '4': 258}, ('BANKEX', 'FUTIDX'): {'2': 1}, ('SENSEX', 'FUTIDX'): {'2': 1}, ('SENSEX50', 'FUTIDX'): {'2': 1}, ('SENSEX', 'OPTIDX'): {'5': 46, '4': 346}}
+2026-09-29 {('SX40', 'OPTIDX'): {'4': 202, '5': 50}, ('STK', 'OPTSTK'): {'3.5': 25201, '18.5': 1587, '5.25': 4776, '20.25': 358, '7': 136, '10.5': 125, '7.88': 41, '21': 18, '15.75': 15}, ('SX40', 'FUTIDX'): {'2': 1}, ('FINNIFTY', 'OPTIDX'): {'4': 365, '5': 169}, ('NIFTY', 'OPTIDX'): {'5': 183, '4': 365}, ('MIDCPNIFTY', 'OPTIDX'): {'5': 168, '4': 390}, ('BANKNIFTY', 'OPTIDX'): {'5': 267, '4': 485}, ('NIFTYFPI', 'OPTIDX'): {'4': 244, '5': 126}, ('STK', 'FUTSTK'): {'3.5': 190, '7': 1, '18.5': 16, '5.25': 2, '10.5': 1}, ('NIFTYNXT50', 'OPTIDX'): {'4': 500, '5': 218}, ('NIFTYFPI', 'FUTIDX'): {'2': 1}, ('BANKNIFTY', 'FUTIDX'): {'2': 1}, ('FINNIFTY', 'FUTIDX'): {'2': 1}, ('MIDCPNIFTY', 'FUTIDX'): {'2': 1}, ('NIFTY', 'FUTIDX'): {'2': 1}, ('NIFTYNXT50', 'FUTIDX'): {'2': 1}}
+2026-10-01 {('SENSEX', 'OPTIDX'): {'4': 340, '5': 54}}
+2026-10-06 {('SX40', 'OPTIDX'): {'5': 17, '4': 157}, ('NIFTY', 'OPTIDX'): {'4': 334, '5': 154}}
+2026-10-08 {('SENSEX', 'OPTIDX'): {'4': 345, '5': 53}}
+2026-10-13 {('SX40', 'OPTIDX'): {'4': 154, '5': 14}, ('NIFTY', 'OPTIDX'): {'4': 328, '5': 150}}
+2026-10-15 {('SENSEX', 'OPTIDX'): {'4': 343, '5': 53}}
+2026-10-19 {('SX40', 'OPTIDX'): {'4': 155, '5': 1}, ('NIFTY', 'OPTIDX'): {'4': 328, '5': 142}}
+2026-10-22 {('SENSEX', 'OPTIDX'): {'4': 337, '5': 43}}
+2026-10-27 {('STK', 'OPTSTK'): {'5.25': 5186, '3.5': 26797, '18.5': 2052, '20.25': 490, '8.75': 182, '10.5': 181, '13.13': 32, '7': 114, '15.75': 39}, ('SX40', 'OPTIDX'): {'4': 175, '5': 17}, ('SX40', 'FUTIDX'): {'2': 1}, ('MIDCPNIFTY', 'OPTIDX'): {'4': 414, '5': 204}, ('NIFTYFPI', 'OPTIDX'): {'4': 252, '5': 136}, ('FINNIFTY', 'OPTIDX'): {'4': 354, '5': 160}, ('NIFTYNXT50', 'OPTIDX'): {'5': 271, '4': 537}, ('NIFTYFPI', 'FUTIDX'): {'2': 1}, ('NIFTY', 'OPTIDX'): {'4': 352, '5': 170}, ('BANKNIFTY', 'OPTIDX'): {'4': 479, '5': 261}, ('BANKNIFTY', 'FUTIDX'): {'2': 1}, ('FINNIFTY', 'FUTIDX'): {'2': 1}, ('MIDCPNIFTY', 'FUTIDX'): {'2': 1}, ('NIFTY', 'FUTIDX'): {'2': 1}, ('NIFTYNXT50', 'FUTIDX'): {'2': 1}, ('STK', 'FUTSTK'): {'3.5': 193, '18.5': 17, '10.5': 1, '8.75': 1, '7': 1}}
+2026-10-29 {('STK', 'OPTSTK'): {'3.5': 11671, '18.5': 1047, '5.25': 613, '8.75': 76, '20.25': 84, '21': 7}, ('FOCIT', 'OPTIDX'): {'4': 270, '5': 120}, ('STK', 'FUTSTK'): {'18.5': 17, '3.5': 191, '5.25': 2, '8.75': 1}, ('SENSEX50', 'OPTIDX'): {'5': 13, '4': 171}, ('BANKEX', 'OPTIDX'): {'4': 315, '5': 71}, ('SENSEX', 'OPTIDX'): {'4': 361, '5': 69}, ('FOCIT', 'FUTIDX'): {'2': 1}, ('BANKEX', 'FUTIDX'): {'2': 1}, ('SENSEX', 'FUTIDX'): {'2': 1}, ('SENSEX50', 'FUTIDX'): {'2': 1}}
+2026-11-03 {('SX40', 'OPTIDX'): {'4': 144, '5': 4}, ('NIFTY', 'OPTIDX'): {'4': 329, '5': 141}}
+2026-11-05 {('SENSEX', 'OPTIDX'): {'4': 346, '5': 50}}
+2026-11-09 {('SX40', 'OPTIDX'): {'4': 180, '5': 34}, ('NIFTY', 'OPTIDX'): {'4': 367, '5': 167}}
+2026-11-12 {('SENSEX', 'OPTIDX'): {'4': 397, '5': 91}}
+2026-11-17 {('SX40', 'OPTIDX'): {'4': 187, '5': 37}, ('NIFTY', 'OPTIDX'): {'5': 164, '4': 366}}
+2026-11-19 {('SENSEX', 'OPTIDX'): {'4': 407, '5': 93}}
+2026-11-23 {('STK', 'OPTSTK'): {'3.5': 28750, '5.25': 4811, '18.5': 2698, '20.25': 531, '21': 53}, ('SX40', 'OPTIDX'): {'5': 47, '4': 195}, ('SX40', 'FUTIDX'): {'2': 1}, ('NIFTY', 'OPTIDX'): {'4': 385, '5': 179}, ('NIFTYFPI', 'OPTIDX'): {'5': 136, '4': 266}, ('MIDCPNIFTY', 'OPTIDX'): {'5': 192, '4': 422}, ('NIFTYNXT50', 'OPTIDX'): {'4': 547, '5': 253}, ('BANKNIFTY', 'OPTIDX'): {'4': 566, '5': 308}, ('FINNIFTY', 'OPTIDX'): {'4': 437, '5': 205}, ('STK', 'FUTSTK'): {'3.5': 197, '18.5': 21}, ('BANKNIFTY', 'FUTIDX'): {'2': 1}, ('FINNIFTY', 'FUTIDX'): {'2': 1}, ('MIDCPNIFTY', 'FUTIDX'): {'2': 1}, ('NIFTY', 'FUTIDX'): {'2': 1}, ('NIFTYFPI', 'FUTIDX'): {'2': 1}, ('NIFTYNXT50', 'FUTIDX'): {'2': 1}}
+Counter({7: 7763178}) Counter({'0': 7763178}) Counter({'OPTSTK': 6454264, 'OPTIDX': 1236250, 'FUTSTK': 70776, 'FUTIDX': 1888}) dups 0 mismatch 990 of 6525040
+['Additional ELM% for Trade Date 01-Sep-2026', 'Additional ELM% for Trade Date 02-Sep-2026', 'Additional ELM% for Trade Date 03-Sep-2026'] 55
+header date mismatch []
