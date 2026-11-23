@@ -25,7 +25,7 @@ pub fn whole(text: &str) -> Result<i64, DecimalError> {
     scaled(text, 0)
 }
 
-fn scaled(text: &str, places: usize) -> Result<i64, DecimalError> {
+pub fn scaled(text: &str, places: usize) -> Result<i64, DecimalError> {
     let (negative, unsigned) = match text.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, text),

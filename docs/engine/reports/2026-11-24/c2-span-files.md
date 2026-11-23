@@ -80,3 +80,16 @@ python3 -I span_contracts.py nsccl.20261104.s.spn nsccl.20261105.i1.spn BhavCopy
 ## 7. Parse time and memory, before the reader (task 1)
 
 On `falcon` (Intel Core Ultra 7 155H), over 2026-11-05's `i1`: `zstd -dc` 0.075 s; marginism 0.1.1's parser (commit `733c56d`, Python 3.13.15) 4.56 s and `VmHWM` 184,648 kB for every underlying, 3.23 s and 35,580 kB for NIFTY alone. §8 has the reader's own.
+
+## 8. The reader, over every stored file (task 2)
+
+`ssp-core::span::read` built in release and run from a scratch harness on `falcon` over each of the 338 files, streamed as in §1, three at once: **all 338 were read and none refused,** 47,369,458 contracts, the same number §3 counts in Python. It took 507 to 1,656 ms a file, median 888, at `VmHWM` 32.0 to 45.0 MiB.
+
+Alone, over files already on `falcon` (2026-11-05's `i1`, `i2`, `i3`), as an analysis opens one, hash checked first:
+
+| | time | `VmHWM` |
+| --- | --- | --- |
+| the first open: read, hash, parse 51.9 MB of XML, write the compact table | 816 to 846 ms | 41.5 to 42.3 MiB |
+| every later open, a fresh process: NIFTY's 4,118 contracts from the compact table | 3.9 to 4.1 ms | 8.3 to 8.5 MiB |
+
+The compact table of a whole file is 3,684,612 to 3,687,090 bytes, about half its `.spn.zst`; encoding it takes 54 to 59 ms. A `market_read` job has 384 MiB, so six files of a day fit many times over. A run over one day's five files costs about 4 s the first time and 20 ms after.

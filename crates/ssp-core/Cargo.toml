@@ -13,6 +13,7 @@ crc32c.workspace = true
 jsonwebtoken.workspace = true
 lz4_flex.workspace = true
 parquet.workspace = true
+quick-xml.workspace = true
 rustix = { workspace = true, features = ["fs"] }
 schemars.workspace = true
 serde.workspace = true
