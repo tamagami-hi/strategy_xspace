@@ -3,6 +3,7 @@ use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::exposure::support::{ms, view_day};
 use crate::margin::day::MarginDay;
+use crate::margin::position::Position;
 use crate::margin::unknown::Unknown;
 use crate::margin::walk::{Given, margin_days};
 use crate::results::fills::Side;
@@ -53,7 +54,11 @@ impl Store {
     }
 
     pub fn folder(&self) -> SpanFolder {
-        SpanFolder::new(self.published(), self.root.path().join("tables"))
+        SpanFolder::new(self.published(), self.tables())
+    }
+
+    pub fn tables(&self) -> PathBuf {
+        self.root.path().join("tables")
     }
 
     pub fn published(&self) -> PathBuf {
@@ -178,11 +183,17 @@ pub fn days(dates: &[Date]) -> Vec<ViewDay> {
     dates.iter().map(|date| view_day(*date, Some(0))).collect()
 }
 
+pub fn exchange_of(trades: &[Trade]) -> Exchange {
+    let held = trades.first().and_then(Position::of);
+    let found = held.and_then(|position| position.exchange());
+    found.unwrap_or(Exchange::Nse)
+}
+
 pub fn read_days(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Vec<MarginDay> {
     let given = Given {
         trades,
         days,
-        exchange: Exchange::Nse,
+        exchange: exchange_of(trades),
         sessions: &sessions(),
         holidays: &[],
         folder: &store.folder(),

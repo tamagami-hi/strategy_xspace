@@ -82,7 +82,7 @@ If the health gate fails, the deploy **rolls back the images automatically** to 
 ## The market data
 
 - The archive is mounted **read-only** and never created, pruned or removed by a script. It belongs to tickvault (`market_data_dwndr`).
-- The SPAN folder is mounted **read-only** into `ssp-app` and never created: `tools/span-fetch/` writes it as `beonedge`, and the deploy refuses to start without it, since docker would make a missing one as root.
+- The SPAN folder is mounted **read-only** into `ssp-app` and never created: `tools/span-fetch/` writes it as `beonedge`, and a deploy or a reload of a release that mounts it refuses to start without it, since docker would make a missing one as root. A rollback only warns. The deploy warns when the containers' uid cannot list the newest day or read a file of it, Diagnose says the same from the modes, and `tests/release/span_folder.sh` holds all of this (CI's Release scripts job).
 - The replay store and the app data are checked, never created: Provision and Diagnose print the `sudo install` line when either is missing or owned by anyone but uid 10001, and the deploy refuses to start without them.
 - `candles_root` stays null until tickvault writes candles (BAR-4), and nothing mounts it.
 - `paths_validate` refuses a contract whose archive and cache nest inside each other, whose SPAN folder sits inside the cache, whose app data sits outside the root or inside the stack directory, or whose uid is 0.

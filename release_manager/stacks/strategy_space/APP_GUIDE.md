@@ -107,7 +107,7 @@ Never delete or chmod anything under `/srv/data/DATA_DOWNLOADER/ARCHIVE`: it bel
 
 ## The SPAN files
 
-A margin analysis reads NSE's files under `/srv/data/STRATEGY_SPACE/span` (`SSP_SPAN_DIR`, which compose sets; the `.env` needs no line for it). Nothing here writes or deletes them. What the app parses out of them, about 3.7 MB a file, is kept in `/srv/dev_stack/STRATEGY_SPACE/data/market/span` and made again when missing or damaged, so it may be deleted while no job runs. A day with no file reads unknown, with its reason, on the analysis's page.
+A margin analysis reads NSE's files under `/srv/data/STRATEGY_SPACE/span` (`SSP_SPAN_DIR`, which compose sets; the `.env` needs no line for it). Nothing here writes or deletes them. What the app parses out of them, about 3.7 MB a file, is kept in `/srv/dev_stack/STRATEGY_SPACE/data/market/span` and made again when missing or damaged, so it may be deleted while no job runs. A day with no file reads unknown, with its reason, on the analysis's page; a folder or file uid 10001 cannot read reads `unreadable`, and the deploy warns of it. A margin that cannot keep its parsed table (a full disk) is worked out all the same and says so once in the log.
 
 ## The `ssp-app check` runners
 

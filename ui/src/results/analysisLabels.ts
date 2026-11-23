@@ -228,6 +228,13 @@ export function analysisOf(key: string) {
   return key.split('.')[0]
 }
 
+const LISTED = Object.keys(ITEM_LABELS)
+
+export function itemPlace(key: string) {
+  const at = LISTED.indexOf(key)
+  return at < 0 ? LISTED.length : at
+}
+
 export function itemLabel(key: string) {
   return ITEM_LABELS[key] ?? key
 }

@@ -32,14 +32,15 @@ function item(patch: object) {
 const MARGIN = {
   ...REPORT,
   items: {
+    'margin.days_unknown': item({ value: 1, unit: 'days', params: { reading: '1 with no SPAN file in force' } }),
+    'margin.mean_daily_return_on_margin': item({ needs: "every held day's margin" }),
+    'margin.not_named_here': item({ value: 1 }),
     'margin.peak_margin': item({
       value: 72_800,
       unit: '₹',
       params: { label: LABEL, reading: 'reached on 2026-10-28 at 09:20:03' },
     }),
     'margin.return_on_peak_margin': item({ value: 0.0123 }),
-    'margin.mean_daily_return_on_margin': item({ needs: "every held day's margin" }),
-    'margin.days_unknown': item({ value: 1, unit: 'days', params: { reading: '1 with no SPAN file in force' } }),
   },
 }
 
@@ -70,6 +71,19 @@ describe("the margin's report", () => {
     expect([value, basis]).toEqual(['₹72,800.00', '2'])
     expect(method).toBe(`a method; reached on 2026-10-28 at 09:20:03; ${LABEL}`)
     expect(cells('Return on the peak margin')[1]).toBe('1.23%')
+  })
+
+  it('lists the peak first and the counts of days last, whatever order the report holds them in', async () => {
+    const { region } = await opened()
+    const table = within(region).getByRole('table', { name: 'Margin in numbers' })
+    const [, ...rows] = within(table).getAllByRole('row')
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
+      'Peak margin',
+      'Return on the peak margin',
+      'Mean daily return on margin',
+      'Days of unknown margin',
+      'margin.not_named_here',
+    ])
   })
 
   it('says what a figure needs, and why a day is unknown once', async () => {
@@ -134,11 +148,11 @@ describe("the margin's report", () => {
     const columns = [...WORKER.matchAll(/\("([a-z0-9_]+)", pa\.[a-z0-9]+\(\)\)/g)].map(([, name]) => name)
     expect(columns).toEqual([
       ...['date', 'span', 'elm', 'premium', 'margin', 'peak_ts', 'net_pnl', 'files', 'note'],
-      ...['file', 'sha256', 'days'],
+      ...['file', 'sha256', 'days', 'note'],
     ])
     expect(columns.map(columnTitle)).toEqual([
       ...['Date', 'SPAN', 'Exposure (ELM)', 'Premium', 'Margin', 'Peak time', 'Net P&L', 'Files', 'Note'],
-      ...['File', 'SHA-256', 'Days'],
+      ...['File', 'SHA-256', 'Days', 'Note'],
     ])
   })
 })

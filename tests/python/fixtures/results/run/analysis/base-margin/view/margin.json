@@ -13,16 +13,19 @@
     {
       "days": 3,
       "file": "F_AEL_OPT_CONTRACTS_12102026.csv.gz",
+      "partial": false,
       "sha256": "9f8e"
     },
     {
       "days": 2,
       "file": "nsccl.20261012.i1",
+      "partial": true,
       "sha256": "1a2b"
     },
     {
       "days": 1,
       "file": "nsccl.20261015.i1",
+      "partial": false,
       "sha256": null
     }
   ],
@@ -36,7 +39,8 @@
     "Q-67",
     "Q-68",
     "Q-69",
-    "Q-70"
+    "Q-70",
+    "Q-71"
   ],
   "ssp_core_version": "0.1.0",
   "ssp_schema": 1,

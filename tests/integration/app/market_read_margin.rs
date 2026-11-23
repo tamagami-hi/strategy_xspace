@@ -175,6 +175,24 @@ async fn the_compact_tables_are_kept_beside_the_app_s_data_and_made_again_when_m
 }
 
 #[tokio::test]
+async fn a_margin_whose_tables_cannot_be_kept_is_still_worked_out() {
+    let span = SpanDays::new();
+    let ready = ready_with(Some(&span)).await;
+    store_days(&span, &ready);
+    let tables = ready.work.app.data_path().join("market/span");
+    std::fs::write(&tables, "where the tables would go").unwrap();
+    let (id, read) = asked(&ask_for(&ready.work, ready.run, "margin").await);
+    let ended = job_ended(&ready.work.app.pool, read).await;
+    assert_eq!(ended, ("done".to_string(), None));
+    let (_, output, _) = analysis(&ready.work.app.pool, id).await;
+    let view = ready.work.app.data_path().join(output).join("view");
+    let rows: Vec<MarginRow> = read_table(&view.join(MARGIN_FILE)).unwrap();
+    assert!(rows.iter().all(|row| row.m_t.is_some()), "{rows:?}");
+    assert!(tables.is_file());
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
 async fn with_no_span_folder_a_margin_is_unconfigured_and_every_other_kind_works() {
     let ready = ready_with(None).await;
     let work = &ready.work;

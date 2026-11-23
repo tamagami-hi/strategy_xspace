@@ -18,7 +18,7 @@ const MS_PER_SECOND: i64 = 1000;
 const JOIN: &str = ", ";
 const DETAIL_JOIN: &str = "; ";
 const DECISIONS: [&str; 5] = ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"];
-const OPEN: [&str; 6] = ["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70"];
+const OPEN: [&str; 7] = ["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70", "Q-71"];
 const NOT_MODELLED: [&str; 6] = [
     "delivery margin",
     "consolidated obligations",
@@ -38,6 +38,8 @@ pub struct MarginRow {
     pub peak_ts: Option<i64>,
     pub files: String,
     pub prior_eod: bool,
+    pub partial: bool,
+    pub carries_long_option: bool,
     pub excludes: Option<String>,
     pub unknown_reason: Option<String>,
     pub unknown_detail: Option<String>,
@@ -48,6 +50,7 @@ pub struct FileUsed {
     pub file: String,
     pub sha256: Option<String>,
     pub days: u32,
+    pub partial: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +90,8 @@ impl From<&MarginDay> for MarginRow {
             peak_ts: day.peak_second.map(|second| second as i64 * MS_PER_SECOND),
             files: names.join(JOIN),
             prior_eod: day.prior_eod,
+            partial: day.partial,
+            carries_long_option: day.carries_long_option,
             excludes: day
                 .excludes_delivery_margin
                 .then(|| DELIVERY_MARGIN.to_string()),
@@ -106,6 +111,7 @@ fn files_used(days: &[MarginDay]) -> Vec<FileUsed> {
             file: read.file.clone(),
             sha256: read.sha256.clone(),
             days,
+            partial: read.partial,
         })
         .collect()
 }
@@ -143,6 +149,8 @@ impl Table for MarginRow {
             field("peak_ts", DataType::Int64, true),
             field("files", DataType::Utf8, false),
             field("prior_eod", DataType::Boolean, false),
+            field("partial", DataType::Boolean, false),
+            field("carries_long_option", DataType::Boolean, false),
             field("excludes", DataType::Utf8, true),
             field("unknown_reason", DataType::Utf8, true),
             field("unknown_detail", DataType::Utf8, true),
@@ -160,6 +168,8 @@ impl Table for MarginRow {
             of(|row| row.peak_ts),
             strings(rows.iter().map(|row| row.files.as_str())),
             bools(rows.iter().map(|row| row.prior_eod)),
+            bools(rows.iter().map(|row| row.partial)),
+            bools(rows.iter().map(|row| row.carries_long_option)),
             optional_strings(rows.iter().map(|row| row.excludes.as_deref())),
             optional_strings(rows.iter().map(|row| row.unknown_reason.as_deref())),
             optional_strings(rows.iter().map(|row| row.unknown_detail.as_deref())),
@@ -169,12 +179,8 @@ impl Table for MarginRow {
     fn rows(columns: &mut Columns<'_>) -> Result<Vec<Self>, ResultsError> {
         let (date, span, elm, premium) =
             (columns.dates(), columns.i64(), columns.i64(), columns.i64());
-        let (m_t, peak_ts, files, prior_eod) = (
-            columns.i64(),
-            columns.i64(),
-            columns.strings(),
-            columns.bools(),
-        );
+        let (m_t, peak_ts, files) = (columns.i64(), columns.i64(), columns.strings());
+        let (prior_eod, partial, carries) = (columns.bools(), columns.bools(), columns.bools());
         let (excludes, reason, detail) = (columns.strings(), columns.strings(), columns.strings());
         let text = |column, row| text_at(column, row).map(str::to_string);
         (0..columns.rows())
@@ -188,6 +194,8 @@ impl Table for MarginRow {
                     peak_ts: at(peak_ts, row),
                     files: files.value(row).to_string(),
                     prior_eod: prior_eod.value(row),
+                    partial: partial.value(row),
+                    carries_long_option: carries.value(row),
                     excludes: text(excludes, row),
                     unknown_reason: text(reason, row),
                     unknown_detail: text(detail, row),

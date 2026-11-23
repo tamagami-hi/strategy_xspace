@@ -1,15 +1,22 @@
-import re
-from dataclasses import replace
-from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-
-import numpy as np
-import pyarrow as pa
 import pytest
 from builders import daily_view, day_row, view_of
+from margin_rows import (
+    FILE,
+    FIRST,
+    FIRST_DAY,
+    NONE,
+    RECORD,
+    SECOND,
+    SECOND_DAY,
+    THIRD_DAY,
+    UNREAD,
+    at,
+    computed,
+    of,
+    reading,
+)
 
 from ssp_worker.analyses import ANALYSES, FULL
-from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.margin import (
     ABOVE_CAPITAL,
     ANNUALISED,
@@ -24,96 +31,14 @@ from ssp_worker.analyses.margin import (
     MEAN,
     NAME,
     PEAK,
-    PLAIN,
     RETURN,
     STACK,
     UNKNOWN,
     compute,
 )
-from ssp_worker.inputs import InputRefused, Margin
+from ssp_worker.inputs import InputRefused
 from ssp_worker.job_record import analyses_of
-from ssp_worker.margin_inputs import MARGIN_ROWS
 from ssp_worker.report import figure_spec
-
-NONE = Seeded("1", np.random.default_rng(1))
-IST = timezone(timedelta(hours=5, minutes=30))
-FIRST_DAY, SECOND_DAY = date(2026, 11, 4), date(2026, 11, 5)
-REASONS = Path(__file__).resolve().parents[4] / "crates/ssp-core/src/margin/unknown.rs"
-FILE = "nsccl.20261104.i1"
-RECORD = {
-    "view": "base",
-    "underlying": "NIFTY",
-    "exchange": "NSE",
-    "days_held": 2,
-    "days_unknown": 0,
-    "files": [
-        {"file": "F_AEL_OPT_CONTRACTS_04112026.csv", "sha256": "ab", "days": 1},
-        {"file": FILE, "sha256": None, "days": 2},
-    ],
-    "decisions": ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"],
-    "open_questions": ["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70"],
-    "not_modelled": ["delivery margin", "ad hoc margin"],
-    "ssp_core_version": "0.1.0",
-}
-
-
-def at(day, hour, minute):
-    moment = datetime(day.year, day.month, day.day, hour, minute, tzinfo=IST)
-    return int(moment.timestamp() * 1000)
-
-
-FIRST = {
-    "date": FIRST_DAY,
-    "span": 9_002_500,
-    "elm": 6_240_000,
-    "premium": 0,
-    "m_t": 15_242_500,
-    "peak_ts": at(FIRST_DAY, 14, 5),
-    "files": f"{FILE}, nsccl.20261104.i2",
-    "prior_eod": False,
-    "excludes": None,
-    "unknown_reason": None,
-    "unknown_detail": None,
-}
-SECOND = FIRST | {
-    "date": SECOND_DAY,
-    "span": 10_000_000,
-    "elm": 6_000_000,
-    "premium": 500_000,
-    "m_t": 16_500_000,
-    "peak_ts": at(SECOND_DAY, 11, 6),
-    "files": FILE,
-}
-UNREAD = SECOND | {
-    "span": None,
-    "elm": None,
-    "m_t": None,
-    "peak_ts": None,
-    "files": "",
-    "unknown_reason": "no_file",
-    "unknown_detail": "no SPAN file was in force for NIFTY",
-}
-NETS = (150_000, -60_000, 0)
-
-
-def of(view, rows, **record):
-    schema = pa.schema(list(MARGIN_ROWS))
-    table = pa.Table.from_pylist(list(rows), schema=schema)
-    return replace(view, margin=Margin(table, RECORD | record))
-
-
-def viewed(rows, nets=NETS, capital=16_000_000, kept=2, sessions=250.0, **record):
-    view = daily_view(list(nets), start=FIRST_DAY, capital=capital, sessions=sessions)
-    view = replace(view, record=view.record | {"kept_days": kept})
-    return of(view, rows, **record)
-
-
-def computed(rows=(FIRST, SECOND), **changed):
-    return compute(viewed(rows, **changed), NONE, {})
-
-
-def reading(found):
-    return found["params"].get("reading")
 
 
 def test_it_is_asked_for_and_never_part_of_a_full_analysis():
@@ -210,39 +135,6 @@ def test_an_unknown_day_keeps_the_known_day_s_row_and_bar():
     assert note.endswith("1 of the 2 held days are unknown, not drawn.")
 
 
-def test_a_bse_index_says_the_one_reason_once_and_draws_nothing():
-    unread = UNREAD | {"unknown_detail": "no SPAN file was in force for SENSEX"}
-    rows = [unread, unread | {"date": FIRST_DAY}]
-    out = computed(rows, underlying="SENSEX", exchange="BSE", files=[])
-    assert reading(out.items[UNKNOWN]) == (
-        "2 with no SPAN file in force: SENSEX is a BSE index, "
-        "whose clearing corporation's files are not stored"
-    )
-    said = [reading(out.items[name]) for name in ITEMS if name != UNKNOWN]
-    assert said == [None] * (len(ITEMS) - 1)
-    assert out.figures == {}
-    assert out.tables[DAYS].num_rows == 2
-    assert out.tables[FILES].num_rows == 0
-
-
-def test_a_day_with_two_reasons_counts_under_each():
-    both = UNREAD | {"unknown_reason": "contract_missing, no_elm"}
-    found = computed([FIRST, both]).items[UNKNOWN]
-    assert found["value"] == 1
-    assert reading(found) == (
-        "1 with a held contract that is not in its file, 1 with no exposure margin rate"
-    )
-
-
-def test_every_reason_the_engine_writes_is_said_in_words():
-    codes = re.findall(r'=> "([a-z_]+)"', REASONS.read_text())
-    assert len(codes) == 8
-    assert sorted(codes) == sorted(PLAIN)
-    for code in codes:
-        found = computed([FIRST, UNREAD | {"unknown_reason": code}]).items[UNKNOWN]
-        assert "_" not in reading(found)
-
-
 def test_an_unknown_net_day_leaves_the_returns_null_and_keeps_the_margin():
     dates = [FIRST_DAY, SECOND_DAY]
     rows = [day_row(dates[0], 150_000), day_row(dates[1], -60_000, net_pnl=None)]
@@ -255,14 +147,36 @@ def test_an_unknown_net_day_leaves_the_returns_null_and_keeps_the_margin():
     assert out.tables[DAYS].to_pylist()[1]["net_pnl"] is None
 
 
-def test_a_day_held_across_a_gap_has_a_margin_and_no_daily_return():
+def test_a_day_held_across_a_gap_has_a_margin_and_leaves_every_return_null():
     gap = day_row(SECOND_DAY, 0, status="no_data", net_pnl=None, gross_pnl=None)
     view = view_of([day_row(FIRST_DAY, 150_000), gap], capital=16_000_000)
     items = compute(of(view, [FIRST, SECOND]), NONE, {}).items
     assert items[PEAK]["value"] == 165_000.0
-    assert items[DAILY_RETURN]["value"] is None
-    assert items[DAILY_RETURN]["needs"] == "every day's net P&L"
-    assert items[RETURN]["value"] == pytest.approx(150_000 / 16_500_000)
+    for name in (RETURN, ANNUALISED, DAILY_RETURN, DRAWDOWN):
+        assert items[name]["value"] is None, name
+        assert items[name]["needs"] == "every day's net P&L", name
+
+
+def test_a_gap_day_that_held_nothing_leaves_every_return_known():
+    gap = day_row(THIRD_DAY, 0, status="no_data", net_pnl=None, gross_pnl=None)
+    days = [day_row(FIRST_DAY, 150_000), day_row(SECOND_DAY, -60_000), gap]
+    view = view_of(days, capital=16_000_000)
+    items = compute(of(view, [FIRST, SECOND]), NONE, {}).items
+    assert items[RETURN]["value"] == pytest.approx(90_000 / 16_500_000)
+    assert items[ANNUALISED]["value"] == pytest.approx(90_000 / 16_500_000 * 250 / 2)
+    assert items[DRAWDOWN]["value"] == pytest.approx(60_000 / 16_500_000)
+    assert items[DAILY_RETURN]["value"] is not None
+
+
+def test_an_unknown_day_that_held_nothing_leaves_only_the_daily_return_known():
+    unread = day_row(THIRD_DAY, 0, net_pnl=None)
+    days = [day_row(FIRST_DAY, 150_000), day_row(SECOND_DAY, -60_000), unread]
+    view = view_of(days, capital=16_000_000)
+    items = compute(of(view, [FIRST, SECOND]), NONE, {}).items
+    for name in (RETURN, ANNUALISED, DRAWDOWN):
+        assert items[name]["value"] is None, name
+        assert items[name]["needs"] == "every day's net P&L", name
+    assert items[DAILY_RETURN]["value"] is not None
 
 
 def test_a_day_that_blocked_nothing_is_no_division_by_zero():
@@ -291,23 +205,6 @@ def test_a_view_that_held_nothing_says_so():
     assert out.tables[DAYS].num_rows == 0
 
 
-def test_the_stand_in_and_the_floor_are_said_on_the_day_and_in_the_items():
-    row = FIRST | {"prior_eod": True, "excludes": "delivery_margin"}
-    out = computed([row, SECOND], kept=3)
-    stood_in = (
-        "the previous session's end-of-day file stood in until the day's first file"
-    )
-    notes = [row["note"] for row in out.tables[DAYS].to_pylist()]
-    assert notes == [f"{stood_in}; a floor: the delivery margin is not in it", ""]
-    held = reading(out.items[HELD])
-    assert held.startswith("2 of the view's 3 kept days held a position")
-    assert held.endswith(f"on 1 of them {stood_in}")
-    assert reading(out.items[PEAK]) == (
-        "reached on 2026-11-05 at 11:06:00; "
-        "a floor on 1 of the days, which leave out delivery margin"
-    )
-
-
 def test_the_days_table_holds_paise_the_moment_and_the_files():
     out = computed()
     rows = out.tables[DAYS].to_pylist()
@@ -322,7 +219,14 @@ def test_the_days_table_holds_paise_the_moment_and_the_files():
         "files": f"{FILE}, nsccl.20261104.i2",
         "note": "",
     }
-    assert out.tables[FILES].to_pylist() == RECORD["files"]
+    files = out.tables[FILES].to_pylist()
+    assert [row["file"] for row in files] == [each["file"] for each in RECORD["files"]]
+    assert [row["sha256"] for row in files] == ["ab", None]
+    assert [row["days"] for row in files] == [1, 2]
+    assert [row["note"] for row in files] == [
+        "",
+        "the files were stored only in part",
+    ]
 
 
 def test_the_bar_stacks_the_three_parts_in_rupees_with_the_label_in_words():

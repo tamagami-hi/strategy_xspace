@@ -1,7 +1,7 @@
 use super::compact;
 use super::name::SpanName;
 use super::read::read_span;
-use super::refusal::Refusal;
+use super::refusal::{Refusal, unread};
 use super::table::SpanTable;
 use aws_lc_rs::digest::{SHA256, digest};
 use std::collections::BTreeSet;
@@ -10,10 +10,11 @@ use std::fs;
 use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};
 use std::process;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use zstd::stream::read::Decoder;
 
-static WRITES: AtomicU64 = AtomicU64::new(0);
+const PARTIAL: &str = ".partial";
+static WRITING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stored {
@@ -23,16 +24,14 @@ pub struct Stored {
     pub table: PathBuf,
 }
 
-#[derive(Debug, thiserror::Error)]
-pub enum OpenError {
-    #[error(transparent)]
-    Refused(#[from] Refusal),
-    #[error("{path}: {reason}")]
-    Table { path: PathBuf, reason: String },
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Opened {
+    pub table: SpanTable,
+    pub unkept: Option<String>,
 }
 
 pub(super) fn verified(path: &Path, sha256: &str) -> Result<Vec<u8>, Refusal> {
-    let bytes = fs::read(path).map_err(|error| Refusal::Read(error.to_string()))?;
+    let bytes = fs::read(path).map_err(|error| unread(&error))?;
     let mut found = String::new();
     for byte in digest(&SHA256, &bytes).as_ref() {
         write!(found, "{byte:02x}").map_err(|error| Refusal::Read(error.to_string()))?;
@@ -47,16 +46,19 @@ pub(super) fn verified(path: &Path, sha256: &str) -> Result<Vec<u8>, Refusal> {
 }
 
 impl Stored {
-    pub fn open(&self, wanted: &BTreeSet<String>) -> Result<SpanTable, OpenError> {
+    pub fn open(&self, wanted: &BTreeSet<String>) -> Result<Opened, Refusal> {
         if let Some(table) = self.kept(wanted) {
-            return Ok(table);
+            return Ok(Opened {
+                table,
+                unkept: None,
+            });
         }
         let mut table = self.parse()?;
-        self.keep(&table)?;
+        let unkept = self.keep(&table).err();
         table
             .commodities
             .retain(|symbol, _| wanted.contains(symbol));
-        Ok(table)
+        Ok(Opened { table, unkept })
     }
 
     fn kept(&self, wanted: &BTreeSet<String>) -> Option<SpanTable> {
@@ -77,11 +79,8 @@ impl Stored {
         read_span(BufReader::new(decoder), self.name)
     }
 
-    fn keep(&self, table: &SpanTable) -> Result<(), OpenError> {
-        let failed = |reason: String| OpenError::Table {
-            path: self.table.clone(),
-            reason,
-        };
+    fn keep(&self, table: &SpanTable) -> Result<(), String> {
+        let failed = |reason: String| format!("{}: {reason}", self.table.display());
         let bytes =
             compact::encode(table, &self.sha256).map_err(|error| failed(error.to_string()))?;
         write_whole(&self.table, &bytes).map_err(|error| failed(error.to_string()))
@@ -92,10 +91,23 @@ fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let folder = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(folder)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let write = WRITES.fetch_add(1, Ordering::Relaxed);
-    let partial = folder.join(format!(".{name}.{}-{write}.partial", process::id()));
+    let hidden = format!(".{name}.");
+    let _writing = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    remove_leftovers(folder, &hidden)?;
+    let partial = folder.join(format!("{hidden}{}{PARTIAL}", process::id()));
     fs::write(&partial, bytes)?;
     fs::rename(&partial, path)
+}
+
+fn remove_leftovers(folder: &Path, hidden: &str) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(hidden) && name.ends_with(PARTIAL) {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

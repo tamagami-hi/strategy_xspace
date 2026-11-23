@@ -104,7 +104,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
    | `SSP_CACHE_BUDGET_GIB` | the replay store's budget, your number (CACHE-3); empty, nothing is transcoded and every day replays from the archive |
    | `SSP_LOT_MASTER_URL` | as `.env.example` holds it |
 
-   `SSP_SPAN_DIR` stays empty like the other paths: compose sets it to the mount, `/data/span`. A deploy refuses to start when the folder is missing, because docker would create it as root and the script that fetches the files could no longer write there.
+   `SSP_SPAN_DIR` stays empty like the other paths: compose sets it to the mount, `/data/span`. A deploy refuses to start when the folder is missing, because docker would create it as root and the script that fetches the files could no longer write there. It warns when uid 10001 cannot list the newest day or read its first file, as Diagnose does from the modes, and a rollback is never refused for the folder: a release before it mounts none.
 
    Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
 3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.

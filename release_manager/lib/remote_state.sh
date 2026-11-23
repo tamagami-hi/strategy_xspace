@@ -123,6 +123,17 @@ if [[ -d "$span" ]]; then
     echo "SPAN=present"
     echo "SPAN_DAYS=$(find "$span" -mindepth 2 -maxdepth 2 -type d -name '[0-9]*-[0-9]*-[0-9]*' 2>/dev/null | wc -l)"
     echo "SPAN_NEWEST=$(find "$span" -mindepth 2 -maxdepth 2 -type d -name '[0-9]*-[0-9]*-[0-9]*' -printf '%f\n' 2>/dev/null | sort | tail -n1)"
+    # The containers' uid owns none of it, so what the modes give to others is what
+    # it reads: the folders down to the newest day, and that day's files.
+    newest="$(find "$span" -mindepth 2 -maxdepth 2 -type d -name '[0-9]*-[0-9]*-[0-9]*' 2>/dev/null | sort | tail -n1)"
+    if [[ -z "$newest" ]]; then
+        echo "SPAN_READABLE=empty"
+    elif [[ -n "$(find "$span" "${newest%/*}" "$newest" -maxdepth 0 ! -uid "$data_uid" ! -perm -o=rx 2>&1)" \
+         || -n "$(find "$newest" -type f ! -uid "$data_uid" ! -perm -o=r 2>&1)" ]]; then
+        echo "SPAN_READABLE=no"
+    else
+        echo "SPAN_READABLE=yes"
+    fi
 else
     echo "SPAN=missing"
 fi

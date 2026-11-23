@@ -92,6 +92,10 @@ impl Position {
         self.kind == UnderlyingKind::Stock && self.contract.is_some()
     }
 
+    pub fn is_long_option_carried_into(&self, date: Date) -> bool {
+        self.is_option() && self.quantity > 0 && self.entry_date < date
+    }
+
     pub fn held_on(&self, date: Date) -> bool {
         let left = self.leaving.is_some_and(|leaving| leaving.date < date);
         let expired = self.expiry().is_some_and(|expiry| expiry < date);

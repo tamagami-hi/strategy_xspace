@@ -121,6 +121,11 @@ op_diagnose() {
     fi
     if [[ "$(rs SPAN)" == present ]]; then
         ok "SPAN files present: $(rs SPAN_DAYS) day folder(s), newest $(rs SPAN_NEWEST)"
+        case "$(rs SPAN_READABLE)" in
+            yes)   ok "the newest day's folder and files are readable by uid $(paths_get "$paths_file" .data.uid)" ;;
+            empty) warn "no day is stored yet: every margin reads unknown until one is" ;;
+            *)     warn "uid $(paths_get "$paths_file" .data.uid) cannot read the newest day: margins will read unreadable" ;;
+        esac
     else
         err "no SPAN folder at $(paths_get "$paths_file" .data.span_root)"; blockers=$((blockers+1))
     fi

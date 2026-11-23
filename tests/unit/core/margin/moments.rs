@@ -1,4 +1,4 @@
-use super::{Clearings, DayBook, Hours, Moment, Stay, last_second};
+use super::{Clearings, DayBook, Hours, Marks, Moment, Stay, last_second};
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::margin::files::Shelf;
@@ -8,6 +8,7 @@ use crate::margin::support::{ATM, LOT, MONTHLY, NEXT_MONTHLY};
 use crate::results::trades::Trade;
 use crate::span::name::Kind;
 use crate::span::support::{BEGIN_OF_DAY, DAY, call, future, put, symbols};
+use std::cell::Cell;
 use time::macros::time;
 
 fn hours() -> Hours {
@@ -84,13 +85,14 @@ fn moments(trades: &[Trade]) -> (Vec<Moment>, Option<i64>) {
     let shelf = Shelf {
         folder: &folder,
         holidays: &[],
+        warned: &Cell::new(false),
     };
     let until = last_second(&stays());
     let wanted = symbols(&["NIFTY"]);
-    let clearing = shelf.open(Exchange::Nse, DAY, &wanted, until).unwrap();
+    let clearing = shelf.open(Exchange::Nse, DAY, &wanted, until);
     let clearings = Clearings::from([(Exchange::Nse, clearing)]);
     let found = DayBook::new(DAY, stays(), &clearings).moments();
-    let day = DayBook::new(DAY, stays(), &clearings).finish(false);
+    let day = DayBook::new(DAY, stays(), &clearings).finish(Marks::default());
     (found, day.m_t)
 }
 

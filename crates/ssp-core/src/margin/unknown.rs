@@ -4,6 +4,7 @@ use std::fmt;
 pub enum Unknown {
     NoFile { underlying: String },
     FileRefused { file: String, why: String },
+    Unreadable { file: String, why: String },
     ContractMissing { contract: String, file: String },
     NoElm { contract: String },
     NotInSpan { symbol: String },
@@ -17,6 +18,7 @@ impl Unknown {
         match self {
             Self::NoFile { .. } => "no_file",
             Self::FileRefused { .. } => "file_refused",
+            Self::Unreadable { .. } => "unreadable",
             Self::ContractMissing { .. } => "contract_missing",
             Self::NoElm { .. } => "no_elm",
             Self::NotInSpan { .. } => "not_in_span",
@@ -30,6 +32,7 @@ impl Unknown {
         match self {
             Self::NoFile { underlying } => format!("no SPAN file was in force for {underlying}"),
             Self::FileRefused { file, why } => format!("{file}: {why}"),
+            Self::Unreadable { file, why } => format!("{file} could not be read: {why}"),
             Self::ContractMissing { contract, file } => format!("{contract} is not in {file}"),
             Self::NoElm { contract } => format!("{contract} has no exposure margin rate"),
             Self::NotInSpan { symbol } => {

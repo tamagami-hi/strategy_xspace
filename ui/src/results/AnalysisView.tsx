@@ -16,6 +16,7 @@ import {
   groupAbout,
   groupOfFigure,
   groupOfItem,
+  itemPlace,
 } from './analysisLabels'
 import { REPLACED, endedText, isReplaced, requestedText, unfinishedText } from './analysisStatus'
 import { ReportTable } from './ReportTable'
@@ -90,7 +91,7 @@ function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: read
   if (isReplaced(detail) || isGone(report.error)) {
     return <p className={styles.note}>{REPLACED}</p>
   }
-  const items = Object.entries(report.data?.items ?? {})
+  const items = Object.entries(report.data?.items ?? {}).toSorted(([left], [right]) => itemPlace(left) - itemPlace(right))
   const groups = GROUP_ORDER.map((title) => ({
     title,
     items: items.filter(([name]) => groupOfItem(name) === title),

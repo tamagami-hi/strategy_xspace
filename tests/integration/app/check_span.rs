@@ -95,6 +95,21 @@ fn a_refused_file_a_refused_manifest_and_a_missing_one_are_named_and_the_exit_sa
 }
 
 #[test]
+fn a_day_that_cannot_be_read_is_listed_and_named_and_the_others_are_read() {
+    let days = SpanDays::new();
+    days.fixture_day();
+    let path = days.day("2026-11-05");
+    std::os::unix::fs::symlink(&path, &path).unwrap();
+    let (code, report) = check(&days, &[]);
+    assert_eq!(code, Some(1), "{report}");
+    assert_eq!(report["totals"]["days"], 2);
+    assert_eq!(report["totals"]["files"], 1);
+    let refused = report["days"][1]["refused"].as_str().unwrap();
+    let expected = "2026-11-05: it could not be read: ";
+    assert!(refused.starts_with(expected), "{refused}");
+}
+
+#[test]
 fn a_book_s_margin_is_printed_scenario_by_scenario() {
     let days = SpanDays::new();
     days.fixture_day();

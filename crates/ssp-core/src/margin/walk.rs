@@ -1,4 +1,4 @@
-use super::day::{Clearings, DayBook, Hours, MarginDay, Stay, last_second};
+use super::day::{Clearings, DayBook, Hours, MarginDay, Marks, Stay, last_second};
 use super::files::Shelf;
 use super::position::Position;
 use super::sessions::sessions_to;
@@ -8,8 +8,8 @@ use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::span::folder::SpanFolder;
-use crate::span::stored::OpenError;
 use crate::tables::{HolidayRow, Segment, SessionRow, session_in_force};
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use time::Date;
@@ -31,8 +31,12 @@ pub enum MarginError {
     Stopped,
     #[error("trade {0} names no contract")]
     Trade(u32),
-    #[error(transparent)]
-    Table(#[from] OpenError),
+    #[error("trade {trade} is of {found}, and the view of {view}")]
+    Mixed {
+        trade: u32,
+        found: &'static str,
+        view: &'static str,
+    },
 }
 
 pub fn margin_days(
@@ -58,21 +62,44 @@ pub fn margin_days(
         .map(|day| (day.day.date, held(day.day.date)))
         .filter(|(_, held)| !held.is_empty())
         .collect();
+    of_one_exchange(given, &positions)?;
+    let warned = Cell::new(false);
     let total = days.len();
     let mut read = Vec::with_capacity(total);
     for (date, held) in days {
         if stop.load(Ordering::Relaxed) {
             return Err(MarginError::Stopped);
         }
-        read.push(read_day(given, date, &held)?);
+        read.push(read_day(given, date, &held, &warned));
         progress(read.len(), total);
     }
     Ok(read)
 }
 
-fn read_day(given: &Given<'_>, date: Date, held: &[&Position]) -> Result<MarginDay, MarginError> {
+fn of_one_exchange(given: &Given<'_>, positions: &[Position]) -> Result<(), MarginError> {
+    let found = |position: &Position| Some((position.trade, position.exchange()?));
+    let mut found = positions.iter().filter_map(found);
+    match found.find(|(_, exchange)| *exchange != given.exchange) {
+        None => Ok(()),
+        Some((trade, exchange)) => Err(MarginError::Mixed {
+            trade,
+            found: exchange.name(),
+            view: given.exchange.name(),
+        }),
+    }
+}
+
+fn read_day(given: &Given<'_>, date: Date, held: &[&Position], warned: &Cell<bool>) -> MarginDay {
+    let marks = Marks {
+        carries_long_option: held
+            .iter()
+            .any(|position| position.is_long_option_carried_into(date)),
+        excludes_delivery_margin: held
+            .iter()
+            .any(|position| in_delivery_window(given, date, position)),
+    };
     let Some(row) = session_in_force(given.sessions, given.exchange, Segment::Fo, date) else {
-        return Ok(unread(date, Unknown::NoSession));
+        return unread(date, marks, Unknown::NoSession);
     };
     let stays: Vec<Stay<'_>> = held
         .iter()
@@ -81,16 +108,14 @@ fn read_day(given: &Given<'_>, date: Date, held: &[&Position]) -> Result<MarginD
     let shelf = Shelf {
         folder: given.folder,
         holidays: given.holidays,
+        warned,
     };
     let until = last_second(&stays);
     let mut clearings = Clearings::new();
     for (exchange, wanted) in wanted(held) {
-        clearings.insert(exchange, shelf.open(exchange, date, &wanted, until)?);
+        clearings.insert(exchange, shelf.open(exchange, date, &wanted, until));
     }
-    let delivered = held
-        .iter()
-        .any(|position| in_delivery_window(given, date, position));
-    Ok(DayBook::new(date, stays, &clearings).finish(delivered))
+    DayBook::new(date, stays, &clearings).finish(marks)
 }
 
 fn hours(row: &SessionRow, date: Date, kind: UnderlyingKind) -> Hours {
@@ -122,7 +147,7 @@ fn in_delivery_window(given: &Given<'_>, date: Date, position: &Position) -> boo
     })
 }
 
-fn unread(date: Date, unknown: Unknown) -> MarginDay {
+fn unread(date: Date, marks: Marks, unknown: Unknown) -> MarginDay {
     MarginDay {
         date,
         span: None,
@@ -132,7 +157,9 @@ fn unread(date: Date, unknown: Unknown) -> MarginDay {
         peak_second: None,
         files: BTreeSet::new(),
         prior_eod: false,
-        excludes_delivery_margin: false,
+        partial: false,
+        carries_long_option: marks.carries_long_option,
+        excludes_delivery_margin: marks.excludes_delivery_margin,
         unknown: BTreeSet::from([unknown]),
     }
 }
@@ -141,11 +168,20 @@ fn unread(date: Date, unknown: Unknown) -> MarginDay {
 #[path = "../../../../tests/unit/core/margin/in_force.rs"]
 mod in_force;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/partial.rs"]
+mod partial;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/steps.rs"]
 mod steps;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/unkept.rs"]
+mod unkept;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/unknowns.rs"]
 mod unknowns;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/unreadable.rs"]
+mod unreadable;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/views.rs"]
 mod views;

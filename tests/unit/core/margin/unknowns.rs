@@ -269,6 +269,10 @@ fn every_reason_has_the_plan_s_code() {
             file: underlying(),
             why: underlying(),
         },
+        Unknown::Unreadable {
+            file: underlying(),
+            why: underlying(),
+        },
         Unknown::ContractMissing {
             contract: underlying(),
             file: underlying(),
@@ -291,6 +295,7 @@ fn every_reason_has_the_plan_s_code() {
         [
             "no_file",
             "file_refused",
+            "unreadable",
             "contract_missing",
             "no_elm",
             "not_in_span",
@@ -337,6 +342,45 @@ fn a_stock_future_in_its_delivery_window_marks_the_day_a_floor() {
 }
 
 #[test]
+fn a_view_whose_trades_are_of_two_exchanges_is_refused_and_no_session_is_guessed() {
+    let store = Store::new();
+    store.whole_day(DAY);
+    let mixed = [
+        short().remove(0),
+        of_underlying(
+            Trade {
+                trade_id: 2,
+                ..short().remove(0)
+            },
+            "SENSEX",
+        ),
+    ];
+    let walked = |trades: &[Trade], exchange: Exchange| {
+        let given = Given {
+            trades,
+            days: &days(&[DAY]),
+            exchange,
+            sessions: &sessions(),
+            holidays: &[],
+            folder: &store.folder(),
+        };
+        margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false))
+    };
+    for (exchange, trade, found) in [(Exchange::Nse, 2, "BSE"), (Exchange::Bse, 1, "NSE")] {
+        let refused = walked(&mixed, exchange);
+        let view = exchange.name();
+        assert!(
+            matches!(&refused, Err(MarginError::Mixed { trade: of, found: is, view: was })
+                if *of == trade && *is == found && *was == view),
+            "{refused:?}"
+        );
+    }
+    let said = walked(&mixed, Exchange::Nse).unwrap_err().to_string();
+    assert_eq!(said, "trade 2 is of BSE, and the view of NSE");
+    assert!(walked(&mixed[..1], Exchange::Nse).is_ok());
+}
+
+#[test]
 fn a_walk_that_is_stopped_or_holds_a_trade_of_no_contract_gives_no_days() {
     let store = Store::new();
     store.whole_day(DAY);
@@ -363,7 +407,4 @@ fn a_walk_that_is_stopped_or_holds_a_trade_of_no_contract_gives_no_days() {
         walked(&nameless, false),
         Err(MarginError::Trade(1))
     ));
-    fs::remove_dir_all(store.published().parent().unwrap().join("tables")).ok();
-    fs::write(store.published().parent().unwrap().join("tables"), "").unwrap();
-    assert!(matches!(walked(&trades, false), Err(MarginError::Table(_))));
 }

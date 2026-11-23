@@ -76,6 +76,7 @@ ssp_deploy_main() {
     ssp_assert_docker
     ssp_assert_env
     ssp_assert_data_mounts
+    ssp_assert_span_folder
     ssp_use_version "$incoming"
     ssp_validate_compose
 
@@ -104,6 +105,7 @@ ssp_deploy_main() {
 
     step "11/13 start the stack"
     ssp_prepare_app_data "$incoming"
+    ssp_check_span_readable "$incoming"
     ssp_remove_placeholder
     # --remove-orphans is scoped to this compose project, so it removes only a
     # service this stack renamed between releases, never another stack's
@@ -155,6 +157,7 @@ ssp_reload_main() {
     ssp_assert_docker
     ssp_assert_env
     ssp_assert_data_mounts
+    ssp_assert_span_folder
     current="$(ssp_current_version)"
     [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"
     ssp_use_version "$current"

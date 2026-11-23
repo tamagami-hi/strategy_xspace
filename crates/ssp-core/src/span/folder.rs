@@ -1,7 +1,7 @@
 use super::compact::VERSION;
 use super::elm::stored::{ElmFile, contract_file, stock_file};
 use super::name::{Kind, SpanName};
-use super::refusal::{Refusal, Refused, bad_value};
+use super::refusal::{Refusal, Refused, bad_value, unread};
 use super::stored::Stored;
 use crate::archive::layout::parse_date;
 use crate::clock::unix_second;
@@ -87,9 +87,16 @@ fn clearing(exchange: Exchange) -> Option<&'static str> {
 }
 
 fn manifest_of(folder: &Path) -> Result<Manifest, Refusal> {
-    let bytes =
-        fs::read(folder.join(MANIFEST)).map_err(|error| Refusal::Read(error.to_string()))?;
+    let bytes = fs::read(folder.join(MANIFEST)).map_err(|error| unread(&error))?;
     serde_json::from_slice(&bytes).map_err(|error| Refusal::Malformed(error.to_string()))
+}
+
+fn is_folder(path: &Path) -> io::Result<bool> {
+    match fs::metadata(path) {
+        Ok(found) => Ok(found.is_dir()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
 }
 
 fn zip_time(entry: &Entry) -> Result<PrimitiveDateTime, Refusal> {
@@ -109,7 +116,7 @@ impl SpanFolder {
     }
 
     pub fn holds(&self, exchange: Exchange, date: Date) -> bool {
-        self.folder(exchange, date).is_some()
+        !matches!(self.folder(exchange, date), Ok(None))
     }
 
     pub fn dates(&self, exchange: Exchange) -> io::Result<Vec<Date>> {
@@ -121,13 +128,14 @@ impl SpanFolder {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
             let date = parse_date(name.strip_suffix(PARTIAL).unwrap_or(&name));
-            dates.extend(date.filter(|_| entry.path().is_dir()));
+            let holds = is_folder(&entry.path()).unwrap_or(true);
+            dates.extend(date.filter(|_| holds));
         }
         Ok(dates.into_iter().collect())
     }
 
     pub fn day(&self, exchange: Exchange, date: Date) -> Result<Option<SpanDay>, Refused> {
-        let Some(folder) = self.folder(exchange, date) else {
+        let Some(folder) = self.folder(exchange, date)? else {
             return Ok(None);
         };
         self.read(&folder, date).map(Some).map_err(|refusal| {
@@ -136,12 +144,26 @@ impl SpanFolder {
         })
     }
 
-    fn folder(&self, exchange: Exchange, date: Date) -> Option<PathBuf> {
-        let clearing = self.published.join(clearing(exchange)?);
-        [date.to_string(), format!("{date}{PARTIAL}")]
-            .into_iter()
-            .map(|name| clearing.join(name))
-            .find(|folder| folder.is_dir())
+    fn folder(&self, exchange: Exchange, date: Date) -> Result<Option<PathBuf>, Refused> {
+        let Some(clearing) = clearing(exchange) else {
+            return Ok(None);
+        };
+        let clearing = self.published.join(clearing);
+        for name in [date.to_string(), format!("{date}{PARTIAL}")] {
+            let folder = clearing.join(&name);
+            match is_folder(&folder) {
+                Ok(true) => return Ok(Some(folder)),
+                Ok(false) => {}
+                Err(error) => {
+                    let refusal = unread(&error);
+                    return Err(Refused {
+                        file: name,
+                        refusal,
+                    });
+                }
+            }
+        }
+        Ok(None)
     }
 
     fn read(&self, folder: &Path, date: Date) -> Result<SpanDay, Refusal> {

@@ -18,6 +18,8 @@ fn known(date: Date, span: i64, premium: i64, peak_ts: i64) -> MarginRow {
         peak_ts: Some(peak_ts),
         files: format!("{CONTRACTS}, {BEGIN}"),
         prior_eod: false,
+        partial: false,
+        carries_long_option: false,
         excludes: None,
         unknown_reason: None,
         unknown_detail: None,
@@ -30,7 +32,11 @@ pub fn days() -> Vec<MarginRow> {
         excludes: Some("delivery_margin".to_string()),
         ..known(date!(2026 - 10 - 12), 9_002_500, 0, PEAK)
     };
-    let second = known(date!(2026 - 10 - 13), 6_000_000_000, 500_000, PEAK + DAY_MS);
+    let second = MarginRow {
+        partial: true,
+        carries_long_option: true,
+        ..known(date!(2026 - 10 - 13), 6_000_000_000, 500_000, PEAK + DAY_MS)
+    };
     let unknown = MarginRow {
         span: None,
         elm: None,
@@ -53,6 +59,7 @@ pub fn record() -> MarginRecord {
         file: name.to_string(),
         sha256: sha256.map(str::to_string),
         days,
+        partial: name == BEGIN,
     };
     MarginRecord {
         view: "base".to_string(),
@@ -66,7 +73,7 @@ pub fn record() -> MarginRecord {
             file("nsccl.20261015.i1", None, 1),
         ],
         decisions: words(&["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"]),
-        open_questions: words(&["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70"]),
+        open_questions: words(&["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70", "Q-71"]),
         not_modelled: words(&["delivery margin", "ad hoc margin"]),
         ssp_core_version: "0.1.0".to_string(),
     }

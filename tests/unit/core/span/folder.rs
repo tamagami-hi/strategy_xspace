@@ -6,6 +6,7 @@ use crate::span::refusal::Refusal;
 use crate::span::support::{CONTRACT_ELM, DAY};
 use serde_json::json;
 use std::fs;
+use std::os::unix::fs::symlink;
 use time::macros::{date, datetime};
 
 const NSE: Exchange = Exchange::Nse;
@@ -45,6 +46,28 @@ fn a_partial_day_is_read_and_a_complete_one_before_it() {
     store.whole_day(DAY);
     let day = store.folder().day(NSE, DAY).unwrap().unwrap();
     assert!(day.spans[0].stored.source.starts_with(store.day(DAY)));
+}
+
+#[test]
+fn a_folder_that_cannot_be_read_is_held_and_unreadable_and_a_missing_one_is_neither() {
+    let store = Store::new();
+    let path = store.day(DAY);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    symlink(&path, &path).unwrap();
+    let folder = store.folder();
+    assert!(folder.holds(NSE, DAY));
+    let refused = folder.day(NSE, DAY).unwrap_err();
+    assert_eq!(refused.file, "2026-11-04");
+    assert!(
+        matches!(&refused.refusal, Refusal::Unreadable(_)),
+        "{refused}"
+    );
+    assert_eq!(folder.dates(NSE).unwrap(), [DAY]);
+    fs::remove_file(&path).unwrap();
+    symlink(path.with_file_name("gone"), &path).unwrap();
+    assert!(!folder.holds(NSE, DAY));
+    assert_eq!(folder.day(NSE, DAY), Ok(None));
+    assert_eq!(folder.dates(NSE).unwrap(), []);
 }
 
 #[test]

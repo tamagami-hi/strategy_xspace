@@ -13,6 +13,7 @@ const STILL_OPEN: u64 = u64::MAX;
 pub struct FileRead {
     pub file: String,
     pub sha256: Option<String>,
+    pub partial: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +26,8 @@ pub struct MarginDay {
     pub peak_second: Option<u64>,
     pub files: BTreeSet<FileRead>,
     pub prior_eod: bool,
+    pub partial: bool,
+    pub carries_long_option: bool,
     pub excludes_delivery_margin: bool,
     pub unknown: BTreeSet<Unknown>,
 }
@@ -35,6 +38,12 @@ pub(super) struct Moment {
     pub(super) span: Option<i64>,
     pub(super) elm: Option<i64>,
     pub(super) premium: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Marks {
+    pub(super) carries_long_option: bool,
+    pub(super) excludes_delivery_margin: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -57,6 +66,7 @@ pub(super) struct DayBook<'a> {
     clearings: &'a Clearings,
     files: BTreeSet<FileRead>,
     prior_eod: bool,
+    partial: bool,
     unknown: BTreeSet<Unknown>,
 }
 
@@ -117,6 +127,7 @@ impl<'a> DayBook<'a> {
             clearings,
             files: BTreeSet::new(),
             prior_eod: false,
+            partial: clearings.values().any(|clearing| clearing.partial),
             unknown: BTreeSet::new(),
         }
     }
@@ -188,6 +199,7 @@ impl<'a> DayBook<'a> {
         })?;
         self.files.insert(file.read());
         self.prior_eod |= file.prior;
+        self.partial |= file.partial;
         Ok((clearing, file))
     }
 
@@ -257,7 +269,7 @@ impl<'a> DayBook<'a> {
         i64::try_from(payable.max(0)).ok()
     }
 
-    pub(super) fn finish(mut self, excludes_delivery_margin: bool) -> MarginDay {
+    pub(super) fn finish(mut self, marks: Marks) -> MarginDay {
         let moments = self.moments();
         let peak = moments.iter().rev().max_by_key(|moment| moment.total());
         let known = self.unknown.is_empty() && moments.iter().all(|m| m.total().is_some());
@@ -281,7 +293,9 @@ impl<'a> DayBook<'a> {
             peak_second: peak.map(|moment| moment.second),
             files: self.files,
             prior_eod: self.prior_eod,
-            excludes_delivery_margin,
+            partial: self.partial,
+            carries_long_option: marks.carries_long_option,
+            excludes_delivery_margin: marks.excludes_delivery_margin,
             unknown: self.unknown,
         }
     }

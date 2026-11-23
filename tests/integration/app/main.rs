@@ -64,6 +64,7 @@ mod isolation_routes;
 mod job_times;
 mod jobs;
 mod lapsed;
+mod later_kind;
 mod limits;
 mod lock_order;
 mod login;

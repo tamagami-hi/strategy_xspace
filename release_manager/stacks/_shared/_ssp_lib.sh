@@ -256,20 +256,68 @@ ssp_assert_owned_by_app() {
         || die "$what $dir belongs to uid $owner, the containers run as ${P[data_uid]}"
 }
 
-# ssp_assert_data_mounts — the archive and the SPAN folder must exist, and the
-# cache and the app data must belong to the containers' uid. None is created or
-# repaired here: the archive is tickvault's, the SPAN files are the operator's
-# script's, and fixing an owner needs the operator's sudo. Docker would make a
-# missing SPAN folder as root, where that script could no longer write. The deploy
+# ssp_assert_data_mounts — the archive must exist, and the cache and the app data
+# must belong to the containers' uid. None is created or repaired here: the
+# archive is tickvault's, and fixing an owner needs the operator's sudo. The deploy
 # user cannot read the archive's files (uid 10001, mode 0600), so readability is
 # proved by the app at start, not here.
 ssp_assert_data_mounts() {
     [[ -d "${P[data_archive]}" ]] || die "market data archive missing: ${P[data_archive]}"
-    [[ -d "${P[data_span]}" ]] \
-        || die "SPAN folder missing: ${P[data_span]} — as the user that fetches the files, run: mkdir -p ${P[data_span]}"
     ssp_assert_owned_by_app "replay cache" "${P[data_cache]}"
     ssp_assert_owned_by_app "app data" "${P[data_app]}"
-    ok "archive and SPAN folder present, replay cache and app data owned by uid ${P[data_uid]}"
+    ok "archive present, replay cache and app data owned by uid ${P[data_uid]}"
+}
+
+# ssp_mounts_span <compose file> — whether that release mounts the SPAN folder.
+# The releases before C2 mount none, so none is asked of them.
+ssp_mounts_span() { [[ -f "$1" ]] && grep -q 'SSP_SPAN_ROOT' "$1"; }
+
+# ssp_assert_span_folder — before a deploy or a reload. The SPAN files are the
+# operator's script's, so the folder is never made here, and docker would make a
+# missing one as root, where that script could no longer write.
+ssp_assert_span_folder() {
+    ssp_mounts_span "${P[compose_file]}" || return 0
+    [[ -d "${P[data_span]}" ]] \
+        || die "SPAN folder missing: ${P[data_span]} — as the user that fetches the files, run: mkdir -p ${P[data_span]}"
+    ok "SPAN folder present"
+}
+
+# ssp_warn_span_folder <compose file> — a rollback is never refused for the SPAN
+# folder: the release it restores may mount none.
+ssp_warn_span_folder() {
+    ssp_mounts_span "$1" || return 0
+    [[ -d "${P[data_span]}" ]] && return 0
+    warn "SPAN folder missing: ${P[data_span]} — docker will make it as root, and the user that fetches the files must own it again"
+}
+
+# SSP_SPAN_READ — the newest day is listed and its first file read: 3, no file yet;
+# any other status, something it may not read.
+SSP_SPAN_READ='[ -e /data/span/nse ] || exit 3
+days="$(ls /data/span/nse)" || exit 1
+day="$(printf "%s\n" "$days" | sort | tail -n 1)"
+[ -n "$day" ] || exit 3
+files="$(ls "/data/span/nse/$day")" || exit 1
+file="$(printf "%s\n" "$files" | grep "spn" | sort | head -n 1)"
+[ -n "$file" ] || exit 3
+head -c 1 "/data/span/nse/$day/$file" > /dev/null || exit 1'
+
+# ssp_check_span_readable <version> — the app runs as its own uid, which owns none
+# of the SPAN files, so whether it can list the folder and read a file is asked as
+# that uid, in a throwaway container. A warning, never a refusal: what it cannot
+# read is unreadable on a margin's page, and everything else works.
+ssp_check_span_readable() {
+    local status=0
+    ssp_mounts_span "${P[compose_file]}" || return 0
+    "$(docker_bin)" run --rm --pull never --name ssp-check-span --network none \
+        --user "${P[data_uid]}:${P[data_uid]}" --read-only --cap-drop ALL \
+        --security-opt no-new-privileges:true --entrypoint sh \
+        -v "${P[data_span]}:/data/span:ro" "$(ssp_image_tag app "$1")" -c "$SSP_SPAN_READ" \
+        > /dev/null 2>&1 || status=$?
+    case "$status" in
+        0) ok "uid ${P[data_uid]} can read the SPAN files" ;;
+        3) warn "no SPAN file yet under ${P[data_span]}/nse — every margin reads unknown until one is stored" ;;
+        *) warn "uid ${P[data_uid]} cannot read the SPAN files under ${P[data_span]} — margins will read unreadable" ;;
+    esac
 }
 
 # ssp_prepare_app_data <version> — ssp-feed mounts <app_data>/registry read-only,

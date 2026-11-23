@@ -15,6 +15,8 @@ MARGIN_ROWS = (
     ("peak_ts", pa.int64()),
     ("files", pa.string()),
     ("prior_eod", pa.bool_()),
+    ("partial", pa.bool_()),
+    ("carries_long_option", pa.bool_()),
     ("excludes", pa.string()),
     ("unknown_reason", pa.string()),
     ("unknown_detail", pa.string()),

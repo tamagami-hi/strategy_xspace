@@ -1,12 +1,14 @@
 use crate::backtest::support::sessions;
 use crate::exchange::Exchange;
+use crate::margin::day::MarginDay;
 use crate::margin::store::{Store, amounts, days, held, read_days};
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::margin::walk::{Given, margin_days};
 use crate::results::daily::DayStatus;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
-use crate::span::support::{DAY, call};
+use crate::span::support::{DAY, call, future};
+use crate::span::table::Contract;
 use std::sync::atomic::AtomicBool;
 use time::Date;
 use time::macros::{date, time};
@@ -90,6 +92,48 @@ fn a_day_the_archive_could_not_open_still_blocks_the_margin_of_what_is_held() {
     assert_eq!(amounts(&read[1]), amounts(&read[2]));
     assert_eq!(read[1].m_t, Some(15_600_000 + 3_120_000));
     assert_eq!(dates(&store, &[intraday(1, DAY)], &view), [DAY]);
+}
+
+#[test]
+fn a_long_option_is_carried_on_each_day_after_the_one_its_premium_was_paid() {
+    let store = store();
+    let dates = days(&[DAY, SECOND, THIRD]);
+    let carried = |contract: Contract, quantity: i64| {
+        let exit = Some((THIRD, time!(10:00), 30_000));
+        let entry = (DAY, time!(09:20), 30_000);
+        let trade = held(1, contract, quantity, entry, exit);
+        read_days(&store, &[trade], &dates)
+    };
+    let flags = |read: &[MarginDay]| -> Vec<bool> {
+        read.iter().map(|day| day.carries_long_option).collect()
+    };
+    let long = carried(call(MONTHLY, ATM), LOT);
+    assert_eq!(flags(&long), [false, true, true]);
+    let premiums: Vec<Option<i64>> = long.iter().map(|day| day.premium).collect();
+    assert_eq!(premiums, [Some(65 * 30_000), Some(0), Some(0)]);
+    assert_eq!(flags(&carried(call(MONTHLY, ATM), -LOT)), [false; 3]);
+    assert_eq!(flags(&carried(future(MONTHLY), LOT)), [false; 3]);
+}
+
+#[test]
+fn a_day_of_no_session_still_says_it_carries_a_long_option() {
+    let given = Given {
+        trades: &[held(
+            1,
+            call(MONTHLY, ATM),
+            LOT,
+            (DAY, time!(09:20), 30_000),
+            None,
+        )],
+        days: &days(&[DAY, SECOND]),
+        exchange: Exchange::Nse,
+        sessions: &[],
+        holidays: &[],
+        folder: &store().folder(),
+    };
+    let read = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
+    let flags: Vec<bool> = read.iter().map(|day| day.carries_long_option).collect();
+    assert_eq!(flags, [false, true]);
 }
 
 #[test]

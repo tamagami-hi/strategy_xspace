@@ -48,6 +48,8 @@ def test_the_files_ssp_core_writes_read_with_their_values(folder):
     assert [row["margin"] for row in rows] == [15_242_500, 6_006_740_000, None]
     assert [row["net_pnl"] for row in rows] == [412_350, -198_700, 251_900]
     assert "end-of-day file stood in" in rows[0]["note"]
+    assert "the files were stored only in part" in rows[1]["note"]
+    assert "a long option was carried" in rows[1]["note"]
     assert rows[2]["note"] == (
         "unknown: NIFTY 2026-10-27 24050 CE is not in nsccl.20261015.i1; "
         "NIFTY 2026-10-27 24000 CE has no exposure margin rate"
@@ -55,6 +57,8 @@ def test_the_files_ssp_core_writes_read_with_their_values(folder):
     files = out.tables[FILES].to_pylist()
     assert [row["days"] for row in files] == [3, 2, 1]
     assert files[2]["sha256"] is None
+    notes = [row["note"] for row in files]
+    assert notes == ["", "the files were stored only in part", ""]
     assert out.items[PEAK]["value"] is None
     assert (out.items[HELD]["value"], out.items[UNKNOWN]["value"]) == (3, 1)
 

@@ -200,9 +200,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
-        run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh; do bash -n "$f"; done
+        run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh; do bash -n "$f"; done
       - name: ShellCheck
-        run: shellcheck -x -S warning release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh
+        run: shellcheck -x -S warning release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh
+      - name: Release script tests
+        run: for f in tests/release/*.sh; do "$f"; done
       - name: Path contract
         run: |
           RM_DIR=$PWD/release_manager bash -c 'source release_manager/lib/stacks.sh; source release_manager/lib/hosts.sh; source release_manager/lib/paths.sh; host_use beonedge; paths_validate strategy_space "$(stack_paths_file strategy_space)"'

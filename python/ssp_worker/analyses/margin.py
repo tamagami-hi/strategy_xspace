@@ -44,6 +44,9 @@ NEEDS_NET = "every day's net P&L"
 NEEDS_CAPITAL = "capital"
 PRIOR = "the previous session's end-of-day file stood in until the day's first file"
 FLOOR = "a floor: the delivery margin is not in it"
+PARTIAL = "the files were stored only in part"
+CARRIED = "a long option was carried, whose premium counts only on the day it was paid"
+MARKS = {"prior_eod": PRIOR, "partial": PARTIAL, "carries_long_option": CARRIED}
 METHOD = {
     PEAK: "the highest of the held days' margins, a day's margin the peak, over its "
     "fills and its files, of SPAN, exposure (ELM) and the premium payable",
@@ -68,6 +71,7 @@ SMALL = "a day with a small margin reads large, and no equity curve follows from
 PLAIN = {
     NO_FILE: "with no SPAN file in force",
     "file_refused": "whose SPAN file was refused",
+    "unreadable": "whose SPAN files could not be read",
     "contract_missing": "with a held contract that is not in its file",
     "no_elm": "with no exposure margin rate",
     "not_in_span": "with an equity leg, which SPAN does not margin",
@@ -89,7 +93,12 @@ DAY_COLUMNS = pa.schema(
     ]
 )
 FILE_COLUMNS = pa.schema(
-    [("file", pa.string()), ("sha256", pa.string()), ("days", pa.int64())]
+    [
+        ("file", pa.string()),
+        ("sha256", pa.string()),
+        ("days", pa.int64()),
+        ("note", pa.string()),
+    ]
 )
 PARTS = {"SPAN": "span", "Exposure (ELM)": "elm", "Premium payable": "premium"}
 
@@ -108,6 +117,11 @@ class Held:
     @property
     def complete(self) -> bool:
         return len(self.known) == len(self.rows)
+
+    @property
+    def returns_known(self) -> bool:
+        of_rows = [self.net.get(row["date"]) for row in self.rows]
+        return None not in of_rows and None not in self.net.values()
 
     @property
     def peak(self) -> int:
@@ -209,14 +223,13 @@ def daily_item(held: Held, params: dict) -> dict:
 
 
 def return_items(held: Held, params: dict) -> dict:
-    nets = list(held.net.values())
     found = {DAILY_RETURN: daily_item(held, params)}
-    if None in nets:
-        keys = (RETURN, ANNUALISED, DRAWDOWN)
+    keys = (RETURN, ANNUALISED, DRAWDOWN)
+    if not held.returns_known:
         return found | {key: absent(key, held, params, NEEDS_NET) for key in keys}
     if held.peak == 0:
-        keys = (RETURN, ANNUALISED, DRAWDOWN)
         return found | {key: figure(key, held, None, params) for key in keys}
+    nets = list(held.net.values())
     total = sum(nets)
     deepest, _ = drawdowns(np.asarray([nets], dtype=np.float64))
     yearly = annualised(total, len(nets), held)
@@ -242,12 +255,12 @@ def figures_of(held: Held, params: dict) -> dict:
 def held_item(held: Held) -> dict:
     size = len(held.rows)
     kept = held.view.record["kept_days"]
-    said = held_reading(kept, size)
-    stood_in = sum(1 for row in held.rows if row["prior_eod"])
-    if stood_in:
-        added = f"on {stood_in} of them {PRIOR}"
-        said = {"reading": "; ".join([*said.values(), added])}
-    return item(size, size, UNITS[HELD], METHOD[HELD], said)
+    said = list(held_reading(kept, size).values())
+    for mark, words in MARKS.items():
+        marked = sum(1 for row in held.rows if row[mark])
+        said += [f"on {marked} of them {words}"] if marked else []
+    params = {"reading": "; ".join(said)} if said else {}
+    return item(size, size, UNITS[HELD], METHOD[HELD], params)
 
 
 def plainly(reason: str, count: int, record: dict) -> str:
@@ -279,8 +292,7 @@ def unknown_item(held: Held) -> dict:
 
 def note_of(row: dict) -> str:
     said = [f"unknown: {row['unknown_detail']}"] if row["unknown_detail"] else []
-    if row["prior_eod"]:
-        said.append(PRIOR)
+    said += [words for mark, words in MARKS.items() if row[mark]]
     if row["excludes"] is not None:
         said.append(FLOOR)
     return "; ".join(said)
@@ -298,6 +310,13 @@ def days_table(held: Held) -> pa.Table:
         for row in held.rows
     ]
     return pa.Table.from_pylist(rows, schema=DAY_COLUMNS)
+
+
+def files_table(record: dict) -> pa.Table:
+    rows = [
+        file | {"note": PARTIAL if file["partial"] else ""} for file in record["files"]
+    ]
+    return pa.Table.from_pylist(rows, schema=FILE_COLUMNS)
 
 
 def rupees(value):
@@ -326,10 +345,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     params = params_of(margin.record)
     items = figures_of(held, params)
     items |= {HELD: held_item(held), UNKNOWN: unknown_item(held)}
-    files = pa.Table.from_pylist(margin.record["files"], schema=FILE_COLUMNS)
     return Output(
         items=items,
-        tables={DAYS: days_table(held), FILES: files},
+        tables={DAYS: days_table(held), FILES: files_table(margin.record)},
         figures=drawn({STACK: stack_of(held)}),
     )
 

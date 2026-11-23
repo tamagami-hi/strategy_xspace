@@ -214,6 +214,43 @@ fn no_day_s_file_stands_in_for_another_day_that_has_its_own() {
 }
 
 #[test]
+fn a_stand_in_whose_rest_tier_expires_today_is_split_by_today_and_crosses_no_spread() {
+    let tuesday = date!(2026 - 11 - 10);
+    let one = "<tier><tn>1</tn><sPe>20261109</sPe><ePe>20261229</ePe></tier></scanTiers>";
+    let two = "<tier><tn>1</tn><sPe>20261109</sPe><ePe>20261109</ePe></tier>\
+        <tier><tn>2</tn><sPe>20261110</sPe><ePe>20261229</ePe></tier></scanTiers>";
+    let of_today = BEGIN_OF_DAY.replace("20261117", "20261110");
+    assert!(of_today.contains(one));
+    let no_expired_spread: String = of_today
+        .lines()
+        .filter(|line| !(line.starts_with("<dSpread>") && line.contains("<pe>20261109</pe>")))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    assert!(no_expired_spread.contains("<pe>20261110</pe><rs>A</rs>"));
+    let text = no_expired_spread.replacen(one, two, 1);
+    let store = Store::new();
+    let (created, zipped) = ("202611091700", "2026-11-09T17:00");
+    store.span_of(MONDAY, Kind::EndOfDay, created, zipped, &text);
+    let rates = CONTRACT_ELM.replace("17-NOV-2026", "10-NOV-2026");
+    store.contract_elm(tuesday, &rates);
+    let exit = Some((tuesday, time!(12:00), 20_000));
+    let entry = (tuesday, time!(09:20), 20_000);
+    let trades = [
+        held(1, call(tuesday, ATM), -LOT, entry, exit),
+        held(2, call(MONTHLY, ATM), LOT, entry, exit),
+    ];
+    let day = read_day(&store, &trades, tuesday);
+    let (short_s_worst, long_s_worst) = (214_000, 29_900);
+    let scan = 65 * (short_s_worst + long_s_worst);
+    let option_value = 65 * (30_000 - 26_000);
+    assert_eq!(scan - option_value, 15_593_500);
+    assert_eq!((day.span, day.prior_eod), (Some(15_593_500), true));
+    assert_eq!(day.elm, Some(65 * 2_400_000 / 50));
+    assert_eq!(day.m_t, Some(15_593_500 + 3_120_000));
+    assert_eq!(spans(&day), ["nsccl.20261109.s"]);
+}
+
+#[test]
 fn an_expiry_day_valued_on_the_evening_before_still_splits_the_expiring_contracts() {
     let store = Store::new();
     store.span(FRIDAY, Kind::EndOfDay, "202611061700", "2026-11-06T17:00");

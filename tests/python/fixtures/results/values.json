@@ -91,11 +91,13 @@
   ],
   "run/analysis/base-margin/view/margin.parquet": [
     {
+      "carries_long_option": false,
       "date": "2026-10-12",
       "elm": 6240000,
       "excludes": "delivery_margin",
       "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
       "m_t": 15242500,
+      "partial": false,
       "peak_ts": 1791781500000,
       "premium": 0,
       "prior_eod": true,
@@ -104,11 +106,13 @@
       "unknown_reason": null
     },
     {
+      "carries_long_option": true,
       "date": "2026-10-13",
       "elm": 6240000,
       "excludes": null,
       "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
       "m_t": 6006740000,
+      "partial": true,
       "peak_ts": 1791867900000,
       "premium": 500000,
       "prior_eod": false,
@@ -117,11 +121,13 @@
       "unknown_reason": null
     },
     {
+      "carries_long_option": false,
       "date": "2026-10-15",
       "elm": null,
       "excludes": null,
       "files": "F_AEL_OPT_CONTRACTS_12102026.csv.gz, nsccl.20261012.i1",
       "m_t": null,
+      "partial": false,
       "peak_ts": null,
       "premium": 0,
       "prior_eod": false,

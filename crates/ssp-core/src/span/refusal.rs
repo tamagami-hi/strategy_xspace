@@ -1,9 +1,12 @@
+use std::io;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     #[error("the file could not be read: {0}")]
     Read(String),
+    #[error("it could not be read: {0}")]
+    Unreadable(String),
     #[error("the file's SHA-256 is {found}, its manifest's {manifest}")]
     Hash { found: String, manifest: String },
     #[error("the file is not well-formed XML: {0}")]
@@ -47,6 +50,13 @@ pub enum Refusal {
 pub struct Refused {
     pub file: String,
     pub refusal: Refusal,
+}
+
+pub(super) fn unread(error: &io::Error) -> Refusal {
+    match error.kind() {
+        io::ErrorKind::NotFound => Refusal::Read(error.to_string()),
+        kind => Refusal::Unreadable(kind.to_string()),
+    }
 }
 
 pub(super) fn not_modelled(

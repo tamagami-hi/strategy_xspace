@@ -13,6 +13,7 @@ fn file(name: &str) -> FileRead {
     FileRead {
         file: name.to_string(),
         sha256: Some(format!("sha of {name}")),
+        partial: name.starts_with("nsccl"),
     }
 }
 
@@ -26,6 +27,8 @@ fn known(date: Date) -> MarginDay {
         peak_second: Some(PEAK),
         files: BTreeSet::from([file("nsccl.20261104.i1"), file("ael_04112026.csv")]),
         prior_eod: true,
+        partial: false,
+        carries_long_option: true,
         excludes_delivery_margin: true,
         unknown: BTreeSet::new(),
     }
@@ -43,6 +46,8 @@ fn unknown(date: Date) -> MarginDay {
         peak_second: None,
         files: BTreeSet::from([file("nsccl.20261104.i1")]),
         prior_eod: false,
+        partial: true,
+        carries_long_option: false,
         excludes_delivery_margin: false,
         unknown: BTreeSet::from([
             missing("24050"),
@@ -62,7 +67,8 @@ fn a_known_day_s_row_holds_its_peak_s_parts_its_moment_and_its_files() {
     assert_eq!(parts, [9_002_500, 6_240_000, 0, 15_242_500].map(Some));
     assert_eq!(row.peak_ts, Some(1_793_683_800_000));
     assert_eq!(row.files, "ael_04112026.csv, nsccl.20261104.i1");
-    assert!(row.prior_eod);
+    let marks = [row.prior_eod, row.partial, row.carries_long_option];
+    assert_eq!(marks, [true, false, true]);
     assert_eq!(row.excludes.as_deref(), Some("delivery_margin"));
     assert_eq!((row.unknown_reason, row.unknown_detail), (None, None));
 }
@@ -84,7 +90,8 @@ fn an_unknown_day_s_row_names_each_reason_once_and_every_detail() {
              NIFTY 2026-11-23 24000 CE has no exposure margin rate"
         )
     );
-    assert!(!row.prior_eod);
+    let marks = [row.prior_eod, row.partial, row.carries_long_option];
+    assert_eq!(marks, [false, true, false]);
     assert_eq!(row.excludes, None);
 }
 
@@ -111,6 +118,8 @@ fn every_row_reads_back_as_it_was_written() {
             "peak_ts",
             "files",
             "prior_eod",
+            "partial",
+            "carries_long_option",
             "excludes",
             "unknown_reason",
             "unknown_detail"
@@ -131,6 +140,7 @@ fn the_record_counts_the_days_and_names_each_file_with_its_hash_and_its_days() {
         file: name.to_string(),
         sha256: Some(format!("sha of {name}")),
         days,
+        partial: name.starts_with("nsccl"),
     };
     assert_eq!(
         record.files,
@@ -141,7 +151,7 @@ fn the_record_counts_the_days_and_names_each_file_with_its_hash_and_its_days() {
         ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"]
     );
     assert_eq!(record.open_questions.first().unwrap(), "Q-65");
-    assert_eq!(record.open_questions.last().unwrap(), "Q-70");
+    assert_eq!(record.open_questions.last().unwrap(), "Q-71");
     assert_eq!(record.not_modelled.len(), 6);
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("margin.json");
