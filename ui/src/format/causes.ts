@@ -1,5 +1,7 @@
+import type { Metric } from '../api/types'
 import type { Cause, PlanGap, Unknowns } from '../api/types/unknowns'
 import { counted } from './counts'
+import { UNDEFINED_FOR } from './undefinedFor'
 
 export const NOT_DEFINED = 'not defined for this sample'
 
@@ -115,7 +117,18 @@ export function causesOf(unknown: Unknowns | undefined, key: string): string | n
 }
 
 export function causesLine(unknown: Unknowns | undefined, key: string): string | null {
-  return unknown === undefined ? null : (causesOf(unknown, key) ?? NOT_DEFINED)
+  return unknown === undefined ? null : (causesOf(unknown, key) ?? UNDEFINED_FOR[key] ?? NOT_DEFINED)
+}
+
+export function undefinedWhy(
+  key: string,
+  { value, needs }: Pick<Metric, 'value' | 'needs'>,
+  unknown: Unknowns | undefined,
+): string | null {
+  if (value !== null || needs !== undefined || unknown === undefined || causesOf(unknown, key) !== null) {
+    return null
+  }
+  return UNDEFINED_FOR[key] ?? null
 }
 
 export function cellParts(parts: string[], cell: string): string[] {

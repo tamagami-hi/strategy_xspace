@@ -9,7 +9,8 @@ import { Choose } from '../../builder/fields'
 import { CompareEquity } from '../../charts/CompareEquity'
 import { correlationText, pairsOf } from '../../results/correlation'
 import { settingsText } from '../../results/panelState'
-import { causesOf } from '../../format/causes'
+import { causesOf, undefinedWhy } from '../../format/causes'
+import { UNDEFINED } from '../../format/undefinedFor'
 import { isOpen, metricOf, valueText } from '../../results/Tiles'
 import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
@@ -80,10 +81,11 @@ function cell(run: ComparedRun, key: string) {
   if (!metric) {
     return ''
   }
-  const cause = isOpen(metric) ? causesOf(run.unknown, key) : null
+  const why = undefinedWhy(key, metric, run.unknown)
+  const cause = why ?? (isOpen(metric) ? causesOf(run.unknown, key) : null)
   return (
     <>
-      {valueText(metric)}
+      {why === null ? valueText(metric) : UNDEFINED}
       {cause && <span className={styles.cause}>{cause}</span>}
     </>
   )

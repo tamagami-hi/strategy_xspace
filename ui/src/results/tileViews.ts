@@ -1,7 +1,8 @@
 import type { DayRow, Metric, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
-import { causesLine, causesOf } from '../format/causes'
+import { causesLine, causesOf, undefinedWhy } from '../format/causes'
 import { counted, unitOf } from '../format/counts'
+import { UNDEFINED } from '../format/undefinedFor'
 import { UNKNOWN } from '../format/unknown'
 import { longestDrawdown, sessionsOf } from './drawdown'
 import { PSR_BENCHMARK } from './metricList'
@@ -109,11 +110,12 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
   }
   const unset = key === 'slippage_pct' && metrics.labels.includes(SLIPPAGE_UNSET)
   const detail = detailOf(key, metric, metrics)
+  const isUndefined = undefinedWhy(key, metric, basis.unknown) !== null
   return {
     label,
-    tone: toneOf(key, metric),
+    tone: isUndefined ? undefined : toneOf(key, metric),
     long: typeof metric.value === 'object' && metric.value !== null,
-    value: unset ? 'unset' : shownValue(metric),
+    value: unset ? 'unset' : isUndefined ? UNDEFINED : shownValue(metric),
     sample: `${counted(countOf(key, metric, metrics), sample)}${detail && ` · ${detail}`}`,
     more: moreOf(key, metric, metrics, basis),
   }

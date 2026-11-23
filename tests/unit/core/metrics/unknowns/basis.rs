@@ -84,6 +84,16 @@ fn every_metric_a_view_keeps_has_a_basis_or_is_named_as_having_none() {
 }
 
 #[test]
+fn the_index_figures_are_built_on_the_days_net_and_name_what_it_lacks() {
+    for key in ["corr_index_oc", "corr_vix_change", "beta_index"] {
+        assert_eq!(basis_of(key), Some(Basis::DayNet), "{key}");
+    }
+    let stored = json!({ "beta_index": unknown(), "corr_index_oc": known() });
+    let named = attributed(&stored, &[cause("brokerage", None)]);
+    assert_eq!(named, BTreeMap::from([("beta_index".to_string(), vec![0])]));
+}
+
+#[test]
 fn an_unknown_charge_names_every_unknown_number_built_on_it_and_no_known_one() {
     let causes = [cause("brokerage", None), cause("gst", Some("brokerage"))];
     let named = attributed(&stored(), &causes);

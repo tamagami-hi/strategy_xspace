@@ -66,8 +66,9 @@ describe('a cause in words', () => {
     expect(causesLine(UNKNOWN, 'net_pnl')).toBe(`${causeText(BROKERAGE)}; GST unknown with brokerage`)
   })
 
-  it('says a number with nothing missing is not defined for its sample, and stays quiet without causes read', () => {
-    expect(causesLine(UNKNOWN, 'profit_factor')).toBe(NOT_DEFINED)
+  it('says why a number with nothing missing is not defined for its sample, and stays quiet without causes read', () => {
+    expect(causesLine(UNKNOWN, 'profit_factor')).toBe('no losing trade to divide by')
+    expect(causesLine(UNKNOWN, 'some_later_figure')).toBe(NOT_DEFINED)
     expect(causesLine(undefined, 'net_pnl')).toBeNull()
   })
 

@@ -72,12 +72,15 @@ describe('an unknown number on the run result', () => {
     expect(longest.getByText('2 days')).toBeInTheDocument()
   })
 
-  it('names the unknown parts of the charges by component, and a figure with nothing missing as not defined', async () => {
+  it('names the unknown parts of the charges by component, and reads a figure with nothing missing as undefined, with why', async () => {
     await openLate('Performance')
     const parts = await tile('Charges by component')
     expect(parts.getByText('brokerage unknown, GST unknown, STT ₹9.75')).toBeInTheDocument()
     expect(parts.getByText(LATE_LINE)).toBeInTheDocument()
-    expect((await tile('Calmar')).getByText('not defined for this sample')).toBeInTheDocument()
+    const calmar = await tile('Calmar')
+    expect(calmar.getByText('no drawdown to divide by')).toBeInTheDocument()
+    expect(calmar.getByText('undefined').tagName).toBe('STRONG')
+    expect(calmar.queryByText('unknown')).not.toBeInTheDocument()
   })
 
   it('names what a day lacks in its unknown cells and leaves its known ones alone', async () => {

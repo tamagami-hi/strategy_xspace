@@ -37,7 +37,7 @@ impl Basis {
     }
 }
 
-const DAY_NET: [&str; 41] = [
+const DAY_NET: [&str; 44] = [
     "net_pnl",
     "net_pnl_per_lot",
     "pnl_by_week",
@@ -79,6 +79,9 @@ const DAY_NET: [&str; 41] = [
     "jarque_bera_p",
     "streak_win_days",
     "streak_loss_days",
+    "corr_index_oc",
+    "corr_vix_change",
+    "beta_index",
 ];
 
 const TRADE_NET: [&str; 16] = [
@@ -110,7 +113,7 @@ const ONE_EACH: [(&str, Basis); 7] = [
     ("slippage_measured", Basis::Slippage),
 ];
 
-pub const UNATTRIBUTED: [&str; 12] = [
+pub const UNATTRIBUTED: [&str; 9] = [
     "slippage_pct",
     "trades",
     "days_total",
@@ -118,9 +121,6 @@ pub const UNATTRIBUTED: [&str; 12] = [
     "pi",
     "intraday_worst",
     "edge_ratio",
-    "corr_index_oc",
-    "corr_vix_change",
-    "beta_index",
     "labels",
     "trades_dropped",
 ];

@@ -98,16 +98,18 @@ describe('the days tab', () => {
       '0',
     ])
     expect(cells(removed)[4]).toBe('filtered out: dte')
-    expect(cells(gap).slice(4, 13)).toEqual(['', '0', ...Array(7).fill('unknown')])
+    expect(cells(gap).slice(4, 15)).toEqual(['not run', ...Array(10).fill('–')])
     expect(cells(gap)[15]).toBe('23000')
   })
 
-  it('reads a day never run unknown for its open profit, its open loss and its gaps, whatever zeros its row holds', async () => {
+  it('gives a day never run a dash for each figure, whatever zeros its row holds, and says it was not run', async () => {
     const left = { ...GAP, status: 'axis_untrusted', max_open_profit_paise: 0, max_open_loss_paise: 0, gaps: 0 }
     const { table } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [left] }) })
     const [, row] = within(table).getAllByRole('row')
     const shown = cells(row)
-    expect([shown[9], shown[11], shown[15]]).toEqual(['unknown', 'unknown', 'unknown'])
+    expect(shown[4]).toBe('not run')
+    expect(shown.slice(5)).toEqual(Array(11).fill('–'))
+    expect(shown).not.toContain('unknown')
   })
 
   it("reads each day's status in words", async () => {
