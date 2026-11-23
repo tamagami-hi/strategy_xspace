@@ -11,13 +11,14 @@ const compact = (date) => {
   return `${day}${month}${year}`;
 };
 
-const script = ({ unavailable, challengeAfter }) => `
+const script = ({ unavailable, challengeAfter, lateCalendarMs }) => `
 const unavailable = ${JSON.stringify(unavailable)};
 const challengeAfter = ${challengeAfter};
 let downloads = 0;
 const months = ${JSON.stringify(MONTHS)};
 const input = document.getElementById('cr_deriv_equity_archives_date');
 const picker = document.querySelector('.gj-picker');
+setTimeout(() => input.setAttribute('data-guid', 'guid-1'), ${lateCalendarMs});
 const body = picker.querySelector('[role="body"]');
 const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 function render() {
@@ -83,7 +84,7 @@ const page = (options) => `<!doctype html><title>Reports</title><body>
 <div><input type="checkbox" hidden><input type="checkbox" hidden></div>
 <a href="#cr_deriv_equity_archives">Archives</a>
 <div id="cr_deriv_equity_archives" style="display:none">
-  <span class="gj-datepicker"><input id="cr_deriv_equity_archives_date" value="Select Date" readonly data-guid="guid-1"><button type="button">calendar</button></span>
+  <span class="gj-datepicker"><input id="cr_deriv_equity_archives_date" value="Select Date" readonly><button type="button">calendar</button></span>
   <label>Select All Reports <input type="checkbox" class="check_uncheck"></label>
   <a id="cr_deriv_equity_archives_downloadbtn" href="#">Multiple file Download</a>
   ${rowsHtml}
@@ -96,13 +97,19 @@ const isoOf = (shown) => {
   return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}-${day}`;
 };
 
-export async function startArchiveSite({ unavailable = [], challengeAfter = 0, wrongDate = {}, entries = {} } = {}) {
+export async function startArchiveSite({
+  unavailable = [],
+  challengeAfter = 0,
+  wrongDate = {},
+  entries = {},
+  lateCalendarMs = 0,
+} = {}) {
   const requested = [];
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === PAGE_PATH) {
       response.writeHead(200, { 'content-type': 'text/html' });
-      response.end(page({ unavailable, challengeAfter }));
+      response.end(page({ unavailable, challengeAfter, lateCalendarMs }));
       return;
     }
     if (url.pathname === '/archive.zip') {

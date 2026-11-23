@@ -73,6 +73,14 @@ test('each zip is handed on as it is saved, before the next date is asked for', 
     ]);
   }));
 
+test('a calendar that the page sets up late is waited for', () =>
+  backfill(['2026-10-28'], { lateCalendarMs: 700 }, async ({ run, site }) => {
+    const result = await run();
+
+    assert.deepEqual(result.downloaded, ['2026-10-28']);
+    assert.equal(site.requested.length, 1);
+  }));
+
 test('a pause comes between dates and never before the first or after the last', () =>
   backfill(['2026-10-28', '2026-10-27', '2026-10-26'], {}, async ({ run }) => {
     const waits = [];

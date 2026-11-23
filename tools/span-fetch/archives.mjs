@@ -64,8 +64,21 @@ async function openArchives(page, timeouts) {
   await dateBox.waitFor({ state: 'visible', timeout: timeouts.controlMs });
 }
 
+async function calendarGuid(page, timeouts) {
+  const made = page.waitForFunction(
+    (selector) => document.querySelector(selector)?.getAttribute('data-guid') || false,
+    DATE_INPUT,
+    { timeout: timeouts.controlMs },
+  );
+  try {
+    return await (await made).jsonValue();
+  } catch {
+    throw new Error(`the page never set up its calendar within ${timeouts.controlMs} ms, and will not retry`);
+  }
+}
+
 async function openCalendar(page, timeouts) {
-  const guid = await page.locator(DATE_INPUT).getAttribute('data-guid');
+  const guid = await calendarGuid(page, timeouts);
   const calendar = page.locator(`.gj-picker[guid="${guid}"]`);
   if (!(await calendar.isVisible())) {
     await press(page.locator(CALENDAR_BUTTON), 'the calendar button', timeouts);
