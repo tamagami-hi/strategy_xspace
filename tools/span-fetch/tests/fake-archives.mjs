@@ -106,7 +106,7 @@ const rowsHtml = [
   ...[...ROWS, ...OTHERS].map((name) => `<div class="reportsDownload"><label>${name}<input type="checkbox"></label></div>`),
   ...DISCONTINUED.map(
     (name) =>
-      `<div class="reportsDownload"><label>${name}<input type="checkbox"></label><p>Discontinued w.e.f July 08,2024. Refer NSE Circular No. 62424</p></div>`,
+      `<div class="reportsDownload"><label>${name}<input type="checkbox"></label><p>Discontinued w.e.f July 08,2024. Refer NSE Circular No. 62424. Switch to F&O-UDiFF Common Bhavcopy Final(zip)</p></div>`,
   ),
 ].join('');
 

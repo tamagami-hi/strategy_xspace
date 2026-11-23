@@ -142,10 +142,13 @@ async function pickDate(page, date, timeouts) {
 
 async function tickNeeded(page, date, log) {
   const rows = page.locator(ROWS);
-  const wanted = await rows.evaluateAll((all, sources) => all.map((row) => sources.some((source) => new RegExp(source, 'i').test(row.textContent))), NEEDED.map((pattern) => pattern.source));
+  const wanted = await rows.evaluateAll(
+    (all, sources) => all.map((row) => sources.some((source) => new RegExp(source, 'i').test(row.querySelector('label')?.textContent ?? ''))),
+    NEEDED.map((pattern) => pattern.source),
+  );
   const unmatched = [];
   for (const [at, pattern] of NEEDED.entries()) {
-    const found = await rows.evaluateAll((all, source) => all.some((row) => new RegExp(source, 'i').test(row.textContent)), pattern.source);
+    const found = await rows.evaluateAll((all, source) => all.some((row) => new RegExp(source, 'i').test(row.querySelector('label')?.textContent ?? '')), pattern.source);
     if (!found) unmatched.push(NEEDED[at].source);
   }
   if (unmatched.length > 0) throw new Error(`the page lists no report for ${unmatched.join(', ')} on ${date}, and will not retry`);
