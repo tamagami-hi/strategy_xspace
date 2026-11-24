@@ -4,10 +4,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from arch import arch_model
-from builders import daily_view, fixed_market, fixed_series
+from builders import daily_view
+from clustering_views import MARKET, NETS, NONE, view_over
 from scipy import stats
 
-from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.clustering import compute
 from ssp_worker.report import figure_spec
 from ssp_worker.series import market_of
@@ -23,16 +23,6 @@ from ssp_worker.volatility import (
     market_returns,
     persistence,
 )
-
-NETS = fixed_series()["daily_pnl"]
-MARKET = fixed_market()
-NONE = Seeded("1", np.random.default_rng(1))
-SESSIONS = 248.0
-
-
-def view_over(rows=MARKET, nets=NETS):
-    start = rows[-len(nets)]["date"]
-    return daily_view(nets, market=rows, start=start, sessions=SESSIONS)
 
 
 @pytest.fixture(scope="module")
@@ -163,18 +153,6 @@ def test_no_forecast_exists_before_the_fewest_returns(returns):
     assert np.isfinite(variance[FEWEST_RETURNS:]).all()
 
 
-def test_a_window_with_no_admissible_fit_stays_unknown_and_is_counted(returns):
-    forecast = forecast_variance(returns, "egarch")
-    size = len(returns.values)
-    refused = 0
-    for start in range(FEWEST_RETURNS, size, REFIT_SESSIONS):
-        accepted = admissible(fit(returns.values, start, "egarch"), "egarch")
-        window = forecast.variance[start : min(start + REFIT_SESSIONS, size)]
-        assert np.isnan(window).all() != accepted
-        refused += not accepted
-    assert forecast.failed == refused > 0
-
-
 def test_a_converged_fit_with_a_reversed_size_effect_is_refused_for_egarch_alone():
     reversed_effect = SimpleNamespace(convergence_flag=0, params={"alpha[1]": -0.33})
     assert not admissible(reversed_effect, "egarch")
@@ -279,84 +257,3 @@ def test_a_short_flat_series_is_null_with_its_reason():
     assert found["params"]["reason"] == "fewer than 10 observations"
     flat = compute(daily_view([0] * 20), NONE, {}).items["clustering.pnl.mcleod_li"]
     assert flat["params"]["reason"] == "the series does not vary"
-
-
-ONE_WINDOW = 63
-TWO_WINDOWS = 83
-GJR_AT_ITS_BOUNDARY = 8
-NONE_USABLE = 12
-
-
-def view_from(first, sessions=ONE_WINDOW):
-    return view_over(MARKET[first : first + sessions], NETS[:20])
-
-
-def test_a_fit_at_its_boundary_is_no_result_and_says_so():
-    items = compute(view_from(GJR_AT_ITS_BOUNDARY), NONE, {}).items
-    found = items["clustering.gjr"]
-    assert found["value"] is None
-    assert found["params"]["reason"] == (
-        "the fit sits at its boundary (persistence 1), so its volatility never settles"
-    )
-    assert found["params"]["fitted"]["beta[1]"] > 0
-    assert found["params"]["fitted_through"]
-    assert "half_life_sessions" not in found["params"]
-    assert items["clustering.garch"]["value"] < 0.999
-    assert items["clustering.garch"]["params"]["half_life_sessions"] > 0
-
-
-def test_a_fit_at_its_boundary_has_no_forecast_and_no_line():
-    output = compute(view_from(GJR_AT_ITS_BOUNDARY), NONE, {})
-    table = output.tables["clustering_forecast"]
-    assert table.column_names == ["date", "return_pct", "garch", "gjr", "egarch"]
-    assert table.column("gjr").to_pylist() == [None, None]
-    assert None not in table.column("garch").to_pylist()
-    spec = figure_spec(output.figures["clustering_forecast"])
-    assert [trace["name"] for trace in spec["data"]] == ["GARCH", "Realised"]
-
-
-@pytest.mark.parametrize("name", ["garch", "gjr", "egarch"])
-def test_only_the_windows_at_the_boundary_lose_their_forecast(returns, name):
-    output = compute(view_over(), NONE, {})
-    column = output.tables["clustering_forecast"].column(name).to_pylist()
-    bounded = 0
-    for split in range(FEWEST_RETURNS, len(returns.values), REFIT_SESSIONS):
-        fitted = fit(returns.values, split, name)
-        accepted = admissible(fitted, name)
-        edge = accepted and persistence(name, dict(fitted.params)) >= 0.999
-        window = column[split - FEWEST_RETURNS :][:REFIT_SESSIONS]
-        known = [value is not None for value in window]
-        assert known == [accepted and not edge] * len(window)
-        bounded += edge
-    params = output.items[f"clustering.{name}"]["params"]
-    assert params.get("at_boundary") == bounded
-    assert bounded == (0 if name == "egarch" else 4)
-
-
-def test_with_no_fit_to_use_nothing_is_drawn_or_tabled():
-    output = compute(view_from(NONE_USABLE), NONE, {})
-    for name in ("garch", "gjr", "egarch"):
-        assert output.items[f"clustering.{name}"]["value"] is None
-    assert output.tables == {} and output.figures == {}
-
-
-@pytest.mark.parametrize(
-    ("view", "reason"),
-    [
-        (view_from(GJR_AT_ITS_BOUNDARY), "no fit converged (1 tried)"),
-        (view_from(NONE_USABLE), "every fit had a negative size effect (1 tried)"),
-        (
-            view_from(GJR_AT_ITS_BOUNDARY, TWO_WINDOWS),
-            (
-                "no fit is usable (2 tried): 1 did not converge, "
-                "1 had a negative size effect"
-            ),
-        ),
-        (view_over(MARKET[:40], NETS[:20]), "fewer than 61 returns: 39"),
-    ],
-    ids=["not converged", "refused", "one of each", "too few"],
-)
-def test_a_model_with_no_fit_says_which_reason_applies(view, reason):
-    found = compute(view, NONE, {}).items["clustering.egarch"]
-    assert found["value"] is None
-    assert found["params"]["reason"] == reason
