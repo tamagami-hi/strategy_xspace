@@ -25,19 +25,19 @@ use std::path::{Path, PathBuf};
 use std::time::Duration as Wait;
 use uuid::Uuid;
 
-struct Finished {
-    app: TestApp,
+pub struct Finished {
+    pub app: TestApp,
     admin: Auth,
-    ann: Auth,
-    run: Uuid,
-    folder: PathBuf,
+    pub ann: Auth,
+    pub run: Uuid,
+    pub folder: PathBuf,
 }
 
 fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples")
 }
 
-async fn finished() -> Finished {
+pub async fn finished() -> Finished {
     finished_with("next_touch").await
 }
 
@@ -81,7 +81,7 @@ async fn finished_with(fill_model: &str) -> Finished {
     }
 }
 
-async fn apply(done: &Finished, auth: &Auth, settings: Value) -> Reply {
+pub async fn apply(done: &Finished, auth: &Auth, settings: Value) -> Reply {
     let path = format!("{RUNS}/{}/adjustments", done.run);
     let body = json!({ "settings": settings });
     done.app.call(Method::POST, &path, auth, Some(body)).await
@@ -116,6 +116,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: record.strategy.clone(),
+        intraday: true,
     };
     let stored = Stored {
         fills: &fills,

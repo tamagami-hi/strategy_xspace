@@ -5,7 +5,7 @@
     "crates/ssp-core/src/metrics/day_figures.rs": "776a0bd16696b13c627ee1d3d748beddde55f00028225e7941aaecb2c6317dec",
     "crates/ssp-core/src/metrics/days.rs": "26853fd8cfbe8b5cfdbbd1771d03bf7fb7caebdf1d31962d65572e714b24aea4",
     "crates/ssp-core/src/metrics/drawdown.rs": "ef715dd49aa689c77298083fc5471463f1539713d14622eca6a30df2be4c924f",
-    "crates/ssp-core/src/metrics/intraday.rs": "ebc7c528777e80229e92023b37d5b652a97f72430e801a647b28c690630cb376",
+    "crates/ssp-core/src/metrics/intraday.rs": "3424347250ca6b65d05511dcefe54ee5bd2fdc43a73911323e37f748fb29bcec",
     "crates/ssp-core/src/metrics/mod.rs": "562472aebf8f4acea38bf4c23cd0b8f7b9f5ed95833d01ddada2d4607e4a7dd3",
     "crates/ssp-core/src/metrics/objective.rs": "02f5d2a9ff01b675b39b288caaaac36af2d3b8bb5bcf05d0b910bca61f4f6758",
     "crates/ssp-core/src/metrics/on_capital.rs": "c664b51fc406e8fe8d3b616751639d8330c77b44ac55dbeb43f081cf42a39d20",

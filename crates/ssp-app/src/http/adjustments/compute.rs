@@ -39,6 +39,7 @@ pub(super) struct Context {
     unverified: bool,
     carried: Vec<String>,
     kind: InstrumentKind,
+    intraday: bool,
 }
 
 pub(super) struct Written {
@@ -85,6 +86,7 @@ pub(super) async fn context_of(
     let carries = |label: &&String| CARRIED.contains(&label.as_str());
     let carried: Vec<String> = base.labels.iter().filter(carries).cloned().collect();
     let kind = charged::run_kind(&record.document).map_err(ApiError::internal)?;
+    let intraday = charged::is_intraday(&record.document).map_err(ApiError::internal)?;
     Ok(Context {
         record,
         rates: viewed.risk_free_rates,
@@ -93,6 +95,7 @@ pub(super) async fn context_of(
         unverified,
         carried,
         kind,
+        intraday,
     })
 }
 
@@ -146,6 +149,7 @@ pub(super) fn computed(
         benchmark_sharpe: record.benchmark_sharpe,
         risk_free_rates: context.rates.clone(),
         strategy: record.strategy.clone(),
+        intraday: context.intraday,
     };
     let stored = Stored {
         fills: &fills,

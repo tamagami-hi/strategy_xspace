@@ -65,7 +65,8 @@ pub fn intraday_max_drawdown(path: &[Stretch], days: &[ViewDay], costs: &[FillCo
         let stretches = of_day(&mut path, date, |stretch| stretch.date);
         let spent = of_day(&mut costs, date, |cost| cost.date);
         if view.kept {
-            known &= view.day.net_pnl.is_some();
+            let walked = view.day.trades == 0 || !stretches.is_empty();
+            known &= walked && view.day.net_pnl.is_some();
             walk.day(stretches, spent, before, view.day.net_pnl.unwrap_or(0));
         }
         before = stretches.last().map_or(before, |stretch| stretch.last);

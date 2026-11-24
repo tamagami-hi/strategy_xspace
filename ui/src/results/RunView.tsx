@@ -14,6 +14,7 @@ import { BreakdownsTab } from './BreakdownsTab'
 import { PerformanceTab, RiskTab } from './CategoryTabs'
 import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
+import { LostDays } from './LostDays'
 import { type Jump, OverviewTab } from './OverviewTab'
 import { baseSettings, settingsText } from './panelState'
 import { StatisticsTab } from './StatisticsTab'
@@ -179,6 +180,7 @@ export function RunView({ state }: { state: RunViewState }) {
               rows={detail.job?.progress?.charge_rows ?? []}
               lots={detail.job?.progress?.lot_size_rows ?? []}
             />
+            <LostDays days={days} />
             {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
           </>
         )}

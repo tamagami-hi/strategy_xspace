@@ -4,7 +4,7 @@ import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results
 import { useMarketStatus } from '../api/queries/session'
 import type { DayRow } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
-import { isGap, statusText } from '../format/dayStatus'
+import { dayStatusText, isGap, isLost } from '../format/dayStatus'
 import { vixText } from '../format/numbers'
 import { istTime } from '../format/time'
 import { ReadFailure } from '../components/ReadFailure'
@@ -16,7 +16,7 @@ import { shownOr } from './Unknown'
 
 function viewText(day: DayRow) {
   if (isGap(day)) {
-    return 'not run'
+    return isLost(day) ? 'left out' : 'not run'
   }
   return day.kept ? 'kept' : `filtered out${day.removed_by === null ? '' : `: ${day.removed_by}`}`
 }
@@ -48,7 +48,7 @@ const COLUMNS: Column<DayRow>[] = [
   { key: 'date', header: 'Date', cell: (day) => day.date },
   { key: 'weekday', header: 'Day', cell: (day) => day.weekday },
   { key: 'dte', header: 'DTE', cell: dteText },
-  { key: 'status', header: 'Status', cell: (day) => statusText(day.status) },
+  { key: 'status', header: 'Status', cell: dayStatusText },
   { key: 'view', header: 'View', cell: viewText },
   { key: 'trades', header: 'Trades', cell: ofRun((day) => day.trades) },
   { key: 'net', header: 'Net', cell: ofRun((day) => shownOr(day.net_pnl_paise, formatRupees, day.unknown, 'net')) },

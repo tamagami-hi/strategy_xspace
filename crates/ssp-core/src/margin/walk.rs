@@ -66,7 +66,7 @@ pub fn margin_days(
         .iter()
         .filter(|day| day.kept || day.day.status.is_gap())
         .map(|day| (day, held(day.day.date)))
-        .filter(|(_, held)| !held.is_empty())
+        .filter(|(day, held)| !held.is_empty() || was_lost(day))
         .partition(|(day, _)| day.day.status.is_gap());
     of_one_exchange(given, &positions)?;
     let warned = Cell::new(false);
@@ -83,6 +83,10 @@ pub fn margin_days(
         days: read,
         lost: lost.len(),
     })
+}
+
+fn was_lost(day: &ViewDay) -> bool {
+    day.day.status.is_gap() && day.day.first_entry_ts.is_some()
 }
 
 fn of_one_exchange(given: &Given<'_>, positions: &[Position]) -> Result<(), MarginError> {

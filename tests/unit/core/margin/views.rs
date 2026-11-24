@@ -89,8 +89,12 @@ fn a_day_whose_market_data_is_lost_shows_no_margin_and_is_counted_while_held() {
         let dates: Vec<Date> = across.days.iter().map(|day| day.date).collect();
         assert_eq!((dates, across.lost), (vec![DAY, THIRD], 1));
         assert!(across.days.iter().all(|day| day.m_t.is_some()));
+        view[1].day.first_entry_ts = None;
         let beside = walked(&store, &[intraday(1, DAY)], &view);
         assert_eq!((beside.days.len(), beside.lost), (1, 0));
+        view[1].day.first_entry_ts = Some(1);
+        let entered = walked(&store, &[intraday(1, DAY)], &view);
+        assert_eq!((entered.days.len(), entered.lost), (1, 1));
     }
 }
 

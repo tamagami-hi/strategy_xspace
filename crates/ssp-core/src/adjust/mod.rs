@@ -1,5 +1,6 @@
 pub mod curve;
 pub mod filters;
+mod lost;
 pub mod slippage;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/support.rs"]

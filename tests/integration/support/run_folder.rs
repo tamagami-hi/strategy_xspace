@@ -189,6 +189,7 @@ fn adjusted(
             strategy_id: Uuid::nil().to_string(),
             version: 1,
         },
+        intraday: true,
     };
     adjust(
         &Stored {

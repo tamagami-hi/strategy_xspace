@@ -1,6 +1,6 @@
 import type { DayRow } from '../api/types'
 import '../charts/palette.css'
-import { isGap, statusText } from '../format/dayStatus'
+import { dayStatusText, isGap, isLost } from '../format/dayStatus'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
@@ -79,11 +79,12 @@ export function LineChart({
   )
 }
 
-type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> & Partial<Pick<DayRow, 'kept' | 'removed_by'>>
+type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> &
+  Partial<Pick<DayRow, 'kept' | 'removed_by' | 'first_entry_ts'>>
 
 function dayText(day: DailyBar) {
   if (isGap(day)) {
-    return `not run, ${statusText(day.status)}`
+    return `${isLost(day) ? 'left out' : 'not run'}, ${dayStatusText(day)}`
   }
   if (day.kept === false) {
     return day.removed_by ? `filtered out by ${day.removed_by}` : 'filtered out'

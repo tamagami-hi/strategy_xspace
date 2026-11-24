@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { DayRow } from '../api/types'
-import { isGap, statusText } from '../format/dayStatus'
+import { dayStatusText, isGap } from '../format/dayStatus'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import { type ChartTheme, useChartTheme } from './chartTheme'
@@ -14,7 +14,8 @@ const CELL_GAP_REM = 0.125
 const MOST_WEEK_LABELS = 6
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-type CalendarDay = Pick<DayRow, 'date' | 'status' | 'net_pnl_paise' | 'removed_by'>
+type CalendarDay = Pick<DayRow, 'date' | 'status' | 'net_pnl_paise' | 'removed_by'> &
+  Partial<Pick<DayRow, 'first_entry_ts'>>
 
 function place(date: string) {
   const at = Date.parse(`${date}T00:00:00Z`)
@@ -24,7 +25,7 @@ function place(date: string) {
 
 function hover(day: CalendarDay) {
   if (day.net_pnl_paise === null) {
-    return `${day.date}: ${isGap(day) ? statusText(day.status) : UNKNOWN}`
+    return `${day.date}: ${isGap(day) ? dayStatusText(day) : UNKNOWN}`
   }
   const removed = day.removed_by === null ? '' : `, removed by ${day.removed_by}`
   return `${day.date}: ${formatRupees(day.net_pnl_paise)}${removed}`

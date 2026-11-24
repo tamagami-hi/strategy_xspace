@@ -33,10 +33,12 @@ const GAP = {
   dte_nearest: null,
   vix_open_x100: null,
   vix_entry_x100: null,
+  first_entry_ts: null,
   kept: false,
   removed_by: null,
   gaps: 23000,
 }
+const LOST = { ...GAP, date: '2026-10-22', first_entry_ts: 1792467361000, dte_nearest: 1, gaps: 15668 }
 
 async function openDays(extra = {}) {
   const shown = renderAt(
@@ -54,6 +56,22 @@ function cells(row: HTMLElement) {
 }
 
 describe('the days tab', () => {
+  it('shows no money on a day whose market data was lost, says so, and names it above the tabs', async () => {
+    const days = json({ view: 'base', days: [DAY, REMOVED, GAP, LOST] })
+    const { table } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: days })
+    const row = within(table).getByText('2026-10-22').closest('tr') as HTMLElement
+    expect(cells(row).slice(3, 9)).toEqual(['data lost', 'left out', '–', '–', '–', '–'])
+    expect(within(table).getByText('2026-10-21').closest('tr')).toHaveTextContent('no data')
+    expect(screen.getByRole('note', { name: 'Days left out' })).toHaveTextContent(
+      'The market data of 1 day was lost before its exits could be priced, so it is left out of every figure: 2026-10-22',
+    )
+  })
+
+  it('says nothing of days left out when none was lost', async () => {
+    await openDays()
+    expect(screen.queryByRole('note', { name: 'Days left out' })).toBeNull()
+  })
+
   it('shows one row per day: its money, what the filters did, its extremes with their times, VIX and gaps', async () => {
     const { table } = await openDays()
     expect(
@@ -114,7 +132,7 @@ describe('the days tab', () => {
 
   it("reads each day's status in words", async () => {
     const statuses = ['traded', 'no_trade', 'filtered', 'no_data', 'axis_untrusted']
-    const days = statuses.map((status, at) => ({ ...DAY, status, date: `2026-10-${19 + at}` }))
+    const days = statuses.map((status, at) => ({ ...DAY, status, first_entry_ts: null, date: `2026-10-${19 + at}` }))
     const { table } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days }) })
     const [, ...rows] = within(table).getAllByRole('row')
     expect(rows.map((row) => cells(row)[3])).toEqual([

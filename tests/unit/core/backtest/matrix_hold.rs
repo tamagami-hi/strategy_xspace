@@ -178,6 +178,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
             strategy_id: String::new(),
             version: 1,
         },
+        intraday: false,
     };
     let stored = Stored {
         fills: &out.fills,

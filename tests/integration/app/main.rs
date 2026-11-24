@@ -25,6 +25,7 @@ mod worker_rows;
 
 mod access;
 mod adjustments;
+mod adjustments_lost;
 mod admin_accounts;
 mod admin_audit;
 mod admin_events;

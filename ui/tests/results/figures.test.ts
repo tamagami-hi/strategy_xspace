@@ -13,7 +13,7 @@ describe('the calendar heatmap', () => {
       [
         day('2026-10-19', 173486),
         day('2026-10-20', 0, { status: 'no_trade' }),
-        day('2026-10-21', null, { status: 'no_data' }),
+        day('2026-10-21', null, { status: 'no_data', first_entry_ts: null }),
         day('2026-10-26', -761896),
         day('2026-10-27', 0, { status: 'filtered', kept: false, removed_by: 'dte' }),
       ],
@@ -35,6 +35,8 @@ describe('the calendar heatmap', () => {
     expect(trace.text[2]).toEqual(['2026-10-21: no data', ''])
     const [unknown] = calendarFigure([day('2026-10-21', null)], THEME).data as { text: string[][] }[]
     expect(unknown.text[2]).toEqual(['2026-10-21: unknown'])
+    const [lost] = calendarFigure([day('2026-10-21', null, { status: 'no_data' })], THEME).data as { text: string[][] }[]
+    expect(lost.text[2]).toEqual(['2026-10-21: data lost'])
   })
 
   it('labels a few of its weeks, each short and level, and names the years once', () => {
@@ -87,7 +89,7 @@ describe('the longest drawdown', () => {
     const days = [
       day('2026-10-19', 100),
       day('2026-10-20', -50),
-      day('2026-10-21', null, { status: 'no_data' }),
+      day('2026-10-21', null, { status: 'no_data', first_entry_ts: null }),
       day('2026-10-22', 10),
       day('2026-10-23', 500),
       day('2026-10-26', -10),

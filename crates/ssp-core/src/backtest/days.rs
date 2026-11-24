@@ -323,6 +323,10 @@ impl Runner<'_> {
         self.out.left_out.push(out);
     }
 
+    fn is_intraday(&self) -> bool {
+        self.document.strategy_type == StrategyType::Intraday
+    }
+
     fn day(
         &mut self,
         day: Arc<SourceDays>,
@@ -374,18 +378,20 @@ impl Runner<'_> {
         rows.risk_free_rates.extend(outcome.rows.risk_free_rates);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
-        self.realised_before = self
-            .realised_before
-            .zip(outcome.row.gross_pnl)
-            .and_then(|(sum, day)| sum.checked_add(day));
+        if outcome.row.gross_pnl.is_some() || !self.is_intraday() {
+            self.realised_before = self
+                .realised_before
+                .zip(outcome.row.gross_pnl)
+                .and_then(|(sum, day)| sum.checked_add(day));
+            self.out.path.extend(outcome.path);
+            if self.keep_equity {
+                self.out.equity.extend(outcome.equity);
+            }
+        }
         self.out.days.push(outcome.row);
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.trades.extend(outcome.trades);
-        self.out.path.extend(outcome.path);
-        if self.keep_equity {
-            self.out.equity.extend(outcome.equity);
-        }
         Ok(())
     }
 }

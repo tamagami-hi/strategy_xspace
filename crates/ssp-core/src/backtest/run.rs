@@ -194,6 +194,7 @@ fn base_view(
             })
             .collect(),
         strategy: input.strategy.clone(),
+        intraday: document.strategy_type == StrategyType::Intraday,
     };
     let stored = Stored {
         fills: &simulated.fills,

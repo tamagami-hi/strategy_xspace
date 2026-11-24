@@ -125,5 +125,6 @@ pub fn run(plan: bool) -> Run<'static> {
             strategy_id: "s1".to_string(),
             version: 1,
         },
+        intraday: true,
     }
 }

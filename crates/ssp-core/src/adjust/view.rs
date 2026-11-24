@@ -1,4 +1,5 @@
 use super::filters::{kept, removed_by};
+use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, trade_kind};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
@@ -39,6 +40,7 @@ pub struct Run<'a> {
     pub benchmark_sharpe: Option<f64>,
     pub risk_free_rates: Vec<RateUsed>,
     pub strategy: StrategyVersion,
+    pub intraday: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -79,12 +81,13 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|day| (day.date, removed_by(settings, day)))
         .collect();
-    let kept_dates: BTreeSet<Date> = stored
+    let lost = lost_dates(stored.trades, run.intraday);
+    let (gone, kept_dates): (BTreeSet<Date>, BTreeSet<Date>) = stored
         .days
         .iter()
         .filter(|day| kept(day.status, removed[&day.date]))
         .map(|day| day.date)
-        .collect();
+        .partition(|date| lost.contains(date));
     let percentage = settings.slippage_pct_ppb.map(|ppb| Percentage {
         ppb,
         scope: settings.slippage_scope,
@@ -128,7 +131,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
             view_day(
                 day,
                 removed[&day.date],
-                &kept_dates,
+                (&gone, &kept_dates),
                 &fills,
                 &booked,
                 run,
@@ -206,21 +209,24 @@ fn fill_costs(fills: &[&Fill], booked: &BTreeMap<u32, Booked>) -> Vec<FillCost> 
 fn view_day(
     day: &DailyRow,
     removed: Option<&'static str>,
-    kept_dates: &BTreeSet<Date>,
+    (gone, kept_dates): (&BTreeSet<Date>, &BTreeSet<Date>),
     fills: &[&Fill],
     booked: &BTreeMap<u32, Booked>,
     run: &Run<'_>,
     pct_set: bool,
 ) -> ViewDay {
-    let mut view = day.clone();
-    if day.status.is_gap() {
+    if day.status.is_gap() || gone.contains(&day.date) {
         return ViewDay {
-            day: view,
+            day: match day.status.is_gap() {
+                true => day.clone(),
+                false => lost_day(day),
+            },
             kept: false,
             removed_by: None,
             pct_slippage: None,
         };
     }
+    let mut view = day.clone();
     if !kept_dates.contains(&day.date) {
         view.status = DayStatus::Filtered;
         view.trades = 0;
@@ -262,6 +268,22 @@ fn view_day(
         kept: true,
         removed_by: None,
         pct_slippage: pct_paise,
+    }
+}
+
+fn lost_day(day: &DailyRow) -> DailyRow {
+    DailyRow {
+        status: DayStatus::NoData,
+        trades: 0,
+        gross_pnl: None,
+        spread_slippage: None,
+        charges: None,
+        net_pnl: None,
+        max_open_profit: 0,
+        max_open_loss: 0,
+        max_profit_ts: None,
+        max_loss_ts: None,
+        ..day.clone()
     }
 }
 

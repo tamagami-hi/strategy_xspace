@@ -4,6 +4,7 @@ use serde_json::Value;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::exchange::Exchange;
 use ssp_core::results::settings::iso_date;
+use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::validate::validate;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind,
@@ -16,12 +17,18 @@ pub const CHARGE_ROWS: &str = "charge_rows";
 pub const BROKERAGE_ROWS: &str = "brokerage_rows";
 pub const LOT_SIZE_ROWS: &str = "lot_size_rows";
 
-pub fn run_kind(document: &Value) -> Result<InstrumentKind, String> {
+fn validated(document: &Value) -> Result<Document, String> {
     let validated = validate(&document.to_string());
-    let document = validated
-        .document
-        .ok_or("the run's document no longer validates")?;
-    kind(&document).map_err(|error| error.to_string())
+    let no_longer = || "the run's document no longer validates".to_string();
+    validated.document.ok_or_else(no_longer)
+}
+
+pub fn run_kind(document: &Value) -> Result<InstrumentKind, String> {
+    kind(&validated(document)?).map_err(|error| error.to_string())
+}
+
+pub fn is_intraday(document: &Value) -> Result<bool, String> {
+    Ok(validated(document)?.strategy_type == StrategyType::Intraday)
 }
 
 #[derive(Debug, Serialize, Deserialize)]

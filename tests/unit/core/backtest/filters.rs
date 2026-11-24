@@ -36,6 +36,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         benchmark_sharpe: None,
         risk_free_rates: Vec::new(),
         strategy: strategy().clone(),
+        intraday: true,
     };
     let stored = Stored {
         fills: &simulated.fills,

@@ -57,6 +57,23 @@ fn the_deepest_fall_runs_across_stretches_from_an_earlier_high_to_a_later_low() 
 }
 
 #[test]
+fn a_kept_day_that_traded_with_no_path_of_its_own_leaves_the_drawdown_unknown() {
+    let path = [stretch(ONE, OPEN, [40, 100, 60, 90], 30)];
+    let days = [day(ONE, 90), day(TWO, -20)];
+    assert!(days[1].day.trades > 0);
+    let found = intraday_max_drawdown(&path, &days, &[]);
+    assert_eq!((found.value, found.n), (None, 30));
+    let mut removed = days.clone();
+    removed[1].kept = false;
+    let found = intraday_max_drawdown(&path, &removed, &[]);
+    assert_eq!(whole(&found), 60);
+    let mut idle = days.clone();
+    idle[1].day.trades = 0;
+    let found = intraday_max_drawdown(&path, &idle, &[]);
+    assert_eq!(whole(&found), 60);
+}
+
+#[test]
 fn a_cost_lowers_the_path_from_the_fill_s_own_second_on() {
     let path = [
         stretch(ONE, OPEN, [0, 100, 0, 100], 5),

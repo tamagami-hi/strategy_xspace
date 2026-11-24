@@ -122,6 +122,7 @@ fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> 
         benchmark_sharpe: None,
         risk_free_rates: attached.risk_free_rates.iter().map(rate).collect(),
         strategy: attached.strategy.clone(),
+        intraday: document.strategy_type == StrategyType::Intraday,
     };
     let stored = Stored {
         fills: &outcome.fills,
