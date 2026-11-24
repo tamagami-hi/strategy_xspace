@@ -31,8 +31,7 @@ RECORD = {
         },
         {"file": FILE, "sha256": None, "days": 2, "partial": True},
     ],
-    "decisions": ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-26"],
-    "open_questions": ["Q-69", "Q-70", "Q-71"],
+    "decisions": ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-27"],
     "not_modelled": ["delivery margin", "ad hoc margin"],
     "ssp_core_version": "0.1.0",
 }

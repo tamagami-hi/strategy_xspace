@@ -18,10 +18,10 @@ pub const DELIVERY_MARGIN: &str = "delivery_margin";
 const MS_PER_SECOND: i64 = 1000;
 const JOIN: &str = ", ";
 const DETAIL_JOIN: &str = "; ";
-const DECISIONS: [&str; 9] = [
+const DECISIONS: [&str; 12] = [
     "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24", "ANA-26",
+    "ANA-27", "ANA-28", "ANA-29",
 ];
-const OPEN: [&str; 3] = ["Q-69", "Q-70", "Q-71"];
 const NOT_MODELLED: [&str; 6] = [
     "delivery margin",
     "consolidated obligations",
@@ -66,7 +66,6 @@ pub struct MarginRecord {
     pub days_lost: u32,
     pub files: Vec<FileUsed>,
     pub decisions: Vec<String>,
-    pub open_questions: Vec<String>,
     pub not_modelled: Vec<String>,
     pub ssp_core_version: String,
 }
@@ -137,7 +136,6 @@ impl MarginRecord {
             days_lost: walked.lost as u32,
             files: files_used(days),
             decisions: named(&DECISIONS),
-            open_questions: named(&OPEN),
             not_modelled: named(&NOT_MODELLED),
             ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
         }

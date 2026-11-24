@@ -119,7 +119,6 @@ def test_a_carried_long_option_s_premium_is_said_to_count_on_the_day_it_was_paid
     notes = [row["note"] for row in out.tables[DAYS].to_pylist()]
     assert notes == ["", said]
     assert reading(out.items[HELD]) == f"on 1 of them {said}"
-    assert "Q-71" in out.items[PEAK]["params"]["open_questions"]
     null = computed([UNREAD | {"date": FIRST_DAY, "carries_long_option": True}, SECOND])
     assert reading(null.items[HELD]) == f"on 1 of them {said}"
 

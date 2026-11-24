@@ -32,7 +32,6 @@ RECORD = (
     "days_lost",
     "files",
     "decisions",
-    "open_questions",
     "not_modelled",
     "ssp_core_version",
 )

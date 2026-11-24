@@ -155,10 +155,9 @@ fn the_record_counts_the_days_and_names_each_file_with_its_hash_and_its_days() {
         record.decisions,
         [
             "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24",
-            "ANA-26"
+            "ANA-26", "ANA-27", "ANA-28", "ANA-29"
         ]
     );
-    assert_eq!(record.open_questions, ["Q-69", "Q-70", "Q-71"]);
     assert_eq!(record.not_modelled.len(), 6);
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("margin.json");

@@ -162,7 +162,6 @@ def params_of(record: dict) -> dict:
     return {
         "label": label_of(record),
         "decisions": record["decisions"],
-        "open_questions": record["open_questions"],
         "not_modelled": record["not_modelled"],
     }
 

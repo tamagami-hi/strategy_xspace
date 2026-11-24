@@ -77,7 +77,13 @@ def test_every_figure_carries_the_label_and_the_answers_it_stands_on():
         params = items[name]["params"]
         assert params["label"] == LABEL
         assert params["decisions"] == RECORD["decisions"]
-        assert params["open_questions"] == RECORD["open_questions"]
+        assert set(params) <= {
+            "label",
+            "decisions",
+            "not_modelled",
+            "reading",
+            "reason",
+        }
         assert params["not_modelled"] == RECORD["not_modelled"]
     assert LABEL == "exchange margin, latest published parameters, no broker add-ons"
 
