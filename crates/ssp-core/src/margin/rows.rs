@@ -18,10 +18,10 @@ pub const DELIVERY_MARGIN: &str = "delivery_margin";
 const MS_PER_SECOND: i64 = 1000;
 const JOIN: &str = ", ";
 const DETAIL_JOIN: &str = "; ";
-const DECISIONS: [&str; 8] = [
-    "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24",
+const DECISIONS: [&str; 9] = [
+    "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24", "ANA-26",
 ];
-const OPEN: [&str; 4] = ["Q-65", "Q-69", "Q-70", "Q-71"];
+const OPEN: [&str; 3] = ["Q-69", "Q-70", "Q-71"];
 const NOT_MODELLED: [&str; 6] = [
     "delivery margin",
     "consolidated obligations",

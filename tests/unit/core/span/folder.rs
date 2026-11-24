@@ -1,5 +1,4 @@
 use super::{SpanFolder, after};
-use crate::exchange::Exchange;
 use crate::margin::store::Store;
 use crate::span::name::Kind;
 use crate::span::refusal::Refusal;
@@ -9,10 +8,8 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use time::macros::{date, datetime};
 
-const NSE: Exchange = Exchange::Nse;
-
 fn refusal(folder: &SpanFolder) -> Refusal {
-    let refused = folder.day(NSE, DAY).unwrap_err();
+    let refused = folder.day(DAY).unwrap_err();
     assert_eq!(refused.file, "2026-11-04/manifest.json");
     refused.refusal
 }
@@ -24,7 +21,7 @@ fn a_day_s_files_are_its_manifest_s_in_the_order_of_their_kinds() {
     store.span(DAY, Kind::EndOfDay, "202611041700", "2026-11-04T17:00");
     store.whole_day(DAY);
     store.note(DAY, json!({ "file": "FOVOLT_04112026.csv", "sha256": "0" }));
-    let day = store.folder().day(NSE, DAY).unwrap().unwrap();
+    let day = store.folder().day(DAY).unwrap().unwrap();
     let kinds: Vec<Kind> = day.spans.iter().map(|published| published.kind()).collect();
     assert_eq!(kinds, [Kind::BeginOfDay, Kind::Intraday2, Kind::EndOfDay]);
     let contracts = day.contract_elm.unwrap();
@@ -41,10 +38,10 @@ fn a_partial_day_is_read_and_a_complete_one_before_it() {
     store.whole_day(DAY);
     let partial = store.published().join("nse").join("2026-11-04.partial");
     fs::rename(store.day(DAY), &partial).unwrap();
-    let day = store.folder().day(NSE, DAY).unwrap().unwrap();
+    let day = store.folder().day(DAY).unwrap().unwrap();
     assert!(day.spans[0].stored.source.starts_with(&partial));
     store.whole_day(DAY);
-    let day = store.folder().day(NSE, DAY).unwrap().unwrap();
+    let day = store.folder().day(DAY).unwrap().unwrap();
     assert!(day.spans[0].stored.source.starts_with(store.day(DAY)));
 }
 
@@ -55,37 +52,36 @@ fn a_folder_that_cannot_be_read_is_held_and_unreadable_and_a_missing_one_is_neit
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     symlink(&path, &path).unwrap();
     let folder = store.folder();
-    assert!(folder.holds(NSE, DAY));
-    let refused = folder.day(NSE, DAY).unwrap_err();
+    assert!(folder.holds(DAY));
+    let refused = folder.day(DAY).unwrap_err();
     assert_eq!(refused.file, "2026-11-04");
     assert!(
         matches!(&refused.refusal, Refusal::Unreadable(_)),
         "{refused}"
     );
-    assert_eq!(folder.dates(NSE).unwrap(), [DAY]);
+    assert_eq!(folder.dates().unwrap(), [DAY]);
     fs::remove_file(&path).unwrap();
     symlink(path.with_file_name("gone"), &path).unwrap();
-    assert!(!folder.holds(NSE, DAY));
-    assert_eq!(folder.day(NSE, DAY), Ok(None));
-    assert_eq!(folder.dates(NSE).unwrap(), []);
+    assert!(!folder.holds(DAY));
+    assert_eq!(folder.day(DAY), Ok(None));
+    assert_eq!(folder.dates().unwrap(), []);
 }
 
 #[test]
-fn a_day_with_no_folder_holds_nothing_and_no_iccl_file_is_read() {
+fn a_day_with_no_folder_holds_nothing() {
     let store = Store::new();
     store.whole_day(DAY);
     let folder = store.folder();
-    assert!(folder.holds(NSE, DAY));
-    assert_eq!(folder.day(NSE, date!(2026 - 11 - 05)), Ok(None));
-    assert!(!folder.holds(Exchange::Bse, DAY));
-    assert_eq!(folder.day(Exchange::Bse, DAY), Ok(None));
+    assert!(folder.holds(DAY));
+    assert_eq!(folder.day(date!(2026 - 11 - 05)), Ok(None));
+    assert!(!folder.holds(date!(2026 - 11 - 05)));
 }
 
 #[test]
 fn a_file_counts_only_once_the_minute_of_the_later_of_its_two_stamps_is_over() {
     let store = Store::new();
     store.span(DAY, Kind::Intraday2, "202611041102", "2026-11-04T11:05");
-    let day = store.folder().day(NSE, DAY).unwrap().unwrap();
+    let day = store.folder().day(DAY).unwrap().unwrap();
     let second = |moment| after(moment);
     assert_eq!(
         second(datetime!(2026-11-04 11:05)),

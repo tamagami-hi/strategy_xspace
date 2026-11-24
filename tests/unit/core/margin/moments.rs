@@ -1,6 +1,5 @@
-use super::{Clearings, DayBook, Hours, Marks, Moment, Stay, held_between};
+use super::{DayBook, Hours, Marks, Moment, Stay, held_between};
 use crate::clock::unix_second;
-use crate::exchange::Exchange;
 use crate::margin::files::Shelf;
 use crate::margin::position::Position;
 use crate::margin::store::{Store, held};
@@ -89,10 +88,9 @@ fn moments(trades: &[Trade]) -> (Vec<Moment>, Option<i64>) {
     };
     let between = held_between(&stays());
     let wanted = symbols(&["NIFTY"]);
-    let clearing = shelf.open(Exchange::Nse, DAY, &wanted, between);
-    let clearings = Clearings::from([(Exchange::Nse, clearing)]);
-    let found = DayBook::new(DAY, stays(), &clearings).moments();
-    let day = DayBook::new(DAY, stays(), &clearings).finish(Marks::default());
+    let clearing = shelf.open(DAY, &wanted, between);
+    let found = DayBook::new(DAY, stays(), Some(&clearing)).moments();
+    let day = DayBook::new(DAY, stays(), Some(&clearing)).finish(Marks::default());
     (found, day.m_t)
 }
 

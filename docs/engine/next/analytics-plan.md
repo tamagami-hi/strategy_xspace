@@ -348,5 +348,5 @@ Each of these is named above, and nothing computes it today:
 
 - **The random-entry null and the noise test** (§5), deferred from the start.
 - **The budgets on `beonedge`** (§10): measured on `falcon` only.
-- **A margin of a BSE index** ([span-margin-plan](span-margin-plan.md) §9, Q-65): no ICCL file is stored, so a SENSEX or BANKEX day reads `no_file`. And what that plan names as not modelled: delivery, consolidated and ad hoc margin, a broker's add-ons, cross-margin between indices and the lower ELM of a futures calendar spread. Its evidence on `beonedge` (its task 10) is not made yet.
+- **ICCL's own margin of a BSE index** ([span-margin-plan](span-margin-plan.md) §2): a SENSEX or BANKEX book takes NSE Clearing's figure (ANA-26). And what that plan names as not modelled: delivery, consolidated and ad hoc margin, a broker's add-ons, cross-margin between indices and the lower ELM of a futures calendar spread. Its evidence on `beonedge` (its task 10) is not made yet.
 - **A real day's attribution residual** (§7): `ssp-app check run --attribution` has not run on real data, so the 300-second step rests on a simulation until the operator says how the rate is to be used.

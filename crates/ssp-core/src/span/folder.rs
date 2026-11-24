@@ -5,7 +5,6 @@ use super::refusal::{Refusal, Refused, bad_value, unread};
 use super::stored::Stored;
 use crate::archive::layout::parse_date;
 use crate::clock::unix_second;
-use crate::exchange::Exchange;
 use crate::results::settings::iso_date;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -79,13 +78,6 @@ fn after(minute: PrimitiveDateTime) -> u64 {
     unix_second(minute.date(), minute.time()) + SECONDS_OF_A_MINUTE
 }
 
-fn clearing(exchange: Exchange) -> Option<&'static str> {
-    match exchange {
-        Exchange::Nse => Some(NSE_CLEARING),
-        Exchange::Bse => None,
-    }
-}
-
 fn manifest_of(folder: &Path) -> Result<Manifest, Refusal> {
     let bytes = fs::read(folder.join(MANIFEST)).map_err(|error| unread(&error))?;
     serde_json::from_slice(&bytes).map_err(|error| Refusal::Malformed(error.to_string()))
@@ -115,16 +107,13 @@ impl SpanFolder {
         Self { published, tables }
     }
 
-    pub fn holds(&self, exchange: Exchange, date: Date) -> bool {
-        !matches!(self.folder(exchange, date), Ok(None))
+    pub fn holds(&self, date: Date) -> bool {
+        !matches!(self.folder(date), Ok(None))
     }
 
-    pub fn dates(&self, exchange: Exchange) -> io::Result<Vec<Date>> {
-        let Some(clearing) = clearing(exchange) else {
-            return Ok(Vec::new());
-        };
+    pub fn dates(&self) -> io::Result<Vec<Date>> {
         let mut dates = BTreeSet::new();
-        for entry in fs::read_dir(self.published.join(clearing))? {
+        for entry in fs::read_dir(self.published.join(NSE_CLEARING))? {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
             let date = parse_date(name.strip_suffix(PARTIAL).unwrap_or(&name));
@@ -134,8 +123,8 @@ impl SpanFolder {
         Ok(dates.into_iter().collect())
     }
 
-    pub fn day(&self, exchange: Exchange, date: Date) -> Result<Option<SpanDay>, Refused> {
-        let Some(folder) = self.folder(exchange, date)? else {
+    pub fn day(&self, date: Date) -> Result<Option<SpanDay>, Refused> {
+        let Some(folder) = self.folder(date)? else {
             return Ok(None);
         };
         self.read(&folder, date).map(Some).map_err(|refusal| {
@@ -144,11 +133,8 @@ impl SpanFolder {
         })
     }
 
-    fn folder(&self, exchange: Exchange, date: Date) -> Result<Option<PathBuf>, Refused> {
-        let Some(clearing) = clearing(exchange) else {
-            return Ok(None);
-        };
-        let clearing = self.published.join(clearing);
+    fn folder(&self, date: Date) -> Result<Option<PathBuf>, Refused> {
+        let clearing = self.published.join(NSE_CLEARING);
         for name in [date.to_string(), format!("{date}{PARTIAL}")] {
             let folder = clearing.join(&name);
             match is_folder(&folder) {

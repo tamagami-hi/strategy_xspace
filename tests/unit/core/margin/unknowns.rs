@@ -45,21 +45,6 @@ fn a_held_day_with_no_file_is_unknown() {
 }
 
 #[test]
-fn a_sensex_day_is_unknown_whatever_nse_s_file_holds() {
-    let store = Store::new();
-    store.whole_day(DAY);
-    let trades: Vec<Trade> = short()
-        .into_iter()
-        .map(|trade| of_underlying(trade, "SENSEX"))
-        .collect();
-    let day = read_day(&store, &trades, DAY);
-    assert_eq!(
-        reasons(&day),
-        ["no_file: no SPAN file was in force for SENSEX"]
-    );
-}
-
-#[test]
 fn a_refused_file_in_force_makes_the_day_unknown_and_says_why() {
     let store = Store::new();
     let text = BEGIN_OF_DAY.replacen("<cvf>1.00<", "<cvf>2.00<", 1);

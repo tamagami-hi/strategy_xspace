@@ -3,7 +3,6 @@ use crate::check_span_book::{BookReport, book_reports};
 use crate::cli::SpanArgs;
 use crate::register::peak_rss_kib;
 use serde::Serialize;
-use ssp_core::exchange::Exchange;
 use ssp_core::span::elm::ElmDay;
 use ssp_core::span::elm::stored::{ElmFile, open};
 use ssp_core::span::folder::{Published, SpanDay, SpanFolder};
@@ -85,7 +84,7 @@ struct Reading<'a> {
 pub fn run_span(args: &SpanArgs, out: &mut impl Write) -> u8 {
     let started = Instant::now();
     let folder = SpanFolder::new(args.span.clone(), PathBuf::new());
-    let dates = match folder.dates(Exchange::Nse) {
+    let dates = match folder.dates() {
         Ok(dates) => dates,
         Err(error) => {
             tracing::error!("check span: {}: {error}", args.span.display());
@@ -184,7 +183,7 @@ fn size(path: &Path) -> Option<u64> {
 
 impl Reading<'_> {
     fn day(&mut self, date: Date) -> DayReport {
-        match self.folder.day(Exchange::Nse, date) {
+        match self.folder.day(date) {
             Ok(Some(day)) => self.read(&day),
             Ok(None) => refused(date, "its folder is gone".to_string()),
             Err(file) => refused(date, file.to_string()),

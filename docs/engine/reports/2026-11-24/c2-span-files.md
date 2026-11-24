@@ -225,3 +225,24 @@ Built in the review's order; each point's test was seen failing on its assertion
 7. **The expiry split over a stand-in is right as built,** so nothing changed. SEBI 2024/132 §5.2 takes the calendar spread's benefit away on the day of expiry for the contracts expiring that day (read on 2026-11-24 through a search provider's summary, as the plan's sources were; a 2026-02-05 circular does the same for single stocks from 2026-05-05, so both hold over the whole archive). It names a day and no file. The evening before's file holds the contracts that expire today in its rest tier, with a spread to the later ones, because on its own date they were not expiring; NCL's begin-of-day file for the day would hold them apart. So the split goes by the margin's day. Worked by hand in `in_force.rs`, a file of 2026-11-09 with two tiers standing in on 2026-11-10, its second weekly's expiry, one lot of 65: short the expiring 24,000 call (worst 2,140.00) and long the 2026-11-23 one (worst 299.00): scan 65 × (2,140.00 + 299.00) = 158,535.00, less an option value of 65 × (300.00 − 260.00) = 2,600.00, is 155,935.00, with ELM 2% × 24,000 × 65 = 31,200.00. Following the file's tiers instead gives 15,730.00, a tenth of it.
 8. **The release before (16dea136) after a rollback.** `later_kind.rs` copied into an export of 16dea136 passes there for `margin` and for a kind it never heard of: an analysis of it lists, reads its report and figure, and is removed with its folder; a queued market read of it ends failed and says so; a run's delete takes everything. Its worker ends an `analysis` job of it failed ("names analyses not built: margin") and runs the next one; its pages open the report and the analysis's own page, under the worker's own names. One thing is left behind there: deleting a margin whose analysis never finished leaves its `view/` on disk until its run goes, as for any kind that release does not know. The three tests stay here for the next kind.
 9. **A carried long option (Q-71):** its premium is in `M_t` only on the day it was paid, so a later day's margin does not hold it. Each such day says so, and the count of days held says on how many.
+
+## 16. SENSEX and BANKEX from NSE Clearing's files (task 13)
+
+The operator's answer to Q-65 (ANA-26). Read on `falcon` over copies of 2026-11-05's and 2026-11-12's `i1`, contract ELM and `ael_` files:
+
+| file | options | with a 16-value risk array that is not all zero | expiries |
+| --- | --- | --- | --- |
+| 2026-11-05 i1, SENSEX | 3,792 | 3,792 | 23, its weeklies on Thursdays from 2026-11-05 |
+| 2026-11-05 i1, BANKEX | 1,010 | 1,010 | 2026-11-26, 2026-12-31, 2027-01-28 |
+| 2026-11-05 i1, NIFTY, for comparison | 4,115 | 4,007 | |
+
+`ssp-app check span --kind i1 --leg …` over them, each a short straddle of one lot at the file's underlying, in rupees:
+
+| file | book | underlying | scan | NOV | SPAN | ELM | SPAN + ELM |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-05 | SENSEX 2026-11-12 77,300, 20 | 77,301.40 | 115,833.40 | -26,903.00 | 142,736.40 | 61,841.12 (2%) | 204,577.52 |
+| 2026-11-05 | SENSEX 2026-11-05 77,300, 20, its expiry day | 77,301.40 | 133,180.20 | -12,347.00 | 145,527.20 | 123,682.24 (4%) | 269,209.44 |
+| 2026-11-12 | SENSEX 2026-11-12 81,900, 20, its expiry day | 81,879.40 | 141,137.00 | -17,826.00 | 158,963.00 | 131,007.04 (4%) | 289,970.04 |
+| 2026-11-05 | BANKEX 2026-11-26 62,900, 30 | 62,872.51 | 117,624.30 | -59,793.00 | 177,417.30 | 75,447.02 (2%) | 252,864.32 |
+
+The first is worked by hand too: scenario 11 loses 129,345.40 on the call and gains 13,512.00 on the put; the option value is 20 x (669.55 + 675.60); the ELM is 2% of 77,301.40 x 20 for each leg. The same run over the same file gave the four-leg NIFTY book's 153,171.46 (§10). None of these was put beside a broker's calculator. ICCL's own figures for these contracts are not known here.

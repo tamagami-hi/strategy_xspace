@@ -12,25 +12,46 @@ from margin_rows import (
 
 from ssp_worker.analyses.margin import (
     DAYS,
+    FIGURES,
     FILES,
     HELD,
     ITEMS,
     PEAK,
     PLAIN,
+    STACK,
     UNKNOWN,
 )
+from ssp_worker.report import figure_spec
 
 REASONS = Path(__file__).resolve().parents[4] / "crates/ssp-core/src/margin/unknown.rs"
 
 
-def test_a_bse_index_says_the_one_reason_once_and_draws_nothing():
+NSE_LABEL = "exchange margin, latest published parameters, no broker add-ons"
+BSE_LABEL = f"{NSE_LABEL}; NSE Clearing's figure for a BSE index"
+
+
+def test_a_bse_index_s_margin_is_labelled_nse_clearing_s_on_every_figure():
+    out = computed(underlying="SENSEX", exchange="BSE")
+    assert out.items[PEAK]["value"] == 165_000.0
+    labels = {out.items[name]["params"]["label"] for name in FIGURES}
+    assert labels == {BSE_LABEL}
+    note = figure_spec(out.figures[STACK])["layout"]["title"]["subtitle"]["text"]
+    assert note.startswith(f"E{BSE_LABEL[1:]}. Not in it: ")
+
+
+def test_an_nse_index_s_margin_says_nothing_of_another_exchange():
+    out = computed()
+    labels = {out.items[name]["params"]["label"] for name in FIGURES}
+    assert labels == {NSE_LABEL}
+    note = figure_spec(out.figures[STACK])["layout"]["title"]["subtitle"]["text"]
+    assert note.startswith(f"E{NSE_LABEL[1:]}. Not in it: ")
+
+
+def test_an_unread_bse_index_says_the_one_reason_once_and_draws_nothing():
     unread = UNREAD | {"unknown_detail": "no SPAN file was in force for SENSEX"}
     rows = [unread, unread | {"date": FIRST_DAY}]
     out = computed(rows, underlying="SENSEX", exchange="BSE", files=[])
-    assert reading(out.items[UNKNOWN]) == (
-        "2 with no SPAN file in force: SENSEX is a BSE index, "
-        "whose clearing corporation's files are not stored"
-    )
+    assert reading(out.items[UNKNOWN]) == "2 with no SPAN file in force"
     said = [reading(out.items[name]) for name in ITEMS if name != UNKNOWN]
     assert said == [None] * (len(ITEMS) - 1)
     assert out.figures == {}

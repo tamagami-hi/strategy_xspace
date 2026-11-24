@@ -32,10 +32,10 @@ ITEMS = FIGURES + (HELD, UNKNOWN)
 PAISE_PER_RUPEE = 100
 MS_PER_SECOND = 1000
 BSE = "BSE"
-NO_FILE = "no_file"
 IST = timezone(timedelta(hours=5, minutes=30))
 MISSING = "view/margin.parquet is missing: no margin was worked out for this analysis"
 LABEL = "exchange margin, latest published parameters, no broker add-ons"
+OF_NSE_CLEARING = "NSE Clearing's figure for a BSE index"
 NO_ROWS = "the book held nothing on a kept day"
 NO_SESSIONS = "the run has no sessions per year"
 NO_MARGIN = "no margin was blocked on a held day"
@@ -69,7 +69,7 @@ UNITS = {
 RATIO = "ratio"
 SMALL = "a day with a small margin reads large, and no equity curve follows from it"
 PLAIN = {
-    NO_FILE: "with no SPAN file in force",
+    "no_file": "with no SPAN file in force",
     "file_refused": "whose SPAN file was refused",
     "unreadable": "whose SPAN files could not be read",
     "contract_missing": "with a held contract that is not in its file",
@@ -154,9 +154,13 @@ def checked(rows: list[dict]) -> None:
             )
 
 
+def label_of(record: dict) -> str:
+    return f"{LABEL}; {OF_NSE_CLEARING}" if record["exchange"] == BSE else LABEL
+
+
 def params_of(record: dict) -> dict:
     return {
-        "label": LABEL,
+        "label": label_of(record),
         "decisions": record["decisions"],
         "open_questions": record["open_questions"],
         "not_modelled": record["not_modelled"],
@@ -272,16 +276,6 @@ def held_item(held: Held) -> dict:
     return item(size, size, UNITS[HELD], METHOD[HELD], params)
 
 
-def plainly(reason: str, count: int, record: dict) -> str:
-    said = f"{count} {PLAIN.get(reason, reason)}"
-    if reason == NO_FILE and record["exchange"] == BSE:
-        return (
-            f"{said}: {record['underlying']} is a BSE index, "
-            "whose clearing corporation's files are not stored"
-        )
-    return said
-
-
 def unknown_item(held: Held) -> dict:
     reasons = Counter(
         reason
@@ -291,7 +285,8 @@ def unknown_item(held: Held) -> dict:
     )
     count = len(held.rows) - len(held.known)
     said = [
-        plainly(reason, days, held.record) for reason, days in sorted(reasons.items())
+        f"{days} {PLAIN.get(reason, reason)}"
+        for reason, days in sorted(reasons.items())
     ]
     params = {"days_by_reason": dict(sorted(reasons.items()))}
     if said:
@@ -338,7 +333,8 @@ def stack_of(held: Held):
         name: [rupees(row[part]) for row in known] for name, part in PARTS.items()
     }
     left_out = len(held.rows) - len(known)
-    note = f"{LABEL[0].upper()}{LABEL[1:]}. Not in it: "
+    label = label_of(held.record)
+    note = f"{label[0].upper()}{label[1:]}. Not in it: "
     note += f"{', '.join(held.record['not_modelled'])}."
     if left_out:
         note += f" {left_out} of the {len(held.rows)} held days are unknown, not drawn."

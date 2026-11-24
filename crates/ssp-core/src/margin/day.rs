@@ -3,7 +3,6 @@ use super::files::{Clearing, InForce};
 use super::position::Position;
 use super::requirement::{Uncharged, elm, span_parts};
 use super::unknown::Unknown;
-use crate::exchange::Exchange;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 use time::Date;
@@ -59,12 +58,10 @@ pub(super) struct Stay<'a> {
     until: u64,
 }
 
-pub(super) type Clearings = BTreeMap<Exchange, Clearing>;
-
 pub(super) struct DayBook<'a> {
     date: Date,
     stays: Vec<Stay<'a>>,
-    clearings: &'a Clearings,
+    clearing: Option<&'a Clearing>,
     files: BTreeSet<FileRead>,
     prior_eod: bool,
     partial: bool,
@@ -123,21 +120,21 @@ fn reason(uncharged: Uncharged, underlying: &str, file: &str) -> Unknown {
 }
 
 impl<'a> DayBook<'a> {
-    pub(super) fn new(date: Date, stays: Vec<Stay<'a>>, clearings: &'a Clearings) -> Self {
+    pub(super) fn new(date: Date, stays: Vec<Stay<'a>>, clearing: Option<&'a Clearing>) -> Self {
         Self {
             date,
             stays,
-            clearings,
+            clearing,
             files: BTreeSet::new(),
             prior_eod: false,
-            partial: clearings.values().any(|clearing| clearing.partial),
+            partial: clearing.is_some_and(|clearing| clearing.partial),
             unknown: BTreeSet::new(),
         }
     }
 
     pub(super) fn seconds(&self) -> BTreeSet<u64> {
         let fills = self.stays.iter().flat_map(|stay| [stay.from, stay.until]);
-        let files = self.clearings.values().flat_map(Clearing::seconds);
+        let files = self.clearing.into_iter().flat_map(Clearing::seconds);
         let held = |second: &u64| self.stays.iter().any(|stay| stay.open_at(*second));
         fills
             .filter(|second| *second != STILL_OPEN)
@@ -192,10 +189,8 @@ impl<'a> DayBook<'a> {
         second: u64,
         position: &Position,
     ) -> Result<(&'a Clearing, &'a InForce), Unknown> {
-        let clearings = self.clearings;
-        let found = position
-            .exchange()
-            .and_then(|exchange| clearings.get(&exchange))
+        let found = self
+            .clearing
             .and_then(|clearing| Some((clearing, clearing.at(second)?)));
         let (clearing, file) = found.ok_or_else(|| Unknown::NoFile {
             underlying: position.underlying.clone(),

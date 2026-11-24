@@ -10,7 +10,8 @@
     "ANA-18",
     "ANA-22",
     "ANA-23",
-    "ANA-24"
+    "ANA-24",
+    "ANA-26"
   ],
   "exchange": "NSE",
   "files": [
@@ -38,7 +39,6 @@
     "ad hoc margin"
   ],
   "open_questions": [
-    "Q-65",
     "Q-69",
     "Q-70",
     "Q-71"

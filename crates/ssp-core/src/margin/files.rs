@@ -14,6 +14,8 @@ use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 use time::Date;
 
+const PUBLISHED_BY: Exchange = Exchange::Nse;
+
 pub(super) struct Shelf<'a> {
     pub(super) folder: &'a SpanFolder,
     pub(super) holidays: &'a [HolidayRow],
@@ -93,12 +95,11 @@ impl InForce {
 impl Shelf<'_> {
     pub(super) fn open(
         &self,
-        exchange: Exchange,
         date: Date,
         wanted: &BTreeSet<String>,
         held: RangeInclusive<u64>,
     ) -> Clearing {
-        match self.folder.day(exchange, date) {
+        match self.folder.day(date) {
             Err(file) => Clearing {
                 elm: Err(refused(file.clone())),
                 partial: false,
@@ -106,18 +107,17 @@ impl Shelf<'_> {
                 elm_files: Vec::new(),
             },
             Ok(None) => Clearing {
-                files: self.prior(exchange, date, wanted),
+                files: self.prior(date, wanted),
                 partial: false,
                 elm: Ok(ElmDay::default()),
                 elm_files: Vec::new(),
             },
-            Ok(Some(day)) => self.of_day(exchange, &day, wanted, held),
+            Ok(Some(day)) => self.of_day(&day, wanted, held),
         }
     }
 
     fn of_day(
         &self,
-        exchange: Exchange,
         day: &SpanDay,
         wanted: &BTreeSet<String>,
         held: RangeInclusive<u64>,
@@ -137,7 +137,7 @@ impl Shelf<'_> {
         let files = match own.iter().any(|file| file.from <= *held.start()) {
             true => own,
             false => {
-                let prior = self.prior(exchange, day.date, wanted);
+                let prior = self.prior(day.date, wanted);
                 prior.into_iter().chain(own).collect()
             }
         };
@@ -182,12 +182,12 @@ impl Shelf<'_> {
         }
     }
 
-    fn prior(&self, exchange: Exchange, date: Date, wanted: &BTreeSet<String>) -> Vec<InForce> {
-        let holds = |earlier| self.folder.holds(exchange, earlier);
-        let Some(session) = previous_session(date, exchange, self.holidays, holds) else {
+    fn prior(&self, date: Date, wanted: &BTreeSet<String>) -> Vec<InForce> {
+        let holds = |earlier| self.folder.holds(earlier);
+        let Some(session) = previous_session(date, PUBLISHED_BY, self.holidays, holds) else {
             return Vec::new();
         };
-        let day = match self.folder.day(exchange, session) {
+        let day = match self.folder.day(session) {
             Ok(day) => day,
             Err(file) => return vec![unread(file, true)],
         };

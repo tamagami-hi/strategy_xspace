@@ -75,8 +75,9 @@ pub fn record() -> MarginRecord {
         ],
         decisions: words(&[
             "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24",
+            "ANA-26",
         ]),
-        open_questions: words(&["Q-65", "Q-69", "Q-70", "Q-71"]),
+        open_questions: words(&["Q-69", "Q-70", "Q-71"]),
         not_modelled: words(&["delivery margin", "ad hoc margin"]),
         ssp_core_version: "0.1.0".to_string(),
     }

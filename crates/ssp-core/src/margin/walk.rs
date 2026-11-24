@@ -1,4 +1,4 @@
-use super::day::{Clearings, DayBook, Hours, MarginDay, Marks, Stay, held_between};
+use super::day::{DayBook, Hours, MarginDay, Marks, Stay, held_between};
 use super::files::Shelf;
 use super::position::Position;
 use super::sessions::sessions_to;
@@ -10,7 +10,7 @@ use crate::results::view::ViewDay;
 use crate::span::folder::SpanFolder;
 use crate::tables::{HolidayRow, Segment, SessionRow, session_in_force};
 use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use time::Date;
 
@@ -120,12 +120,9 @@ fn read_day(given: &Given<'_>, date: Date, held: &[&Position], warned: &Cell<boo
         warned,
     };
     let between = held_between(&stays);
-    let mut clearings = Clearings::new();
-    for (exchange, wanted) in wanted(held) {
-        let opened = shelf.open(exchange, date, &wanted, between.clone());
-        clearings.insert(exchange, opened);
-    }
-    DayBook::new(date, stays, &clearings).finish(marks)
+    let wanted = wanted(held);
+    let clearing = (!wanted.is_empty()).then(|| shelf.open(date, &wanted, between));
+    DayBook::new(date, stays, clearing.as_ref()).finish(marks)
 }
 
 fn hours(row: &SessionRow, date: Date, kind: UnderlyingKind) -> Hours {
@@ -139,15 +136,11 @@ fn hours(row: &SessionRow, date: Date, kind: UnderlyingKind) -> Hours {
     }
 }
 
-fn wanted(held: &[&Position]) -> BTreeMap<Exchange, BTreeSet<String>> {
-    let mut wanted: BTreeMap<Exchange, BTreeSet<String>> = BTreeMap::new();
-    for position in held.iter().filter(|position| position.contract.is_some()) {
-        if let Some(exchange) = position.exchange() {
-            let symbols = wanted.entry(exchange).or_default();
-            symbols.insert(position.underlying.clone());
-        }
-    }
-    wanted
+fn wanted(held: &[&Position]) -> BTreeSet<String> {
+    held.iter()
+        .filter(|position| position.contract.is_some() && position.exchange().is_some())
+        .map(|position| position.underlying.clone())
+        .collect()
 }
 
 fn in_delivery_window(given: &Given<'_>, date: Date, position: &Position) -> bool {
@@ -174,6 +167,9 @@ fn unread(date: Date, marks: Marks, unknown: Unknown) -> MarginDay {
     }
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/clearing.rs"]
+mod clearing;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/in_force.rs"]
 mod in_force;
