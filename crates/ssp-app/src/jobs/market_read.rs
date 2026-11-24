@@ -122,10 +122,10 @@ fn read_margin(
         holidays: &request.holidays,
         folder,
     };
-    let days = margin_days(&given, progress, stop).map_err(text)?;
+    let walked = margin_days(&given, progress, stop).map_err(text)?;
     let (underlying, exchange) = (&stored.underlying, stored.exchange.name());
-    let record = MarginRecord::of(&request.view_name, underlying, exchange, &days);
-    margins::write_days(&request.view, &request.output, &record, &days).map_err(text)
+    let record = MarginRecord::of(&request.view_name, underlying, exchange, &walked);
+    margins::write_days(&request.view, &request.output, &record, &walked.days).map_err(text)
 }
 
 fn read_smile(

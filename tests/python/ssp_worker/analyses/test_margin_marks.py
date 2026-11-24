@@ -108,3 +108,24 @@ def test_every_note_of_the_days_held_is_said_in_one_reading():
     found = reading(computed([row, SECOND], kept=3).items[HELD]).split("; ")
     assert found[0] == "2 of the view's 3 kept days held a position"
     assert [part.split(" them ")[0] for part in found[2:]] == ["on 1 of"] * 3
+
+
+def test_a_held_day_whose_market_data_is_lost_is_counted_and_shows_neither_figure():
+    one = computed(days_lost=1)
+    assert reading(one.items[HELD]) == (
+        "1 more held day has no market data, so neither its P&L nor its margin is shown"
+    )
+    assert (one.items[HELD]["value"], one.items[UNKNOWN]["value"]) == (2, 0)
+    assert one.items[PEAK]["value"] == 165_000.0
+    two = reading(computed(days_lost=2, kept=3).items[HELD])
+    assert two.startswith("2 of the view's 3 kept days held a position")
+    assert two.endswith(
+        "2 more held days have no market data, "
+        "so neither their P&L nor their margin is shown"
+    )
+
+
+def test_a_view_whose_every_held_day_is_lost_says_so():
+    out = computed([], days_lost=1)
+    assert out.items[PEAK]["value"] is None
+    assert "1 more held day has no market data" in reading(out.items[HELD])

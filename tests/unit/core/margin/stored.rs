@@ -2,7 +2,7 @@ use super::{read_view, write_days};
 use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use crate::backtest::support::{Bench, example, fields, files_in};
 use crate::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
-use crate::margin::store::{Store, days, held, read_days};
+use crate::margin::store::{Store, days, held, walked};
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::results::daily::DAILY_FILE;
 use crate::results::json::read_json;
@@ -53,8 +53,9 @@ fn the_days_go_beside_a_copy_of_the_view_and_the_run_stays_as_it_was() {
         (DAY, time!(09:20), 30_000),
         exit,
     );
-    let read = read_days(&store, &[trade], &days(&[DAY]));
-    let record = MarginRecord::of("base", "NIFTY", "NSE", &read);
+    let walked = walked(&store, &[trade], &days(&[DAY]));
+    let record = MarginRecord::of("base", "NIFTY", "NSE", &walked);
+    let read = walked.days;
     let before = files_in(folder.path());
     let out = tempfile::tempdir().unwrap();
     write_days(&view, out.path(), &record, &read).unwrap();

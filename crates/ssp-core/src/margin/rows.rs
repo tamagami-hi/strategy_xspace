@@ -1,5 +1,6 @@
 use super::day::{FileRead, MarginDay};
 use super::unknown::Unknown;
+use super::walk::Walked;
 use crate::results::ResultsError;
 use crate::results::table::{
     Columns, Table, at, bools, dates, days_date, field, optional, optional_strings, strings,
@@ -17,8 +18,10 @@ pub const DELIVERY_MARGIN: &str = "delivery_margin";
 const MS_PER_SECOND: i64 = 1000;
 const JOIN: &str = ", ";
 const DETAIL_JOIN: &str = "; ";
-const DECISIONS: [&str; 5] = ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"];
-const OPEN: [&str; 7] = ["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70", "Q-71"];
+const DECISIONS: [&str; 8] = [
+    "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24",
+];
+const OPEN: [&str; 4] = ["Q-65", "Q-69", "Q-70", "Q-71"];
 const NOT_MODELLED: [&str; 6] = [
     "delivery margin",
     "consolidated obligations",
@@ -60,6 +63,7 @@ pub struct MarginRecord {
     pub exchange: String,
     pub days_held: u32,
     pub days_unknown: u32,
+    pub days_lost: u32,
     pub files: Vec<FileUsed>,
     pub decisions: Vec<String>,
     pub open_questions: Vec<String>,
@@ -121,7 +125,8 @@ fn named(names: &[&str]) -> Vec<String> {
 }
 
 impl MarginRecord {
-    pub fn of(view: &str, underlying: &str, exchange: &str, days: &[MarginDay]) -> Self {
+    pub fn of(view: &str, underlying: &str, exchange: &str, walked: &Walked) -> Self {
+        let days = &walked.days;
         let unknown = days.iter().filter(|day| day.m_t.is_none()).count();
         Self {
             view: view.to_string(),
@@ -129,6 +134,7 @@ impl MarginRecord {
             exchange: exchange.to_string(),
             days_held: days.len() as u32,
             days_unknown: unknown as u32,
+            days_lost: walked.lost as u32,
             files: files_used(days),
             decisions: named(&DECISIONS),
             open_questions: named(&OPEN),

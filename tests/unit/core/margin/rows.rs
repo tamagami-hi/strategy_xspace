@@ -1,6 +1,7 @@
 use super::{FileUsed, MARGIN_FILE, MarginRecord, MarginRow};
 use crate::margin::day::{FileRead, MarginDay};
 use crate::margin::unknown::Unknown;
+use crate::margin::walk::Walked;
 use crate::results::json::{read_json, write_json};
 use crate::results::table::{Table, read_table, write_table};
 use std::collections::BTreeSet;
@@ -129,13 +130,17 @@ fn every_row_reads_back_as_it_was_written() {
 
 #[test]
 fn the_record_counts_the_days_and_names_each_file_with_its_hash_and_its_days() {
-    let days = [
-        known(date!(2026 - 11 - 04)),
-        unknown(date!(2026 - 11 - 05)),
-        known(date!(2026 - 11 - 06)),
-    ];
-    let record = MarginRecord::of("base", "NIFTY", "NSE", &days);
-    assert_eq!((record.days_held, record.days_unknown), (3, 1));
+    let walked = Walked {
+        days: vec![
+            known(date!(2026 - 11 - 04)),
+            unknown(date!(2026 - 11 - 05)),
+            known(date!(2026 - 11 - 06)),
+        ],
+        lost: 2,
+    };
+    let record = MarginRecord::of("base", "NIFTY", "NSE", &walked);
+    let counts = (record.days_held, record.days_unknown, record.days_lost);
+    assert_eq!(counts, (3, 1, 2));
     let used = |name: &str, days| FileUsed {
         file: name.to_string(),
         sha256: Some(format!("sha of {name}")),
@@ -148,10 +153,11 @@ fn the_record_counts_the_days_and_names_each_file_with_its_hash_and_its_days() {
     );
     assert_eq!(
         record.decisions,
-        ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"]
+        [
+            "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24"
+        ]
     );
-    assert_eq!(record.open_questions.first().unwrap(), "Q-65");
-    assert_eq!(record.open_questions.last().unwrap(), "Q-71");
+    assert_eq!(record.open_questions, ["Q-65", "Q-69", "Q-70", "Q-71"]);
     assert_eq!(record.not_modelled.len(), 6);
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("margin.json");

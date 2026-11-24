@@ -29,6 +29,7 @@ RECORD = (
     "exchange",
     "days_held",
     "days_unknown",
+    "days_lost",
     "files",
     "decisions",
     "open_questions",

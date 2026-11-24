@@ -250,7 +250,8 @@ fn a_day_with_no_session_row_is_unknown() {
         holidays: &[],
         folder: &store.folder(),
     };
-    let read = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
+    let walked = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
+    let read = walked.days;
     assert_eq!(
         reasons(&read[0]),
         ["no_session: the day has no session hours"]

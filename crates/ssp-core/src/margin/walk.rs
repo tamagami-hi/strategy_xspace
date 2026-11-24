@@ -1,4 +1,4 @@
-use super::day::{Clearings, DayBook, Hours, MarginDay, Marks, Stay, last_second};
+use super::day::{Clearings, DayBook, Hours, MarginDay, Marks, Stay, held_between};
 use super::files::Shelf;
 use super::position::Position;
 use super::sessions::sessions_to;
@@ -25,6 +25,12 @@ pub struct Given<'a> {
     pub folder: &'a SpanFolder,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Walked {
+    pub days: Vec<MarginDay>,
+    pub lost: usize,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum MarginError {
     #[error("the walk was stopped before its last day")]
@@ -43,7 +49,7 @@ pub fn margin_days(
     given: &Given<'_>,
     progress: &mut dyn FnMut(usize, usize),
     stop: &AtomicBool,
-) -> Result<Vec<MarginDay>, MarginError> {
+) -> Result<Walked, MarginError> {
     let positions = given
         .trades
         .iter()
@@ -55,25 +61,28 @@ pub fn margin_days(
             .filter(|position| position.held_on(date))
             .collect()
     };
-    let days: Vec<(Date, Vec<&Position>)> = given
+    let (lost, days): (Vec<_>, Vec<_>) = given
         .days
         .iter()
         .filter(|day| day.kept || day.day.status.is_gap())
-        .map(|day| (day.day.date, held(day.day.date)))
+        .map(|day| (day, held(day.day.date)))
         .filter(|(_, held)| !held.is_empty())
-        .collect();
+        .partition(|(day, _)| day.day.status.is_gap());
     of_one_exchange(given, &positions)?;
     let warned = Cell::new(false);
     let total = days.len();
     let mut read = Vec::with_capacity(total);
-    for (date, held) in days {
+    for (day, held) in days {
         if stop.load(Ordering::Relaxed) {
             return Err(MarginError::Stopped);
         }
-        read.push(read_day(given, date, &held, &warned));
+        read.push(read_day(given, day.day.date, &held, &warned));
         progress(read.len(), total);
     }
-    Ok(read)
+    Ok(Walked {
+        days: read,
+        lost: lost.len(),
+    })
 }
 
 fn of_one_exchange(given: &Given<'_>, positions: &[Position]) -> Result<(), MarginError> {
@@ -110,10 +119,11 @@ fn read_day(given: &Given<'_>, date: Date, held: &[&Position], warned: &Cell<boo
         holidays: given.holidays,
         warned,
     };
-    let until = last_second(&stays);
+    let between = held_between(&stays);
     let mut clearings = Clearings::new();
     for (exchange, wanted) in wanted(held) {
-        clearings.insert(exchange, shelf.open(exchange, date, &wanted, until));
+        let opened = shelf.open(exchange, date, &wanted, between.clone());
+        clearings.insert(exchange, opened);
     }
     DayBook::new(date, stays, &clearings).finish(marks)
 }

@@ -5,6 +5,7 @@ use super::requirement::{Uncharged, elm, span_parts};
 use super::unknown::Unknown;
 use crate::exchange::Exchange;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::RangeInclusive;
 use time::Date;
 
 const STILL_OPEN: u64 = u64::MAX;
@@ -100,8 +101,10 @@ impl<'a> Stay<'a> {
     }
 }
 
-pub(super) fn last_second(stays: &[Stay<'_>]) -> u64 {
-    stays.iter().map(|stay| stay.until).max().unwrap_or(0)
+pub(super) fn held_between(stays: &[Stay<'_>]) -> RangeInclusive<u64> {
+    let first = stays.iter().map(|stay| stay.from).min().unwrap_or(0);
+    let last = stays.iter().map(|stay| stay.until).max().unwrap_or(0);
+    first..=last
 }
 
 fn reason(uncharged: Uncharged, underlying: &str, file: &str) -> Unknown {

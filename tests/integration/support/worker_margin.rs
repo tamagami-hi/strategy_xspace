@@ -67,13 +67,16 @@ pub fn record() -> MarginRecord {
         exchange: "NSE".to_string(),
         days_held: 3,
         days_unknown: 1,
+        days_lost: 0,
         files: vec![
             file(CONTRACTS, Some("9f8e"), 3),
             file(BEGIN, Some("1a2b"), 2),
             file("nsccl.20261015.i1", None, 1),
         ],
-        decisions: words(&["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"]),
-        open_questions: words(&["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70", "Q-71"]),
+        decisions: words(&[
+            "ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-22", "ANA-23", "ANA-24",
+        ]),
+        open_questions: words(&["Q-65", "Q-69", "Q-70", "Q-71"]),
         not_modelled: words(&["delivery margin", "ad hoc margin"]),
         ssp_core_version: "0.1.0".to_string(),
     }

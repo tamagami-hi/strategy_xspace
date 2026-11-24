@@ -11,6 +11,7 @@ use crate::span::table::SpanTable;
 use crate::tables::HolidayRow;
 use std::cell::Cell;
 use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
 use time::Date;
 
 pub(super) struct Shelf<'a> {
@@ -95,7 +96,7 @@ impl Shelf<'_> {
         exchange: Exchange,
         date: Date,
         wanted: &BTreeSet<String>,
-        until: u64,
+        held: RangeInclusive<u64>,
     ) -> Clearing {
         match self.folder.day(exchange, date) {
             Err(file) => Clearing {
@@ -110,7 +111,7 @@ impl Shelf<'_> {
                 elm: Ok(ElmDay::default()),
                 elm_files: Vec::new(),
             },
-            Ok(Some(day)) => self.of_day(exchange, &day, wanted, until),
+            Ok(Some(day)) => self.of_day(exchange, &day, wanted, held),
         }
     }
 
@@ -119,22 +120,27 @@ impl Shelf<'_> {
         exchange: Exchange,
         day: &SpanDay,
         wanted: &BTreeSet<String>,
-        until: u64,
+        held: RangeInclusive<u64>,
     ) -> Clearing {
-        let own = |published: &&Published| Kind::DAY.contains(&published.kind());
-        let begins = day.spans.iter().any(|p| p.kind() == Kind::BeginOfDay);
-        let mut files = match begins {
-            true => Vec::new(),
-            false => self.prior(exchange, day.date, wanted),
+        let of_day = |published: &&Published| {
+            Kind::DAY.contains(&published.kind()) && published.earliest() <= *held.end()
         };
-        for published in day.spans.iter().filter(own) {
-            if published.earliest() <= until {
-                files.push(InForce {
-                    partial: day.partial,
-                    ..self.opened(published, wanted)
-                });
+        let own: Vec<InForce> = day
+            .spans
+            .iter()
+            .filter(of_day)
+            .map(|published| InForce {
+                partial: day.partial,
+                ..self.opened(published, wanted)
+            })
+            .collect();
+        let files = match own.iter().any(|file| file.from <= *held.start()) {
+            true => own,
+            false => {
+                let prior = self.prior(exchange, day.date, wanted);
+                prior.into_iter().chain(own).collect()
             }
-        }
+        };
         let (contracts, stocks) = (day.contract_elm.as_ref(), day.stock_elm.as_ref());
         Clearing {
             files,

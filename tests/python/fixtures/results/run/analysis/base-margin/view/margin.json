@@ -1,12 +1,16 @@
 {
   "days_held": 3,
+  "days_lost": 0,
   "days_unknown": 1,
   "decisions": [
     "ANA-14",
     "ANA-15",
     "ANA-16",
     "ANA-17",
-    "ANA-18"
+    "ANA-18",
+    "ANA-22",
+    "ANA-23",
+    "ANA-24"
   ],
   "exchange": "NSE",
   "files": [
@@ -35,9 +39,6 @@
   ],
   "open_questions": [
     "Q-65",
-    "Q-66",
-    "Q-67",
-    "Q-68",
     "Q-69",
     "Q-70",
     "Q-71"

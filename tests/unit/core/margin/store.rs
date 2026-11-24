@@ -5,7 +5,7 @@ use crate::exposure::support::{ms, view_day};
 use crate::margin::day::MarginDay;
 use crate::margin::position::Position;
 use crate::margin::unknown::Unknown;
-use crate::margin::walk::{Given, margin_days};
+use crate::margin::walk::{Given, Walked, margin_days};
 use crate::results::fills::Side;
 use crate::results::support::trade;
 use crate::results::trades::{OptionType, Trade};
@@ -189,7 +189,7 @@ pub fn exchange_of(trades: &[Trade]) -> Exchange {
     found.unwrap_or(Exchange::Nse)
 }
 
-pub fn read_days(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Vec<MarginDay> {
+pub fn walked(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Walked {
     let given = Given {
         trades,
         days,
@@ -199,6 +199,10 @@ pub fn read_days(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Vec<Margi
         folder: &store.folder(),
     };
     margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap()
+}
+
+pub fn read_days(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Vec<MarginDay> {
+    walked(store, trades, days).days
 }
 
 pub fn read_day(store: &Store, trades: &[Trade], date: Date) -> MarginDay {

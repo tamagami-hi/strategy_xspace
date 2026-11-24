@@ -56,7 +56,7 @@ METHOD = {
     DAILY_RETURN: "the mean over the held days of the day's net P&L over its margin",
     DRAWDOWN: "the maximum drawdown of the daily net P&L over the peak margin",
     ABOVE_CAPITAL: "the held days whose margin is above the run's capital",
-    HELD: "the days with a position open",
+    HELD: "the days with a position open and market data",
     UNKNOWN: "the held days whose margin is unknown",
 }
 UNITS = {
@@ -252,6 +252,14 @@ def figures_of(held: Held, params: dict) -> dict:
     return peak_items(held, params) | return_items(held, params)
 
 
+def lost_reading(lost: int) -> list[str]:
+    if not lost:
+        return []
+    days, whose = ("day has", "its") if lost == 1 else ("days have", "their")
+    shown = f"neither {whose} P&L nor {whose} margin is shown"
+    return [f"{lost} more held {days} no market data, so {shown}"]
+
+
 def held_item(held: Held) -> dict:
     size = len(held.rows)
     kept = held.view.record["kept_days"]
@@ -259,6 +267,7 @@ def held_item(held: Held) -> dict:
     for mark, words in MARKS.items():
         marked = sum(1 for row in held.rows if row[mark])
         said += [f"on {marked} of them {words}"] if marked else []
+    said += lost_reading(held.record["days_lost"])
     params = {"reading": "; ".join(said)} if said else {}
     return item(size, size, UNITS[HELD], METHOD[HELD], params)
 

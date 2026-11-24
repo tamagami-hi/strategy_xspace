@@ -112,17 +112,90 @@ fn a_day_missing_an_intra_day_file_keeps_the_one_before_it_and_shows_the_gap() {
     assert_eq!(spans(&day), ["nsccl.20261104.i1", "nsccl.20261104.i3"]);
 }
 
-#[test]
-fn a_begin_of_day_file_that_came_late_leaves_the_day_unknown_until_it() {
-    let store = Store::new();
+fn late_begin_of_day(store: &Store) {
     store.span(DAY, Kind::BeginOfDay, "202611041000", "2026-11-04T10:00");
     store.contract_elm(DAY, CONTRACT_ELM);
-    store.span(
-        date!(2026 - 11 - 03),
-        Kind::EndOfDay,
-        "202611031700",
-        "2026-11-03T17:00",
+}
+
+#[test]
+fn the_previous_session_s_end_of_day_file_stands_in_until_a_begin_of_day_file_that_came_late() {
+    let store = Store::new();
+    late_begin_of_day(&store);
+    let tuesday = date!(2026 - 11 - 03);
+    let (created, zipped) = ("202611031700", "2026-11-03T17:00");
+    store.span_of(tuesday, Kind::EndOfDay, created, zipped, &worse());
+    let early = short(DAY, time!(09:20), Some((DAY, time!(11:00))));
+    let day = read_day(&store, &early, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+    assert_eq!(peak(&day, DAY), time!(09:20));
+    assert_eq!(spans(&day), ["nsccl.20261103.s", "nsccl.20261104.i1"]);
+    let before = short(DAY, time!(09:20), Some((DAY, time!(09:50))));
+    let day = read_day(&store, &before, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+    assert_eq!(spans(&day), ["nsccl.20261103.s"]);
+    let late = short(DAY, time!(10:01), Some((DAY, time!(11:00))));
+    let day = read_day(&store, &late, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(SPAN + ELM), false));
+    assert_eq!(spans(&day), ["nsccl.20261104.i1"]);
+}
+
+#[test]
+fn a_position_carried_into_a_late_file_s_day_reads_the_stand_in_from_the_open() {
+    let store = Store::new();
+    late_begin_of_day(&store);
+    let tuesday = date!(2026 - 11 - 03);
+    let (created, zipped) = ("202611031700", "2026-11-03T17:00");
+    store.span_of(tuesday, Kind::EndOfDay, created, zipped, &worse());
+    let carried = short(tuesday, time!(15:00), Some((DAY, time!(12:00))));
+    let day = read_day(&store, &carried, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+    assert_eq!(peak(&day, DAY), time!(09:15));
+}
+
+#[test]
+fn a_stand_in_finished_after_a_moment_is_never_read_for_it() {
+    let store = Store::new();
+    late_begin_of_day(&store);
+    let tuesday = date!(2026 - 11 - 03);
+    let (created, zipped) = ("202611031700", "2026-11-04T09:30");
+    store.span_of(tuesday, Kind::EndOfDay, created, zipped, &worse());
+    let early = short(DAY, time!(09:20), Some((DAY, time!(09:50))));
+    let day = read_day(&store, &early, DAY);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for NIFTY"]
     );
+    let after = short(DAY, time!(09:31), Some((DAY, time!(09:50))));
+    let day = read_day(&store, &after, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+}
+
+#[test]
+fn a_late_begin_of_day_file_that_is_refused_leaves_its_own_moments_unknown_and_no_earlier_one() {
+    let store = Store::new();
+    store.stored(DAY, Kind::BeginOfDay, "2026-11-04T10:00", "<spanFile>");
+    store.contract_elm(DAY, CONTRACT_ELM);
+    let tuesday = date!(2026 - 11 - 03);
+    let (created, zipped) = ("202611031700", "2026-11-03T17:00");
+    store.span_of(tuesday, Kind::EndOfDay, created, zipped, &worse());
+    let before = short(DAY, time!(09:20), Some((DAY, time!(09:50))));
+    let day = read_day(&store, &before, DAY);
+    assert_eq!((day.m_t, day.prior_eod), (Some(WORSE + ELM), true));
+    let across = short(DAY, time!(09:20), Some((DAY, time!(11:00))));
+    let day = read_day(&store, &across, DAY);
+    assert_eq!(day.m_t, None);
+    let found = reasons(&day);
+    assert_eq!(found.len(), 1);
+    assert!(
+        found[0].starts_with("file_refused: nsccl.20261104.i1"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_begin_of_day_file_that_came_late_with_no_previous_file_leaves_the_day_unknown_until_it() {
+    let store = Store::new();
+    late_begin_of_day(&store);
     let early = short(DAY, time!(09:20), Some((DAY, time!(11:00))));
     let day = read_day(&store, &early, DAY);
     assert_eq!(
@@ -130,8 +203,6 @@ fn a_begin_of_day_file_that_came_late_leaves_the_day_unknown_until_it() {
         ["no_file: no SPAN file was in force for NIFTY"]
     );
     assert_eq!((day.span, day.m_t, day.prior_eod), (None, None, false));
-    let late = short(DAY, time!(10:01), Some((DAY, time!(11:00))));
-    assert_eq!(read_day(&store, &late, DAY).m_t, Some(SPAN + ELM));
 }
 
 fn day_with_no_begin_of_day_file(store: &Store) {

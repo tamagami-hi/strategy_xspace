@@ -1,7 +1,7 @@
 use crate::backtest::support::sessions;
 use crate::exchange::Exchange;
 use crate::margin::day::MarginDay;
-use crate::margin::store::{Store, amounts, days, held, read_days};
+use crate::margin::store::{Store, days, held, read_days, walked};
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::margin::walk::{Given, margin_days};
 use crate::results::daily::DayStatus;
@@ -51,14 +51,9 @@ fn removed(day: &mut ViewDay) {
     day.removed_by = Some("dte".to_string());
 }
 
-fn gap(day: &mut ViewDay) {
+fn lost(day: &mut ViewDay, status: DayStatus) {
     day.kept = false;
-    day.day.status = DayStatus::NoData;
-}
-
-fn dates(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Vec<Date> {
-    let read = read_days(store, trades, days);
-    read.iter().map(|day| day.date).collect()
+    day.day.status = status;
 }
 
 #[test]
@@ -79,19 +74,24 @@ fn a_position_carried_across_a_removed_day_is_margined_on_the_kept_ones() {
     let store = store();
     let mut view = days(&[DAY, SECOND, THIRD]);
     removed(&mut view[1]);
-    assert_eq!(dates(&store, &[carried()], &view), [DAY, THIRD]);
+    let across = walked(&store, &[carried()], &view);
+    let dates: Vec<Date> = across.days.iter().map(|day| day.date).collect();
+    assert_eq!((dates, across.lost), (vec![DAY, THIRD], 0));
 }
 
 #[test]
-fn a_day_the_archive_could_not_open_still_blocks_the_margin_of_what_is_held() {
+fn a_day_whose_market_data_is_lost_shows_no_margin_and_is_counted_while_held() {
     let store = store();
-    let mut view = days(&[DAY, SECOND, THIRD]);
-    gap(&mut view[1]);
-    let read = read_days(&store, &[carried()], &view);
-    assert_eq!(read.len(), 3);
-    assert_eq!(amounts(&read[1]), amounts(&read[2]));
-    assert_eq!(read[1].m_t, Some(15_600_000 + 3_120_000));
-    assert_eq!(dates(&store, &[intraday(1, DAY)], &view), [DAY]);
+    for status in [DayStatus::NoData, DayStatus::AxisUntrusted] {
+        let mut view = days(&[DAY, SECOND, THIRD]);
+        lost(&mut view[1], status);
+        let across = walked(&store, &[carried()], &view);
+        let dates: Vec<Date> = across.days.iter().map(|day| day.date).collect();
+        assert_eq!((dates, across.lost), (vec![DAY, THIRD], 1));
+        assert!(across.days.iter().all(|day| day.m_t.is_some()));
+        let beside = walked(&store, &[intraday(1, DAY)], &view);
+        assert_eq!((beside.days.len(), beside.lost), (1, 0));
+    }
 }
 
 #[test]
@@ -131,7 +131,8 @@ fn a_day_of_no_session_still_says_it_carries_a_long_option() {
         holidays: &[],
         folder: &store().folder(),
     };
-    let read = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
+    let walked = margin_days(&given, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
+    let read = walked.days;
     let flags: Vec<bool> = read.iter().map(|day| day.carries_long_option).collect();
     assert_eq!(flags, [false, true]);
 }

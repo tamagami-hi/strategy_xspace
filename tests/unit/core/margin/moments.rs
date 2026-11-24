@@ -1,4 +1,4 @@
-use super::{Clearings, DayBook, Hours, Marks, Moment, Stay, last_second};
+use super::{Clearings, DayBook, Hours, Marks, Moment, Stay, held_between};
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::margin::files::Shelf;
@@ -87,9 +87,9 @@ fn moments(trades: &[Trade]) -> (Vec<Moment>, Option<i64>) {
         holidays: &[],
         warned: &Cell::new(false),
     };
-    let until = last_second(&stays());
+    let between = held_between(&stays());
     let wanted = symbols(&["NIFTY"]);
-    let clearing = shelf.open(Exchange::Nse, DAY, &wanted, until);
+    let clearing = shelf.open(Exchange::Nse, DAY, &wanted, between);
     let clearings = Clearings::from([(Exchange::Nse, clearing)]);
     let found = DayBook::new(DAY, stays(), &clearings).moments();
     let day = DayBook::new(DAY, stays(), &clearings).finish(Marks::default());
@@ -146,7 +146,7 @@ fn an_expiring_option_with_no_known_exit_leaves_at_the_close() {
     let open = held(1, call(DAY, ATM), -LOT, (DAY, time!(09:20), 30_000), None);
     let position = Position::of(&open).unwrap();
     let stay = Stay::of(&position, DAY, hours());
-    assert_eq!(last_second(&[stay]), hours().close);
+    assert_eq!(*held_between(&[stay]).end(), hours().close);
     let carried = held(
         1,
         call(MONTHLY, ATM),
@@ -155,5 +155,6 @@ fn an_expiring_option_with_no_known_exit_leaves_at_the_close() {
         None,
     );
     let position = Position::of(&carried).unwrap();
-    assert_eq!(last_second(&[Stay::of(&position, DAY, hours())]), u64::MAX);
+    let stay = Stay::of(&position, DAY, hours());
+    assert_eq!(*held_between(&[stay]).end(), u64::MAX);
 }

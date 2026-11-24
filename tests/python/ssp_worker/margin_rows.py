@@ -21,6 +21,7 @@ RECORD = {
     "exchange": "NSE",
     "days_held": 2,
     "days_unknown": 0,
+    "days_lost": 0,
     "files": [
         {
             "file": "F_AEL_OPT_CONTRACTS_04112026.csv",
@@ -30,8 +31,8 @@ RECORD = {
         },
         {"file": FILE, "sha256": None, "days": 2, "partial": True},
     ],
-    "decisions": ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18"],
-    "open_questions": ["Q-65", "Q-66", "Q-67", "Q-68", "Q-69", "Q-70", "Q-71"],
+    "decisions": ["ANA-14", "ANA-15", "ANA-16", "ANA-17", "ANA-18", "ANA-24"],
+    "open_questions": ["Q-65", "Q-69", "Q-70", "Q-71"],
     "not_modelled": ["delivery margin", "ad hoc margin"],
     "ssp_core_version": "0.1.0",
 }
