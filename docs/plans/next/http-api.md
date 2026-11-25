@@ -329,7 +329,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | `market/series` | one security, one day; `market/chain` one second |
 | open SSE streams per session | 4 |
 
-The per-session limit counts the routes only: everything under `/api/` (an unknown `/api/…` path's `404` included). What the dashboard's file server answers, `index.html` for every page path, the JS and CSS chunks, the fonts, the Plotly bundles and the icons, spends nothing from it (D3, 2026-11-23), because a cold first load fetches more files at once than the burst holds and a `429` on one chunk fails the page. Those files still need a valid Access JWT, as every path but `GET /health` does.
+The per-session limit counts the routes only: everything under `/api/` (an unknown `/api/…` path's `404` included). What the dashboard's file server answers, `index.html` for every page path, the JS and CSS chunks, the fonts, the Plotly bundles and the icons, spends nothing from it (D3, 2026-11-23), because a cold first load fetches more files at once than the burst holds and a `429` on one chunk fails the page. Those files still need a valid Access JWT, as every path but `GET /health` does. **What a browser keeps of them (D16):** a page, an icon and any other file answer `Cache-Control: no-cache`, so a browser asks each time and gets `304` while nothing changed; a file under `/assets/`, whose name is its content, answers `private, max-age=31536000, immutable`, and one of an older release is `404`, never the page. Without this a browser showed the dashboard of an older release for hours after a deploy.
 
 ## 12. Tests that must exist
 

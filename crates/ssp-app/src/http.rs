@@ -7,6 +7,7 @@ pub mod arrow;
 pub mod breakdown;
 pub mod compare;
 pub mod copies;
+mod dashboard;
 pub mod equity;
 pub mod error;
 pub mod extract;
@@ -51,7 +52,6 @@ use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use tower_http::services::{ServeDir, ServeFile};
 
 const DB_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 pub const BODY_LIMIT: usize = 1024 * 1024;
@@ -82,7 +82,6 @@ impl AppState {
 }
 
 pub fn router(state: AppState, ui_dir: &Path) -> Router {
-    let dashboard = ServeDir::new(ui_dir).fallback(ServeFile::new(ui_dir.join("index.html")));
     let api = Router::new()
         .route("/api/v1/auth/identity", get(login::identity))
         .route("/api/v1/auth/login", post(login::login))
@@ -278,7 +277,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))
         .route("/api/{*rest}", any(not_found))
-        .fallback_service(dashboard)
+        .fallback_service(dashboard::dashboard(ui_dir))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
