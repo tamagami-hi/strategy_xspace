@@ -150,12 +150,13 @@ export interface StrategySummary {
   latest_version: number
   updated_ts: number
   runs: number
+  underlyings: string[]
 }
 export interface StrategyDetail {
   id: string
   name: string
   latest_version: number
-  versions: { version: number; created_ts: number }[]
+  versions: { version: number; created_ts: number; underlying: string | null }[]
 }
 export interface VixRule {
   op: 'above' | 'below'

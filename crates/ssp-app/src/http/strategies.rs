@@ -109,6 +109,7 @@ fn summary(row: &StrategyRow) -> Value {
         "archived": row.archived,
         "updated_ts": unix_ms(row.updated_at),
         "runs": row.runs,
+        "underlyings": row.underlyings,
         "copied_from": copied_from(row),
     })
 }
@@ -121,7 +122,13 @@ async fn detailed(state: &AppState, id: Uuid) -> Result<Value, ApiError> {
     let versions: Vec<Value> = strategies::versions(pool, id)
         .await?
         .into_iter()
-        .map(|(version, at)| json!({ "version": version, "created_ts": unix_ms(at) }))
+        .map(|row| {
+            json!({
+                "version": row.version,
+                "created_ts": unix_ms(row.created_at),
+                "underlying": row.underlying,
+            })
+        })
         .collect();
     Ok(json!({
         "id": row.id,

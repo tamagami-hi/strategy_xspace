@@ -68,7 +68,7 @@ test("the replay's picker delays a strategy's fills by whole seconds, 0 being th
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the delayed replay, version 1' })).toBeVisible()
   await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
-  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the delayed replay' })
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the delayed replay (NIFTY)' })
   const delay = page.getByLabel('Fill delay, seconds')
   await expect(delay).toHaveValue('1')
   await delay.fill('0')
@@ -121,7 +121,7 @@ test("the replay's picker offers a brokerage plan, names one with no row for the
   await enterTheLatePlan(page)
   await savedStraddle(page, 'the planned replay')
   await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
-  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the planned replay' })
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the planned replay (NIFTY)' })
   const plan = page.getByRole('combobox', { name: 'Brokerage plan' })
   await plan.selectOption({ label: `${LATE_PLAN}, index_option, from ${PLAN_STARTS}` })
   await expect(page.getByRole('note').filter({ hasText: LATE_PLAN })).toHaveText(

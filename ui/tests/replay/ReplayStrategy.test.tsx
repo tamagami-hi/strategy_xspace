@@ -20,7 +20,7 @@ vi.mock('lightweight-charts', () => ({
 }))
 
 const STRATEGIES = {
-  items: [{ id: 's1', name: 'straddle', latest_version: 3, updated_ts: 0, runs: 1 }],
+  items: [{ id: 's1', name: 'straddle', latest_version: 3, updated_ts: 0, runs: 1, underlyings: ['NIFTY'] }],
   next_cursor: null,
   total: 1,
 }
@@ -28,7 +28,7 @@ const DETAIL = {
   id: 's1',
   name: 'straddle',
   latest_version: 3,
-  versions: [3, 2, 1].map((version) => ({ version, created_ts: 0 })),
+  versions: [3, 2, 1].map((version) => ({ version, created_ts: 0, underlying: 'NIFTY' })),
 }
 const RUN = {
   id: 'run1',
@@ -56,7 +56,7 @@ const RUN_PATH = `${PATH}&run=run1`
 const WITH_RUN = { 'GET /api/v1/runs/run1': json(RUN) }
 
 async function strategyOption() {
-  return screen.findByRole('option', { name: 'straddle' })
+  return screen.findByRole('option', { name: 'straddle (NIFTY)' })
 }
 
 describe('a strategy in the replay', () => {

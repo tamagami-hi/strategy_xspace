@@ -110,7 +110,7 @@ test('the replay picker and viewer are in the new look in both themes at 1280 wi
   for (const theme of THEMES) {
     await inTheme(page, theme)
     await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
-    await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: STRATEGY })
+    await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: `${STRATEGY} (NIFTY)` })
     const plan = page.getByRole('combobox', { name: 'Brokerage plan' })
     await plan.selectOption({ label: LATE_LABEL })
     await expect(page.getByRole('note').filter({ hasText: LATE_PLAN })).toBeVisible()

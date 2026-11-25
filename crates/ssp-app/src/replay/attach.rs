@@ -67,9 +67,13 @@ fn resolved(spec: &serde_json::Value) -> Result<Document, ApiError> {
         .ok_or_else(|| ApiError::internal("a saved version's parameters do not fit their use"))
 }
 
-fn checked(document: &Document, underlying: Underlying) -> Result<(), ApiError> {
-    if name(document) != underlying.name() {
-        return Err(refused("underlying", "the strategy's own underlying"));
+fn checked(document: &Document, version: i32, underlying: Underlying) -> Result<(), ApiError> {
+    let (trades, asked) = (name(document), underlying.name());
+    if trades != asked {
+        return Err(refused(
+            "strategy_version",
+            &format!("version {version} trades {trades}, and the day asked for is {asked}'s"),
+        ));
     }
     if source_kind(document).is_some() {
         return Err(ApiError::unconfigured(
@@ -128,7 +132,7 @@ pub(crate) async fn attached_of(
         ),
     };
     let document = resolved(&version.spec.0)?;
-    checked(&document, underlying)?;
+    checked(&document, asked.strategy_version, underlying)?;
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
     let settings = base_settings(&document);
     Ok(Attached {

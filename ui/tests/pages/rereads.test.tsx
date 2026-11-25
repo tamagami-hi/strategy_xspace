@@ -15,7 +15,7 @@ vi.mock('../../src/charts/PlotlyFigure', async () => (await import('../results/p
 
 const FAILED: Route = json({ error: { code: 'internal', message: 'the server failed' } }, 500)
 const SWEEPS = 'GET /api/v1/sweeps?limit=500'
-const STRATEGY = { id: 's1', name: 'the straddle', latest_version: 2, updated_ts: 0, runs: 3 }
+const STRATEGY = { id: 's1', name: 'the straddle', latest_version: 2, updated_ts: 0, runs: 3, underlyings: ['NIFTY'] }
 const SWEEP = {
   id: 'w1',
   kind: 'grid',

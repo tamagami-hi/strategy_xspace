@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRunToAttach } from '../api/queries/replay'
 import { usePlanChoices, useStrategy, useVersion } from '../api/queries/runs'
 import { useMarketStatus } from '../api/queries/session'
+import { useStrategies } from '../api/queries/strategies'
 import type { FillModel } from '../api/types'
 import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
@@ -101,12 +102,26 @@ function usePlanCovering(runId: string | undefined, run: RunToAttach | undefined
   return { plan, plans, rows, name, legs, kinds: legs.data ? kindsTraded(legs.data.spec) : [] }
 }
 
-export function useStrategyChoice(runId: string | undefined) {
+export function tradesIt(underlyings: readonly string[], underlying: string) {
+  return underlying === '' || underlyings.includes(underlying)
+}
+
+function usePicked(underlying: string) {
+  const strategies = useStrategies()
+  const [asked, setAsked] = useState(NOTHING_PICKED)
+  const row = strategies.data?.items.find((each) => each.id === asked.strategy)
+  const strategy = row && tradesIt(row.underlyings, underlying) ? asked.strategy : ''
+  const detail = useStrategy(strategy)
+  const versions = (detail.data?.versions ?? []).filter((each) => underlying === '' || each.underlying === underlying)
+  const version = versions.some((each) => each.version === asked.version) ? asked.version : null
+  const latest = versions.length === 0 ? undefined : Math.max(...versions.map((each) => each.version))
+  return { strategies, detail, versions, latest, picked: { ...asked, strategy, version }, onPicked: setAsked }
+}
+
+export function useStrategyChoice(runId: string | undefined, underlying: string) {
   const market = useMarketStatus(true)
   const run = useRunToAttach(runId)
-  const [picked, setPicked] = useState(NOTHING_PICKED)
-  const detail = useStrategy(picked.strategy)
-  const latest = detail.data?.latest_version
+  const { strategies, detail, versions, latest, picked, onPicked } = usePicked(underlying)
   const covering = usePlanCovering(runId, run.data, picked, latest)
   const held = market.data?.work_held !== false
   const attached = () => {
@@ -120,9 +135,10 @@ export function useStrategyChoice(runId: string | undefined) {
     statusKnown: market.data !== undefined,
     closes: closeText(market.data?.closes_ts),
     run,
+    strategies,
     picked,
-    onPicked: setPicked,
-    versions: detail.data?.versions ?? [],
+    onPicked,
+    versions,
     latest: latest ?? null,
     covering,
     attachment: attached(),

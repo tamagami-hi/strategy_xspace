@@ -50,6 +50,7 @@ function Row({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
           )}
         </span>
       </td>
+      <td>{row.underlyings.join(', ')}</td>
       <td className={styles.figure}>{row.latest_version}</td>
       <td className={styles.figure}>{row.runs}</td>
       <td className={styles.go}>
@@ -91,6 +92,7 @@ export function StrategyListPage() {
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Underlying</th>
                 <th className={styles.figure}>Latest version</th>
                 <th className={styles.figure}>Runs</th>
                 <th />

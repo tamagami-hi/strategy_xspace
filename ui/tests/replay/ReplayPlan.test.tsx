@@ -45,7 +45,7 @@ const SPEC = {
 }
 const PICKING = {
   'GET /api/v1/strategies?limit=500': json({
-    items: [{ id: 's1', name: 'straddle', latest_version: 3, updated_ts: 0, runs: 1 }],
+    items: [{ id: 's1', name: 'straddle', latest_version: 3, updated_ts: 0, runs: 1, underlyings: ['NIFTY'] }],
     next_cursor: null,
     total: 1,
   }),
@@ -53,7 +53,7 @@ const PICKING = {
     id: 's1',
     name: 'straddle',
     latest_version: 3,
-    versions: [3, 2, 1].map((version) => ({ version, created_ts: 0 })),
+    versions: [3, 2, 1].map((version) => ({ version, created_ts: 0, underlying: 'NIFTY' })),
   }),
   'GET /api/v1/strategies/s1/versions/3': json({ version: 3, spec: SPEC }),
   'GET /api/v1/strategies/s1/versions/2': json({ version: 2, spec: SPEC }),
@@ -81,7 +81,7 @@ const LATE_NOTE = `the late plan has no row in force for index options in the ra
 const LATE_CAUSE = `Brokerage unknown on 4 fills on ${DAY}: the late plan has no row in force for index options before ${LATER}`
 
 async function pickTheStraddle() {
-  await screen.findByRole('option', { name: 'straddle' })
+  await screen.findByRole('option', { name: 'straddle (NIFTY)' })
   await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
   await screen.findByRole('option', { name: 'version 3' })
 }

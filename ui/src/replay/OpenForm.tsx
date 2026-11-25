@@ -48,7 +48,7 @@ export function OpenForm({
   const [date, setDate] = useState(search.date ?? '')
   const entry = catalogue.data?.underlyings.find((each) => each.name === underlying)
   const days = useMarketDays(entry ? sourceOf(entry) : null)
-  const choice = useStrategyChoice(search.run)
+  const choice = useStrategyChoice(search.run, underlying)
   const listed = newestFirst(days.data?.days ?? [])
   const usable = listed.some((day) => day.date === date && day.axis_trusted)
   const { strategy, name, ready } = choice.attachment
@@ -87,7 +87,7 @@ export function OpenForm({
           </select>
         </label>
       </div>
-      <StrategyPicker choice={choice} fromRun={search.run !== undefined} date={date} />
+      <StrategyPicker choice={choice} fromRun={search.run !== undefined} underlying={underlying} date={date} />
       <Problems error={catalogue.error ?? days.error} />
       <div className={styles.foot}>
         <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>

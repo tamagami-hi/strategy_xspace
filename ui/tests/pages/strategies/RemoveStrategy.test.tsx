@@ -21,7 +21,7 @@ const QUESTION_RESULTS = 'Remove the strategy “the straddle” and its results
 const CITED = 'a run, sweep, trial or hold-out cites this strategy: archive it instead'
 const SPENT = "this run is its strategy's hold-out spend"
 const REMOVED = () => new Response(null, { status: 204 })
-const ROW = { id: 's1', name: 'the straddle', latest_version: 2, updated_ts: 0, runs: 3, archived: false, copied_from: null }
+const ROW = { id: 's1', name: 'the straddle', latest_version: 2, updated_ts: 0, runs: 3, underlyings: ['NIFTY'], archived: false, copied_from: null }
 const DETAIL = {
   id: 's1',
   name: 'the straddle',

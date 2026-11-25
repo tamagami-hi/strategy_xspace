@@ -197,7 +197,7 @@ test('the home and the replay draw their marks in the chart palette, in both the
     await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
     await shot(page, 'home', theme)
     await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
-    await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: STRATEGY })
+    await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: `${STRATEGY} (NIFTY)` })
     await page.getByRole('button', { name: 'Watch the day' }).click()
     await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
     await page.getByRole('slider', { name: 'Seek' }).focus()

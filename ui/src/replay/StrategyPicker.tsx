@@ -1,5 +1,6 @@
-import { type Range, useStrategies } from '../api/queries/strategies'
+import type { Range } from '../api/queries/strategies'
 import type { FillModel } from '../api/types'
+import type { StrategyRow } from '../api/types/strategies'
 import { paise } from '../builder/draft'
 import { Choose } from '../builder/fields'
 import { Problems, problemsOf } from '../pages/admin/Problems'
@@ -8,7 +9,7 @@ import { PlanCover } from '../pages/runs/PlanCover'
 import { planChoices } from '../pages/runs/planCover'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
-import type { StrategyChoice } from './useStrategyChoice'
+import { type StrategyChoice, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
 const FILL_MODELS: [FillModel, string][] = [
@@ -121,9 +122,27 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
   )
 }
 
-export function StrategyPicker({ choice, fromRun, date }: { choice: StrategyChoice; fromRun: boolean; date: string }) {
-  const strategies = useStrategies()
-  const { picked, onPicked, held } = choice
+function StrategyOption({ row, underlying }: { row: StrategyRow; underlying: string }) {
+  return (
+    <option value={row.id} disabled={!tradesIt(row.underlyings, underlying)}>
+      {`${row.name} (${row.underlyings.join(', ')})`}
+    </option>
+  )
+}
+
+export function StrategyPicker({
+  choice,
+  fromRun,
+  underlying,
+  date,
+}: {
+  choice: StrategyChoice
+  fromRun: boolean
+  underlying: string
+  date: string
+}) {
+  const { strategies, picked, onPicked, held } = choice
+  const rows = strategies.data?.items ?? []
   const range = date === '' ? null : { from: date, to: date }
   if (fromRun) {
     return <RunNote choice={choice} range={range} />
@@ -138,13 +157,14 @@ export function StrategyPicker({ choice, fromRun, date }: { choice: StrategyChoi
           onChange={(event) => onPicked({ ...picked, strategy: event.target.value, version: null })}
         >
           <option value="">none, only watch the day</option>
-          {(strategies.data?.items ?? []).map((each) => (
-            <option key={each.id} value={each.id}>
-              {each.name}
-            </option>
+          {rows.map((each) => (
+            <StrategyOption key={each.id} row={each} underlying={underlying} />
           ))}
         </select>
       </label>
+      {rows.some((each) => !tradesIt(each.underlyings, underlying)) && (
+        <p className={styles.note}>A strategy that does not trade {underlying} cannot be attached to this day.</p>
+      )}
       {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} />}
       {held && <p className={styles.note}>{heldText(choice)}</p>}
       <ReadFailure what="The strategies" query={strategies} alone={problemsOf} />

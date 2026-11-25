@@ -123,6 +123,23 @@ async fn a_bad_attachment_is_refused() {
 }
 
 #[tokio::test]
+async fn a_strategy_of_another_underlying_is_refused_by_both_names() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let mut body = attached(work.strategy);
+    body["underlying"] = json!("SENSEX");
+    let reply = post(&work.app, &work.owner, body).await;
+    assert_eq!(reply.status, 400, "{}", reply.text);
+    let detail = &reply.body["error"]["details"][0];
+    assert_eq!(detail["path"], "strategy_version", "{}", reply.text);
+    assert_eq!(
+        detail["problem"],
+        "version 1 trades NIFTY, and the day asked for is SENSEX's"
+    );
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
 async fn the_day_played_through_ends_at_the_days_net_of_the_same_strategys_run() {
     let ready = ready().await;
     let work = &ready.work;

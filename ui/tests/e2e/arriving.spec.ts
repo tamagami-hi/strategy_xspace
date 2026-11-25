@@ -153,7 +153,7 @@ test('a strategy with an expression attaches to a replay and trades', async ({ p
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the watched expression, version 1' })).toBeVisible()
   await page.goto(`/replay?date=${DAY_WITH_A_BAR_CLOSING_AT_09_20}&underlying=NIFTY`)
-  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the watched expression' })
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: 'the watched expression (NIFTY)' })
   await expect(page.getByRole('option', { name: 'version 1' })).toBeAttached()
   await page.getByRole('button', { name: 'Watch the day' }).click()
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()

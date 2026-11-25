@@ -24,6 +24,14 @@ pub struct StrategyRow {
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
     pub runs: i64,
+    pub underlyings: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, FromRow)]
+pub struct VersionNamed {
+    pub version: i32,
+    pub created_at: OffsetDateTime,
+    pub underlying: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
@@ -57,15 +65,28 @@ pub enum Deleted {
     Cited,
 }
 
+macro_rules! traded {
+    () => {
+        "coalesce(v.spec -> 'underlying' ->> 'name', v.spec -> 'underlying' ->> 'symbol')"
+    };
+}
+
 macro_rules! strategy_select {
     () => {
-        "select s.id, o.username as owner_username, s.name, s.description, s.latest_version, \
-         s.archived, s.copied_from_strategy_id, s.copied_from_version, \
-         (select u.username from strategies c join users u on u.id = c.owner_id \
-          where c.id = s.copied_from_strategy_id) as copied_from_owner, \
-         s.created_at, s.updated_at, \
-         (select count(*) from runs r where r.strategy_id = s.id and r.kind = 'run') as runs \
-         from strategies s join users o on o.id = s.owner_id"
+        concat!(
+            "select s.id, o.username as owner_username, s.name, s.description, s.latest_version, \
+             s.archived, s.copied_from_strategy_id, s.copied_from_version, \
+             (select u.username from strategies c join users u on u.id = c.owner_id \
+              where c.id = s.copied_from_strategy_id) as copied_from_owner, \
+             s.created_at, s.updated_at, \
+             (select count(*) from runs r where r.strategy_id = s.id and r.kind = 'run') as runs, \
+             array(select distinct ",
+            traded!(),
+            " from strategy_versions v where v.strategy_id = s.id and ",
+            traded!(),
+            " is not null order by 1) as underlyings \
+             from strategies s join users o on o.id = s.owner_id"
+        )
     };
 }
 
@@ -122,10 +143,12 @@ pub async fn list(
     }))
 }
 
-pub async fn versions(pool: &PgPool, id: Uuid) -> sqlx::Result<Vec<(i32, OffsetDateTime)>> {
-    sqlx::query_as(
-        "select version, created_at from strategy_versions where strategy_id = $1 order by version",
-    )
+pub async fn versions(pool: &PgPool, id: Uuid) -> sqlx::Result<Vec<VersionNamed>> {
+    sqlx::query_as(concat!(
+        "select v.version, v.created_at, ",
+        traded!(),
+        " as underlying from strategy_versions v where v.strategy_id = $1 order by v.version"
+    ))
     .bind(id)
     .fetch_all(pool)
     .await

@@ -19,7 +19,7 @@ export interface StrategyFull {
   archived: boolean
   created_ts: number
   updated_ts: number
-  versions: { version: number; created_ts: number }[]
+  versions: { version: number; created_ts: number; underlying: string | null }[]
   copied_from: CopiedFrom | null
   owner_username: string
 }
