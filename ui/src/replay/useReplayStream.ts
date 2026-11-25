@@ -32,7 +32,7 @@ export function useReplayStream(id: string, grid: ReplayGrid, onFrame: (frame: F
       frameTaker.current(frame)
     }, UPDATE_GAP_MS)
     const lost = () => coalescer.push({ kind: 'lost' })
-    const close = openStream(replayStreamPath(id), handlersFor(coalescer.push), lost)
+    const close = openStream(replayStreamPath(id), handlersFor(coalescer.push), { onFailure: lost })
     readReplay(id).then((data) => coalescer.push({ kind: 'seed', data }), lost)
     return () => {
       close()

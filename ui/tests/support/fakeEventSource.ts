@@ -1,9 +1,12 @@
 type Listener = (event: { data?: string }) => void
 
 export class FakeEventSource {
+  static readonly CLOSED = 2
   static opened: FakeEventSource[] = []
   readonly url: string
   closed = false
+  readyState = 1
+  onopen: (() => void) | null = null
   onerror: ((event: { data?: string }) => void) | null = null
   private readonly listeners = new Map<string, Listener[]>()
 
@@ -29,6 +32,11 @@ export class FakeEventSource {
   }
 
   fail() {
+    this.dispatch('error', {})
+  }
+
+  refuse() {
+    this.readyState = FakeEventSource.CLOSED
     this.dispatch('error', {})
   }
 

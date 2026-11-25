@@ -18,11 +18,15 @@ function useJobStream() {
       void client.invalidateQueries({ queryKey: marketStatusKey })
       void client.invalidateQueries({ queryKey: ['runs'] })
     }
-    const close = openStream('/api/v1/jobs/stream', {
-      job: () => {
-        waiting ??= setTimeout(refresh, REFRESH_MS)
+    const close = openStream(
+      '/api/v1/jobs/stream',
+      {
+        job: () => {
+          waiting ??= setTimeout(refresh, REFRESH_MS)
+        },
       },
-    })
+      { again: true },
+    )
     return () => {
       close()
       if (waiting !== null) {
