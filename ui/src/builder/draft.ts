@@ -320,6 +320,10 @@ export function straddle(): Draft {
   }
 }
 
+export function blank(): Draft {
+  return { ...straddle(), name: '', underlying: '' }
+}
+
 export function waits(draft: Draft) {
   return draft.entryKind !== 'at_time'
 }

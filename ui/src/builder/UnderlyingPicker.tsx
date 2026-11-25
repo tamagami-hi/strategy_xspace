@@ -78,7 +78,7 @@ export function UnderlyingPicker({ value, onChange }: { value: string; onChange:
     <div className={styles.picker}>
       <div className={styles.row}>
         <Text label="Find an underlying" value={wanted} onChange={setWanted} />
-        <p className={styles.note}>Chosen: {value}</p>
+        <p className={styles.note}>{value === '' ? 'None chosen yet' : `Chosen: ${value}`}</p>
       </div>
       <div role="radiogroup" aria-label="Underlying">
         <VirtualTable

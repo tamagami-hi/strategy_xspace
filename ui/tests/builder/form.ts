@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { json } from '../pages/admin/serve'
+import { straddle } from '../../src/builder/draft'
 import { renderAt } from '../support/routed'
 import { CATALOGUE } from './catalogue'
 
@@ -25,9 +26,15 @@ export async function openLeg(name: string) {
   return row
 }
 
+export async function begin() {
+  const [nifty] = await screen.findAllByRole('radio', { name: 'NIFTY' })
+  await userEvent.click(nifty)
+  await userEvent.type(screen.getByLabelText('Name'), straddle().name)
+}
+
 export async function open(routes = {}) {
   const rendered = renderAt('/strategies/new', { ...ROUTES, ...routes })
-  await screen.findAllByRole('radio', { name: 'NIFTY' })
+  await begin()
   return rendered
 }
 

@@ -5,6 +5,7 @@ import { HelpLine, MoreOptions } from '../../src/builder/Disclosure'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { CATALOGUE } from './catalogue'
+import { begin } from './form'
 
 const VALIDATE = 'POST /api/v1/strategies/validate'
 const REFUSED = json(
@@ -20,7 +21,7 @@ const REFUSED = json(
 
 async function open(routes = {}) {
   renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE), ...routes })
-  await screen.findAllByRole('radio', { name: 'NIFTY' })
+  await begin()
   return within(screen.getByRole('navigation', { name: 'Sections' }))
 }
 
@@ -47,6 +48,13 @@ describe('the section index of the builder', () => {
     ])
     await userEvent.type(screen.getByLabelText('Slippage, % of premium'), '0.5')
     expect(index.getByRole('button', { name: 'Execution, done' })).toBeInTheDocument()
+  })
+
+  it('warns of the basics until an underlying is chosen and a name given', async () => {
+    renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
+    expect(await screen.findByRole('button', { name: 'Basics and instrument, has a warning' })).toBeInTheDocument()
+    await begin()
+    expect(screen.getByRole('button', { name: 'Basics and instrument, done' })).toBeInTheDocument()
   })
 
   it('jumps to a section and focuses it', async () => {

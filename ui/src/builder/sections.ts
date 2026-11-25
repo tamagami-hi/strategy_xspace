@@ -1,6 +1,7 @@
 import type { Problem } from '../api/types'
 import type { SectionMark } from '../components/SectionIndex'
 import { type Draft, type ParameterDraft, WEEKDAYS, notDates, waits } from './draft'
+import { missingBasics } from './missing'
 import { hasOverallStop, isMoreOverallSet } from './overallSet'
 import { fractionOfPercent } from './values'
 
@@ -55,6 +56,7 @@ const WRONG_HERE: Partial<Record<SectionKey, Check>> = {
 }
 
 const WARNED_HERE: Partial<Record<SectionKey, Check>> = {
+  basics: (draft) => missingBasics(draft) !== null,
   execution: (draft) => draft.slippage.trim() === '',
 }
 

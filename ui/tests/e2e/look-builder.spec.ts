@@ -75,7 +75,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expectTheLook(page, theme, 'strategies')
     const list = page.getByRole('table', { name: 'Strategies' })
     await expectPanel(list.locator('xpath=../..'), theme)
-    await expectFont(list.getByRole('row', { name: new RegExp(NAME) }).getByRole('cell').nth(1), /^"IBM Plex Mono"/)
+    await expectFont(list.getByRole('row', { name: new RegExp(NAME) }).getByRole('cell').nth(2), /^"IBM Plex Mono"/)
   })
 
   test(`the builder is in UI-2's ${theme} look at 1280 wide`, async ({ page }) => {

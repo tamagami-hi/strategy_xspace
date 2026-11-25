@@ -49,7 +49,8 @@ function legs() {
 
 async function open(routes = {}) {
   const rendered = renderAt('/strategies/new', { ...ROUTES, ...routes })
-  await screen.findAllByRole('radio', { name: 'NIFTY' })
+  const [nifty] = await screen.findAllByRole('radio', { name: 'NIFTY' })
+  await userEvent.click(nifty)
   await userEvent.click(await screen.findByRole('button', { name: 'Show the option chain' }))
   return rendered
 }

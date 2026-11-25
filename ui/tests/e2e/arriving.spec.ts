@@ -56,6 +56,7 @@ test('a leg is added from the option chain, kept as a rule, and the document val
   await signedInAsAdmin(page)
   await fromTheMenu(page, 'New strategy')
   await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('the picked leg')
   await page.getByRole('button', { name: 'Show the option chain' }).click()
   const pick = page.getByRole('button', { name: /^CE ₹/ }).first()
   await expect(pick).toBeVisible()

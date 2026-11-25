@@ -46,16 +46,21 @@ export function Verdict({
   failed,
   validated,
   checking,
+  missing = null,
 }: {
   failed: Error | null
   validated: Validated | undefined
   checking: boolean
+  missing?: string | null
 }) {
   if (failed) {
     return <Refusal error={failed} />
   }
   if (validated) {
     return <Valid validated={validated} />
+  }
+  if (missing !== null) {
+    return <p className={styles.note}>{missing}</p>
   }
   return <p className={styles.note}>{checking ? 'Asking the server…' : 'Not checked since the last change: Validate asks the server.'}</p>
 }

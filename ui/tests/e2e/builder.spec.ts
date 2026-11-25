@@ -6,6 +6,7 @@ async function openTheBuilder(page: Page) {
   await fromTheMenu(page, 'New strategy')
   await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
   await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('the builder straddle')
   return page.getByRole('navigation', { name: 'Sections' })
 }
 
@@ -50,7 +51,6 @@ for (const viewport of [
 
 test('a saved strategy opens on its definition, in plain words, with its tabs', async ({ page }) => {
   await openTheBuilder(page)
-  await page.getByLabel('Name', { exact: true }).fill('the builder straddle')
   await page.getByLabel('Slippage, % of premium').fill('0.5')
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the builder straddle, version 1' })).toBeVisible()

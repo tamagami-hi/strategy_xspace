@@ -60,5 +60,6 @@ function entryWait(draft: Draft): string | null {
 export function entrySentence(draft: Draft) {
   const legs = draft.legs.length === 0 ? 'trade no leg' : listed(draft.legs.map(legWords))
   const when = draft.entry === 'at' ? `at ${time(draft.at)}` : `between ${time(draft.from)} and ${time(draft.to)}`
-  return sentence(said([`${legs} on ${draft.underlying} ${when}`, entryWait(draft)]).join(', '))
+  const underlying = draft.underlying === '' ? 'an underlying not chosen yet' : draft.underlying
+  return sentence(said([`${legs} on ${underlying} ${when}`, entryWait(draft)]).join(', '))
 }

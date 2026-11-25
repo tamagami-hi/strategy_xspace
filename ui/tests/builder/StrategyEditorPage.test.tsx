@@ -5,6 +5,7 @@ import { straddle, toDocument } from '../../src/builder/draft'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { CATALOGUE } from './catalogue'
+import { begin } from './form'
 
 const VALIDATE = '/api/v1/strategies/validate'
 const STRATEGIES = '/api/v1/strategies'
@@ -19,6 +20,31 @@ async function more(name: string) {
 }
 
 describe('the strategy builder', () => {
+  it('starts with no underlying and no name, and asks for both before it checks or saves', async () => {
+    renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
+    const [nifty] = await screen.findAllByRole('radio', { name: 'NIFTY' })
+    const check = screen.getByRole('button', { name: 'Validate' })
+    const save = screen.getByRole('button', { name: 'Save as version 1' })
+    expect(nifty).not.toBeChecked()
+    expect(screen.getByText('None chosen yet')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+    expect(preview()).toMatchObject({ name: '', underlying: { name: '' } })
+    expect(screen.getByText(/on an underlying not chosen yet at 09:20/)).toBeInTheDocument()
+    expect(screen.getByText('Choose an underlying and give the strategy a name to check and save it.')).toBeInTheDocument()
+    expect(check).toBeDisabled()
+    expect(save).toBeDisabled()
+    await userEvent.click(nifty)
+    expect(screen.getByText('Chosen: NIFTY')).toBeInTheDocument()
+    expect(screen.getByText('Give the strategy a name to check and save it.')).toBeInTheDocument()
+    expect(save).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Name'), ' ')
+    expect(save).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Name'), 'wings')
+    expect(check).toBeEnabled()
+    expect(save).toBeEnabled()
+    expect(screen.queryByText(/to check and save it/)).not.toBeInTheDocument()
+  })
+
   it('validates the straddle it starts from and lists the warnings', async () => {
     const { sent } = renderAt('/strategies/new', {
       'GET /api/v1/market/underlyings': json(CATALOGUE),
@@ -27,7 +53,7 @@ describe('the strategy builder', () => {
         warnings: [{ code: 'W_SLIPPAGE_UNSET', path: '/slippage/pct_of_premium', message: 'the slippage percentage is unset' }],
       }),
     })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
     expect(await screen.findByRole('status')).toHaveTextContent('W_SLIPPAGE_UNSET: the slippage percentage is unset')
     expect(changes(sent)).toEqual([
@@ -37,7 +63,7 @@ describe('the strategy builder', () => {
 
   it('switches the entry between a time and a range, and a waiting leg switches it to a range', async () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     expect(preview().timing.entry).toEqual({ at: '09:20:00' })
     await userEvent.click(screen.getByRole('radio', { name: 'Within a range' }))
     expect(preview().timing.entry).toEqual({ between: ['09:20:00', '09:30:00'] })
@@ -51,7 +77,7 @@ describe('the strategy builder', () => {
 
   it('writes every field of the form into the document', async () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     const typeInto = async (label: string, text: string, scope: Pick<typeof screen, 'getByLabelText'> = screen) => {
       const field = scope.getByLabelText(label)
       await userEvent.clear(field)
@@ -134,7 +160,7 @@ describe('the strategy builder', () => {
 
   it('writes every DTE as null, joins further DTEs to the chips, and its shortcuts write their lists', async () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     expect(screen.queryByLabelText('Every DTE')).toBeInTheDocument()
     await more('Filters')
     const chips = within(screen.getByRole('group', { name: 'DTE' }))
@@ -160,7 +186,7 @@ describe('the strategy builder', () => {
 
   it('writes the excluded dates typed, and names one that is no date without dropping it', async () => {
     renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     expect(preview().filters.excluded_dates).toBeNull()
     await more('Filters')
     await userEvent.type(screen.getByLabelText('Excluded dates'), '2026-08-15, 2026-01-26 2026-02-30')
@@ -185,7 +211,7 @@ describe('the strategy builder', () => {
         400,
       ),
     })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
     const timing = await screen.findByRole('list', { name: 'Timing: problems' })
     expect(timing).toHaveTextContent('/timing/entry: a waiting entry needs a range')
@@ -193,12 +219,26 @@ describe('the strategy builder', () => {
     expect(screen.queryByRole('list', { name: 'Legs: problems' })).not.toBeInTheDocument()
   })
 
+  it('drops a refused save once the form changes', async () => {
+    const message = 'a strategy of yours is named wings'
+    renderAt('/strategies/new', {
+      'GET /api/v1/market/underlyings': json(CATALOGUE),
+      [`POST ${STRATEGIES}`]: json({ error: { code: 'conflict', message } }, 409),
+    })
+    await begin()
+    await userEvent.click(screen.getByRole('button', { name: 'Save as version 1' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    await userEvent.clear(screen.getByLabelText('Name'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('Give the strategy a name to check and save it.')).toBeInTheDocument()
+  })
+
   it('saves the document as version 1 with its name and goes to its run setup', async () => {
     const { sent, router } = renderAt('/strategies/new', {
       'GET /api/v1/market/underlyings': json(CATALOGUE),
       [`POST ${STRATEGIES}`]: json({ id: 's1', version: 1 }, 201),
     })
-    await screen.findAllByRole('radio', { name: 'NIFTY' })
+    await begin()
     const name = screen.getByLabelText('Name')
     await userEvent.clear(name)
     await userEvent.type(name, 'my straddle')
