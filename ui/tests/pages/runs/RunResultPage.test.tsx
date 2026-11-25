@@ -271,8 +271,7 @@ describe('the run result', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Share' }))
     expect(screen.getByRole('dialog', { name: 'Share the run' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove this run' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove this run' }))
     expect(screen.getByRole('alertdialog', { name: 'Remove the run “straddle Oct”?' })).toBeInTheDocument()
   })
 

@@ -114,9 +114,7 @@ test('on their own run a plain user has every owner control', async ({ browser }
     page.getByRole('dialog', { name: 'Share the run' }).getByRole('button', { name: 'Share with them' }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'More actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Remove this run' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Remove this run' })).toBeVisible()
   await page.getByRole('tab', { name: 'Trades' }).click()
   await expect(
     page.getByRole('region', { name: 'Trades' }).getByRole('button', { name: 'Keep as adjustment' }),
@@ -142,7 +140,7 @@ test('on their own strategy a plain user has every owner control', async ({ brow
   await expect(page.getByRole('button', { name: 'Edit as version 2' })).toBeVisible()
   await page.getByRole('button', { name: 'More actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Archive' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Remove this strategy' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove this strategy' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Sharing' }).click()
   await expect(
@@ -166,7 +164,7 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
   await expect(page).toHaveURL(new RegExp(`${runPath}$`))
   await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
   await expect(page.getByRole('group', { name: 'Net P&L' })).toBeVisible()
-  for (const name of ['Adjust', 'Share', 'More actions']) {
+  for (const name of ['Adjust', 'Share', 'Remove this run']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
   await page.getByRole('tab', { name: 'Trades' }).click()
@@ -180,7 +178,7 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
   await page.getByRole('table', { name: 'Strategies' }).getByRole('link', { name: STRATEGY }).click()
   await expect(page).toHaveURL(new RegExp(`${strategyPath}$`))
   await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
-  for (const name of ['More actions', 'Edit as version 2']) {
+  for (const name of ['More actions', 'Remove this strategy', 'Edit as version 2']) {
     await expect(page.getByRole('button', { name })).toHaveCount(0)
   }
   await expect(page.getByRole('link', { name: 'Set up a run' })).toHaveCount(0)

@@ -5,10 +5,12 @@ import { useSweepList } from '../../api/queries/sweeps'
 import type { Sweep } from '../../api/types/sweeps'
 import { type ListFilter, ListView } from '../../components/ListView'
 import { Menu } from '../../components/Menu'
+import { RemoveButton } from '../../components/RemoveButton'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
 import { partOf } from '../../format/counts'
 import { valueText } from '../../results/Tiles'
+import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { objectiveOf } from './objectives'
@@ -32,19 +34,21 @@ function bestText(sweep: Sweep) {
 function RowActions({ sweep, onRemove }: { sweep: Sweep; onRemove: () => void }) {
   const navigate = useNavigate()
   return (
-    <Menu
-      label={`Actions for ${sweepName(sweep)}`}
-      button={<MoreIcon />}
-      items={[
-        { label: 'Open the sweep', onSelect: () => void navigate({ to: '/sweeps/$id', params: { id: sweep.id } }) },
-        {
-          label: 'Set up another sweep of this version',
-          onSelect: () =>
-            void navigate({ to: '/sweeps/new', search: { strategy: sweep.strategy.id, version: sweep.strategy.version } }),
-        },
-        { label: 'Remove this sweep', danger: true, onSelect: onRemove },
-      ]}
-    />
+    <span className={components.rowActions}>
+      <RemoveButton row name={sweepName(sweep)} onAsk={onRemove} />
+      <Menu
+        label={`Actions for ${sweepName(sweep)}`}
+        button={<MoreIcon />}
+        items={[
+          { label: 'Open the sweep', onSelect: () => void navigate({ to: '/sweeps/$id', params: { id: sweep.id } }) },
+          {
+            label: 'Set up another sweep of this version',
+            onSelect: () =>
+              void navigate({ to: '/sweeps/new', search: { strategy: sweep.strategy.id, version: sweep.strategy.version } }),
+          },
+        ]}
+      />
+    </span>
   )
 }
 
@@ -76,7 +80,7 @@ export function SweepListPage() {
   const [removing, setRemoving] = useState<Sweep | null>(null)
   const columns: Column<Sweep>[] = [
     ...COLUMNS,
-    { key: 'actions', header: '', cell: (sweep) => <RowActions sweep={sweep} onRemove={() => setRemoving(sweep)} /> },
+    { key: 'actions', header: '', end: true, cell: (sweep) => <RowActions sweep={sweep} onRemove={() => setRemoving(sweep)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Sweeps">

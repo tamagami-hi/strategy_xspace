@@ -4,9 +4,11 @@ import { ACTIVE, useRunList } from '../../api/queries/runs'
 import type { RunSummary } from '../../api/types/runs'
 import { type ListFilter, ListView } from '../../components/ListView'
 import { Menu } from '../../components/Menu'
+import { RemoveButton } from '../../components/RemoveButton'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
 import { counted } from '../../format/counts'
+import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { RemoveRun } from './RemoveRun'
@@ -39,23 +41,25 @@ function CompareLink({ chosen }: { chosen: string[] }) {
 function RowActions({ run, onRemove }: { run: RunSummary; onRemove: () => void }) {
   const navigate = useNavigate()
   return (
-    <Menu
-      label={`Actions for ${run.name}`}
-      button={<MoreIcon />}
-      items={[
-        { label: 'Open the result', onSelect: () => void navigate({ to: '/runs/$id', params: { id: run.id } }) },
-        {
-          label: 'Set up another run of this version',
-          onSelect: () =>
-            void navigate({ to: '/runs/new', search: { strategy: run.strategy.id, version: run.strategy.version } }),
-        },
-        {
-          label: 'Open the strategy',
-          onSelect: () => void navigate({ to: '/strategies/$id', params: { id: run.strategy.id } }),
-        },
-        { label: 'Remove this run', danger: true, onSelect: onRemove },
-      ]}
-    />
+    <span className={components.rowActions}>
+      <RemoveButton row name={run.name} onAsk={onRemove} />
+      <Menu
+        label={`Actions for ${run.name}`}
+        button={<MoreIcon />}
+        items={[
+          { label: 'Open the result', onSelect: () => void navigate({ to: '/runs/$id', params: { id: run.id } }) },
+          {
+            label: 'Set up another run of this version',
+            onSelect: () =>
+              void navigate({ to: '/runs/new', search: { strategy: run.strategy.id, version: run.strategy.version } }),
+          },
+          {
+            label: 'Open the strategy',
+            onSelect: () => void navigate({ to: '/strategies/$id', params: { id: run.strategy.id } }),
+          },
+        ]}
+      />
+    </span>
   )
 }
 
@@ -87,7 +91,7 @@ export function RunListPage() {
     ...headlineColumns<RunSummary>(),
     { key: 'strategy', header: 'Strategy', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
     { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
-    { key: 'actions', header: '', cell: (run) => <RowActions run={run} onRemove={() => setRemoving(run)} /> },
+    { key: 'actions', header: '', end: true, cell: (run) => <RowActions run={run} onRemove={() => setRemoving(run)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Runs">

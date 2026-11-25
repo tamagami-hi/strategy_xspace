@@ -49,13 +49,8 @@ function refused(message: string): Route {
   return json({ error: { code: 'conflict', message } }, 409)
 }
 
-async function menu(opener: string) {
-  await userEvent.click(await screen.findByRole('button', { name: opener }))
-  return screen.getByRole('menuitem', { name: REMOVE })
-}
-
 async function asks(opener: string, question = QUESTION) {
-  await userEvent.click(await menu(opener))
+  await userEvent.click(await screen.findByRole('button', { name: opener }))
   return within(screen.getByRole('alertdialog', { name: question }))
 }
 
@@ -73,7 +68,7 @@ describe('removing an analysis from the list', () => {
         return REMOVED()
       },
     })
-    const asked = await asks('Actions for The full suite of straddle Oct')
+    const asked = await asks('Remove The full suite of straddle Oct')
     expect(
       asked.getByText('Its report, figures and tables go with it. The run and its results stay.'),
     ).toBeInTheDocument()
@@ -98,19 +93,19 @@ describe('removing an analysis from the list', () => {
     ],
   ])('names what an analysis of a %s is of, and what stays', async (kind, subjects, of, stays) => {
     listing([{ ...ROW, subject_kind: kind, subjects }])
-    const asked = await asks(`Actions for The full suite of ${of}`, `Remove the analysis “The full suite” of ${of}?`)
+    const asked = await asks(`Remove The full suite of ${of}`, `Remove the analysis “The full suite” of ${of}?`)
     expect(asked.getByText(`Its report, figures and tables go with it. ${stays}`)).toBeInTheDocument()
   })
 
   it('says of a queued analysis that its job is cancelled', async () => {
     listing([{ ...ROW, status: 'queued', finished_ts: null }])
-    const asked = await asks('Actions for The full suite of straddle Oct')
+    const asked = await asks('Remove The full suite of straddle Oct')
     expect(asked.getByText('It has not started: its job is cancelled. The run and its results stay.')).toBeInTheDocument()
   })
 
   it.each(['claimed', 'running'])('offers no removal of a %s analysis, and gives the reason', async (status) => {
     listing([{ ...ROW, status, finished_ts: null }])
-    const item = await menu('Actions for The full suite of straddle Oct')
+    const item = await screen.findByRole('button', { name: 'Remove The full suite of straddle Oct' })
     expect(item).toHaveAttribute('aria-disabled', 'true')
     expect(item).toHaveAccessibleDescription(RUNNING)
     await userEvent.click(item)
@@ -119,7 +114,7 @@ describe('removing an analysis from the list', () => {
 
   it("shows the server's refusal as it is, in the question", async () => {
     listing([ROW], { [`DELETE ${ONE}`]: refused(RUNNING) })
-    const asked = await asks('Actions for The full suite of straddle Oct')
+    const asked = await asks('Remove The full suite of straddle Oct')
     await userEvent.click(asked.getByRole('button', { name: YES }))
     expect(await asked.findByRole('alert')).toHaveTextContent(RUNNING)
   })
@@ -127,7 +122,7 @@ describe('removing an analysis from the list', () => {
   it('offers nothing on an analysis of a run shared with you', async () => {
     listing([{ ...ROW, owner: { username: 'bea' } }])
     expect(await screen.findByText('shared by bea')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Actions for|Remove)/ })).not.toBeInTheDocument()
   })
 })
 
@@ -146,7 +141,7 @@ describe('removing an analysis from its page', () => {
 
   it('sends the removal, goes back to the list, and reads neither the analysis nor its report again', async () => {
     const { sent, router } = open({ [`DELETE ${ONE}`]: REMOVED })
-    const asked = await asks('More actions')
+    const asked = await asks(REMOVE)
     await userEvent.click(asked.getByRole('button', { name: YES }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyses'))
     expect(await screen.findByText(/^No analysis yet\./)).toBeInTheDocument()
@@ -157,9 +152,10 @@ describe('removing an analysis from its page', () => {
 
   it('is disabled with its reason while the analysis runs', async () => {
     open({ [`GET ${ONE}`]: json({ ...FULL, status: 'running' }) })
-    const item = await menu('More actions')
+    const item = await screen.findByRole('button', { name: REMOVE })
     expect(item).toHaveAttribute('aria-disabled', 'true')
     expect(item).toHaveAccessibleDescription(RUNNING)
+    expect(screen.getByText(RUNNING)).toBeInTheDocument()
   })
 
   it('offers it to the owner of a sweep and of both runs of a comparison', async () => {
@@ -167,13 +163,13 @@ describe('removing an analysis from its page', () => {
       [`GET ${ONE}`]: json({ ...FULL, subject_kind: 'sweep', subject_ids: ['w1'] }),
       'GET /api/v1/sweeps/w1': json({ ...SWEEP, owner: { username: 'ann' } }),
     })
-    await asks('More actions', 'Remove the analysis “The full suite” of straddle, version 2?')
+    await asks(REMOVE, 'Remove the analysis “The full suite” of straddle, version 2?')
     swept.view.unmount()
     open({
       [`GET ${ONE}`]: json({ ...FULL, subject_kind: 'compare', subject_ids: ['r1', 'r2'] }),
       'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'November' }),
     })
-    await asks('More actions', 'Remove the analysis “The full suite” of straddle Oct and November?')
+    await asks(REMOVE, 'Remove the analysis “The full suite” of straddle Oct and November?')
   })
 
   it.each<[string, Record<string, Route>]>([
@@ -189,7 +185,7 @@ describe('removing an analysis from its page', () => {
   ])('offers nothing to %s', async (_, extra) => {
     open(extra)
     expect(await screen.findByRole('heading', { name: 'Analysis: the full suite' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE })).not.toBeInTheDocument()
   })
 
   it('leaves the run it was of without it, when the server then says so', async () => {
@@ -202,7 +198,7 @@ describe('removing an analysis from its page', () => {
         return REMOVED()
       },
     })
-    const asked = await asks('More actions')
+    const asked = await asks(REMOVE)
     await userEvent.click(asked.getByRole('button', { name: YES }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyses'))
     await router.navigate({ to: '/runs/$id', params: { id: 'r1' } })

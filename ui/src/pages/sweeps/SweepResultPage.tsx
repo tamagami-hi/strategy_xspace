@@ -6,8 +6,7 @@ import { ACTIVE } from '../../api/queries/runs'
 import { useSweep, useTrials } from '../../api/queries/sweeps'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import { Gone } from '../../components/Gone'
-import { Menu } from '../../components/Menu'
-import { MoreIcon } from '../../components/icons'
+import { RemoveButton } from '../../components/RemoveButton'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
 import { Tabs } from '../../components/Tabs'
@@ -100,11 +99,7 @@ function OwnerActions({ sweep }: { sweep: Sweep }) {
   const navigate = useNavigate()
   return (
     <>
-      <Menu
-        label="More actions"
-        button={<MoreIcon />}
-        items={[{ label: 'Remove this sweep', danger: true, onSelect: () => setRemoving(true) }]}
-      />
+      <RemoveButton name="this sweep" onAsk={() => setRemoving(true)} />
       {removing && (
         <RemoveSweep sweep={sweep} onClose={() => setRemoving(false)} onRemoved={() => navigate({ to: '/sweeps' })} />
       )}

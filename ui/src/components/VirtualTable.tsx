@@ -10,9 +10,13 @@ export interface Column<Row> {
   header: string
   cell: (row: Row) => ReactNode
   pin?: { left: string; width: string }
+  end?: boolean
 }
 
 function pinned<Row>(column: Column<Row>) {
+  if (column.end) {
+    return { 'data-pinned-end': true }
+  }
   return column.pin
     ? { 'data-pinned': true, style: { left: column.pin.left, minWidth: column.pin.width, maxWidth: column.pin.width } }
     : {}

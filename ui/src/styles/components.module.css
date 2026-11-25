@@ -85,13 +85,28 @@
   text-align: right;
   white-space: nowrap;
 }
-.table td:not([data-pinned]) {
+.table td:not([data-pinned], [data-pinned-end]) {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.3125rem;
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
+}
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.kept {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.rowRemove {
+  color: var(--color-muted);
+}
+.rowRemove:hover:not([aria-disabled='true']) {
+  color: var(--color-loss);
 }
 .opens {
   cursor: pointer;
@@ -335,11 +350,24 @@ button.chip[data-on]:hover:not(:disabled) {
     text-overflow: ellipsis;
     background: var(--color-surface);
   }
-  .table th[data-pinned] {
+  .table th {
     z-index: 2;
+  }
+  .table th[data-pinned] {
+    z-index: 3;
     background: var(--color-surface);
   }
   .table [data-pinned]:has(+ :not([data-pinned])) {
     box-shadow: inset calc(-1 * var(--hairline)) 0 0 var(--color-border-strong);
+  }
+  .table [data-pinned-end] {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    box-shadow: inset var(--hairline) 0 0 var(--color-border-strong);
+  }
+  .table th[data-pinned-end] {
+    z-index: 3;
   }
 }

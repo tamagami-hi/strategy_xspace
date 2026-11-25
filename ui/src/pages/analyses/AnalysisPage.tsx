@@ -11,10 +11,9 @@ import { useSweep } from '../../api/queries/sweeps'
 import type { AnalysisDetail } from '../../api/types/analyses'
 import type { Sweep } from '../../api/types/sweeps'
 import { Gone } from '../../components/Gone'
-import { Menu } from '../../components/Menu'
+import { RemoveButton } from '../../components/RemoveButton'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadFailure } from '../../components/ReadFailure'
-import { MoreIcon } from '../../components/icons'
 import { linesOf } from '../../format/causes'
 import { AnalysisTables } from '../../results/AnalysisTables'
 import { AnalysisView } from '../../results/AnalysisView'
@@ -22,7 +21,7 @@ import styles from '../../styles/results.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { sweepName } from '../sweeps/sweepName'
 import { kindName } from './kindNames'
-import { RemoveAnalysis, removeItem } from './RemoveAnalysis'
+import { RemoveAnalysis, whyKept } from './RemoveAnalysis'
 import { REMOVED } from './subjectNames'
 
 function RunLink({ id }: { id: string }) {
@@ -85,11 +84,7 @@ function OwnerActions({ detail, of }: { detail: AnalysisDetail; of: string }) {
   const navigate = useNavigate()
   return (
     <>
-      <Menu
-        label="More actions"
-        button={<MoreIcon />}
-        items={[removeItem(detail, () => setRemoving(true))]}
-      />
+      <RemoveButton name="this analysis" onAsk={() => setRemoving(true)} blocked={whyKept(detail)} />
       {removing && (
         <RemoveAnalysis
           analysis={detail}

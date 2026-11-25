@@ -6,14 +6,16 @@ import { ACTIVE } from '../../api/queries/runs'
 import type { AnalysisListItem, AnalysisSubject } from '../../api/types/analysisList'
 import { type ListFilter, ListView } from '../../components/ListView'
 import { Menu } from '../../components/Menu'
+import { RemoveButton } from '../../components/RemoveButton'
 import { ReadFailure } from '../../components/ReadFailure'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
 import { istDateTime } from '../../format/time'
+import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
 import { kindTitle } from './kindNames'
-import { RemoveAnalysis, removeItem } from './RemoveAnalysis'
+import { RemoveAnalysis, whyKept } from './RemoveAnalysis'
 import { REMOVED, subjectNames } from './subjectNames'
 
 const EMPTY = 'No analysis yet. Each run and sweep gets one once it is done, and a result asks for more.'
@@ -56,18 +58,21 @@ function viewText({ subject_kind: kind, adjustment_id: adjustment }: AnalysisLis
 
 function RowActions({ analysis, onRemove }: { analysis: AnalysisListItem; onRemove: () => void }) {
   const navigate = useNavigate()
+  const name = `${kindTitle(analysis.kind)} of ${subjectNames(analysis)}`
   return (
-    <Menu
-      label={`Actions for ${kindTitle(analysis.kind)} of ${subjectNames(analysis)}`}
-      button={<MoreIcon />}
-      items={[
-        {
-          label: 'Open the analysis',
-          onSelect: () => void navigate({ to: '/analyses/$id', params: { id: analysis.id } }),
-        },
-        removeItem(analysis, onRemove),
-      ]}
-    />
+    <span className={components.rowActions}>
+      <RemoveButton row name={name} onAsk={onRemove} blocked={whyKept(analysis)} />
+      <Menu
+        label={`Actions for ${name}`}
+        button={<MoreIcon />}
+        items={[
+          {
+            label: 'Open the analysis',
+            onSelect: () => void navigate({ to: '/analyses/$id', params: { id: analysis.id } }),
+          },
+        ]}
+      />
+    </span>
   )
 }
 
@@ -99,6 +104,7 @@ function columns(me: string | undefined, remove: (analysis: AnalysisListItem) =>
     {
       key: 'actions',
       header: '',
+      end: true,
       cell: (analysis) =>
         analysis.owner.username === me && <RowActions analysis={analysis} onRemove={() => remove(analysis)} />,
     },

@@ -41,11 +41,10 @@ async function ran(page: Page, strategy: string) {
   return analysed(page, new URL(page.url()).pathname.split('/')[2])
 }
 
-async function ask(page: Page, opener: string, item: string) {
-  await page.getByRole('button', { name: opener, exact: true }).click()
-  const chosen = page.getByRole('menuitem', { name: item })
-  await expect(chosen).toBeInViewport({ ratio: 1 })
-  await chosen.click()
+async function ask(page: Page, name: string) {
+  const remove = page.getByRole('button', { name, exact: true })
+  await expect(remove).toBeInViewport({ ratio: 1 })
+  await remove.click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await expect(dialog.getByText('This cannot be undone.')).toBeVisible()
@@ -66,14 +65,14 @@ test('an analysis is removed from its page, its run then has none, and its addre
   const [{ analysis_id: analysis }] = run.analyses
   await page.goto(`/analyses/${analysis}`)
   const question = `Remove the analysis “The full suite” of ${run.name}?`
-  const asked = await ask(page, 'More actions', 'Remove this analysis')
+  const asked = await ask(page, 'Remove this analysis')
   await expect(asked.getByRole('heading', { name: question })).toBeVisible()
   await expect(asked.getByText('Its report, figures and tables go with it. The run and its results stay.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(asked).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`/analyses/${analysis}$`))
 
-  await (await ask(page, 'More actions', 'Remove this analysis')).getByRole('button', { name: 'Remove the analysis' }).click()
+  await (await ask(page, 'Remove this analysis')).getByRole('button', { name: 'Remove the analysis' }).click()
   await expect(page).toHaveURL(/\/analyses$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Analyses' })).toBeVisible()
   await expect(page.getByText('Reading the analyses…')).toHaveCount(0)
@@ -96,7 +95,7 @@ test('a run is removed from the run list, which stays, and search and its addres
   await fromTheMenu(page, 'Runs')
   const row = page.getByRole('table', { name: 'Runs' }).getByRole('link', { name: run.name, exact: true })
   await expect(row).toBeVisible()
-  const asked = await ask(page, `Actions for ${run.name}`, 'Remove this run')
+  const asked = await ask(page, `Remove ${run.name}`)
   await expect(asked.getByRole('heading', { name: `Remove the run “${run.name}”?` })).toBeVisible()
   await asked.getByRole('button', { name: 'Remove the run' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
@@ -113,7 +112,8 @@ test('a strategy is removed with its results: it, its run and its analysis leave
   const run = await ran(page, WHOLE)
   await fromTheMenu(page, 'Strategies')
   await expect(page.getByRole('link', { name: WHOLE, exact: true })).toBeVisible()
-  const asked = await ask(page, `Actions for ${WHOLE}`, 'Remove this strategy')
+  await page.getByRole('link', { name: WHOLE, exact: true }).scrollIntoViewIfNeeded()
+  const asked = await ask(page, `Remove ${WHOLE}`)
   await expect(asked.getByRole('heading', { name: `Remove the strategy “${WHOLE}” and its results?` })).toBeVisible()
   await expect(asked.getByText('It has 1 version and 1 run.')).toBeVisible()
   await expect(asked.getByRole('radio', { name: 'The strategy alone' })).toBeDisabled()
@@ -165,7 +165,7 @@ test('a refusal is shown as the server sends it: a spent hold-out keeps its run,
   await analysed(page, ((await spent.json()) as { run_id: string }).run_id)
 
   await page.goto(`/strategies/${strategy.id}`)
-  const asked = await ask(page, 'More actions', 'Remove this strategy')
+  const asked = await ask(page, 'Remove this strategy')
   await asked.getByRole('button', { name: 'Remove the strategy', exact: true }).click()
   const alert = asked.getByRole('alert')
   await expect(alert).toHaveText('a run, sweep, trial or hold-out cites this strategy: archive it instead')

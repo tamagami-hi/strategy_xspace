@@ -8,6 +8,7 @@ import { Refusal } from '../../builder/DocumentParts'
 import { Reserved } from '../../components/Reserved'
 import { MoreIcon } from '../../components/icons'
 import { Menu } from '../../components/Menu'
+import { RemoveButton } from '../../components/RemoveButton'
 import { istDateTime } from '../../format/time'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import styles from '../../styles/strategies.module.css'
@@ -69,9 +70,9 @@ function OwnerActions({ detail }: { detail: StrategyFull }) {
             disabled: change.isPending,
             onSelect: () => change.mutate({ archived: !detail.archived }),
           },
-          { label: 'Remove this strategy', danger: true, onSelect: () => setRemoving(true) },
         ]}
       />
+      <RemoveButton name="this strategy" onAsk={() => setRemoving(true)} />
       {removing && <Remove detail={detail} onClose={() => setRemoving(false)} />}
       <Refusal error={change.error} />
     </>

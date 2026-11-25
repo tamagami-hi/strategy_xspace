@@ -26,8 +26,7 @@ function open(extra: Record<string, Route> = {}) {
 }
 
 async function askToRemove() {
-  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: REMOVE }))
+  await userEvent.click(await screen.findByRole('button', { name: REMOVE }))
   return screen.getByRole('alertdialog', { name: QUESTION })
 }
 
@@ -47,7 +46,7 @@ describe('removing a run from its page', () => {
     expect(changes(sent)).toEqual([])
     await userEvent.click(asked.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: REMOVE })).toHaveFocus()
     expect(changes(sent)).toEqual([])
   })
 
@@ -66,7 +65,7 @@ describe('removing a run from its page', () => {
   it('reads who the run is shared with only once its question opens', async () => {
     const { sent } = open()
     const shares = () => sent.filter((each) => each.path === `${RUN}/shares`)
-    await screen.findByRole('button', { name: 'More actions' })
+    await screen.findByRole('button', { name: REMOVE })
     await waitFor(() => expect(sent.some((each) => each.path === `${RUN}/metrics?adjustment=base`)).toBe(true))
     expect(shares()).toEqual([])
     await askToRemove()
@@ -125,7 +124,7 @@ describe('removing a run from its page', () => {
   it('offers a grantee no removal', async () => {
     open({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
     await screen.findByText('Read only: shared by ben')
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE })).not.toBeInTheDocument()
   })
 
   it("offers the admin no removal of another user's run", async () => {
@@ -135,7 +134,7 @@ describe('removing a run from its page', () => {
       [`GET ${RUN}/shares`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
     })
     await screen.findByText("Read only: ben's")
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE })).not.toBeInTheDocument()
   })
 
   it("offers the admin the removal of the admin's own run", async () => {
@@ -162,8 +161,7 @@ describe('removing a run from the run list', () => {
   }
 
   async function askFromTheList(name = 'straddle Oct') {
-    await userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
-    await userEvent.click(screen.getByRole('menuitem', { name: REMOVE }))
+    await userEvent.click(await screen.findByRole('button', { name: `Remove ${name}` }))
     return within(screen.getByRole('alertdialog', { name: QUESTION }))
   }
 
@@ -215,7 +213,7 @@ describe('removing a run from the run list', () => {
       ),
     })
     expect(await screen.findByRole('link', { name: 'shared x1' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Actions for|Remove)/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Remove/)).not.toBeInTheDocument()
   })
 })

@@ -122,6 +122,7 @@ export function JobsPage() {
     {
       key: 'actions',
       header: '',
+      end: true,
       cell: (job) => {
         const path = cancelPath(job)
         return (

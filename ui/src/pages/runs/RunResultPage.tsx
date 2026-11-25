@@ -6,10 +6,9 @@ import { type Access, useAccess, useAdjustments, useRun } from '../../api/querie
 import type { RunDetail } from '../../api/types'
 import { Dialog } from '../../components/Dialog'
 import { Gone } from '../../components/Gone'
-import { Menu } from '../../components/Menu'
-import { MoreIcon } from '../../components/icons'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
+import { RemoveButton } from '../../components/RemoveButton'
 import { Reserved } from '../../components/Reserved'
 import { partOf } from '../../format/counts'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
@@ -27,11 +26,7 @@ function OwnerActions({ detail }: { detail: RunDetail }) {
       <button type="button" data-variant="primary" aria-haspopup="dialog" onClick={() => setAsked('share')}>
         Share
       </button>
-      <Menu
-        label="More actions"
-        button={<MoreIcon />}
-        items={[{ label: 'Remove this run', danger: true, onSelect: () => setAsked('remove') }]}
-      />
+      <RemoveButton name="this run" onAsk={() => setAsked('remove')} />
       <Dialog title="Share the run" open={asked === 'share'} onClose={() => setAsked(null)}>
         <SharePanel run={detail.id} />
       </Dialog>

@@ -4,6 +4,7 @@ import { useStrategies } from '../../api/queries/strategies'
 import type { StrategyRow } from '../../api/types/strategies'
 import { Menu } from '../../components/Menu'
 import { ReadFailure } from '../../components/ReadFailure'
+import { RemoveButton } from '../../components/RemoveButton'
 import { MoreIcon } from '../../components/icons'
 import builder from '../../styles/builder.module.css'
 import styles from '../../styles/strategies.module.css'
@@ -14,7 +15,7 @@ function counted(rows: number) {
   return rows === 1 ? '1 strategy' : `${rows} strategies`
 }
 
-function RowActions({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
+function RowActions({ row }: { row: StrategyRow }) {
   const navigate = useNavigate()
   return (
     <Menu
@@ -30,7 +31,6 @@ function RowActions({ row, onRemove }: { row: StrategyRow; onRemove: () => void 
           onSelect: () =>
             void navigate({ to: '/sweeps/new', search: { strategy: row.id, version: row.latest_version } }),
         },
-        { label: 'Remove this strategy', danger: true, onSelect: onRemove },
       ]}
     />
   )
@@ -57,7 +57,8 @@ function Row({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
         <Link to="/runs/new" search={{ strategy: row.id, version: row.latest_version }}>
           Set up a run of {row.name}
         </Link>
-        <RowActions row={row} onRemove={onRemove} />
+        <RemoveButton row name={row.name} onAsk={onRemove} />
+        <RowActions row={row} />
       </td>
     </tr>
   )

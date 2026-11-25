@@ -24,7 +24,6 @@ function refused(message: string): Route {
 
 async function asks(opener: string, question = QUESTION) {
   await userEvent.click(await screen.findByRole('button', { name: opener }))
-  await userEvent.click(screen.getByRole('menuitem', { name: REMOVE }))
   return within(screen.getByRole('alertdialog', { name: question }))
 }
 
@@ -35,7 +34,7 @@ describe('removing a sweep from its page', () => {
 
   it('says what goes, sends the removal, and goes to the sweep list without reading the sweep again', async () => {
     const { sent, router } = open({ [`DELETE ${ONE}`]: REMOVED })
-    const asked = await asks('More actions')
+    const asked = await asks(REMOVE)
     expect(
       asked.getByText('Its 6 trials, their results and its analyses go with it. The trials stay counted.'),
     ).toBeInTheDocument()
@@ -50,7 +49,7 @@ describe('removing a sweep from its page', () => {
 
   it.each(['queued', 'running'])('offers no removal of a %s sweep, and says what to do', async (status) => {
     open({ [API]: json({ ...NAMED, status }) })
-    const asked = await asks('More actions')
+    const asked = await asks(REMOVE)
     expect(asked.queryByRole('button', { name: YES })).not.toBeInTheDocument()
     const told = asked.getByText(/^A sweep that has not ended cannot be removed/)
     expect(within(told).getByRole('link', { name: 'the jobs page' })).toHaveAttribute('href', '/jobs')
@@ -58,7 +57,7 @@ describe('removing a sweep from its page', () => {
 
   it('shows a refusal and stays on the sweep', async () => {
     const { router } = open({ [`DELETE ${ONE}`]: refused("a trial of this sweep is its strategy's hold-out spend") })
-    const asked = await asks('More actions')
+    const asked = await asks(REMOVE)
     await userEvent.click(asked.getByRole('button', { name: YES }))
     expect(await asked.findByRole('alert')).toHaveTextContent("a trial of this sweep is its strategy's hold-out spend")
     expect(router.state.location.pathname).toBe(PATH)
@@ -67,10 +66,10 @@ describe('removing a sweep from its page', () => {
   it("offers the admin none of it on another user's sweep, and all of it on their own", async () => {
     const other = open({ [ME]: signedIn('admin'), [API]: json({ ...NAMED, owner: { username: 'ben' } }) })
     await screen.findByText("Read only: ben's")
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE })).not.toBeInTheDocument()
     other.view.unmount()
     open({ [ME]: signedIn('admin'), [API]: json({ ...NAMED, owner: { username: 'ann' } }) })
-    expect((await asks('More actions')).getByRole('button', { name: YES })).toBeInTheDocument()
+    expect((await asks(REMOVE)).getByRole('button', { name: YES })).toBeInTheDocument()
   })
 })
 
@@ -85,7 +84,7 @@ describe('removing a sweep from the sweep list', () => {
         return REMOVED()
       },
     })
-    const asked = await asks('Actions for the strike sweep')
+    const asked = await asks('Remove the strike sweep')
     await userEvent.click(asked.getByRole('button', { name: YES }))
     expect(await screen.findByText('No sweep yet: set one up from a strategy')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -95,6 +94,6 @@ describe('removing a sweep from the sweep list', () => {
 
   it('names a sweep that kept no name by its strategy and version', async () => {
     renderAt('/sweeps', { [ME]: signedIn(), [LIST]: json(page([SWEEP])) })
-    await asks('Actions for straddle, version 2', 'Remove the sweep “straddle, version 2”?')
+    await asks('Remove straddle, version 2', 'Remove the sweep “straddle, version 2”?')
   })
 })

@@ -44,7 +44,6 @@ function refused(message: string, details?: unknown[]): Route {
 
 async function asks(opener: string, question: string) {
   await userEvent.click(await screen.findByRole('button', { name: opener }))
-  await userEvent.click(screen.getByRole('menuitem', { name: REMOVE }))
   return within(screen.getByRole('alertdialog', { name: question }))
 }
 
@@ -52,7 +51,7 @@ describe('removing a strategy from the list', () => {
   function listing(row: Record<string, unknown> = ROW, extra: Record<string, Route> = {}) {
     return renderAt('/strategies', { [ME]: signedIn(), [LIST]: json(page([row])), ...extra })
   }
-  const opener = 'Actions for the straddle'
+  const opener = 'Remove the straddle'
 
   it('says what it has, goes with its results when runs cite it, sends that, and reads the list again', async () => {
     let gone = false
@@ -178,7 +177,7 @@ describe('removing a strategy from its page', () => {
 
   it('removes it alone, goes to the list, and never reads the strategy again', async () => {
     const { sent, router } = await opened({ [`DELETE ${STRATEGY}`]: REMOVED })
-    const asked = await asks('More actions', QUESTION)
+    const asked = await asks(REMOVE, QUESTION)
     expect(asked.getByText('It has 2 versions.')).toBeInTheDocument()
     await userEvent.click(asked.getByRole('button', { name: YES_ALONE }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/strategies'))
@@ -194,7 +193,7 @@ describe('removing a strategy from its page', () => {
     await screen.findByRole('table', { name: 'Sweeps of this strategy' })
     await screen.findByRole('table', { name: 'Runs of this strategy' })
     const before = sent.length
-    const asked = await asks('More actions', QUESTION_RESULTS)
+    const asked = await asks(REMOVE, QUESTION_RESULTS)
     expect(asked.getByText('It has 2 versions, 2 runs and 1 sweep.')).toBeInTheDocument()
     expect(asked.getByRole('radio', { name: ALONE })).toHaveAccessibleDescription(
       '2 runs and 1 sweep cite it, so it cannot go alone.',
@@ -206,7 +205,7 @@ describe('removing a strategy from its page', () => {
 
   it('closes on Escape with nothing sent', async () => {
     const { sent } = await opened()
-    await asks('More actions', QUESTION)
+    await asks(REMOVE, QUESTION)
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(changes(sent)).toEqual([])
@@ -215,7 +214,7 @@ describe('removing a strategy from its page', () => {
   it("is not offered on another user's strategy", async () => {
     await opened({ [ME]: signedIn('admin'), [`GET ${STRATEGY}`]: json({ ...DETAIL, owner_username: 'ben' }) })
     expect(await screen.findByText("Read only: ben's")).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE })).not.toBeInTheDocument()
   })
 })
 

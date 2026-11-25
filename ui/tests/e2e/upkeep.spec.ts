@@ -30,8 +30,7 @@ async function queueALotRefresh(page: Page) {
 }
 
 async function askToRemove(page: Page) {
-  await page.getByRole('button', { name: 'More actions' }).click()
-  await page.getByRole('menuitem', { name: 'Remove this run' }).click()
+  await page.getByRole('button', { name: 'Remove this run' }).click()
   return page.getByRole('alertdialog', { name: /^Remove the run “/ })
 }
 

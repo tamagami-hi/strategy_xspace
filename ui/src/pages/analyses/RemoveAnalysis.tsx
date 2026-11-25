@@ -1,6 +1,5 @@
 import { useRemoval } from '../../api/queries/removal'
 import type { AnalysisDetail } from '../../api/types/analyses'
-import type { MenuItem } from '../../components/Menu'
 import { RemoveDialog } from '../../components/RemoveDialog'
 import { kindTitle } from './kindNames'
 
@@ -14,15 +13,8 @@ const STAYS: Record<AnalysisDetail['subject_kind'], string> = {
 
 type Removed = Pick<AnalysisDetail, 'id' | 'kind' | 'status' | 'subject_kind'>
 
-export function removeItem({ status }: Pick<Removed, 'status'>, ask: () => void): MenuItem {
-  const running = RUNNING.includes(status)
-  return {
-    label: 'Remove this analysis',
-    danger: true,
-    disabled: running,
-    detail: running ? RUNNING_REASON : undefined,
-    onSelect: ask,
-  }
+export function whyKept({ status }: Pick<Removed, 'status'>): string | undefined {
+  return RUNNING.includes(status) ? RUNNING_REASON : undefined
 }
 
 export function RemoveAnalysis({
