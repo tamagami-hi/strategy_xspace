@@ -23,7 +23,7 @@ export function ChainPanel({ replay, version, ts }: { replay: string; version: n
           {chain && (
             <>
               <p className={styles.note}>The chain at {istSeconds(chain.ts)} IST</p>
-              <ChainTable chain={chain} />
+              <ChainTable chain={chain} tall />
             </>
           )}
         </section>

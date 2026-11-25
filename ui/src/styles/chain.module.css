@@ -15,6 +15,9 @@
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-panel);
 }
+.scroller[data-tall='true'] {
+  max-height: calc(100dvh - 12rem);
+}
 .table {
   border-collapse: collapse;
   font-family: var(--font-mono);

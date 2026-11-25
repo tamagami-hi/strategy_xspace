@@ -50,6 +50,27 @@ describe('ChainTable', () => {
     expect(screen.getByRole('rowheader', { name: '₹24,900.00' }).closest('tr')).toHaveAttribute('data-atm', 'false')
   })
 
+  it('opens with the ATM strike in the middle of its window, and leaves it where it is scrolled to after', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+    const rowHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20)
+    const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(640)
+    const { rerender, container } = render(<ChainTable chain={CHAIN} tall />)
+    const scroller = container.querySelector('[data-tall="true"]') as HTMLElement
+    expect(scroller.scrollTop).toBe(500)
+    scroller.scrollTop = 40
+    rerender(<ChainTable chain={{ ...CHAIN, spot_paise: 2_510_000 }} tall />)
+    expect(scroller.scrollTop).toBe(40)
+    for (const spy of [height, rowHeight, top]) {
+      spy.mockRestore()
+    }
+  })
+
+  it('groups the open interest the Indian way', () => {
+    render(<ChainTable chain={{ ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), oi: 2_327_780 } }] }} />)
+    expect(row('₹25,000.00').getByText('23,27,780')).toBeInTheDocument()
+    expect(row('₹25,000.00').getByText('1,500')).toBeInTheDocument()
+  })
+
   it('leaves an absent side blank, never a zero', () => {
     render(<ChainTable chain={CHAIN} />)
     const cells = row('₹24,900.00').getAllByRole('cell')

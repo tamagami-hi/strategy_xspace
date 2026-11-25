@@ -210,7 +210,7 @@ export function ChartPane({
   const near = pointed && chart.current?.fillsNear(pointed.x)
   const seen = box.current
   return (
-    <section className={styles.pane} aria-label={`Chart ${name}`} data-compact={compact}>
+    <section className={styles.pane} aria-label={`Chart ${name}`}>
       <div className={styles.bar}>
         <SourcePicker
           source={source}

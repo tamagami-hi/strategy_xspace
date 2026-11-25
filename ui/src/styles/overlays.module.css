@@ -80,7 +80,7 @@
   border-left: var(--hairline) solid var(--color-border);
 }
 .drawer[data-wide] {
-  width: min(64rem, 96vw);
+  width: min(72rem, 96vw);
 }
 .drawer[data-side='left'] {
   left: 0;

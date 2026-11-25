@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Chain, ChainSide, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
@@ -12,6 +13,7 @@ export interface ChainPick {
 }
 
 const NO_RATE = 'no rate entered'
+const CONTRACTS = new Intl.NumberFormat('en-IN')
 const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
 
@@ -43,7 +45,7 @@ function greek(value: number | null | undefined, rateEntered: boolean, text: (va
 
 function sideCells(cell: ChainSide | null, rateEntered: boolean) {
   return {
-    OI: cell ? known(cell.oi, String) : '',
+    OI: cell ? known(cell.oi, CONTRACTS.format) : '',
     IV: greek(cell?.iv, rateEntered, (iv) => `${(iv * 100).toFixed(2)}%`),
     Delta: greek(cell?.delta, rateEntered, (delta) => delta.toFixed(2)),
     Bid: money(cell?.bid_paise),
@@ -115,15 +117,37 @@ function StrikeRow({
   )
 }
 
-export function ChainTable({ chain, onPick }: { chain: Chain; onPick?: (pick: ChainPick) => void }) {
+function useAtmInTheMiddle(atm: number | null) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const known = atm !== null
+  useEffect(() => {
+    const box = scroller.current
+    const row = box?.querySelector<HTMLElement>('[data-atm="true"]')
+    if (box && row) {
+      box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2
+    }
+  }, [known])
+  return scroller
+}
+
+export function ChainTable({
+  chain,
+  tall = false,
+  onPick,
+}: {
+  chain: Chain
+  tall?: boolean
+  onPick?: (pick: ChainPick) => void
+}) {
   const atm = atmStrike(chain)
   const rateEntered = chain.risk_free_rate_ppb !== null
+  const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain}>
       <p className={styles.note}>
         Forward {money(chain.forward_paise)}, spot {money(chain.spot_paise)}, expiry {known(chain.expiry, String)}
       </p>
-      <div className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller} data-tall={tall}>
         <table aria-label="Option chain" className={styles.table}>
           <thead>
             <tr>

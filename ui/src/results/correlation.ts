@@ -45,8 +45,8 @@ export function pairsOf({ runs, daily, correlations }: Comparison) {
 }
 
 export function correlationText({ value, n }: { value: number | null; n: number }) {
-  if (value !== null) {
-    return value.toFixed(2)
+  if (n < MIN_SHARED_DAYS) {
+    return 'too few shared days'
   }
-  return n < MIN_SHARED_DAYS ? 'too few shared days' : 'no variation'
+  return value === null ? 'no variation' : value.toFixed(2)
 }

@@ -25,6 +25,11 @@ describe('the correlation of two daily series', () => {
     expect(correlationText(flat)).toBe('no variation')
   })
 
+  it("says a server's number of too few shared days is none, whatever it is", () => {
+    expect(correlationText({ value: 1, n: 2 })).toBe('too few shared days')
+    expect(correlationText({ value: 1, n: MIN_SHARED_DAYS })).toBe('1.00')
+  })
+
   it('writes a number to two places', () => {
     expect(correlationText({ value: 0.123456, n: 9 })).toBe('0.12')
   })

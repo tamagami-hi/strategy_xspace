@@ -56,6 +56,9 @@
   align-items: end;
   min-width: 0;
 }
+.dayRow > button {
+  justify-self: start;
+}
 .settings {
   display: grid;
   grid-template-columns: minmax(6rem, 8rem) minmax(13rem, 1fr) minmax(7rem, 8rem) minmax(8rem, 10rem) minmax(12rem, 1fr);
@@ -201,7 +204,7 @@
 }
 
 .work {
-  --work-height: clamp(30rem, calc(100dvh - 18rem), 90rem);
+  --work-height: clamp(30rem, calc(100dvh - 19rem), 90rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
   gap: var(--space-snug);
