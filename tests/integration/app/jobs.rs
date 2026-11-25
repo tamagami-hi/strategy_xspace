@@ -329,3 +329,34 @@ async fn with_the_hold_on_registry_check_is_queued_after_the_close_each_time_a_d
     assert_eq!(registry_checks(&app).await.len(), 3);
     app.stop().await;
 }
+
+#[tokio::test]
+async fn with_the_hold_on_a_matrix_that_appears_after_the_chains_is_registered_the_same_day() {
+    let archive = tempfile::tempdir().unwrap();
+    let day = "2026-10-29.bin.zst";
+    std::fs::create_dir_all(archive.path().join("INDICES/NIFTY")).unwrap();
+    let at = datetime!(2026-10-29 15:39 +05:30);
+    let root = archive.path().to_str().unwrap();
+    let app = TestApp::start_held(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
+    app.clock.advance(Duration::minutes(2));
+    checks_settle(&app, 1).await;
+    tokio::time::sleep(Wait::from_millis(300)).await;
+    let files = [
+        ("archive", "INDICES/NIFTY"),
+        ("matrix", "INDICES_FnO"),
+        ("matrix", "STOCKS"),
+    ];
+    for (count, (kind, folder)) in (2..).zip(files) {
+        let source = fixtures().join("..").join(kind).join(folder).join(day);
+        let target = archive.path().join(folder);
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::copy(source, target.join(day)).unwrap();
+        app.clock.advance(Duration::minutes(1));
+        let checks = checks_settle(&app, count).await;
+        let (target, _, progress) = &checks[count - 1];
+        assert_eq!(target, &json!({"after_close": "2026-10-29"}));
+        assert_eq!(progress.as_ref().unwrap()["source_days"], 1, "{folder}");
+        tokio::time::sleep(Wait::from_millis(300)).await;
+    }
+    app.stop().await;
+}

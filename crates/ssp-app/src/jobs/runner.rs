@@ -10,7 +10,7 @@ use crate::jobs::{analysis, hold, lot_refresh};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::PgListener;
-use ssp_core::archive::layout::list_chain_days;
+use ssp_core::archive::layout::{MatrixKind, list_chain_days, matrix_day_files};
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
@@ -195,9 +195,13 @@ impl Runner {
         let Some(archive) = &self.archive else {
             return 0;
         };
-        list_chain_days(archive, None).map_or(0, |listing| {
+        let chains = list_chain_days(archive, None).map_or(0, |listing| {
             listing.days.iter().filter(|day| day.date == date).count()
-        })
+        });
+        let matrices = MatrixKind::ALL.into_iter();
+        let arrived =
+            |kind: &MatrixKind| matches!(matrix_day_files(archive, *kind, date), Ok(Some(_)));
+        chains + matrices.filter(arrived).count()
     }
 
     async fn supervise(self, row: JobRow) {
