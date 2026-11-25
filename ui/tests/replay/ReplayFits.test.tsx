@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { type Route, changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { DAY, PATH, pressWatch, replayRoutes } from './page'
+import { OPTIONS, DAY, PATH, pressWatch, replayRoutes } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -16,7 +16,7 @@ function index(name: string, exchange: string) {
     name,
     kind: 'index',
     exchange,
-    instruments: [],
+    instruments: [OPTIONS],
     untrusted_days: [],
     unregistered_days: [],
     backtestable: true,

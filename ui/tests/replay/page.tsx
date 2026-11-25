@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Catalogue, MarketStatus } from '../../src/api/types'
+import type { Catalogue, InstrumentEntry, MarketStatus } from '../../src/api/types'
 import type { Instrument } from '../../src/api/types/replay'
 import { type Route, type Sent, json } from '../pages/admin/serve'
 import { FakeEventSource } from '../support/fakeEventSource'
@@ -21,7 +21,17 @@ export const SESSION: MarketStatus = {
 }
 export const UNHELD_SESSION: MarketStatus = { ...SESSION, hold_on: false, work_held: false }
 
-const CATALOGUE: Catalogue = {
+export const OPTIONS: InstrumentEntry = {
+  instrument: 'options',
+  source: 'INDICES/NIFTY',
+  first_date: '2026-10-19',
+  last_date: '2026-10-29',
+  days: 7,
+  trusted_days: 7,
+  backtestable: true,
+  reasons: [],
+}
+export const CATALOGUE: Catalogue = {
   as_of_ts: 0,
   range: null,
   include_untrusted_days: false,
@@ -30,7 +40,7 @@ const CATALOGUE: Catalogue = {
       name: 'NIFTY',
       kind: 'index',
       exchange: 'NSE',
-      instruments: [],
+      instruments: [OPTIONS],
       untrusted_days: [],
       unregistered_days: [],
       backtestable: true,

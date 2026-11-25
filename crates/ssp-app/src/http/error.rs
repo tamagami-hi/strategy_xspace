@@ -83,6 +83,9 @@ impl ApiError {
     }
 
     pub fn from_feed(error: FeedError) -> Self {
+        if matches!(error, FeedError::Internal(_)) {
+            return Self::internal(error);
+        }
         let status = StatusCode::from_u16(error.status());
         let status = status.unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         Self::new(status, error.code(), error.to_string())

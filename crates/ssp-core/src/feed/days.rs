@@ -1,6 +1,6 @@
 use super::address::Origin;
 use super::{Feed, FeedError};
-use crate::archive::layout::{list_chain_days, list_matrix_days};
+use crate::archive::layout::{INDICES, Underlying, list_chain_days, list_matrix_days};
 use crate::calendar::days::IndexDay;
 use crate::store::publication::Catalog;
 use time::Date;
@@ -19,6 +19,7 @@ impl Feed {
         let listed = |error: std::io::Error| FeedError::Internal(error.to_string());
         let within = |date: &Date| (from..=to).contains(date);
         let days: Vec<(Date, Option<Date>, bool)> = match origin {
+            Origin::Chain(underlying) if !self.holds_chain_of(underlying) => Vec::new(),
             Origin::Chain(underlying) => list_chain_days(&self.archive, Some(underlying))
                 .map_err(listed)?
                 .days
@@ -48,6 +49,11 @@ impl Feed {
                 }
             })
             .collect())
+    }
+
+    fn holds_chain_of(&self, underlying: Underlying) -> bool {
+        let indices = self.archive.join(INDICES);
+        !indices.is_dir() || indices.join(underlying.name()).is_dir()
     }
 
     pub fn stored_days(&self) -> Option<usize> {

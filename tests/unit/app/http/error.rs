@@ -14,6 +14,17 @@ fn an_error_answers_its_status_and_the_envelope() {
 }
 
 #[test]
+fn a_feed_s_internal_error_is_logged_and_not_said() {
+    let error = ApiError::from_feed(FeedError::Internal("/srv/archive: gone".into()));
+    assert_eq!(error.status, StatusCode::INTERNAL_SERVER_ERROR);
+    let said = error.body().to_string();
+    assert!(!said.contains("/srv/archive"), "{said}");
+    assert!(error.body()["error"]["request_id"].is_string());
+    let refused = ApiError::from_feed(FeedError::NoData("no such day".into()));
+    assert_eq!(refused.body()["error"]["message"], "no such day");
+}
+
+#[test]
 fn access_required_carries_no_detail() {
     assert_eq!(
         ApiError::access_required().body(),

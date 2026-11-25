@@ -5,7 +5,7 @@ import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { state } from './fixtures'
 import { resetCharts } from './lightweightCharts'
-import { DAY, PATH, PICKING, changeTheDay, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
+import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -29,6 +29,26 @@ describe('choosing the day', () => {
     expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/api/v1/replays', csrf: 'the-csrf' })
     expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'NIFTY' })
     expect(streamOf().url).toBe('/api/v1/replays/r1/stream')
+  })
+
+  it('offers only what has an option chain to replay, and says so of another a link names', async () => {
+    const [nifty] = CATALOGUE.underlyings
+    const spot = { ...OPTIONS, instrument: 'spot' as const }
+    const equity = { ...OPTIONS, instrument: 'equity' as const, source: 'STOCKS' }
+    const all = {
+      ...CATALOGUE,
+      underlyings: [
+        { ...nifty, name: 'INDIAVIX', instruments: [spot] },
+        nifty,
+        { ...nifty, name: 'RELIANCE', kind: 'stock' as const, instruments: [equity] },
+      ],
+    }
+    renderAt(`/replay?date=${DAY}&underlying=RELIANCE`, replayRoutes({ 'GET /api/v1/market/underlyings': json(all) }))
+    await screen.findByRole('option', { name: 'NIFTY' })
+    const offered = [...screen.getByLabelText<HTMLSelectElement>('Underlying').options].map((each) => each.textContent)
+    expect(offered).toEqual(['choose one', 'NIFTY'])
+    expect(screen.getByText('RELIANCE has no option chain in the archive, so its days cannot be replayed.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
   })
 
   it('offers the newest day first, and says which is slower for not being in the store', async () => {

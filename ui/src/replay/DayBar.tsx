@@ -15,8 +15,8 @@ export interface ReplaySearch {
   run?: string
 }
 
-function sourceOf({ kind, name }: UnderlyingEntry) {
-  return kind === 'stock' ? 'stocks' : `index:${name}`
+function canReplay({ kind, instruments }: UnderlyingEntry) {
+  return kind === 'index' && instruments.some((each) => each.instrument === 'options')
 }
 
 function dayText({ date, in_store: stored, axis_trusted: trusted }: MarketDay) {
@@ -54,8 +54,9 @@ export function DayBar({
   const [date, setDate] = useState(search.date ?? '')
   const [open, setOpen] = useState(true)
   const form = useId()
-  const entry = catalogue.data?.underlyings.find((each) => each.name === underlying)
-  const days = useMarketDays(entry ? sourceOf(entry) : null)
+  const offered = catalogue.data?.underlyings.filter(canReplay)
+  const entry = offered?.find((each) => each.name === underlying)
+  const days = useMarketDays(entry ? `index:${entry.name}` : null)
   const choice = useStrategyChoice(search.run, underlying)
   const listed = newestFirst(days.data?.days ?? [])
   const usable = listed.some((day) => day.date === date && day.axis_trusted)
@@ -92,9 +93,9 @@ export function DayBar({
         <div className={styles.dayRow}>
           <label>
             Underlying
-            <select value={underlying} onChange={(event) => setUnderlying(event.target.value)}>
+            <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
               <option value="">choose one</option>
-              {(catalogue.data?.underlyings ?? []).map((each) => (
+              {(offered ?? []).map((each) => (
                 <option key={each.name} value={each.name}>
                   {each.name}
                 </option>
@@ -117,6 +118,11 @@ export function DayBar({
             Watch the day
           </button>
         </div>
+        {offered && underlying !== '' && !entry && (
+          <p role="status" className={styles.note}>
+            {underlying} has no option chain in the archive, so its days cannot be replayed.
+          </p>
+        )}
         <StrategySettings choice={choice} fromRun={fromRun} underlying={underlying} date={date} />
         <Problems error={catalogue.error ?? days.error} />
       </form>

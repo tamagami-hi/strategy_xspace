@@ -21,6 +21,15 @@ pub async fn get(app: &TestApp, auth: &Auth, path: &str) -> Reply {
 }
 
 #[tokio::test]
+async fn an_index_with_no_chain_in_the_archive_has_no_days() {
+    let (app, ann) = signed_in().await;
+    let reply = get(&app, &ann, "/days?source=index:INDIAVIX").await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    assert_eq!(reply.body, serde_json::json!({"days": []}));
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn days_lists_a_source_s_archived_days_with_their_trust() {
     let (app, ann) = signed_in().await;
     let reply = get(&app, &ann, "/days?source=index:NIFTY").await;
