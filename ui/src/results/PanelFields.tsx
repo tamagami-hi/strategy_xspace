@@ -3,6 +3,7 @@ import { useUnderlyings } from '../api/queries/strategies'
 import { DTES, WEEKDAYS } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
+import { regimeName } from '../format/regimes'
 import styles from '../styles/results.module.css'
 import { type PanelState, regimeChoices } from './panelState'
 
@@ -113,7 +114,7 @@ function RegimeFields({ run, state, update }: FieldProps & { run: string }) {
       {choices.map(([kind, labels]) => (
         <Chips
           key={kind}
-          label={`Regime ${kind}`}
+          label={regimeName(kind)}
           all={labels}
           chosen={state.regimes[kind] ?? []}
           onChange={(chosen) => update({ regimes: { ...state.regimes, [kind]: chosen } })}

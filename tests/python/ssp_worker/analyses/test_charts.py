@@ -128,8 +128,8 @@ def test_each_breakdown_counts_its_trades_and_days_and_sums_its_p_and_l():
     assert found[("dte", "0")]["days"] == 1
     assert found[("dte", "0")]["net_pnl"] == 60
     assert found[("dte", "7+")]["net_pnl"] == 60
-    assert found[("leg", "1")]["net_pnl"] == 160
-    assert found[("leg", "2")]["net_pnl"] == -40
+    assert found[("leg", "2")]["net_pnl"] == 160
+    assert found[("leg", "3")]["net_pnl"] == -40
     assert found[("weekday", "Mon")]["trades"] == 2
     assert found[("time_of_day", "09:15")]["trades"] == 3
     for name in ("dte", "weekday", "leg", "time_of_day"):

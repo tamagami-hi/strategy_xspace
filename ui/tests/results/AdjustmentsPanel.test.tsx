@@ -112,10 +112,10 @@ describe('the adjustments panel', () => {
     await userEvent.type(screen.getByLabelText('Custom DTE'), '9, 7')
     await userEvent.click(within(screen.getByRole('group', { name: 'Keep weekdays' })).getByLabelText('fri'))
     await userEvent.type(screen.getByLabelText('Excluded dates'), '2026-08-15, 2026-08-27')
-    const bucket = await screen.findByRole('group', { name: 'Regime vix_bucket' })
+    const bucket = await screen.findByRole('group', { name: 'VIX bucket' })
     await userEvent.click(within(bucket).getByLabelText('mid'))
     await userEvent.click(within(bucket).getByLabelText('low'))
-    expect(screen.queryByRole('group', { name: 'Regime gap' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Opening gap' })).not.toBeInTheDocument()
     await apply()
     await waitFor(() => expect(onView).toHaveBeenCalledWith('a1'))
     expect(changes(sent)).toEqual([
@@ -387,7 +387,7 @@ describe('the adjustments panel', () => {
       }),
     ).toBe(
       "slippage 0.5% on exits only; VIX above 15.00 at the day's open from BANKNIFTY; every DTE; every weekday; " +
-        '2 dates excluded; vix_bucket low, mid',
+        '2 dates excluded; VIX bucket low, mid',
     )
   })
 })

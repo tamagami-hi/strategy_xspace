@@ -145,11 +145,11 @@ describe('the slippage section of Performance, Costs', () => {
       '₹39.07',
     ])
     const worst = within(section).getByRole('table', { name: 'The worst fills' })
-    await within(worst).findByText('NIFTY ₹25,000.00 CE 2026-10-20')
+    await within(worst).findByText('NIFTY 25,000 CE 2026-10-20')
     expect(cells(within(worst).getAllByRole('row')[1])).toEqual([
       '2026-10-29',
       '15:15:01',
-      'NIFTY ₹25,000.00 CE 2026-10-20',
+      'NIFTY 25,000 CE 2026-10-20',
       '1',
       'buy to exit',
       '65',
@@ -167,7 +167,7 @@ describe('the slippage section of Performance, Costs', () => {
     const unnamed = { ...SLIPPAGE, worst: [{ ...SLIPPAGE.worst[0], trade_id: null, instrument: null }] }
     const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: unnamed }) })
     const worst = await within(section).findByRole('table', { name: 'The worst fills' })
-    expect(await within(worst).findByText('NIFTY ₹25,000.00 CE 2026-10-20')).toBeInTheDocument()
+    expect(await within(worst).findByText('NIFTY 25,000 CE 2026-10-20')).toBeInTheDocument()
   })
 
   it('draws the hours beside the percentage and the spread of fills, each in a card', async () => {

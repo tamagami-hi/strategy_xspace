@@ -37,7 +37,7 @@ test('a run shows the slippage its fills met, in Performance, Costs, beside what
   await expect(legs.getByRole('row').nth(1)).toContainText(/sold|bought/)
   await expect(legs.getByRole('columnheader', { name: 'Delay' })).toBeVisible()
   const worst = section.getByRole('table', { name: 'The worst fills' })
-  await expect(worst.getByRole('row').nth(1)).toContainText(/NIFTY ₹[\d,]+\.\d{2} (CE|PE)/)
+  await expect(worst.getByRole('row').nth(1)).toContainText(/NIFTY [\d,]+(\.\d+)? (CE|PE)/)
   await expect(section).not.toContainText(UUID)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

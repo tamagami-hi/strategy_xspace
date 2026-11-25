@@ -4,62 +4,16 @@ import type { JobRow } from '../../api/types/runs'
 import { Card } from '../../components/Card'
 import { istDate, istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/home.module.css'
-import { REMOVED } from '../analyses/subjectNames'
-import { Subject, kindName, noteOf, progressText } from '../jobs/JobsPage'
+import { kindName, noteOf, progressText } from '../jobs/JobsPage'
+import { type JobNames, JobSubject } from '../jobs/jobNames'
 
 const FINISHED_SHOWN = 4
 
-export interface Names {
-  of: ReadonlyMap<string, string>
-  read: { run: boolean; sweep: boolean; analysis: boolean }
-}
-
-function removedText(job: JobRow, { read }: Names) {
-  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
-  if (ACTIVE.includes(job.status)) {
-    return null
-  }
-  if (run) {
-    return read.run ? REMOVED.run : null
-  }
-  if (sweep) {
-    return read.sweep ? REMOVED.sweep : null
-  }
-  return analysis && read.analysis ? REMOVED.analysis : null
-}
-
-function Named({ job, names }: { job: JobRow; names: Names }) {
-  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
-  const name = [run, sweep, analysis].map((id) => id && names.of.get(id)).find(Boolean)
-  if (run && name) {
-    return (
-      <Link to="/runs/$id" params={{ id: run }}>
-        {name}
-      </Link>
-    )
-  }
-  if (sweep && name) {
-    return (
-      <Link to="/sweeps/$id" params={{ id: sweep }}>
-        {name}
-      </Link>
-    )
-  }
-  if (analysis && name) {
-    return (
-      <Link to="/analyses/$id" params={{ id: analysis }}>
-        Analysis of {name}
-      </Link>
-    )
-  }
-  return removedText(job, names) ?? <Subject job={job} />
-}
-
-function What({ job, names }: { job: JobRow; names: Names }) {
+function What({ job, names }: { job: JobRow; names: JobNames }) {
   return (
     <>
       {job.target.analysis_id === undefined && <span className={styles.kind}>{kindName(job.kind)}</span>}
-      <Named job={job} names={names} />
+      <JobSubject job={job} names={names} />
     </>
   )
 }
@@ -75,7 +29,7 @@ function finishedLately(jobs: JobRow[]) {
     .slice(0, FINISHED_SHOWN)
 }
 
-export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: Names; now: number }) {
+export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: JobNames; now: number }) {
   const active = jobs.filter((job) => ACTIVE.includes(job.status))
   const finished = finishedLately(jobs)
   return (

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { durationText, noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
@@ -85,6 +85,74 @@ describe('the jobs list', () => {
     expect(await screen.findByRole('link', { name: 'Results' })).toHaveAttribute('href', '/runs/run-4')
     expect(screen.getByRole('link', { name: 'The sweep' })).toHaveAttribute('href', '/sweeps/w1')
     expect(screen.getByRole('link', { name: 'The analysis' })).toHaveAttribute('href', '/analyses/a1')
+  })
+
+  it('names what each job works on once the lists are read, and finds it by that name', async () => {
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(
+        page([
+          JOBS[3],
+          job('8', { kind: 'analysis', target: { analysis_id: 'a1' }, status: 'done' }),
+          job('9', { status: 'done', target: { run_id: 'gone' } }),
+        ]),
+      ),
+      'GET /api/v1/runs?limit=500': json(page([{ id: 'run-4', name: 'the NIFTY straddle' }])),
+      'GET /api/v1/analyses?limit=500': json(
+        page([{ id: 'a1', subject_kind: 'run', subjects: [{ id: 'run-4', name: 'the NIFTY straddle' }] }]),
+      ),
+      'GET /api/v1/sweeps?limit=500': json(page([])),
+    })
+    expect(await screen.findByRole('link', { name: 'the NIFTY straddle' })).toHaveAttribute('href', '/runs/run-4')
+    expect(screen.getByRole('link', { name: 'Analysis of the NIFTY straddle' })).toHaveAttribute('href', '/analyses/a1')
+    expect(screen.getByRole('cell', { name: 'a run since removed' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: /Search/ }), 'straddle')
+    expect(screen.getAllByRole('link', { name: /straddle/ })).toHaveLength(2)
+    expect(screen.queryByText('a run since removed')).not.toBeInTheDocument()
+  })
+
+  it('reads the lists again before it calls a job\'s sweep removed, so a new sweep is named', async () => {
+    const reads: number[] = []
+    const sweeps = () => {
+      reads.push(reads.length)
+      const items = reads.length === 1 ? [] : [{ id: 'w1', run_fields: { name: 'the new sweep' }, strategy: { name: 'wings', version: 1 } }]
+      return Response.json(page(items))
+    }
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(page([job('7', { kind: 'sweep', target: { sweep_id: 'w1' }, status: 'done' })])),
+      'GET /api/v1/runs?limit=500': json(page([])),
+      'GET /api/v1/analyses?limit=500': json(page([])),
+      'GET /api/v1/sweeps?limit=500': sweeps,
+    })
+    expect(await screen.findByRole('link', { name: 'the new sweep' })).toHaveAttribute('href', '/sweeps/w1')
+    expect(screen.queryByText('a sweep since removed')).not.toBeInTheDocument()
+    expect(reads).toHaveLength(2)
+  })
+
+  it('calls nothing removed when the lists cannot be read, and asks once', async () => {
+    const { sent } = renderAt('/jobs', {
+      [JOBS_PATH]: json(page([job('7', { kind: 'sweep', target: { sweep_id: 'w1' }, status: 'done' })])),
+    })
+    expect(await screen.findByRole('link', { name: 'The sweep' })).toHaveAttribute('href', '/sweeps/w1')
+    const asked = () => sent.filter((each) => each.path === '/api/v1/sweeps?limit=500').length
+    await waitFor(() => expect(asked()).toBe(2))
+    expect(screen.getByRole('link', { name: 'The sweep' })).toBeInTheDocument()
+    expect(asked()).toBe(2)
+  })
+
+  it('keeps no empty column of actions when no job can be cancelled', async () => {
+    renderAt('/jobs', { [JOBS_PATH]: json(page([JOBS[3]])) })
+    const table = await screen.findByRole('table', { name: 'Jobs' })
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Kind',
+      'Of',
+      'Status',
+      'Progress',
+      'Created',
+      'Started',
+      'Finished',
+      'Duration',
+      'Note',
+    ])
   })
 
   it('cancels a queued run through its run', async () => {

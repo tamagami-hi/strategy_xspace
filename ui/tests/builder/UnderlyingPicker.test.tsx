@@ -48,6 +48,17 @@ describe('the underlying picker', () => {
     expect(chosen).not.toHaveBeenCalled()
   })
 
+  it('says which file a second spot comes from', async () => {
+    const other = { instrument: 'spot' as const, source: 'INDICES_FnO', canonical: false, first_date: '2026-10-20', last_date: '2026-10-28', days: 6 }
+    const nifty = CATALOGUE.underlyings[1]
+    serve({
+      'GET /api/v1/market/underlyings': json({ ...CATALOGUE, underlyings: [{ ...nifty, instruments: [...nifty.instruments, other] }] }),
+    })
+    renderWithClient(<UnderlyingPicker value="NIFTY" onChange={() => {}} />)
+    expect(await screen.findByText('spot 2026-10-19 to 2026-10-28, 7 days')).toBeInTheDocument()
+    expect(screen.getByText('spot in INDICES_FnO 2026-10-20 to 2026-10-28, 6 days')).toBeInTheDocument()
+  })
+
   it('gives the name and the kind of what is chosen, a stock like an index', async () => {
     serve({ 'GET /api/v1/market/underlyings': json(CATALOGUE) })
     const chosen = vi.fn()

@@ -90,6 +90,17 @@
   font-size: 0.8125rem;
   line-height: 1.3125rem;
 }
+.table th[data-text],
+.table td[data-text],
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+.table td[data-text='wrap'] {
+  min-width: 17rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -185,6 +196,7 @@
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-3) 1.125rem 1.125rem;

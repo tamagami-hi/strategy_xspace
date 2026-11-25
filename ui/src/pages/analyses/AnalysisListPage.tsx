@@ -81,15 +81,16 @@ function columns(me: string | undefined, remove: (analysis: AnalysisListItem) =>
     {
       key: 'kind',
       header: 'Analysis',
+      text: 'line',
       cell: (analysis) => (
         <Link to="/analyses/$id" params={{ id: analysis.id }}>
           {kindTitle(analysis.kind)}
         </Link>
       ),
     },
-    { key: 'of', header: 'Of', cell: (analysis) => <Subject analysis={analysis} /> },
-    { key: 'view', header: 'View', cell: viewText },
-    { key: 'status', header: 'Status', cell: (analysis) => analysis.status },
+    { key: 'of', header: 'Of', text: 'wrap', cell: (analysis) => <Subject analysis={analysis} /> },
+    { key: 'view', header: 'View', text: 'line', cell: viewText },
+    { key: 'status', header: 'Status', text: 'line', cell: (analysis) => analysis.status },
     { key: 'asked', header: 'Asked for', cell: (analysis) => istDateTime(analysis.created_ts) },
     {
       key: 'finished',
@@ -99,6 +100,7 @@ function columns(me: string | undefined, remove: (analysis: AnalysisListItem) =>
     {
       key: 'from',
       header: 'From',
+      text: 'line',
       cell: (analysis) => (analysis.owner.username === me ? 'you' : `shared by ${analysis.owner.username}`),
     },
     {

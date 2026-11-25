@@ -98,7 +98,7 @@ export function RangeSection({
       )}
       {left.length > 0 && (
         <>
-          <p className={styles.note}>Left out, their strike axis may be wrong (row 28): {left.join(', ')}</p>
+          <p className={styles.note}>Left out, their strike axis may be wrong: {left.join(', ')}</p>
           <label>
             <input
               type="checkbox"

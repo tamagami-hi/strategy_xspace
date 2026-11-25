@@ -49,20 +49,23 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
     {
       key: 'parameters',
       header: 'Parameters chosen',
+      text: 'wrap',
       cell: (row) => (row.outOfSample ? parametersText(row.outOfSample.parameters) : ''),
     },
     {
       key: 'in',
       header: 'In-sample best',
+      text: 'line',
       cell: (row) => <TrialResult trial={row.inSample} objective={objective} basis={basis} name="Open in sample" />,
     },
-    { key: 'purged', header: PURGE_HEADER, cell: (row) => purgedText(row.inSample) },
+    { key: 'purged', header: PURGE_HEADER, text: 'line', cell: (row) => purgedText(row.inSample) },
     {
       key: 'out',
       header: 'Out of sample',
+      text: 'line',
       cell: (row) => <TrialResult trial={row.outOfSample} objective={objective} basis={basis} name="Open out of sample" />,
     },
-    { key: 'dropped', header: DROPPED_HEADER, cell: (row) => purgedText(row.outOfSample) },
+    { key: 'dropped', header: DROPPED_HEADER, text: 'line', cell: (row) => purgedText(row.outOfSample) },
   ]
   return (
     <Card title="The walk-forward windows" description={embargoText(sweep.split)}>

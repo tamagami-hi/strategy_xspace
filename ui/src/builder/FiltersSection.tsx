@@ -1,3 +1,4 @@
+import { regimeName } from '../format/regimes'
 import styles from '../styles/builder.module.css'
 import { HelpLine, MoreOptions } from './Disclosure'
 import { DTES, type Draft, WEEKDAYS, notDates } from './draft'
@@ -7,9 +8,9 @@ import { moreFilters } from './plainWords'
 import type { FormProps } from './TimingSection'
 
 const REGIMES = [
-  ['vix_bucket', 'VIX bucket', ['low', 'mid', 'high']],
-  ['realised_vol_tercile', 'Realised volatility', ['low', 'mid', 'high']],
-  ['trend', 'Trend', ['up', 'down', 'flat']],
+  ['vix_bucket', ['low', 'mid', 'high']],
+  ['realised_vol_tercile', ['low', 'mid', 'high']],
+  ['trend', ['up', 'down', 'flat']],
 ] as const
 
 function Dte({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
@@ -87,10 +88,10 @@ function furtherDtes({ dteMore, dteEvery }: Draft) {
 }
 
 function Regimes({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
-  return REGIMES.map(([regime, label, labels]) => (
+  return REGIMES.map(([regime, labels]) => (
     <Chips
       key={regime}
-      label={label}
+      label={regimeName(regime)}
       all={labels}
       chosen={(draft.regimes[regime] ?? []) as (typeof labels)[number][]}
       onChange={(kept) => update({ regimes: { ...draft.regimes, [regime]: kept } })}

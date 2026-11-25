@@ -18,7 +18,7 @@ export type AddLeg = (side: OptionSide, patch: Partial<LegDraft>) => void
 
 function dayText(day: MarketDay) {
   if (!day.axis_trusted) {
-    return `${day.date}, untrusted strike axis (row 28)`
+    return `${day.date}, untrusted strike axis`
   }
   const captured = day.seconds === null ? '' : `, ${counted(day.seconds, 'seconds')}`
   return `${day.date}${captured}, expiry ${day.expiry ?? UNKNOWN}`

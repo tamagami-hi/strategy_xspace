@@ -7,7 +7,7 @@ const NONE = { underlying: 'NIFTY', expiry: null, strike_paise: null, option_typ
 describe('instrumentName', () => {
   it('names an option, a future, a stock and a spot as a person reads them, never by registry number', () => {
     expect(instrumentName({ kind: 'OPT', underlying: 'NIFTY', expiry: '2026-11-03', strike_paise: 2_420_000, option_type: 'CE' })).toBe(
-      'NIFTY ₹24,200.00 CE 2026-11-03',
+      'NIFTY 24,200 CE 2026-11-03',
     )
     expect(instrumentName({ ...NONE, kind: 'FUT', expiry: '2026-11-25' })).toBe('NIFTY future 2026-11-25')
     expect(instrumentName({ ...NONE, kind: 'FUT' })).toBe('NIFTY future')

@@ -66,6 +66,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
     {
       key: 'labels',
       header: 'Notes',
+      text: 'wrap',
       cell: ({ metrics }) => metrics?.labels.filter((label) => label !== EXCL_BROKERAGE).join('; '),
     },
   ]
@@ -74,6 +75,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
 export const RUN_NAME: Column<RunSummary> = {
   key: 'name',
   header: 'Run',
+  text: 'wrap',
   cell: (run) => (
     <Link to="/runs/$id" params={{ id: run.id }}>
       {run.name}
@@ -81,7 +83,7 @@ export const RUN_NAME: Column<RunSummary> = {
   ),
 }
 export const RUN_STATUS: Column<RunSummary>[] = [
-  { key: 'status', header: 'Status', cell: (run) => run.status },
+  { key: 'status', header: 'Status', text: 'line', cell: (run) => run.status },
   {
     key: 'days',
     header: 'Days done',

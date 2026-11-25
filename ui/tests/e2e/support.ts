@@ -124,7 +124,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   await expect(page).toHaveURL(/\/jobs$/)
   const newest = page.getByRole('row', { name: /^Run / }).first()
   await expect(newest).toContainText('done', { timeout: 60_000 })
-  await newest.getByRole('link', { name: 'Results' }).click()
+  await newest.getByRole('link').first().click()
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
 }
 

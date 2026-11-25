@@ -18,11 +18,12 @@ export function reasonsOf(entry: UnderlyingEntry) {
 }
 
 export function instrumentText(each: InstrumentEntry) {
+  const name = each.canonical === false ? `${each.instrument} in ${each.source}` : each.instrument
   if (each.days === 0) {
-    return `${each.instrument}, no days`
+    return `${name}, no days`
   }
   const trusted = each.trusted_days === undefined ? '' : `, ${each.trusted_days} trusted`
-  return `${each.instrument} ${each.first_date} to ${each.last_date}, ${counted(each.days, 'days')}${trusted}`
+  return `${name} ${each.first_date} to ${each.last_date}, ${counted(each.days, 'days')}${trusted}`
 }
 
 export function untrustedText(days: string[]) {

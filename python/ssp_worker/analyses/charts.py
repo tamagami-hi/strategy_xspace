@@ -71,7 +71,7 @@ def breakdowns(trades: Trades) -> dict[str, list[dict]]:
         "dte": [dte_bucket(value) for value in trades.dte],
         "weekday": [weekday_of(day) for day in trades.dates],
         "time_of_day": [time_bucket(value) for value in trades.entry_ts],
-        "leg": [str(int(value)) for value in trades.leg],
+        "leg": [str(int(value) + 1) for value in trades.leg],
     }
     return {
         name: breakdown_rows(name, found, trades) for name, found in buckets.items()

@@ -63,6 +63,7 @@ function columnsOf(table: string, rows: TableRow[]): Column<Placed>[] {
   return shownColumns(Object.keys(rows[0] ?? {})).map((column) => ({
     key: column,
     header: columnTitle(column),
+    text: rows.some((row) => typeof row[column] === 'string') ? ('line' as const) : undefined,
     cell: ({ row }) => cellText(table, column, row),
   }))
 }

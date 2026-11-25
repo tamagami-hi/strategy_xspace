@@ -42,13 +42,13 @@ export const SHARED_RUN: Column<SharedRun>[] = [
       </Link>
     ),
   },
-  { key: 'owner', header: 'Owner', cell: (run) => run.owner.username },
+  { key: 'owner', header: 'Owner', text: 'line', cell: (run) => run.owner.username },
   { key: 'when', header: 'Shared', cell: (run) => istDateTime(run.shared_ts) },
 ]
 
 const COLUMNS: Column<SharedRun>[] = [
   ...SHARED_RUN,
-  { key: 'strategy', header: 'Strategy', cell: (run) => run.strategy_name },
+  { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (run) => run.strategy_name },
   ...headlineColumns<SharedRun>(),
 ]
 

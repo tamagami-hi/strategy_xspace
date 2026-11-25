@@ -62,15 +62,16 @@ const COLUMNS: Column<Sweep>[] = [
       </Link>
     ),
   },
-  { key: 'kind', header: 'Kind', cell: (sweep) => KINDS[sweep.kind] ?? sweep.kind },
-  { key: 'status', header: 'Status', cell: (sweep) => sweep.status },
+  { key: 'kind', header: 'Kind', text: 'line', cell: (sweep) => KINDS[sweep.kind] ?? sweep.kind },
+  { key: 'status', header: 'Status', text: 'line', cell: (sweep) => sweep.status },
   { key: 'trials', header: 'Trials', cell: (sweep) => partOf(sweep.trials_done, sweep.trials_total, 'trials') },
-  { key: 'objective', header: 'Objective', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
+  { key: 'objective', header: 'Objective', text: 'line', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
   { key: 'best', header: 'Best trial', cell: bestText },
-  { key: 'strategy', header: 'Strategy', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
+  { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
   {
     key: 'range',
     header: 'Range',
+    text: 'line',
     cell: (sweep) => (sweep.run_fields ? `${sweep.run_fields.date_from} to ${sweep.run_fields.date_to}` : ''),
   },
 ]

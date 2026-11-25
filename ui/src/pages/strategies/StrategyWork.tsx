@@ -11,7 +11,7 @@ import { ReadFailure } from '../../components/ReadFailure'
 const RUN_COLUMNS: Column<RunSummary>[] = [
   RUN_NAME,
   { key: 'version', header: 'Version', cell: (run) => run.strategy.version },
-  { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
+  { key: 'range', header: 'Range', text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
   ...RUN_STATUS,
   ...headlineColumns<RunSummary>(),
 ]
@@ -28,9 +28,9 @@ const SWEEP_COLUMNS: Column<Sweep>[] = [
       </Link>
     ),
   },
-  { key: 'status', header: 'Status', cell: (sweep) => sweep.status },
+  { key: 'status', header: 'Status', text: 'line', cell: (sweep) => sweep.status },
   { key: 'trials', header: 'Trials done', cell: (sweep) => `${sweep.trials_done} of ${sweep.trials_total}` },
-  { key: 'objective', header: 'Objective', cell: (sweep) => sweep.objective },
+  { key: 'objective', header: 'Objective', text: 'line', cell: (sweep) => sweep.objective },
 ]
 
 function Runs({ id }: { id: string }) {

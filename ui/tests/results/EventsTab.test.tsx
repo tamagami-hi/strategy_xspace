@@ -40,13 +40,13 @@ describe('the events tab', () => {
   it('lists the decision log, blank where an event has no leg', async () => {
     await openEvents({ 'GET /api/v1/market/instruments/72': json(INSTRUMENT_72) })
     const table = await screen.findByRole('table', { name: 'Events' })
-    await within(table).findByText('NIFTY ₹25,000.00 CE 2026-10-20')
+    await within(table).findByText('NIFTY 25,000 CE 2026-10-20')
     const rows = within(table).getAllByRole('row')
     expect(
       within(rows[1])
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['2026-10-19', '09:20:00', 'Order', '1', 'NIFTY ₹25,000.00 CE 2026-10-20', 'reason entry'])
+    ).toEqual(['2026-10-19', '09:20:00', 'Order', '1', 'NIFTY 25,000 CE 2026-10-20', 'reason entry'])
     expect(
       within(rows[2])
         .getAllByRole('cell')

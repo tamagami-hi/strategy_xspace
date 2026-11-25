@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { cancelPath, useCancelJob, useJobs } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
 import { type ListFilter, ListView } from '../../components/ListView'
@@ -12,8 +11,10 @@ import styles from '../../styles/admin.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { ReadFailure } from '../../components/ReadFailure'
+import { type JobNames, JobSubject, subjectOf, useJobNames } from './jobNames'
 
 const MS_PER_SECOND = 1_000
+const NO_JOBS: JobRow[] = []
 
 const KINDS: Record<string, string> = {
   builder_run: 'Run',
@@ -67,37 +68,6 @@ function timeOr(ts: number | null, absent: string) {
   return ts === null ? absent : istDateTime(ts)
 }
 
-export function Subject({ job }: { job: JobRow }) {
-  const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
-  if (run) {
-    return (
-      <Link to="/runs/$id" params={{ id: run }}>
-        {job.status === 'done' ? 'Results' : 'The run'}
-      </Link>
-    )
-  }
-  if (sweep) {
-    return (
-      <Link to="/sweeps/$id" params={{ id: sweep }}>
-        The sweep
-      </Link>
-    )
-  }
-  return analysis ? (
-    <Link to="/analyses/$id" params={{ id: analysis }}>
-      The analysis
-    </Link>
-  ) : null
-}
-
-export const JOB_SUMMARY: Column<JobRow>[] = [
-  { key: 'kind', header: 'Kind', cell: (job) => kindName(job.kind) },
-  { key: 'of', header: 'Of', cell: (job) => <Subject job={job} /> },
-  { key: 'status', header: 'Status', cell: (job) => job.status },
-  { key: 'progress', header: 'Progress', cell: progressText },
-]
-export const JOB_NOTE: Column<JobRow> = { key: 'note', header: 'Note', cell: noteOf }
-
 const FILTERS: readonly ListFilter<JobRow>[] = [
   { name: 'Running', keeps: (job) => job.status === 'running' || job.status === 'claimed' },
   { name: 'Queued', keeps: (job) => job.status === 'queued' },
@@ -105,37 +75,48 @@ const FILTERS: readonly ListFilter<JobRow>[] = [
   { name: 'Failed or cancelled', keeps: (job) => job.status === 'failed' || job.status === 'cancelled' },
 ]
 
-function searchText(job: JobRow) {
-  return [kindName(job.kind), job.status, noteOf(job)].join(' ')
+function nameOf(job: JobRow, names: JobNames) {
+  const found = subjectOf(job)
+  return found ? (names.of.get(found[0]) ?? '') : ''
+}
+
+function searchText(job: JobRow, names: JobNames) {
+  return [kindName(job.kind), nameOf(job, names), job.status, noteOf(job)].join(' ')
 }
 
 export function JobsPage() {
   const jobs = useJobs()
   const cancel = useCancelJob()
+  const rows = jobs.data?.items ?? NO_JOBS
+  const names = useJobNames(rows)
+  const actions: Column<JobRow> = {
+    key: 'actions',
+    header: '',
+    end: true,
+    cell: (job) => {
+      const path = cancelPath(job)
+      return (
+        path && (
+          <Menu
+            label={`Actions for the ${kindName(job.kind).toLowerCase()} of ${istDateTime(job.created_ts)}`}
+            button={<MoreIcon />}
+            items={[{ label: 'Cancel', danger: true, onSelect: () => cancel.mutate(path) }]}
+          />
+        )
+      )
+    },
+  }
   const columns: Column<JobRow>[] = [
-    ...JOB_SUMMARY,
+    { key: 'kind', header: 'Kind', text: 'line', cell: (job) => kindName(job.kind) },
+    { key: 'of', header: 'Of', text: 'wrap', cell: (job) => <JobSubject job={job} names={names} /> },
+    { key: 'status', header: 'Status', text: 'line', cell: (job) => job.status },
+    { key: 'progress', header: 'Progress', text: 'line', cell: progressText },
     { key: 'created', header: 'Created', cell: (job) => istDateTime(job.created_ts) },
     { key: 'started', header: 'Started', cell: (job) => timeOr(job.started_ts, 'not started') },
     { key: 'finished', header: 'Finished', cell: (job) => timeOr(job.finished_ts, 'not finished') },
     { key: 'duration', header: 'Duration', cell: (job) => durationText(job, Date.now()) },
-    JOB_NOTE,
-    {
-      key: 'actions',
-      header: '',
-      end: true,
-      cell: (job) => {
-        const path = cancelPath(job)
-        return (
-          path && (
-            <Menu
-              label={`Actions for the ${kindName(job.kind).toLowerCase()} of ${istDateTime(job.created_ts)}`}
-              button={<MoreIcon />}
-              items={[{ label: 'Cancel', danger: true, onSelect: () => cancel.mutate(path) }]}
-            />
-          )
-        )
-      },
-    },
+    { key: 'note', header: 'Note', text: 'wrap', cell: noteOf },
+    ...(rows.some(cancelPath) ? [actions] : []),
   ]
   return (
     <section className={styles.page} aria-label="Jobs">
@@ -146,9 +127,9 @@ export function JobsPage() {
         <ListView
           label="Jobs"
           columns={columns}
-          rows={jobs.data?.items ?? []}
+          rows={rows}
           rowKey={(job) => job.job_id}
-          searchText={searchText}
+          searchText={(job) => searchText(job, names)}
           filters={FILTERS}
           empty="No job yet"
         />

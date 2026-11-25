@@ -89,8 +89,8 @@ export function RunListPage() {
     RUN_NAME,
     ...RUN_STATUS,
     ...headlineColumns<RunSummary>(),
-    { key: 'strategy', header: 'Strategy', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
-    { key: 'range', header: 'Range', cell: (run) => `${run.date_from} to ${run.date_to}` },
+    { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
+    { key: 'range', header: 'Range', text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
     { key: 'actions', header: '', end: true, cell: (run) => <RowActions run={run} onRemove={() => setRemoving(run)} /> },
   ]
   return (

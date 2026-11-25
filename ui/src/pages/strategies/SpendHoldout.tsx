@@ -95,7 +95,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
       </div>
       <label>
         <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
-        Include days whose strike axis may be wrong (row 28)
+        Include days whose strike axis may be wrong
       </label>
       <p className={styles.note}>One run over {range}, per second. OHLC and hybrid: no candle data yet.</p>
       <Confirm

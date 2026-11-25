@@ -79,7 +79,7 @@ describe('the option chain panel', () => {
       ['2026-07-01', true],
     ])
     expect(options[0]).toHaveTextContent('2026-10-30, 23,140 seconds, expiry 2026-11-03')
-    expect(options[2]).toHaveTextContent('2026-07-01, untrusted strike axis (row 28)')
+    expect(options[2]).toHaveTextContent('2026-07-01, untrusted strike axis')
     expect(screen.getByLabelText('Second')).toHaveValue('09:20:00')
   })
 

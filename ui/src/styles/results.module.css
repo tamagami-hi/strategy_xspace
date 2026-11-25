@@ -183,6 +183,10 @@
   display: inline-grid;
   gap: var(--space-1);
 }
+.adjustForm fieldset label:has(> input[type='checkbox']) {
+  grid-auto-flow: column;
+  align-items: center;
+}
 .adjustForm > button {
   justify-self: start;
 }

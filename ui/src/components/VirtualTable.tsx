@@ -11,15 +11,21 @@ export interface Column<Row> {
   cell: (row: Row) => ReactNode
   pin?: { left: string; width: string }
   end?: boolean
+  text?: 'line' | 'wrap'
 }
 
-function pinned<Row>(column: Column<Row>) {
+function shape<Row>(column: Column<Row>) {
+  const text = column.text ? { 'data-text': column.text } : {}
   if (column.end) {
-    return { 'data-pinned-end': true }
+    return { ...text, 'data-pinned-end': true }
   }
   return column.pin
-    ? { 'data-pinned': true, style: { left: column.pin.left, minWidth: column.pin.width, maxWidth: column.pin.width } }
-    : {}
+    ? {
+        ...text,
+        'data-pinned': true,
+        style: { left: column.pin.left, minWidth: column.pin.width, maxWidth: column.pin.width },
+      }
+    : text
 }
 
 function rowEstimate() {
@@ -63,7 +69,7 @@ export function VirtualTable<Row>({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} {...pinned(column)}>
+              <th key={column.key} {...shape(column)}>
                 {column.header}
               </th>
             ))}
@@ -83,7 +89,7 @@ export function VirtualTable<Row>({
                 onClick={onRow ? () => onRow(row) : undefined}
               >
                 {columns.map((column) => (
-                  <td key={column.key} {...pinned(column)}>
+                  <td key={column.key} {...shape(column)}>
                     {column.cell(row)}
                   </td>
                 ))}

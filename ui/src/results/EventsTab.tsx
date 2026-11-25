@@ -14,10 +14,10 @@ import styles from '../styles/results.module.css'
 const COLUMNS: Column<EventRow>[] = [
   { key: 'date', header: 'Date', cell: (event) => event.date },
   { key: 'time', header: 'Time', cell: (event) => istSeconds(event.ts) },
-  { key: 'kind', header: 'Kind', cell: (event) => eventName(event.kind) },
+  { key: 'kind', header: 'Kind', text: 'line', cell: (event) => eventName(event.kind) },
   { key: 'leg', header: 'Leg', cell: (event) => (event.leg === null ? '' : event.leg + 1) },
-  { key: 'instrument', header: 'Instrument', cell: (event) => <InstrumentName id={event.security_id} /> },
-  { key: 'detail', header: 'Detail', cell: (event) => readableDetail(event.detail) },
+  { key: 'instrument', header: 'Instrument', text: 'line', cell: (event) => <InstrumentName id={event.security_id} /> },
+  { key: 'detail', header: 'Detail', text: 'wrap', cell: (event) => readableDetail(event.detail) },
 ]
 
 export function EventsTab({ run }: { run: string }) {

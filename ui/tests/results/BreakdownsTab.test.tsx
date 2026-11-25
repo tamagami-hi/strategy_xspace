@@ -79,6 +79,19 @@ describe('the breakdowns tab', () => {
     expect(sent.map((each) => each.path)).toContain(`${RUN}/breakdown?adjustment=base&by=${by}`)
   })
 
+  it('counts the legs from one, as the trades do, and keeps the capitals of a name', async () => {
+    await openBreakdowns({
+      [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: breakdown('dte', [ROW]),
+      [`GET ${RUN}/breakdown?adjustment=base&by=leg`]: breakdown('leg', [ROW, { ...ROW, key: '3' }]),
+    })
+    expect(await screen.findByRole('heading', { name: 'Net P&L by DTE' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Break down by'), 'leg')
+    const table = await screen.findByRole('table', { name: 'By Leg' })
+    expect(within(table).getAllByRole('row').map((row) => within(row).queryAllByRole('cell')[0]?.textContent)).toEqual([undefined, '1', '4'])
+    expect(drawn.at(-1)?.figure.data).toMatchObject([{ x: ['1', '4'] }])
+    expect(screen.getByRole('heading', { name: 'Net P&L by leg' })).toBeInTheDocument()
+  })
+
   it('warns that weekday and DTE are confounded', async () => {
     await openBreakdowns({
       [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: breakdown('dte', []),

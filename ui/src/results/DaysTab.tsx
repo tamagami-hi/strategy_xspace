@@ -46,10 +46,10 @@ const NOT_RUN = '–'
 
 const COLUMNS: Column<DayRow>[] = [
   { key: 'date', header: 'Date', cell: (day) => day.date },
-  { key: 'weekday', header: 'Day', cell: (day) => day.weekday },
+  { key: 'weekday', header: 'Day', text: 'line', cell: (day) => day.weekday },
   { key: 'dte', header: 'DTE', cell: dteText },
-  { key: 'status', header: 'Status', cell: dayStatusText },
-  { key: 'view', header: 'View', cell: viewText },
+  { key: 'status', header: 'Status', text: 'line', cell: dayStatusText },
+  { key: 'view', header: 'View', text: 'line', cell: viewText },
   { key: 'trades', header: 'Trades', cell: ofRun((day) => day.trades) },
   { key: 'net', header: 'Net', cell: ofRun((day) => shownOr(day.net_pnl_paise, formatRupees, day.unknown, 'net')) },
   { key: 'gross', header: 'Gross', cell: ofRun((day) => shownOr(day.gross_pnl_paise, formatRupees, day.unknown, 'gross')) },

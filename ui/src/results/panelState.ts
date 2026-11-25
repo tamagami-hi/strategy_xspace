@@ -3,6 +3,7 @@ import type { AdjustmentRow, DayRow, RunDetail, Settings } from '../api/types'
 import { DTES, WEEKDAYS, type Weekday, paise } from '../builder/draft'
 import { counted } from '../format/counts'
 import { percentOfPpb, vixText } from '../format/numbers'
+import { regimeName } from '../format/regimes'
 import type { KeptDays } from './tradeFilters'
 
 const PPB_PER_PERCENT = 10_000_000
@@ -215,6 +216,6 @@ export function settingsText(settings: Settings) {
     dte === null ? 'every DTE' : `DTE ${dte.join(', ')}`,
     weekdays === null ? 'every weekday' : weekdays.join(', '),
     ...(dates === null ? [] : [datesText(dates)]),
-    ...Object.entries(regimes ?? {}).map(([kind, labels]) => `${kind} ${labels.join(', ')}`),
+    ...Object.entries(regimes ?? {}).map(([kind, labels]) => `${regimeName(kind)} ${labels.join(', ')}`),
   ].join('; ')
 }

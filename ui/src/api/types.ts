@@ -117,6 +117,7 @@ export interface Reason {
 export interface InstrumentEntry {
   instrument: 'spot' | 'options' | 'futures' | 'equity'
   source: string
+  canonical?: boolean
   first_date: string | null
   last_date: string | null
   days: number

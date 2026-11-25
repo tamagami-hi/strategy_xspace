@@ -75,8 +75,19 @@ function BreakdownTable({ name, rows }: { name: string; rows: BreakdownRow[] }) 
   )
 }
 
+function shownKey(by: BreakdownBy, key: string) {
+  if (by === 'exit_reason') {
+    return reasonName(key)
+  }
+  return by === 'leg' ? String(Number(key) + 1) : key
+}
+
 function named(by: BreakdownBy, rows: BreakdownRow[]) {
-  return by === 'exit_reason' ? rows.map((row) => ({ ...row, key: reasonName(row.key) })) : rows
+  return rows.map((row) => ({ ...row, key: shownKey(by, row.key) }))
+}
+
+function inSentence(name: string) {
+  return name === name.toUpperCase() || /^[A-Z]{2}/.test(name) ? name : name.toLowerCase()
 }
 
 function Rows({ name, by, rows: kept }: { name: string; by: BreakdownBy; rows: BreakdownRow[] }) {
@@ -93,7 +104,7 @@ function Rows({ name, by, rows: kept }: { name: string; by: BreakdownBy; rows: B
       )}
       <div className={styles.sideBySide}>
         <ChartCard
-          title={`Net P&L by ${name.toLowerCase()}`}
+          title={`Net P&L by ${inSentence(name)}`}
           line="Each bucket's net P&L; the table beside it holds the rest."
         >
           <BreakdownBars name={name} rows={rows} />

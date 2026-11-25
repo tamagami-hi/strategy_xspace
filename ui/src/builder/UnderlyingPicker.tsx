@@ -43,6 +43,7 @@ function columns(value: string, onChange: Pick): Column<UnderlyingEntry>[] {
     {
       key: 'reasons',
       header: 'Cannot be backtested',
+      text: 'wrap',
       cell: (entry) => {
         const reasons = reasonsOf(entry)
         return (

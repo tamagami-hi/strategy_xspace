@@ -101,7 +101,7 @@ describe('search (navigation-overhaul.md §2.2)', () => {
   })
 
   it('finds runs, sweeps and strategies by name, read from their lists once it opens', async () => {
-    const { sent, router } = renderAt('/jobs', { 'GET /api/v1/auth/me': signedIn('user'), ...NAMED })
+    const { sent, router } = renderAt('/shared', { 'GET /api/v1/auth/me': signedIn('user'), ...NAMED })
     await screen.findByRole('navigation', { name: 'Pages' })
     expect(sent.some((each) => each.path === '/api/v1/sweeps?limit=500' || each.path === '/api/v1/analyses?limit=500')).toBe(false)
     await opened()

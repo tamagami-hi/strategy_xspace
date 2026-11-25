@@ -64,8 +64,8 @@ export function sortedTrials(trials: Trial[], key: string, order: Order) {
 function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
   const walkForward: Column<Trial>[] = [
     { key: 'window', header: 'Window', cell: (trial) => trial.window },
-    { key: 'sample', header: 'Sample', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
-    { key: 'purged', header: PURGE_HEADER, cell: purgedText },
+    { key: 'sample', header: 'Sample', text: 'line', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
+    { key: 'purged', header: PURGE_HEADER, text: 'line', cell: purgedText },
   ]
   const columns: Column<Trial>[] = [
     { key: 'trial', header: 'Trial', cell: (trial) => trial.trial_index },

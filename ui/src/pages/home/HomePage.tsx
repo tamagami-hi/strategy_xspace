@@ -9,10 +9,9 @@ import { useStrategies, useUnderlyings } from '../../api/queries/strategies'
 import { useSweepList } from '../../api/queries/sweeps'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
-import { subjectNames } from '../analyses/subjectNames'
+import { jobNames } from '../jobs/jobNames'
 import { PageHeader } from '../shell/PageHeader'
-import { sweepName } from '../sweeps/sweepName'
-import { Activity, type Names } from './Activity'
+import { Activity } from './Activity'
 import { AdminCard } from './AdminCard'
 import { DataAndMarket } from './DataAndMarket'
 import { LatestResult } from './LatestResult'
@@ -44,14 +43,7 @@ function HomeCards({ admin }: { admin: boolean }) {
   if (reading) {
     return <p className={styles.note}>Reading the home…</p>
   }
-  const names: Names = {
-    of: new Map([
-      ...(runs.data ?? []).map((run) => [run.id, run.name] as const),
-      ...(sweeps.data ?? []).map((sweep) => [sweep.id, sweepName(sweep)] as const),
-      ...(analyses.data ?? []).map((analysis) => [analysis.id, subjectNames(analysis)] as const),
-    ]),
-    read: { run: runs.data !== undefined, sweep: sweeps.data !== undefined, analysis: analyses.data !== undefined },
-  }
+  const names = jobNames({ runs: runs.data, sweeps: sweeps.data, analyses: analyses.data })
   return (
     <>
       <div className={styles.top}>

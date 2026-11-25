@@ -161,7 +161,7 @@ describe('run setup', () => {
       [`GET /api/v1/market/underlyings${RANGE}&include_untrusted_days=true`]: json(untrusted),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
     })
-    expect(await screen.findByText('Left out, their strike axis may be wrong (row 28): 2026-10-20')).toBeInTheDocument()
+    expect(await screen.findByText('Left out, their strike axis may be wrong: 2026-10-20')).toBeInTheDocument()
     expect(screen.getByLabelText('Include them')).not.toBeChecked()
     await userEvent.click(screen.getByLabelText('Include them'))
     await userEvent.type(screen.getByLabelText('Run name'), 'with the untrusted day')
