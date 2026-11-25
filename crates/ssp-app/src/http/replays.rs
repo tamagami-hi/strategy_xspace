@@ -14,6 +14,7 @@ use crate::replay::attach::{
 };
 use crate::replay::attached::Attached;
 use crate::replay::grid::MILLIS;
+use crate::replay::series::{asked_of, series_view};
 use crate::replay::session::Published;
 use crate::replay::{Control, ControlError, Handle, NewSession, open_day};
 use axum::Json;
@@ -37,6 +38,7 @@ use uuid::Uuid;
 
 const PING_EVERY: Duration = Duration::from_secs(15);
 const MOST_STEP_SECONDS: u64 = 3_600;
+const LAST_OF_A_SECOND: u64 = MILLIS - 1;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -58,6 +60,12 @@ pub struct ControlBody {
 #[derive(Debug, Deserialize)]
 pub struct ChainAsked {
     pub ts: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SeriesAsked {
+    pub of: String,
+    pub strike_paise: Option<i64>,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -191,7 +199,11 @@ pub async fn open(
     let opened = opened.map_err(|_| {
         ApiError::limit_reached("the replays open hold all the memory set aside for them")
     })?;
-    let mut answer = json!({ "replay_id": opened.handle.id, "grid": opened.grid });
+    let mut answer = json!({
+        "replay_id": opened.handle.id,
+        "grid": opened.grid,
+        "chain": opened.chain,
+    });
     if let Some(closed) = opened.closed.first() {
         answer["closed_replay_id"] = json!(closed);
     }
@@ -222,7 +234,26 @@ pub async fn chain(
     if !(handle.first_second * MILLIS..=reached).contains(&asked.ts) {
         return Err(refused("ts", "a second of the day the replay has reached"));
     }
-    Ok(Json(chain_at(&state, handle.underlying, asked.ts).await?))
+    let by = asked.ts / MILLIS * MILLIS + LAST_OF_A_SECOND;
+    Ok(Json(chain_at(&state, handle.underlying, by).await?))
+}
+
+pub async fn series(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Params(asked): Params<SeriesAsked>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    handle.touch(state.clock.now());
+    let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
+    let read = tokio::task::spawn_blocking(move || {
+        asked_of(&day, &asked.of, asked.strike_paise).map(|of| series_view(&day, &of))
+    });
+    let answer = read.await.map_err(ApiError::internal)?;
+    answer
+        .map(Json)
+        .map_err(|(path, problem)| refused(path, problem))
 }
 
 pub async fn control(
@@ -290,6 +321,9 @@ async fn relay(
                 Err(RecvError::Closed) => return,
             },
             _ = tick.tick() => {
+                if handle.is_closed() {
+                    return;
+                }
                 let live = sessions::by_hash(&pool, &signed.session.id_hash).await;
                 if !matches!(live, Ok(Some(session)) if session.live_at(state.clock.now())) {
                     return;

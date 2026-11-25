@@ -13,6 +13,7 @@ fn handle_of(owner: Uuid) -> Arc<Handle> {
         owner,
         underlying: Underlying::from_name("NIFTY").unwrap(),
         first_second: 0,
+        day: Weak::new(),
         commands,
         state,
         events,

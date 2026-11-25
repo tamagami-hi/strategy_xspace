@@ -18,6 +18,7 @@ use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::Fill;
 use ssp_core::results::settings::Settings;
+use ssp_core::results::trades::Trade;
 use ssp_core::results::view::{RateUsed, StrategyVersion};
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
@@ -60,6 +61,7 @@ pub struct Stepper<'a> {
     day: Arc<DayColumns>,
     run: Option<DayRun<'a>>,
     ended: Option<Value>,
+    closed: Vec<Value>,
     fills: Vec<Value>,
     events: Vec<Value>,
     stop: AtomicBool,
@@ -93,7 +95,27 @@ fn fill(fill: &Fill) -> Value {
 }
 
 fn event(event: &Event) -> Value {
-    json!({"ts": event.ts, "kind": event.kind, "detail": event.detail})
+    json!({
+        "ts": event.ts,
+        "kind": event.kind,
+        "leg": event.leg,
+        "security_id": event.security_id,
+        "detail": event.detail,
+    })
+}
+
+fn closed(trade: &Trade) -> Value {
+    json!({
+        "leg": trade.leg,
+        "security_id": trade.security_id,
+        "qty": i64::from(trade.side.sign()) * trade.quantity,
+        "entry_ts": trade.entry_ts,
+        "entry_paise": trade.entry_price,
+        "exit_ts": trade.exit_ts,
+        "exit_paise": trade.exit_price,
+        "reason": trade.exit_reason.name(),
+        "pnl_paise": trade.gross_pnl,
+    })
 }
 
 fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
@@ -238,6 +260,7 @@ impl<'a> Stepper<'a> {
             day,
             run: Some(run),
             ended: None,
+            closed: Vec::new(),
             fills: Vec::new(),
             events: Vec::new(),
             stop: AtomicBool::new(false),
@@ -247,6 +270,7 @@ impl<'a> Stepper<'a> {
     pub fn restart(&mut self, second: u64) -> Result<(), String> {
         self.run = Some(Self::opened(self.attached, self.registry, &self.day)?);
         self.ended = None;
+        self.closed.clear();
         self.fills.clear();
         self.events.clear();
         self.step_to(second)?;
@@ -283,6 +307,13 @@ impl<'a> Stepper<'a> {
         Value::Array(held.iter().map(position).collect())
     }
 
+    pub fn closed(&self) -> Value {
+        match &self.run {
+            Some(run) => Value::Array(run.closed().iter().map(closed).collect()),
+            None => json!(self.closed),
+        }
+    }
+
     pub fn pnl(&self) -> Value {
         let Some(run) = &self.run else {
             return self.ended_pnl();
@@ -316,6 +347,7 @@ impl<'a> Stepper<'a> {
         }
         let run = self.run.take().ok_or("the day has already ended")?;
         let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
+        self.closed = outcome.trades.iter().map(closed).collect();
         let ended = ended_of(self.attached, &outcome)?;
         self.ended = Some(ended.clone());
         Ok(ended)

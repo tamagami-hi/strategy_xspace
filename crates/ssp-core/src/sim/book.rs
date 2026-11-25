@@ -74,6 +74,10 @@ impl<'a> Sim<'a> {
         &self.fills
     }
 
+    pub fn closed(&self) -> &[Trade] {
+        &self.trades
+    }
+
     pub fn events(&self) -> &[Event] {
         &self.events
     }

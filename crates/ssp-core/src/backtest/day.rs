@@ -309,6 +309,10 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         }
     }
 
+    pub fn closed(&self) -> &[Trade] {
+        self.sim.closed()
+    }
+
     fn pct_slippage(&self) -> Option<i64> {
         let settings = base_settings(self.strategy.rules_document());
         let percentage = Percentage {

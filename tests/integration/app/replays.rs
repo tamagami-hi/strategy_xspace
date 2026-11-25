@@ -13,11 +13,13 @@ use time::{Date, Duration, OffsetDateTime};
 mod as_a_run;
 mod attached;
 mod chain;
+mod closed;
 mod expressions;
 mod hold_switch;
 mod limits;
 mod market_hours;
 mod plan;
+mod series;
 mod slippage;
 mod stream;
 mod untrusted;
@@ -69,6 +71,14 @@ impl Heard {
         if let Some(listening) = &self.listening {
             listening.abort();
         }
+    }
+
+    pub async fn ended(&mut self) {
+        let listening = self.listening.take().unwrap();
+        tokio::time::timeout(Wait::from_secs(10), listening)
+            .await
+            .expect("the stream is still open")
+            .unwrap();
     }
 
     pub fn named(&self, name: &str) -> Vec<Value> {

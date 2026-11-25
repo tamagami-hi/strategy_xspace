@@ -13,6 +13,7 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
         owner: Uuid::now_v7(),
         underlying: Underlying::from_name("NIFTY").unwrap(),
         first_second: 0,
+        day: Weak::new(),
         commands,
         state,
         events,
@@ -49,4 +50,13 @@ async fn a_state_already_published_is_answered_at_once() {
     let handle = handle_with(state);
     sender.send_replace(json!({"ts": 2_000}));
     assert_eq!(handle.state().await, Ok(json!({"ts": 2_000})));
+}
+
+#[test]
+fn a_replay_is_closed_once_its_session_is_gone() {
+    let (sender, state) = watch::channel(Value::Null);
+    let handle = handle_with(state);
+    assert!(!handle.is_closed());
+    drop(sender);
+    assert!(handle.is_closed());
 }

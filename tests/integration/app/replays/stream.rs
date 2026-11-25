@@ -71,6 +71,20 @@ async fn the_stream_says_each_gap_it_crosses_and_ends_on_the_last_second() {
 }
 
 #[tokio::test]
+async fn closing_a_replay_ends_its_streams() {
+    let app = app_at(START).await;
+    let admin = app.admin().await;
+    let id = opened(&app, &admin).await;
+    let mut heard = listen(&app, &admin, &id).await;
+    until(&heard, "state", 1).await;
+    let path = format!("{REPLAYS}/{id}");
+    let closed = app.call(Method::DELETE, &path, &admin, None).await;
+    assert_eq!(closed.status, 204, "{}", closed.text);
+    heard.ended().await;
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn seeking_back_starts_the_chart_again_and_ends_again() {
     let app = app_at(START).await;
     let admin = app.admin().await;

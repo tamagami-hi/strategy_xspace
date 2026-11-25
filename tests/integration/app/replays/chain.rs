@@ -33,7 +33,8 @@ async fn a_replay_reads_the_chain_the_market_route_gives_at_its_second() {
     let ts = second_of(&app, &auth, &id).await;
     let reply = chain(&app, &auth, &id, &format!("?ts={ts}")).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
-    let market = format!("/api/v1/market/chain?underlying=NIFTY&ts={ts}");
+    let by = ts + 999;
+    let market = format!("/api/v1/market/chain?underlying=NIFTY&ts={by}");
     let same = app.call(Method::GET, &market, &auth, None).await;
     assert_eq!(same.status, 200, "{}", same.text);
     assert_eq!(reply.body, same.body);
@@ -42,6 +43,21 @@ async fn a_replay_reads_the_chain_the_market_route_gives_at_its_second() {
         "{}",
         reply.text
     );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_chain_is_the_frame_of_the_second_asked_the_days_first_one_too() {
+    let (app, auth) = signed_in().await;
+    let id = opened(&app, &auth).await;
+    for _ in 0..2 {
+        let ts = second_of(&app, &auth, &id).await;
+        let reply = chain(&app, &auth, &id, &format!("?ts={ts}")).await;
+        assert_eq!(reply.status, 200, "{}", reply.text);
+        let frame = reply.body["ts"].as_u64().unwrap();
+        assert!((ts..ts + 1_000).contains(&frame), "{ts}: {frame}");
+        control(&app, &auth, &id, json!({"action": "step", "seconds": 1})).await;
+    }
     app.stop().await;
 }
 

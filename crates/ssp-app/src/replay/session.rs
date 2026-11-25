@@ -91,6 +91,7 @@ impl Session<'_> {
             "vix_x100": vix,
             "chart_points": chart_points,
             "positions": self.stepper.as_ref().map_or(json!([]), Stepper::positions),
+            "closed": self.stepper.as_ref().map_or(json!([]), Stepper::closed),
             "pnl": self.stepper.as_ref().map_or_else(no_pnl, Stepper::pnl),
             "chain_version": self.chain_version,
         })

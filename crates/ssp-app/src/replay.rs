@@ -1,6 +1,7 @@
 pub mod attach;
 pub mod attached;
 pub mod grid;
+pub mod series;
 pub mod session;
 
 use crate::catalogue::Sources;
@@ -8,6 +9,7 @@ use crate::clock::Clock;
 use crate::config::resources::MOST_REPLAYS;
 use crate::replay::attached::Attached;
 use crate::replay::grid::grid_view;
+use crate::replay::series::chain_view;
 use crate::replay::session::{Published, Thread, run};
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Column;
@@ -57,6 +59,7 @@ pub struct Handle {
     pub owner: Uuid,
     pub underlying: Underlying,
     pub first_second: u64,
+    pub day: Weak<DayColumns>,
     commands: Sender<Command>,
     state: watch::Receiver<Value>,
     events: broadcast::Sender<Published>,
@@ -69,6 +72,10 @@ impl Handle {
         first
             .map(|state| state.clone())
             .map_err(|_| ControlError::Closed)
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.state.has_changed().is_err()
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Published> {
@@ -111,6 +118,7 @@ pub struct NewSession {
 pub struct Opened {
     pub handle: Arc<Handle>,
     pub grid: Value,
+    pub chain: Value,
     pub closed: Vec<Uuid>,
 }
 
@@ -205,8 +213,9 @@ impl Replays {
             attached,
         } = asked;
         let id = Uuid::now_v7();
+        let day = Arc::new(day);
         let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
-        let grid = grid_view(&seconds);
+        let (grid, chain) = (grid_view(&seconds), chain_view(&day));
         let (commands, receiver) = mpsc::channel();
         let (state, watching) = watch::channel(Value::Null);
         let (events, _) = broadcast::channel(EVENTS_HELD);
@@ -215,13 +224,14 @@ impl Replays {
             owner,
             underlying,
             first_second: seconds.first().copied().unwrap_or_default(),
+            day: Arc::downgrade(&day),
             commands,
             state: watching,
             events: events.clone(),
         });
         let thread = Thread {
             id,
-            day: Arc::new(day),
+            day,
             seconds,
             registry,
             clock,
@@ -238,6 +248,7 @@ impl Replays {
         Ok(Opened {
             handle,
             grid,
+            chain,
             closed,
         })
     }
