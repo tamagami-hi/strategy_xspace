@@ -11,6 +11,7 @@ const LINE_REM = 0.125
 const MARKER_REM = 0.5
 const COLORBAR_REM = 0.75
 const BAR_END_REM = 0.125
+const MOST_ROUNDED_BARS = 20
 const HEX = /^#[0-9a-f]{6}$/i
 const RGBA = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/i
 const COLOUR_KEYS = new Set(['color', 'fillcolor'])
@@ -170,8 +171,21 @@ function dataTemplate(theme: ChartTheme, size: (rems: number) => number) {
   }
 }
 
+function isDense(trace: unknown): trace is Plain {
+  if (!isPlain(trace)) {
+    return false
+  }
+  const points = [trace.x, trace.y].find(Array.isArray)
+  return trace.type === 'histogram' || (trace.type === 'bar' && points !== undefined && points.length > MOST_ROUNDED_BARS)
+}
+
+function squared(trace: Plain) {
+  return { ...trace, marker: { cornerradius: 0, ...(isPlain(trace.marker) ? trace.marker : {}) } }
+}
+
 export function themedData(data: unknown[], theme: ChartTheme): unknown[] {
-  return themedList(data, theme)
+  const themed = themedList(data, theme)
+  return themed.some(isDense) ? themed.map((trace) => (isDense(trace) ? squared(trace) : trace)) : themed
 }
 
 export function figureNote(layout: object | undefined): string | null {

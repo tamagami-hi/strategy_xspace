@@ -45,14 +45,28 @@ function useKept() {
 }
 
 function FullScreen({ of }: { of: React.RefObject<HTMLDivElement | null> }) {
+  const [refused, setRefused] = useState(false)
   if (!document.fullscreenEnabled) {
     return null
   }
-  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : of.current?.requestFullscreen())
+  const toggle = () => {
+    const asked = document.fullscreenElement ? document.exitFullscreen() : of.current?.requestFullscreen()
+    asked?.then(
+      () => setRefused(false),
+      () => setRefused(true),
+    )
+  }
   return (
-    <button type="button" onClick={toggle}>
-      Full screen
-    </button>
+    <>
+      <button type="button" onClick={toggle}>
+        Full screen
+      </button>
+      {refused && (
+        <span role="status" className={styles.note}>
+          The browser did not allow it
+        </span>
+      )}
+    </>
   )
 }
 

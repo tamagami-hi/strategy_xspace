@@ -159,6 +159,19 @@ describe('ReplayPage', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
   })
 
+  it('says so when the browser refuses full screen, until it allows it', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true })
+    const asked = vi.fn().mockRejectedValueOnce(new TypeError('not granted')).mockResolvedValueOnce(undefined)
+    Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', { configurable: true, value: asked })
+    await watch()
+    await userEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    expect(await screen.findByText('The browser did not allow it')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    await waitFor(() => expect(screen.queryByText('The browser did not allow it')).not.toBeInTheDocument())
+    Reflect.deleteProperty(document, 'fullscreenEnabled')
+    Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+  })
+
   it('offers no full screen where the browser cannot', async () => {
     await watch()
     expect(screen.queryByRole('button', { name: 'Full screen' })).not.toBeInTheDocument()

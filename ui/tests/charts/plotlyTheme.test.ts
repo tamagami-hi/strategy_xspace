@@ -51,6 +51,19 @@ const WORKER_LAYOUT = {
   ],
 }
 
+describe('the ends of the bars', () => {
+  const bars = (count: number, marker?: object) => ({ type: 'bar', x: Array.from({ length: count }, (_, at) => at), y: [1], ...(marker && { marker }) })
+
+  it('are square on a dense chart, whose short bars a rounded end would drop', () => {
+    const [few, many, histogram, line] = themedData([bars(20), bars(21, { color: '#123456' }), { type: 'histogram', x: [1] }, { type: 'scatter', x: [1] }], THEME)
+    expect(few).not.toHaveProperty('marker.cornerradius')
+    expect(many).toMatchObject({ marker: { cornerradius: 0 } })
+    expect(many).toHaveProperty('marker.color')
+    expect(histogram).toMatchObject({ marker: { cornerradius: 0 } })
+    expect(line).not.toHaveProperty('marker')
+  })
+})
+
 describe("a theme template laid over a worker's figure", () => {
   afterEach(() => {
     document.documentElement.style.fontSize = ''
