@@ -29,7 +29,7 @@ pub struct Registration {
     pub catalogues: Arc<Catalogues>,
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
-    pub transcodes: bool,
+    pub cache: Option<PathBuf>,
 }
 
 pub fn handler(registration: Arc<Registration>) -> Handler {
@@ -43,6 +43,7 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
                 Err(error) => return Outcome::Failed(error),
             };
             let sources = registration.sources.clone();
+            let archive = sources.archive.clone();
             let stop = Arc::new(AtomicBool::new(false));
             let _stop_on_drop = StopOnDrop(stop.clone());
             let rebuild = job.target.0.get(REBUILD_CHECK).is_some();
@@ -64,9 +65,10 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
             }
             match registered {
                 Ok(Ok(summary)) => {
-                    if registration.transcodes
+                    if let Some(cache) = &registration.cache
                         && let Err(error) =
-                            transcode::queue_new_days(&registration.pool, &summary, now).await
+                            transcode::queue_days(pool, cache, &archive, catalogues, &summary, now)
+                                .await
                     {
                         tracing::warn!("registry_check: no transcode was queued: {error}");
                     }

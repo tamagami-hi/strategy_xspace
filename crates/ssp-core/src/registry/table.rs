@@ -40,6 +40,11 @@ impl Registry {
         self.days.contains_key(&(source.to_string(), date))
     }
 
+    pub fn sources_on(&self, date: Date) -> impl Iterator<Item = &str> + '_ {
+        let days = self.days.keys().filter(move |(_, day)| *day == date);
+        days.map(|(source, _)| source.as_str())
+    }
+
     pub fn source_days(&self, source: &str) -> impl Iterator<Item = (Date, &[u32])> + '_ {
         let range = (source.to_string(), Date::MIN)..=(source.to_string(), Date::MAX);
         self.days

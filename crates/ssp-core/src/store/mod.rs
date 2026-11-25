@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod codec;
 pub mod column;
 pub mod day_source;
+mod day_sources;
 pub mod error;
 pub mod grid;
 mod grid_file;

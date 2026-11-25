@@ -14,6 +14,7 @@ use ssp_core::store::manifest::ManifestError;
 use ssp_core::store::publication::{Build, Catalog, Expected};
 use ssp_core::store::transcode::{Job, TranscodeError};
 use ssp_core::store::transcode_day::transcode_day;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -108,7 +109,10 @@ fn build_days(work: &Work, stop: &AtomicBool) -> Result<Value, String> {
     catalog.discard_abandoned().map_err(text)?;
     let (mut built, mut already, mut refused, mut evicted) = (vec![], vec![], vec![], vec![]);
     for date in &work.dates {
-        let Some(expected) = catalog.due(*date, &work.archive).map_err(text)? else {
+        let Some(expected) = catalog
+            .due(*date, &work.archive, &work.registry)
+            .map_err(text)?
+        else {
             already.push(date.to_string());
             continue;
         };
@@ -166,18 +170,44 @@ impl Transcoder {
     }
 }
 
-pub async fn queue_new_days(
+async fn late_days(cache: &Path, archive: &Path, catalogues: &Catalogues) -> Vec<Date> {
+    let Some(registry) = catalogues.registry() else {
+        return Vec::new();
+    };
+    let (cache, archive) = (cache.to_path_buf(), archive.to_path_buf());
+    let found = tokio::task::spawn_blocking(move || {
+        Catalog::open(&cache, LIMIT_BYTES)?.incomplete(&registry, &archive)
+    });
+    let problem = match found.await {
+        Ok(Ok(dates)) => return dates,
+        Ok(Err(error)) => text(error),
+        Err(error) => text(error),
+    };
+    tracing::warn!("jobs: the stored days were not checked for late sources: {problem}");
+    Vec::new()
+}
+
+pub async fn queue_days(
     pool: &PgPool,
+    cache: &Path,
+    archive: &Path,
+    catalogues: &Catalogues,
     summary: &Value,
     now: OffsetDateTime,
 ) -> sqlx::Result<()> {
-    let dates = summary["new_dates"].as_array().cloned().unwrap_or_default();
-    if dates.is_empty() || settings::cache_budget_gib(pool).await?.is_none() {
+    if settings::cache_budget_gib(pool).await?.is_none() {
+        return Ok(());
+    }
+    let new = summary["new_dates"].as_array().into_iter().flatten();
+    let mut dates: BTreeSet<String> = new.filter_map(Value::as_str).map(String::from).collect();
+    let late = late_days(cache, archive, catalogues).await;
+    dates.extend(late.iter().map(Date::to_string));
+    if dates.is_empty() {
         return Ok(());
     }
     let mut connection = pool.acquire().await?;
     let target = json!({ "dates": dates });
     queue::enqueue(&mut connection, None, Kind::Transcode, &target, now).await?;
-    tracing::info!("jobs: transcode queued for {} new days", dates.len());
+    tracing::info!("jobs: transcode queued for {} days", dates.len());
     Ok(())
 }

@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::support::fixtures;
 use crate::registry::log::read_log;
+use crate::registry::table::Registry;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -48,14 +49,13 @@ fn transcode(
     expected: Expected,
 ) -> Result<Published, TranscodeError> {
     let build = Build::begin(cache, archive, date!(2026 - 10 - 29), id, LIMIT)?;
-    let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap());
     let job = Job {
         build: &build,
         encoding: ENCODING,
         limit: 64 * 1024 * 1024,
         stop: &|| false,
     };
-    transcode_day(&job, &registry.registry, 1_793_245_600_000, expected)
+    transcode_day(&job, &registry(), 1_793_245_600_000, expected)
 }
 
 #[test]
@@ -101,9 +101,18 @@ fn a_refused_source_fails_the_day_and_publishes_nothing() {
     assert!(!cache.path().join("v1/manifest.json").exists());
 }
 
+fn registry() -> Registry {
+    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
+}
+
 fn due(cache: &Path, archive: &Path) -> Option<Expected> {
     let catalog = Catalog::open(cache, LIMIT).unwrap();
-    catalog.due(DAY, archive).unwrap()
+    catalog.due(DAY, archive, &registry()).unwrap()
+}
+
+fn incomplete(cache: &Path, archive: &Path) -> Vec<Date> {
+    let catalog = Catalog::open(cache, LIMIT).unwrap();
+    catalog.incomplete(&registry(), archive).unwrap()
 }
 
 fn is_current(expected: Option<Expected>, generation: &str) -> bool {
@@ -195,4 +204,84 @@ fn a_rebuild_against_the_expected_generation_replaces_a_changed_day() {
     let tree = cache.path().join("v1/2026-10-29");
     assert!(!tree.join(&first.generation).exists());
     assert!(tree.join(&second.generation).exists());
+}
+
+#[test]
+fn a_source_that_arrives_after_the_day_was_stored_makes_it_due_and_joins_it() {
+    let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
+    let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
+    let aside = aside.path().join("STOCKS");
+    fs::rename(&stocks, &aside).unwrap();
+    let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
+    assert!(due(cache.path(), archive.path()).is_none());
+    fs::rename(&aside, &stocks).unwrap();
+    let expected = due(cache.path(), archive.path());
+    assert!(matches!(&expected, Some(Expected::Current(found)) if *found == first.generation));
+    let second = transcode(cache.path(), archive.path(), "second", expected.unwrap()).unwrap();
+    assert_ne!(second.generation, first.generation);
+    assert!(due(cache.path(), archive.path()).is_none());
+    let catalog = Catalog::open(cache.path(), LIMIT).unwrap();
+    let found = catalog
+        .locate(DAY, "STOCKS", archive.path(), false)
+        .unwrap();
+    assert_eq!(found.unwrap().generation, second.generation);
+}
+
+#[test]
+fn a_stored_day_is_incomplete_while_a_registered_source_the_archive_holds_is_missing() {
+    let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
+    assert!(incomplete(cache.path(), archive.path()).is_empty());
+    let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
+    let aside = aside.path().join("STOCKS");
+    fs::rename(&stocks, &aside).unwrap();
+    let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
+    assert!(incomplete(cache.path(), archive.path()).is_empty());
+    fs::rename(&aside, &stocks).unwrap();
+    assert_eq!(incomplete(cache.path(), archive.path()), [DAY]);
+    let evicted = tempfile::tempdir().unwrap();
+    transcode(evicted.path(), archive.path(), "other", Expected::Absent).unwrap();
+    let catalog = Catalog::open(evicted.path(), LIMIT).unwrap();
+    catalog.evict(&[DAY]).unwrap();
+    assert!(incomplete(evicted.path(), archive.path()).is_empty());
+    let expected = Expected::Current(first.generation);
+    transcode(cache.path(), archive.path(), "second", expected).unwrap();
+    assert!(incomplete(cache.path(), archive.path()).is_empty());
+}
+
+#[test]
+fn a_source_the_registry_does_not_hold_neither_makes_a_day_due_nor_stops_another_from_joining() {
+    let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
+    let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
+    let aside = aside.path().join("STOCKS");
+    fs::rename(&stocks, &aside).unwrap();
+    let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
+    let unregistered = archive.path().join("INDICES/BANKNIFTY");
+    fs::create_dir_all(&unregistered).unwrap();
+    fs::write(unregistered.join("2026-10-29.bin.zst"), b"refused").unwrap();
+    assert!(due(cache.path(), archive.path()).is_none());
+    assert!(incomplete(cache.path(), archive.path()).is_empty());
+    fs::rename(&aside, &stocks).unwrap();
+    assert_eq!(incomplete(cache.path(), archive.path()), [DAY]);
+    let expected = due(cache.path(), archive.path());
+    assert!(is_current(expected, &first.generation));
+    let expected = Expected::Current(first.generation);
+    transcode(cache.path(), archive.path(), "second", expected).unwrap();
+    assert!(due(cache.path(), archive.path()).is_none());
+    let catalog = Catalog::open(cache.path(), LIMIT).unwrap();
+    let found = |source| catalog.locate(DAY, source, archive.path(), false).unwrap();
+    assert!(found("STOCKS").is_some());
+    assert!(found("INDICES/BANKNIFTY").is_none());
+}
+
+#[test]
+fn a_stored_day_that_cannot_be_read_is_left_out_of_the_incomplete_ones() {
+    let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
+    let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
+    let aside = aside.path().join("STOCKS");
+    fs::rename(&stocks, &aside).unwrap();
+    let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
+    fs::rename(&aside, &stocks).unwrap();
+    let day = cache.path().join("v1/2026-10-29").join(&first.generation);
+    fs::write(day.join("day.json"), b"{}").unwrap();
+    assert!(incomplete(cache.path(), archive.path()).is_empty());
 }

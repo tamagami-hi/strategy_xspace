@@ -231,7 +231,7 @@ async fn start_jobs(
         catalogues: catalogues.clone(),
         pool: pool.clone(),
         clock: runtime.clock.clone(),
-        transcodes: cache_dir.is_some(),
+        cache: cache_dir.clone(),
     };
     let builder = Arc::new(Builder {
         pool: pool.clone(),

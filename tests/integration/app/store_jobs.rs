@@ -71,6 +71,13 @@ pub async fn transcodes(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
     .unwrap()
 }
 
+async fn check_again(app: &TestApp, admin: &Auth) {
+    let check = "/api/v1/admin/market/registry-check";
+    let asked = app.call(Method::POST, check, admin, Some(json!({}))).await;
+    assert!(asked.status < 300, "{}", asked.text);
+    settled(app).await;
+}
+
 pub async fn ask(app: &TestApp, admin: &Auth, from: &str, to: &str) -> Reply {
     let body = json!({"from": from, "to": to});
     app.call(Method::POST, TRANSCODE, admin, Some(body)).await
@@ -227,4 +234,72 @@ async fn health_and_the_market_page_count_the_stored_days() {
     assert_eq!(body["store"]["configured"], true);
     assert_eq!(body["store"]["stored_days"], days);
     work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_source_that_arrives_after_its_day_was_stored_joins_it_at_the_next_check() {
+    let (cache, archive) = (tempfile::tempdir().unwrap(), archive_copy());
+    let changes = [
+        ("SSP_ARCHIVE_DIR", Some(archive.path().to_str().unwrap())),
+        ("SSP_CACHE_DIR", Some(cache.path().to_str().unwrap())),
+        ("SSP_CACHE_BUDGET_GIB", Some("1")),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    let sensex = "INDICES/SENSEX/2026-10-29.bin.zst";
+    std::fs::create_dir_all(archive.path().join("INDICES/SENSEX")).unwrap();
+    std::fs::copy(
+        fixtures().join("../sensex").join(sensex),
+        archive.path().join(sensex),
+    )
+    .unwrap();
+    check_again(&app, &admin).await;
+    let found = transcodes(&app).await;
+    let (target, status, progress) = found.last().unwrap();
+    assert_eq!(status, "done", "{found:?}");
+    assert_eq!(target, &json!({"dates": ["2026-10-29"]}));
+    let progress = progress.as_ref().unwrap();
+    assert_eq!(progress["built"], json!(["2026-10-29"]), "{progress}");
+    let built = found.len();
+    check_again(&app, &admin).await;
+    assert_eq!(transcodes(&app).await.len(), built);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_day_already_stored_without_a_registered_source_is_queued_by_the_next_check() {
+    let (cache, archive) = (tempfile::tempdir().unwrap(), archive_copy());
+    let changes = [
+        ("SSP_ARCHIVE_DIR", Some(archive.path().to_str().unwrap())),
+        ("SSP_CACHE_DIR", Some(cache.path().to_str().unwrap())),
+        ("SSP_CACHE_BUDGET_GIB", Some("1")),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    let sensex = "INDICES/SENSEX/2026-10-29.bin.zst";
+    std::fs::create_dir_all(archive.path().join("INDICES/SENSEX")).unwrap();
+    std::fs::copy(
+        fixtures().join("../sensex").join(sensex),
+        archive.path().join(sensex),
+    )
+    .unwrap();
+    sqlx::query("update settings set value = 'null' where key = 'cache_budget_gib'")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let before = transcodes(&app).await.len();
+    check_again(&app, &admin).await;
+    assert_eq!(transcodes(&app).await.len(), before);
+    sqlx::query("update settings set value = '1' where key = 'cache_budget_gib'")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    check_again(&app, &admin).await;
+    let found = transcodes(&app).await;
+    assert_eq!(found.len(), before + 1, "{found:?}");
+    let progress = found.last().unwrap().2.as_ref().unwrap();
+    assert_eq!(progress["built"], json!(["2026-10-29"]), "{progress}");
+    app.stop().await;
 }
