@@ -153,7 +153,7 @@ test('a plain user reads every page of their own with names, never ids', async (
   await page.getByRole('button', { name: 'Watch the day' }).click()
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect(page.getByRole('region', { name: 'Positions and P&L' }).getByRole('row').nth(1)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('region', { name: 'Positions and P&L' }).getByRole('listitem').first()).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Pause' }).click()
   await readable(page, 'the replay with the strategy')
   await page.context().close()

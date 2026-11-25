@@ -2,28 +2,11 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
-import { renderAt } from '../support/routed'
-import { GRID, SECOND, T0, fill, state, stubFrames } from './fixtures'
-import { DAY, PATH, pressWatch, replayRoutes, streamOf, watch } from './page'
+import { at, event, fill, position, state, stubFrames, trade } from './fixtures'
+import { resetCharts } from './lightweightCharts'
+import { PATH, controls, replayRoutes, sender, watch, watchWithTheStraddle } from './page'
 
-const chart = vi.hoisted(() => {
-  const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
-  const made = {
-    addSeries: vi.fn(() => series),
-    remove: vi.fn(),
-    applyOptions: vi.fn(),
-    timeScale: () => ({ fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }),
-    subscribeCrosshairMove: vi.fn(),
-  }
-  return { series, made }
-})
-
-vi.mock('lightweight-charts', () => ({
-  createChart: () => chart.made,
-  createSeriesMarkers: () => ({ setMarkers: vi.fn() }),
-  LineSeries: 'line',
-  CandlestickSeries: 'candles',
-}))
+vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
 function clockChanges(clock: HTMLElement) {
   const observer = new MutationObserver(() => undefined)
@@ -33,51 +16,21 @@ function clockChanges(clock: HTMLElement) {
 
 describe('ReplayPage', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('offers the days of the chosen underlying and opens one on asking, not before', async () => {
-    const { sent } = renderAt(PATH, replayRoutes())
-    await screen.findByRole('option', { name: /2026-10-29/ })
-    expect(changes(sent)).toEqual([])
-    await pressWatch()
-    const clock = await screen.findByRole('timer', { name: 'Replay clock' })
-    expect(clock).toHaveTextContent('09:15:00')
-    expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/api/v1/replays', csrf: 'the-csrf' })
-    expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'NIFTY' })
-    expect(streamOf().url).toBe('/api/v1/replays/r1/stream')
-    expect(screen.getByText(`Watching ${DAY}, NIFTY, without a strategy`)).toBeInTheDocument()
-  })
-
-  it('lists a day whose axis is untrusted but will not open it', async () => {
-    renderAt('/replay?underlying=NIFTY', replayRoutes())
-    const option = await screen.findByRole('option', { name: /2026-08-20/ })
-    expect(option).toBeDisabled()
-    expect(option).toHaveTextContent('axis untrusted, left out')
-    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
-  })
-
-  it('shows why the days could not be read, and opens nothing', async () => {
-    renderAt('/replay?underlying=NIFTY', replayRoutes({
-      'GET /api/v1/market/days?source=index:NIFTY': json({ error: { code: 'internal', message: 'the server failed' } }, 500),
-    }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('the server failed')
-    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+    localStorage.clear()
+    resetCharts()
   })
 
   it('shows the state of the session before anything plays', async () => {
     await watch()
     expect(await screen.findByText(/Spot ₹25,000.00/)).toBeInTheDocument()
     expect(screen.getByText(/VIX 14.25/)).toBeInTheDocument()
+    expect(screen.getByText('Paused')).toBeInTheDocument()
   })
 
   it('leaves an unknown spot blank, never a zero', async () => {
     const frames = stubFrames()
     const { stream } = await watch()
-    act(() => {
-      stream.send('state', state(4, { spot_paise: null, vix_x100: null }))
-      frames.run()
-    })
+    sender(stream, frames)(['state', state(4, { spot_paise: null, vix_x100: null })])
     expect(screen.queryByText(/Spot ₹/)).not.toBeInTheDocument()
     expect(screen.getByText('Spot unknown at this second')).toBeInTheDocument()
   })
@@ -99,81 +52,154 @@ describe('ReplayPage', () => {
     expect(counted()).toBe(0)
   })
 
-  it('appends every chart point through the chart handle, once a frame, with no redraw', async () => {
+  it('changes what it shows at most three times a second, however often the frames come', async () => {
     const frames = stubFrames()
     const { stream } = await watch()
-    await waitFor(() => expect(chart.series.setData).toHaveBeenCalled())
-    chart.series.setData.mockClear()
-    const points = (from: number) => [0, 1].map((each) => ({ ts: T0 + (from + each) * SECOND, price_paise: 2_500_100 }))
+    const clock = screen.getByRole('timer', { name: 'Replay clock' })
+    sender(stream, frames)(['state', state(1)])
+    expect(clock).toHaveTextContent('09:15:01')
     act(() => {
-      stream.send('state', state(2, { chart_points: points(1) }))
-      stream.send('state', state(4, { chart_points: points(3) }))
+      stream.send('state', state(2))
+      frames.run(16)
+      frames.run(300)
     })
-    expect(chart.series.update).not.toHaveBeenCalled()
-    act(() => frames.run())
-    expect(chart.series.update).toHaveBeenCalledTimes(4)
-    expect(chart.series.setData).not.toHaveBeenCalled()
+    expect(clock).toHaveTextContent('09:15:01')
+    act(() => frames.run(20))
+    expect(clock).toHaveTextContent('09:15:02')
   })
 
-  it('lists fills, the strategy\'s events and gaps, each with its second', async () => {
+  it("lists fills, the strategy's events and gaps, each with its second, and the instruments by name", async () => {
     const frames = stubFrames()
-    const { stream } = await watch()
-    act(() => {
-      stream.send('event', { ts: T0 + 5 * SECOND, kind: 'armed', detail: 'entry armed' })
-      stream.send('fill', fill(6))
-      stream.send('gap', { from_ts: T0 + 7 * SECOND, to_ts: T0 + 9 * SECOND })
-      frames.run()
+    const { stream } = await watchWithTheStraddle()
+    sender(stream, frames)(
+      ['event', event(5, { detail: '{"on":"entry"}' })],
+      ['fill', fill(6)],
+      ['gap', { from_ts: at(7), to_ts: at(9) }],
+      ['state', state(10)],
+    )
+    const list = within(screen.getByRole('list', { name: 'Events' }))
+    expect(await list.findByRole('button', { name: '09:15:06, Sold 65 NIFTY 25,000 CE at ₹101.70, Leg 1, entry: go there' })).toHaveTextContent('Leg 1, entry')
+    expect(list.getByRole('button', { name: /^09:15:05, Re-entry armed, / })).toHaveTextContent('on entry')
+    expect(list.getByRole('button', { name: '09:15:07, No data captured, until 09:15:09: go there' })).toHaveTextContent('until 09:15:09')
+  })
+
+  it('shows a position while it is open, then among the closed with its exit and P&L', async () => {
+    const frames = stubFrames()
+    const { stream } = await watchWithTheStraddle()
+    const send = sender(stream, frames)
+    send(['fill', fill(300)], ['state', state(301, { positions: [position()] })])
+    const open = await screen.findByRole('list', { name: 'Open positions' })
+    expect(await within(open).findByText('65 NIFTY 25,000 CE')).toBeInTheDocument()
+    expect(open).toHaveTextContent('₹760.50')
+    expect(screen.queryByRole('list', { name: 'Closed positions' })).not.toBeInTheDocument()
+    send(['fill', fill(900, { side: 'buy', reason: 'stop_loss', price_paise: 12_000 })], ['state', state(901, { closed: [trade()] })])
+    expect(screen.queryByRole('list', { name: 'Open positions' })).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Closed positions' })).toHaveTextContent('out at ₹120.00 at 09:30:00, stop loss')
+    expect(screen.getByRole('list', { name: 'Events' })).toHaveTextContent('-₹1,189.50')
+  })
+
+  it('reads the name of each instrument once, however often it trades', async () => {
+    const frames = stubFrames()
+    const { stream, sent } = await watchWithTheStraddle()
+    const send = sender(stream, frames)
+    send(['fill', fill(300)], ['state', state(301, { positions: [position()] })])
+    await screen.findAllByText(/NIFTY 25,000 CE/)
+    send(['fill', fill(900, { side: 'buy', reason: 'target' })], ['state', state(901, { closed: [trade()] })])
+    expect(sent.filter((each) => each.path === '/api/v1/market/instruments/72')).toHaveLength(1)
+  })
+
+  it('shows the net, the charges and the slippage of the state', async () => {
+    const frames = stubFrames()
+    const { stream } = await watchWithTheStraddle()
+    const pnl = { realised_paise: 100_000, unrealised_paise: 50_000, charges_paise: 6_203, slippage_paise: 1_500, slippage_pct_paise: null }
+    sender(stream, frames)(['fill', fill(300)], ['state', state(301, { pnl })])
+    expect(screen.getByRole('group', { name: 'Net so far' })).toHaveTextContent('₹1,437.97')
+    expect(screen.getByRole('group', { name: 'Charges' })).toHaveTextContent('1 fill · excl. brokerage')
+    expect(screen.getByRole('group', { name: 'Measured slippage' })).toHaveTextContent('₹15.00')
+    expect(screen.getByRole('group', { name: 'Percentage slippage' })).toHaveTextContent('unset')
+  })
+
+  it('hides the panel of a day watched with no strategy until it is asked for, and then says why it is empty', async () => {
+    await watch()
+    expect(screen.queryByRole('complementary', { name: 'The strategy' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show panel' }))
+    const panel = screen.getByRole('complementary', { name: 'The strategy' })
+    expect(panel).toHaveTextContent('No strategy is attached, so there are no positions or P&L.')
+    expect(within(panel).queryByRole('group', { name: 'Net so far' })).not.toBeInTheDocument()
+    expect(within(panel).getByRole('region', { name: "The strategy's events" })).toHaveTextContent('Nothing has happened yet')
+  })
+
+  it('shows the panel of a day watched with a strategy, until it is hidden', async () => {
+    await watchWithTheStraddle()
+    expect(screen.getByRole('region', { name: 'Positions and P&L' })).toHaveTextContent('No position yet')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide panel' }))
+    expect(screen.queryByRole('complementary', { name: 'The strategy' })).not.toBeInTheDocument()
+  })
+
+  it('fills the screen and leaves it, where the browser can', async () => {
+    const asked = vi.fn(() => Promise.resolve())
+    const left = vi.fn(() => Promise.resolve())
+    const full: { on: Element | null } = { on: null }
+    Object.defineProperties(document, {
+      fullscreenEnabled: { configurable: true, value: true },
+      fullscreenElement: { configurable: true, get: () => full.on },
+      exitFullscreen: { configurable: true, value: left },
     })
-    const log = within(await screen.findByRole('table', { name: 'Events' }))
-    expect(log.getByRole('cell', { name: 'armed: entry armed' })).toBeInTheDocument()
-    expect(log.getByRole('cell', { name: 'sell 65 at ₹101.70, leg 1, entry' })).toBeInTheDocument()
-    expect(log.getByRole('cell', { name: 'no data until 09:15:09' })).toBeInTheDocument()
-    expect(log.getByRole('cell', { name: '09:15:07' })).toBeInTheDocument()
+    Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', { configurable: true, value: asked })
+    await watch()
+    await userEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    expect(asked).toHaveBeenCalledOnce()
+    expect(asked.mock.contexts[0]).toContainElement(screen.getByRole('timer', { name: 'Replay clock' }))
+    full.on = document.body
+    await userEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    expect(left).toHaveBeenCalledOnce()
+    for (const name of ['fullscreenEnabled', 'fullscreenElement', 'exitFullscreen']) {
+      Reflect.deleteProperty(document, name)
+    }
+    Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+  })
+
+  it('offers no full screen where the browser cannot', async () => {
+    await watch()
+    expect(screen.queryByRole('button', { name: 'Full screen' })).not.toBeInTheDocument()
   })
 
   it('says the day has ended, with its metrics', async () => {
     const frames = stubFrames()
     const { stream } = await watch()
-    act(() => {
-      stream.send('end', { summary: { net_pnl: { value: 12_345, n: 1, unit: 'paise' } } })
-      frames.run()
-    })
+    sender(stream, frames)(['end', { summary: { net_pnl: { value: 12_345, n: 1, unit: 'paise' } } }])
     const summary = screen.getByRole('status', { name: 'End of the day' })
     expect(summary).toHaveTextContent('The day has ended')
     expect(summary).toHaveTextContent('Net P&L ₹123.45')
   })
 
+  it('says nothing of an end that gives no summary, with no strategy attached', async () => {
+    const frames = stubFrames()
+    const { stream } = await watch()
+    sender(stream, frames)(['end', { summary: null }])
+    expect(screen.queryByRole('status', { name: 'End of the day' })).not.toBeInTheDocument()
+  })
+
   it('says when the stream drops, until a state comes back', async () => {
     const frames = stubFrames()
     const { stream } = await watch()
-    act(() => {
-      stream.fail()
-      frames.run()
-    })
+    const send = sender(stream, frames)
+    act(() => stream.fail())
+    send()
     expect(screen.getByRole('alert')).toHaveTextContent('The stream dropped')
-    act(() => {
-      stream.send('state', state(3))
-      frames.run()
-    })
+    send(['state', state(3)])
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('sends the controls it is asked for', async () => {
     const frames = stubFrames()
     const { sent, stream } = await watch()
-    act(() => {
-      stream.send('state', state(3, { playing: false, speed: 1 }))
-      frames.run()
-    })
+    sender(stream, frames)(['state', state(3, { playing: false, speed: 1 })])
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
     await userEvent.click(screen.getByRole('button', { name: 'Step one second' }))
     await userEvent.click(within(screen.getByRole('group', { name: 'Speed' })).getByRole('button', { name: '30x' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(4))
-    expect(changes(sent).slice(1).map((each) => each.body)).toEqual([
-      { action: 'play' },
-      { action: 'step', seconds: 1 },
-      { action: 'speed', speed: 30 },
-    ])
+    expect(controls(sent)).toEqual([{ action: 'play' }, { action: 'step', seconds: 1 }, { action: 'speed', speed: 30 }])
   })
 
   it('says a control that fails', async () => {
@@ -184,58 +210,8 @@ describe('ReplayPage', () => {
         'POST /api/v1/replays/r1/control': json({ error: { code: 'not_found', message: 'the replay has closed' } }, 404),
       }),
     )
-    act(() => {
-      stream.send('state', state(3, { playing: false }))
-      frames.run()
-    })
+    sender(stream, frames)(['state', state(3, { playing: false })])
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('the replay has closed')
-  })
-
-  it('closes the session on leaving the page, and stops the stream', async () => {
-    const { sent, router, stream } = await watch()
-    await act(() => router.navigate({ to: '/jobs' }))
-    await waitFor(() => expect(changes(sent).at(-1)).toMatchObject({ method: 'DELETE', path: '/api/v1/replays/r1' }))
-    expect(changes(sent).at(-1)?.csrf).toBe('the-csrf')
-    expect(stream.closed).toBe(true)
-  })
-
-  it('closes an older session first when another is opened, and says so', async () => {
-    let opened = 0
-    const routes = replayRoutes({
-      'POST /api/v1/replays': () => {
-        opened += 1
-        return Response.json({ replay_id: `r${opened}`, grid: GRID }, { status: 201 })
-      },
-      'GET /api/v1/replays/r2': json(state(0, { playing: false })),
-    })
-    const { sent, stream } = await watch(PATH, routes)
-    await pressWatch()
-    await screen.findByText(`The earlier replay of ${DAY}, NIFTY, was closed first.`)
-    expect(changes(sent).map((each) => `${each.method} ${each.path}`)).toEqual([
-      'POST /api/v1/replays',
-      'DELETE /api/v1/replays/r1',
-      'POST /api/v1/replays',
-    ])
-    expect(stream.closed).toBe(true)
-    expect(streamOf('r2').closed).toBe(false)
-  })
-
-  it('opens the next session even when the older one had already gone', async () => {
-    const routes = replayRoutes({
-      'DELETE /api/v1/replays/r1': json({ error: { code: 'not_found', message: 'not found' } }, 404),
-    })
-    const { sent } = await watch(PATH, routes)
-    await pressWatch()
-    await waitFor(() => expect(changes(sent).at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/replays' }))
-    expect(changes(sent)).toHaveLength(3)
-  })
-
-  it("says so when the server closed a session of this user's that this page did not hold", async () => {
-    await watch(
-      PATH,
-      replayRoutes({ 'POST /api/v1/replays': json({ replay_id: 'r1', grid: GRID, closed_replay_id: 'r0' }, 201) }),
-    )
-    expect(screen.getByText('An older replay of yours was closed first.')).toBeInTheDocument()
   })
 })

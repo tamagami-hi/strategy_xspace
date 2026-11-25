@@ -14,7 +14,7 @@ const STRATEGY = 'the marked straddle'
 const DAY = '2026-10-28'
 const CAPTION = '▲ buy, ▼ sell; point at a mark for its fills'
 const RUN_FILL = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (buy|sell) \d+, leg \d+, \S/
-const REPLAY_FILL = /^\d{2}:\d{2}:\d{2} (buy|sell) \d+, leg \d+, \S/
+const REPLAY_FILL = /^\d{2}:\d{2}:\d{2} (bought|sold) \d+ at ₹[\d,]+\.\d{2}, leg \d+, \S/
 const MORE = /^and \d+ more$/
 const MOST_LINES = 7
 const FIRST_POINT_WITHIN = 0.05
@@ -203,9 +203,10 @@ test('the home and the replay draw their marks in the chart palette, in both the
     await page.getByRole('slider', { name: 'Seek' }).focus()
     await page.keyboard.press('End')
     await expect(page.getByRole('status', { name: 'End of the day' })).toBeVisible({ timeout: 30_000 })
-    const panel = page.getByRole('region', { name: 'Chart' })
-    await expect(panel.getByText(CAPTION)).toBeVisible()
-    const chart = panel.getByRole('img').first()
+    const panel = page.getByRole('region', { name: 'Chart 1' })
+    await panel.getByRole('button', { name: '1s', exact: true }).click()
+    await panel.getByRole('button', { name: 'Fit' }).click()
+    const chart = panel.getByRole('img', { name: 'NIFTY spot' })
     await page.mouse.move(0, 0)
     const marked = (each: Drawn) => each.marks.length > 0
     const found = await drawnWhen(page, chart, `the replay's fills are drawn in ${theme}`, marked)

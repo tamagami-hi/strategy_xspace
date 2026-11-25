@@ -3,11 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
-import type { Instrument, NewReplay, ReplayGrid } from '../api/types/replay'
+import type { NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
 
 export interface OpenAsked {
   replay: NewReplay
-  spotKind: Instrument['kind']
   attached: string | null
   plan: string | null
 }
@@ -15,9 +14,9 @@ export interface OpenAsked {
 export interface ReplaySession {
   id: string
   grid: ReplayGrid
+  chain: ReplayChain
   date: string
   underlying: string
-  spotKind: Instrument['kind']
   attached: string | null
   plan: string | null
 }
@@ -69,13 +68,13 @@ export function useReplaySession() {
     }
   }
 
-  const open = async ({ replay, spotKind, attached, plan }: OpenAsked) => {
+  const open = async ({ replay, attached, plan }: OpenAsked) => {
     setProblem(null)
     try {
       await closeOlder()
       const opened = await opening.mutateAsync(replay)
       const { date, underlying } = replay
-      hold({ id: opened.replay_id, grid: opened.grid, date, underlying, spotKind, attached, plan })
+      hold({ id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan })
       if (opened.closed_replay_id) {
         setNote(ELSEWHERE)
       }

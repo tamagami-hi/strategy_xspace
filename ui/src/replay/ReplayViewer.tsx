@@ -1,90 +1,147 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
+import panel from '../styles/replayPanel.module.css'
 import { ChainPanel } from './ChainPanel'
-import { ChartPanel } from './ChartPanel'
-import { Clock } from './Clock'
-import { Controls } from './Controls'
+import { ChartGrid } from './charts/ChartGrid'
+import { type LayoutName, type PaneLook, remember, remembered } from './charts/layouts'
 import { DayEnd } from './DayEnd'
-import { EventLog } from './EventLog'
-import { Positions } from './Positions'
-import { type ChartChoice, useChartFeed } from './useChartFeed'
+import { PnlCard, Slippage } from './PnlCard'
+import { PositionList } from './PositionList'
+import { Clock, LayoutPicker } from './Strip'
+import { Timeline } from './Timeline'
+import { Transport } from './Transport'
+import { useInstrumentsOf } from './useInstrumentsOf'
+import { useKeys } from './useKeys'
 import { useReplayMoves } from './useReplayMoves'
 import type { ReplaySession } from './useReplaySession'
 import { useReplayStream } from './useReplayStream'
+import { type ReplayView, reached } from './stream'
 
-const SPOT_LINE: ChartChoice = { security: null, timeframe: 'second' }
+const NO_ROWS: never[] = []
+
+function idsOf({ state, fills, events }: Pick<ReplayView, 'state' | 'fills' | 'events'>) {
+  const ids = [
+    ...(state?.positions ?? []).map((row) => row.security_id),
+    ...(state?.closed ?? []).map((row) => row.security_id),
+    ...fills.map((fill) => fill.security_id),
+    ...events.flatMap((event) => (event.security_id === null ? [] : [event.security_id])),
+  ]
+  return [...new Set(ids)].toSorted((left, right) => left - right)
+}
+
+function useStable<Value>(value: Value, key: string) {
+  return useMemo(() => value, [key])
+}
+
+function useKept() {
+  const [kept, setKept] = useState(remembered)
+  useEffect(() => remember(kept), [kept])
+  return {
+    ...kept,
+    onLayout: (layout: LayoutName) => setKept((held) => ({ ...held, layout })),
+    onLooks: (looks: PaneLook[]) => setKept((held) => ({ ...held, looks })),
+  }
+}
+
+function FullScreen({ of }: { of: React.RefObject<HTMLDivElement | null> }) {
+  if (!document.fullscreenEnabled) {
+    return null
+  }
+  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : of.current?.requestFullscreen())
+  return (
+    <button type="button" onClick={toggle}>
+      Full screen
+    </button>
+  )
+}
 
 export function ReplayViewer({ session }: { session: ReplaySession }) {
-  const { id, grid, date, underlying, attached, plan } = session
-  const [choice, setChoice] = useState(SPOT_LINE)
-  const feed = useChartFeed(session, choice)
-  const { view, moves: streamMoves } = useReplayStream(id, grid, feed.takeFrame)
-  const moves = useReplayMoves(id, streamMoves, feed.reload)
-  const { redraw } = moves
-  useEffect(() => {
-    void redraw()
-  }, [choice, redraw])
+  const { id, grid, attached, plan } = session
+  const root = useRef<HTMLDivElement>(null)
+  const { view, moves: stream } = useReplayStream(id, grid)
+  const moves = useReplayMoves(id, grid, stream)
+  const kept = useKept()
+  const [panelShown, setPanelShown] = useState(attached !== null)
+  const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
+  useKeys(moves)
   const { state } = view
   const position = state?.ts ?? grid.first_ts
+  const { fills, events, crossed } = reached(view, position)
+  const ids = idsOf({ state, fills, events })
+  const instruments = useInstrumentsOf(useStable(ids, ids.join(' ')))
+  const closed = useStable(state?.closed ?? NO_ROWS, JSON.stringify(state?.closed ?? NO_ROWS))
   return (
-    <div className={styles.viewer}>
-      <div className={styles.wide}>
-        <div className={styles.strip}>
-          <div className={styles.viewBar}>
-            <p className={styles.view}>
-              Watching {date}, {underlying}, {attached ? `with ${attached}` : 'without a strategy'}
-            </p>
-            <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
-          </div>
-          <Clock ts={position} state={state} />
-          {view.error && (
-            <p role="alert" className={styles.problem}>
-              {view.error.message}
-            </p>
-          )}
-          {view.lost && (
-            <p role="alert" className={styles.problem}>
-              The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
-            </p>
-          )}
-          <Problems error={moves.problem} />
-        </div>
+    <div className={styles.viewer} ref={root} data-panel={panelShown}>
+      <div className={styles.strip}>
+        <Clock ts={position} state={state} />
         {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
+        <div className={styles.tools}>
+          <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
+          <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+          <button type="button" aria-pressed={panelShown} onClick={() => setPanelShown(!panelShown)}>
+            {panelShown ? 'Hide panel' : 'Show panel'}
+          </button>
+          <FullScreen of={root} />
+        </div>
       </div>
-      <div className={styles.main}>
-        <ChartPanel
-          handle={feed.handle}
-          title={`${underlying} spot`}
-          date={date}
-          drawn={feed.drawn}
-          choice={choice}
-          position={position}
-          fills={view.fills}
-          onChoice={setChoice}
-        />
-        <Controls
-          grid={grid}
-          ts={position}
-          playing={state?.playing ?? false}
-          speed={state?.speed ?? null}
-          onPlay={moves.play}
-          onPause={moves.pause}
-          onStep={moves.step}
-          onSpeed={moves.speed}
-          onSeek={moves.seek}
-        />
-      </div>
-      <div className={styles.side}>
-        {attached ? (
-          <Positions positions={state?.positions ?? []} pnl={state?.pnl ?? null} fills={view.fills.length} plan={plan} />
-        ) : (
-          <p className={styles.panel}>No strategy is attached, so there are no positions or P&amp;L.</p>
+      {view.error && (
+        <p role="alert" className={styles.problem}>
+          {view.error.message}
+        </p>
+      )}
+      {view.lost && (
+        <p role="alert" className={styles.problem}>
+          The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
+        </p>
+      )}
+      <Problems error={moves.problem} />
+      <div className={styles.work}>
+        <div className={styles.main}>
+          <ChartGrid
+            session={session}
+            state={state}
+            fills={fills}
+            instruments={instruments}
+            layout={kept.layout}
+            looks={kept.looks}
+            shown={shown}
+            onLooks={kept.onLooks}
+          />
+          <Transport grid={grid} state={state} fills={fills} moves={moves} />
+        </div>
+        {panelShown && (
+          <aside className={panel.side} aria-label="The strategy">
+            <section className={panel.panel} aria-label="Positions and P&L">
+              <h2>Positions and P&amp;L</h2>
+              {attached ? (
+                <>
+                  <PnlCard pnl={state?.pnl ?? null} fills={fills.length} plan={plan} />
+                  <PositionList
+                    positions={state?.positions ?? NO_ROWS}
+                    closed={closed}
+                    instruments={instruments}
+                    onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}
+                  />
+                  <Slippage pnl={state?.pnl ?? null} />
+                </>
+              ) : (
+                <p className={panel.empty}>No strategy is attached, so there are no positions or P&amp;L.</p>
+              )}
+            </section>
+            <section className={panel.panel} aria-label="The strategy's events">
+              <h2>Events</h2>
+              <Timeline
+                fills={fills}
+                events={events}
+                crossed={crossed}
+                closed={closed}
+                instruments={instruments}
+                onSeek={(ts) => void moves.seek(ts)}
+              />
+            </section>
+          </aside>
         )}
-        <section className={styles.panel} aria-label="The strategy's events">
-          <h2>Events</h2>
-          <EventLog fills={view.fills} events={view.events} crossed={view.crossed} />
-        </section>
       </div>
     </div>
   )

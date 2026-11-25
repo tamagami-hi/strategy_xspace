@@ -165,7 +165,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   await expect(second).toHaveURL(/\/jobs$/)
   const run = second.getByRole('row', { name: /^Run / }).first()
   await expect(run).toContainText('done', { timeout: 45_000 })
-  await run.getByRole('link', { name: 'Results' }).click()
+  await run.getByRole('link').first().click()
   await expect(second.getByRole('group', { name: 'Net P&L' })).not.toContainText('excl. brokerage')
   await second.context().close()
 })
@@ -198,9 +198,8 @@ test('with the hold on and the session open, Start says the run waits and no str
     .click()
   await expect(page.getByText(/The market is open: the run starts after the close/)).toBeVisible()
   await fromTheMenu(page, 'Replay')
-  const picker = page.getByRole('group', { name: 'Strategy' })
-  await expect(picker.getByRole('combobox').first()).toBeDisabled()
-  await expect(picker).toContainText(/opens again|the close|after/i)
+  await expect(page.getByRole('combobox', { name: 'Strategy', exact: true })).toBeDisabled()
+  await expect(page.getByRole('form', { name: 'Open a day' })).toContainText(/can be attached again at the close/)
 })
 
 test('replay: a day opens, plays at 60x, and the clock changes at most three times a second', async ({ page }) => {

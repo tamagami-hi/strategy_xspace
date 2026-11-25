@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '../styles/overlays.module.css'
 import { CloseIcon } from './icons'
+import { overlayRoot } from './overlayRoot'
 import { useFocusTrap } from './useFocusTrap'
 
 export function Dialog({
@@ -49,6 +50,6 @@ export function Dialog({
         {actions && <div className={styles.dialogActions}>{actions}</div>}
       </div>
     </div>,
-    document.body,
+    overlayRoot(),
   )
 }

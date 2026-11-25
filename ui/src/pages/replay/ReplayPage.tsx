@@ -1,7 +1,7 @@
 import { useSearch } from '@tanstack/react-router'
 import { useMarketStatus } from '../../api/queries/session'
 import { ReplayViewer } from '../../replay/ReplayViewer'
-import { OpenForm } from '../../replay/OpenForm'
+import { DayBar } from '../../replay/DayBar'
 import { isMarketOpen, useReplaySession } from '../../replay/useReplaySession'
 import { closeText } from '../../replay/useStrategyChoice'
 import styles from '../../styles/replay.module.css'
@@ -28,12 +28,7 @@ export function ReplayPage() {
   return (
     <section className={styles.page} aria-label="Replay">
       <PageHeader title="Replay" meta={<span>One day, watched second by second</span>} />
-      <OpenForm search={search} busy={replay.busy} onOpen={replay.open} />
-      {replay.note && (
-        <p role="status" className={styles.note}>
-          {replay.note}
-        </p>
-      )}
+      <DayBar search={search} busy={replay.busy} session={replay.session} note={replay.note} onOpen={replay.open} />
       <OpenProblem error={replay.problem} />
       {replay.session && <ReplayViewer key={replay.session.id} session={replay.session} />}
     </section>

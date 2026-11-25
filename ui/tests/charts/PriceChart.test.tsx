@@ -1,17 +1,15 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IST_SHIFT_S, chartTime } from '../../src/charts/chartTime'
-import { type PriceChartHandle, PriceChart } from '../../src/charts/PriceChart'
+import { PriceChart } from '../../src/charts/PriceChart'
 import { TOKEN_VALUES, chartColour, chooseTheme, themeSheet } from './themeSheet'
 
 const chart = vi.hoisted(() => {
-  const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
+  const series = { setData: vi.fn(), applyOptions: vi.fn() }
   const markers = { setMarkers: vi.fn() }
   const scale = {
     fitContent: vi.fn(),
     applyOptions: vi.fn(),
-    options: () => ({ barSpacing: 6 }),
     width: () => 600,
     timeToCoordinate: vi.fn((_time: number): number | null => null),
   }
@@ -32,7 +30,6 @@ vi.mock('lightweight-charts', () => ({
   createChart: chart.createChart,
   createSeriesMarkers: chart.createSeriesMarkers,
   LineSeries: 'line',
-  CandlestickSeries: 'candles',
 }))
 
 const AT = Date.UTC(2026, 9, 30, 4, 0)
@@ -73,43 +70,6 @@ describe('PriceChart', () => {
     ])
   })
 
-  it('hides the segment across an absent point appended later, for a line series joins across whitespace', () => {
-    const handle = createRef<PriceChartHandle>()
-    render(<PriceChart ref={handle} label="Spot" points={[{ ts: AT, value: 25000 }]} />)
-    handle.current?.append([
-      { ts: AT + 1000, value: null },
-      { ts: AT + 2000, value: 25010 },
-    ])
-    expect(chart.series.update.mock.calls.map(([datum]) => datum)).toEqual([
-      { time: chartTime(AT), value: 25000, color: 'transparent' },
-      { time: chartTime(AT + 1000) },
-      { time: chartTime(AT + 2000), value: 25010 },
-    ])
-  })
-
-  it('appends through its handle without redrawing or refitting, and marks fills without words', () => {
-    const handle = createRef<PriceChartHandle>()
-    render(
-      <PriceChart
-        ref={handle}
-        label="Spot"
-        points={[{ ts: AT, value: 25000 }]}
-        marks={[{ ts: AT, text: '09:30:00 sell 65, leg 1, entry', side: 'sell' }]}
-      />,
-    )
-    chart.series.setData.mockClear()
-    chart.scale.fitContent.mockClear()
-    chart.scale.applyOptions.mockClear()
-    handle.current?.append([{ ts: AT + 1000, value: 25001 }])
-    expect(chart.series.update).toHaveBeenCalledWith({ time: chartTime(AT + 1000), value: 25001 })
-    expect(chart.series.setData).not.toHaveBeenCalled()
-    expect(chart.scale.fitContent).not.toHaveBeenCalled()
-    expect(chart.scale.applyOptions).not.toHaveBeenCalled()
-    expect(chart.markers.setMarkers).toHaveBeenCalledWith([
-      { time: chartTime(AT), position: 'aboveBar', shape: 'arrowDown', color: expect.any(String) },
-    ])
-  })
-
   it('fits a finished curve to its width from its first point each time its data is set', () => {
     const { rerender } = render(<PriceChart label="Equity" points={seconds(3)} />)
     expect(chart.scale.fitContent).toHaveBeenCalledOnce()
@@ -129,15 +89,6 @@ describe('PriceChart', () => {
     const applied = chart.made.applyOptions.mock.calls as unknown as [{ timeScale: object }][]
     expect(applied.length).toBeGreaterThan(0)
     expect(applied.every(([options]) => !('minBarSpacing' in options.timeScale))).toBe(true)
-  })
-
-  it('keeps a live chart too short to fill its width at the default spacing, and fits it once it would fill', () => {
-    const handle = createRef<PriceChartHandle>()
-    const { rerender } = render(<PriceChart ref={handle} label="Spot" points={seconds(2)} />)
-    expect(chart.scale.fitContent).not.toHaveBeenCalled()
-    expect(chart.scale.applyOptions).toHaveBeenLastCalledWith({ barSpacing: 6 })
-    rerender(<PriceChart ref={handle} label="Spot" points={seconds(100)} />)
-    expect(chart.scale.fitContent).toHaveBeenCalledOnce()
   })
 
   it("lists the fills of the mark nearest the pointer in a tooltip, six at most and then how many more, and nothing away from a mark", () => {
@@ -182,12 +133,18 @@ describe('PriceChart', () => {
     expect(screen.getByRole('tooltip')).toHaveAttribute('data-down', 'below')
   })
 
-  it('draws bars as candles and removes the chart on leaving', () => {
+  it('draws a line, marks fills without words, and removes the chart on leaving', () => {
     const { unmount } = render(
-      <PriceChart label="Bars" bars={[{ ts: AT, open: 1, high: 3, low: 0, close: 2 }]} />,
+      <PriceChart
+        label="Equity"
+        points={[{ ts: AT, value: 25000 }]}
+        marks={[{ ts: AT, text: '09:30:00 sell 65, leg 1, entry', side: 'sell' }]}
+      />,
     )
-    expect(chart.made.addSeries).toHaveBeenCalledWith('candles', expect.anything())
-    expect(chart.series.setData).toHaveBeenCalledWith([{ time: chartTime(AT), open: 1, high: 3, low: 0, close: 2 }])
+    expect(chart.made.addSeries).toHaveBeenCalledWith('line', expect.anything())
+    expect(chart.markers.setMarkers).toHaveBeenCalledWith([
+      { time: chartTime(AT), position: 'aboveBar', shape: 'arrowDown', color: expect.any(String) },
+    ])
     unmount()
     expect(chart.made.remove).toHaveBeenCalledOnce()
   })
@@ -242,12 +199,5 @@ describe('PriceChart in both themes', () => {
     ])
     expect(chart.createChart).toHaveBeenCalledOnce()
     expect(chart.series.setData).not.toHaveBeenCalled()
-  })
-
-  it('colours candles up in the gain and down in the loss', () => {
-    render(<PriceChart label="Bars" bars={[{ ts: AT, open: 1, high: 3, low: 0, close: 2 }]} />)
-    expect(chart.series.applyOptions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ upColor: chartColour('--chart-gain', 'light'), downColor: chartColour('--chart-loss', 'light') }),
-    )
   })
 })

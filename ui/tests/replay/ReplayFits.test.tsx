@@ -5,18 +5,7 @@ import { type Route, changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DAY, PATH, pressWatch, replayRoutes } from './page'
 
-vi.mock('lightweight-charts', () => ({
-  createChart: () => ({
-    addSeries: () => ({ setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }),
-    remove: vi.fn(),
-    applyOptions: vi.fn(),
-    timeScale: () => ({ fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }),
-    subscribeCrosshairMove: vi.fn(),
-  }),
-  createSeriesMarkers: () => ({ setMarkers: vi.fn() }),
-  LineSeries: 'line',
-  CandlestickSeries: 'candles',
-}))
+vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
 const DAYS = {
   days: [{ date: DAY, in_store: true, seconds: 22_460, expiry: '2026-11-03', schema_version: 2, axis_trusted: true }],

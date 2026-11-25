@@ -1,0 +1,153 @@
+import { vi } from 'vitest'
+
+export interface Datum {
+  time: number
+  value?: number
+  open?: number
+  high?: number
+  low?: number
+  close?: number
+  color?: string
+}
+export interface Marker {
+  time: number
+  position: string
+  shape: string
+  color: string
+  text?: string
+}
+export interface PriceLine {
+  price: number
+  title: string
+  color: string
+}
+export interface Pointing {
+  point?: { x: number; y: number }
+  time?: number
+  sourceEvent?: object
+}
+
+const BAR_WIDTH = 10
+
+function inOrder(data: readonly Datum[]) {
+  if (data.some((datum, at) => at > 0 && datum.time <= data[at - 1].time)) {
+    throw new Error('data must be asc ordered by time')
+  }
+}
+
+function fakeSeries(kind: string) {
+  let data: Datum[] = []
+  let lines: PriceLine[] = []
+  return {
+    kind,
+    data: () => data,
+    lines: () => lines,
+    setData: vi.fn((next: Datum[]) => {
+      inOrder(next)
+      data = [...next]
+    }),
+    update: vi.fn((datum: Datum) => {
+      const last = data.at(-1)
+      if (last !== undefined && datum.time < last.time) {
+        throw new Error('Cannot update oldest data')
+      }
+      data = last?.time === datum.time ? [...data.slice(0, -1), datum] : [...data, datum]
+    }),
+    applyOptions: vi.fn(),
+    createPriceLine: vi.fn((line: PriceLine) => {
+      const made = { ...line }
+      lines = [...lines, made]
+      return made
+    }),
+    removePriceLine: vi.fn((line: PriceLine) => {
+      lines = lines.filter((each) => each !== line)
+    }),
+  }
+}
+
+export type FakeSeries = ReturnType<typeof fakeSeries>
+
+function fakeChart(box: HTMLElement, options: object) {
+  const held: { series: FakeSeries | null; moved: ((at: Pointing) => void) | null; removed: boolean } = {
+    series: null,
+    moved: null,
+    removed: false,
+  }
+  const scale = {
+    scrollToRealTime: vi.fn(),
+    fitContent: vi.fn(),
+    timeToCoordinate: vi.fn((time: number): number | null => {
+      const found = (held.series?.data() ?? []).findIndex((datum) => datum.time === time)
+      return found === -1 ? null : found * BAR_WIDTH
+    }),
+  }
+  const series = () => {
+    if (held.series === null) {
+      throw new Error('the chart has no series')
+    }
+    return held.series
+  }
+  return {
+    box,
+    options,
+    scale,
+    markers: { setMarkers: vi.fn() },
+    applyOptions: vi.fn(),
+    addSeries: vi.fn((kind: string) => {
+      held.series = fakeSeries(kind)
+      return held.series
+    }),
+    timeScale: () => scale,
+    subscribeCrosshairMove: vi.fn((moved: (at: Pointing) => void) => {
+      held.moved = moved
+    }),
+    setCrosshairPosition: vi.fn(),
+    clearCrosshairPosition: vi.fn(),
+    remove: vi.fn(() => {
+      held.removed = true
+    }),
+    series,
+    data: () => series().data(),
+    lines: () => series().lines(),
+    marks(): Marker[] {
+      return (this.markers.setMarkers.mock.lastCall?.[0] ?? []) as Marker[]
+    },
+    point: (pointing: Pointing) => held.moved?.(pointing),
+    isShown: () => !held.removed,
+  }
+}
+
+export type FakeChart = ReturnType<typeof fakeChart>
+
+const made: FakeChart[] = []
+
+export function fakeCharts() {
+  return {
+    CandlestickSeries: 'candles',
+    LineSeries: 'line',
+    CrosshairMode: { Normal: 0 },
+    LineStyle: { Dashed: 2 },
+    createChart: (box: HTMLElement, options: object) => {
+      const chart = fakeChart(box, options)
+      made.push(chart)
+      return chart
+    },
+    createSeriesMarkers: (series: FakeSeries) => made.find((chart) => chart.series() === series)?.markers,
+  }
+}
+
+export function resetCharts() {
+  made.splice(0)
+}
+
+export function shownCharts() {
+  return made.filter((chart) => chart.isShown())
+}
+
+export function chartOf(label: string): FakeChart {
+  const found = shownCharts().find((chart) => chart.box.getAttribute('aria-label') === label)
+  if (found === undefined) {
+    throw new Error(`no chart of ${label} is shown`)
+  }
+  return found
+}

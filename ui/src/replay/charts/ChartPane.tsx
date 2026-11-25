@@ -1,0 +1,260 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useChartTheme } from '../../charts/chartTheme'
+import { IST_SHIFT_S } from '../../charts/chartTime'
+import { FillTip } from '../../charts/FillTip'
+import { type Mark, tipLines } from '../../charts/fillMarks'
+import { ReadFailure } from '../../components/ReadFailure'
+import styles from '../../styles/replayCharts.module.css'
+import type { ReplaySession } from '../useReplaySession'
+import { type Candle, type Drawn, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
+import type { Crossed } from './crossed'
+import { type DaySeries, reachedBy } from './daySeries'
+import { Legend, type Reading } from './Legend'
+import { type PaneLook, type Style, WIDTHS, type Width } from './layouts'
+import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
+import { type LegChoice, SourcePicker } from './SourcePicker'
+import { type ChartSource, sourceKey, sourceName } from './source'
+import { useDaySeries } from './useDaySeries'
+
+const SECOND_MS = 1000
+const STYLES: readonly (readonly [Style, string, string])[] = [
+  ['candles', 'Candles', 'M7 4v3M7 17v3M5 7h4v10H5zM17 3v5M17 15v6M15 8h4v7h-4z'],
+  ['line', 'Line', 'm3 17 5-6 4 4 9-10'],
+]
+const TO_LATEST = 'M5 5l7 7-7 7M13 5l7 7-7 7'
+const TO_FIT = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+
+export interface PaneProps {
+  name: string
+  compact: boolean
+  session: ReplaySession
+  source: ChartSource
+  look: PaneLook
+  position: number
+  spot: number | null
+  strikes: readonly number[]
+  legs: readonly LegChoice[]
+  marks: readonly Mark[]
+  averages: readonly AverageLine[]
+  crossed: Crossed
+  onSource: (source: ChartSource) => void
+  onLook: (look: PaneLook) => void
+}
+
+interface Progress {
+  key: string
+  drawn: Drawn
+  candles: Candle[]
+}
+
+function Glyph({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={styles.glyph} aria-hidden="true" focusable="false">
+      <path d={path} />
+    </svg>
+  )
+}
+
+function Timeframe({ compact, width, onWidth }: { compact: boolean; width: Width; onWidth: (width: Width) => void }) {
+  if (compact) {
+    return (
+      <select aria-label="Timeframe" className={styles.timeframe} value={width} onChange={(event) => onWidth(Number(event.target.value) as Width)}>
+        {WIDTHS.map(([each, text]) => (
+          <option key={each} value={each}>
+            {text}
+          </option>
+        ))}
+      </select>
+    )
+  }
+  return (
+    <div role="group" aria-label="Timeframe" className={styles.group}>
+      {WIDTHS.map(([each, text]) => (
+        <button key={each} type="button" aria-pressed={each === width} onClick={() => onWidth(each)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function styleOf({ width, style }: PaneLook): Style {
+  return width === 1 ? 'line' : style
+}
+
+function grownBy(candles: Candle[], changed: readonly Candle[]) {
+  const first = changed.at(0)
+  const kept = first !== undefined && candles.at(-1)?.start === first.start ? candles.slice(0, -1) : candles
+  return [...kept, ...changed]
+}
+
+function strikeAt(series: DaySeries, ts: number) {
+  return series.strike?.[reachedBy(series.ts, ts) - 1] ?? null
+}
+
+function readingOf(
+  candles: readonly Candle[],
+  series: DaySeries | undefined,
+  width: number,
+  position: number,
+  pointed: Pointed | null,
+): Reading | null {
+  const start = pointed === null ? null : (pointed.time - IST_SHIFT_S) * SECOND_MS
+  const found = start === null ? -1 : candles.findLastIndex((candle) => candle.start <= start)
+  const at = found === -1 ? candles.length - 1 : found
+  const candle = candles.at(at)
+  if (candle === undefined || series === undefined) {
+    return null
+  }
+  return {
+    candle,
+    before: at > 0 ? candles[at - 1].close : null,
+    strike: strikeAt(series, Math.min(candleEnd(candle, width), position)),
+  }
+}
+
+export function ChartPane({
+  name,
+  compact,
+  session,
+  source,
+  look,
+  position,
+  spot,
+  strikes,
+  legs,
+  marks,
+  averages,
+  crossed,
+  onSource,
+  onLook,
+}: PaneProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const chart = useRef<PaneChart | null>(null)
+  const progress = useRef<Progress>({ key: '', drawn: NOTHING_DRAWN, candles: [] })
+  const [pointed, setPointed] = useState<Pointed | null>(null)
+  const [candles, setCandles] = useState<Candle[]>([])
+  const theme = useChartTheme()
+  const series = useDaySeries(session, source)
+  const style = styleOf(look)
+  const origin = originOf(session.grid.first_ts)
+  const label = sourceName(source, session.underlying)
+  const key = `${sourceKey(source)} ${look.width} ${style}`
+  const width = look.width
+
+  useEffect(() => {
+    if (!box.current) {
+      return undefined
+    }
+    const made = createPaneChart(box.current, style, theme, (at) => {
+      setPointed(at)
+      crossed.say(name, at?.time ?? null)
+    })
+    chart.current = made
+    progress.current = { key: '', drawn: NOTHING_DRAWN, candles: [] }
+    const quiet = crossed.hear(name, made.pointAt)
+    return () => {
+      quiet()
+      made.remove()
+      chart.current = null
+    }
+  }, [style, name, crossed])
+
+  useEffect(() => {
+    chart.current?.setTheme(theme)
+  }, [theme, style])
+
+  useEffect(() => {
+    chart.current?.setWidth(width)
+  }, [width, style])
+
+  useEffect(() => {
+    const made = chart.current
+    const before = progress.current
+    if (!made || !series.data) {
+      if (made && before.key !== key) {
+        made.drawLine([], true)
+        progress.current = { key: '', drawn: NOTHING_DRAWN, candles: [] }
+        setCandles([])
+      }
+      return
+    }
+    const fresh = before.key !== key || position < before.drawn.to
+    const from = fresh ? NOTHING_DRAWN : before.drawn
+    const grown = advance(series.data, width, origin, from, position)
+    const held = grownBy(fresh ? [] : before.candles, grown.changed)
+    const bars = spaced(grown.changed, from.last?.start ?? null, width)
+    if (style === 'candles') {
+      made.drawBars(bars, fresh)
+    } else if (width === 1) {
+      made.drawLine(seconds(series.data, from, position).points, fresh)
+    } else {
+      made.drawLine(bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null })), fresh)
+    }
+    progress.current = { key, drawn: grown.drawn, candles: held }
+    setCandles(held)
+  }, [series.data, key, style, width, origin, position])
+
+  useEffect(() => {
+    chart.current?.setMarks(width > 1 ? marks.map((mark) => ({ ...mark, ts: mark.ts - SECOND_MS })) : marks)
+  }, [marks, style, width])
+
+  useEffect(() => {
+    chart.current?.setAverages(averages)
+  }, [averages, style, theme])
+
+  const reading = useMemo(
+    () => readingOf(candles, series.data, width, position, pointed),
+    [candles, series.data, width, position, pointed],
+  )
+  const near = pointed && chart.current?.fillsNear(pointed.x)
+  const seen = box.current
+  return (
+    <section className={styles.pane} aria-label={`Chart ${name}`} data-compact={compact}>
+      <div className={styles.bar}>
+        <SourcePicker
+          source={source}
+          underlying={session.underlying}
+          date={session.date}
+          strikes={strikes}
+          spot={spot}
+          legs={legs}
+          onSource={onSource}
+        />
+        <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
+        <div role="group" aria-label="Drawn as" className={styles.group}>
+          {STYLES.map(([each, text, path]) => (
+            <button
+              key={each}
+              type="button"
+              aria-label={text}
+              title={text}
+              aria-pressed={each === style}
+              disabled={width === 1}
+              onClick={() => onLook({ ...look, style: each })}
+            >
+              <Glyph path={path} />
+            </button>
+          ))}
+        </div>
+        <div className={styles.group}>
+          <button type="button" aria-label="Latest" title="Go to the latest bar" onClick={() => chart.current?.latest()}>
+            <Glyph path={TO_LATEST} />
+          </button>
+          <button type="button" aria-label="Fit" title="Fit the whole day so far" onClick={() => chart.current?.whole()}>
+            <Glyph path={TO_FIT} />
+          </button>
+        </div>
+      </div>
+      <div className={styles.frame}>
+        <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
+        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} />
+        <ReadFailure what="The chart" query={series} />
+        {series.isPending && <p className={styles.reading}>Reading the day…</p>}
+        {near && pointed && seen && (
+          <FillTip at={{ x: pointed.x, y: pointed.y, width: seen.clientWidth, height: seen.clientHeight, lines: tipLines(near) }} />
+        )}
+      </div>
+    </section>
+  )
+}

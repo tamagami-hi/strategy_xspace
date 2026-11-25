@@ -1,0 +1,94 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { ClosedTrade, ReplayPosition } from '../../src/api/types/replay'
+import { PositionList } from '../../src/replay/PositionList'
+import { CE, FUTURE, PE, at, instrumentsOf, position, trade } from './fixtures'
+
+const onShow = vi.fn()
+
+function list(positions: ReplayPosition[], closed: ClosedTrade[] = []) {
+  onShow.mockReset()
+  render(<PositionList positions={positions} closed={closed} instruments={instrumentsOf(CE, PE, FUTURE)} onShow={onShow} />)
+}
+
+function rows(name: string) {
+  return within(screen.getByRole('list', { name })).getAllByRole('listitem')
+}
+
+function pnl(row: HTMLElement) {
+  return row.querySelector('strong') as HTMLElement
+}
+
+describe('PositionList', () => {
+  it('shows each open position in rupees, by its instrument, its leg counted from 1', () => {
+    list([position(), position({ leg: 1, security_id: 73, qty: 65, avg_paise: 9_050, ltp_paise: 9_100, pnl_paise: -3_250 })])
+    expect(screen.getByRole('heading', { name: 'Open (2)' })).toBeInTheDocument()
+    const [sold, bought] = rows('Open positions')
+    expect(within(sold).getByRole('button')).toHaveTextContent('Sell65 NIFTY 25,000 CE')
+    expect(sold).toHaveTextContent('Leg 1: ₹101.70, now ₹90.00')
+    expect(pnl(sold)).toHaveTextContent('₹760.50')
+    expect(pnl(sold)).toHaveAttribute('data-tone', 'gain')
+    expect(within(bought).getByRole('button')).toHaveTextContent('Buy65 NIFTY 25,000 PE')
+    expect(bought).toHaveTextContent('Leg 2: ₹90.50, now ₹91.00')
+    expect(pnl(bought)).toHaveAttribute('data-tone', 'loss')
+  })
+
+  it('says an unknown price and P&L are unknown, never a zero, and with no tone', () => {
+    list([position({ avg_paise: null, ltp_paise: null, pnl_paise: null })])
+    const [row] = rows('Open positions')
+    expect(row).toHaveTextContent('Leg 1: unknown, now unknown')
+    expect(pnl(row)).toHaveTextContent('unknown')
+    expect(pnl(row)).not.toHaveAttribute('data-tone')
+  })
+
+  it('names a future by its name, as no strike is its', () => {
+    list([position({ security_id: 9 })])
+    expect(rows('Open positions')[0]).toHaveTextContent('NIFTY future 2026-11-24')
+  })
+
+  it('shows each closed position with its entry, its exit, its reason and its P&L', () => {
+    list([], [trade()])
+    expect(screen.getByRole('heading', { name: 'Closed (1)' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Open positions' })).not.toBeInTheDocument()
+    const [row] = rows('Closed positions')
+    expect(within(row).getByRole('button')).toHaveTextContent('Sell65 NIFTY 25,000 CE')
+    expect(row).toHaveTextContent('Leg 1: ₹101.70 at 09:20:00, out at ₹120.00 at 09:30:00, stop loss')
+    expect(pnl(row)).toHaveTextContent('-₹1,189.50')
+    expect(pnl(row)).toHaveAttribute('data-tone', 'loss')
+  })
+
+  it('says an unknown exit price and P&L are unknown, and a trade left open is not closed', () => {
+    list([], [
+      trade({ exit_paise: null, pnl_paise: null }),
+      trade({ leg: 1, security_id: 73, exit_ts: null, exit_paise: null, pnl_paise: null, reason: 'expiry' }),
+    ])
+    const [left, gone] = rows('Closed positions')
+    expect(left).toHaveTextContent('Leg 2: ₹101.70 at 09:20:00, not closed')
+    expect(gone).toHaveTextContent('out at unknown at 09:30:00, stop loss')
+    expect(pnl(gone)).toHaveTextContent('unknown')
+  })
+
+  it('puts the last to close first, and keeps each trade of one leg', () => {
+    list([], [
+      trade(),
+      trade({ entry_ts: at(1_000), exit_ts: at(1_500), reason: 'time_exit', pnl_paise: 500 }),
+      trade({ entry_ts: at(950), exit_ts: at(980), reason: 'target', pnl_paise: 700 }),
+    ])
+    expect(rows('Closed positions').map((row) => row.textContent?.split(', ').at(-1))).toEqual(['exit time', 'target', 'stop loss'])
+  })
+
+  it('shows its chart when a position is pressed, open or closed', async () => {
+    list([position()], [trade({ leg: 1, security_id: 73 })])
+    await userEvent.click(screen.getByRole('button', { name: /NIFTY 25,000 CE/ }))
+    expect(onShow).toHaveBeenLastCalledWith(72)
+    await userEvent.click(screen.getByRole('button', { name: /NIFTY 25,000 PE/ }))
+    expect(onShow).toHaveBeenLastCalledWith(73)
+  })
+
+  it('says there is no position yet', () => {
+    list([])
+    expect(screen.getByText('No position yet')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+})

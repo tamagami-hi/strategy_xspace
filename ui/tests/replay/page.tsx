@@ -1,14 +1,14 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Catalogue, MarketStatus } from '../../src/api/types'
+import type { Instrument } from '../../src/api/types/replay'
 import { type Route, type Sent, json } from '../pages/admin/serve'
 import { FakeEventSource } from '../support/fakeEventSource'
 import { CLOSED, renderAt } from '../support/routed'
-import { GRID, T0 } from './fixtures'
+import { ATM, CE, CHAIN, GRID, HIGHER_CE, PE, T0, stubFrames } from './fixtures'
 
 export const DAY = '2026-10-29'
 export const PATH = `/replay?date=${DAY}&underlying=NIFTY`
-export const SPOT_PATH = `/api/v1/market/instruments?q=NIFTY&kind=IDX&date=${DAY}&limit=20`
 export const CLOSE_TS = Date.UTC(2026, 10, 4, 10, 10)
 export const SESSION: MarketStatus = {
   ...CLOSED,
@@ -38,38 +38,72 @@ const CATALOGUE: Catalogue = {
     },
   ],
 }
-const SPOT = {
-  security_id: 1,
-  key: 'IDX:NSE:NIFTY',
-  kind: 'IDX',
-  underlying: 'NIFTY',
-  expiry: null,
-  strike_paise: null,
-  option_type: null,
-  first_date: '2026-01-01',
-  last_date: '2026-10-30',
-}
 const DAYS = {
   days: [
     { date: '2026-08-20', in_store: false, seconds: null, expiry: '2026-08-25', schema_version: 1, axis_trusted: false },
+    { date: '2026-10-28', in_store: false, seconds: null, expiry: '2026-11-03', schema_version: 2, axis_trusted: true },
     { date: DAY, in_store: true, seconds: 22_460, expiry: '2026-11-03', schema_version: 2, axis_trusted: true },
   ],
 }
+const STRATEGIES = {
+  items: [{ id: 's1', name: 'straddle', latest_version: 3, updated_ts: 0, runs: 1, underlyings: ['NIFTY'] }],
+  next_cursor: null,
+  total: 1,
+}
+const STRATEGY = {
+  id: 's1',
+  name: 'straddle',
+  latest_version: 3,
+  versions: [3, 2, 1].map((version) => ({ version, created_ts: 0, underlying: 'NIFTY' })),
+}
+export const PICKING: Record<string, Route> = {
+  'GET /api/v1/strategies?limit=500': json(STRATEGIES),
+  'GET /api/v1/strategies/s1': json(STRATEGY),
+}
 
-export function seriesPath(toTs: number, field = 'spot_price', security = 1) {
-  return `/api/v1/market/series?security_id=${security}&date=${DAY}&fields=${field}&from_ts=${T0}&to_ts=${toTs}`
+export function seriesPath(of: string, strike?: number) {
+  return `/api/v1/replays/r1/series?of=${of}${strike === undefined ? '' : `&strike_paise=${strike}`}`
+}
+
+export function dayOf(values: (number | null)[], from = 0) {
+  return { from_ts: T0, after: values.map((_, index) => from + index), value: values }
+}
+
+export function rising(count: number, from = ATM) {
+  return Array.from({ length: count }, (_, second) => from + second)
+}
+
+export function openedReply(id = 'r1', more: object = {}) {
+  return { replay_id: id, grid: GRID, chain: CHAIN, ...more }
+}
+
+function instrumentRoutes(...instruments: Instrument[]): Record<string, Route> {
+  return Object.fromEntries(
+    instruments.map((each) => [`GET /api/v1/market/instruments/${each.security_id}`, json(each)] as const),
+  )
 }
 
 export function replayRoutes(overrides: Record<string, Route> = {}): Record<string, Route> {
   return {
     'GET /api/v1/market/underlyings': json(CATALOGUE),
     'GET /api/v1/market/days?source=index:NIFTY': json({ ...DAYS }),
-    [`GET ${SPOT_PATH}`]: json({ items: [SPOT], next_cursor: null, total: 1 }),
-    [`GET ${seriesPath(T0)}`]: json({ rows: [{ ts: T0, spot_price: 2_500_000 }], gaps: [] }),
+    ...instrumentRoutes(CE, PE, HIGHER_CE),
+    [`GET ${seriesPath('spot')}`]: json(dayOf(rising(400))),
     'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),
     'GET /api/v1/brokerage-plans': json({ items: [] }),
-    'POST /api/v1/replays': json({ replay_id: 'r1', grid: GRID }, 201),
-    'GET /api/v1/replays/r1': json({ ts: T0, speed: 1, playing: false, spot_paise: 2_500_000, vix_x100: 1425, chart_points: [], positions: [], pnl: null, chain_version: 0 }),
+    'POST /api/v1/replays': json(openedReply(), 201),
+    'GET /api/v1/replays/r1': json({
+      ts: T0,
+      speed: 1,
+      playing: false,
+      spot_paise: ATM,
+      vix_x100: 1425,
+      chart_points: [],
+      positions: [],
+      closed: [],
+      pnl: null,
+      chain_version: 0,
+    }),
     'POST /api/v1/replays/r1/control': json({ state: {} }),
     'DELETE /api/v1/replays/r1': () => new Response(null, { status: 204 }),
     ...overrides,
@@ -88,14 +122,45 @@ export function controls(sent: Sent[]) {
   return sent.filter((each) => each.path.endsWith('/control')).map((each) => each.body)
 }
 
+export function seriesRead(sent: Sent[]) {
+  return sent.filter((each) => each.path.includes('/series')).map((each) => each.path)
+}
+
 export async function pressWatch() {
   await userEvent.click(await screen.findByRole('button', { name: 'Watch the day' }))
 }
 
-export async function watch(path = PATH, routes: Record<string, Route> = replayRoutes()) {
+export async function changeTheDay() {
+  await userEvent.click(screen.getByRole('button', { name: 'Change the day' }))
+}
+
+export async function pickTheStraddle() {
+  await screen.findByRole('option', { name: 'straddle (NIFTY)' })
+  await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
+  await screen.findByRole('option', { name: 'version 3' })
+}
+
+async function watching(path: string, routes: Record<string, Route>, before: () => Promise<void>) {
   const rendered = renderAt(path, routes)
   await screen.findByRole('option', { name: /2026-10-29/ })
+  await before()
   await pressWatch()
   await screen.findByRole('timer', { name: 'Replay clock' })
   return { ...rendered, stream: streamOf() }
+}
+
+export function watch(path = PATH, routes: Record<string, Route> = replayRoutes()) {
+  return watching(path, routes, () => Promise.resolve())
+}
+
+export function watchWithTheStraddle(routes: Record<string, Route> = {}) {
+  return watching(PATH, replayRoutes({ ...PICKING, ...routes }), pickTheStraddle)
+}
+
+export function sender(stream: FakeEventSource, frames: ReturnType<typeof stubFrames>) {
+  return (...events: [kind: string, data: unknown][]) =>
+    act(() => {
+      events.forEach(([kind, data]) => stream.send(kind, data))
+      frames.run()
+    })
 }

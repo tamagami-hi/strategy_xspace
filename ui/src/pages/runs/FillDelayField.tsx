@@ -3,9 +3,9 @@ import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { type TouchChoice, delayOf, isTouch, touchAfter } from './setup'
 
-const EXPLAINED =
+export const EXPLAINED =
   'An order decided at one second fills at the bid or ask this many seconds later, or at the next captured second after that: 0 is the same second, 1 the next.'
-const NO_DELAY = 'A delay is a bid-or-ask model’s.'
+export const NO_DELAY = 'A delay is a bid-or-ask model’s.'
 
 export function FillDelayField({
   fillModel,

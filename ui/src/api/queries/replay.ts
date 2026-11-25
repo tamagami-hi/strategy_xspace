@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { getJson } from '../client'
 import type { Page } from '../types'
 import type { Chain } from '../types/market'
+import type { ReplaySeriesReply } from '../../replay/charts/daySeries'
 import type {
-  BarsReply,
   Instrument,
   MarketDays,
   NewReplay,
@@ -12,7 +12,6 @@ import type {
   ReplayState,
   RunToAttach,
   SeriesReply,
-  Timeframe,
 } from '../types/replay'
 import { useSend } from './admin'
 import { runKey } from './results'
@@ -97,15 +96,9 @@ export function readReplayChain(id: string, ts: number) {
   return getJson<Chain>(`${REPLAYS}/${id}/chain?ts=${ts}`)
 }
 
-export async function readSpot(underlying: string, kind: Instrument['kind'], date: string) {
-  const page = await getJson<Page<Instrument>>(
-    `${MARKET}/instruments?q=${encodeURIComponent(underlying)}&kind=${kind}&date=${date}&limit=${INSTRUMENT_LIMIT}`,
-  )
-  const spot = page.items.find((each) => each.key.endsWith(`:${underlying}`))
-  if (!spot) {
-    throw new Error(`The archive lists no spot for ${underlying}`)
-  }
-  return spot
+export function readReplaySeries(id: string, of: string, strike: number | null) {
+  const at = strike === null ? '' : `&strike_paise=${strike}`
+  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=${of}${at}`)
 }
 
 export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked) {
@@ -114,15 +107,15 @@ export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked)
   )
 }
 
-export function readBars(security: number, date: string, timeframe: Timeframe) {
-  return getJson<BarsReply>(`${MARKET}/bars?security_id=${security}&date=${date}&timeframe=${timeframe}&source=derived`)
-}
-
-export function useInstrument(id: number | null) {
-  return useQuery({
+export function instrumentQuery(id: number | null) {
+  return {
     queryKey: ['market', 'instrument', id],
     queryFn: () => getJson<Instrument>(`${MARKET}/instruments/${id}`),
     enabled: id !== null,
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  }
+}
+
+export function useInstrument(id: number | null) {
+  return useQuery(instrumentQuery(id))
 }

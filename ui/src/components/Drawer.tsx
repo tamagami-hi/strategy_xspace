@@ -2,6 +2,7 @@ import { type ReactNode, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import styles from '../styles/overlays.module.css'
 import { CloseIcon } from './icons'
+import { overlayRoot } from './overlayRoot'
 import { useFocusTrap } from './useFocusTrap'
 
 export function Drawer({
@@ -44,6 +45,6 @@ export function Drawer({
         <div className={styles.drawerBody}>{children}</div>
       </div>
     </div>,
-    document.body,
+    overlayRoot(),
   )
 }

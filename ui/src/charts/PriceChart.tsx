@@ -1,17 +1,15 @@
 import {
-  CandlestickSeries,
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type ITimeScaleApi,
   LineSeries,
   type MouseEventParams,
-  type SeriesType,
   type Time,
   createChart,
   createSeriesMarkers,
 } from 'lightweight-charts'
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from '../styles/components.module.css'
 import { type ChartTheme, chartTheme, useChartTheme } from './chartTheme'
 import { chartTime } from './chartTime'
@@ -32,18 +30,6 @@ export interface LinePoint {
   value: number | null
 }
 
-export interface Bar {
-  ts: number
-  open: number
-  high: number
-  low: number
-  close: number
-}
-
-export interface PriceChartHandle {
-  append: (points: LinePoint[]) => void
-}
-
 function lineDatum({ ts, value }: LinePoint) {
   return value === null ? { time: chartTime(ts) } : { time: chartTime(ts), value }
 }
@@ -58,24 +44,8 @@ function lineData(points: LinePoint[]) {
   )
 }
 
-function barDatum({ ts, open, high, low, close }: Bar) {
-  return { time: chartTime(ts), open, high, low, close }
-}
-
-function drawnTimes(bars: Bar[] | undefined, points: LinePoint[] | undefined): number[] {
-  if (bars) {
-    return bars.map((bar) => chartTime(bar.ts))
-  }
-  return (points ?? []).filter((point) => point.value !== null).map((point) => chartTime(point.ts))
-}
-
-function fitWidth(chart: IChartApi, live: boolean, count: number, spacing: number) {
-  const scale = chart.timeScale()
-  if (live && count * spacing < scale.width()) {
-    scale.applyOptions({ barSpacing: spacing })
-    return
-  }
-  scale.fitContent()
+function drawnTimes(points: LinePoint[]): number[] {
+  return points.filter((point) => point.value !== null).map((point) => chartTime(point.ts))
 }
 
 function nearestFills(fills: ReadonlyMap<number, readonly string[]>, scale: ITimeScaleApi<Time>, x: number) {
@@ -122,40 +92,30 @@ function firstOptions(theme: ChartTheme) {
   return { ...options, autoSize: true, timeScale: { ...options.timeScale, minBarSpacing: MIN_BAR_SPACING } }
 }
 
-function seriesOptions(candles: boolean, theme: ChartTheme) {
-  return candles
-    ? { upColor: theme.gain, downColor: theme.loss, wickUpColor: theme.gain, wickDownColor: theme.loss, borderVisible: false }
-    : { color: theme.series[0], lineWidth: LINE_WIDTH }
+function seriesOptions(theme: ChartTheme) {
+  return { color: theme.series[0], lineWidth: LINE_WIDTH } as const
 }
 
 export function PriceChart({
   label,
   points,
-  bars,
   marks = NO_MARKS,
   price,
-  ref,
 }: {
   label: string
-  points?: LinePoint[]
-  bars?: Bar[]
+  points: LinePoint[]
   marks?: Mark[]
   price?: (value: number) => string
-  ref?: Ref<PriceChartHandle>
 }) {
   const node = useRef<HTMLDivElement>(null)
   const made = useRef<IChartApi | null>(null)
-  const series = useRef<ISeriesApi<SeriesType> | null>(null)
+  const series = useRef<ISeriesApi<'Line'> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
-  const last = useRef<LinePoint | null>(null)
-  const spacing = useRef(0)
   const fills = useRef(NO_FILLS)
   const [tip, setTip] = useState<FillTipAt | null>(null)
-  const candles = bars !== undefined
-  const live = ref !== undefined
   const theme = useChartTheme()
-  const times = useMemo(() => drawnTimes(bars, points), [bars, points])
-  const shown = useMemo(() => placed(marks, times, candles), [marks, times, candles])
+  const times = useMemo(() => drawnTimes(points), [points])
+  const shown = useMemo(() => placed(marks, times, false), [marks, times])
   useEffect(() => {
     const box = node.current
     if (!box) {
@@ -163,9 +123,8 @@ export function PriceChart({
     }
     const chart = createChart(box, firstOptions(chartTheme()))
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
-    series.current = candles ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
+    series.current = chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])
-    spacing.current = chart.timeScale().options().barSpacing
     chart.subscribeCrosshairMove((param) => setTip(tipAt(param, fills.current, chart, box)))
     made.current = chart
     return () => {
@@ -175,34 +134,19 @@ export function PriceChart({
       markers.current = null
       setTip(null)
     }
-  }, [candles, price])
+  }, [price])
   useEffect(() => {
-    if (!made.current || !series.current) {
-      return
-    }
-    const data = bars ? bars.map(barDatum) : lineData(points ?? [])
-    series.current.setData(data)
-    fitWidth(made.current, live, data.length, spacing.current)
-    last.current = points?.at(-1) ?? null
-  }, [bars, points, live])
+    series.current?.setData(lineData(points))
+    made.current?.timeScale().fitContent()
+  }, [points])
   useEffect(() => {
     fills.current = fillsAt(shown)
   }, [shown])
   useEffect(() => {
     made.current?.applyOptions(chartOptions(theme))
-    series.current?.applyOptions(seriesOptions(candles, theme))
+    series.current?.applyOptions(seriesOptions(theme))
     markers.current?.setMarkers(markersOf(shown, theme))
-  }, [candles, shown, price, theme])
-  useImperativeHandle(ref, () => ({
-    append: (fresh) =>
-      fresh.forEach((point) => {
-        if (point.value === null && last.current?.value !== null && last.current) {
-          series.current?.update(hidesNextSegment(last.current))
-        }
-        series.current?.update(lineDatum(point))
-        last.current = point
-      }),
-  }))
+  }, [shown, price, theme])
   return (
     <div className={styles.priceFrame}>
       <div ref={node} role="img" aria-label={label} className={styles.price} />

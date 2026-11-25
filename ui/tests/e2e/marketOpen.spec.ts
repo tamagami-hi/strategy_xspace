@@ -59,9 +59,8 @@ test('with the hold off, a backtest runs while the session is open and no page s
     const after = await (await page.request.get('/api/v1/market/status')).json()
     expect(after.session_open).toBe(true)
     await fromTheMenu(page, 'Replay')
-    const picker = page.getByRole('group', { name: 'Strategy' })
-    await expect(picker.getByRole('combobox').first()).toBeEnabled()
-    await expect(picker).not.toContainText(/can be attached again/)
+    await expect(page.getByRole('combobox', { name: 'Strategy', exact: true })).toBeEnabled()
+    await expect(page.getByRole('form', { name: 'Open a day' })).not.toContainText(/can be attached again/)
   } finally {
     await closeTheSessionToday(page)
   }

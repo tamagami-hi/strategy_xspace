@@ -1,0 +1,69 @@
+export const WIDTHS = [
+  [1, '1s'],
+  [5, '5s'],
+  [15, '15s'],
+  [60, '1m'],
+  [180, '3m'],
+  [300, '5m'],
+  [900, '15m'],
+] as const
+
+export type Width = (typeof WIDTHS)[number][0]
+export type Style = 'candles' | 'line'
+
+export const LAYOUTS = [
+  ['one', 'One chart', 1],
+  ['columns', 'Two charts side by side', 2],
+  ['rows', 'Two charts, one above the other', 2],
+  ['three', 'One large chart and two small', 3],
+  ['four', 'Four charts', 4],
+] as const
+
+export type LayoutName = (typeof LAYOUTS)[number][0]
+
+export interface PaneLook {
+  width: Width
+  style: Style
+}
+
+export interface Remembered {
+  layout: LayoutName
+  looks: PaneLook[]
+}
+
+export const MOST_PANES = 4
+const KEY = 'strategyspace.replay.charts'
+const FIRST_LOOK: PaneLook = { width: 60, style: 'candles' }
+const FIRST: Remembered = { layout: 'one', looks: [] }
+
+export function panesOf(layout: LayoutName) {
+  return LAYOUTS.find(([name]) => name === layout)?.[2] ?? 1
+}
+
+export function lookAt(looks: readonly PaneLook[], at: number): PaneLook {
+  return looks.at(at) ?? FIRST_LOOK
+}
+
+function isLook(value: unknown): value is PaneLook {
+  const look = value as Partial<PaneLook> | null
+  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line')
+}
+
+export function remembered(): Remembered {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Remembered> | null
+    const layout = LAYOUTS.find(([name]) => name === kept?.layout)?.[0] ?? FIRST.layout
+    const looks = Array.isArray(kept?.looks) ? kept.looks.slice(0, MOST_PANES).map((look) => (isLook(look) ? look : FIRST_LOOK)) : FIRST.looks
+    return { layout, looks }
+  } catch {
+    return FIRST
+  }
+}
+
+export function remember(kept: Remembered) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(kept))
+  } catch {
+    return
+  }
+}

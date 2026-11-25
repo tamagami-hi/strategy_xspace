@@ -4,11 +4,11 @@ import type { StrategyRow } from '../api/types/strategies'
 import { paise } from '../builder/draft'
 import { Choose } from '../builder/fields'
 import { Problems, problemsOf } from '../pages/admin/Problems'
-import { FillDelayField } from '../pages/runs/FillDelayField'
 import { PlanCover } from '../pages/runs/PlanCover'
 import { planChoices } from '../pages/runs/planCover'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
+import { DelayField } from './DelayField'
 import { type StrategyChoice, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
@@ -70,7 +70,7 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
   const { picked, onPicked, versions, latest, covering } = choice
   const badCapital = typeof paise(picked.capital) === 'string'
   return (
-    <>
+    <div className={styles.settings}>
       <label>
         Version
         <select
@@ -84,20 +84,20 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
           ))}
         </select>
       </label>
-      <div role="radiogroup" aria-label="Fill model" className={styles.choices}>
-        {FILL_MODELS.map(([model, label]) => (
-          <label key={model}>
-            <input
-              type="radio"
-              name="replay_fill_model"
-              checked={picked.fillModel === model}
-              onChange={() => onPicked({ ...picked, ...modelChosen(model, picked.fillDelay) })}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <FillDelayField
+      <label>
+        Fills at
+        <select
+          value={picked.fillModel}
+          onChange={(event) => onPicked({ ...picked, ...modelChosen(event.target.value as FillModel, picked.fillDelay) })}
+        >
+          {FILL_MODELS.map(([model, label]) => (
+            <option key={model} value={model}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <DelayField
         fillModel={picked.fillModel}
         fillDelay={picked.fillDelay}
         onChange={(change) => onPicked({ ...picked, ...change })}
@@ -109,8 +109,8 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
           inputMode="decimal"
           onChange={(event) => onPicked({ ...picked, capital: event.target.value })}
         />
+        {badCapital && <span className={styles.problem}>Capital must be a sum of rupees</span>}
       </label>
-      {badCapital && <p className={styles.problem}>Capital must be a sum of rupees</p>}
       <Choose
         label="Brokerage plan"
         value={picked.plan}
@@ -118,7 +118,7 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
         onChange={(plan) => onPicked({ ...picked, plan })}
       />
       <Covered choice={choice} range={range} />
-    </>
+    </div>
   )
 }
 
@@ -130,7 +130,37 @@ function StrategyOption({ row, underlying }: { row: StrategyRow; underlying: str
   )
 }
 
-export function StrategyPicker({
+export function StrategySelect({
+  choice,
+  fromRun,
+  underlying,
+}: {
+  choice: StrategyChoice
+  fromRun: boolean
+  underlying: string
+}) {
+  const { strategies, picked, onPicked, held } = choice
+  if (fromRun) {
+    return null
+  }
+  return (
+    <label>
+      Strategy
+      <select
+        value={picked.strategy}
+        disabled={held}
+        onChange={(event) => onPicked({ ...picked, strategy: event.target.value, version: null })}
+      >
+        <option value="">none, only watch the day</option>
+        {(strategies.data?.items ?? []).map((each) => (
+          <StrategyOption key={each.id} row={each} underlying={underlying} />
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export function StrategySettings({
   choice,
   fromRun,
   underlying,
@@ -141,33 +171,20 @@ export function StrategyPicker({
   underlying: string
   date: string
 }) {
-  const { strategies, picked, onPicked, held } = choice
+  const { strategies, picked, held } = choice
   const rows = strategies.data?.items ?? []
   const range = date === '' ? null : { from: date, to: date }
   if (fromRun) {
     return <RunNote choice={choice} range={range} />
   }
   return (
-    <fieldset disabled={held} className={styles.picker}>
-      <legend>Strategy</legend>
-      <label>
-        Strategy
-        <select
-          value={picked.strategy}
-          onChange={(event) => onPicked({ ...picked, strategy: event.target.value, version: null })}
-        >
-          <option value="">none, only watch the day</option>
-          {rows.map((each) => (
-            <StrategyOption key={each.id} row={each} underlying={underlying} />
-          ))}
-        </select>
-      </label>
-      {rows.some((each) => !tradesIt(each.underlyings, underlying)) && (
+    <>
+      {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} />}
+      {!held && rows.some((each) => !tradesIt(each.underlyings, underlying)) && (
         <p className={styles.note}>A strategy that does not trade {underlying} cannot be attached to this day.</p>
       )}
-      {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} />}
       {held && <p className={styles.note}>{heldText(choice)}</p>}
       <ReadFailure what="The strategies" query={strategies} alone={problemsOf} />
-    </fieldset>
+    </>
   )
 }

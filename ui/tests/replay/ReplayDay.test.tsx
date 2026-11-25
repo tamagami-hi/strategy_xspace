@@ -1,0 +1,166 @@
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { changes, json } from '../pages/admin/serve'
+import { renderAt } from '../support/routed'
+import { state } from './fixtures'
+import { resetCharts } from './lightweightCharts'
+import { DAY, PATH, PICKING, changeTheDay, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
+
+vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
+
+function form() {
+  return screen.queryByRole('form', { name: 'Open a day' })
+}
+
+describe('choosing the day', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it('offers the days of the chosen underlying and opens one on asking, not before', async () => {
+    const { sent } = renderAt(PATH, replayRoutes())
+    await screen.findByRole('option', { name: /2026-10-29/ })
+    expect(changes(sent)).toEqual([])
+    await pressWatch()
+    const clock = await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(clock).toHaveTextContent('09:15:00')
+    expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/api/v1/replays', csrf: 'the-csrf' })
+    expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'NIFTY' })
+    expect(streamOf().url).toBe('/api/v1/replays/r1/stream')
+  })
+
+  it('offers the newest day first, and says which is slower for not being in the store', async () => {
+    renderAt('/replay?underlying=NIFTY', replayRoutes())
+    await screen.findByRole('option', { name: DAY })
+    const days = [...screen.getByLabelText<HTMLSelectElement>('Day').options].map((each) => each.textContent)
+    expect(days).toEqual(['choose one', DAY, '2026-10-28 (not stored yet, slower)', '2026-08-20 (axis untrusted, left out)'])
+  })
+
+  it('lists a day whose axis is untrusted but will not open it', async () => {
+    renderAt('/replay?underlying=NIFTY', replayRoutes())
+    expect(await screen.findByRole('option', { name: /2026-08-20/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+  })
+
+  it('shows why the days could not be read, and opens nothing', async () => {
+    renderAt('/replay?underlying=NIFTY', replayRoutes({
+      'GET /api/v1/market/days?source=index:NIFTY': json({ error: { code: 'internal', message: 'the server failed' } }, 500),
+    }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('the server failed')
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+  })
+
+  it('says why a day could not be opened, and keeps the choices to try again', async () => {
+    renderAt(PATH, replayRoutes({ 'POST /api/v1/replays': json({ error: { code: 'not_found', message: 'no such day' } }, 404) }))
+    await screen.findByRole('option', { name: DAY })
+    await pressWatch()
+    expect(await screen.findByRole('alert')).toHaveTextContent('no such day')
+    expect(form()).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeEnabled()
+  })
+
+  it('folds to one line once a day is watched, and opens again to change it or to keep it', async () => {
+    await watch()
+    expect(screen.getByText(`Watching ${DAY}, NIFTY, without a strategy`)).toBeInTheDocument()
+    expect(form()).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change the day' })).toHaveAttribute('aria-expanded', 'false')
+    await changeTheDay()
+    expect(form()).toBeVisible()
+    expect(screen.getByLabelText('Day')).toHaveValue(DAY)
+    await userEvent.click(screen.getByRole('button', { name: 'Keep this day' }))
+    expect(form()).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change the day' })).toBeInTheDocument()
+  })
+
+  it('names the strategy watched and that brokerage is left out without a plan', async () => {
+    await watchWithTheStraddle()
+    expect(screen.getByText(`Watching ${DAY}, NIFTY, with straddle, version 3, excl. brokerage`)).toBeInTheDocument()
+  })
+
+  it("puts the strategy's settings in a row of their own, only once one is picked", async () => {
+    renderAt(PATH, replayRoutes(PICKING))
+    await screen.findByRole('option', { name: 'straddle (NIFTY)' })
+    for (const name of ['Version', 'Fills at', 'Fill delay, seconds', 'Capital, ₹', 'Brokerage plan']) {
+      expect(screen.queryByLabelText(name)).not.toBeInTheDocument()
+    }
+    await userEvent.selectOptions(screen.getByLabelText('Strategy'), 's1')
+    for (const name of ['Version', 'Fills at', 'Fill delay, seconds', 'Capital, ₹', 'Brokerage plan']) {
+      expect(await screen.findByLabelText(name)).toBeInTheDocument()
+    }
+  })
+})
+
+describe('one day at a time', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it('closes the session on leaving the page, and stops the stream', async () => {
+    const { sent, router, stream } = await watch()
+    await act(() => router.navigate({ to: '/jobs' }))
+    await waitFor(() => expect(changes(sent).at(-1)).toMatchObject({ method: 'DELETE', path: '/api/v1/replays/r1' }))
+    expect(changes(sent).at(-1)?.csrf).toBe('the-csrf')
+    expect(stream.closed).toBe(true)
+  })
+
+  it('closes an older session first when another is opened, and says so', async () => {
+    let opened = 0
+    const routes = replayRoutes({
+      'POST /api/v1/replays': () => {
+        opened += 1
+        return Response.json(openedReply(`r${opened}`), { status: 201 })
+      },
+      'GET /api/v1/replays/r2': json(state(0, { playing: false })),
+    })
+    const { sent, stream } = await watch(PATH, routes)
+    await changeTheDay()
+    await pressWatch()
+    await screen.findByText(`The earlier replay of ${DAY}, NIFTY, was closed first.`)
+    expect(changes(sent).map((each) => `${each.method} ${each.path}`)).toEqual([
+      'POST /api/v1/replays',
+      'DELETE /api/v1/replays/r1',
+      'POST /api/v1/replays',
+    ])
+    expect(stream.closed).toBe(true)
+    expect(streamOf('r2').closed).toBe(false)
+    await waitFor(() => expect(form()).not.toBeInTheDocument())
+  })
+
+  it('opens the next session even when the older one had already gone', async () => {
+    const routes = replayRoutes({
+      'DELETE /api/v1/replays/r1': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    const { sent } = await watch(PATH, routes)
+    await changeTheDay()
+    await pressWatch()
+    await waitFor(() => expect(changes(sent).at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/replays' }))
+    expect(changes(sent)).toHaveLength(3)
+  })
+
+  it('opens the choices again when the next day could not be opened', async () => {
+    let opened = 0
+    const routes = replayRoutes({
+      'POST /api/v1/replays': () => {
+        opened += 1
+        return opened === 1
+          ? Response.json(openedReply(), { status: 201 })
+          : Response.json({ error: { code: 'not_found', message: 'no such day' } }, { status: 404 })
+      },
+    })
+    await watch(PATH, routes)
+    await changeTheDay()
+    await pressWatch()
+    expect(await screen.findByRole('alert')).toHaveTextContent('no such day')
+    expect(form()).toBeVisible()
+    expect(screen.queryByText(/^Watching/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('timer', { name: 'Replay clock' })).not.toBeInTheDocument()
+  })
+
+  it("says so when the server closed a session of this user's that this page did not hold", async () => {
+    await watch(PATH, replayRoutes({ 'POST /api/v1/replays': json(openedReply('r1', { closed_replay_id: 'r0' }), 201) }))
+    expect(screen.getByText('An older replay of yours was closed first.')).toBeInTheDocument()
+  })
+})

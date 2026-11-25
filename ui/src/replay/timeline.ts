@@ -1,0 +1,135 @@
+import type { ClosedTrade, ReplayEvent, ReplayFill, ReplayGapEvent } from '../api/types/replay'
+import { readableDetail } from '../format/detail'
+import { eventName } from '../format/events'
+import { formatRupees } from '../format/rupees'
+import { istSeconds } from '../format/time'
+import { reasonName } from '../format/reasons'
+import { shortName } from './instrumentLabel'
+import type { InstrumentsOf } from './useInstrumentsOf'
+
+export const KINDS = [
+  ['trade', 'Trades'],
+  ['strategy', 'Strategy'],
+  ['data', 'Data'],
+  ['order', 'Orders'],
+] as const
+
+export type Kind = (typeof KINDS)[number][0]
+export type Mood = 'buy' | 'sell' | 'alert' | 'plain'
+
+export interface Happening {
+  key: string
+  ts: number
+  kind: Kind
+  mood: Mood
+  title: string
+  detail: string
+  pnl: number | null | undefined
+}
+
+const ENTRIES: readonly string[] = ['entry', 're_entry']
+const SENTENCES: Record<string, string> = {
+  breakout: 'The range broke',
+  entry_delayed: 'Entry later than its time',
+  lazy_armed: 'A lazy leg is armed',
+  level_unknown: 'A stop or target level is not known',
+  lot_disagreement: 'Two lot sizes disagree',
+  no_risk_free_rate: 'No repo rate for the Greeks',
+  overall_reentry_armed: 'The whole strategy waits to enter again',
+  range_unknown: "The range's earlier days are not known",
+  seen_price_unknown: 'The price at the decision was not seen',
+  skip_day: 'The strategy stays out today',
+  square_off: 'Squared off',
+  trail_to_breakeven: 'The stop moved to the entry price',
+  unresolved_leg: 'A leg could not be chosen',
+}
+const ALERTS: readonly string[] = [
+  'entry_missed',
+  'entry_unfilled',
+  'holding_unclosed',
+  'level_unknown',
+  'order_lapsed',
+  'order_refused',
+  'seen_price_unknown',
+  'skip_day',
+  'skip_filter',
+  'unfilled_at_close',
+  'unresolved_leg',
+  'warning',
+]
+
+function parsed(detail: string): unknown {
+  try {
+    return JSON.parse(detail)
+  } catch {
+    return detail
+  }
+}
+
+function legText(leg: number | null) {
+  return leg === null ? null : `Leg ${leg + 1}`
+}
+
+function joined(parts: readonly (string | null)[]) {
+  return parts.filter((part) => part !== null && part !== '').join(', ')
+}
+
+function closedBy(fill: ReplayFill, closed: readonly ClosedTrade[]) {
+  return closed.find((trade) => trade.leg === fill.leg && trade.security_id === fill.security_id && trade.exit_ts === fill.ts)
+}
+
+function ofFill(fill: ReplayFill, closed: readonly ClosedTrade[], instruments: InstrumentsOf): Happening {
+  const { ts, leg, side, qty, price_paise: price, reason, security_id: id } = fill
+  const entry = ENTRIES.includes(reason)
+  const verb = side === 'buy' ? (entry ? 'Bought' : 'Bought back') : entry ? 'Sold' : 'Sold out'
+  return {
+    key: `fill ${ts} ${leg} ${id} ${side}`,
+    ts,
+    kind: 'trade',
+    mood: side,
+    title: `${verb} ${qty} ${shortName(instruments.get(id))} at ${formatRupees(price)}`,
+    detail: joined([legText(leg), reasonName(reason)]),
+    pnl: entry ? undefined : closedBy(fill, closed)?.pnl_paise,
+  }
+}
+
+function ofEvent({ ts, kind, leg, security_id: id, detail }: ReplayEvent, at: number, instruments: InstrumentsOf): Happening {
+  const instrument = id === null ? null : shortName(instruments.get(id))
+  return {
+    key: `event ${ts} ${kind} ${leg} ${id} ${at}`,
+    ts,
+    kind: kind === 'order' ? 'order' : 'strategy',
+    mood: ALERTS.includes(kind) ? 'alert' : 'plain',
+    title: SENTENCES[kind] ?? eventName(kind),
+    detail: joined([legText(leg), instrument, readableDetail(parsed(detail))]),
+    pnl: undefined,
+  }
+}
+
+function ofGap({ from_ts: ts, to_ts: to }: ReplayGapEvent): Happening {
+  return { key: `gap ${ts}`, ts, kind: 'data', mood: 'alert', title: 'No data captured', detail: `until ${istSeconds(to)}`, pnl: undefined }
+}
+
+export function happenings(
+  fills: readonly ReplayFill[],
+  events: readonly ReplayEvent[],
+  gaps: readonly ReplayGapEvent[],
+  closed: readonly ClosedTrade[],
+  instruments: InstrumentsOf,
+): Happening[] {
+  const all = [
+    ...gaps.map(ofGap),
+    ...events.map((event, at) => ofEvent(event, at, instruments)),
+    ...fills.map((fill) => ofFill(fill, closed, instruments)),
+  ]
+  return all.toSorted((left, right) => right.ts - left.ts)
+}
+
+export function byMinute(rows: readonly Happening[]): [string, Happening[]][] {
+  const minutes = new Map<string, Happening[]>()
+  for (const row of rows) {
+    const minute = istSeconds(row.ts).slice(0, 5)
+    minutes.set(minute, [...(minutes.get(minute) ?? []), row])
+  }
+  return [...minutes]
+}

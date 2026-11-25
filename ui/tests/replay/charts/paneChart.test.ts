@@ -1,0 +1,228 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chartTime } from '../../../src/charts/chartTime'
+import type { Mark } from '../../../src/charts/fillMarks'
+import type { Bar, Candle } from '../../../src/replay/charts/candles'
+import type { Style } from '../../../src/replay/charts/layouts'
+import { createPaneChart, priceText } from '../../../src/replay/charts/paneChart'
+import { OTHER_THEME, THEME } from '../../charts/themes'
+import { at } from '../fixtures'
+import { chartOf, resetCharts } from '../lightweightCharts'
+
+vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
+
+function candle(second: number, close: number): Candle {
+  return { start: at(second), open: close, high: close + 2, low: close - 2, close, seconds: 60 }
+}
+
+function bar(second: number, close: number | null): Bar {
+  return { start: at(second), candle: close === null ? null : candle(second, close) }
+}
+
+function datum(second: number, close: number) {
+  return { time: chartTime(at(second)), open: close, high: close + 2, low: close - 2, close }
+}
+
+function mark(second: number, side: Mark['side'], text = `${side} at ${second}`): Mark {
+  return { ts: at(second), side, text }
+}
+
+function paneOf(style: Style) {
+  const box = document.createElement('div')
+  box.setAttribute('aria-label', 'the chart')
+  const onPoint = vi.fn()
+  return { pane: createPaneChart(box, style, THEME, onPoint), chart: chartOf('the chart'), onPoint }
+}
+
+describe('a pane chart', () => {
+  beforeEach(() => {
+    resetCharts()
+    document.documentElement.style.fontSize = '1rem'
+  })
+
+  afterEach(() => {
+    document.documentElement.style.fontSize = ''
+  })
+
+  it('draws candles on IST times, and goes to the latest only when it draws afresh', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawBars([bar(0, 100), bar(60, 104)], true)
+    expect(chart.series().kind).toBe('candles')
+    expect(chart.data()).toEqual([datum(0, 100), datum(60, 104)])
+    expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
+    pane.drawBars([bar(60, 106), bar(120, 107)], false)
+    expect(chart.data()).toEqual([datum(0, 100), datum(60, 106), datum(120, 107)])
+    expect(chart.series().setData).toHaveBeenCalledOnce()
+    expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the place of a bar with nothing known, on candles drawn afresh and appended', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawBars([bar(0, 100), bar(60, null), bar(120, 104)], true)
+    pane.drawBars([bar(180, null), bar(240, 105)], false)
+    expect(chart.data()).toEqual([
+      datum(0, 100),
+      { time: chartTime(at(60)) },
+      datum(120, 104),
+      { time: chartTime(at(180)) },
+      datum(240, 105),
+    ])
+  })
+
+  it('draws a line afresh without what it drew before', () => {
+    const { pane, chart } = paneOf('line')
+    pane.drawLine([{ ts: at(0), value: 100 }, { ts: at(1), value: 101 }], true)
+    pane.drawLine([{ ts: at(0), value: 100 }], true)
+    expect(chart.series().kind).toBe('line')
+    expect(chart.data()).toEqual([{ time: chartTime(at(0)), value: 100 }])
+  })
+
+  it('breaks a line at an absent second, never at a zero, whether it is drawn afresh or appended', () => {
+    const broken = [
+      { time: chartTime(at(0)), value: 100, color: 'transparent' },
+      { time: chartTime(at(1)) },
+      { time: chartTime(at(2)), value: 0 },
+    ]
+    const points = [
+      { ts: at(0), value: 100 },
+      { ts: at(1), value: null },
+      { ts: at(2), value: 0 },
+    ]
+    const whole = paneOf('line')
+    whole.pane.drawLine(points, true)
+    expect(whole.chart.data()).toEqual(broken)
+    resetCharts()
+    const grown = paneOf('line')
+    grown.pane.drawLine(points.slice(0, 1), true)
+    grown.pane.drawLine(points.slice(1, 2), false)
+    grown.pane.drawLine(points.slice(2), false)
+    expect(grown.chart.data()).toEqual(broken)
+  })
+
+  it('marks a fill on the bar that holds it, and moves the mark of one whose bar comes later', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawBars([bar(0, 100)], true)
+    pane.setMarks([mark(59, 'sell'), mark(75, 'buy')])
+    expect(chart.marks().map(({ time, shape }) => [time, shape])).toEqual([
+      [chartTime(at(0)), 'arrowDown'],
+      [chartTime(at(0)), 'arrowUp'],
+    ])
+    pane.drawBars([bar(60, 101)], false)
+    expect(chart.marks().map(({ time, shape }) => [time, shape])).toEqual([
+      [chartTime(at(0)), 'arrowDown'],
+      [chartTime(at(60)), 'arrowUp'],
+    ])
+  })
+
+  it('marks a fill on the bar that holds it on a line of bars too', () => {
+    const { pane, chart } = paneOf('line')
+    pane.setWidth(60)
+    pane.drawLine([{ ts: at(0), value: 100 }, { ts: at(60), value: 101 }], true)
+    pane.setMarks([mark(59, 'sell')])
+    expect(chart.marks().map(({ time }) => time)).toEqual([chartTime(at(0))])
+  })
+
+  it('marks a fill on a line of seconds at its own second', () => {
+    const { pane, chart } = paneOf('line')
+    pane.drawLine([{ ts: at(0), value: 100 }, { ts: at(1), value: 101 }, { ts: at(2), value: 102 }], true)
+    pane.setMarks([mark(1, 'buy')])
+    expect(chart.marks()).toEqual([{ time: chartTime(at(1)), position: 'belowBar', shape: 'arrowUp', color: THEME.gain }])
+  })
+
+  it('lists the fills of the nearest mark to the pointer, and none far from one', () => {
+    const { pane, chart } = paneOf('line')
+    pane.drawLine(Array.from({ length: 60 }, (_, second) => ({ ts: at(second), value: 100 })), true)
+    pane.setMarks([mark(10, 'sell', 'first'), mark(10, 'buy', 'second'), mark(30, 'buy', 'third')])
+    chart.scale.timeToCoordinate.mockImplementation((time) => (time - chartTime(at(0))) * 2)
+    document.documentElement.style.fontSize = '10rem'
+    expect(pane.fillsNear(22)).toEqual(['first', 'second'])
+    expect(pane.fillsNear(59)).toEqual(['third'])
+    expect(pane.fillsNear(400)).toBeUndefined()
+  })
+
+  it("draws each average price once, in the loss when sold and the gain when bought, and drops the old ones", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setAverages([{ price: 101.7, title: 'leg 1 sold', sold: true }])
+    expect(chart.lines()).toMatchObject([{ price: 101.7, title: 'leg 1 sold', color: THEME.loss }])
+    pane.setAverages([{ price: 90, title: 'leg 2 bought', sold: false }])
+    expect(chart.lines()).toMatchObject([{ price: 90, title: 'leg 2 bought', color: THEME.gain }])
+    pane.setAverages([])
+    expect(chart.lines()).toEqual([])
+  })
+
+  it("takes another theme's colours for its frame, its series and its marks, without drawing its data again", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawBars([bar(0, 100)], true)
+    pane.setMarks([mark(10, 'sell')])
+    pane.setTheme(OTHER_THEME)
+    expect(chart.applyOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ layout: expect.objectContaining({ textColor: OTHER_THEME.muted, fontFamily: OTHER_THEME.mono }) }),
+    )
+    expect(chart.series().applyOptions).toHaveBeenLastCalledWith(expect.objectContaining({ upColor: OTHER_THEME.gain, downColor: OTHER_THEME.loss }))
+    expect(chart.marks()[0].color).toBe(OTHER_THEME.loss)
+    expect(chart.series().setData).toHaveBeenCalledOnce()
+    pane.setAverages([{ price: 101.7, title: 'leg 1 sold', sold: true }])
+    expect(chart.lines()[0].color).toBe(OTHER_THEME.loss)
+  })
+
+  it('shows seconds on its time axis under a minute only', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setWidth(15)
+    expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { secondsVisible: true } })
+    pane.setWidth(60)
+    expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { secondsVisible: false } })
+  })
+
+  it('says where the pointer is when the user moves it, and nothing when another chart moves its crosshair', () => {
+    const { chart, onPoint } = paneOf('candles')
+    const here = { point: { x: 40, y: 30 }, time: chartTime(at(60)) }
+    chart.point({ ...here, sourceEvent: {} })
+    expect(onPoint).toHaveBeenLastCalledWith({ time: chartTime(at(60)), x: 40, y: 30 })
+    chart.point(here)
+    expect(onPoint).toHaveBeenCalledOnce()
+    chart.point({ point: { x: 900, y: 30 }, sourceEvent: {} })
+    expect(onPoint).toHaveBeenLastCalledWith(null)
+    chart.point({})
+    expect(onPoint).toHaveBeenLastCalledWith(null)
+  })
+
+  it("crosses its last price at another chart's time, and clears when the pointer leaves it", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.pointAt(chartTime(at(0)))
+    expect(chart.setCrosshairPosition).not.toHaveBeenCalled()
+    pane.drawBars([bar(0, 100), bar(60, 104)], true)
+    pane.pointAt(chartTime(at(0)))
+    expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(104, chartTime(at(0)), chart.series())
+    pane.pointAt(null)
+    expect(chart.clearCrosshairPosition).toHaveBeenCalled()
+  })
+
+  it('crosses no price once it is drawn empty', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawBars([bar(0, 100)], true)
+    pane.drawBars([], true)
+    pane.pointAt(chartTime(at(0)))
+    expect(chart.setCrosshairPosition).not.toHaveBeenCalled()
+    expect(chart.clearCrosshairPosition).toHaveBeenCalledOnce()
+  })
+
+  it("can fit a whole day of seconds across a small chart", () => {
+    const { chart } = paneOf('line')
+    const options = chart.options as { timeScale: { minBarSpacing: number } }
+    expect(options.timeScale.minBarSpacing * 23_100).toBeLessThan(200)
+  })
+
+  it('goes to the latest bar, fits the day so far, and goes away', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.latest()
+    expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
+    pane.whole()
+    expect(chart.scale.fitContent).toHaveBeenCalledOnce()
+    pane.remove()
+    expect(chart.isShown()).toBe(false)
+  })
+
+  it('groups its prices the Indian way, with paise', () => {
+    expect(priceText(2_500_000.5)).toBe('25,00,000.50')
+    expect(priceText(101.7)).toBe('101.70')
+  })
+})
