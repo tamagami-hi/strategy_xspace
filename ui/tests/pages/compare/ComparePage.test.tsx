@@ -106,6 +106,15 @@ describe('the compare page', () => {
     expect(compareFigure({ ...REPLY, runs: [] }, THEME).data).toEqual([])
   })
 
+  it('carries the equity flat through a day the view filters out', async () => {
+    renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json({ ...REPLY, filtered: { r1: ['2026-10-21'], r2: [] } }) })
+    expect(await screen.findByRole('img', { name: 'Equity curves' })).toBeInTheDocument()
+    expect(drawn.at(-1)?.figure.data).toMatchObject([
+      { name: 'straddle', y: [1, 0.5, 0.5, 2.5, 5.5, 4.5] },
+      { name: 'strangle', y: [2, 1, 1.5, 5.5, 11.5, 9.5] },
+    ])
+  })
+
   it('computes the correlation in the browser when the server sends none, naming its shared days', async () => {
     renderAt('/compare?runs=r1,r2', { ...runRoutes(), [COMPARE]: json(REPLY) })
     const table = await screen.findByRole('table', { name: 'Daily P&L correlation' })

@@ -68,5 +68,6 @@ export interface Comparison {
   runs: ComparedRun[]
   dates: string[]
   daily: Record<string, (number | null)[]>
+  filtered?: Record<string, string[]>
   correlations?: ComparedPair[]
 }

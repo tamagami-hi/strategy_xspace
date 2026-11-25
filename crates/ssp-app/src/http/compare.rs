@@ -10,7 +10,7 @@ use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::results::daily::DAILY_FILE;
+use ssp_core::results::daily::{DAILY_FILE, DayStatus};
 use ssp_core::results::view::ViewDay;
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -31,6 +31,13 @@ type Series = BTreeMap<Date, Option<i64>>;
 fn series_of(days: &[ViewDay]) -> Series {
     days.iter()
         .map(|day| (day.day.date, day.day.net_pnl.filter(|_| day.kept)))
+        .collect()
+}
+
+fn filtered_of(days: &[ViewDay]) -> Vec<String> {
+    days.iter()
+        .filter(|day| !day.kept && day.day.status == DayStatus::Filtered)
+        .map(|day| day.day.date.to_string())
         .collect()
 }
 
@@ -88,6 +95,7 @@ pub async fn compare(
         ));
     }
     let (mut listed, mut series) = (Vec::new(), Vec::new());
+    let mut filtered = BTreeMap::new();
     for id in &body.run_ids {
         let asked = body.adjustments.get(id).map(Uuid::to_string);
         let opened = opened(&state, &signed, *id, asked.as_deref()).await?;
@@ -97,6 +105,7 @@ pub async fn compare(
         let unknown = unknowns_of(&state, &opened, &metrics).await?;
         let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
         series.push(series_of(&days));
+        filtered.insert(id.to_string(), filtered_of(&days));
         listed.push(json!({
             "run_id": id,
             "name": run.name,
@@ -120,6 +129,7 @@ pub async fn compare(
         "runs": listed,
         "dates": dates,
         "daily": daily,
+        "filtered": filtered,
         "correlations": correlations(&body.run_ids, &series),
     })))
 }

@@ -119,7 +119,31 @@ async fn a_run_beside_its_adjustment_aligns_by_date_with_each_view_named() {
     let daily = reply.body["daily"][&run].as_array().unwrap();
     assert_eq!(daily.len(), dates.len());
     assert!(!dates.is_empty());
+    assert_eq!(reply.body["filtered"], json!({run.clone(): []}));
     assert_eq!(reply.body["correlations"], json!([]));
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn compare_names_the_days_a_view_filters_out() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let run = ready.run.to_string();
+    let base = compare(&ready, json!({"run_ids": [run]})).await;
+    let dates = base.body["dates"].clone();
+    let path = format!("/api/v1/runs/{run}/adjustments");
+    let settings = json!({"settings": {"excluded_dates": [dates[0]]}});
+    let adjusted = work
+        .app
+        .call(Method::POST, &path, &work.owner, Some(settings))
+        .await;
+    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    let view = adjusted.body["adjustment_id"].as_str().unwrap();
+    let body = json!({"run_ids": [run], "adjustments": {run.clone(): view}});
+    let reply = compare(&ready, body).await;
+    assert_eq!(reply.body["dates"], dates);
+    assert_eq!(reply.body["filtered"][&run], json!([dates[0]]));
+    assert_eq!(reply.body["daily"][&run][0], Value::Null);
     ready.work.app.stop().await;
 }
 

@@ -6,25 +6,25 @@ import { type Figure, PlotlyFigure } from './PlotlyFigure'
 
 const PAISE_PER_RUPEE = 100
 
-function runningRupees(series: (number | null)[]) {
+function runningRupees(series: (number | null)[], dates: string[], filtered: ReadonlySet<string>) {
   let equity = 0
-  return series.map((net) => {
-    if (net === null) {
+  return series.map((net, at) => {
+    if (net === null && !filtered.has(dates[at])) {
       return null
     }
-    equity += net
+    equity += net ?? 0
     return equity / PAISE_PER_RUPEE
   })
 }
 
-export function compareFigure({ runs, dates, daily }: Comparison, theme: ChartTheme): Figure {
+export function compareFigure({ runs, dates, daily, filtered }: Comparison, theme: ChartTheme): Figure {
   return {
     data: runs.map((run, at) => ({
       type: 'scatter',
       mode: 'lines',
       name: run.name,
       x: dates,
-      y: runningRupees(daily[run.run_id] ?? []),
+      y: runningRupees(daily[run.run_id] ?? [], dates, new Set(filtered?.[run.run_id])),
       line: { color: theme.series[at] },
       connectgaps: false,
     })),
