@@ -113,7 +113,6 @@ export function replayRoutes(overrides: Record<string, Route> = {}): Record<stri
       playing: false,
       spot_paise: ATM,
       vix_x100: 1425,
-      chart_points: [],
       positions: [],
       closed: [],
       pnl: null,

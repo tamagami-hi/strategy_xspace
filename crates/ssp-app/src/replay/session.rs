@@ -3,7 +3,7 @@ use crate::clock::Clock;
 use crate::jobs::hold::hold_at;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
-use crate::replay::grid::{MILLIS, MOST_CHART_POINTS, crossed, passed, thinned};
+use crate::replay::grid::{MILLIS, crossed};
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
@@ -67,19 +67,8 @@ impl<D: StepDay> Session<'_, D> {
         }
     }
 
-    fn chart_points(&mut self) -> Vec<Value> {
-        let now = self.replay.second();
-        let passed = passed(&self.seconds, self.charted, now);
-        let kept = thinned(passed, MOST_CHART_POINTS);
-        self.charted = now.max(self.charted);
-        let (view, priced) = (self.replay.view(), self.priced);
-        let price = |second: u64| priced.spot_at(view, second);
-        let point = |second: &u64| json!({"ts": second * MILLIS, "price_paise": price(*second)});
-        kept.iter().map(point).collect()
-    }
-
     fn state_view(&mut self) -> Value {
-        let chart_points = self.chart_points();
+        self.charted = self.replay.second().max(self.charted);
         let (spot, vix) = self.priced.spot_and_vix(self.replay.view());
         json!({
             "ts": self.replay.second() * MILLIS,
@@ -87,7 +76,6 @@ impl<D: StepDay> Session<'_, D> {
             "playing": self.replay.is_playing(),
             "spot_paise": spot,
             "vix_x100": vix,
-            "chart_points": chart_points,
             "positions": self.stepper.as_ref().map_or(json!([]), Stepper::positions),
             "closed": self.stepper.as_ref().map_or(json!([]), Stepper::closed),
             "pnl": self.stepper.as_ref().map_or_else(no_pnl, Stepper::pnl),

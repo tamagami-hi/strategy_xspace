@@ -15,26 +15,19 @@ async fn at_sixty_times_the_stream_sends_at_most_three_states_a_second_and_loses
     let states = heard.named("state");
     let sent = states.len() - controlled;
     assert!((6..=9).contains(&sent), "{sent} states in 3 s");
-    let mut passed: Vec<u64> = Vec::new();
-    for state in &states {
-        let points = state["chart_points"].as_array().unwrap();
-        assert!(points.len() <= 120, "{}", points.len());
-        passed.extend(points.iter().map(|point| point["ts"].as_u64().unwrap()));
-        let last = points.last().and_then(|point| point["ts"].as_u64());
-        assert!(last <= state["ts"].as_u64(), "{state}");
-    }
+    let seconds = grid_of(date!(2026 - 08 - 27));
+    let last = seconds[seconds.len() - 1] * 1_000;
+    let shown: Vec<u64> = states
+        .iter()
+        .map(|state| state["ts"].as_u64().unwrap())
+        .collect();
+    assert!(shown.windows(2).all(|pair| pair[0] <= pair[1]), "{shown:?}");
+    assert!(shown.iter().all(|ts| *ts <= last), "{shown:?}");
     assert!(
-        passed.windows(2).all(|pair| pair[0] < pair[1]),
-        "{passed:?}"
-    );
-    assert_eq!(passed.len(), {
-        let seconds = grid_of(date!(2026 - 08 - 27));
-        let at = states.last().unwrap()["ts"].as_u64().unwrap() / 1_000;
-        seconds
+        states
             .iter()
-            .filter(|s| **s > seconds[0] && **s <= at)
-            .count()
-    });
+            .all(|state| state.get("chart_points").is_none())
+    );
     heard.hang_up();
     app.stop().await;
 }
@@ -96,7 +89,8 @@ async fn seeking_back_starts_the_chart_again_and_ends_again() {
     control(&app, &admin, &id, json!({"action": "seek", "ts": last})).await;
     until(&heard, "end", 1).await;
     let back = control(&app, &admin, &id, json!({"action": "seek", "ts": first})).await;
-    assert_eq!(back.body["state"]["chart_points"], json!([]));
+    assert_eq!(back.body["state"]["ts"], json!(first));
+    assert!(back.body["state"].get("chart_points").is_none());
     control(&app, &admin, &id, json!({"action": "seek", "ts": last})).await;
     until(&heard, "end", 2).await;
     heard.hang_up();

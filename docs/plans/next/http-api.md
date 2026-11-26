@@ -185,7 +185,7 @@ A replay is one day, watched, with an optional strategy attached (ENG-5). The se
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `state` | ≤ 3 per second while playing, and once after every control | `{"ts","speed","playing","spot_paise","vix_x100","chart_points":[{"ts","price_paise"}…since the last state],"positions":[{"leg","security_id","qty","avg_paise","ltp_paise","pnl_paise"}],"closed":[{"leg","security_id","qty","entry_ts","entry_paise","exit_ts","exit_paise","reason","pnl_paise"}],"pnl":{"realised_paise","unrealised_paise","charges_paise","slippage_paise","slippage_pct_paise"},"chain_version":n}`; `slippage_paise` is the slippage measured, and `slippage_pct_paise` the version's percentage over the day's fills so far, its own line and in no other (SIM-3), null when the version sets none |
+| `state` | ≤ 3 per second while playing, and once after every control | `{"ts","speed","playing","spot_paise","vix_x100","positions":[{"leg","security_id","qty","avg_paise","ltp_paise","pnl_paise"}],"closed":[{"leg","security_id","qty","entry_ts","entry_paise","exit_ts","exit_paise","reason","pnl_paise"}],"pnl":{"realised_paise","unrealised_paise","charges_paise","slippage_paise","slippage_pct_paise"},"chain_version":n}`; `slippage_paise` is the slippage measured, and `slippage_pct_paise` the version's percentage over the day's fills so far, its own line and in no other (SIM-3), null when the version sets none |
 | `fill` | each fill, batched into the next `state` send | `{"ts","leg","security_id","side","qty","price_paise","reason"}` |
 | `event` | strategy decisions worth showing (an entry armed, a filter skip, a re-entry) | `{"ts","kind","leg","security_id","detail"}` |
 | `gap` | the clock crosses seconds with no frame | `{"from_ts","to_ts"}` |
@@ -193,7 +193,7 @@ A replay is one day, watched, with an optional strategy attached (ENG-5). The se
 | `error` | the strategy or the reader failed, or the market opened with a strategy attached | the error envelope; the session pauses |
 | `ping` | every 15 s | `{}` |
 
-A stream ends when its replay closes (D17): a tab left open on a closed replay says it dropped, and holds none of the day. `chart_points` is read by no page since D17, whose charts read `series`; it stays one release so that a page open through a deploy still works. It carries only the points the chart needs since the last send (one per second of the day passed, thinned to at most 120 points per event), so the browser draws three batches a second, not sixty frames. The chain is not in the stream: `chain_version` tells the dashboard a new chain is available, and it fetches `…/chain` at most once a second while the chain panel is open.
+A stream ends when its replay closes (D17): a tab left open on a closed replay says it dropped, and holds none of the day. `chart_points`, read by no page since D17 and kept one release for a page open through a deploy, is gone (D22); the charts read `series`. The chain is not in the stream: `chain_version` tells the dashboard a new chain is available, and it fetches `…/chain` at most once a second while the chain panel is open.
 
 ## 8. Market data for the dashboard's charts
 
