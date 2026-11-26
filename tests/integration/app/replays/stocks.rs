@@ -70,6 +70,18 @@ async fn a_stocks_day_is_watched_from_its_row_of_the_stocks_file() {
     assert_eq!(series.body["from_ts"], first * MILLIS);
     assert_eq!(series.body["after"], json!(after));
     assert_eq!(series.body["value"], json!(prices));
+    let security = series.body["security_id"]
+        .as_u64()
+        .expect("the stock's own id");
+    let named = get(
+        &app,
+        &ann,
+        &format!("/api/v1/market/instruments/{security}"),
+    )
+    .await;
+    assert_eq!(named.status, 200, "{}", named.text);
+    assert_eq!(named.body["underlying"], STOCK, "{}", named.text);
+    assert_eq!(named.body["kind"], "EQ", "{}", named.text);
     let middle = seconds.len() / 2;
     let sought = control(
         &app,
@@ -93,7 +105,13 @@ async fn a_stocks_day_charts_only_its_spot_and_has_no_chain() {
     let opened = open(&app, &ann, json!({"date": DAY, "underlying": STOCK})).await;
     assert_eq!(opened.status, 201, "{}", opened.text);
     let id = opened.body["replay_id"].as_str().unwrap().to_string();
-    for of in ["vix", "atm_straddle", "ce&strike_paise=100000"] {
+    for of in [
+        "vix",
+        "atm_straddle",
+        "ce&strike_paise=100000",
+        "atm_iv",
+        "pe_iv&strike_paise=100000",
+    ] {
         let refused = get(&app, &ann, &format!("{REPLAYS}/{id}/series?of={of}")).await;
         assert_eq!(refused.status, 400, "{of}: {}", refused.text);
         assert_eq!(refused.body["error"]["details"][0]["path"], "of");

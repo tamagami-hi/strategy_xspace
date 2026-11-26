@@ -18,7 +18,10 @@ pub type Refused = (&'static str, &'static str);
 
 const NEEDS_A_STRIKE: Refused = ("strike_paise", "needed for a strike's chart");
 const NO_SUCH_STRIKE: Refused = ("strike_paise", "not a strike of the day");
-const NO_SUCH_CHART: Refused = ("of", "spot, vix, ce, pe, straddle or atm_straddle");
+const NO_SUCH_CHART: Refused = (
+    "of",
+    "spot, vix, ce, pe, straddle, atm_straddle, atm_iv, ce_iv or pe_iv",
+);
 
 fn strikes_of(day: &DayColumns) -> BTreeSet<i64> {
     let mut held = BTreeSet::new();
@@ -40,12 +43,14 @@ pub fn chain_view(day: &DayColumns) -> Value {
     })
 }
 
+pub fn held_strike(day: &DayColumns, strike: Option<i64>) -> Result<i64, Refused> {
+    let strike = strike.ok_or(NEEDS_A_STRIKE)?;
+    let held = strikes_of(day).contains(&strike);
+    held.then_some(strike).ok_or(NO_SUCH_STRIKE)
+}
+
 pub fn asked_of(day: &DayColumns, of: &str, strike: Option<i64>) -> Result<Of, Refused> {
-    let held = || {
-        let strike = strike.ok_or(NEEDS_A_STRIKE)?;
-        let held = strikes_of(day).contains(&strike);
-        held.then_some(strike).ok_or(NO_SUCH_STRIKE)
-    };
+    let held = || held_strike(day, strike);
     let option = |side| held().map(|strike| Of::Option { side, strike });
     match of {
         "spot" => Ok(Of::Spot),

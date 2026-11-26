@@ -9,6 +9,7 @@ use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
 use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
+use crate::replay::iv::iv_asked;
 use crate::replay::series::{asked_of, series_view};
 use crate::replay::session::Published;
 use crate::replay::{Control, ControlError, Handle};
@@ -28,6 +29,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
+mod iv;
 mod open;
 
 pub use open::{NewReplay, open};
@@ -149,11 +151,25 @@ pub async fn series(
     let handle = session_of(&state, &signed, id)?;
     handle.touch(state.clock.now());
     let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
-    let read = tokio::task::spawn_blocking(move || match day {
-        ReplayDay::Chain(day) => {
-            asked_of(&day, &asked.of, asked.strike_paise).map(|of| series_view(&day, &of))
-        }
-        ReplayDay::Stock(day) => day.series(&asked.of),
+    if let (ReplayDay::Chain(held), Watched::Index(underlying)) = (&day, &handle.watched)
+        && let Some(of) = iv_asked(held, &asked.of, asked.strike_paise)
+    {
+        let of = of.map_err(|(path, problem)| refused(path, problem))?;
+        return Ok(Json(
+            iv::iv_series(&state, *underlying, held.date(), of).await?,
+        ));
+    }
+    let names = matches!(
+        (&day, asked.of.as_str()),
+        (ReplayDay::Chain(_), "ce" | "pe") | (ReplayDay::Stock(_), "spot")
+    );
+    let registry = names.then(|| state.catalogues.registry()).flatten();
+    let read = tokio::task::spawn_blocking(move || match &day {
+        ReplayDay::Chain(held) => asked_of(held, &asked.of, asked.strike_paise)
+            .map(|of| iv::named(series_view(held, &of), registry.as_ref(), &day, Some(&of))),
+        ReplayDay::Stock(held) => held
+            .series(&asked.of)
+            .map(|answer| iv::named(answer, registry.as_ref(), &day, None)),
     });
     let answer = read.await.map_err(ApiError::internal)?;
     answer
