@@ -15,6 +15,7 @@ import { useInstrumentsOf } from './useInstrumentsOf'
 import { useKeys } from './useKeys'
 import { useReplayMoves } from './useReplayMoves'
 import type { ReplaySession } from './useReplaySession'
+import { replayStore, useKeptReplay } from './replayStore'
 import { useReplayStream } from './useReplayStream'
 import { type ReplayView, reached } from './stream'
 
@@ -76,7 +77,9 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
   const kept = useKept()
-  const [panelShown, setPanelShown] = useState(attached !== null)
+  const held = useKeptReplay().replay
+  const panelShown = held?.session.id === id ? held.panel : attached !== null
+  const setPanelShown = (shown: boolean) => replayStore.showPanel(id, shown)
   const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
   useKeys(moves)
   const { state } = view

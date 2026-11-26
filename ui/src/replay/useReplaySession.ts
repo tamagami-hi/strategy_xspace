@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
 import type { NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
+import { replayStore, useKeptReplay } from './replayStore'
 
 export interface OpenAsked {
   replay: NewReplay
@@ -38,46 +39,29 @@ export function useReplaySession() {
   const opening = useOpenReplay()
   const closing = useCloseReplay()
   const client = useQueryClient()
-  const [session, setSession] = useState<ReplaySession | null>(null)
-  const [note, setNote] = useState<string | null>(null)
+  const { replay, note } = useKeptReplay()
   const [problem, setProblem] = useState<Error | null>(null)
-  const held = useRef<ReplaySession | null>(null)
-  const { mutate: closeOnLeaving, mutateAsync: closeFirst } = closing
-
-  useEffect(
-    () => () => {
-      if (held.current) {
-        closeOnLeaving(held.current.id)
-      }
-    },
-    [closeOnLeaving],
-  )
-
-  const hold = (next: ReplaySession | null) => {
-    held.current = next
-    setSession(next)
-  }
+  const { mutateAsync: closeFirst } = closing
 
   const closeOlder = async () => {
-    const older = held.current
-    hold(null)
-    setNote(null)
-    if (older) {
-      await closeFirst(older.id).catch(goneAlready)
-      setNote(`The earlier replay of ${older.date}, ${older.underlying}, was closed first.`)
+    const older = replayStore.drop()
+    if (older === null) {
+      return null
     }
+    await closeFirst(older.id).catch(goneAlready)
+    const said = `The earlier replay of ${older.date}, ${older.underlying}, was closed first.`
+    replayStore.say(said)
+    return said
   }
 
-  const open = async ({ replay, attached, plan }: OpenAsked) => {
+  const open = async ({ replay: asked, attached, plan }: OpenAsked) => {
     setProblem(null)
     try {
-      await closeOlder()
-      const opened = await opening.mutateAsync(replay)
-      const { date, underlying } = replay
-      hold({ id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan })
-      if (opened.closed_replay_id) {
-        setNote(ELSEWHERE)
-      }
+      const said = await closeOlder()
+      const opened = await opening.mutateAsync(asked)
+      const { date, underlying } = asked
+      const session = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
+      replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
     } catch (error) {
       setProblem(error as Error)
       if (isMarketOpen(error as Error)) {
@@ -86,5 +70,5 @@ export function useReplaySession() {
     }
   }
 
-  return { session, note, problem, open, busy: opening.isPending || closing.isPending }
+  return { session: replay?.session ?? null, note, problem, open, busy: opening.isPending || closing.isPending }
 }

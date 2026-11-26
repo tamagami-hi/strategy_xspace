@@ -1,43 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { readReplay, replayStreamPath } from '../api/queries/replay'
-import { type StreamHandlers, openStream } from '../api/sse'
+import { useMemo } from 'react'
 import type { ReplayGrid } from '../api/types/replay'
-import { createCoalescer } from './coalescer'
-import { type ReplayView, type StreamEvent, applyEvents, initialView, rewound } from './stream'
+import { replayStore, useKeptReplay } from './replayStore'
+import { initialView } from './stream'
 
-const KINDS = ['state', 'fill', 'event', 'gap', 'end', 'error'] as const
-
-function handlersFor(push: (event: StreamEvent) => void): StreamHandlers {
-  const entries = KINDS.map((kind) => [kind, (data: unknown) => push({ kind, data } as StreamEvent)])
-  return Object.fromEntries(entries) as StreamHandlers
-}
-
-const UPDATE_GAP_MS = 334
+const NOTHING_HEARD = initialView()
 
 export function useReplayStream(id: string, grid: ReplayGrid) {
-  const [view, setView] = useState<ReplayView>(initialView)
-  const latest = useRef(view)
-  const commit = useCallback((next: ReplayView) => {
-    latest.current = next
-    setView(next)
-  }, [])
-  useEffect(() => {
-    const coalescer = createCoalescer<StreamEvent>((events) => commit(applyEvents(latest.current, events)), UPDATE_GAP_MS)
-    const lost = () => coalescer.push({ kind: 'lost' })
-    const close = openStream(replayStreamPath(id), handlersFor(coalescer.push), { onFailure: lost })
-    readReplay(id).then((data) => coalescer.push({ kind: 'seed', data }), lost)
-    return () => {
-      close()
-      coalescer.stop()
-    }
-  }, [id, commit])
+  const { replay } = useKeptReplay()
+  const view = replay?.session.id === id ? replay.view : NOTHING_HEARD
   const moves = useMemo(
     () => ({
-      isPlaying: () => latest.current.state?.playing ?? false,
-      position: () => latest.current.state?.ts ?? grid.first_ts,
-      rewind: (ts: number) => commit(rewound(latest.current, ts)),
+      isPlaying: () => replayStore.kept()?.view.state?.playing ?? false,
+      position: () => replayStore.kept()?.view.state?.ts ?? grid.first_ts,
+      rewind: (ts: number) => replayStore.rewind(id, ts),
     }),
-    [commit, grid.first_ts],
+    [id, grid.first_ts],
   )
   return { view, moves }
 }

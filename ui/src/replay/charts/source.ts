@@ -14,8 +14,6 @@ export type ChartSource =
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
 
-export const CHAIN_KINDS: readonly string[] = ['atm_straddle', 'straddle', 'ce', 'pe']
-
 const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle' }
 const STRIKE_KINDS: readonly string[] = Object.keys(STRIKE_WORDS)
 
@@ -44,10 +42,6 @@ export function sourceKey(source: ChartSource) {
     return `${source.kind} ${source.security.security_id}`
   }
   return 'strike' in source ? `${source.kind} ${source.strike}` : source.kind
-}
-
-export function needsChain(source: ChartSource) {
-  return CHAIN_KINDS.includes(source.kind)
 }
 
 export function sameSource(left: ChartSource, right: ChartSource) {

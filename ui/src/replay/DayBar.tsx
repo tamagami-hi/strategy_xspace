@@ -76,8 +76,8 @@ export function DayBar({
   onOpen: (asked: OpenAsked) => void
 }) {
   const catalogue = useUnderlyings()
-  const [underlying, setUnderlying] = useState(search.underlying ?? '')
-  const [date, setDate] = useState(search.date ?? '')
+  const [underlying, setUnderlying] = useState(search.underlying ?? session?.underlying ?? '')
+  const [date, setDate] = useState(search.date ?? session?.date ?? '')
   const [open, setOpen] = useState(true)
   const form = useId()
   const offered = catalogue.data?.underlyings.filter(canReplay)

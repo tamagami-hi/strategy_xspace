@@ -8,6 +8,7 @@ import { SPOT, drawn, lastClose, layout, pane, watched, watchedWithTheStraddle }
 import { ATM, HIGHER, at, position, state } from './fixtures'
 import { chartOf, resetCharts, shownCharts } from './lightweightCharts'
 import { dayOf, rising, seriesPath, seriesRead } from './page'
+import { forgetKept } from '../../src/pages/shell/kept'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -157,6 +158,7 @@ describe('the charts a user left', () => {
     await userEvent.selectOptions(pane('2').getByLabelText('Timeframe'), '300')
     await userEvent.click(pane('2').getByRole('button', { name: 'Line' }))
     first.view.unmount()
+    forgetKept()
     resetCharts()
     FakeEventSource.opened = []
     await watched()

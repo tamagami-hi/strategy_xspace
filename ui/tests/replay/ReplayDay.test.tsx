@@ -2,11 +2,12 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
+import { FakeEventSource } from '../support/fakeEventSource'
 import { renderAt } from '../support/routed'
 import type { Instrument } from '../../src/api/types/replay'
-import { FUTURE, GRID, state } from './fixtures'
+import { FUTURE, GRID, state, stubFrames } from './fixtures'
 import { resetCharts } from './lightweightCharts'
-import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, futuresPath, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
+import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, futuresPath, openedReply, pressWatch, replayRoutes, sender, streamOf, watch, watchWithTheStraddle } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -145,11 +146,29 @@ describe('one day at a time', () => {
     resetCharts()
   })
 
-  it('closes the session on leaving the page, and stops the stream', async () => {
+  it('keeps the replay open and its stream heard while another page is visited, and shows it on coming back', async () => {
+    const frames = stubFrames()
     const { sent, router, stream } = await watch()
     await act(() => router.navigate({ to: '/jobs' }))
-    await waitFor(() => expect(changes(sent).at(-1)).toMatchObject({ method: 'DELETE', path: '/api/v1/replays/r1' }))
-    expect(changes(sent).at(-1)?.csrf).toBe('the-csrf')
+    await screen.findByRole('heading', { name: 'Jobs' })
+    expect(changes(sent).some((each) => each.method === 'DELETE')).toBe(false)
+    expect(stream.closed).toBe(false)
+    sender(stream, frames)(['state', state(90)])
+    await act(() => router.navigate({ to: '/replay' }))
+    expect(await screen.findByText(`Watching ${DAY}, NIFTY, without a strategy`)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('timer', { name: 'Replay clock' })).toHaveTextContent('09:16:30'))
+    expect(FakeEventSource.opened.filter((each) => each.url === '/api/v1/replays/r1/stream')).toHaveLength(1)
+    expect(changes(sent).filter((each) => each.method === 'POST' && each.path === '/api/v1/replays')).toHaveLength(1)
+  })
+
+  it('closes the kept replay and its stream on signing out, before the logout', async () => {
+    const { sent, stream } = await watch()
+    await userEvent.click(await screen.findByRole('button', { name: /^Account: / }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+    await waitFor(() => expect(changes(sent).at(-1)?.path).toBe('/api/v1/auth/logout'))
+    const [closed, logout] = changes(sent).slice(-2)
+    expect(closed).toMatchObject({ method: 'DELETE', path: '/api/v1/replays/r1', csrf: 'the-csrf' })
+    expect(logout).toMatchObject({ method: 'POST', path: '/api/v1/auth/logout' })
     expect(stream.closed).toBe(true)
   })
 

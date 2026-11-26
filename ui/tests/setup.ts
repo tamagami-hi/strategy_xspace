@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { forgetKept } from '../src/pages/shell/kept'
 import { FakeEventSource } from './support/fakeEventSource'
 
 const drawnNowhere = vi.hoisted(() => ({ default: { react: () => Promise.resolve(), purge: () => undefined } }))
@@ -18,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  forgetKept()
   vi.unstubAllGlobals()
 })
 

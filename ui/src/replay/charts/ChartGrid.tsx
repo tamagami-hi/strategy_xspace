@@ -6,6 +6,7 @@ import { formatRupees } from '../../format/rupees'
 import { istSeconds } from '../../format/time'
 import { reasonName } from '../../format/reasons'
 import styles from '../../styles/replayCharts.module.css'
+import { replayStore, useKeptReplay } from '../replayStore'
 import type { InstrumentsOf } from '../useInstrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
@@ -28,6 +29,7 @@ function isCompact(layout: LayoutName, at: number) {
 }
 
 const NO_STRIKES: readonly number[] = []
+const NOTHING_CHOSEN: Readonly<Record<number, ChartSource>> = {}
 const NO_FUTURES: readonly Instrument[] = []
 
 function firstSources(chained: boolean, strikes: readonly number[], spot: number | null, futures: readonly Instrument[]): ChartSource[] {
@@ -74,7 +76,8 @@ function legsOf(state: ReplayState | null, instruments: InstrumentsOf): LegChoic
 }
 
 function useSources(session: ReplaySession, spot: number | null, futures: readonly Instrument[] | undefined) {
-  const [chosen, setChosen] = useState<Record<number, ChartSource>>({})
+  const kept = useKeptReplay().replay
+  const chosen = kept?.session.id === session.id ? kept.sources : NOTHING_CHOSEN
   const chained = session.chain !== null
   const strikes = session.chain?.strikes ?? NO_STRIKES
   const known = futures ?? NO_FUTURES
@@ -87,7 +90,7 @@ function useSources(session: ReplaySession, spot: number | null, futures: readon
   }, [waits])
   return {
     at: (at: number) => chosen[at] ?? first[at] ?? first[0],
-    choose: (at: number, source: ChartSource) => setChosen((held) => ({ ...held, [at]: source })),
+    choose: (at: number, source: ChartSource) => replayStore.choose(session.id, at, source),
   }
 }
 
