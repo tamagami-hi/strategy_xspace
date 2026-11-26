@@ -47,6 +47,10 @@ async fn stocked() -> Stocked {
 }
 
 fn equity_of(symbol: &str) -> Value {
+    leaving_at(symbol, "09:15:04")
+}
+
+fn leaving_at(symbol: &str, exit: &str) -> Value {
     edited(|spec| {
         spec["underlying"] = json!({"type": "stock", "symbol": symbol});
         spec["legs"].as_array_mut().unwrap().truncate(1);
@@ -57,7 +61,7 @@ fn equity_of(symbol: &str) -> Value {
         spec["legs"][0]["reentry"] = Value::Null;
         spec["overall_risk"] = Value::Null;
         spec["timing"]["entry"]["at"] = json!("09:15:00");
-        spec["timing"]["exit_time"] = json!("09:15:04");
+        spec["timing"]["exit_time"] = json!(exit);
         spec["filters"]["dte"] = Value::Null;
     })
 }
@@ -119,10 +123,9 @@ fn attached(strategy: Uuid, underlying: &str) -> Value {
     })
 }
 
-#[tokio::test]
-async fn a_stock_strategy_s_replay_gives_its_run_s_fills_and_every_figure() {
+async fn replay_matches_run(spec: Value) {
     let stocked = stocked().await;
-    let strategy = strategy(&stocked, "the M&M shares", equity_of(STOCK)).await;
+    let strategy = strategy(&stocked, "the M&M shares", spec).await;
     let posted = post_run(&stocked.app, &stocked.owner, run_body(strategy, DAY, DAY)).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
@@ -159,8 +162,26 @@ async fn a_stock_strategy_s_replay_gives_its_run_s_fills_and_every_figure() {
     let fills: Vec<Value> = heard.named("fill").iter().map(fill_of).collect();
     assert_eq!(fills, wanted);
     assert_eq!(end["summary"], metrics);
+    let states = heard.named("state");
+    let state = states.last().unwrap();
+    assert_eq!(state["positions"], json!([]), "{state}");
     heard.hang_up();
     work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_strategy_s_replay_gives_its_run_s_fills_and_every_figure() {
+    replay_matches_run(equity_of(STOCK)).await;
+}
+
+#[tokio::test]
+async fn an_exit_the_day_s_close_fills_reaches_the_replay() {
+    replay_matches_run(leaving_at(STOCK, "09:15:08")).await;
+}
+
+#[tokio::test]
+async fn a_position_the_close_leaves_unfilled_is_shown_closed_with_the_day() {
+    replay_matches_run(leaving_at(STOCK, "15:15:00")).await;
 }
 
 #[tokio::test]

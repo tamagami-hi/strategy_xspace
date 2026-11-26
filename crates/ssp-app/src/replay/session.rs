@@ -156,17 +156,17 @@ impl<D: StepDay> Session<'_, D> {
 
     fn publish(&mut self, now: OffsetDateTime) -> Value {
         let ending = self.replay.second() == self.replay.last() && !self.ended;
-        if ending {
+        let ended = ending.then(|| {
             self.close_the_day();
-        }
+            self.ended()
+        });
         self.send_news();
         let state = self.state_view();
         self.state.send_replace(state.clone());
         self.send("state", state.clone());
         self.sent_at = now;
-        if ending {
+        if let Some(ended) = ended {
             self.ended = true;
-            let ended = self.ended();
             self.send("end", ended);
         }
         state

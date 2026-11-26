@@ -27,7 +27,7 @@ use ssp_core::spec::expressions::{ExpressionDay, Expressions};
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
 use time::Date;
@@ -64,7 +64,40 @@ pub struct Stepper<'a, D = Arc<DayColumns>> {
     closed: Vec<Value>,
     fills: Vec<Value>,
     events: Vec<Value>,
+    sent: Sent,
     stop: AtomicBool,
+}
+
+#[derive(Default)]
+struct Sent {
+    fills: usize,
+    events: BTreeMap<String, usize>,
+}
+
+impl Sent {
+    fn note(&mut self, fills: usize, events: &[Value]) {
+        self.fills += fills;
+        for each in events {
+            *self.events.entry(each.to_string()).or_default() += 1;
+        }
+    }
+
+    fn unsent(&mut self, outcome: &DayOutcome) -> (Vec<Value>, Vec<Value>) {
+        let fills = outcome.fills.iter().skip(self.fills).map(fill).collect();
+        let events = outcome
+            .events
+            .iter()
+            .map(event)
+            .filter(|each| match self.events.get_mut(&each.to_string()) {
+                Some(count) if *count > 0 => {
+                    *count -= 1;
+                    false
+                }
+                _ => true,
+            })
+            .collect();
+        (fills, events)
+    }
 }
 
 fn text(error: &RunError) -> String {
@@ -259,12 +292,14 @@ impl<'a, D: StepDay> Stepper<'a, D> {
             closed: Vec::new(),
             fills: Vec::new(),
             events: Vec::new(),
+            sent: Sent::default(),
             stop: AtomicBool::new(false),
         })
     }
 
     pub fn restart(&mut self, second: u64) -> Result<(), String> {
         self.run = Some(Self::opened(self.attached, self.registry, &self.day)?);
+        self.sent = Sent::default();
         self.ended = None;
         self.closed.clear();
         self.fills.clear();
@@ -282,8 +317,10 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         run.step_to(second, &self.stop)
             .map_err(|error| text(&error))?;
         let news = run.take_new();
+        let events: Vec<Value> = news.events.iter().map(event).collect();
+        self.sent.note(news.fills.len(), &events);
         self.fills.extend(news.fills.iter().map(fill));
-        self.events.extend(news.events.iter().map(event));
+        self.events.extend(events);
         Ok(())
     }
 
@@ -343,6 +380,9 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         }
         let run = self.run.take().ok_or("the day has already ended")?;
         let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
+        let (fills, events) = self.sent.unsent(&outcome);
+        self.fills.extend(fills);
+        self.events.extend(events);
         self.closed = outcome.trades.iter().map(closed).collect();
         let ended = ended_of(self.attached, &outcome)?;
         self.ended = Some(ended.clone());
