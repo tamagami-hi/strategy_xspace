@@ -12,10 +12,11 @@ use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::registry::key::{Index, Key};
 use ssp_core::registry::table::Registry;
+use std::sync::{Arc, LazyLock};
 use time::Date;
 use tokio::sync::Semaphore;
 
-static IV_READS: Semaphore = Semaphore::const_new(1);
+static IV_READS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(1)));
 
 pub(super) async fn iv_series(
     state: &AppState,
@@ -34,8 +35,7 @@ pub(super) async fn iv_series(
         .ok_or_else(|| ApiError::unconfigured("the archive is not configured"))?;
     let cache = state.cache_dir.clone();
     let registry = state.catalogues.registry().unwrap_or_default();
-    let _one_at_a_time = IV_READS.acquire().await.map_err(ApiError::internal)?;
-    let read = tokio::task::spawn_blocking(move || {
+    read_alone(move || {
         let quotes = vec![
             Column::Price(PriceField::Bid),
             Column::Price(PriceField::Ask),
@@ -49,8 +49,24 @@ pub(super) async fn iv_series(
             sessions: &sessions,
         };
         Ok(iv_view(day, &registry, of, &pricing))
-    });
-    read.await.map_err(ApiError::internal)?
+    })
+    .await?
+}
+
+pub(super) async fn read_alone<T: Send + 'static>(
+    read: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    let turn = Arc::clone(&IV_READS)
+        .acquire_owned()
+        .await
+        .map_err(ApiError::internal)?;
+    tokio::task::spawn_blocking(move || {
+        let read = read();
+        drop(turn);
+        read
+    })
+    .await
+    .map_err(ApiError::internal)
 }
 
 fn option_id(registry: &Registry, day: &DayColumns, of: &Of) -> Option<u32> {
@@ -83,3 +99,7 @@ pub(super) fn named(
     }
     answer
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/http/replays/iv.rs"]
+mod tests;
