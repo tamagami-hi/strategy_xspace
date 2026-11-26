@@ -1,11 +1,10 @@
 import type { Draft, LegDraft, TrailKind } from './draft'
-import { isUnset, sentence } from './plainParts'
+import { GAP, isUnset, sentence } from './plainParts'
 import { type ProtectMode, hasLock, hasSteps } from './trail'
 import { boundName, paise } from './values'
 
 const RUPEES = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 const PER_UNIT = ' (per unit; × lot size × lots for rupees)'
-const GAP = '…'
 
 const SIDES = {
   sell: { who: 'Sold', moves: 'falls', from: 'below', stop: 'lower' },

@@ -1,6 +1,7 @@
 import { type CheckKind, type ReentryKind, type ReentryOn, boundName } from './draft'
 
 const WHOLE_MINUTE = /^(\d\d:\d\d):00$/
+export const GAP = '…'
 
 const REENTRY_WORDS: Record<ReentryKind, string> = {
   re_cost: 'at cost',
@@ -45,7 +46,7 @@ function value(text: string, shown: (text: string) => string) {
   if (name !== null) {
     return `parameter ${name}`
   }
-  return isUnset(text) ? 'an unset value' : shown(text)
+  return shown(isUnset(text) ? GAP : text)
 }
 
 export const rupees = (text: string) => value(text, (each) => `₹${each}`)
