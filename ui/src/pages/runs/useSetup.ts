@@ -4,7 +4,7 @@ import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
 import { istTime } from '../../format/time'
-import { useKept } from '../shell/kept'
+import { dropKept, useKept } from '../shell/kept'
 import {
   EMPTY_FORM,
   type RunForm,
@@ -97,6 +97,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     ready,
     closes: market.data?.work_held && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
     fields: () => (range ? fieldsOf(form, range, capital.paise) : null),
+    started: () => dropKept(place),
     trouble: strategy.error ?? version.error,
     reading: [everything, asked, plans, market].some(isFirstRead),
   }

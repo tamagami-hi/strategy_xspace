@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { forgetKept, readKept, signingOut, useKept, whenForgotten, whenSigningOut } from '../../../src/pages/shell/kept'
+import { dropKept, forgetKept, readKept, signingOut, useKept, whenForgotten, whenSigningOut, writeKept } from '../../../src/pages/shell/kept'
 
 function Counter({ name }: { name: string }) {
   const [count, setCount] = useKept(`counter:${name}`, 0)
@@ -48,6 +48,16 @@ describe('kept state', () => {
     expect(readKept('counter:c')).toBe(0)
     expect(screen.getByRole('button', { name: 'c 0' })).toBeInTheDocument()
     quiet()
+  })
+
+  it('drops one place and what lies under it, and nothing that only shares its first letters', () => {
+    for (const key of ['runs:new:s1:1', 'runs:new:s1:1:form', 'runs:new:s1:1:dte', 'runs:new:s1:10:form', 'runs:new:s2:1:form']) {
+      writeKept(key, key)
+    }
+    dropKept('runs:new:s1:1')
+    expect(['runs:new:s1:1', 'runs:new:s1:1:form', 'runs:new:s1:1:dte'].map((key) => readKept(key))).toEqual([undefined, undefined, undefined])
+    expect(readKept('runs:new:s1:10:form')).toBe('runs:new:s1:10:form')
+    expect(readKept('runs:new:s2:1:form')).toBe('runs:new:s2:1:form')
   })
 
   it('tells what registered for a sign-out with the token, and goes on when one fails', async () => {

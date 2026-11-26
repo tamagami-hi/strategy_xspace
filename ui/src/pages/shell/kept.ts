@@ -31,6 +31,14 @@ export function writeKept<T>(key: string, value: T) {
   told(key)
 }
 
+export function dropKept(prefix: string) {
+  const under = [...held.keys()].filter((key) => key === prefix || key.startsWith(`${prefix}:`))
+  for (const key of under) {
+    held.delete(key)
+  }
+  under.forEach(told)
+}
+
 export function useKept<T>(key: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
   if (!held.has(key)) {
     held.set(key, typeof initial === 'function' ? (initial as () => T)() : initial)

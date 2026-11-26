@@ -66,7 +66,12 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       benchmark_sharpe: setup.benchmark.value,
       ...accepted,
     }
-    create.mutate(body, { onSuccess: () => void navigate({ to: '/jobs' }) })
+    create.mutate(body, {
+      onSuccess: () => {
+        setup.started()
+        void navigate({ to: '/jobs' })
+      },
+    })
   }
   return (
     <section className={layout.page} aria-label="Run setup">

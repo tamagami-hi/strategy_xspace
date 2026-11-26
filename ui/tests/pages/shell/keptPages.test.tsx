@@ -35,6 +35,22 @@ describe('a page keeps what was left on it across navigation', () => {
     expect(screen.getByLabelText('Benchmark Sharpe, annualised')).toHaveValue('1.5')
   })
 
+  it('starts the next run of the strategy from a fresh form once a run is started', async () => {
+    const { router } = renderAt(SETUP, {
+      ...SETUP_ROUTES,
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+      'GET /api/v1/jobs?limit=100': json(page([])),
+    })
+    await userEvent.type(await screen.findByLabelText('Capital, ₹'), '500000')
+    await userEvent.type(screen.getByLabelText('Benchmark Sharpe, annualised'), '1.5')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    await via('New run', router, '/runs/new')
+    expect(await screen.findByLabelText('Capital, ₹')).toHaveValue('')
+    expect(screen.getByLabelText('Benchmark Sharpe, annualised')).toHaveValue('')
+  })
+
   it('follows a link that carries its own search, not the address kept', async () => {
     const { router } = renderAt(SETUP, SETUP_ROUTES)
     await userEvent.type(await screen.findByLabelText('Capital, ₹'), '500000')

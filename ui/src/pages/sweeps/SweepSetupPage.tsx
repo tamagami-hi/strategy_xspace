@@ -75,7 +75,12 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       ...searchFields(form),
       ...(setup.dte?.choice === 'continue' ? ACCEPTED_NO_DTE : {}),
     }
-    create.mutate(body, { onSuccess: () => void navigate({ to: '/jobs' }) })
+    create.mutate(body, {
+      onSuccess: () => {
+        setup.started()
+        void navigate({ to: '/jobs' })
+      },
+    })
   }
   return (
     <section className={layout.page} aria-label="Sweep setup">
