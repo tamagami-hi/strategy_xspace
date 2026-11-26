@@ -16,15 +16,17 @@ export interface KeptReplay {
   session: ReplaySession
   view: ReplayView
   sources: Readonly<Record<number, ChartSource>>
+  first: readonly ChartSource[] | null
   panel: boolean
 }
 
 interface Held {
   replay: KeptReplay | null
   note: string | null
+  opening: boolean
 }
 
-let held: Held = { replay: null, note: null }
+let held: Held = { replay: null, note: null, opening: false }
 let stop: (() => void) | null = null
 const listeners = new Set<() => void>()
 
@@ -74,14 +76,14 @@ export const replayStore = {
   note: () => held.note,
   hold(session: ReplaySession, note: string | null) {
     replayStore.drop()
-    told({ replay: { session, view: initialView(), sources: {}, panel: session.attached !== null }, note })
+    told({ replay: { session, view: initialView(), sources: {}, first: null, panel: session.attached !== null }, note, opening: false })
     stop = watch(session)
   },
   drop(): ReplaySession | null {
     const was = held.replay?.session ?? null
     stop?.()
     stop = null
-    told({ replay: null, note: null })
+    told({ ...held, replay: null, note: null })
     return was
   },
   say(note: string | null) {
@@ -92,6 +94,13 @@ export const replayStore = {
   },
   choose(id: string, at: number, source: ChartSource) {
     changed(id, (replay) => ({ ...replay, sources: { ...replay.sources, [at]: source } }))
+  },
+  opening: () => held.opening,
+  open(opening: boolean) {
+    told({ ...held, opening })
+  },
+  takeFirst(id: string, first: readonly ChartSource[]) {
+    changed(id, (replay) => ({ ...replay, first }))
   },
   showPanel(id: string, panel: boolean) {
     changed(id, (replay) => ({ ...replay, panel }))
@@ -104,6 +113,7 @@ export function useKeptReplay() {
 
 whenForgotten(() => {
   replayStore.drop()
+  replayStore.open(false)
 })
 
 whenSigningOut(async (csrf) => {

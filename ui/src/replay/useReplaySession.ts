@@ -39,7 +39,7 @@ export function useReplaySession() {
   const opening = useOpenReplay()
   const closing = useCloseReplay()
   const client = useQueryClient()
-  const { replay, note } = useKeptReplay()
+  const { replay, note, opening: elsewhere } = useKeptReplay()
   const [problem, setProblem] = useState<Error | null>(null)
   const { mutateAsync: closeFirst } = closing
 
@@ -55,7 +55,11 @@ export function useReplaySession() {
   }
 
   const open = async ({ replay: asked, attached, plan }: OpenAsked) => {
+    if (replayStore.opening()) {
+      return
+    }
     setProblem(null)
+    replayStore.open(true)
     try {
       const said = await closeOlder()
       const opened = await opening.mutateAsync(asked)
@@ -67,8 +71,10 @@ export function useReplaySession() {
       if (isMarketOpen(error as Error)) {
         await client.invalidateQueries({ queryKey: marketStatusKey })
       }
+    } finally {
+      replayStore.open(false)
     }
   }
 
-  return { session: replay?.session ?? null, note, problem, open, busy: opening.isPending || closing.isPending }
+  return { session: replay?.session ?? null, note, problem, open, busy: elsewhere || opening.isPending || closing.isPending }
 }

@@ -80,6 +80,21 @@ describe('the measure tool', () => {
     expect(chart.applyOptions).not.toHaveBeenCalledWith({ handleScroll: false, handleScale: false })
   })
 
+  it('disarms on Escape, and leaves a measurement alone when another control took the Escape', async () => {
+    await shown()
+    const tool = pane('1').getByRole('button', { name: 'Measure' })
+    await userEvent.click(tool)
+    await userEvent.keyboard('{Escape}')
+    expect(tool).toHaveAttribute('aria-pressed', 'false')
+    drag(at(10, 24_000, { shiftKey: true }), at(25, 24_120, { shiftKey: true }))
+    act(() => {
+      const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      taken.preventDefault()
+      window.dispatchEvent(taken)
+    })
+    expect(measuredLabel()).toBeInTheDocument()
+  })
+
   it('clears a measurement when the chart changes its bars', async () => {
     await shown()
     drag(at(10, 24_000, { shiftKey: true }), at(25, 24_120, { shiftKey: true }))

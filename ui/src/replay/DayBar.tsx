@@ -52,6 +52,16 @@ function Group({ label, entries }: { label: string; entries: readonly Underlying
   )
 }
 
+function listedFor(entry: UnderlyingEntry | undefined, days: readonly MarketDay[]) {
+  const equity = entry?.kind === 'stock' ? entry.instruments.find((each) => each.instrument === 'equity') : undefined
+  if (!equity) {
+    return days
+  }
+  const from = equity.first_date ?? ''
+  const to = equity.last_date ?? '9999-12-31'
+  return days.filter((day) => day.date >= from && day.date <= to)
+}
+
 function newestFirst(days: MarketDay[]) {
   return days.toSorted((left, right) => right.date.localeCompare(left.date))
 }
@@ -85,7 +95,7 @@ export function DayBar({
   const stock = entry?.kind === 'stock'
   const days = useMarketDays(daysOf(entry))
   const choice = useStrategyChoice(search.run, underlying)
-  const listed = newestFirst(days.data?.days ?? [])
+  const listed = newestFirst([...listedFor(entry, days.data?.days ?? [])])
   const usable = listed.some((day) => day.date === date && day.axis_trusted)
   const { strategy, name, ready } = choice.attachment
   const fromRun = search.run !== undefined

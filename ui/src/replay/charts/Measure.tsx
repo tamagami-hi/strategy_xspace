@@ -122,8 +122,12 @@ export function Measure({ frame, canvas, chart, drawn, width, armed, onUsed }: M
       held.current.onUsed()
     }
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSpan(null)
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return
+      }
+      setSpan(null)
+      if (held.current.armed) {
+        held.current.onUsed()
       }
     }
     area.addEventListener('pointerdown', down, true)

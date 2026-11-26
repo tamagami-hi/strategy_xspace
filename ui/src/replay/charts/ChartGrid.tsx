@@ -11,7 +11,7 @@ import type { InstrumentsOf } from '../useInstrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
 import { createCrossed } from './crossed'
-import { type LayoutName, MOST_PANES, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
+import { type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
 import type { LegChoice } from './SourcePicker'
 import { type ChartSource, holds, isOneSecurity, legSource, nearestStrike } from './source'
@@ -77,17 +77,21 @@ function legsOf(state: ReplayState | null, instruments: InstrumentsOf): LegChoic
 
 function useSources(session: ReplaySession, spot: number | null, futures: readonly Instrument[] | undefined) {
   const kept = useKeptReplay().replay
-  const chosen = kept?.session.id === session.id ? kept.sources : NOTHING_CHOSEN
+  const mine = kept?.session.id === session.id ? kept : null
+  const chosen = mine?.sources ?? NOTHING_CHOSEN
+  const taken = mine?.first ?? null
   const chained = session.chain !== null
   const strikes = session.chain?.strikes ?? NO_STRIKES
   const known = futures ?? NO_FUTURES
-  const [first, setFirst] = useState<ChartSource[]>(() => firstSources(chained, strikes, spot, known))
-  const waits = first.length < MOST_PANES && spot !== null && futures !== undefined
+  const [first, setFirst] = useState<readonly ChartSource[]>(() => taken ?? firstSources(chained, strikes, spot, known))
+  const settles = taken === null && spot !== null && futures !== undefined
   useEffect(() => {
-    if (waits) {
-      setFirst(firstSources(chained, strikes, spot, known))
+    if (settles) {
+      const settled = firstSources(chained, strikes, spot, known)
+      setFirst(settled)
+      replayStore.takeFirst(session.id, settled)
     }
-  }, [waits])
+  }, [settles])
   return {
     at: (at: number) => chosen[at] ?? first[at] ?? first[0],
     choose: (at: number, source: ChartSource) => replayStore.choose(session.id, at, source),
