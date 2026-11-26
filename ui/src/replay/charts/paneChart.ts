@@ -248,6 +248,10 @@ export function createPaneChart(
       return near.toSorted((left, right) => left.away - right.away).at(0)?.lines
     },
     anchorAt(x, y) {
+      const panes = chart.panes()
+      if (panes.length > 1 && y > panes[0].getHeight()) {
+        return null
+      }
       const logical = chart.timeScale().coordinateToLogical(x)
       const price = series.coordinateToPrice(y)
       return logical === null || price === null ? null : { logical: Number(logical), price: Number(price) }

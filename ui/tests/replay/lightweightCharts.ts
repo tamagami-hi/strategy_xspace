@@ -36,9 +36,12 @@ function inOrder(data: readonly Datum[]) {
   }
 }
 
+export const PRICE_PANE_HEIGHT = 200
+
 function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0) {
   let data: Datum[] = []
   let lines: PriceLine[] = []
+  const scale = { applyOptions: vi.fn() }
   return {
     kind,
     options,
@@ -58,10 +61,11 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
     }),
     applyOptions: vi.fn(),
     createPriceLine: vi.fn((line: PriceLine) => {
-      const made = { ...line }
+      const made = { ...line, applyOptions: vi.fn((next: Partial<PriceLine>) => Object.assign(made, next)) }
       lines = [...lines, made]
       return made
     }),
+    priceScale: () => scale,
     removePriceLine: vi.fn((line: PriceLine) => {
       lines = lines.filter((each) => each !== line)
     }),
@@ -116,7 +120,8 @@ function fakeChart(box: HTMLElement, options: object) {
     removeSeries: vi.fn((series: FakeSeries) => {
       held.extra = held.extra.filter((each) => each !== series)
     }),
-    panes: () => paneHeights.slice(0, held.extra.some((each) => each.pane > 0) ? 2 : 1).map((setHeight) => ({ setHeight })),
+    panes: () =>
+      paneHeights.slice(0, held.extra.some((each) => each.pane > 0) ? 2 : 1).map((setHeight) => ({ setHeight, getHeight: () => PRICE_PANE_HEIGHT })),
     paneHeights,
     added: () => held.extra,
     line: (title: string) => held.extra.find((each) => each.options.title === title),

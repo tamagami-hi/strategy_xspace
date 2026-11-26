@@ -9,6 +9,7 @@ import type { ChartSource } from './source'
 import { useVolume } from './useVolume'
 
 export const NO_VOLUME = 'VWAP needs the volume of one traded security: an index, India VIX, a straddle and an IV have none.'
+export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
 const NONE: readonly IndicatorKey[] = []
 
 interface PaneIndicators {
@@ -25,10 +26,20 @@ interface PaneIndicators {
 }
 
 function tradedOf(source: ChartSource, series: DaySeries | undefined) {
-  if (source.kind === 'future' || source.kind === 'security') {
+  if (source.kind === 'future') {
     return source.security.security_id
   }
+  if (source.kind === 'security') {
+    return source.security.kind === 'IDX' ? null : source.security.security_id
+  }
   return series?.security ?? null
+}
+
+export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined): string | null {
+  if (tradedOf(source, series) !== null) {
+    return null
+  }
+  return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
 }
 
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin, position }: PaneIndicators) {
@@ -51,5 +62,6 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     last.current = { chart: made, key, count: candles.length }
   }, [chart, candles, series, position, chosen, wantsVwap, volumes, origin, width, drawn])
 
-  return traded === null ? { vwap: NO_VOLUME } : {}
+  const reason = vwapUnavailable(source, series)
+  return reason === null ? {} : { vwap: reason }
 }

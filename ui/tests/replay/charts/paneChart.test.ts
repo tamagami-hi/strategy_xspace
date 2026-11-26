@@ -6,7 +6,7 @@ import type { Style } from '../../../src/replay/charts/layouts'
 import { createPaneChart, priceText } from '../../../src/replay/charts/paneChart'
 import { OTHER_THEME, THEME } from '../../charts/themes'
 import { at } from '../fixtures'
-import { chartOf, resetCharts } from '../lightweightCharts'
+import { PRICE_PANE_HEIGHT, chartOf, resetCharts } from '../lightweightCharts'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
@@ -25,6 +25,8 @@ function datum(second: number, close: number) {
 function mark(second: number, side: Mark['side'], text = `${side} at ${second}`): Mark {
   return { ts: at(second), side, text }
 }
+
+const RSI = { title: 'RSI 14', slot: 5, pane: 1 as const, points: [{ ts: at(60), value: 55 }] }
 
 function paneOf(style: Style) {
   const box = document.createElement('div')
@@ -219,6 +221,33 @@ describe('a pane chart', () => {
     expect(chart.scale.fitContent).toHaveBeenCalledOnce()
     pane.remove()
     expect(chart.isShown()).toBe(false)
+  })
+
+  it('takes no measure point below its price pane once the RSI has a pane there', () => {
+    const { pane } = paneOf('candles')
+    expect(pane.anchorAt(10, PRICE_PANE_HEIGHT + 20)).not.toBeNull()
+    pane.drawIndicators([RSI], true)
+    expect(pane.anchorAt(10, PRICE_PANE_HEIGHT - 20)).not.toBeNull()
+    expect(pane.anchorAt(10, PRICE_PANE_HEIGHT + 20)).toBeNull()
+  })
+
+  it("draws the RSI's 30 and 70 lines in the theme's muted colour, and again in the other theme's", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawIndicators([RSI], true)
+    const rsi = chart.line('RSI 14')
+    expect(rsi?.lines().map((line) => [line.price, line.color])).toEqual([
+      [30, THEME.muted],
+      [70, THEME.muted],
+    ])
+    pane.setTheme(OTHER_THEME)
+    expect(rsi?.lines().map((line) => line.color)).toEqual([OTHER_THEME.muted, OTHER_THEME.muted])
+  })
+
+  it("keeps the RSI's scale to 0 to 100, with margins too small to label a value beyond them", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawIndicators([RSI], true)
+    const margins = chart.line('RSI 14')?.priceScale().applyOptions.mock.lastCall?.[0]?.scaleMargins
+    expect(margins.top + margins.bottom).toBeLessThanOrEqual(0.1)
   })
 
   it('groups its prices the Indian way, with paise', () => {

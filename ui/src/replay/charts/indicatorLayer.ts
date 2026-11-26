@@ -1,4 +1,4 @@
-import { type IChartApi, type ISeriesApi, LineSeries, LineStyle } from 'lightweight-charts'
+import { type IChartApi, type IPriceLine, type ISeriesApi, LineSeries, LineStyle } from 'lightweight-charts'
 import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
 import type { LineAt } from './candles'
@@ -8,6 +8,7 @@ const OVERSOLD = 30
 const OVERBOUGHT = 70
 const OSCILLATOR_SHARE = 0.28
 const OSCILLATOR_RANGE = { priceRange: { minValue: 0, maxValue: 100 } }
+const OSCILLATOR_MARGINS = { scaleMargins: { top: 0.04, bottom: 0.04 } }
 const LINE_WIDTH = 1
 
 interface Held {
@@ -15,6 +16,7 @@ interface Held {
   slot: number
   sent: number
   lastTs: number | null
+  levels: readonly IPriceLine[]
 }
 
 function datum({ ts, value }: LineAt) {
@@ -44,16 +46,18 @@ export function createIndicatorLayer(chart: IChartApi, box: HTMLElement, theme: 
 
   function added(line: IndicatorLine): Held {
     const series = chart.addSeries(LineSeries, lineOptions(line, colours), line.pane)
-    if (line.pane === 1) {
-      for (const price of [OVERSOLD, OVERBOUGHT]) {
-        series.createPriceLine({ price, color: colours.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
-      }
-      const height = Math.round(box.clientHeight * OSCILLATOR_SHARE)
-      if (height > 0) {
-        chart.panes()[1]?.setHeight(height)
-      }
+    if (line.pane === 0) {
+      return { series, slot: line.slot, sent: 0, lastTs: null, levels: [] }
     }
-    return { series, slot: line.slot, sent: 0, lastTs: null }
+    series.priceScale().applyOptions(OSCILLATOR_MARGINS)
+    const levels = [OVERSOLD, OVERBOUGHT].map((price) =>
+      series.createPriceLine({ price, color: colours.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' }),
+    )
+    const height = Math.round(box.clientHeight * OSCILLATOR_SHARE)
+    if (height > 0) {
+      chart.panes()[1]?.setHeight(height)
+    }
+    return { series, slot: line.slot, sent: 0, lastTs: null, levels }
   }
 
   function draw(lines: readonly IndicatorLine[], fresh: boolean) {
@@ -80,6 +84,7 @@ export function createIndicatorLayer(chart: IChartApi, box: HTMLElement, theme: 
     colours = next
     for (const [, each] of held) {
       each.series.applyOptions({ color: next.series[each.slot % next.series.length] })
+      each.levels.forEach((level) => level.applyOptions({ color: next.muted }))
     }
   }
 
