@@ -116,6 +116,41 @@ async fn a_stock_with_a_strategy_is_refused() {
     app.stop().await;
 }
 
+fn mixed_archive() -> tempfile::TempDir {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let root = tempfile::tempdir().unwrap();
+    for (from, relative) in [
+        ("matrix", "STOCKS/2026-10-29.bin.zst"),
+        ("matrix", "STOCKS/2026-10-29.p2.bin.zst"),
+        ("archive", "INDICES/NIFTY/2026-10-29.bin.zst"),
+    ] {
+        let path = root.path().join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::copy(fixtures.join(from).join(relative), path).unwrap();
+    }
+    root
+}
+
+#[tokio::test]
+async fn a_stock_named_in_capitals_alone_opens_as_a_stock_and_an_index_folder_as_an_index() {
+    let root = mixed_archive();
+    let archive = root.path().to_str().unwrap();
+    let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive))]).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    for stock in ["RELIANCE", "ZYDUSLIFE", "M&M"] {
+        let opened = open(&app, &ann, json!({"date": DAY, "underlying": stock})).await;
+        assert_eq!(opened.status, 201, "{stock}: {}", opened.text);
+        assert_eq!(opened.body["chain"], Value::Null, "{stock}");
+    }
+    let nifty = open(&app, &ann, json!({"date": DAY, "underlying": "NIFTY"})).await;
+    assert_eq!(nifty.status, 201, "{}", nifty.text);
+    assert!(nifty.body["chain"]["strikes"].is_array(), "{}", nifty.text);
+    let neither = open(&app, &ann, json!({"date": DAY, "underlying": "SENSEX"})).await;
+    assert_eq!(neither.status, 404, "{}", neither.text);
+    app.stop().await;
+}
+
 #[tokio::test]
 async fn a_symbol_or_a_day_the_stocks_file_lacks_is_not_found() {
     let (app, ann) = app().await;

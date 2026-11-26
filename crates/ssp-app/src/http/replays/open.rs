@@ -20,7 +20,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::archive::layout::Underlying;
+use ssp_core::archive::layout::{INDICES, Underlying};
 use std::sync::Arc;
 use time::Date;
 
@@ -132,9 +132,16 @@ pub async fn open(
     Body(body): Body<NewReplay>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let date = parse_date(&body.date).ok_or_else(|| refused("date", "not a date"))?;
-    state.sources.as_ref().ok_or_else(unconfigured)?;
+    let indices = state
+        .sources
+        .as_ref()
+        .ok_or_else(unconfigured)?
+        .archive
+        .join(INDICES);
     let most = most_replays(&state).await?;
-    let (watched, day, attached) = match Underlying::from_name(&body.underlying) {
+    let index = Underlying::from_name(&body.underlying)
+        .filter(|underlying| body.strategy.is_some() || indices.join(underlying.name()).is_dir());
+    let (watched, day, attached) = match index {
         Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
         None => stock_day(&state, &body, date).await?,
     };
