@@ -85,6 +85,11 @@ test('a day is watched in four charts, its positions open and then closed, and a
   await expect(clock).toHaveText('09:15:00')
   await expect(drawn(page, 1, 'NIFTY spot')).toBeVisible()
   await expect(page.getByText('No position yet')).toBeVisible()
+  const below = await page.getByRole('region', { name: 'Controls' }).evaluate((node) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+    return (window.innerHeight - node.getBoundingClientRect().bottom) / rem
+  })
+  expect(below, 'the charts take the window down to the page padding').toBeLessThanOrEqual(3)
 
   await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: 'Four charts' }).click()
   await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4)

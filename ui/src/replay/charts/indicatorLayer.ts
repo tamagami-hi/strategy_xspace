@@ -7,6 +7,7 @@ import type { IndicatorLine } from './indicatorLines'
 const OVERSOLD = 30
 const OVERBOUGHT = 70
 const OSCILLATOR_SHARE = 0.28
+const OSCILLATOR_RANGE = { priceRange: { minValue: 0, maxValue: 100 } }
 const LINE_WIDTH = 1
 
 interface Held {
@@ -28,6 +29,7 @@ function lineOptions(line: IndicatorLine, theme: ChartTheme) {
     lastValueVisible: line.pane === 1,
     priceLineVisible: false,
     crosshairMarkerVisible: false,
+    ...(line.pane === 1 ? { autoscaleInfoProvider: () => OSCILLATOR_RANGE } : {}),
   }
 }
 

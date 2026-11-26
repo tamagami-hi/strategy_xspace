@@ -18,6 +18,7 @@ import { useReplayMoves } from './useReplayMoves'
 import type { ReplaySession } from './useReplaySession'
 import { replayStore, useKeptReplay } from './replayStore'
 import { useReplayStream } from './useReplayStream'
+import { useWorkTop } from './useWorkTop'
 import { type ReplayView, reached } from './stream'
 
 const NO_ROWS: never[] = []
@@ -82,6 +83,8 @@ interface ViewerProps {
 export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProps) {
   const { id, grid, attached, plan } = session
   const root = useRef<HTMLDivElement>(null)
+  const work = useRef<HTMLDivElement>(null)
+  useWorkTop(root, work)
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
   const kept = useKept()
@@ -125,7 +128,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
         </p>
       )}
       <Problems error={moves.problem} />
-      <div className={styles.work}>
+      <div ref={work} className={styles.work}>
         <div className={styles.main}>
           <ChartGrid
             session={session}

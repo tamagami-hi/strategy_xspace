@@ -66,6 +66,8 @@ describe("a chart's indicators", () => {
     expect(chart.line('EMA 9')?.pane).toBe(0)
     expect(['BB mid', 'BB upper', 'BB lower'].map((title) => chart.line(title)?.pane)).toEqual([0, 0, 0])
     expect(chart.line('RSI 14')?.pane).toBe(1)
+    const scale = chart.line('RSI 14')?.options.autoscaleInfoProvider as (() => unknown) | undefined
+    expect(scale?.()).toEqual({ priceRange: { minValue: 0, maxValue: 100 } })
     expect(pane('1').getByRole('button', { name: 'Indicators 3' })).toBeInTheDocument()
     await userEvent.click(menu.getByRole('checkbox', { name: 'RSI 14' }))
     expect(chart.line('RSI 14')).toBeUndefined()
