@@ -5,7 +5,7 @@ import { ReadFailure } from '../../components/ReadFailure'
 import { instrumentName } from '../../format/instrument'
 import { strikeText } from '../../format/strike'
 import styles from '../../styles/replayCharts.module.css'
-import { type ChartSource, isStrikeKind, legSource, nearestStrike, sourceKey, sourceName } from './source'
+import { type ChartSource, isStrikeKind, ivSource, legSource, nearestStrike, sourceKey, sourceName } from './source'
 
 const SECURITY = 'security'
 const FUTURE = 'future '
@@ -17,6 +17,11 @@ const OPTIONS: [string, string][] = [
   ['ce', 'CE at a strike'],
   ['pe', 'PE at a strike'],
 ]
+const VOLATILITIES: [string, string][] = [
+  ['atm_iv', 'ATM IV'],
+  ['ce_iv', 'CE IV at a strike'],
+  ['pe_iv', 'PE IV at a strike'],
+]
 const NO_CHAIN = 'no option chain on a stock'
 
 export interface LegChoice {
@@ -25,10 +30,11 @@ export interface LegChoice {
 }
 
 function legOptions(legs: readonly LegChoice[]) {
-  return legs.flatMap(({ leg, instrument }) => {
-    const source = legSource(instrument)
-    return source === null ? [] : [{ key: `${leg} ${sourceKey(source)}`, leg, source }]
-  })
+  return legs.flatMap(({ leg, instrument }) =>
+    [legSource(instrument), ivSource(instrument)].flatMap((source) =>
+      source === null ? [] : [{ key: `${leg} ${sourceKey(source)}`, leg, source }],
+    ),
+  )
 }
 
 function SecuritySearch({ date, chosen, onChosen }: { date: string; chosen: Instrument | null; onChosen: (security: Instrument) => void }) {
@@ -147,7 +153,7 @@ export function SourcePicker({
       if (strike !== null) {
         onSource({ kind: value, strike })
       }
-    } else if (value === 'spot' || value === 'vix' || value === 'atm_straddle') {
+    } else if (value === 'spot' || value === 'vix' || value === 'atm_straddle' || value === 'atm_iv') {
       onSource({ kind: value })
     }
   }
@@ -161,6 +167,7 @@ export function SourcePicker({
         <FutureGroup futures={futures} />
         <ChainGroup label="Straddle" chained={chained} options={STRADDLES} />
         <ChainGroup label="Option" chained={chained} options={OPTIONS} />
+        <ChainGroup label="Implied volatility" chained={chained} options={VOLATILITIES} />
         {offered.length > 0 && (
           <optgroup label="The strategy's legs">
             {offered.map((each) => (

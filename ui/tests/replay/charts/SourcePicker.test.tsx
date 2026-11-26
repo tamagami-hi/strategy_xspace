@@ -83,6 +83,9 @@ describe('SourcePicker', () => {
       'Straddle at a strike',
       'CE at a strike',
       'PE at a strike',
+      'ATM IV',
+      'CE IV at a strike',
+      'PE IV at a strike',
       'Another security',
     ])
     expect(screen.queryByRole('group', { name: "The strategy's legs" })).not.toBeInTheDocument()
@@ -94,6 +97,8 @@ describe('SourcePicker', () => {
     ['ce', 'CE'],
     ['pe', 'PE'],
     ['straddle', 'straddle'],
+    ['ce_iv', 'CE IV'],
+    ['pe_iv', 'PE IV'],
   ])("asks for the %s at the ATM strike first, then at the one chosen", async (kind) => {
     picker({ spot: 2_503_000 })
     await choose(kind)
@@ -115,7 +120,7 @@ describe('SourcePicker', () => {
 
   it('needs no strike for the ATM straddle, the VIX and the spot', async () => {
     picker({ source: { kind: 'ce', strike: ATM } })
-    for (const kind of ['atm_straddle', 'vix', 'spot']) {
+    for (const kind of ['atm_straddle', 'atm_iv', 'vix', 'spot']) {
       await choose(kind)
       expect(onSource).toHaveBeenLastCalledWith({ kind })
       expect(screen.queryByLabelText('Strike')).not.toBeInTheDocument()
@@ -138,7 +143,14 @@ describe('SourcePicker', () => {
   it("draws a strategy's leg, named by its number from 1, its strike still the user's to change", async () => {
     picker({ legs: [{ leg: 0, instrument: HIGHER_CE }, { leg: 1, instrument: PE }, { leg: 2, instrument: FUTURE }] })
     const legs = within(screen.getByRole('group', { name: "The strategy's legs" }))
-    expect(legs.getAllByRole('option').map((each) => each.textContent)).toEqual(['Leg 1: NIFTY 25,050 CE', 'Leg 2: NIFTY 25,000 PE'])
+    expect(legs.getAllByRole('option').map((each) => each.textContent)).toEqual([
+      'Leg 1: NIFTY 25,050 CE',
+      'Leg 1: NIFTY 25,050 CE IV',
+      'Leg 2: NIFTY 25,000 PE',
+      'Leg 2: NIFTY 25,000 PE IV',
+    ])
+    await userEvent.selectOptions(chartOf(), 'Leg 2: NIFTY 25,000 PE IV')
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'pe_iv', strike: ATM })
     await userEvent.selectOptions(chartOf(), 'Leg 1: NIFTY 25,050 CE')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'ce', strike: HIGHER })
     expect(chartOf().selectedOptions[0]).toHaveTextContent('CE at a strike')
@@ -154,9 +166,10 @@ describe('SourcePicker', () => {
 
   it('greys out the straddles and options on a day without an option chain, and says why', () => {
     picker({ chained: false, strikes: [] })
-    for (const name of ['ATM straddle', 'Straddle at a strike', 'CE at a strike', 'PE at a strike']) {
+    for (const name of ['ATM straddle', 'Straddle at a strike', 'CE at a strike', 'PE at a strike', 'ATM IV', 'CE IV at a strike']) {
       expect(within(chartOf()).getByRole('option', { name })).toBeDisabled()
     }
+    expect(screen.getByRole('group', { name: 'Implied volatility, no option chain on a stock' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Straddle, no option chain on a stock' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Option, no option chain on a stock' })).toBeInTheDocument()
     expect(within(chartOf()).getByRole('option', { name: 'NIFTY spot' })).toBeEnabled()

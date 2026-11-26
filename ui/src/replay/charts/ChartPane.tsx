@@ -18,6 +18,8 @@ import { type LegChoice, SourcePicker } from './SourcePicker'
 import { type ChartSource, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
 import { useHandMoves } from './useHandMoves'
+import { IndicatorPicker } from './IndicatorPicker'
+import { usePaneIndicators } from './usePaneIndicators'
 
 const SECOND_MS = 1000
 const STYLES: readonly (readonly [Style, string, string])[] = [
@@ -222,6 +224,18 @@ export function ChartPane({
     chart.current?.setAverages(averages)
   }, [averages, style, theme])
 
+  const unavailable = usePaneIndicators({
+    chart,
+    session,
+    source,
+    series: series.data,
+    candles,
+    chosen: look.indicators,
+    drawn: key,
+    width,
+    origin,
+  })
+
   const reading = useMemo(
     () => readingOf(candles, series.data, width, position, pointed),
     [candles, series.data, width, position, pointed],
@@ -243,6 +257,7 @@ export function ChartPane({
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
+        <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} onChosen={(indicators) => onLook({ ...look, indicators })} />
         <div role="group" aria-label="Drawn as" className={styles.group}>
           {STYLES.map(([each, text, path]) => (
             <button

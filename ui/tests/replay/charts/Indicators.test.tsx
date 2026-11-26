@@ -1,0 +1,103 @@
+import { waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { json } from '../../pages/admin/serve'
+import { remembered } from '../../../src/replay/charts/layouts'
+import { SPOT, drawn, pane, watched } from '../chartPage'
+import { ATM, GRID, T0, at, state } from '../fixtures'
+import { chartOf, resetCharts } from '../lightweightCharts'
+import { DAY, dayOf, rising, seriesPath } from '../page'
+
+vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
+
+const CE_ID = 72
+const CE_NAME = 'NIFTY 25,000 CE'
+const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts}`
+const TRADED = {
+  [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), security_id: CE_ID }),
+  [`GET ${VOLUME_PATH}`]: json({ rows: rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 })), gaps: [] }),
+  [`GET ${seriesPath('atm_iv')}`]: json({ ...dayOf(rising(400, 1_350)), strike: rising(400).map(() => ATM) }),
+}
+
+async function open(name: string) {
+  await userEvent.click(pane(name).getByRole('button', { name: /^Indicators/ }))
+  return within(pane(name).getByRole('group', { name: 'Indicators shown' }))
+}
+
+async function shownAt(seconds: number) {
+  const watching = await watched(TRADED)
+  watching.send(['state', state(seconds)])
+  return { ...watching, chart: await drawn(SPOT) }
+}
+
+describe("a chart's indicators", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it('offer EMA 9, EMA 21, VWAP, Bollinger and RSI in a dropdown of checkboxes, none ticked at first', async () => {
+    await shownAt(1_800)
+    const menu = await open('1')
+    expect(menu.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label') ?? box.closest('label')?.textContent)).toEqual([
+      'EMA 9',
+      'EMA 21',
+      'VWAP',
+      'Bollinger 20, 2',
+      'RSI 14',
+    ])
+    for (const box of menu.getAllByRole('checkbox')) {
+      expect(box).not.toBeChecked()
+    }
+  })
+
+  it('draw an EMA and the bands on the chart and the RSI in a pane below, each cleared by its checkbox', async () => {
+    await shownAt(1_800)
+    await userEvent.click(within(pane('1').getByRole('group', { name: 'Timeframe' })).getByRole('button', { name: '5s' }))
+    const chart = await drawn(SPOT)
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'EMA 9' }))
+    await userEvent.click(menu.getByRole('checkbox', { name: 'Bollinger 20, 2' }))
+    await userEvent.click(menu.getByRole('checkbox', { name: 'RSI 14' }))
+    await waitFor(() => expect(chart.line('EMA 9')?.data().length).toBeGreaterThan(0))
+    const ema = chart.line('EMA 9')?.data() ?? []
+    expect(ema.slice(0, 8).every((datum) => datum.value === undefined)).toBe(true)
+    expect(ema[8]?.value).toBeTypeOf('number')
+    expect(chart.line('EMA 9')?.pane).toBe(0)
+    expect(['BB mid', 'BB upper', 'BB lower'].map((title) => chart.line(title)?.pane)).toEqual([0, 0, 0])
+    expect(chart.line('RSI 14')?.pane).toBe(1)
+    expect(pane('1').getByRole('button', { name: 'Indicators 3' })).toBeInTheDocument()
+    await userEvent.click(menu.getByRole('checkbox', { name: 'RSI 14' }))
+    expect(chart.line('RSI 14')).toBeUndefined()
+    expect(chart.line('EMA 9')).toBeDefined()
+    expect(remembered().looks[0]).toMatchObject({ width: 5, indicators: ['ema9', 'bollinger'] })
+  })
+
+  it('grey out VWAP on a line with no traded volume, and say why', async () => {
+    await shownAt(1_800)
+    const menu = await open('1')
+    const vwap = menu.getByRole('checkbox', { name: 'VWAP' })
+    expect(vwap).toBeDisabled()
+    expect(menu.getByText(/VWAP needs the volume of one traded security/)).toBeInTheDocument()
+  })
+
+  it("draw VWAP on an option from its own security's volume", async () => {
+    const { sent } = await shownAt(300)
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
+    const chart = await drawn(CE_NAME)
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    await waitFor(() => expect(chart.line('VWAP')?.data().some((datum) => typeof datum.value === 'number')).toBe(true))
+    expect(sent.map((each) => each.path)).toContain(VOLUME_PATH)
+  })
+
+  it("draw an IV chart from the day's IV, in percent", async () => {
+    await shownAt(300)
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'atm_iv')
+    const chart = await drawn('NIFTY ATM IV')
+    expect(chartOf('NIFTY ATM IV')).toBe(chart)
+    expect(chart.data().at(-1)?.close ?? chart.data().at(-1)?.value).toBeCloseTo(13.5 + 2.99, 1)
+    const menu = await open('1')
+    expect(menu.getByRole('checkbox', { name: 'VWAP' })).toBeDisabled()
+  })
+})

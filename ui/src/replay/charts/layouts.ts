@@ -1,3 +1,5 @@
+import { type IndicatorKey, isIndicator } from './indicatorLines'
+
 export const WIDTHS = [
   [1, '1s'],
   [5, '5s'],
@@ -25,6 +27,7 @@ export interface PaneLook {
   width: Width
   style: Style
   fit?: boolean
+  indicators?: IndicatorKey[]
 }
 
 export interface Remembered {
@@ -48,7 +51,8 @@ export function lookAt(looks: readonly PaneLook[], at: number): PaneLook {
 function isLook(value: unknown): value is PaneLook {
   const look = value as Partial<PaneLook> | null
   const fit = look?.fit === undefined || typeof look.fit === 'boolean'
-  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit
+  const indicators = look?.indicators === undefined || (Array.isArray(look.indicators) && look.indicators.every(isIndicator))
+  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit && indicators
 }
 
 export function remembered(): Remembered {

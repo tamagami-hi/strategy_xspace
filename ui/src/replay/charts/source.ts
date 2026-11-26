@@ -2,7 +2,7 @@ import type { Instrument } from '../../api/types/replay'
 import { instrumentName } from '../../format/instrument'
 import { strikeText } from '../../format/strike'
 
-export type StrikeKind = 'ce' | 'pe' | 'straddle'
+export type StrikeKind = 'ce' | 'pe' | 'straddle' | 'ce_iv' | 'pe_iv'
 
 export interface StrikeSource {
   kind: StrikeKind
@@ -10,15 +10,20 @@ export interface StrikeSource {
 }
 
 export type ChartSource =
-  | { kind: 'spot' | 'vix' | 'atm_straddle' }
+  | { kind: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' }
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
 
-const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle' }
+const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle', ce_iv: 'CE IV', pe_iv: 'PE IV' }
+const IV_KINDS: readonly string[] = ['atm_iv', 'ce_iv', 'pe_iv']
 const STRIKE_KINDS: readonly string[] = Object.keys(STRIKE_WORDS)
 
 export function isStrikeKind(kind: string): kind is StrikeKind {
   return STRIKE_KINDS.includes(kind)
+}
+
+export function isIv(source: ChartSource) {
+  return IV_KINDS.includes(source.kind)
 }
 
 export function sourceName(source: ChartSource, underlying: string) {
@@ -29,6 +34,8 @@ export function sourceName(source: ChartSource, underlying: string) {
       return 'India VIX'
     case 'atm_straddle':
       return `${underlying} ATM straddle`
+    case 'atm_iv':
+      return `${underlying} ATM IV`
     case 'security':
     case 'future':
       return instrumentName(source.security)
@@ -55,6 +62,11 @@ export function legSource({ kind, option_type: side, strike_paise: strike }: Ins
   return { kind: side === 'CE' ? 'ce' : 'pe', strike }
 }
 
+export function ivSource(instrument: Instrument): StrikeSource | null {
+  const leg = legSource(instrument)
+  return leg === null ? null : { kind: leg.kind === 'ce' ? 'ce_iv' : 'pe_iv', strike: leg.strike }
+}
+
 export function nearestStrike(strikes: readonly number[], spot: number | null): number | null {
   if (spot === null || strikes.length === 0) {
     return strikes.at(Math.floor(strikes.length / 2)) ?? null
@@ -65,6 +77,9 @@ export function nearestStrike(strikes: readonly number[], spot: number | null): 
 export function holds(source: ChartSource, instrument: Instrument) {
   if (source.kind === 'security' || source.kind === 'future') {
     return source.security.security_id === instrument.security_id
+  }
+  if (isIv(source)) {
+    return false
   }
   if (!('strike' in source)) {
     return true

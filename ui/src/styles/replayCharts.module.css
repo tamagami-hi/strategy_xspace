@@ -88,6 +88,60 @@
   font-weight: 600;
 }
 
+.indicators {
+  position: relative;
+}
+.indicators > button {
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  background: transparent;
+  border-color: var(--color-border-strong);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.indicators > button[aria-pressed='true'] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.indicatorMenu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.375rem;
+  width: 16rem;
+  padding: var(--space-2) var(--space-snug);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-item);
+  box-shadow: var(--shadow);
+  font-size: 0.8125rem;
+}
+.indicatorMenu label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.indicatorMenu label:has(input:disabled) {
+  color: var(--color-muted);
+}
+.swatch {
+  width: 0.75rem;
+  height: 0.1875rem;
+  border-radius: var(--radius-item);
+}
+.indicatorNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  white-space: normal;
+}
+
 .frame {
   position: relative;
   min-width: 0;

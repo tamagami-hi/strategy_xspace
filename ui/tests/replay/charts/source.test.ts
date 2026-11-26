@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   type ChartSource,
   holds,
+  isIv,
   isOneSecurity,
+  ivSource,
   isStrikeKind,
   legSource,
   nearestStrike,
@@ -17,6 +19,30 @@ const CE_AT_ATM: ChartSource = { kind: 'ce', strike: ATM }
 const PE_AT_ATM: ChartSource = { kind: 'pe', strike: ATM }
 const STRADDLE: ChartSource = { kind: 'straddle', strike: ATM }
 const SECURITY: ChartSource = { kind: 'security', security: FUTURE }
+
+describe('an IV chart', () => {
+  it('is named for the ATM or its strike and side', () => {
+    expect(sourceName({ kind: 'atm_iv' }, 'NIFTY')).toBe('NIFTY ATM IV')
+    expect(sourceName({ kind: 'ce_iv', strike: ATM }, 'NIFTY')).toBe('NIFTY 25,000 CE IV')
+    expect(sourceName({ kind: 'pe_iv', strike: HIGHER }, 'NIFTY')).toBe('NIFTY 25,050 PE IV')
+    expect(sourceKey({ kind: 'ce_iv', strike: ATM })).not.toBe(sourceKey(CE_AT_ATM))
+  })
+
+  it("is a leg's option's IV at its strike, and nothing for a leg that is no option", () => {
+    expect(ivSource(CE)).toEqual({ kind: 'ce_iv', strike: ATM })
+    expect(ivSource(PE)).toEqual({ kind: 'pe_iv', strike: ATM })
+    expect(ivSource(FUTURE)).toBeNull()
+  })
+
+  it('carries no fills, no average price and no volume of a security', () => {
+    for (const source of [{ kind: 'atm_iv' }, { kind: 'ce_iv', strike: ATM }] as const) {
+      expect(isIv(source)).toBe(true)
+      expect(holds(source, CE)).toBe(false)
+      expect(isOneSecurity(source)).toBe(false)
+    }
+    expect(isIv(CE_AT_ATM)).toBe(false)
+  })
+})
 
 describe('the name of a chart', () => {
   it('says what it draws, in rupees with no needless paise', () => {

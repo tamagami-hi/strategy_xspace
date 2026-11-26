@@ -7,6 +7,7 @@ export interface DaySeries {
   ts: readonly number[]
   value: readonly (number | null)[]
   strike: readonly (number | null)[] | null
+  security?: number
 }
 
 export interface ReplaySeriesReply {
@@ -14,6 +15,7 @@ export interface ReplaySeriesReply {
   after: number[]
   value: (number | null)[]
   strike?: (number | null)[]
+  security_id?: number
 }
 
 function hundredth(value: number | null) {
@@ -28,11 +30,12 @@ function lastOfEachSecond({ ts, value, strike }: DaySeries): DaySeries {
 }
 
 export function daySeries(reply: ReplaySeriesReply): DaySeries {
-  return lastOfEachSecond({
+  const series = lastOfEachSecond({
     ts: reply.after.map((after) => reply.from_ts + after * SECOND_MS),
     value: reply.value.map(hundredth),
     strike: reply.strike ?? null,
   })
+  return reply.security_id === undefined ? series : { ...series, security: reply.security_id }
 }
 
 export function securitySeries(reply: SeriesReply, field: string): DaySeries {

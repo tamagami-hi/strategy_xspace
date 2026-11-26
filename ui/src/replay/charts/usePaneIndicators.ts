@@ -1,0 +1,54 @@
+import { type RefObject, useEffect, useMemo, useRef } from 'react'
+import type { ReplaySession } from '../useReplaySession'
+import { bucketVolumes, sessionVwap } from './barVolume'
+import type { Candle } from './candles'
+import type { DaySeries } from './daySeries'
+import { type IndicatorKey, indicatorLines } from './indicatorLines'
+import type { PaneChart } from './paneChart'
+import type { ChartSource } from './source'
+import { useVolume } from './useVolume'
+
+export const NO_VOLUME = 'VWAP needs the volume of one traded security: an index, India VIX, a straddle and an IV have none.'
+const NONE: readonly IndicatorKey[] = []
+
+interface PaneIndicators {
+  chart: RefObject<PaneChart | null>
+  session: ReplaySession
+  source: ChartSource
+  series: DaySeries | undefined
+  candles: readonly Candle[]
+  chosen: readonly IndicatorKey[] | undefined
+  drawn: string
+  width: number
+  origin: number
+}
+
+function tradedOf(source: ChartSource, series: DaySeries | undefined) {
+  if (source.kind === 'future' || source.kind === 'security') {
+    return source.security.security_id
+  }
+  return series?.security ?? null
+}
+
+export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin }: PaneIndicators) {
+  const traded = tradedOf(source, series)
+  const wantsVwap = chosen.includes('vwap') && traded !== null
+  const volume = useVolume(session, wantsVwap ? traded : null)
+  const volumes = useMemo(() => (volume.data ? bucketVolumes(volume.data, origin, width) : null), [volume.data, origin, width])
+  const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
+
+  useEffect(() => {
+    const made = chart.current
+    if (made === null) {
+      return
+    }
+    const vwap = wantsVwap && volumes !== null ? sessionVwap(candles, volumes, origin) : null
+    const lines = indicatorLines(candles, chosen, vwap)
+    const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
+    const before = last.current
+    made.drawIndicators(lines, before.chart !== made || before.key !== key || candles.length < before.count)
+    last.current = { chart: made, key, count: candles.length }
+  }, [chart, candles, chosen, wantsVwap, volumes, origin, drawn])
+
+  return traded === null ? { vwap: NO_VOLUME } : {}
+}

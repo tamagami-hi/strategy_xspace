@@ -36,11 +36,13 @@ function inOrder(data: readonly Datum[]) {
   }
 }
 
-function fakeSeries(kind: string) {
+function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0) {
   let data: Datum[] = []
   let lines: PriceLine[] = []
   return {
     kind,
+    options,
+    pane,
     data: () => data,
     lines: () => lines,
     setData: vi.fn((next: Datum[]) => {
@@ -71,11 +73,13 @@ function fakeSeries(kind: string) {
 export type FakeSeries = ReturnType<typeof fakeSeries>
 
 function fakeChart(box: HTMLElement, options: object) {
-  const held: { series: FakeSeries | null; moved: ((at: Pointing) => void) | null; removed: boolean } = {
+  const held: { series: FakeSeries | null; extra: FakeSeries[]; moved: ((at: Pointing) => void) | null; removed: boolean } = {
     series: null,
+    extra: [],
     moved: null,
     removed: false,
   }
+  const paneHeights = [vi.fn(), vi.fn()]
   const scale = {
     scrollToRealTime: vi.fn(),
     fitContent: vi.fn(),
@@ -100,10 +104,22 @@ function fakeChart(box: HTMLElement, options: object) {
     scale,
     markers: { setMarkers: vi.fn() },
     applyOptions: vi.fn(),
-    addSeries: vi.fn((kind: string) => {
-      held.series = fakeSeries(kind)
-      return held.series
+    addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {
+      const made = fakeSeries(kind, options, pane)
+      if (held.series === null) {
+        held.series = made
+      } else {
+        held.extra = [...held.extra, made]
+      }
+      return made
     }),
+    removeSeries: vi.fn((series: FakeSeries) => {
+      held.extra = held.extra.filter((each) => each !== series)
+    }),
+    panes: () => paneHeights.slice(0, held.extra.some((each) => each.pane > 0) ? 2 : 1).map((setHeight) => ({ setHeight })),
+    paneHeights,
+    added: () => held.extra,
+    line: (title: string) => held.extra.find((each) => each.options.title === title),
     timeScale: () => scale,
     subscribeCrosshairMove: vi.fn((moved: (at: Pointing) => void) => {
       held.moved = moved

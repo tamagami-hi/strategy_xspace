@@ -73,6 +73,12 @@ describe('the layouts', () => {
     expect(kept({ layout: 'one', looks: [{ width: 60, style: 'candles', fit: 'yes' }] }).looks).toEqual([{ width: 60, style: 'candles' }])
   })
 
+  it('keep the indicators chosen with a look, and drop a look naming one there is not', () => {
+    const chosen = { width: 300, style: 'candles', indicators: ['ema9', 'rsi'] }
+    expect(kept({ layout: 'one', looks: [chosen] }).looks).toEqual([chosen])
+    expect(kept({ layout: 'one', looks: [{ ...chosen, indicators: ['macd'] }] }).looks).toEqual([{ width: 60, style: 'candles' }])
+  })
+
   it('keep no more looks than there are charts', () => {
     const look = { width: 60, style: 'line' }
     expect(kept({ layout: 'four', looks: Array.from({ length: 9 }, () => look) }).looks).toHaveLength(4)

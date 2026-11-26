@@ -20,6 +20,8 @@ import { chartTime } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
 import type { Bar, LineAt } from './candles'
+import { createIndicatorLayer } from './indicatorLayer'
+import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
 import type { Anchor } from './measure'
 
@@ -55,6 +57,7 @@ export interface PaneChart {
   setMarks: (marks: readonly Mark[]) => void
   setAverages: (lines: readonly AverageLine[]) => void
   setTheme: (theme: ChartTheme) => void
+  drawIndicators: (lines: readonly IndicatorLine[], fresh: boolean) => void
   setWidth: (width: number) => void
   pointAt: (time: number | null) => void
   fillsNear: (x: number) => readonly string[] | undefined
@@ -128,6 +131,7 @@ export function createPaneChart(
   const series: ISeriesApi<SeriesType> =
     style === 'candles' ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
   const markers: ISeriesMarkersPluginApi<Time> = createSeriesMarkers(series, [])
+  const indicators = createIndicatorLayer(chart, box, theme)
   let times: number[] = []
   let marks: readonly Mark[] = []
   let shown: PlacedMark[] = []
@@ -221,7 +225,9 @@ export function createPaneChart(
       chart.applyOptions(optionsFor(next))
       series.applyOptions(seriesFor(style, next))
       markers.setMarkers(markersOf(shown, next))
+      indicators.setTheme(next)
     },
+    drawIndicators: (lines, fresh) => indicators.draw(lines, fresh),
     setWidth(width) {
       isBars = width > 1
       chart.applyOptions({ timeScale: { secondsVisible: width < MINUTE } })
