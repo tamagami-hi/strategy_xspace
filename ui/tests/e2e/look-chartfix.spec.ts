@@ -205,7 +205,11 @@ test('the home and the replay draw their marks in the chart palette, in both the
     await expect(page.getByRole('status', { name: 'End of the day' })).toBeVisible({ timeout: 30_000 })
     const panel = page.getByRole('region', { name: 'Chart 1' })
     await panel.getByRole('button', { name: '1s', exact: true }).click()
-    await panel.getByRole('button', { name: 'Fit' }).click()
+    const fit = panel.getByRole('button', { name: 'Fit' })
+    if ((await fit.getAttribute('aria-pressed')) !== 'true') {
+      await fit.click()
+    }
+    await expect(fit).toHaveAttribute('aria-pressed', 'true')
     const chart = panel.getByRole('img', { name: 'NIFTY spot' })
     await page.mouse.move(0, 0)
     const marked = (each: Drawn) => each.marks.length > 0

@@ -17,6 +17,7 @@ import { Measure } from './Measure'
 import { type LegChoice, SourcePicker } from './SourcePicker'
 import { type ChartSource, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
+import { useHandMoves } from './useHandMoves'
 
 const SECOND_MS = 1000
 const STYLES: readonly (readonly [Style, string, string])[] = [
@@ -25,6 +26,7 @@ const STYLES: readonly (readonly [Style, string, string])[] = [
 ]
 const TO_LATEST = 'M5 5l7 7-7 7M13 5l7 7-7 7'
 const TO_FIT = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+const FIT_TITLE = 'Fit: keep the whole day so far in view as it grows; a drag, a zoom or Latest turns it off'
 const RULER = 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'
 const MEASURE_TITLE = 'Measure: drag from one point to another, or hold Shift and drag; Escape clears it'
 
@@ -149,6 +151,9 @@ export function ChartPane({
   const label = sourceName(source, session.underlying)
   const key = `${sourceKey(source)} ${look.width} ${style}`
   const width = look.width
+  const fit = look.fit === true
+  const setFit = (next: boolean) => onLook({ ...look, fit: next })
+  useHandMoves(frame, fit, measuring, () => setFit(false))
 
   useEffect(() => {
     if (!box.current) {
@@ -204,6 +209,12 @@ export function ChartPane({
   }, [series.data, key, style, width, origin, position])
 
   useEffect(() => {
+    if (fit) {
+      chart.current?.whole()
+    }
+  }, [fit, candles, style])
+
+  useEffect(() => {
     chart.current?.setMarks(width > 1 ? marks.map((mark) => ({ ...mark, ts: mark.ts - SECOND_MS })) : marks)
   }, [marks, style, width])
 
@@ -248,10 +259,20 @@ export function ChartPane({
           ))}
         </div>
         <div className={styles.group}>
-          <button type="button" aria-label="Latest" title="Go to the latest bar" onClick={() => chart.current?.latest()}>
+          <button
+            type="button"
+            aria-label="Latest"
+            title="Go to the latest bar"
+            onClick={() => {
+              chart.current?.latest()
+              if (fit) {
+                setFit(false)
+              }
+            }}
+          >
             <Glyph path={TO_LATEST} />
           </button>
-          <button type="button" aria-label="Fit" title="Fit the whole day so far" onClick={() => chart.current?.whole()}>
+          <button type="button" aria-label="Fit" title={FIT_TITLE} aria-pressed={fit} onClick={() => setFit(!fit)}>
             <Glyph path={TO_FIT} />
           </button>
           <button type="button" aria-label="Measure" title={MEASURE_TITLE} aria-pressed={measuring} onClick={() => setMeasuring(!measuring)}>

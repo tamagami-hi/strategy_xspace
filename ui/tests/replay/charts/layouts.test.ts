@@ -66,6 +66,13 @@ describe('the layouts', () => {
     ])
   })
 
+  it('keep Fit with its look, and read a look kept before Fit as one without it', () => {
+    const fitted = { width: 60, style: 'candles', fit: true }
+    expect(kept({ layout: 'columns', looks: [fitted, { width: 15, style: 'line' }] }).looks).toEqual([fitted, { width: 15, style: 'line' }])
+    expect(lookAt([{ width: 15, style: 'line' }], 0).fit).toBeUndefined()
+    expect(kept({ layout: 'one', looks: [{ width: 60, style: 'candles', fit: 'yes' }] }).looks).toEqual([{ width: 60, style: 'candles' }])
+  })
+
   it('keep no more looks than there are charts', () => {
     const look = { width: 60, style: 'line' }
     expect(kept({ layout: 'four', looks: Array.from({ length: 9 }, () => look) }).looks).toHaveLength(4)

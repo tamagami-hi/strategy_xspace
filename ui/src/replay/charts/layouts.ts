@@ -24,6 +24,7 @@ export type LayoutName = (typeof LAYOUTS)[number][0]
 export interface PaneLook {
   width: Width
   style: Style
+  fit?: boolean
 }
 
 export interface Remembered {
@@ -46,7 +47,8 @@ export function lookAt(looks: readonly PaneLook[], at: number): PaneLook {
 
 function isLook(value: unknown): value is PaneLook {
   const look = value as Partial<PaneLook> | null
-  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line')
+  const fit = look?.fit === undefined || typeof look.fit === 'boolean'
+  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit
 }
 
 export function remembered(): Remembered {
