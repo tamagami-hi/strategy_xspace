@@ -5,6 +5,7 @@ import panel from '../styles/replayPanel.module.css'
 import { ChainPanel } from './ChainPanel'
 import { ChartGrid } from './charts/ChartGrid'
 import { type LayoutName, type PaneLook, remember, remembered } from './charts/layouts'
+import { watchingText } from './DayBar'
 import { DayEnd } from './DayEnd'
 import { PnlCard, Slippage } from './PnlCard'
 import { PositionList } from './PositionList'
@@ -71,7 +72,14 @@ function FullScreen({ of }: { of: React.RefObject<HTMLDivElement | null> }) {
   )
 }
 
-export function ReplayViewer({ session }: { session: ReplaySession }) {
+interface ViewerProps {
+  session: ReplaySession
+  choosing: boolean
+  form: string
+  onChoosing: () => void
+}
+
+export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProps) {
   const { id, grid, attached, plan } = session
   const root = useRef<HTMLDivElement>(null)
   const { view, moves: stream } = useReplayStream(id, grid)
@@ -90,8 +98,12 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
   const closed = useStable(state?.closed ?? NO_ROWS, JSON.stringify(state?.closed ?? NO_ROWS))
   return (
     <div className={styles.viewer} ref={root} data-panel={panelShown}>
-      <div className={styles.strip}>
+      <div className={styles.strip} role="group" aria-label="The day watched">
         <Clock ts={position} state={state} />
+        <p className={styles.view}>{watchingText(session)}</p>
+        <button type="button" className={styles.change} aria-expanded={choosing} aria-controls={form} onClick={onChoosing}>
+          {choosing ? 'Keep this day' : 'Change the day'}
+        </button>
         {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
         <div className={styles.tools}>
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />

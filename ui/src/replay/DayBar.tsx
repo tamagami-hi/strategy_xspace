@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { useMarketDays } from '../api/queries/replay'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
@@ -66,7 +66,7 @@ function newestFirst(days: MarketDay[]) {
   return days.toSorted((left, right) => right.date.localeCompare(left.date))
 }
 
-function watchingText({ date, underlying, attached, plan }: ReplaySession) {
+export function watchingText({ date, underlying, attached, plan }: ReplaySession) {
   const strategy = attached === null ? 'without a strategy' : `with ${attached}`
   const brokerage = attached === null ? '' : `, ${plan === null ? 'excl. brokerage' : `brokerage by ${plan}`}`
   return `Watching ${date}, ${underlying}, ${strategy}${brokerage}`
@@ -77,19 +77,21 @@ export function DayBar({
   busy,
   session,
   note,
+  open,
+  form,
   onOpen,
 }: {
   search: ReplaySearch
   busy: boolean
   session: ReplaySession | null
   note: string | null
+  open: boolean
+  form: string
   onOpen: (asked: OpenAsked) => void
 }) {
   const catalogue = useUnderlyings()
   const [underlying, setUnderlying] = useState(search.underlying ?? session?.underlying ?? '')
   const [date, setDate] = useState(search.date ?? session?.date ?? '')
-  const [open, setOpen] = useState(true)
-  const form = useId()
   const offered = catalogue.data?.underlyings.filter(canReplay)
   const entry = offered?.find((each) => each.name === underlying)
   const stock = entry?.kind === 'stock'
@@ -99,8 +101,6 @@ export function DayBar({
   const usable = listed.some((day) => day.date === date && day.axis_trusted)
   const { strategy, name, ready } = choice.attachment
   const fromRun = search.run !== undefined
-  const watched = session?.id ?? null
-  useEffect(() => setOpen(watched === null), [watched])
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (entry) {
@@ -110,21 +110,11 @@ export function DayBar({
     }
   }
   return (
-    <div className={styles.dayBar}>
-      {(session || note) && (
-        <div className={styles.watching}>
-          {session && <p className={styles.view}>{watchingText(session)}</p>}
-          {note && (
-            <p role="status" className={styles.note}>
-              {note}
-            </p>
-          )}
-          {session && (
-            <button type="button" aria-expanded={open} aria-controls={form} onClick={() => setOpen(!open)}>
-              {open ? 'Keep this day' : 'Change the day'}
-            </button>
-          )}
-        </div>
+    <div className={styles.dayBar} hidden={!open && note === null}>
+      {note && (
+        <p role="status" className={styles.dayNote}>
+          {note}
+        </p>
       )}
       <form id={form} className={styles.form} aria-label="Open a day" hidden={!open} onSubmit={submit}>
         <div className={styles.dayRow}>

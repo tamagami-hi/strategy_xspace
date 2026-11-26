@@ -275,6 +275,9 @@
   min-width: 0;
   padding: 1.375rem 1.75rem 2.5rem;
 }
+.content:has([data-watching='true']) {
+  padding-top: var(--space-2);
+}
 
 @media (max-width: 48rem) {
   .shell,

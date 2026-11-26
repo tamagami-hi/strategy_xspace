@@ -1,9 +1,11 @@
 import { useSearch } from '@tanstack/react-router'
+import { useEffect, useId, useState } from 'react'
 import { useMarketStatus } from '../../api/queries/session'
 import { ReplayViewer } from '../../replay/ReplayViewer'
 import { DayBar } from '../../replay/DayBar'
 import { isMarketOpen, useReplaySession } from '../../replay/useReplaySession'
 import { closeText } from '../../replay/useStrategyChoice'
+import components from '../../styles/components.module.css'
 import styles from '../../styles/replay.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
@@ -25,12 +27,23 @@ function OpenProblem({ error }: { error: Error | null }) {
 export function ReplayPage() {
   const search = useSearch({ from: '/signed/replay' })
   const replay = useReplaySession()
+  const { session } = replay
+  const watched = session?.id ?? null
+  const [choosing, setChoosing] = useState(watched === null)
+  const form = useId()
+  useEffect(() => setChoosing(watched === null), [watched])
   return (
-    <section className={styles.page} aria-label="Replay">
-      <PageHeader title="Replay" meta={<span>One day, watched second by second</span>} />
-      <DayBar search={search} busy={replay.busy} session={replay.session} note={replay.note} onOpen={replay.open} />
+    <section className={styles.page} aria-label="Replay" data-watching={session !== null}>
+      {session ? (
+        <h1 className={components.visuallyHidden}>Replay</h1>
+      ) : (
+        <PageHeader title="Replay" meta={<span>One day, watched second by second</span>} />
+      )}
+      <DayBar search={search} busy={replay.busy} session={session} note={replay.note} open={choosing} form={form} onOpen={replay.open} />
       <OpenProblem error={replay.problem} />
-      {replay.session && <ReplayViewer key={replay.session.id} session={replay.session} />}
+      {session && (
+        <ReplayViewer key={session.id} session={session} choosing={choosing} form={form} onChoosing={() => setChoosing(!choosing)} />
+      )}
     </section>
   )
 }
