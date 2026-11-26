@@ -1,0 +1,162 @@
+use super::{day_refused, refused};
+use crate::auth::session::SignedIn;
+use crate::db::settings;
+use crate::http::AppState;
+use crate::http::error::ApiError;
+use crate::http::extract::Body;
+use crate::jobs::transcode::{LIMIT_BYTES, parse_date};
+use crate::replay::attach::{
+    AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
+    vix_of, warm_of,
+};
+use crate::replay::attached::Attached;
+use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::stock::StockDay;
+use crate::replay::{NewSession, open_day};
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::archive::layout::Underlying;
+use std::sync::Arc;
+use time::Date;
+
+const STRATEGY_ON_AN_INDEX: &str =
+    "a stock's day is watched without a strategy: strategies replay on an index";
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewReplay {
+    pub date: String,
+    pub underlying: String,
+    pub strategy: Option<AttachBody>,
+}
+
+type DayOpened = (Option<DayColumns>, Option<Attached>);
+
+fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpened, ApiError> {
+    if attached.is_some() {
+        trusted(opening)?;
+    }
+    let columns = attached.as_ref().map_or_else(
+        || vec![Column::Price(PriceField::Ltp)],
+        |attached| columns_of(&attached.document),
+    );
+    let (sources, cache) = (opening.sources, opening.cache.clone());
+    let day = open_day(sources, cache, opening.underlying, opening.date, columns);
+    let day = day.map_err(|error| day_refused(&error))?;
+    let day = day.filter(|day| !day.is_empty());
+    let Some(mut attached) = attached else {
+        return Ok((day, None));
+    };
+    attached.archived_dates = archived_dates(opening)?;
+    attached.prior_range = prior_of(opening, &attached)?;
+    attached.vix = vix_of(opening, &attached.document);
+    attached.named_vix = named_vix_of(opening, &attached.document);
+    attached.warm = warm_of(opening, &attached)?;
+    Ok((day, Some(attached)))
+}
+
+async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
+    let rows = settings::snapshot(state.pool()?).await?;
+    let row = rows.iter().find(|row| row.key == settings::MAX_REPLAYS);
+    let most = row.and_then(|row| row.value.0.as_u64());
+    let most = most.filter(|most| *most >= 1);
+    let most = most.ok_or_else(|| ApiError::unconfigured("max_replays_per_user is not set"))?;
+    Ok(most as usize)
+}
+
+type Watching = (Watched, ReplayDay, Option<Attached>);
+
+async fn index_day(
+    state: &AppState,
+    signed: &SignedIn,
+    body: &NewReplay,
+    underlying: Underlying,
+    date: Date,
+) -> Result<Watching, ApiError> {
+    let sources = state.sources.clone().ok_or_else(unconfigured)?;
+    let attached = match &body.strategy {
+        Some(asked) => Some(attached_of(state, signed, asked, underlying, date).await?),
+        None => None,
+    };
+    let (cache, registry) = (
+        state.cache_dir.clone(),
+        state.catalogues.registry().unwrap_or_default(),
+    );
+    let opened = tokio::task::spawn_blocking(move || {
+        let opening = Opening {
+            sources: &sources,
+            cache,
+            underlying,
+            date,
+            registry: &registry,
+        };
+        day_with(&opening, attached)
+    });
+    let (day, attached) = opened.await.map_err(ApiError::internal)??;
+    let day = day.ok_or_else(ApiError::not_found)?;
+    Ok((
+        Watched::Index(underlying),
+        ReplayDay::Chain(Arc::new(day)),
+        attached,
+    ))
+}
+
+async fn stock_day(state: &AppState, body: &NewReplay, date: Date) -> Result<Watching, ApiError> {
+    let sources = state.sources.clone().ok_or_else(unconfigured)?;
+    if body.strategy.is_some() {
+        return Err(refused("strategy", STRATEGY_ON_AN_INDEX));
+    }
+    let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
+    let symbol = body.underlying.clone();
+    let opened =
+        tokio::task::spawn_blocking(move || StockDay::open(&sources.archive, store, &symbol, date));
+    let day = opened.await.map_err(ApiError::internal)?;
+    let day = day.map_err(|error| day_refused(&error))?;
+    let day = day.ok_or_else(ApiError::not_found)?;
+    let watched = Watched::Stock(day.symbol().to_string());
+    Ok((watched, ReplayDay::Stock(Arc::new(day)), None))
+}
+
+fn unconfigured() -> ApiError {
+    ApiError::unconfigured("the archive is not configured")
+}
+
+pub async fn open(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Body(body): Body<NewReplay>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let date = parse_date(&body.date).ok_or_else(|| refused("date", "not a date"))?;
+    state.sources.as_ref().ok_or_else(unconfigured)?;
+    let most = most_replays(&state).await?;
+    let (watched, day, attached) = match Underlying::from_name(&body.underlying) {
+        Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
+        None => stock_day(&state, &body, date).await?,
+    };
+    let opened = state.replays.open(NewSession {
+        owner: signed.user.id,
+        most,
+        watched,
+        day,
+        registry: state.catalogues.registry().unwrap_or_default(),
+        clock: state.clock.clone(),
+        attached,
+    });
+    let opened = opened.map_err(|_| {
+        ApiError::limit_reached("the replays open hold all the memory set aside for them")
+    })?;
+    let mut answer = json!({
+        "replay_id": opened.handle.id,
+        "grid": opened.grid,
+        "chain": opened.chain,
+    });
+    if let Some(closed) = opened.closed.first() {
+        answer["closed_replay_id"] = json!(closed);
+    }
+    Ok((StatusCode::CREATED, Json(answer)))
+}

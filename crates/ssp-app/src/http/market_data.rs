@@ -34,6 +34,7 @@ pub struct InstrumentsQuery {
     pub q: Option<String>,
     pub date: Option<String>,
     pub kind: Option<String>,
+    pub underlying: Option<String>,
     pub limit: Option<usize>,
     pub cursor: Option<String>,
 }
@@ -132,7 +133,7 @@ fn instrument_query(asked: &InstrumentsQuery) -> Result<InstrumentQuery, ApiErro
     Ok(InstrumentQuery {
         q: asked.q.clone(),
         kind: kind.map_err(ApiError::from_feed)?,
-        underlying: None,
+        underlying: asked.underlying.clone(),
         expiry: None,
         date,
         limit: asked.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MOST_LIMIT),

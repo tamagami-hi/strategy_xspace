@@ -1,15 +1,17 @@
 pub mod attach;
 pub mod attached;
+pub mod day;
 pub mod grid;
 pub mod series;
 pub mod session;
+pub mod stock;
 
 use crate::catalogue::Sources;
 use crate::clock::Clock;
 use crate::config::resources::MOST_REPLAYS;
 use crate::replay::attached::Attached;
+use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::grid::grid_view;
-use crate::replay::series::chain_view;
 use crate::replay::session::{Published, Thread, run};
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Column;
@@ -57,9 +59,9 @@ pub enum Command {
 pub struct Handle {
     pub id: Uuid,
     pub owner: Uuid,
-    pub underlying: Underlying,
+    pub watched: Watched,
     pub first_second: u64,
-    pub day: Weak<DayColumns>,
+    pub day: HeldDay,
     commands: Sender<Command>,
     state: watch::Receiver<Value>,
     events: broadcast::Sender<Published>,
@@ -108,8 +110,8 @@ pub struct Full;
 pub struct NewSession {
     pub owner: Uuid,
     pub most: usize,
-    pub underlying: Underlying,
-    pub day: DayColumns,
+    pub watched: Watched,
+    pub day: ReplayDay,
     pub registry: Registry,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
@@ -206,25 +208,24 @@ impl Replays {
         let NewSession {
             owner,
             most,
-            underlying,
+            watched,
             day,
             registry,
             clock,
             attached,
         } = asked;
         let id = Uuid::now_v7();
-        let day = Arc::new(day);
-        let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
-        let (grid, chain) = (grid_view(&seconds), chain_view(&day));
+        let seconds = day.seconds();
+        let (grid, chain) = (grid_view(&seconds), day.chain_view());
         let (commands, receiver) = mpsc::channel();
         let (state, watching) = watch::channel(Value::Null);
         let (events, _) = broadcast::channel(EVENTS_HELD);
         let handle = Arc::new(Handle {
             id,
             owner,
-            underlying,
+            watched,
             first_second: seconds.first().copied().unwrap_or_default(),
-            day: Arc::downgrade(&day),
+            day: day.held(),
             commands,
             state: watching,
             events: events.clone(),

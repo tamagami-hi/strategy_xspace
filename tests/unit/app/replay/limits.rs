@@ -11,9 +11,9 @@ fn handle_of(owner: Uuid) -> Arc<Handle> {
     Arc::new(Handle {
         id: Uuid::now_v7(),
         owner,
-        underlying: Underlying::from_name("NIFTY").unwrap(),
+        watched: Watched::Index(Underlying::from_name("NIFTY").unwrap()),
         first_second: 0,
-        day: Weak::new(),
+        day: HeldDay::Chain(Weak::new()),
         commands,
         state,
         events,

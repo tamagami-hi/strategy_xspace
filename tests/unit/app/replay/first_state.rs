@@ -11,9 +11,9 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
     Handle {
         id: Uuid::now_v7(),
         owner: Uuid::now_v7(),
-        underlying: Underlying::from_name("NIFTY").unwrap(),
+        watched: Watched::Index(Underlying::from_name("NIFTY").unwrap()),
         first_second: 0,
-        day: Weak::new(),
+        day: HeldDay::Chain(Weak::new()),
         commands,
         state,
         events,

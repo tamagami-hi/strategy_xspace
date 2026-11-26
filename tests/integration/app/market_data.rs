@@ -107,3 +107,49 @@ async fn without_an_archive_the_routes_are_unconfigured() {
     }
     app.stop().await;
 }
+
+async fn with_matrices() -> (TestApp, Auth) {
+    let archive = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/examples/matrix-runs/regular");
+    let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    settled(&app).await;
+    (app, ann)
+}
+
+#[tokio::test]
+async fn instruments_list_one_underlying_s_futures_of_a_day() {
+    let (app, ann) = with_matrices().await;
+    for underlying in ["M%26M", "NIFTY"] {
+        let path = format!("/instruments?underlying={underlying}&kind=FUT&date=2026-10-29");
+        let reply = get(&app, &ann, &path).await;
+        assert_eq!(reply.status, 200, "{}", reply.text);
+        let items = reply.body["items"].as_array().unwrap();
+        assert!(!items.is_empty(), "{underlying}: {}", reply.text);
+        let name = underlying.replace("%26", "&");
+        for item in items {
+            assert_eq!(item["kind"], "FUT", "{item}");
+            assert_eq!(item["underlying"], name.as_str(), "{item}");
+            assert!(
+                item["expiry"]
+                    .as_str()
+                    .is_some_and(|expiry| expiry >= "2026-10-29"),
+                "{item}"
+            );
+        }
+    }
+    let spot = get(
+        &app,
+        &ann,
+        "/instruments?underlying=M%26M&kind=EQ&date=2026-10-29",
+    )
+    .await;
+    assert_eq!(
+        spot.body["items"].as_array().unwrap().len(),
+        1,
+        "{}",
+        spot.text
+    );
+    app.stop().await;
+}
