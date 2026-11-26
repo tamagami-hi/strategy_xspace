@@ -1,5 +1,6 @@
 import { type LegDraft, type LevelKind, boundName } from './draft'
 import { amount, checkWords, isUnset, listed, lockWords, plain, reentryWords, rupees, said } from './plainParts'
+import { legMode } from './trail'
 
 const MOMENTA = {
   pct_up: ['rise', 'pct'],
@@ -78,10 +79,14 @@ function level(kind: LevelKind, text: string, what: 'stop' | 'target') {
   return amounts[kind]
 }
 
+function perUnit(kind: 'pct' | 'points', text: string) {
+  return kind === 'pct' ? amount(kind, text) : `${amount(kind, text)} a unit`
+}
+
 function trailing(each: LegDraft) {
   return each.trailXKind === 'none'
     ? null
-    : `a stop trailing ${amount(each.trailYKind, each.trailY)} for every ${amount(each.trailXKind, each.trailX)} move`
+    : `a stop trailing ${perUnit(each.trailYKind, each.trailY)} for every ${amount(each.trailXKind, each.trailX)} move`
 }
 
 export function legRisk(each: LegDraft) {
@@ -90,7 +95,7 @@ export function legRisk(each: LegDraft) {
     level(each.stopKind, each.stopValue, 'stop'),
     level(each.targetKind, each.targetValue, 'target'),
     trailing(each),
-    lock && `a lock of ${lock}`,
+    lock && `a per-unit lock of ${lock}`,
   ])
   return named.length === 0 ? 'no stop or target' : listed(named)
 }
@@ -109,8 +114,9 @@ function opens(lazy: readonly string[], at: string) {
 
 export function legActs(each: LegDraft): string[] {
   const check = checkWords(each.checkOn, each.checkTimeframe)
+  const delayed = legMode(each) !== 'none' && !isUnset(each.timedAfter)
   return said([
-    isUnset(each.timedAfter) ? null : `trails and locks only from ${each.timedAfter.trim()} after its entry`,
+    delayed ? `trails and locks only from ${each.timedAfter.trim()} after its entry` : null,
     check && `checks its levels ${check}`,
     momentumWords(each),
     reentryWords(each.reentryKind, each.reentryOn, each.reentries, 'its'),

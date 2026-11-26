@@ -49,18 +49,24 @@ function reentry(draft: Draft) {
   return words && `the whole strategy ${words}`
 }
 
-export function overallRules(draft: Draft): string[] {
+function protectWords(draft: Draft) {
   const lock = lockWords(draft.overallLockAt, draft.overallLockProfit, draft.overallTrailEvery, draft.overallTrailBy)
+  return [trailWords(draft), lock && `the MTM locks ${lock}`]
+}
+
+function moreWords(draft: Draft) {
   const check = checkWords(draft.overallCheckOn, draft.overallCheckTimeframe)
-  return said([
-    trailWords(draft),
-    lock && `the MTM locks ${lock}`,
+  return [
     limitWords(draft),
     check && `the MTM is checked ${check}`,
     reentry(draft),
     draft.squareOff === 'complete' ? "a leg's stop or target squares off every leg" : null,
     BREAKEVEN[draft.trailToBreakeven],
-  ])
+  ]
+}
+
+export function overallRules(draft: Draft): string[] {
+  return said([...protectWords(draft), ...moreWords(draft)])
 }
 
 export function overallLevels(draft: Draft): string | null {
@@ -73,7 +79,7 @@ export function overallLevels(draft: Draft): string | null {
 }
 
 export function moreOverall(draft: Draft): string[] {
-  return said([hybridWords(draft), ...overallRules(draft)])
+  return said([hybridWords(draft), ...moreWords(draft)])
 }
 
 export function lastReentry(draft: Draft): string | null {

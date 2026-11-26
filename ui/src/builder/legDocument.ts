@@ -43,6 +43,12 @@ function trailingOf(draft: LegDraft) {
   return { x: step(draft.trailXKind, draft.trailX), y: step(draft.trailYKind, draft.trailY) }
 }
 
+function timedOf(draft: LegDraft) {
+  const locks = !isBlank(draft.lockAt, draft.lockProfit, draft.trailEvery, draft.trailBy)
+  const moves = draft.trailXKind !== 'none' || locks
+  return moves && !isBlank(draft.timedAfter) ? { start_after: draft.timedAfter.trim() } : null
+}
+
 function offsetSelection(draft: LegDraft) {
   const text = draft.offset.trim()
   const steps = Number(text)
@@ -120,7 +126,7 @@ export function legOf(draft: LegDraft) {
       stop_loss: level(draft.stopKind, draft.stopValue),
       target: level(draft.targetKind, draft.targetValue),
       trailing: trailingOf(draft),
-      timed_trailing: isBlank(draft.timedAfter) ? null : { start_after: draft.timedAfter.trim() },
+      timed_trailing: timedOf(draft),
       lock_and_trail: lockOf(draft.lockAt, draft.lockProfit, draft.trailEvery, draft.trailBy),
       check_on: checkOf(draft.checkOn, draft.checkTimeframe),
     },

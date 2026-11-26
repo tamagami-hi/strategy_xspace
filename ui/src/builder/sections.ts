@@ -3,6 +3,7 @@ import type { SectionMark } from '../components/SectionIndex'
 import { type Draft, type ParameterDraft, WEEKDAYS, notDates, waits } from './draft'
 import { missingBasics } from './missing'
 import { hasOverallStop, isMoreOverallSet } from './overallSet'
+import { legsWithProblems, overallMode, overallProblems } from './trail'
 import { fractionOfPercent } from './values'
 
 export type SectionKey = 'basics' | 'timing' | 'entry' | 'legs' | 'exits' | 'filters' | 'parameters' | 'execution'
@@ -50,6 +51,8 @@ type Check = (draft: Draft) => boolean
 
 const WRONG_HERE: Partial<Record<SectionKey, Check>> = {
   timing: (draft) => waits(draft) && draft.entry === 'at',
+  legs: (draft) => legsWithProblems([...draft.legs, ...draft.lazyLegs]),
+  exits: (draft) => overallProblems(draft).length > 0,
   filters: (draft) => notDates(draft.excludedDates).length > 0,
   parameters: (draft) => repeatedNames(draft.parameters).length > 0,
   execution: (draft) => !isRuinLevel(draft.ruinLevel),
@@ -69,7 +72,11 @@ const NOTHING_SET: Partial<Record<SectionKey, Check>> = {
   filters: keepsEveryDay,
   parameters: (draft) => draft.parameters.length === 0,
   exits: (draft) =>
-    !hasOverallStop(draft) && draft.overallTargetKind === 'none' && draft.exits.length === 0 && !isMoreOverallSet(draft),
+    !hasOverallStop(draft) &&
+    draft.overallTargetKind === 'none' &&
+    draft.exits.length === 0 &&
+    overallMode(draft) === 'none' &&
+    !isMoreOverallSet(draft),
 }
 
 export function sectionMark(section: BuilderSection, draft: Draft, issues: readonly Problem[]): SectionMark {

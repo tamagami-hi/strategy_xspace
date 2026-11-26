@@ -29,9 +29,9 @@ const LEGS: readonly Row<LegDraft>[] = [
   [{ strike: 'chain', chainMode: 'exact', strikeRupees: '25100' }, '₹25100 CE picked on the chain'],
   [{ stopKind: 'points', stopValue: '20' }, 'a ₹20 stop'],
   [{ targetKind: 'pct', targetValue: '50' }, 'a 50% target'],
-  [{ trailXKind: 'pct', trailX: '10', trailYKind: 'points', trailY: '5' }, 'a stop trailing ₹5 for every 10% move'],
+  [{ trailXKind: 'pct', trailX: '10', trailYKind: 'points', trailY: '5' }, 'a stop trailing ₹5 a unit for every 10% move'],
   [{ trailXKind: 'points', trailX: '10', trailYKind: 'pct', trailY: '4', timedAfter: '30m' }, 'trails and locks only from 30m after its entry'],
-  [{ lockAt: '20', lockProfit: '5', trailEvery: '10', trailBy: '4' }, 'a lock of ₹5 at ₹20, then ₹4 for every ₹10'],
+  [{ lockAt: '20', lockProfit: '5', trailEvery: '10', trailBy: '4' }, 'a per-unit lock of ₹5 at ₹20, then ₹4 for every ₹10'],
   [{ checkOn: 'touch' }, 'checks its levels on the touch'],
   [{ checkOn: 'candle_close', checkTimeframe: '5m' }, "checks its levels on the 5m candle's close"],
   [{ reentryKind: 're_cost', reentryOn: 'stop_loss', reentries: '1' }, 're-enters once at cost after its stop'],
@@ -155,7 +155,7 @@ describe('every setting that changes what is traded, in plain words', () => {
     })
     for (const phrase of [
       'a stop trailing',
-      'a lock of ₹5 at ₹20',
+      'a per-unit lock of ₹5 at ₹20',
       're-enters an unset number of times at cost, reversed',
       'waits for its premium to fall ₹10',
       'opens lazy_1 at its stop',

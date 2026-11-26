@@ -214,7 +214,7 @@ describe('the strategy builder', () => {
     await begin()
     await userEvent.click(screen.getByRole('button', { name: 'Validate' }))
     const timing = await screen.findByRole('list', { name: 'Timing: problems' })
-    expect(timing).toHaveTextContent('/timing/entry: a waiting entry needs a range')
+    expect(timing).toHaveTextContent('Timing, entry: a waiting entry needs a range')
     expect(screen.getByRole('alert')).toHaveTextContent('the strategy document is refused')
     expect(screen.queryByRole('list', { name: 'Legs: problems' })).not.toBeInTheDocument()
   })

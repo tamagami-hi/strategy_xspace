@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
+import { pathWords } from './plainPath'
 import { type SectionKey, isWarning, ownIssues, sectionOf } from './sections'
 import { bound, boundName } from './values'
 
@@ -16,13 +17,11 @@ export function sectionId(prefix: string, key: SectionKey) {
   return `${prefix}-${key}`
 }
 
-function useMarked(path: string | undefined) {
+function useMarked(path: string | undefined, wrong = false) {
   const { issues } = useContext(FieldContext)
-  if (path === undefined) {
-    return undefined
-  }
   const named = (issue: Problem) => issue.path === path || issue.path?.startsWith(`${path}/`)
-  return issues.some((issue) => !isWarning(issue) && named(issue)) ? true : undefined
+  const refused = path !== undefined && issues.some((issue) => !isWarning(issue) && named(issue))
+  return wrong || refused ? true : undefined
 }
 
 function IssueLists({ title, own }: { title: string; own: Problem[] }) {
@@ -33,8 +32,8 @@ function IssueLists({ title, own }: { title: string; own: Problem[] }) {
       {problems.length > 0 && (
         <ul className={styles.issues} aria-label={`${title}: problems`}>
           {problems.map((issue, index) => (
-            <li key={index}>
-              {issue.path}: {issue.message ?? issue.problem}
+            <li key={index} title={issue.path}>
+              {pathWords(issue.path)}: {issue.message ?? issue.problem}
             </li>
           ))}
         </ul>
@@ -100,6 +99,7 @@ export function Text({
   disabled = false,
   figure = false,
   path,
+  wrong,
 }: {
   label: string
   value: string
@@ -108,6 +108,7 @@ export function Text({
   disabled?: boolean
   figure?: boolean
   path?: string
+  wrong?: boolean
 }) {
   return (
     <label>
@@ -118,7 +119,7 @@ export function Text({
         step={type === 'time' ? 1 : undefined}
         value={value}
         disabled={disabled}
-        aria-invalid={useMarked(path)}
+        aria-invalid={useMarked(path, wrong)}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
@@ -131,12 +132,14 @@ export function Numeric({
   onChange,
   type = 'text',
   path,
+  wrong,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   type?: 'text' | 'time'
   path?: string
+  wrong?: boolean
 }) {
   const { parameters } = useContext(FieldContext)
   const name = boundName(value)
@@ -152,6 +155,7 @@ export function Numeric({
         figure
         onChange={onChange}
         path={path}
+        wrong={wrong}
       />
       {names.length > 0 && (
         <Choose
@@ -171,17 +175,19 @@ export function Choose<T extends string>({
   options,
   onChange,
   path,
+  wrong,
 }: {
   label: string
   value: T
   options: readonly (readonly [T, string, boolean?])[]
   onChange: (value: T) => void
   path?: string
+  wrong?: boolean
 }) {
   return (
     <label>
       {label}
-      <select value={value} aria-invalid={useMarked(path)} onChange={(event) => onChange(event.target.value as T)}>
+      <select value={value} aria-invalid={useMarked(path, wrong)} onChange={(event) => onChange(event.target.value as T)}>
         {options.map(([option, text, disabled]) => (
           <option key={option} value={option} disabled={disabled}>
             {text}
