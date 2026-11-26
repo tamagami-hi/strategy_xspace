@@ -1,4 +1,4 @@
-import { type Candle, candleStart } from './candles'
+import { type Candle, candleEnd, candleStart } from './candles'
 import { vwap } from './indicators'
 
 export interface VolumeSeries {
@@ -25,7 +25,7 @@ function grown(bar: Forming, volume: number | null): Forming {
   return { ...bar, last: volume, known: volume, fell: bar.fell || (bar.known !== null && volume < bar.known) }
 }
 
-export function bucketVolumes(series: VolumeSeries, origin: number, width: number): Map<number, number | null> {
+export function bucketVolumes(series: VolumeSeries, origin: number, width: number, to: number): Map<number, number | null> {
   const volumes = new Map<number, number | null>()
   const close = (bar: Forming) => {
     volumes.set(bar.start, volumeOf(bar))
@@ -36,6 +36,9 @@ export function bucketVolumes(series: VolumeSeries, origin: number, width: numbe
   for (let at = 0; at < series.ts.length; at += 1) {
     const ts = series.ts[at]
     const volume = series.volume[at]
+    if (ts > to) {
+      break
+    }
     if (ts <= origin) {
       base = volume
       continue
@@ -53,8 +56,13 @@ export function bucketVolumes(series: VolumeSeries, origin: number, width: numbe
   return volumes
 }
 
-export function sessionVwap(candles: readonly Candle[], volumes: ReadonlyMap<number, number | null>, origin: number): (number | null)[] {
-  const inSession = candles.filter((candle) => candle.start > origin)
+export function sessionVwap(
+  candles: readonly Candle[],
+  volumes: ReadonlyMap<number, number | null>,
+  origin: number,
+  width: number,
+): (number | null)[] {
+  const inSession = candles.filter((candle) => candleEnd(candle, width) > origin)
   const values = vwap(inSession.map(({ start, high, low, close }) => ({ high, low, close, volume: volumes.get(start) ?? null })))
   const before = candles.length - inSession.length
   return [...candles.slice(0, before).map(() => null), ...values]

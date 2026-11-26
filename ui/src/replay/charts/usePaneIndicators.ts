@@ -21,6 +21,7 @@ interface PaneIndicators {
   drawn: string
   width: number
   origin: number
+  position: number
 }
 
 function tradedOf(source: ChartSource, series: DaySeries | undefined) {
@@ -30,11 +31,11 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   return series?.security ?? null
 }
 
-export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin }: PaneIndicators) {
+export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin, position }: PaneIndicators) {
   const traded = tradedOf(source, series)
   const wantsVwap = chosen.includes('vwap') && traded !== null
   const volume = useVolume(session, wantsVwap ? traded : null)
-  const volumes = useMemo(() => (volume.data ? bucketVolumes(volume.data, origin, width) : null), [volume.data, origin, width])
+  const volumes = useMemo(() => (volume.data ? bucketVolumes(volume.data, origin, width, position) : null), [volume.data, origin, width, position])
   const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
 
   useEffect(() => {
@@ -42,13 +43,13 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     if (made === null) {
       return
     }
-    const vwap = wantsVwap && volumes !== null ? sessionVwap(candles, volumes, origin) : null
+    const vwap = wantsVwap && volumes !== null ? sessionVwap(candles, volumes, origin, width) : null
     const lines = indicatorLines(candles, chosen, vwap)
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
     made.drawIndicators(lines, before.chart !== made || before.key !== key || candles.length < before.count)
     last.current = { chart: made, key, count: candles.length }
-  }, [chart, candles, chosen, wantsVwap, volumes, origin, drawn])
+  }, [chart, candles, chosen, wantsVwap, volumes, origin, width, drawn])
 
   return traded === null ? { vwap: NO_VOLUME } : {}
 }

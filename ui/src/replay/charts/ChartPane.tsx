@@ -234,6 +234,7 @@ export function ChartPane({
     drawn: key,
     width,
     origin,
+    position,
   })
 
   const reading = useMemo(

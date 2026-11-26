@@ -106,14 +106,25 @@ describe("a chart's indicators", () => {
     expect(menu.getByText(/VWAP needs the volume of one traded security/)).toBeInTheDocument()
   })
 
-  it("draw VWAP on an option from its own security's volume", async () => {
-    const { sent } = await shownAt(300)
+  it("draw VWAP on an option from its own security's volume, from the 09:15 bar to the replay time", async () => {
+    const { sent } = await shownAt(290)
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
     const chart = await drawn(CE_NAME)
     const menu = await open('1')
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().some((datum) => typeof datum.value === 'number')).toBe(true))
     expect(sent.map((each) => each.path)).toContain(VOLUME_PATH)
+    const bars = [0, 60, 120, 180, 240].map((start) => {
+      const last = Math.min(start + 60, 290)
+      const high = 100 + last / 100
+      const low = 100 + (start + 1) / 100
+      return { typical: (high + low + high) / 3, volume: 10 * (last - start) }
+    })
+    const weighed = bars.reduce((sum, bar) => sum + bar.typical * bar.volume, 0)
+    const traded = bars.reduce((sum, bar) => sum + bar.volume, 0)
+    const vwap = chart.line('VWAP')?.data() ?? []
+    expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
+    expect(vwap.at(-1)?.value).toBeCloseTo(weighed / traded, 9)
   })
 
   it("draw an IV chart from the day's IV, in percent", async () => {
