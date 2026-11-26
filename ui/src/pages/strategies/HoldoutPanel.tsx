@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useHoldout, useLockHoldout } from '../../api/queries/strategies'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
@@ -9,11 +8,12 @@ import layout from '../../styles/setup.module.css'
 import { Confirm } from './Confirm'
 import { SpendHoldout } from './SpendHoldout'
 import { ReadAgain } from '../../components/ReadAgain'
+import { useKept } from '../shell/kept'
 
 function Lock({ id }: { id: string }) {
   const lock = useLockHoldout(id)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [from, setFrom] = useKept(`strategy:${id}:holdout:from`, '')
+  const [to, setTo] = useKept(`strategy:${id}:holdout:to`, '')
   return (
     <>
       <p className={styles.note}>

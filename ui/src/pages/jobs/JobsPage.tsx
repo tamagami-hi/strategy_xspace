@@ -125,6 +125,7 @@ export function JobsPage() {
       <Problems error={cancel.error} />
       <div className={styles.listPanel}>
         <ListView
+          keep="list:jobs"
           label="Jobs"
           columns={columns}
           rows={rows}

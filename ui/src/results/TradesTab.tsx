@@ -8,6 +8,7 @@ import { cellParts, partsText } from '../format/causes'
 import { counted, partOf } from '../format/counts'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
+import { useKept } from '../pages/shell/kept'
 import styles from '../styles/results.module.css'
 import tileStyles from '../styles/tiles.module.css'
 import { Tile, valueText } from './Tiles'
@@ -141,9 +142,10 @@ export function TradesTab({
   days: DayRow[]
   onKeep: ((kept: KeptDays) => void) | null
 }) {
-  const [filters, setFilters] = useState<TradeFilters>(NO_TRADE_FILTERS)
-  const [open, setOpen] = useState<'filter' | 'columns' | null>(null)
-  const [hidden, setHidden] = useState<string[]>([])
+  const place = `run:${run}:${view}:trades`
+  const [filters, setFilters] = useKept<TradeFilters>(`${place}:filters`, NO_TRADE_FILTERS)
+  const [open, setOpen] = useKept<'filter' | 'columns' | null>(`${place}:open`, null)
+  const [hidden, setHidden] = useKept<string[]>(`${place}:columns`, [])
   const columns = tradeColumns(run)
   const chips = setChips(filters)
   const pages = useTradePages(run, view, filters)

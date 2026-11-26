@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { type EventFilters, useEventPages } from '../api/queries/results'
 import type { EventRow } from '../api/types'
 import { InstrumentName } from '../chain/InstrumentName'
@@ -10,6 +9,7 @@ import { istSeconds } from '../format/time'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
+import { useKept } from '../pages/shell/kept'
 
 const COLUMNS: Column<EventRow>[] = [
   { key: 'date', header: 'Date', cell: (event) => event.date },
@@ -21,7 +21,7 @@ const COLUMNS: Column<EventRow>[] = [
 ]
 
 export function EventsTab({ run }: { run: string }) {
-  const [filters, setFilters] = useState<EventFilters>({ date: '', kind: '' })
+  const [filters, setFilters] = useKept<EventFilters>(`run:${run}:events:filters`, { date: '', kind: '' })
   const pages = useEventPages(run, filters)
   const fetched = pages.data?.pages ?? []
   const rows = fetched.flatMap((page) => page.items)

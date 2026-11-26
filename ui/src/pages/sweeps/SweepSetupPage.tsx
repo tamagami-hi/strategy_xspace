@@ -1,5 +1,4 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
 import { isGone } from '../../api/gone'
 import { ACCEPTED_NO_DTE } from '../../api/queries/runs'
 import { useCreateSweep, useLifetimeTrials } from '../../api/queries/sweeps'
@@ -22,7 +21,8 @@ import {
   VersionPicker,
 } from '../runs/SetupParts'
 import { runWrong } from '../runs/setupSections'
-import { useSetup } from '../runs/useSetup'
+import { setupKey, useSetup } from '../runs/useSetup'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 import { planOf } from './parameters'
 import { LifetimeWarning, ParametersSection, SearchSection, WalkForwardSection } from './SweepFields'
@@ -31,11 +31,11 @@ import { sweepEntries } from './sweepSections'
 import { ReadFailure } from '../../components/ReadFailure'
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
-  const setup = useSetup(search)
+  const setup = useSetup(search, 'sweeps')
   const lifetime = useLifetimeTrials(search.strategy)
   const create = useCreateSweep()
   const navigate = useNavigate()
-  const [form, setForm] = useState<SweepForm>(EMPTY_SWEEP)
+  const [form, setForm] = useKept<SweepForm>(`${setupKey('sweeps', search)}:search`, EMPTY_SWEEP)
   const onChange = (change: Partial<SweepForm>) => setForm((current) => ({ ...current, ...change }))
   const strategy = setup.strategy.data
   const version = setup.version.data

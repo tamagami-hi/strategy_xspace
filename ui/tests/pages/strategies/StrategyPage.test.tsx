@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { straddle, toDocument } from '../../../src/builder/draft'
@@ -116,6 +116,32 @@ describe('a strategy version', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Discard the draft' }))
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(preview().name).toBe('the straddle')
+  })
+
+  it('keeps the tab chosen and the draft through a tab switch and a visit elsewhere', async () => {
+    const { router } = await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' wider')
+    await tab('Versions')
+    await act(() => router.navigate({ to: '/strategies' }))
+    await act(() => router.navigate({ to: '/strategies/$id', params: { id: 's1' } }))
+    expect(await screen.findByRole('tab', { name: 'Versions', selected: true })).toBeInTheDocument()
+    await tab('Definition')
+    expect(await screen.findByLabelText('Name')).toHaveValue('the straddle wider')
+  })
+
+  it('forgets the draft once it is saved as a new version', async () => {
+    const { router } = await opened({
+      [`POST ${STRATEGY}/versions`]: json({ version: 3 }, 201),
+      [`GET ${STRATEGY}/versions/3`]: stored(3),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit as version 3' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' wider')
+    await userEvent.click(screen.getByRole('button', { name: 'Save as new version' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/strategies/s1/v/3'))
+    await act(() => router.navigate({ to: '/strategies/$id/v/$version', params: { id: 's1', version: '2' } }))
+    expect(await screen.findByRole('heading', { name: 'Version 2' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
   })
 
   it('shows what the form cannot hold as JSON, read-only, naming it and offering no edit', async () => {

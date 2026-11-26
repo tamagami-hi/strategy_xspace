@@ -7,6 +7,7 @@ import { Drawer } from '../../components/Drawer'
 import { CollapseIcon, ExpandIcon, MenuIcon } from '../../components/icons'
 import homeStyles from '../../styles/home.module.css'
 import styles from '../../styles/shell.module.css'
+import { useAddressKeeper } from './addresses'
 import { trailOf } from './crumbs'
 import { JobIndicator } from './JobIndicator'
 import { MarketChip } from './MarketChip'
@@ -93,6 +94,7 @@ export function AppShell() {
   const { pathname } = useLocation()
   const trail = useMemo(() => trailOf(pathname), [pathname])
   useEffect(() => setDrawer(false), [pathname])
+  useAddressKeeper()
   usePlotlyPreload(Boolean(user))
   if (isFirstRead(me)) {
     return <p className={homeStyles.note}>Checking the session…</p>

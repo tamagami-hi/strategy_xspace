@@ -32,7 +32,7 @@ function indexOf(setup: Setup) {
 }
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
-  const setup = useSetup(search)
+  const setup = useSetup(search, 'runs')
   const create = useCreateRun()
   const navigate = useNavigate()
   const { spec, form, range, dte } = setup

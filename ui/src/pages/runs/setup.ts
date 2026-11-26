@@ -1,5 +1,5 @@
 import type { Range } from '../../api/queries/strategies'
-import type { Catalogue, InstrumentEntry } from '../../api/types'
+import type { Catalogue, InstrumentEntry, PlanRow } from '../../api/types'
 import type { DataMode, RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
 import { paise } from '../../builder/draft'
 
@@ -30,6 +30,13 @@ export const EMPTY_FORM: RunForm = {
   benchmark: '',
   plan: '',
   includeUntrusted: false,
+}
+
+export function withPlansKnown(form: RunForm, plans: PlanRow[] | undefined): RunForm {
+  if (plans === undefined || form.plan === '' || plans.some((row) => String(row.id) === form.plan)) {
+    return form
+  }
+  return { ...form, plan: '' }
 }
 
 export interface Backing {

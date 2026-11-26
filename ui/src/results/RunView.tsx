@@ -8,6 +8,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { Reserved } from '../components/Reserved'
 import { Tabs } from '../components/Tabs'
 import { AdjustIcon } from '../components/icons'
+import { useKept } from '../pages/shell/kept'
 import styles from '../styles/results.module.css'
 import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
 import { BreakdownsTab } from './BreakdownsTab'
@@ -52,10 +53,11 @@ function familyTrials(applied: Applied | null, adjustments: number): FamilyTrial
 }
 
 export function useRunView(detail: RunDetail, access: Access) {
-  const [chosen, setChosen] = useState<string | null>(null)
-  const [applied, setApplied] = useState<Applied | null>(null)
-  const [kept, setKept] = useState<KeptFilters | null>(null)
-  const [adjusting, setAdjusting] = useState(false)
+  const run = `run:${detail.id}`
+  const [chosen, setChosen] = useKept<string | null>(`${run}:view`, null)
+  const [applied, setApplied] = useKept<Applied | null>(`${run}:applied`, null)
+  const [kept, setKept] = useKept<KeptFilters | null>(`${run}:kept`, null)
+  const [adjusting, setAdjusting] = useKept(`${run}:adjusting`, false)
   const owner = access === 'owner'
   const version = useVersion(detail.strategy.id, owner ? detail.strategy.version : undefined)
   const adjustments = useAdjustments(detail.id, true)
@@ -135,7 +137,7 @@ function useShownView(chosen: string, reads: Settling[]) {
 
 export function RunView({ state }: { state: RunViewState }) {
   const { detail, applied, owner, trials, strategyType } = state
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useKept<Tab>(`run:${detail.id}:tab`, 'overview')
   const next = [useMetrics(detail.id, state.view, true), useDaily(detail.id, state.view, true)]
   const view = useShownView(state.view, next)
   const metrics = useMetrics(detail.id, view, true)

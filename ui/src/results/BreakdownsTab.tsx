@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useBreakdown } from '../api/queries/results'
 import type { BreakdownBy, BreakdownRow } from '../api/types'
 import { Choose } from '../builder/fields'
@@ -6,6 +6,7 @@ import { BreakdownBars } from '../charts/BreakdownBars'
 import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
+import { useKept } from '../pages/shell/kept'
 import { reasonName } from '../format/reasons'
 import { formatRupees } from '../format/rupees'
 import { partsText, cellParts } from '../format/causes'
@@ -117,7 +118,7 @@ function Rows({ name, by, rows: kept }: { name: string; by: BreakdownBy; rows: B
 }
 
 export function BreakdownsTab({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
-  const [by, setBy] = useState<BreakdownBy>('dte')
+  const [by, setBy] = useKept<BreakdownBy>(`run:${run}:breakdowns`, 'dte')
   const breakdown = useBreakdown(run, view, by)
   const shown = breakdown.data?.by ?? by
   const name = KINDS.find(([kind]) => kind === shown)?.[1] ?? shown

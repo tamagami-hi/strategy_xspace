@@ -1,5 +1,4 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useCompare } from '../../api/queries/analyses'
 import { useAdjustments, useRun } from '../../api/queries/results'
@@ -16,6 +15,7 @@ import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
 import styles from '../../styles/results.module.css'
 import { problemsOf } from '../admin/Problems'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 import { CompareSharpe } from './CompareSharpe'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -152,7 +152,8 @@ function CorrelationTable({ comparison }: { comparison: Comparison }) {
 }
 
 function Compared({ ids }: { ids: string[] }) {
-  const [chosen, setChosen] = useState<Record<string, string>>({})
+  const [views, setViews] = useKept<Readonly<Record<string, string>>>('compare:views', {})
+  const chosen = Object.fromEntries(ids.flatMap((id) => (views[id] === undefined ? [] : [[id, views[id]]])))
   const compare = useCompare(ids, chosen)
   return (
     <>
@@ -162,7 +163,7 @@ function Compared({ ids }: { ids: string[] }) {
             key={id}
             id={id}
             chosen={chosen[id]}
-            onChoose={(view) => setChosen((current) => ({ ...current, [id]: view }))}
+            onChoose={(view) => setViews((current) => ({ ...current, [id]: view }))}
           />
         ))}
       </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useSurface } from '../../api/queries/sweeps'
 import type { Axes, Surface, Sweep } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
@@ -10,6 +10,7 @@ import { ReadAgain } from '../../components/ReadAgain'
 import { valueText } from '../../results/Tiles'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
+import { useKept } from '../shell/kept'
 import { OBJECTIVES, objectiveOf } from './objectives'
 import { parametersText } from './trialText'
 
@@ -66,7 +67,7 @@ function Heatmap({ id, axes }: { id: string; axes: Axes }) {
 
 export function SurfaceSection({ sweep }: { sweep: Sweep }) {
   const names = Object.keys(sweep.parameters).filter((name) => sweep.parameters[name].length > 1)
-  const [axes, setAxes] = useState<Axes>({ x: names[0] ?? '', y: names[1] ?? '', metric: sweep.objective })
+  const [axes, setAxes] = useKept<Axes>(`sweep:${sweep.id}:surface`, { x: names[0] ?? '', y: names[1] ?? '', metric: sweep.objective })
   const choices = names.map((name) => [name, name] as const)
   const metrics = OBJECTIVES.map((each) => [each.key, each.label] as const)
   return (

@@ -8,6 +8,7 @@ import { RemoveButton } from '../../components/RemoveButton'
 import { MoreIcon } from '../../components/icons'
 import builder from '../../styles/builder.module.css'
 import styles from '../../styles/strategies.module.css'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 import { RemoveStrategy } from './RemoveStrategy'
 
@@ -65,7 +66,7 @@ function Row({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
 }
 
 export function StrategyListPage() {
-  const [archived, setArchived] = useState(false)
+  const [archived, setArchived] = useKept('list:strategies:archived', false)
   const [removing, setRemoving] = useState<StrategyRow | null>(null)
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []

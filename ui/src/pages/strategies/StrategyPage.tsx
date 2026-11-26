@@ -1,5 +1,4 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { useState } from 'react'
 import { isGone } from '../../api/gone'
 import { useStrategyAccess, useStrategyDetail } from '../../api/queries/strategies'
 import type { StrategyFull } from '../../api/types/strategies'
@@ -17,6 +16,7 @@ import { StrategyHeader } from './StrategyHeader'
 import { StrategyWork } from './StrategyWork'
 import { failedFirst } from '../../components/ReadFailure'
 import { ReadAgain } from '../../components/ReadAgain'
+import { useKept } from '../shell/kept'
 
 type StrategyTab = 'definition' | 'versions' | 'runs' | 'holdout' | 'sharing'
 
@@ -58,7 +58,7 @@ function Sharing({ detail, shown, owner }: { detail: StrategyFull; shown: number
 function Shown({ detail, shown }: { detail: StrategyFull; shown: number }) {
   const access = useStrategyAccess(detail.id, detail.owner_username)
   const owner = access === 'owner'
-  const [tab, setTab] = useState<StrategyTab>('definition')
+  const [tab, setTab] = useKept<StrategyTab>(`strategy:${detail.id}:tab`, 'definition')
   return (
     <>
       <StrategyHeader detail={detail} shown={shown} owner={owner} checking={access === 'checking'} />

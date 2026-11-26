@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent } from 'react'
 import { eventsKey, rowsOf, usePages, useSend } from '../../api/queries/admin'
 import type { EventRow, NewEvent } from '../../api/types/admin'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
@@ -7,6 +7,7 @@ import { useConfirm } from './Confirm'
 import { More } from './More'
 import { Fields, Panel, Submit } from './Panel'
 import { Problems } from './Problems'
+import { useKept } from '../shell/kept'
 
 const EVENTS = '/api/v1/admin/market-events'
 const KINDS = ['budget', 'policy', 'election', 'results', 'other']
@@ -17,7 +18,7 @@ export function AdminEventsPage() {
   const { ask, question } = useConfirm()
   const add = useSend<NewEvent, EventRow>('POST', () => EVENTS, (input) => input, [eventsKey])
   const remove = useSend<EventRow, undefined>('DELETE', (row) => `${EVENTS}/${row.id}`, () => undefined, [eventsKey])
-  const [draft, setDraft] = useState(BLANK)
+  const [draft, setDraft] = useKept('admin:events:draft', BLANK)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = { ...draft, description: draft.description.trim(), source: draft.source.trim() }

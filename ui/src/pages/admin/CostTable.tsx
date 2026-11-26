@@ -9,6 +9,7 @@ import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Fields, Panel, Submit } from './Panel'
 import { Problems } from './Problems'
+import { useKept } from '../shell/kept'
 
 export type Draft = Record<string, string>
 
@@ -102,7 +103,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
   const verify = useSend<Row, Row>('POST', (row) => `${spec.path}/${row.id}/verify`, () => ({}), refresh)
   const [changing, setChanging] = useState<Row | null>(null)
   const [draft, setDraft] = useState<Draft>(() => blank(spec.fields))
-  const [finding, setFinding] = useState('')
+  const [finding, setFinding] = useKept(`admin:costs:${spec.path}:finding`, '')
   const form = useRef<HTMLFormElement>(null)
 
   function finish() {

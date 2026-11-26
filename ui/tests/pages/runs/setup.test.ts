@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { PlanRow } from '../../../src/api/types'
 import type { SetupSpec } from '../../../src/api/types/runs'
 import {
   EMPTY_FORM,
@@ -14,6 +15,7 @@ import {
   touchAfter,
   tradedBy,
   wholeRange,
+  withPlansKnown,
 } from '../../../src/pages/runs/setup'
 import { CATALOGUE } from '../../builder/catalogue'
 import { EQUITY_LEG, FUTURE_LEG, OPTION_LEG, withInstrument } from './setupFixtures'
@@ -198,5 +200,26 @@ describe('the fill delay', () => {
     expect(modelChosen('same_touch', '5')).toEqual({ fillModel: 'same_touch', fillDelay: '0' })
     expect(modelChosen('next_touch', '0')).toEqual({ fillModel: 'next_touch', fillDelay: '1' })
     expect(modelChosen('ltp', '5')).toEqual({ fillModel: 'ltp', fillDelay: '5' })
+  })
+
+  it('drops a kept brokerage plan that is no longer listed, once the plans are read', () => {
+    const plan: PlanRow = {
+      id: 7,
+      name: 'the flat plan',
+      instrument_kind: 'index_option',
+      per_order_paise: 2000,
+      pct: null,
+      pct_ppb: null,
+      cap_paise: null,
+      effective_from: '2026-01-01',
+      source: 'entered',
+      verified: false,
+      verified_ts: null,
+      note: '',
+    }
+    expect(withPlansKnown({ ...EMPTY_FORM, plan: '7' }, [plan]).plan).toBe('7')
+    expect(withPlansKnown({ ...EMPTY_FORM, plan: '9', capital: '5' }, [plan])).toEqual({ ...EMPTY_FORM, plan: '', capital: '5' })
+    expect(withPlansKnown({ ...EMPTY_FORM, plan: '9' }, undefined).plan).toBe('9')
+    expect(withPlansKnown(EMPTY_FORM, [])).toBe(EMPTY_FORM)
   })
 })

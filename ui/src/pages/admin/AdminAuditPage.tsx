@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent } from 'react'
 import { auditKey, rowsOf, usePages } from '../../api/queries/admin'
 import type { AuditRow } from '../../api/types/admin'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
@@ -10,6 +10,7 @@ import { More } from './More'
 import { Panel } from './Panel'
 import { ReadFailure } from '../../components/ReadFailure'
 import { problemsOf } from './Problems'
+import { useKept } from '../shell/kept'
 
 const PAGE_ROWS = '100'
 
@@ -68,8 +69,8 @@ const COLUMNS: Column<AuditRow>[] = [
 ]
 
 export function AdminAuditPage() {
-  const [draft, setDraft] = useState(NO_FILTER)
-  const [filter, setFilter] = useState(NO_FILTER)
+  const [draft, setDraft] = useKept('admin:audit:draft', NO_FILTER)
+  const [filter, setFilter] = useKept('admin:audit:filter', NO_FILTER)
   const pages = usePages<AuditRow>([...auditKey, 'log', filter], auditPath(filter))
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

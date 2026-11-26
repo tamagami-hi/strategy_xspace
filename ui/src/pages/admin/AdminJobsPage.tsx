@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { adminJobsKey, rowsOf, usePages, useSend } from '../../api/queries/admin'
 import type { AdminJob, JobCancelled } from '../../api/types/admin'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
@@ -9,6 +8,7 @@ import { useConfirm } from './Confirm'
 import { More } from './More'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
+import { useKept } from '../shell/kept'
 
 const ACTIVE = ['queued', 'claimed', 'running']
 const STATUSES = [...ACTIVE, 'done', 'failed', 'cancelled']
@@ -38,7 +38,7 @@ function timeText(ts: number | null) {
 }
 
 export function AdminJobsPage() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useKept('admin:jobs:status', '')
   const path = status === '' ? ALL_JOBS : `${ALL_JOBS}&status=${status}`
   const pages = usePages<AdminJob>([...adminJobsKey, status], path, (rows) => (rows.some(isActive) ? POLL_MS : false))
   const { ask, question } = useConfirm()

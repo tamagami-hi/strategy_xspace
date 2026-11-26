@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import { Choose } from '../../builder/fields'
 import { Card } from '../../components/Card'
@@ -7,6 +6,7 @@ import { type ListFilter, ListView } from '../../components/ListView'
 import type { Column } from '../../components/VirtualTable'
 import styles from '../../styles/sweepResult.module.css'
 import { MetricCell } from '../runs/runColumns'
+import { useKept } from '../shell/kept'
 import { objectiveOf } from './objectives'
 import { PURGE_HEADER, purgedText } from './purgeText'
 import { parametersText } from './trialText'
@@ -100,8 +100,8 @@ function searchTextOf(trial: Trial) {
 export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] }) {
   const metrics = metricsShown(sweep.objective)
   const minimise = objectiveOf(sweep.objective)?.direction === 'minimise'
-  const [sort, setSort] = useState(`${METRIC}${sweep.objective}`)
-  const [order, setOrder] = useState<Order>(minimise ? 'lowest first' : 'highest first')
+  const [sort, setSort] = useKept(`sweep:${sweep.id}:trials:sort`, `${METRIC}${sweep.objective}`)
+  const [order, setOrder] = useKept<Order>(`sweep:${sweep.id}:trials:order`, minimise ? 'lowest first' : 'highest first')
   const choices = [
     [TRIAL, 'Trial'] as const,
     ...Object.keys(sweep.parameters).map((name) => [`${PARAMETER}${name}`, name] as const),
@@ -110,6 +110,7 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
   return (
     <Card title="The trials">
       <ListView
+        keep={`sweep:${sweep.id}:trials`}
         label="Trials"
         columns={columnsOf(sweep, metrics)}
         rows={sortedTrials(trials, sort, order)}

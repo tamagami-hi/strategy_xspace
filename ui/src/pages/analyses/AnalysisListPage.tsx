@@ -131,6 +131,7 @@ export function AnalysisListPage() {
       <PageHeader title="Analyses" meta={<span>Newest first: yours, and those of the runs shared with you</span>} />
       <ReadFailure what="The analyses" query={analyses} />
       <ListView
+        keep="list:analyses"
         label="Analyses"
         columns={columns(me, setRemoving)}
         rows={analyses.data ?? []}

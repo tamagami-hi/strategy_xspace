@@ -66,6 +66,7 @@ export function SharedWithMePage() {
       <p className={styles.note}>Each opens read-only; each figure is the run's base view</p>
       <ReadFailure what="The shared runs" query={shared} />
       <ListView
+        keep="list:shared"
         label="Shared with me"
         columns={COLUMNS}
         rows={shared.data ?? []}

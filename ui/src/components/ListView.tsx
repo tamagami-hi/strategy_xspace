@@ -1,4 +1,5 @@
-import { type Key, type ReactNode, useState } from 'react'
+import { type Key, type ReactNode } from 'react'
+import { useKept } from '../pages/shell/kept'
 import styles from '../styles/components.module.css'
 import { Chip } from './Card'
 import { type Column, VirtualTable } from './VirtualTable'
@@ -10,6 +11,7 @@ export interface ListFilter<Row> {
 }
 
 export function ListView<Row>({
+  keep,
   label,
   rows,
   columns,
@@ -19,6 +21,7 @@ export function ListView<Row>({
   empty,
   tools,
 }: {
+  keep: string
   label: string
   rows: Row[]
   columns: Column<Row>[]
@@ -28,8 +31,8 @@ export function ListView<Row>({
   empty: string
   tools?: ReactNode
 }) {
-  const [query, setQuery] = useState('')
-  const [on, setOn] = useState<readonly string[]>([])
+  const [query, setQuery] = useKept(`${keep}:query`, '')
+  const [on, setOn] = useKept<readonly string[]>(`${keep}:chips`, [])
   const words = query.trim().toLowerCase()
   const kept = rows.filter(
     (row) =>

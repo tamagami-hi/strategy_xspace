@@ -14,6 +14,7 @@ import { counted, partOf } from '../../format/counts'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 import { BestTrial } from './BestTrial'
 import { IsItReal } from './IsItReal'
@@ -131,7 +132,7 @@ function Header({ sweep }: { sweep: Sweep }) {
 }
 
 function Result({ sweep }: { sweep: Sweep }) {
-  const [tab, setTab] = useState<Tab>('summary')
+  const [tab, setTab] = useKept<Tab>(`sweep:${sweep.id}:tab`, 'summary')
   return (
     <>
       <Header sweep={sweep} />

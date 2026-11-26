@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { useAddVersion, useStoredVersion, useValidate } from '../../api/queries/strategies'
 import type { StoredVersion, StrategyFull } from '../../api/types/strategies'
 import { Builder, PlainWords, Summary } from '../../builder/Builder'
@@ -9,6 +9,7 @@ import { readDocument } from '../../builder/fromDocument'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/builderLayout.module.css'
 import { ReadAgain } from '../../components/ReadAgain'
+import { useKept } from '../shell/kept'
 
 interface Props {
   detail: StrategyFull
@@ -47,8 +48,8 @@ function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { on
 }
 
 function Definition(props: Props) {
-  const { detail } = props
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const { detail, shown } = props
+  const [draft, setDraft] = useKept<Draft | null>(`strategy:${detail.id}:v${shown}:draft`, null)
   const validate = useValidate()
   const save = useAddVersion(detail.id)
   const navigate = useNavigate()
@@ -62,8 +63,10 @@ function Definition(props: Props) {
     setDraft((current) => (current ? { ...current, ...patch } : current))
   }
   const spec = toDocument(draft)
-  const saved = ({ version }: { version: number }) =>
-    navigate({ to: '/strategies/$id/v/$version', params: { id: detail.id, version: String(version) } })
+  const saved = ({ version }: { version: number }) => {
+    setDraft(null)
+    void navigate({ to: '/strategies/$id/v/$version', params: { id: detail.id, version: String(version) } })
+  }
   const actions = (
     <>
       <button type="button" onClick={() => validate.mutate(spec)} disabled={validate.isPending}>

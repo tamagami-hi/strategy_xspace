@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useForgetAddress } from '../pages/shell/addresses'
 import { PageHeader } from '../pages/shell/PageHeader'
 import styles from '../styles/steady.module.css'
 
@@ -12,6 +13,7 @@ const LISTS = {
 
 export function Gone({ what }: { what: keyof typeof LISTS }) {
   const [list, name] = LISTS[what]
+  useForgetAddress()
   const title = `This ${what} is not here`
   return (
     <section className={styles.gone} aria-label={title}>

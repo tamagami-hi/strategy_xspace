@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useId } from 'react'
 import { ChevronDownIcon, PlusIcon, SignOutIcon } from '../../components/icons'
 import styles from '../../styles/menu.module.css'
+import { type Addresses, useKeptAddresses } from './addresses'
 import { useFolded } from './folded'
 import { type MenuGroup, type MenuPath, QUICK_NEW, activeEntry, menuFor } from './menu'
 import { useSignOut } from './signOut'
@@ -11,6 +12,7 @@ export { MENU } from './menu'
 interface Shown {
   active: MenuPath | null
   collapsed: boolean
+  addresses: Addresses
   onNavigate?: () => void
 }
 
@@ -19,6 +21,7 @@ function Entries({ group, shown }: { group: MenuGroup; shown: Shown }) {
     <Link
       key={item.to}
       to={item.to}
+      search={shown.addresses[item.to]}
       className={styles.menuItem}
       activeOptions={{ exact: true }}
       aria-current={item.to === shown.active ? 'page' : undefined}
@@ -88,6 +91,7 @@ function QuickNew({ shown }: { shown: Shown }) {
         <Link
           key={to}
           to={to}
+          search={shown.addresses[to]}
           className={styles.quickItem}
           title={shown.collapsed ? `New ${name.toLowerCase()}` : undefined}
           onClick={shown.onNavigate}
@@ -127,7 +131,8 @@ export function SideMenu({
 }) {
   const { pathname } = useLocation()
   const [folded, fold] = useFolded()
-  const shown: Shown = { active: activeEntry(pathname), collapsed, onNavigate }
+  const addresses = useKeptAddresses()
+  const shown: Shown = { active: activeEntry(pathname), collapsed, addresses, onNavigate }
   const groups = menuFor(admin)
   const group = (each: MenuGroup, children?: ReactNode) => (
     <Group

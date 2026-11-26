@@ -1,15 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useCreateStrategy, useValidate } from '../../api/queries/strategies'
 import { Builder, Summary } from '../../builder/Builder'
 import { JsonPreview, Verdict, refusals } from '../../builder/DocumentParts'
 import { type Draft, blank, toDocument } from '../../builder/draft'
 import { missingBasics } from '../../builder/missing'
 import styles from '../../styles/builder.module.css'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 
 export function StrategyEditorPage() {
-  const [draft, setDraft] = useState<Draft>(blank)
+  const [draft, setDraft] = useKept<Draft>('strategy:new:draft', blank)
   const validate = useValidate()
   const create = useCreateStrategy()
   const navigate = useNavigate()
@@ -25,7 +26,12 @@ export function StrategyEditorPage() {
   const save = () =>
     create.mutate(
       { name: draft.name, description: draft.description, spec },
-      { onSuccess: (made) => navigate({ to: '/runs/new', search: { strategy: made.id, version: made.version } }) },
+      {
+        onSuccess: (made) => {
+          setDraft(blank())
+          void navigate({ to: '/runs/new', search: { strategy: made.id, version: made.version } })
+        },
+      },
     )
   const actions = (
     <>

@@ -88,6 +88,7 @@ export function SweepListPage() {
       <PageHeader title="Sweeps" meta={<span>Newest first; the best trial by each sweep's objective</span>} />
       <ReadFailure what="The sweeps" query={sweeps} />
       <ListView
+        keep="list:sweeps"
         label="Sweeps"
         columns={columns}
         rows={sweeps.data ?? []}

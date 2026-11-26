@@ -10,6 +10,7 @@ import { MoreIcon } from '../../components/icons'
 import { counted } from '../../format/counts'
 import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
+import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
 import { RemoveRun } from './RemoveRun'
 import { RUN_NAME, RUN_STATUS, headlineColumns } from './runColumns'
@@ -65,11 +66,12 @@ function RowActions({ run, onRemove }: { run: RunSummary; onRemove: () => void }
 
 export function RunListPage() {
   const runs = useRunList()
-  const [chosen, setChosen] = useState<string[]>([])
+  const [ticked, setTicked] = useKept<string[]>('list:runs:compare', [])
   const [removing, setRemoving] = useState<RunSummary | null>(null)
   const rows = runs.data ?? []
+  const chosen = runs.data ? ticked.filter((id) => rows.some((run) => run.id === id && run.status === 'done')) : ticked
   function removed() {
-    setChosen((current) => current.filter((id) => id !== removing?.id))
+    setTicked(chosen.filter((id) => id !== removing?.id))
     setRemoving(null)
   }
   const columns: Column<RunSummary>[] = [
@@ -82,7 +84,7 @@ export function RunListPage() {
           aria-label={`Compare ${run.name}`}
           checked={chosen.includes(run.id)}
           disabled={run.status !== 'done' || (chosen.length === MOST_COMPARED && !chosen.includes(run.id))}
-          onChange={() => setChosen(toggled(chosen, run.id))}
+          onChange={() => setTicked(toggled(chosen, run.id))}
         />
       ),
     },
@@ -102,6 +104,7 @@ export function RunListPage() {
       />
       <ReadFailure what="The runs" query={runs} />
       <ListView
+        keep="list:runs"
         label="Runs"
         columns={columns}
         rows={rows}

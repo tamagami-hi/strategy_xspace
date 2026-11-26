@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { useCatalogue, usePlanChoices, useStrategy, useVersion, useWarnings } from '../../api/queries/runs'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
 import { istTime } from '../../format/time'
+import { useKept } from '../shell/kept'
 import {
   EMPTY_FORM,
   type RunForm,
@@ -16,6 +16,7 @@ import {
   needsDteAnswer,
   rangeProblem,
   wholeRange,
+  withPlansKnown,
 } from './setup'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
@@ -27,10 +28,21 @@ export interface DteQuestion {
   choose: (choice: 'continue' | 'stop') => void
 }
 
-function useDteQuestion(strategy: string, version: number | undefined, spec: SetupSpec | undefined): DteQuestion | null {
+export type SetupPage = 'runs' | 'sweeps'
+
+export interface SetupSearch {
+  strategy: string
+  version?: number
+}
+
+export function setupKey(page: SetupPage, search: SetupSearch) {
+  return `${page}:new:${search.strategy}:${search.version ?? 'latest'}`
+}
+
+function useDteQuestion(place: string, strategy: string, version: number | undefined, spec: SetupSpec | undefined): DteQuestion | null {
   const asks = needsDteAnswer(spec)
   const warnings = useWarnings([strategy, version], spec, asks)
-  const [choice, choose] = useState<DteQuestion['choice']>(null)
+  const [choice, choose] = useKept<DteQuestion['choice']>(`${place}:dte`, null)
   if (!asks) {
     return null
   }
@@ -38,19 +50,21 @@ function useDteQuestion(strategy: string, version: number | undefined, spec: Set
   return { message: warning?.message ?? DTE_FALLBACK, choice, choose }
 }
 
-export function useSetup(search: { strategy: string; version?: number }) {
+export function useSetup(search: SetupSearch, page: SetupPage) {
+  const place = setupKey(page, search)
   const strategy = useStrategy(search.strategy)
   const version = useVersion(search.strategy, search.version ?? strategy.data?.latest_version)
   const spec = version.data?.spec
   const everything = useUnderlyings()
-  const [form, setForm] = useState<RunForm>(EMPTY_FORM)
-  const onChange = (change: Partial<RunForm>) => setForm((current) => ({ ...current, ...change }))
+  const plans = usePlanChoices()
+  const [kept, setForm] = useKept<RunForm>(`${place}:form`, EMPTY_FORM)
+  const form = withPlansKnown(kept, plans.data?.items)
+  const onChange = (change: Partial<RunForm>) => setForm((current) => ({ ...withPlansKnown(current, plans.data?.items), ...change }))
   const range = form.range ?? wholeRange(backing(everything.data, spec))
   const problem = rangeProblem(range)
   const asked = useCatalogue(problem === null ? range : null, form.includeUntrusted)
   const found = backing(asked.data, spec)
-  const dte = useDteQuestion(search.strategy, version.data?.version, spec)
-  const plans = usePlanChoices()
+  const dte = useDteQuestion(place, search.strategy, version.data?.version, spec)
   const market = useMarketStatus(true)
   const capital = capitalOf(form.capital)
   const benchmark = benchmarkOf(form.benchmark)

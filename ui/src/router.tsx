@@ -120,7 +120,12 @@ const routeTree = rootRoute.addChildren([
   ]),
 ])
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history })
+  return createRouter({
+    routeTree,
+    history,
+    scrollRestoration: true,
+    getScrollRestorationKey: (location) => location.href,
+  })
 }
 declare module '@tanstack/react-router' {
   interface Register {

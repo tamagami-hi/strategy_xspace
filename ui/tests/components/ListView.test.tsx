@@ -27,6 +27,7 @@ describe('ListView', () => {
   it('narrows the rows by the search and by each chip that is on', async () => {
     render(
       <ListView
+        keep="list:test"
         label="Runs"
         rows={ROWS}
         columns={[{ key: 'name', header: 'Run', cell: (row) => row.name }]}
@@ -53,6 +54,7 @@ describe('ListView', () => {
   it('says it is empty in its own words when there are no rows at all', () => {
     render(
       <ListView
+        keep="list:empty"
         label="Runs"
         rows={[]}
         columns={[]}

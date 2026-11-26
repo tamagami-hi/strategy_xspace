@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { type SettingsBody, useAdjustments, useApply } from '../api/queries/results'
 import type { AdjustmentRow, Applied, Settings } from '../api/types'
 import { Problems } from '../pages/admin/Problems'
+import { useKept } from '../pages/shell/kept'
 import { ReadFailure } from '../components/ReadFailure'
 import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
@@ -53,6 +53,7 @@ function trialNote(matched: boolean, trials: FamilyTrials) {
 }
 
 function Controls({
+  place,
   run,
   seed,
   base,
@@ -63,6 +64,7 @@ function Controls({
   onSend,
   onBase,
 }: {
+  place: string
   run: string
   seed: Settings
   base: Settings | null
@@ -70,11 +72,11 @@ function Controls({
   strategyType: string | null
   trials: FamilyTrials
   busy: boolean
-  onSend: (settings: SettingsBody) => void
+  onSend: (settings: SettingsBody, sent: () => void) => void
   onBase: () => void
 }) {
-  const [state, setState] = useState(() => stateOf(seed))
-  const [typed, setTyped] = useState<string | null>(null)
+  const [state, setState] = useKept(`${place}:state`, () => stateOf(seed))
+  const [typed, setTyped] = useKept<string | null>(`${place}:typed`, null)
   const slippageOnly = strategyType !== DAY_FILTERS_APPLY
   const update = (patch: Partial<typeof state>) => setState((current) => ({ ...current, ...patch }))
   const settings = settingsOf(state, slippageOnly)
@@ -89,7 +91,7 @@ function Controls({
       onBase()
       return
     }
-    onSend(settings)
+    onSend(settings, () => setState(stateOf(seed)))
   }
   return (
     <div className={styles.adjustForm}>
@@ -147,9 +149,11 @@ export function AdjustmentsPanel({
   const apply = useApply(run)
   const rows = adjustments.data?.items ?? []
   const seed = seedOf(view, base, rows, apply.data)
-  function send(settings: SettingsBody) {
+  const place = `run:${run}:adjust:${view}:${kept?.serial ?? 0}`
+  function send(settings: SettingsBody, sent: () => void) {
     apply.mutate(settings, {
       onSuccess: (applied) => {
+        sent()
         onApplied?.(applied)
         onView(applied.adjustment_id)
       },
@@ -161,7 +165,8 @@ export function AdjustmentsPanel({
       {seed === null && <p className={styles.note}>Reading the settings…</p>}
       {seed !== null && (
         <Controls
-          key={`${view}:${kept?.serial ?? 0}`}
+          key={place}
+          place={place}
           run={run}
           seed={withKept(seed, kept?.days ?? null)}
           base={base}
