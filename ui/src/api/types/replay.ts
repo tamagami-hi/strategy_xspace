@@ -30,7 +30,7 @@ export interface ReplayChain {
 export interface ReplayOpened {
   replay_id: string
   grid: ReplayGrid
-  chain: ReplayChain
+  chain: ReplayChain | null
   closed_replay_id?: string | null
 }
 export interface ReplayPosition {

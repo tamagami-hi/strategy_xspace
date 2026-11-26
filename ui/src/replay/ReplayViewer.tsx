@@ -92,7 +92,7 @@ export function ReplayViewer({ session }: { session: ReplaySession }) {
         {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
         <div className={styles.tools}>
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
-          <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />
+          {session.chain && <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />}
           <button type="button" aria-pressed={panelShown} onClick={() => setPanelShown(!panelShown)}>
             {panelShown ? 'Hide panel' : 'Show panel'}
           </button>

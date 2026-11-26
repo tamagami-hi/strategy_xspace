@@ -12,6 +12,8 @@ import { type DaySeries, reachedBy } from './daySeries'
 import { Legend, type Reading } from './Legend'
 import { type PaneLook, type Style, WIDTHS, type Width } from './layouts'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
+import type { Instrument } from '../../api/types/replay'
+import { Measure } from './Measure'
 import { type LegChoice, SourcePicker } from './SourcePicker'
 import { type ChartSource, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
@@ -23,6 +25,8 @@ const STYLES: readonly (readonly [Style, string, string])[] = [
 ]
 const TO_LATEST = 'M5 5l7 7-7 7M13 5l7 7-7 7'
 const TO_FIT = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+const RULER = 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'
+const MEASURE_TITLE = 'Measure: drag from one point to another, or hold Shift and drag; Escape clears it'
 
 export interface PaneProps {
   name: string
@@ -33,6 +37,7 @@ export interface PaneProps {
   position: number
   spot: number | null
   strikes: readonly number[]
+  futures: readonly Instrument[]
   legs: readonly LegChoice[]
   marks: readonly Mark[]
   averages: readonly AverageLine[]
@@ -122,6 +127,7 @@ export function ChartPane({
   position,
   spot,
   strikes,
+  futures,
   legs,
   marks,
   averages,
@@ -130,7 +136,9 @@ export function ChartPane({
   onLook,
 }: PaneProps) {
   const box = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const chart = useRef<PaneChart | null>(null)
+  const [measuring, setMeasuring] = useState(false)
   const progress = useRef<Progress>({ key: '', drawn: NOTHING_DRAWN, candles: [] })
   const [pointed, setPointed] = useState<Pointed | null>(null)
   const [candles, setCandles] = useState<Candle[]>([])
@@ -219,6 +227,8 @@ export function ChartPane({
           strikes={strikes}
           spot={spot}
           legs={legs}
+          chained={session.chain !== null}
+          futures={futures}
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
@@ -244,10 +254,14 @@ export function ChartPane({
           <button type="button" aria-label="Fit" title="Fit the whole day so far" onClick={() => chart.current?.whole()}>
             <Glyph path={TO_FIT} />
           </button>
+          <button type="button" aria-label="Measure" title={MEASURE_TITLE} aria-pressed={measuring} onClick={() => setMeasuring(!measuring)}>
+            <Glyph path={RULER} />
+          </button>
         </div>
       </div>
-      <div className={styles.frame}>
+      <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
+        <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
         <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} />
         <ReadFailure what="The chart" query={series} />
         {series.isPending && <p className={styles.reading}>Reading the day…</p>}

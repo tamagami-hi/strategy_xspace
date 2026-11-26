@@ -1,18 +1,31 @@
 import { useQuery } from '@tanstack/react-query'
-import { readReplaySeries, readSeries } from '../../api/queries/replay'
+import { readIndiaVix, readReplaySeries, readSeries } from '../../api/queries/replay'
+import type { Instrument } from '../../api/types/replay'
 import { fieldOf } from './fields'
 import { type DaySeries, daySeries, securitySeries } from './daySeries'
 import { type ChartSource, sourceKey } from './source'
 import type { ReplaySession } from '../useReplaySession'
 
-async function read({ id, date, grid }: ReplaySession, source: ChartSource): Promise<DaySeries> {
-  if (source.kind !== 'security') {
-    return daySeries(await readReplaySeries(id, source.kind, 'strike' in source ? source.strike : null))
-  }
-  const { security } = source
+const NO_VIX = 'India VIX is not in the archive for this day'
+
+async function securityRead({ date, grid }: ReplaySession, security: Instrument): Promise<DaySeries> {
   const field = fieldOf(security)
   const asked = { security: security.security_id, date, field, fromTs: grid.first_ts, toTs: grid.last_ts }
   return securitySeries(await readSeries(asked), field)
+}
+
+async function read(session: ReplaySession, source: ChartSource): Promise<DaySeries> {
+  if (source.kind === 'security' || source.kind === 'future') {
+    return securityRead(session, source.security)
+  }
+  if (source.kind === 'vix' && session.chain === null) {
+    const vix = await readIndiaVix(session.date)
+    if (vix === null) {
+      throw new Error(NO_VIX)
+    }
+    return securityRead(session, vix)
+  }
+  return daySeries(await readReplaySeries(session.id, source.kind, 'strike' in source ? source.strike : null))
 }
 
 export function useDaySeries(session: ReplaySession, source: ChartSource) {

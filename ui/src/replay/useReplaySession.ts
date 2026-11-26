@@ -14,7 +14,7 @@ export interface OpenAsked {
 export interface ReplaySession {
   id: string
   grid: ReplayGrid
-  chain: ReplayChain
+  chain: ReplayChain | null
   date: string
   underlying: string
   attached: string | null

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Instrument } from '../../../src/api/types/replay'
 import type { ChartSource } from '../../../src/replay/charts/source'
 import { type LegChoice, SourcePicker } from '../../../src/replay/charts/SourcePicker'
 import { type Sent, json, renderWithClient, serve } from '../../pages/admin/serve'
@@ -18,16 +19,28 @@ interface Given {
   legs?: LegChoice[]
   spot?: number | null
   strikes?: number[]
+  chained?: boolean
+  futures?: Instrument[]
 }
 
-function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes }: Given) {
+function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes, chained = true, futures = [] }: Given) {
   const [source, setSource] = useState<ChartSource>(first)
   const choose = (next: ChartSource) => {
     onSource(next)
     setSource(next)
   }
   return (
-    <SourcePicker source={source} underlying="NIFTY" date={DAY} strikes={strikes} spot={spot} legs={legs} onSource={choose} />
+    <SourcePicker
+      source={source}
+      underlying="NIFTY"
+      date={DAY}
+      strikes={strikes}
+      spot={spot}
+      legs={legs}
+      chained={chained}
+      futures={futures}
+      onSource={choose}
+    />
   )
 }
 
@@ -65,6 +78,7 @@ describe('SourcePicker', () => {
     expect(optionsOf('Chart of')).toEqual([
       'NIFTY spot',
       'India VIX',
+      'no future of the day',
       'ATM straddle',
       'Straddle at a strike',
       'CE at a strike',
@@ -138,13 +152,35 @@ describe('SourcePicker', () => {
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'ce', strike: HIGHER })
   })
 
+  it('greys out the straddles and options on a day without an option chain, and says why', () => {
+    picker({ chained: false, strikes: [] })
+    for (const name of ['ATM straddle', 'Straddle at a strike', 'CE at a strike', 'PE at a strike']) {
+      expect(within(chartOf()).getByRole('option', { name })).toBeDisabled()
+    }
+    expect(screen.getByRole('group', { name: 'Straddle, no option chain on a stock' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Option, no option chain on a stock' })).toBeInTheDocument()
+    expect(within(chartOf()).getByRole('option', { name: 'NIFTY spot' })).toBeEnabled()
+    expect(within(chartOf()).getByRole('option', { name: 'India VIX' })).toBeEnabled()
+  })
+
+  it("offers the day's futures by their expiry and draws the one chosen, with no search", async () => {
+    picker({ futures: [FUTURE] })
+    const future = within(chartOf()).getByRole('option', { name: 'NIFTY future 2026-11-24' })
+    expect(future.closest('optgroup')).toHaveAttribute('label', 'Futures')
+    await choose(`future ${FUTURE.security_id}`)
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'future', security: FUTURE })
+    expect(chartOf()).toHaveValue(`future ${FUTURE.security_id}`)
+    expect(screen.queryByLabelText('Find a security')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Strike')).not.toBeInTheDocument()
+  })
+
   it('names no ATM strike while the spot is unknown', () => {
     picker({ source: { kind: 'ce', strike: ATM }, spot: null })
     expect(optionsOf('Strike').some((text) => text?.includes('ATM'))).toBe(false)
   })
 
   it('closes its search when another chart is chosen for it from elsewhere', async () => {
-    const at = { underlying: 'NIFTY', date: DAY, strikes: CHAIN.strikes, spot: ATM, legs: [], onSource }
+    const at = { underlying: 'NIFTY', date: DAY, strikes: CHAIN.strikes, spot: ATM, legs: [], chained: true, futures: [], onSource }
     const { rerender } = render(<SourcePicker {...at} source={{ kind: 'spot' }} />, { wrapper: Client })
     await choose('security')
     expect(screen.getByLabelText('Find a security')).toBeInTheDocument()

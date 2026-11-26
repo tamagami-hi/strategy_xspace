@@ -1,13 +1,26 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { state } from './fixtures'
+import type { Instrument } from '../../src/api/types/replay'
+import { FUTURE, GRID, state } from './fixtures'
 import { resetCharts } from './lightweightCharts'
-import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
+import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, futuresPath, openedReply, pressWatch, replayRoutes, streamOf, watch, watchWithTheStraddle } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
+
+const STOCK_DAY = { date: DAY, in_store: true, seconds: 22_460, expiry: null, schema_version: null, axis_trusted: true }
+const STOCK_FUTURE: Instrument = { ...FUTURE, security_id: 31, key: 'FUT:NFO:RELIANCE:2026-11-24', underlying: 'RELIANCE' }
+const [NIFTY_ENTRY] = CATALOGUE.underlyings
+const WIDE = {
+  ...CATALOGUE,
+  underlyings: [
+    { ...NIFTY_ENTRY, name: 'INDIAVIX', instruments: [{ ...OPTIONS, instrument: 'spot' as const }] },
+    NIFTY_ENTRY,
+    { ...NIFTY_ENTRY, name: 'RELIANCE', kind: 'stock' as const, instruments: [{ ...OPTIONS, instrument: 'equity' as const, source: 'STOCKS' }] },
+  ],
+}
 
 function form() {
   return screen.queryByRole('form', { name: 'Open a day' })
@@ -31,24 +44,38 @@ describe('choosing the day', () => {
     expect(streamOf().url).toBe('/api/v1/replays/r1/stream')
   })
 
-  it('offers only what has an option chain to replay, and says so of another a link names', async () => {
-    const [nifty] = CATALOGUE.underlyings
-    const spot = { ...OPTIONS, instrument: 'spot' as const }
-    const equity = { ...OPTIONS, instrument: 'equity' as const, source: 'STOCKS' }
-    const all = {
-      ...CATALOGUE,
-      underlyings: [
-        { ...nifty, name: 'INDIAVIX', instruments: [spot] },
-        nifty,
-        { ...nifty, name: 'RELIANCE', kind: 'stock' as const, instruments: [equity] },
-      ],
-    }
-    renderAt(`/replay?date=${DAY}&underlying=RELIANCE`, replayRoutes({ 'GET /api/v1/market/underlyings': json(all) }))
+  it('offers the indices with their chains and the F&O stocks, and says so of one a link names that has no day', async () => {
+    renderAt(`/replay?date=${DAY}&underlying=INDIAVIX`, replayRoutes({ 'GET /api/v1/market/underlyings': json(WIDE) }))
     await screen.findByRole('option', { name: 'NIFTY' })
     const offered = [...screen.getByLabelText<HTMLSelectElement>('Underlying').options].map((each) => each.textContent)
-    expect(offered).toEqual(['choose one', 'NIFTY'])
-    expect(screen.getByText('RELIANCE has no option chain in the archive, so its days cannot be replayed.')).toBeInTheDocument()
+    expect(offered).toEqual(['choose one', 'NIFTY', 'RELIANCE'])
+    expect(screen.getByRole('group', { name: 'Indices, with their option chains' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'F&O stocks, watched without a strategy' })).toBeInTheDocument()
+    expect(screen.getByText('INDIAVIX has no day of its own in the archive to replay.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+  })
+
+  it("lists a stock's days from the STOCKS file and opens one without a strategy, its option charts greyed out", async () => {
+    const opened = { replay_id: 'r1', grid: GRID, chain: null }
+    const { sent } = renderAt(
+      `/replay?date=${DAY}&underlying=RELIANCE`,
+      replayRoutes({
+        'GET /api/v1/market/underlyings': json(WIDE),
+        'GET /api/v1/market/days?source=stocks': json({ days: [STOCK_DAY] }),
+        [`GET ${futuresPath('RELIANCE')}`]: json({ items: [STOCK_FUTURE], next_cursor: null, total: 1 }),
+        'POST /api/v1/replays': json(opened, 201),
+      }),
+    )
+    await screen.findByRole('option', { name: DAY })
+    expect(screen.queryByLabelText('Strategy')).not.toBeInTheDocument()
+    expect(screen.getByText(/A stock's day is watched without a strategy/)).toBeInTheDocument()
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'RELIANCE' })
+    expect(screen.queryByRole('button', { name: /option chain/i })).not.toBeInTheDocument()
+    const chart = (await screen.findAllByLabelText<HTMLSelectElement>('Chart of'))[0]
+    expect(within(chart).getByRole('option', { name: 'ATM straddle' })).toBeDisabled()
+    expect(within(chart).getByRole('option', { name: 'RELIANCE future 2026-11-24' })).toBeEnabled()
   })
 
   it('offers the newest day first, and says which is slower for not being in the store', async () => {

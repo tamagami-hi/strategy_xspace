@@ -33,7 +33,7 @@ const NOTHING_PICKED: Picked = {
   capital: '',
   plan: '',
 }
-const NOTHING_ATTACHED: Attachment = { strategy: null, name: null, ready: true }
+export const NOTHING_ATTACHED: Attachment = { strategy: null, name: null, ready: true }
 
 export function closeText(closesTs: number | null | undefined) {
   return closesTs === null || closesTs === undefined ? 'the close' : `the close, ${istTime(closesTs)}`

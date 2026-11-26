@@ -8,6 +8,16 @@ import styles from '../../styles/replayCharts.module.css'
 import { type ChartSource, isStrikeKind, legSource, nearestStrike, sourceKey, sourceName } from './source'
 
 const SECURITY = 'security'
+const FUTURE = 'future '
+const STRADDLES: [string, string][] = [
+  ['atm_straddle', 'ATM straddle'],
+  ['straddle', 'Straddle at a strike'],
+]
+const OPTIONS: [string, string][] = [
+  ['ce', 'CE at a strike'],
+  ['pe', 'PE at a strike'],
+]
+const NO_CHAIN = 'no option chain on a stock'
 
 export interface LegChoice {
   leg: number
@@ -59,6 +69,42 @@ function SecuritySearch({ date, chosen, onChosen }: { date: string; chosen: Inst
   )
 }
 
+function chosenOf(source: ChartSource, searching: boolean) {
+  if (searching) {
+    return SECURITY
+  }
+  return source.kind === 'future' ? `${FUTURE}${source.security.security_id}` : source.kind
+}
+
+function ChainGroup({ label, chained, options }: { label: string; chained: boolean; options: [string, string][] }) {
+  return (
+    <optgroup label={chained ? label : `${label}, ${NO_CHAIN}`}>
+      {options.map(([value, text]) => (
+        <option key={value} value={value} disabled={!chained}>
+          {text}
+        </option>
+      ))}
+    </optgroup>
+  )
+}
+
+function FutureGroup({ futures }: { futures: readonly Instrument[] }) {
+  return (
+    <optgroup label="Futures">
+      {futures.length === 0 && (
+        <option value="" disabled>
+          no future of the day
+        </option>
+      )}
+      {futures.map((each) => (
+        <option key={each.security_id} value={`${FUTURE}${each.security_id}`}>
+          {instrumentName(each)}
+        </option>
+      ))}
+    </optgroup>
+  )
+}
+
 export function SourcePicker({
   source,
   underlying,
@@ -66,6 +112,8 @@ export function SourcePicker({
   strikes,
   spot,
   legs,
+  chained,
+  futures,
   onSource,
 }: {
   source: ChartSource
@@ -74,6 +122,8 @@ export function SourcePicker({
   strikes: readonly number[]
   spot: number | null
   legs: readonly LegChoice[]
+  chained: boolean
+  futures: readonly Instrument[]
   onSource: (source: ChartSource) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -83,12 +133,15 @@ export function SourcePicker({
   const key = sourceKey(source)
   const searching = asking || source.kind === SECURITY
   useEffect(() => setAsking(false), [key])
-  const chosen = searching ? SECURITY : source.kind
+  const chosen = chosenOf(source, searching)
   const pick = (value: string) => {
     const picked = offered.find((each) => each.key === value)
+    const future = futures.find((each) => `${FUTURE}${each.security_id}` === value)
     setAsking(value === SECURITY)
     if (picked) {
       onSource(picked.source)
+    } else if (future) {
+      onSource({ kind: 'future', security: future })
     } else if (isStrikeKind(value)) {
       const strike = 'strike' in source ? source.strike : nearest
       if (strike !== null) {
@@ -105,14 +158,9 @@ export function SourcePicker({
           <option value="spot">{sourceName({ kind: 'spot' }, underlying)}</option>
           <option value="vix">India VIX</option>
         </optgroup>
-        <optgroup label="Straddle">
-          <option value="atm_straddle">ATM straddle</option>
-          <option value="straddle">Straddle at a strike</option>
-        </optgroup>
-        <optgroup label="Option">
-          <option value="ce">CE at a strike</option>
-          <option value="pe">PE at a strike</option>
-        </optgroup>
+        <FutureGroup futures={futures} />
+        <ChainGroup label="Straddle" chained={chained} options={STRADDLES} />
+        <ChainGroup label="Option" chained={chained} options={OPTIONS} />
         {offered.length > 0 && (
           <optgroup label="The strategy's legs">
             {offered.map((each) => (

@@ -107,6 +107,30 @@ export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked)
   )
 }
 
+const MOST_FUTURES = 12
+const INDIA_VIX = 'INDIAVIX'
+
+function securitiesOf(underlying: string, kind: 'FUT' | 'IDX', date: string) {
+  const asked = `underlying=${encodeURIComponent(underlying)}&kind=${kind}&date=${date}&limit=${MOST_FUTURES}`
+  return getJson<Page<Instrument>>(`${MARKET}/instruments?${asked}`)
+}
+
+export function useFutures(underlying: string, date: string) {
+  return useQuery({
+    queryKey: ['market', 'futures', underlying, date],
+    queryFn: async () => {
+      const page = await securitiesOf(underlying, 'FUT', date)
+      return page.items.toSorted((left, right) => (left.expiry ?? '').localeCompare(right.expiry ?? ''))
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+export async function readIndiaVix(date: string): Promise<Instrument | null> {
+  const page = await securitiesOf(INDIA_VIX, 'IDX', date)
+  return page.items.at(0) ?? null
+}
+
 export function instrumentQuery(id: number | null) {
   return {
     queryKey: ['market', 'instrument', id],

@@ -27,7 +27,8 @@ export interface Pointing {
   sourceEvent?: object
 }
 
-const BAR_WIDTH = 10
+export const BAR_WIDTH = 10
+export const PRICE_TOP = 30_000
 
 function inOrder(data: readonly Datum[]) {
   if (data.some((datum, at) => at > 0 && datum.time <= data[at - 1].time)) {
@@ -62,6 +63,8 @@ function fakeSeries(kind: string) {
     removePriceLine: vi.fn((line: PriceLine) => {
       lines = lines.filter((each) => each !== line)
     }),
+    coordinateToPrice: vi.fn((y: number) => PRICE_TOP - y),
+    priceToCoordinate: vi.fn((price: number) => PRICE_TOP - price),
   }
 }
 
@@ -80,6 +83,10 @@ function fakeChart(box: HTMLElement, options: object) {
       const found = (held.series?.data() ?? []).findIndex((datum) => datum.time === time)
       return found === -1 ? null : found * BAR_WIDTH
     }),
+    coordinateToLogical: vi.fn((x: number) => x / BAR_WIDTH),
+    logicalToCoordinate: vi.fn((logical: number) => logical * BAR_WIDTH),
+    subscribeVisibleLogicalRangeChange: vi.fn(),
+    unsubscribeVisibleLogicalRangeChange: vi.fn(),
   }
   const series = () => {
     if (held.series === null) {

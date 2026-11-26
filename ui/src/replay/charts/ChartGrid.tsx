@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { ReplayFill, ReplayState } from '../../api/types/replay'
+import { useFutures } from '../../api/queries/replay'
+import type { Instrument, ReplayFill, ReplayState } from '../../api/types/replay'
 import type { Mark } from '../../charts/fillMarks'
 import { formatRupees } from '../../format/rupees'
 import { istSeconds } from '../../format/time'
@@ -26,10 +27,17 @@ function isCompact(layout: LayoutName, at: number) {
   return layout === 'columns' || layout === 'four' || (layout === 'three' && at > 0)
 }
 
-function firstSources(strikes: readonly number[], spot: number | null): ChartSource[] {
+const NO_STRIKES: readonly number[] = []
+const NO_FUTURES: readonly Instrument[] = []
+
+function firstSources(chained: boolean, strikes: readonly number[], spot: number | null, futures: readonly Instrument[]): ChartSource[] {
+  const ahead: ChartSource[] = futures.map((security) => ({ kind: 'future', security }))
+  if (!chained) {
+    return [{ kind: 'spot' }, ...ahead]
+  }
   const strike = spot === null ? null : nearestStrike(strikes, spot)
   const atStrike: ChartSource[] = strike === null ? [] : [{ kind: 'ce', strike }, { kind: 'pe', strike }]
-  return [{ kind: 'spot' }, { kind: 'atm_straddle' }, ...atStrike]
+  return [{ kind: 'spot' }, { kind: 'atm_straddle' }, ...atStrike, ...ahead]
 }
 
 function marksOf(source: ChartSource, fills: readonly ReplayFill[], instruments: InstrumentsOf): Mark[] {
@@ -65,14 +73,16 @@ function legsOf(state: ReplayState | null, instruments: InstrumentsOf): LegChoic
     .toSorted((left, right) => left.leg - right.leg)
 }
 
-function useSources(session: ReplaySession, spot: number | null) {
+function useSources(session: ReplaySession, spot: number | null, futures: readonly Instrument[] | undefined) {
   const [chosen, setChosen] = useState<Record<number, ChartSource>>({})
-  const strikes = session.chain.strikes
-  const [first, setFirst] = useState<ChartSource[]>(() => firstSources(strikes, spot))
-  const waits = first.length < MOST_PANES && spot !== null
+  const chained = session.chain !== null
+  const strikes = session.chain?.strikes ?? NO_STRIKES
+  const known = futures ?? NO_FUTURES
+  const [first, setFirst] = useState<ChartSource[]>(() => firstSources(chained, strikes, spot, known))
+  const waits = first.length < MOST_PANES && spot !== null && futures !== undefined
   useEffect(() => {
     if (waits) {
-      setFirst(firstSources(strikes, spot))
+      setFirst(firstSources(chained, strikes, spot, known))
     }
   }, [waits])
   return {
@@ -103,7 +113,9 @@ export function ChartGrid({
   const crossed = useMemo(createCrossed, [])
   const position = state?.ts ?? session.grid.first_ts
   const spot = state?.spot_paise ?? null
-  const sources = useSources(session, spot)
+  const futuresRead = useFutures(session.underlying, session.date)
+  const futures = futuresRead.isError ? NO_FUTURES : futuresRead.data
+  const sources = useSources(session, spot, futures)
   const legs = useMemo(() => legsOf(state, instruments), [state?.positions, state?.closed, instruments])
   useEffect(() => {
     const instrument = shown === null ? undefined : instruments.get(shown.security)
@@ -121,6 +133,7 @@ export function ChartGrid({
           compact={isCompact(layout, at)}
           source={source}
           {...{ session, state, fills, instruments, position, spot, legs, crossed }}
+          futures={futures ?? NO_FUTURES}
           look={lookAt(looks, at)}
           onSource={(next) => sources.choose(at, next)}
           onLook={(next) => onLooks(withLook(looks, at, next))}
@@ -141,6 +154,7 @@ function Pane({
   position,
   spot,
   legs,
+  futures,
   crossed,
   look,
   onSource,
@@ -156,6 +170,7 @@ function Pane({
   position: number
   spot: number | null
   legs: readonly LegChoice[]
+  futures: readonly Instrument[]
   crossed: ReturnType<typeof createCrossed>
   look: PaneLook
   onSource: (source: ChartSource) => void
@@ -173,7 +188,8 @@ function Pane({
       look={look}
       position={position}
       spot={spot}
-      strikes={session.chain.strikes}
+      strikes={session.chain?.strikes ?? NO_STRIKES}
+      futures={futures}
       legs={legs}
       marks={marks}
       averages={averages}

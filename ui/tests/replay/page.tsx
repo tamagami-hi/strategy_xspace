@@ -71,6 +71,10 @@ export const PICKING: Record<string, Route> = {
   'GET /api/v1/strategies/s1': json(STRATEGY),
 }
 
+export function futuresPath(underlying: string, date = DAY) {
+  return `/api/v1/market/instruments?underlying=${encodeURIComponent(underlying)}&kind=FUT&date=${date}&limit=12`
+}
+
 export function seriesPath(of: string, strike?: number) {
   return `/api/v1/replays/r1/series?of=${of}${strike === undefined ? '' : `&strike_paise=${strike}`}`
 }
@@ -97,6 +101,7 @@ export function replayRoutes(overrides: Record<string, Route> = {}): Record<stri
   return {
     'GET /api/v1/market/underlyings': json(CATALOGUE),
     'GET /api/v1/market/days?source=index:NIFTY': json({ ...DAYS }),
+    [`GET ${futuresPath('NIFTY')}`]: json({ items: [], next_cursor: null, total: 0 }),
     ...instrumentRoutes(CE, PE, HIGHER_CE),
     [`GET ${seriesPath('spot')}`]: json(dayOf(rising(400))),
     'GET /api/v1/strategies?limit=500': json({ items: [], next_cursor: null, total: 0 }),

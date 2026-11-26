@@ -6,6 +6,7 @@ import {
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   LineSeries,
+  type Logical,
   LineStyle,
   type MouseEventParams,
   type SeriesType,
@@ -20,6 +21,7 @@ import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
 import type { Bar, LineAt } from './candles'
 import type { Style } from './layouts'
+import type { Anchor } from './measure'
 
 const TRANSPARENT = 'transparent'
 const TICK_REM = 0.6875
@@ -42,6 +44,11 @@ export interface Pointed {
   y: number
 }
 
+export interface Placed {
+  x: number
+  y: number
+}
+
 export interface PaneChart {
   drawBars: (bars: readonly Bar[], fresh: boolean) => void
   drawLine: (points: readonly LineAt[], fresh: boolean) => void
@@ -51,6 +58,10 @@ export interface PaneChart {
   setWidth: (width: number) => void
   pointAt: (time: number | null) => void
   fillsNear: (x: number) => readonly string[] | undefined
+  anchorAt: (x: number, y: number) => Anchor | null
+  placeOf: (anchor: Anchor) => Placed | null
+  onRange: (moved: () => void) => () => void
+  holdStill: (still: boolean) => void
   latest: () => void
   whole: () => void
   remove: () => void
@@ -229,6 +240,24 @@ export function createPaneChart(
         .map(([time, lines]) => ({ lines, away: Math.abs((scale.timeToCoordinate(time as UTCTimestamp) ?? Infinity) - x) }))
         .filter((each) => each.away <= reach)
       return near.toSorted((left, right) => left.away - right.away).at(0)?.lines
+    },
+    anchorAt(x, y) {
+      const logical = chart.timeScale().coordinateToLogical(x)
+      const price = series.coordinateToPrice(y)
+      return logical === null || price === null ? null : { logical: Number(logical), price: Number(price) }
+    },
+    placeOf({ logical, price }) {
+      const x = chart.timeScale().logicalToCoordinate(logical as Logical)
+      const y = series.priceToCoordinate(price)
+      return x === null || y === null ? null : { x: Number(x), y: Number(y) }
+    },
+    onRange(moved) {
+      const scale = chart.timeScale()
+      scale.subscribeVisibleLogicalRangeChange(moved)
+      return () => scale.unsubscribeVisibleLogicalRangeChange(moved)
+    },
+    holdStill(still) {
+      chart.applyOptions({ handleScroll: !still, handleScale: !still })
     },
     latest: () => chart.timeScale().scrollToRealTime(),
     whole: () => chart.timeScale().fitContent(),

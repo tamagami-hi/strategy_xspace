@@ -9,7 +9,12 @@ export interface StrikeSource {
   strike: number
 }
 
-export type ChartSource = { kind: 'spot' | 'vix' | 'atm_straddle' } | StrikeSource | { kind: 'security'; security: Instrument }
+export type ChartSource =
+  | { kind: 'spot' | 'vix' | 'atm_straddle' }
+  | StrikeSource
+  | { kind: 'security' | 'future'; security: Instrument }
+
+export const CHAIN_KINDS: readonly string[] = ['atm_straddle', 'straddle', 'ce', 'pe']
 
 const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle' }
 const STRIKE_KINDS: readonly string[] = Object.keys(STRIKE_WORDS)
@@ -27,6 +32,7 @@ export function sourceName(source: ChartSource, underlying: string) {
     case 'atm_straddle':
       return `${underlying} ATM straddle`
     case 'security':
+    case 'future':
       return instrumentName(source.security)
     default:
       return `${underlying} ${strikeText(source.strike)} ${STRIKE_WORDS[source.kind]}`
@@ -34,10 +40,14 @@ export function sourceName(source: ChartSource, underlying: string) {
 }
 
 export function sourceKey(source: ChartSource) {
-  if (source.kind === 'security') {
-    return `security ${source.security.security_id}`
+  if (source.kind === 'security' || source.kind === 'future') {
+    return `${source.kind} ${source.security.security_id}`
   }
   return 'strike' in source ? `${source.kind} ${source.strike}` : source.kind
+}
+
+export function needsChain(source: ChartSource) {
+  return CHAIN_KINDS.includes(source.kind)
 }
 
 export function sameSource(left: ChartSource, right: ChartSource) {
@@ -59,7 +69,7 @@ export function nearestStrike(strikes: readonly number[], spot: number | null): 
 }
 
 export function holds(source: ChartSource, instrument: Instrument) {
-  if (source.kind === 'security') {
+  if (source.kind === 'security' || source.kind === 'future') {
     return source.security.security_id === instrument.security_id
   }
   if (!('strike' in source)) {
@@ -70,5 +80,5 @@ export function holds(source: ChartSource, instrument: Instrument) {
 }
 
 export function isOneSecurity(source: ChartSource) {
-  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security'
+  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security' || source.kind === 'future'
 }
