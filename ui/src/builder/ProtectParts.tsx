@@ -4,13 +4,8 @@ import trail from '../styles/trail.module.css'
 import { Choose } from './fields'
 import { PROTECT_MODES, type ProtectMode, type TrailField, type TrailProblem } from './trail'
 
-export function Unit({ unit, children }: { unit: string; children: ReactNode }) {
-  return (
-    <span className={trail.amount}>
-      {children}
-      <span className={trail.unit}>{unit}</span>
-    </span>
-  )
+export function Amount({ children }: { children: ReactNode }) {
+  return <span className={trail.amount}>{children}</span>
 }
 
 export function isWrong(problems: readonly TrailProblem[], field: TrailField) {

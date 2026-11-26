@@ -1,0 +1,11 @@
+.measured {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.name {
+  grid-column: 1 / -1;
+}
+.unit {
+  white-space: nowrap;
+}

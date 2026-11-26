@@ -28,14 +28,6 @@
 .group .amount > label > :is(input, select) {
   width: 100%;
 }
-.unit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
 .says {
   margin: 0;
   color: var(--color-text);

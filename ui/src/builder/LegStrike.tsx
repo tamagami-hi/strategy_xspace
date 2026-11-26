@@ -34,7 +34,7 @@ function Picked({ draft, change, path }: StrikeProps) {
   return (
     <>
       {draft.chainMode === 'offset' ? (
-        <Text label="Strikes from ATM" figure value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/steps`} />
+        <Numeric label="Strikes from ATM" value={draft.offset} onChange={(offset) => change({ offset })} path={`${path}/steps`} />
       ) : (
         <Numeric label="Strike, ₹" value={draft.strikeRupees} onChange={(strikeRupees) => change({ strikeRupees })} path={`${path}/strike_paise`} />
       )}

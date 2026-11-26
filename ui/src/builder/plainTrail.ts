@@ -58,7 +58,7 @@ export function legTrailSentence(each: LegDraft, mode: ProtectMode): string | nu
   const reached = `once the premium is ${rupeeAmount(each.lockAt)} ${side.from} entry`
   const lock = lockWords(reached, { profit: each.lockProfit, every: each.trailEvery, by: each.trailBy, unit: ' a unit' })
   const inRupees = hasLock(mode) || xKind === 'points' || each.trailYKind === 'points'
-  const delay = isUnset(each.timedAfter) ? '' : `, from ${each.timedAfter.trim()} after entry`
+  const delay = isUnset(each.timedAfter) ? '' : `, from ${named(each.timedAfter, (span) => span)} after entry`
   return `${side.who}${delay}: ${together(mode, steps, lock)}${inRupees ? PER_UNIT : ''}.`
 }
 

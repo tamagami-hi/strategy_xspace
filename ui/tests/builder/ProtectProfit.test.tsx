@@ -10,18 +10,22 @@ import { VALIDATE, more, open, openLeg, preview, section, type } from './form'
 
 const MODE = 'Move the stop as the leg profits'
 const UNIT = 'Steps measured in'
-const STEP_X = 'Each time the premium moves in my favour by'
-const STEP_Y = 'move the stop closer by'
-const LOCK_AT = 'Once the premium is in my favour by'
+const A_UNIT = '₹ a unit'
+const OF_ENTRY = '% of entry'
+const OF_MTM = '₹ of MTM'
+const STEP_X = `Each time the premium moves in my favour by ${A_UNIT}`
+const STEP_Y = `move the stop closer by ${A_UNIT}`
+const LOCK_AT = `Once the premium is in my favour by ${A_UNIT}`
 const LOCK_KEEP = 'set the stop to keep'
 const LOCK_EVERY = 'then for every further'
 const LOCK_MORE = 'keep more'
 const AFTER = 'Start only after'
+const AFTER_ENTRY = `${AFTER} from entry`
 const PER_UNIT = ' (per unit; × lot size × lots for rupees).'
 const OVERALL_MODE = 'Move the overall stop as the strategy profits'
-const OVERALL_X = "Each time the strategy's MTM rises by"
-const OVERALL_Y = 'move the overall stop up by'
-const OVERALL_AT = 'Once the strategy is in profit by'
+const OVERALL_X = `Each time the strategy's MTM rises by ${OF_MTM}`
+const OVERALL_Y = `move the overall stop up by ${OF_MTM}`
+const OVERALL_AT = `Once the strategy is in profit by ${OF_MTM}`
 const BREAKEVEN = "When one leg's stop is hit, move the other legs' stops to entry"
 
 async function protect(name = 'Leg 1') {
@@ -33,11 +37,11 @@ function overall() {
   return within(section('Exits and risk').getByRole('group', { name: "Protect the strategy's profit" }))
 }
 
-async function lock(group: ReturnType<typeof within>, first: string, [at, keep, every, by]: readonly string[]) {
+async function lock(group: ReturnType<typeof within>, first: string, [at, keep, every, by]: readonly string[], unit = A_UNIT) {
   await type(group.getByLabelText(first), at)
-  await type(group.getByLabelText(LOCK_KEEP), keep)
-  await type(group.getByLabelText(LOCK_EVERY), every)
-  await type(group.getByLabelText(LOCK_MORE), by)
+  await type(group.getByLabelText(`${LOCK_KEEP} ${unit}`), keep)
+  await type(group.getByLabelText(`${LOCK_EVERY} ${unit}`), every)
+  await type(group.getByLabelText(`${LOCK_MORE} ${unit}`), by)
 }
 
 function storedWith(risk: object) {
@@ -64,7 +68,7 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
     expect(mode).toHaveValue('none')
     expect(group.queryByLabelText(STEP_X)).not.toBeInTheDocument()
     expect(group.queryByLabelText(LOCK_AT)).not.toBeInTheDocument()
-    expect(group.queryByLabelText(AFTER)).not.toBeInTheDocument()
+    expect(group.queryByLabelText(AFTER_ENTRY)).not.toBeInTheDocument()
     const leg = within(screen.getByRole('group', { name: 'Leg 1' }))
     expect(leg.getByLabelText('Stop-loss').compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -84,7 +88,7 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
       lock_and_trail: null,
       timed_trailing: null,
     })
-    await type(group.getByLabelText(AFTER), '30m')
+    await type(group.getByLabelText(AFTER_ENTRY), '30m')
     expect(group.getByText('A whole number and s, m or h, such as 90s, 5m or 2h; empty starts at entry.')).toBeInTheDocument()
     expect(preview().legs[0].risk.timed_trailing).toEqual({ start_after: '30m' })
     expect(group.getByText(/^Sold, from 30m after entry: each time/)).toBeInTheDocument()
@@ -97,8 +101,8 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
     const group = within(leg.getByRole('group', { name: 'Protect profit' }))
     await userEvent.selectOptions(group.getByLabelText(MODE), 'steps')
     await userEvent.selectOptions(group.getByLabelText(UNIT), 'pct')
-    await type(group.getByLabelText(STEP_X), '10')
-    await type(group.getByLabelText(STEP_Y), '5')
+    await type(group.getByRole('textbox', { name: STEP_X.replace(A_UNIT, OF_ENTRY) }), '10')
+    await type(group.getByRole('textbox', { name: STEP_Y.replace(A_UNIT, OF_ENTRY) }), '5')
     expect(group.getAllByText('% of entry', { selector: 'span' })).toHaveLength(2)
     expect(
       group.getByText('Bought: each time the premium rises a further 10% of the entry price, the stop moves 5% of the entry price higher.'),
@@ -113,7 +117,9 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
     expect(group.queryByLabelText(STEP_X)).not.toBeInTheDocument()
     await lock(group, LOCK_AT, ['20', '5', '10', '5'])
     expect(group.getAllByText('₹ a unit', { selector: 'span' })).toHaveLength(4)
-    await type(group.getByLabelText(AFTER), '5m')
+    expect(group.getByRole('textbox', { name: LOCK_AT })).toHaveValue('20')
+    expect(group.getByRole('textbox', { name: `${LOCK_MORE} ${A_UNIT}` })).toHaveValue('5')
+    await type(group.getByLabelText(AFTER_ENTRY), '5m')
     expect(
       group.getByText(`Sold, from 5m after entry: once the premium is ₹20 below entry, the stop moves to keep ₹5 a unit, then ₹5 more for every further ₹10${PER_UNIT}`),
     ).toBeInTheDocument()
@@ -129,7 +135,7 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
     expect(group.getByText(/; the tighter stop wins \(per unit/)).toBeInTheDocument()
     expect(preview().legs[0].risk.trailing).toEqual({ x: { type: 'points', value_paise: 1000 }, y: { type: 'points', value_paise: 500 } })
     await userEvent.selectOptions(group.getByLabelText(MODE), 'none')
-    expect(group.queryByLabelText(AFTER)).not.toBeInTheDocument()
+    expect(group.queryByLabelText(AFTER_ENTRY)).not.toBeInTheDocument()
     expect(preview().legs[0].risk).toMatchObject({ trailing: null, lock_and_trail: null, timed_trailing: null })
   })
 
@@ -152,23 +158,23 @@ describe("a leg's Protect profit group, under its stop-loss", () => {
     await userEvent.selectOptions(group.getByLabelText(MODE), 'lock')
     expect(group.getByText('Fill in all four amounts to lock a profit.')).toBeInTheDocument()
     await type(group.getByLabelText(LOCK_AT), '20')
-    await type(group.getByLabelText(LOCK_KEEP), '25')
+    await type(group.getByLabelText(`${LOCK_KEEP} ${A_UNIT}`), '25')
     expect(group.getByText("The profit kept can't be more than the profit that starts the lock.")).toBeInTheDocument()
-    expect(group.getByLabelText(LOCK_KEEP)).toHaveAttribute('aria-invalid', 'true')
-    expect(group.getByLabelText(LOCK_EVERY)).toHaveAttribute('aria-invalid', 'true')
+    expect(group.getByLabelText(`${LOCK_KEEP} ${A_UNIT}`)).toHaveAttribute('aria-invalid', 'true')
+    expect(group.getByLabelText(`${LOCK_EVERY} ${A_UNIT}`)).toHaveAttribute('aria-invalid', 'true')
     expect(group.getByLabelText(LOCK_AT)).not.toHaveAttribute('aria-invalid')
     expect(screen.getByRole('button', { name: 'Legs, has a problem' })).toBeInTheDocument()
-    await type(group.getByLabelText(LOCK_KEEP), '0')
-    await type(group.getByLabelText(LOCK_EVERY), '0')
-    await type(group.getByLabelText(LOCK_MORE), '5')
+    await type(group.getByLabelText(`${LOCK_KEEP} ${A_UNIT}`), '0')
+    await type(group.getByLabelText(`${LOCK_EVERY} ${A_UNIT}`), '0')
+    await type(group.getByLabelText(`${LOCK_MORE} ${A_UNIT}`), '5')
     expect(group.getByText('The further profit must be above 0.')).toBeInTheDocument()
     expect(group.queryByText(/can't be more than/)).not.toBeInTheDocument()
-    await type(group.getByLabelText(LOCK_EVERY), '10')
+    await type(group.getByLabelText(`${LOCK_EVERY} ${A_UNIT}`), '10')
     expect(group.queryByText(/must be|Fill in/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Legs, done' })).toBeInTheDocument()
-    await type(group.getByLabelText(AFTER), '30 minutes')
+    await type(group.getByLabelText(AFTER_ENTRY), '30 minutes')
     expect(group.getByText('Start only after takes a whole number and s, m or h: 90s, 5m or 2h.')).toBeInTheDocument()
-    expect(group.getByLabelText(AFTER)).toHaveAttribute('aria-invalid', 'true')
+    expect(group.getByLabelText(AFTER_ENTRY)).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('marks the choice for a refused trailing path, and names the path in words', async () => {
@@ -211,6 +217,17 @@ describe('a stored leg whose stop moves, reopened', () => {
     expect(screen.getByLabelText(MODE)).toHaveValue(mode)
   })
 
+  it('opens a start delay bound to a parameter with no problem, and saves it unchanged', () => {
+    const stored = storedWith({ ...LOCK, timed_trailing: { start_after: { param: 'delay' } } })
+    const { draft, unread } = readDocument(stored)
+    expect(unread).toEqual([])
+    expect(toDocument(draft)).toEqual(stored)
+    render(<LegRisk draft={draft.legs[0]} change={() => undefined} path="/legs/0/risk" />)
+    expect(screen.getByLabelText(`${AFTER}: set to`)).toHaveValue('delay')
+    expect(screen.getByText(/^Sold, from parameter delay after entry: /)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Protect profit: problems' })).not.toBeInTheDocument()
+  })
+
   it('prints each step in its own stored unit, and one unit choice sets both once changed', async () => {
     const { draft } = readDocument(storedWith(MIXED))
     render(<Harness start={draft.legs[0]} />)
@@ -236,8 +253,9 @@ describe("the strategy's moved stop, right under the overall stop", () => {
     expect(mode.compareDocumentPosition(exits.getByRole('button', { name: /^More options/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await userEvent.selectOptions(mode, 'lock')
     expect(overall().getByText('In ₹ of MTM (the whole strategy), not per unit.')).toBeInTheDocument()
-    await lock(overall(), OVERALL_AT, ['2000', '500', '500', '250'])
+    await lock(overall(), OVERALL_AT, ['2000', '500', '500', '250'], OF_MTM)
     expect(overall().getAllByText('₹ of MTM', { selector: 'span' })).toHaveLength(4)
+    expect(overall().getByRole('textbox', { name: `${LOCK_EVERY} ${OF_MTM}` })).toHaveValue('500')
     expect(overall().getByLabelText(OVERALL_AT)).toHaveValue('2000')
     expect(overall().getByText('When the strategy is ₹2,000 in profit, the stop moves to keep ₹500, then ₹250 more for every further ₹500.')).toBeInTheDocument()
     expect(preview().overall_risk.lock_and_trail).toEqual({

@@ -55,8 +55,9 @@ function familyTrials(applied: Applied | null, adjustments: number): FamilyTrial
 export function useRunView(detail: RunDetail, access: Access) {
   const run = `run:${detail.id}`
   const [chosen, setChosen] = useKept<string | null>(`${run}:view`, null)
-  const [applied, setApplied] = useKept<Applied | null>(`${run}:applied`, null)
+  const [applied, setApplied] = useState<Applied | null>(null)
   const [kept, setKept] = useKept<KeptFilters | null>(`${run}:kept`, null)
+  const [keeps, setKeeps] = useKept(`${run}:keeps`, 0)
   const [adjusting, setAdjusting] = useKept(`${run}:adjusting`, false)
   const owner = access === 'owner'
   const version = useVersion(detail.strategy.id, owner ? detail.strategy.version : undefined)
@@ -77,7 +78,8 @@ export function useRunView(detail: RunDetail, access: Access) {
       setAdjusting(false)
     },
     keep(days: KeptDays) {
-      setKept({ serial: (kept?.serial ?? 0) + 1, days })
+      setKeeps(keeps + 1)
+      setKept({ serial: keeps + 1, days })
       setAdjusting(true)
     },
     setApplied,

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import styles from '../styles/builder.module.css'
 import { Numeric } from './fields'
 import { overallTrailSentence } from './plainTrail'
-import { ProtectGroup, Unit, isWrong } from './ProtectParts'
+import { Amount, ProtectGroup, isWrong } from './ProtectParts'
 import {
   type ProtectMode,
   type TrailField,
@@ -42,15 +42,16 @@ function Amounts({ fields, draft, update, problems }: AmountsProps) {
   return (
     <div className={styles.row}>
       {fields.map(([key, label, path, field]) => (
-        <Unit key={key} unit={MTM}>
+        <Amount key={key}>
           <Numeric
             label={label}
+            unit={MTM}
             value={draft[key]}
             onChange={(value) => update({ [key]: value })}
             path={path}
             wrong={isWrong(problems, field)}
           />
-        </Unit>
+        </Amount>
       ))}
     </div>
   )

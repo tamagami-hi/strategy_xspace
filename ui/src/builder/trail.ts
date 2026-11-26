@@ -145,7 +145,7 @@ export function legModePatch(each: LegDraft, mode: ProtectMode): Partial<LegDraf
 }
 
 function delayProblem(text: string): TrailProblem[] {
-  if (isBlank(text) || SPAN.test(text.trim())) {
+  if (isBlank(text) || boundName(text.trim()) !== null || SPAN.test(text.trim())) {
     return []
   }
   return [{ fields: ['after'], message: 'Start only after takes a whole number and s, m or h: 90s, 5m or 2h.' }]

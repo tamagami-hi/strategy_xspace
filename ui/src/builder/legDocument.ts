@@ -1,5 +1,5 @@
 import type { CheckKind, LegDraft, LevelKind, StrikeKind, TrailKind } from './draft'
-import { isBlank, number, numberOr, paiseOr } from './values'
+import { isBlank, numberOr, paiseOr, spanOr } from './values'
 
 export function checkOf(kind: CheckKind, timeframe: string) {
   return kind === 'candle_close' ? { type: kind, timeframe } : { type: kind }
@@ -46,7 +46,7 @@ function trailingOf(draft: LegDraft) {
 function timedOf(draft: LegDraft) {
   const locks = !isBlank(draft.lockAt, draft.lockProfit, draft.trailEvery, draft.trailBy)
   const moves = draft.trailXKind !== 'none' || locks
-  return moves && !isBlank(draft.timedAfter) ? { start_after: draft.timedAfter.trim() } : null
+  return moves && !isBlank(draft.timedAfter) ? { start_after: spanOr(draft.timedAfter) } : null
 }
 
 function offsetSelection(draft: LegDraft) {
@@ -65,7 +65,7 @@ function offsetSelection(draft: LegDraft) {
 function chainRule(draft: LegDraft) {
   const picked = { picked_on: draft.pickedOn }
   return draft.chainMode === 'offset'
-    ? { type: 'chain_pick', mode: 'offset', steps: number(draft.offset), ...picked }
+    ? { type: 'chain_pick', mode: 'offset', steps: numberOr(draft.offset), ...picked }
     : { type: 'chain_pick', mode: 'exact', strike_paise: paiseOr(draft.strikeRupees), ...picked }
 }
 

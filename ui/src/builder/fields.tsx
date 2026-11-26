@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
+import measure from '../styles/fieldUnit.module.css'
 import { pathWords } from './plainPath'
 import { type SectionKey, isWarning, ownIssues, sectionOf } from './sections'
 import { bound, boundName } from './values'
@@ -100,6 +101,7 @@ export function Text({
   figure = false,
   path,
   wrong,
+  unit,
 }: {
   label: string
   value: string
@@ -109,19 +111,32 @@ export function Text({
   figure?: boolean
   path?: string
   wrong?: boolean
+  unit?: string
 }) {
+  const input = (
+    <input
+      type={type}
+      className={figure || type !== 'text' ? styles.figure : undefined}
+      step={type === 'time' ? 1 : undefined}
+      value={value}
+      disabled={disabled}
+      aria-invalid={useMarked(path, wrong)}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
+  if (unit === undefined) {
+    return (
+      <label>
+        {label}
+        {input}
+      </label>
+    )
+  }
   return (
-    <label>
-      {label}
-      <input
-        type={type}
-        className={figure || type !== 'text' ? styles.figure : undefined}
-        step={type === 'time' ? 1 : undefined}
-        value={value}
-        disabled={disabled}
-        aria-invalid={useMarked(path, wrong)}
-        onChange={(event) => onChange(event.target.value)}
-      />
+    <label className={measure.measured}>
+      <span className={measure.name}>{label}</span>
+      {input}
+      <span className={measure.unit}>{` ${unit}`}</span>
     </label>
   )
 }
@@ -133,6 +148,7 @@ export function Numeric({
   type = 'text',
   path,
   wrong,
+  unit,
 }: {
   label: string
   value: string
@@ -140,6 +156,7 @@ export function Numeric({
   type?: 'text' | 'time'
   path?: string
   wrong?: boolean
+  unit?: string
 }) {
   const { parameters } = useContext(FieldContext)
   const name = boundName(value)
@@ -156,6 +173,7 @@ export function Numeric({
         onChange={onChange}
         path={path}
         wrong={wrong}
+        unit={unit}
       />
       {names.length > 0 && (
         <Choose

@@ -2,7 +2,8 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetCharts } from '../../results/plotting'
-import { RUN, runRoutes, tradesPage } from '../../results/serveRun'
+import { metrics } from '../../results/fixtures'
+import { RUN, runRoutes, tradesPage, viewRoutes } from '../../results/serveRun'
 import { json } from '../admin/serve'
 import { RUNS_PATH, page, run } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
@@ -19,6 +20,32 @@ function menuLink(name: string) {
 async function via(name: string, router: Routed, path: string) {
   await userEvent.click(menuLink(name))
   await waitFor(() => expect(router.state.location.pathname).toBe(path))
+}
+
+const SLIPPED = {
+  slippage_pct_ppb: 15000000,
+  slippage_scope: 'every_fill',
+  vix: null,
+  dte: null,
+  weekdays: null,
+  excluded_dates: null,
+  regimes: null,
+}
+const ADJUSTED = 'An adjustment: slippage 1.5%; no VIX rule; every DTE; every weekday'
+const RECORDED = /Recorded one more trial/
+
+function adjustedRoutes() {
+  let made = false
+  const row = { adjustment_id: 'a1', settings: SLIPPED, created_ts: 0, created_by: 'ann', metrics: metrics(-1041001, 7) }
+  return runRoutes({
+    ...viewRoutes('a1', -1041001, 7),
+    [`GET ${RUN}/adjustments`]: () => Response.json({ current_adjustment_id: made ? 'a1' : null, items: made ? [row] : [] }),
+    [`POST ${RUN}/adjustments`]: () => {
+      made = true
+      const applied = { adjustment_id: 'a1', settings: SLIPPED, metrics: { ...metrics(-1041001, 7), family_trials: 6 }, trial_recorded: true }
+      return Response.json(applied, { status: 201 })
+    },
+  })
 }
 
 describe('a result or a list keeps what was left on it across navigation', () => {
@@ -39,6 +66,23 @@ describe('a result or a list keeps what was left on it across navigation', () =>
     const back = await screen.findByRole('region', { name: 'Trades' })
     expect(within(back).getByRole('group', { name: 'Filters set' })).toHaveTextContent('Win or loss win')
     expect(within(back).getByLabelText('Win or loss')).toHaveValue('win')
+  })
+
+  it("keeps the view and tab chosen, not the one-time answer to an Apply", async () => {
+    const { router } = renderAt('/runs/r1', adjustedRoutes())
+    await userEvent.click(await screen.findByRole('button', { name: 'Adjust' }))
+    await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
+    expect(screen.getByText(RECORDED)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Family trials' })).not.toHaveTextContent('at least'))
+    await via('Runs', router, '/runs')
+    await act(() => router.navigate({ to: '/runs/$id', params: { id: 'r1' } }))
+    expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Statistics', selected: true })).toBeInTheDocument()
+    expect(screen.queryByText(RECORDED)).not.toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Family trials' })).toHaveTextContent('at least 2')
   })
 
   it("keeps a run's breakdown and its event filters", async () => {

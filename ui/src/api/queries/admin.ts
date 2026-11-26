@@ -1,7 +1,8 @@
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type Change, getJson, sendFile, sendJson } from '../client'
+import { ApiError, type Change, getJson, sendFile, sendJson } from '../client'
 import type { HolidayRow, Items, Me, Page, RateRow } from '../types'
 import type { AdminAccount, AuditRow, LotsImported, MarketOverview, StorageOverview } from '../types/admin'
+import { forgetKept, keptFor } from '../../pages/shell/kept'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
@@ -18,9 +19,19 @@ export const settingsKey = ['admin', 'settings']
 export const marketKey = ['admin', 'market']
 export const storageKey = ['admin', 'storage']
 const SIGN_INS_SHOWN = 20
+const SIGNED_OUT = 401
 export type Pages<Row> = InfiniteData<Page<Row>, string | null>
-function readMe() {
-  return getJson<Me>('/api/v1/auth/me')
+async function readMe() {
+  try {
+    const me = await getJson<Me>('/api/v1/auth/me')
+    keptFor(me.user.id)
+    return me
+  } catch (error) {
+    if (error instanceof ApiError && error.status === SIGNED_OUT) {
+      forgetKept()
+    }
+    throw error
+  }
 }
 export function useMe() {
   return useQuery({ queryKey: meKey, queryFn: readMe, retryOnMount: false })

@@ -108,6 +108,10 @@ export function timeOr(text: string) {
   return orParam(text, seconds)
 }
 
+export function spanOr(text: string) {
+  return orParam(text.trim(), (span) => span)
+}
+
 export function isBlank(...texts: string[]) {
   return texts.every((text) => text.trim() === '')
 }

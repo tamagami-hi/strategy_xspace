@@ -247,4 +247,12 @@ describe('the parameters', () => {
     expect(made.legs[0].reentry).toEqual({ on: 'stop_loss', type: 're_cost', max_count: { param: 'tries' } })
     expect(made.legs[0].strike).toEqual({ type: 'exact_strike', strike_paise: { param: 'strike' } })
   })
+
+  it("writes {\"param\":…} for a chain pick's steps and a start delay, as the engine reads both", () => {
+    const lock = { lockAt: '20', lockProfit: '5', trailEvery: '10', trailBy: '5' }
+    const picked = { strike: 'chain' as const, chainMode: 'offset' as const, offset: bound('away'), pickedOn: '2026-10-30T09:20:00' }
+    const made = edited({ legs: [{ ...leg('a', 'CE'), ...picked, ...lock, timedAfter: bound('delay') }] })
+    expect(made.legs[0].strike).toEqual({ type: 'chain_pick', mode: 'offset', steps: { param: 'away' }, picked_on: '2026-10-30T09:20:00' })
+    expect(made.legs[0].risk.timed_trailing).toEqual({ start_after: { param: 'delay' } })
+  })
 })

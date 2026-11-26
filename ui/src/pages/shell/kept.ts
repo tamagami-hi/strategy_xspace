@@ -6,6 +6,7 @@ const held = new Map<string, unknown>()
 const listeners = new Map<string, Set<Listener>>()
 const forgetters = new Set<() => void>()
 const leavers = new Set<(csrf: string) => Promise<void>>()
+let keeper: string | null = null
 
 function told(key: string) {
   for (const listener of listeners.get(key) ?? []) {
@@ -76,10 +77,18 @@ export async function signingOut(csrf: string) {
 }
 
 export function forgetKept() {
+  keeper = null
   for (const forget of forgetters) {
     forget()
   }
   const keys = [...held.keys()]
   held.clear()
   keys.forEach(told)
+}
+
+export function keptFor(user: string) {
+  if (keeper !== null && keeper !== user) {
+    forgetKept()
+  }
+  keeper = user
 }

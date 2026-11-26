@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { getJson, sendJson } from '../client'
 import type { Identity, LoginReply, MarketStatus } from '../types'
 import { meKey, useToken } from './admin'
-import { forgetKept, signingOut } from '../../pages/shell/kept'
+import { forgetKept, keptFor, signingOut } from '../../pages/shell/kept'
 
 export const identityKey = ['auth', 'identity']
 export const marketStatusKey = ['market', 'status']
@@ -39,7 +39,8 @@ export function useLogin() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (credentials: Credentials) => sendJson<LoginReply>('POST', '/api/v1/auth/login', '', credentials),
-    onSuccess: async () => {
+    onSuccess: async (reply) => {
+      keptFor(reply.user.id)
       forgetTheLastUser(client)
       await client.invalidateQueries({ queryKey: meKey })
     },

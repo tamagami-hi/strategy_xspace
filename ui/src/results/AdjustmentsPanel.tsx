@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { type SettingsBody, useAdjustments, useApply } from '../api/queries/results'
 import type { AdjustmentRow, Applied, Settings } from '../api/types'
 import { Problems } from '../pages/admin/Problems'
@@ -76,7 +77,7 @@ function Controls({
   onBase: () => void
 }) {
   const [state, setState] = useKept(`${place}:state`, () => stateOf(seed))
-  const [typed, setTyped] = useKept<string | null>(`${place}:typed`, null)
+  const [typed, setTyped] = useState<string | null>(null)
   const slippageOnly = strategyType !== DAY_FILTERS_APPLY
   const update = (patch: Partial<typeof state>) => setState((current) => ({ ...current, ...patch }))
   const settings = settingsOf(state, slippageOnly)

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import styles from '../styles/builder.module.css'
 import type { LegDraft, TrailKind } from './draft'
-import { Choose, Numeric, Text } from './fields'
+import { Choose, Numeric } from './fields'
 import { legTrailSentence } from './plainTrail'
-import { ProtectGroup, Unit, isWrong } from './ProtectParts'
+import { Amount, ProtectGroup, isWrong } from './ProtectParts'
 import { type ProtectMode, type TrailProblem, hasLock, hasSteps, legMode, legModePatch, legProblems } from './trail'
 
 type StepKind = Exclude<TrailKind, 'none'>
@@ -36,24 +36,26 @@ function Steps({ draft, change, path, problems }: PartProps) {
           onChange={(kind) => change({ trailXKind: kind, trailYKind: kind })}
           path={`${at}/x/type`}
         />
-        <Unit unit={UNIT_WORDS[xKind]}>
+        <Amount>
           <Numeric
             label="Each time the premium moves in my favour by"
+            unit={UNIT_WORDS[xKind]}
             value={draft.trailX}
             onChange={(trailX) => change({ trailX })}
             path={`${at}/x`}
             wrong={isWrong(problems, 'x')}
           />
-        </Unit>
-        <Unit unit={UNIT_WORDS[draft.trailYKind]}>
+        </Amount>
+        <Amount>
           <Numeric
             label="move the stop closer by"
+            unit={UNIT_WORDS[draft.trailYKind]}
             value={draft.trailY}
             onChange={(trailY) => change({ trailY })}
             path={`${at}/y`}
             wrong={isWrong(problems, 'y')}
           />
-        </Unit>
+        </Amount>
       </div>
       {xKind !== draft.trailYKind && (
         <p className={styles.note}>
@@ -69,42 +71,46 @@ function Lock({ draft, change, path, problems }: PartProps) {
   const at = `${path}/lock_and_trail`
   return (
     <div className={styles.row}>
-      <Unit unit={PER_UNIT}>
+      <Amount>
         <Numeric
           label="Once the premium is in my favour by"
+          unit={PER_UNIT}
           value={draft.lockAt}
           onChange={(lockAt) => change({ lockAt })}
           path={`${at}/lock_at_paise`}
           wrong={isWrong(problems, 'at')}
         />
-      </Unit>
-      <Unit unit={PER_UNIT}>
+      </Amount>
+      <Amount>
         <Numeric
           label="set the stop to keep"
+          unit={PER_UNIT}
           value={draft.lockProfit}
           onChange={(lockProfit) => change({ lockProfit })}
           path={`${at}/lock_profit_paise`}
           wrong={isWrong(problems, 'profit')}
         />
-      </Unit>
-      <Unit unit={PER_UNIT}>
+      </Amount>
+      <Amount>
         <Numeric
           label="then for every further"
+          unit={PER_UNIT}
           value={draft.trailEvery}
           onChange={(trailEvery) => change({ trailEvery })}
           path={`${at}/trail_every_paise`}
           wrong={isWrong(problems, 'every')}
         />
-      </Unit>
-      <Unit unit={PER_UNIT}>
+      </Amount>
+      <Amount>
         <Numeric
           label="keep more"
+          unit={PER_UNIT}
           value={draft.trailBy}
           onChange={(trailBy) => change({ trailBy })}
           path={`${at}/trail_by_paise`}
           wrong={isWrong(problems, 'by')}
         />
-      </Unit>
+      </Amount>
     </div>
   )
 }
@@ -113,16 +119,16 @@ function Delay({ draft, change, path, problems }: PartProps) {
   return (
     <>
       <div className={styles.row}>
-        <Unit unit="from entry">
-          <Text
+        <Amount>
+          <Numeric
             label="Start only after"
-            figure
+            unit="from entry"
             value={draft.timedAfter}
             onChange={(timedAfter) => change({ timedAfter })}
             path={`${path}/timed_trailing`}
             wrong={isWrong(problems, 'after')}
           />
-        </Unit>
+        </Amount>
       </div>
       <p className={styles.note}>A whole number and s, m or h, such as 90s, 5m or 2h; empty starts at entry.</p>
     </>

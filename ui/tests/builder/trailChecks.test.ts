@@ -92,6 +92,7 @@ describe("the checks on a leg's moved stop, before it is saved", () => {
   it('leaves a parameter to the server', () => {
     expect(messages(withLeg({ ...LOCK, lockAt: '=at', lockProfit: '=kept' }))).toEqual([])
     expect(messages(withLeg({ ...STEPS, trailX: '=step' }))).toEqual([])
+    expect(messages(withLeg({ ...LOCK, timedAfter: '=delay' }))).toEqual([])
   })
 
   it('takes a start delay as a whole number of seconds, minutes or hours', () => {
@@ -120,6 +121,17 @@ describe("the strategy's moved stop", () => {
     const over = { ...straddle(), ...LOCKED, overallLockProfit: '3000' }
     expect(overallProblems(over).map((each) => each.message)).toEqual(["The profit kept can't be more than the profit that starts the lock."])
     expect(overallProblems(straddle(), 'steps').map((each) => each.message)).toEqual(['Fill in both amounts of the steps.'])
+  })
+
+  it("refuses an amount of 0 where the engine's reader does, and takes a kept profit equal to the one that starts the lock", () => {
+    const zeros = { ...straddle(), overallLockAt: '0', overallLockProfit: '0', overallTrailEvery: '0', overallTrailBy: '0' }
+    expect(overallProblems(zeros, 'lock').map((each) => each.message)).toEqual([
+      'The profit that starts the lock must be above 0.',
+      'The further profit must be above 0.',
+      'The extra profit kept must be above 0.',
+    ])
+    expect(overallProblems({ ...straddle(), ...LOCKED, overallLockProfit: '2000' })).toEqual([])
+    expect(messages(withLeg({ ...LOCK, lockProfit: '20' }))).toEqual([])
   })
 })
 
