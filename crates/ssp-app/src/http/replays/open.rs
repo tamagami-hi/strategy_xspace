@@ -9,9 +9,10 @@ use crate::replay::attach::{
     AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
     vix_of, warm_of,
 };
+use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
 use crate::replay::day::{ReplayDay, Watched};
-use crate::replay::stock::StockDay;
+use crate::replay::step_day::Warm;
 use crate::replay::{NewSession, open_day};
 use axum::Json;
 use axum::extract::State;
@@ -23,9 +24,6 @@ use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use std::sync::Arc;
 use time::Date;
-
-const STRATEGY_ON_AN_INDEX: &str =
-    "a stock's day is watched without a strategy: strategies replay on an index";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,7 +54,7 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
     attached.prior_range = prior_of(opening, &attached)?;
     attached.vix = vix_of(opening, &attached.document);
     attached.named_vix = named_vix_of(opening, &attached.document);
-    attached.warm = warm_of(opening, &attached)?;
+    attached.warm = warm_of(opening, &attached)?.map(Warm::Chain);
     Ok((day, Some(attached)))
 }
 
@@ -80,7 +78,10 @@ async fn index_day(
 ) -> Result<Watching, ApiError> {
     let sources = state.sources.clone().ok_or_else(unconfigured)?;
     let attached = match &body.strategy {
-        Some(asked) => Some(attached_of(state, signed, asked, underlying, date).await?),
+        Some(asked) => {
+            let watched = Watched::Index(underlying);
+            Some(attached_of(state, signed, asked, &watched, date).await?)
+        }
         None => None,
     };
     let (cache, registry) = (
@@ -106,20 +107,39 @@ async fn index_day(
     ))
 }
 
-async fn stock_day(state: &AppState, body: &NewReplay, date: Date) -> Result<Watching, ApiError> {
+async fn stock_day(
+    state: &AppState,
+    signed: &SignedIn,
+    body: &NewReplay,
+    date: Date,
+) -> Result<Watching, ApiError> {
     let sources = state.sources.clone().ok_or_else(unconfigured)?;
-    if body.strategy.is_some() {
-        return Err(refused("strategy", STRATEGY_ON_AN_INDEX));
-    }
+    let watched = Watched::Stock(body.underlying.clone());
+    let attached = match &body.strategy {
+        Some(asked) => Some(attached_of(state, signed, asked, &watched, date).await?),
+        None => None,
+    };
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
+    let (cache, registry) = (
+        state.cache_dir.clone(),
+        state.catalogues.registry().unwrap_or_default(),
+    );
     let symbol = body.underlying.clone();
-    let opened =
-        tokio::task::spawn_blocking(move || StockDay::open(&sources.archive, store, &symbol, date));
-    let day = opened.await.map_err(ApiError::internal)?;
-    let day = day.map_err(|error| day_refused(&error))?;
+    let opened = tokio::task::spawn_blocking(move || {
+        let opening = StockOpening {
+            sources: &sources,
+            store,
+            cache,
+            registry: &registry,
+            symbol: &symbol,
+            date,
+        };
+        stock_day_with(&opening, attached)
+    });
+    let (day, attached) = opened.await.map_err(ApiError::internal)??;
     let day = day.ok_or_else(ApiError::not_found)?;
     let watched = Watched::Stock(day.symbol().to_string());
-    Ok((watched, ReplayDay::Stock(Arc::new(day)), None))
+    Ok((watched, ReplayDay::Stock(Arc::new(day)), attached))
 }
 
 fn unconfigured() -> ApiError {
@@ -140,10 +160,10 @@ pub async fn open(
         .join(INDICES);
     let most = most_replays(&state).await?;
     let index = Underlying::from_name(&body.underlying)
-        .filter(|underlying| body.strategy.is_some() || indices.join(underlying.name()).is_dir());
+        .filter(|underlying| indices.join(underlying.name()).is_dir());
     let (watched, day, attached) = match index {
         Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
-        None => stock_day(&state, &body, date).await?,
+        None => stock_day(&state, &signed, &body, date).await?,
     };
     let opened = state.replays.open(NewSession {
         owner: signed.user.id,

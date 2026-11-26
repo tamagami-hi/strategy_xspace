@@ -4,11 +4,12 @@ use crate::jobs::hold::hold_at;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::grid::{MILLIS, MOST_CHART_POINTS, crossed, passed, thinned};
+use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
 use ssp_core::clock::replay::{Moved, Replay, ReplayError, Speed};
 use ssp_core::registry::table::Registry;
-use ssp_core::view::{Holds, View};
+use ssp_core::view::View;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Weak};
 use std::time::Duration as Wait;
@@ -39,10 +40,10 @@ pub struct Thread {
     pub replays: Weak<Replays>,
 }
 
-struct Session<'r, D: Holds> {
+struct Session<'r, D: StepDay> {
     replay: Replay<'r, D>,
     priced: Priced,
-    stepper: Option<Stepper<'r>>,
+    stepper: Option<Stepper<'r, D>>,
     seconds: Vec<u64>,
     state: watch::Sender<Value>,
     events: broadcast::Sender<Published>,
@@ -59,7 +60,7 @@ fn outside(error: ReplayError) -> ControlError {
     }
 }
 
-impl<D: Holds> Session<'_, D> {
+impl<D: StepDay> Session<'_, D> {
     fn send(&self, event: &'static str, data: Value) {
         if self.events.send(Published { event, data }).is_err() {
             tracing::trace!("replay: no listener for {event}");
@@ -260,13 +261,13 @@ struct Driver<'a> {
     now: OffsetDateTime,
 }
 
-type Stepped<'r> = Result<Option<Stepper<'r>>, String>;
+type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
 
-impl<'r, D: Holds> Session<'r, D> {
+impl<'r, D: StepDay> Session<'r, D> {
     fn started(
         replay: Replay<'r, D>,
         priced: Priced,
-        stepped: Stepped<'r>,
+        stepped: Stepped<'r, D>,
         outlets: Outlets,
         now: OffsetDateTime,
     ) -> Self {
@@ -349,15 +350,19 @@ pub fn run(thread: Thread) {
                 return;
             };
             let priced = Priced::Stock { row: stock.row() };
+            let stepped = attached
+                .as_ref()
+                .map(|attached| Stepper::open(attached, &registry, stock.days()))
+                .transpose();
             drive(
-                Session::started(replay, priced, Ok(None), outlets, now),
+                Session::started(replay, priced, stepped, outlets, now),
                 driver,
             );
         }
     }
 }
 
-fn drive<D: Holds>(mut session: Session<'_, D>, driver: Driver<'_>) {
+fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
     let Driver {
         id,
         clock,

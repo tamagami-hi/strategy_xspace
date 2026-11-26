@@ -1,13 +1,13 @@
+use crate::replay::step_day::{StepDay, Warm};
 use serde_json::{Value, json};
 use ssp_core::adjust::view::{Run, Stored};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
-use ssp_core::backtest::expressions::{ChainWarm, warm_day};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::base_adjusted;
-use ssp_core::backtest::session::traded_underlying;
+use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
@@ -49,17 +49,17 @@ pub struct Attached {
     pub expressions: Option<Mutex<Expressions>>,
     pub named_vix: Vec<(String, VixDay)>,
     pub sessions_per_year: Option<f64>,
-    pub warm: Option<ChainWarm>,
+    pub warm: Option<Warm>,
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,
     pub optimistic: bool,
 }
 
-pub struct Stepper<'a> {
+pub struct Stepper<'a, D = Arc<DayColumns>> {
     attached: &'a Attached,
     registry: &'a Registry,
-    day: Arc<DayColumns>,
-    run: Option<DayRun<'a>>,
+    day: D,
+    run: Option<DayRun<'a, D>>,
     ended: Option<Value>,
     closed: Vec<Value>,
     fills: Vec<Value>,
@@ -125,7 +125,7 @@ fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
 
 fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> {
     let document = &attached.document;
-    let (_, exchange) = traded_underlying(document).map_err(|error| text(&error))?;
+    let exchange = exchange(document).map_err(|error| text(&error))?;
     let rate = |row: &RiskFreeRateRow| RateUsed {
         id: row.id,
         effective_from: row.effective_from,
@@ -169,10 +169,10 @@ fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> 
     Ok(json!({ "summary": metrics, "unknown": unknown }))
 }
 
-pub fn range_of(
+pub fn range_of<D: StepDay>(
     attached: &Attached,
     registry: &Registry,
-    day: &Arc<DayColumns>,
+    day: &D,
 ) -> Result<DayRange, String> {
     let setup = setup_of(attached, registry, None);
     let run = run_of(&setup, attached, day)?;
@@ -207,17 +207,17 @@ fn setup_of<'a>(
     }
 }
 
-fn run_of<'a>(
+fn run_of<'a, D: StepDay>(
     setup: &DaySetup<'a>,
     attached: &Attached,
-    day: &Arc<DayColumns>,
-) -> Result<DayRun<'a>, String> {
-    let vix = VixDay::of(Some(
-        attached.vix.clone().unwrap_or_else(|| Arc::clone(day)),
-    ));
+    day: &D,
+) -> Result<DayRun<'a, D>, String> {
+    let vix = match &attached.vix {
+        Some(vix) => VixDay::of(Some(Arc::clone(vix))),
+        None => day.own_vix(),
+    };
     let dates = Arc::clone(&attached.archived_dates);
-    DayRun::open_with_days(setup, Arc::clone(day), vix, Start::DAY, dates)
-        .map_err(|error| text(&error))
+    DayRun::open_with_days(setup, day.clone(), vix, Start::DAY, dates).map_err(|error| text(&error))
 }
 
 fn fresh_expressions(attached: &Attached) -> Result<Option<ExpressionDay<'_>>, String> {
@@ -234,25 +234,21 @@ fn fresh_expressions(attached: &Attached) -> Result<Option<ExpressionDay<'_>>, S
     }))
 }
 
-impl<'a> Stepper<'a> {
+impl<'a, D: StepDay> Stepper<'a, D> {
     fn opened(
         attached: &'a Attached,
         registry: &'a Registry,
-        day: &Arc<DayColumns>,
-    ) -> Result<DayRun<'a>, String> {
+        day: &D,
+    ) -> Result<DayRun<'a, D>, String> {
         let setup = setup_of(attached, registry, fresh_expressions(attached)?);
         let mut run = run_of(&setup, attached, day)?;
         if let Some(warm) = &attached.warm {
-            warm_day(&mut run, &setup, &warm.source, &warm.dates);
+            D::warm(&mut run, &setup, warm);
         }
         Ok(run)
     }
 
-    pub fn open(
-        attached: &'a Attached,
-        registry: &'a Registry,
-        day: Arc<DayColumns>,
-    ) -> Result<Self, String> {
+    pub fn open(attached: &'a Attached, registry: &'a Registry, day: D) -> Result<Self, String> {
         let run = Self::opened(attached, registry, &day)?;
         Ok(Self {
             attached,

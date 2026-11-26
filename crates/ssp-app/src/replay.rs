@@ -1,9 +1,11 @@
 pub mod attach;
+pub mod attach_stock;
 pub mod attached;
 pub mod day;
 pub mod grid;
 pub mod series;
 pub mod session;
+pub mod step_day;
 pub mod stock;
 
 use crate::catalogue::Sources;

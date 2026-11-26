@@ -1,0 +1,42 @@
+use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::backtest::day::{DayRun, DaySetup};
+use ssp_core::backtest::expressions::{ChainWarm, warm_day};
+use ssp_core::backtest::vix::VixDay;
+use ssp_core::clock::sources::{SourceDays, Sources};
+use ssp_core::view::Holds;
+use std::sync::Arc;
+use time::Date;
+
+pub enum Warm {
+    Chain(ChainWarm),
+    Sources { source: Sources, dates: Vec<Date> },
+}
+
+pub trait StepDay: Holds + Clone {
+    fn own_vix(&self) -> VixDay;
+    fn warm<'a>(run: &mut DayRun<'a, Self>, setup: &DaySetup<'a>, warm: &Warm);
+}
+
+impl StepDay for Arc<DayColumns> {
+    fn own_vix(&self) -> VixDay {
+        VixDay::Chain(Arc::clone(self))
+    }
+
+    fn warm<'a>(run: &mut DayRun<'a, Self>, setup: &DaySetup<'a>, warm: &Warm) {
+        if let Warm::Chain(chain) = warm {
+            warm_day(run, setup, &chain.source, &chain.dates);
+        }
+    }
+}
+
+impl StepDay for Arc<SourceDays> {
+    fn own_vix(&self) -> VixDay {
+        VixDay::Missing
+    }
+
+    fn warm<'a>(run: &mut DayRun<'a, Self>, setup: &DaySetup<'a>, warm: &Warm) {
+        if let Warm::Sources { source, dates } = warm {
+            warm_day(run, setup, source, dates);
+        }
+    }
+}

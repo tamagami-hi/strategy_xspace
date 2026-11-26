@@ -9,6 +9,7 @@ use crate::http::run_setup::fill_of;
 use crate::jobs::hold;
 use crate::jobs::market::market_rows;
 use crate::replay::attached::{Attached, range_of};
+use crate::replay::day::Watched;
 use crate::replay::open_day;
 use serde::Deserialize;
 use serde_json::json;
@@ -26,7 +27,7 @@ use ssp_core::metrics::stats::annual::sessions_per_year;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{DayRange, prior_range};
-use ssp_core::spec::document::{BreakoutKind, Document, Entry};
+use ssp_core::spec::document::{BreakoutKind, Document, Entry, Underlying as Traded};
 use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::expressions::Expressions;
 use ssp_core::spec::read_params::defaults;
@@ -67,13 +68,27 @@ fn resolved(spec: &serde_json::Value) -> Result<Document, ApiError> {
         .ok_or_else(|| ApiError::internal("a saved version's parameters do not fit their use"))
 }
 
-fn checked(document: &Document, version: i32, underlying: Underlying) -> Result<(), ApiError> {
-    let (trades, asked) = (name(document), underlying.name());
-    if trades != asked {
-        return Err(refused(
-            "strategy_version",
-            &format!("version {version} trades {trades}, and the day asked for is {asked}'s"),
-        ));
+fn trades_another(version: i32, trades: &str, asked: &str) -> ApiError {
+    refused(
+        "strategy_version",
+        &format!("version {version} trades {trades}, and the day asked for is {asked}'s"),
+    )
+}
+
+fn checked(document: &Document, version: i32, watched: &Watched) -> Result<(), ApiError> {
+    let trades = name(document);
+    let underlying = match watched {
+        Watched::Stock(symbol) => {
+            let is_stock = matches!(document.underlying, Traded::Stock { .. });
+            return match is_stock && trades == symbol {
+                true => Ok(()),
+                false => Err(trades_another(version, trades, symbol)),
+            };
+        }
+        Watched::Index(underlying) => underlying,
+    };
+    if trades != underlying.name() {
+        return Err(trades_another(version, trades, underlying.name()));
     }
     if source_kind(document).is_some() {
         return Err(ApiError::unconfigured(
@@ -87,7 +102,7 @@ pub(crate) async fn attached_of(
     state: &AppState,
     signed: &SignedIn,
     asked: &AttachBody,
-    underlying: Underlying,
+    watched: &Watched,
     date: Date,
 ) -> Result<Attached, ApiError> {
     let pool = state.pool()?;
@@ -132,7 +147,8 @@ pub(crate) async fn attached_of(
         ),
     };
     let document = resolved(&version.spec.0)?;
-    checked(&document, asked.strategy_version, underlying)?;
+    checked(&document, asked.strategy_version, watched)?;
+    let traded = Underlying::from_name(name(&document));
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
     let settings = base_settings(&document);
     Ok(Attached {
@@ -154,7 +170,8 @@ pub(crate) async fn attached_of(
         market_rows: state
             .app_data
             .as_deref()
-            .map_or_else(Vec::new, |data| market_rows(data, underlying)),
+            .zip(traded)
+            .map_or_else(Vec::new, |(data, traded)| market_rows(data, traded)),
         expressions: expressions.map(Mutex::new),
         named_vix: Vec::new(),
         sessions_per_year: sessions_per_year(1, date, date),
@@ -174,7 +191,7 @@ pub(crate) fn columns_of(document: &Document) -> Vec<Column> {
     kept
 }
 
-fn range_days(document: &Document) -> Option<usize> {
+pub(crate) fn range_days(document: &Document) -> Option<usize> {
     let Entry::RangeBreakout(rule) = &document.entry else {
         return None;
     };
@@ -258,14 +275,14 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
     Ok(prior_range(&attached.document, &past))
 }
 
-fn vix_day(opening: &Opening<'_>, source: Underlying) -> Option<Arc<DayColumns>> {
+pub(crate) fn vix_day(opening: &Opening<'_>, source: Underlying) -> Option<Arc<DayColumns>> {
     let cache = opening.cache.clone();
     let ltp = vec![Column::Price(PriceField::Ltp)];
     let day = open_day(opening.sources, cache, source, opening.date, ltp);
     day.ok().flatten().map(Arc::new)
 }
 
-fn own_vix(document: &Document) -> &str {
+pub(crate) fn own_vix(document: &Document) -> &str {
     let origin = document.filters.vix.as_ref();
     let origin = origin.and_then(|vix| vix.origin.as_deref());
     origin.unwrap_or(CANONICAL_SOURCE)

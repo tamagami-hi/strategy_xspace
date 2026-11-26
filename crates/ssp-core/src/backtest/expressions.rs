@@ -1,6 +1,6 @@
 use super::day::{DayRun, DaySetup};
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
-use super::matrix::{expression_sources, needs_chain, needs_matrix, sources};
+use super::matrix::{day_sources, expression_sources, needs_chain, needs_matrix};
 use super::session::{exchange, traded_underlying, window};
 use super::vix::{CANONICAL_SOURCE, VixSource};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
@@ -77,18 +77,30 @@ fn chain_dates(
 
 pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
     let fields = input.fields;
+    warm_dates_before(
+        input.archive,
+        document,
+        fields.date_from,
+        fields.include_untrusted_days,
+    )
+}
+
+pub fn warm_dates_before(
+    archive: &Path,
+    document: &Document,
+    before: Date,
+    untrusted: bool,
+) -> Result<Vec<Date>, RunError> {
     if needs_chain(document) {
         let underlying = traded_underlying(document)?.0;
-        let untrusted = fields.include_untrusted_days;
-        return chain_dates(input.archive, underlying, fields.date_from, untrusted);
+        return chain_dates(archive, underlying, before, untrusted);
     }
     let Some(kind) = needs_matrix(document) else {
         return Ok(Vec::new());
     };
-    let listing =
-        list_matrix_days(input.archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
-    let before = listing.days.iter().map(|day| day.date);
-    Ok(before.filter(|date| *date < fields.date_from).collect())
+    let listing = list_matrix_days(archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
+    let earlier = listing.days.iter().map(|day| day.date);
+    Ok(earlier.filter(|date| *date < before).collect())
 }
 
 fn warm_chain_columns(documents: &[Document]) -> Vec<Column> {
@@ -106,7 +118,11 @@ pub(super) fn warm_sources(
     input: &RunInput<'_>,
     documents: &[Document],
 ) -> Result<Sources, RunError> {
-    let held = sources(input, documents)?;
+    warm_sources_at(input.archive, documents)
+}
+
+pub fn warm_sources_at(archive: &Path, documents: &[Document]) -> Result<Sources, RunError> {
+    let held = day_sources(archive, documents)?;
     let needed = |wanted: fn(&Document) -> bool| documents.first().is_some_and(wanted);
     let columns = WARM_COLUMNS.to_vec();
     let chain = held.chain.filter(|_| needed(needs_chain));

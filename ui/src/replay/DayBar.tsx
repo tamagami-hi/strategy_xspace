@@ -7,7 +7,7 @@ import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
 import { StrategySelect, StrategySettings } from './StrategyPicker'
 import type { OpenAsked, ReplaySession } from './useReplaySession'
-import { NOTHING_ATTACHED, useStrategyChoice } from './useStrategyChoice'
+import { useStrategyChoice } from './useStrategyChoice'
 
 export interface ReplaySearch {
   date?: string
@@ -87,7 +87,7 @@ export function DayBar({
   const choice = useStrategyChoice(search.run, underlying)
   const listed = newestFirst(days.data?.days ?? [])
   const usable = listed.some((day) => day.date === date && day.axis_trusted)
-  const { strategy, name, ready } = stock ? NOTHING_ATTACHED : choice.attachment
+  const { strategy, name, ready } = choice.attachment
   const fromRun = search.run !== undefined
   const watched = session?.id ?? null
   useEffect(() => setOpen(watched === null), [watched])
@@ -123,7 +123,7 @@ export function DayBar({
             <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
               <option value="">choose one</option>
               <Group label="Indices, with their option chains" entries={offered?.filter(hasChain)} />
-              <Group label="F&O stocks, watched without a strategy" entries={offered?.filter((each) => !hasChain(each))} />
+              <Group label="F&O stocks" entries={offered?.filter((each) => !hasChain(each))} />
             </select>
           </label>
           <label>
@@ -137,7 +137,7 @@ export function DayBar({
               ))}
             </select>
           </label>
-          {!stock && <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} />}
+          <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} />
           <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>
             Watch the day
           </button>
@@ -147,13 +147,8 @@ export function DayBar({
             {underlying} has no day of its own in the archive to replay.
           </p>
         )}
-        {stock ? (
-          <p className={styles.note}>
-            A stock's day is watched without a strategy: a replay runs a strategy on an index's option chain. Its spot and futures chart; its option charts are greyed out.
-          </p>
-        ) : (
-          <StrategySettings choice={choice} fromRun={fromRun} underlying={underlying} date={date} />
-        )}
+        {stock && <p className={styles.note}>A stock has no option chain: its spot and futures chart, and its option charts are greyed out.</p>}
+        <StrategySettings choice={choice} fromRun={fromRun} underlying={underlying} date={date} />
         <Problems error={catalogue.error ?? days.error} />
       </form>
     </div>

@@ -13,6 +13,11 @@ vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).
 
 const STOCK_DAY = { date: DAY, in_store: true, seconds: 22_460, expiry: null, schema_version: null, axis_trusted: true }
 const STOCK_FUTURE: Instrument = { ...FUTURE, security_id: 31, key: 'FUT:NFO:RELIANCE:2026-11-24', underlying: 'RELIANCE' }
+const STOCK_STRATEGIES = {
+  items: [{ id: 's9', name: 'the shares', latest_version: 1, updated_ts: 0, runs: 0, underlyings: ['RELIANCE'] }],
+  next_cursor: null,
+  total: 1,
+}
 const [NIFTY_ENTRY] = CATALOGUE.underlyings
 const WIDE = {
   ...CATALOGUE,
@@ -51,12 +56,12 @@ describe('choosing the day', () => {
     const offered = [...screen.getByLabelText<HTMLSelectElement>('Underlying').options].map((each) => each.textContent)
     expect(offered).toEqual(['choose one', 'NIFTY', 'RELIANCE'])
     expect(screen.getByRole('group', { name: 'Indices, with their option chains' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'F&O stocks, watched without a strategy' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'F&O stocks' })).toBeInTheDocument()
     expect(screen.getByText('INDIAVIX has no day of its own in the archive to replay.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
   })
 
-  it("lists a stock's days from the STOCKS file and opens one without a strategy, its option charts greyed out", async () => {
+  it("lists a stock's days from the STOCKS file, offers its own strategies, and opens one, its option charts greyed out", async () => {
     const opened = { replay_id: 'r1', grid: GRID, chain: null }
     const { sent } = renderAt(
       `/replay?date=${DAY}&underlying=RELIANCE`,
@@ -65,11 +70,12 @@ describe('choosing the day', () => {
         'GET /api/v1/market/days?source=stocks': json({ days: [STOCK_DAY] }),
         [`GET ${futuresPath('RELIANCE')}`]: json({ items: [STOCK_FUTURE], next_cursor: null, total: 1 }),
         'POST /api/v1/replays': json(opened, 201),
+        'GET /api/v1/strategies?limit=500': json(STOCK_STRATEGIES),
       }),
     )
     await screen.findByRole('option', { name: DAY })
-    expect(screen.queryByLabelText('Strategy')).not.toBeInTheDocument()
-    expect(screen.getByText(/A stock's day is watched without a strategy/)).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'the shares (RELIANCE)' })).toBeEnabled()
+    expect(screen.getByText(/A stock has no option chain/)).toBeInTheDocument()
     await pressWatch()
     await screen.findByRole('timer', { name: 'Replay clock' })
     expect(changes(sent)[0].body).toEqual({ date: DAY, underlying: 'RELIANCE' })

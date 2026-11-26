@@ -8,7 +8,6 @@ use ssp_core::archive::matrix::columns::Leg;
 use ssp_core::archive::matrix::day::MatrixDay;
 use std::path::{Path, PathBuf};
 use time::macros::date;
-use uuid::Uuid;
 
 const STOCK: &str = "M&M";
 const DAY: &str = "2026-10-29";
@@ -102,17 +101,6 @@ async fn a_stocks_day_charts_only_its_spot_and_has_no_chain() {
     let ts = opened.body["grid"]["first_ts"].as_u64().unwrap();
     let chain = get(&app, &ann, &format!("{REPLAYS}/{id}/chain?ts={ts}")).await;
     assert_eq!(chain.status, 400, "{}", chain.text);
-    app.stop().await;
-}
-
-#[tokio::test]
-async fn a_stock_with_a_strategy_is_refused() {
-    let (app, ann) = app().await;
-    let strategy = json!({"strategy_id": Uuid::now_v7(), "strategy_version": 1, "fill_model": "touch", "capital_paise": null});
-    let body = json!({"date": DAY, "underlying": STOCK, "strategy": strategy});
-    let refused = open(&app, &ann, body).await;
-    assert_eq!(refused.status, 400, "{}", refused.text);
-    assert_eq!(refused.body["error"]["details"][0]["path"], "strategy");
     app.stop().await;
 }
 

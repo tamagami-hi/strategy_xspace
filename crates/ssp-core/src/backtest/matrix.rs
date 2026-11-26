@@ -16,6 +16,7 @@ use crate::spec::underlying::EQUITY;
 use crate::tables::InstrumentKind;
 use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use time::Date;
 
 pub fn name(document: &Document) -> &str {
@@ -197,6 +198,10 @@ fn matrix_kind(document: &Document) -> Option<MatrixKind> {
 }
 
 pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<Sources, RunError> {
+    day_sources(input.archive, documents)
+}
+
+pub fn day_sources(archive: &Path, documents: &[Document]) -> Result<Sources, RunError> {
     let document = documents
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
@@ -219,32 +224,36 @@ pub(super) fn sources(input: &RunInput<'_>, documents: &[Document]) -> Result<So
         });
     let matrices = matrices.into_iter().collect();
     Ok(Sources {
-        archive: input.archive.into(),
+        archive: archive.into(),
         chain,
         matrices,
         day_budget_bytes: DAY_BUDGET_BYTES,
     })
 }
 
-pub(super) fn days(input: &RunInput<'_>, kind: MatrixKind) -> Result<RunDays, RunError> {
-    let listing =
-        list_matrix_days(input.archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
+pub fn archived_dates(archive: &Path, kind: MatrixKind) -> Result<BTreeSet<Date>, RunError> {
+    let listing = list_matrix_days(archive, kind).map_err(|e| RunError::Archive(e.to_string()))?;
     let mut archived_dates: BTreeSet<_> = listing.days.into_iter().map(|day| day.date).collect();
     for other in [MatrixKind::IndexFno, MatrixKind::Stocks]
         .into_iter()
         .filter(|other| *other != kind)
     {
-        match list_matrix_days(input.archive, other) {
+        match list_matrix_days(archive, other) {
             Ok(listing) => archived_dates.extend(listing.days.into_iter().map(|day| day.date)),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(RunError::Archive(error.to_string())),
         }
     }
-    match list_chain_days(input.archive, None) {
+    match list_chain_days(archive, None) {
         Ok(listing) => archived_dates.extend(listing.days.into_iter().map(|day| day.date)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(RunError::Archive(error.to_string())),
     }
+    Ok(archived_dates)
+}
+
+pub(super) fn days(input: &RunInput<'_>, kind: MatrixKind) -> Result<RunDays, RunError> {
+    let archived_dates = archived_dates(input.archive, kind)?;
     let dates = archived_dates
         .iter()
         .copied()

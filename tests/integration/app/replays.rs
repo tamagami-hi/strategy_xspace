@@ -21,6 +21,7 @@ mod market_hours;
 mod plan;
 mod series;
 mod slippage;
+mod stock_strategy;
 mod stocks;
 mod stream;
 mod untrusted;

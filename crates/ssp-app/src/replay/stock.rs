@@ -47,11 +47,20 @@ impl StockDay {
         symbol: &str,
         date: Date,
     ) -> Result<Option<Self>, ClockError> {
+        Self::open_from(stocks_of(archive, symbol), store, symbol, date)
+    }
+
+    pub fn open_from(
+        sources: Sources,
+        store: Option<(PathBuf, usize)>,
+        symbol: &str,
+        date: Date,
+    ) -> Result<Option<Self>, ClockError> {
         let named = !symbol.is_empty() && symbol.len() <= LONGEST_SYMBOL;
-        if !named || !matches!(matrix_day_files(archive, STOCKS, date), Ok(Some(_))) {
+        let held = matrix_day_files(&sources.archive, STOCKS, date);
+        if !named || !matches!(held, Ok(Some(_))) {
             return Ok(None);
         }
-        let sources = stocks_of(archive, symbol);
         let days = match store {
             Some((cache, limit)) => {
                 let store = StoreAccess {
