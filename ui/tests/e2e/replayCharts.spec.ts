@@ -28,6 +28,29 @@ function seriesRead(page: Page) {
   return seen
 }
 
+function alphaOf(colour: string) {
+  const found = /\/\s*([\d.]+)\)$/.exec(colour) ?? /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/.exec(colour)
+  return found ? Number(found[1]) : 1
+}
+
+async function measuredFill(page: Page) {
+  const area = await drawn(page, 1, 'NIFTY spot').boundingBox()
+  if (area === null) {
+    throw new Error('chart 1 is not on the page')
+  }
+  await page.keyboard.down('Shift')
+  await page.mouse.move(area.x + area.width * 0.3, area.y + area.height * 0.3)
+  await page.mouse.down()
+  await page.mouse.move(area.x + area.width * 0.6, area.y + area.height * 0.6, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  const label = chart(page, 1).getByRole('status', { name: 'Measured' })
+  await expect(label).toBeVisible()
+  const fill = await label.evaluate((node) => getComputedStyle(node.previousElementSibling as Element).backgroundColor)
+  await page.keyboard.press('Escape')
+  return alphaOf(fill)
+}
+
 async function seekTo(page: Page, seconds: number) {
   const slider = page.getByRole('slider', { name: 'Seek' })
   const first = Number(await slider.getAttribute('min'))
@@ -94,6 +117,10 @@ test('a day is watched in four charts, its positions open and then closed, and a
   await expect(open).toHaveCount(0)
   for (const at of [1, 2, 3, 4]) {
     await expect(chart(page, at).locator('[data-last]'), `chart ${at} is drawn`).toHaveAttribute('data-last', /^\d+$/)
+  }
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme })
+    expect(await measuredFill(page), `the measure box shows the candles in ${colorScheme}`).toBeLessThan(0.5)
   }
 
   const events = page.getByRole('list', { name: 'Events' })

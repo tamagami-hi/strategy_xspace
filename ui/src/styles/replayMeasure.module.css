@@ -11,11 +11,11 @@
 .box {
   position: absolute;
   border: var(--hairline) solid var(--color-gain);
-  background: var(--color-gain-tint);
+  background: color-mix(in srgb, var(--color-gain) 14%, transparent);
 }
 .box[data-rising='false'] {
   border-color: var(--color-loss);
-  background: var(--color-loss-tint);
+  background: color-mix(in srgb, var(--color-loss) 14%, transparent);
 }
 .label {
   position: absolute;
