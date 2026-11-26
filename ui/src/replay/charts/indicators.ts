@@ -15,19 +15,40 @@ export interface VolumeBar {
   volume: number | null
 }
 
+interface Seed {
+  sum: number
+  count: number
+  value: number | null
+}
+
+const UNSEEDED: Seed = { sum: 0, count: 0, value: null }
+
+function seeded(seed: Seed, sample: number | null, n: number, weight: number): Seed {
+  if (sample === null) {
+    return UNSEEDED
+  }
+  if (seed.value !== null) {
+    return { ...seed, value: weight * sample + (1 - weight) * seed.value }
+  }
+  const sum = seed.sum + sample
+  const count = seed.count + 1
+  return { sum, count, value: count === n ? sum / n : null }
+}
+
+function isKnown(value: number | null): value is number {
+  return value !== null
+}
+
 function mean(values: readonly number[]) {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-export function ema(values: readonly number[], n: number): (number | null)[] {
+export function ema(values: readonly (number | null)[], n: number): (number | null)[] {
   const alpha = 2 / (n + 1)
-  let last: number | null = null
-  return values.map((value, at) => {
-    if (at < n - 1) {
-      return null
-    }
-    last = last === null ? mean(values.slice(0, n)) : alpha * value + (1 - alpha) * last
-    return last
+  let seed = UNSEEDED
+  return values.map((value) => {
+    seed = seeded(seed, value, n, alpha)
+    return seed.value
   })
 }
 
@@ -38,33 +59,31 @@ function strength(gain: number, loss: number) {
   return HUNDRED - HUNDRED / (1 + gain / loss)
 }
 
-export function rsi(values: readonly number[], n: number): (number | null)[] {
-  const changes = values.slice(1).map((value, at) => value - values[at])
-  let gain = 0
-  let loss = 0
-  return values.map((_, at) => {
-    if (at < n) {
+export function rsi(values: readonly (number | null)[], n: number): (number | null)[] {
+  let previous: number | null = null
+  let gain = UNSEEDED
+  let loss = UNSEEDED
+  return values.map((value) => {
+    if (value === null || previous === null) {
+      previous = value
+      gain = UNSEEDED
+      loss = UNSEEDED
       return null
     }
-    if (at === n) {
-      const first = changes.slice(0, n)
-      gain = mean(first.map((change) => Math.max(change, 0)))
-      loss = mean(first.map((change) => Math.max(-change, 0)))
-    } else {
-      const change = changes[at - 1]
-      gain = (gain * (n - 1) + Math.max(change, 0)) / n
-      loss = (loss * (n - 1) + Math.max(-change, 0)) / n
-    }
-    return strength(gain, loss)
+    const change = value - previous
+    previous = value
+    gain = seeded(gain, Math.max(change, 0), n, 1 / n)
+    loss = seeded(loss, Math.max(-change, 0), n, 1 / n)
+    return gain.value === null || loss.value === null ? null : strength(gain.value, loss.value)
   })
 }
 
-export function bollinger(values: readonly number[], n: number, k: number): (Band | null)[] {
+export function bollinger(values: readonly (number | null)[], n: number, k: number): (Band | null)[] {
   return values.map((_, at) => {
-    if (at < n - 1) {
+    const window = values.slice(Math.max(at - n + 1, 0), at + 1).filter(isKnown)
+    if (window.length < n) {
       return null
     }
-    const window = values.slice(at - n + 1, at + 1)
     const mid = mean(window)
     const spread = k * Math.sqrt(mean(window.map((value) => (value - mid) ** 2)))
     return { mid, upper: mid + spread, lower: mid - spread }

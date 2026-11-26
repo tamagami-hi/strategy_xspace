@@ -66,6 +66,18 @@ describe("a chart's indicators, by the strategy spec's definitions", () => {
     )
   })
 
+  it('an ema seeds again after an unknown value instead of bridging it, as the builder does', () => {
+    expect(ema([10, 20, null, 30, 50, 80], 2)).toEqual([null, 15, null, null, 40, (2 / 3) * 80 + 40 / 3])
+  })
+
+  it('rsi needs its changes again after an unknown value', () => {
+    expect(rsi([10, 20, null, 30, 50], 1)).toEqual([null, 100, null, null, 100])
+  })
+
+  it('the bands are unknown until an unknown value has left their window', () => {
+    expect(bollinger([1, 2, null, 3, 4], 2, 2).map((band) => band?.mid ?? null)).toEqual([null, 1.5, null, null, 3.5])
+  })
+
   it('rsi is 100 when nothing fell, and 50 when nothing moved', () => {
     expect(rsi([1, 2, 3, 4], 2).slice(2)).toEqual([100, 100])
     expect(rsi([5, 5, 5, 5], 2).slice(2)).toEqual([50, 50])

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../pages/admin/serve'
+import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
 import { SPOT, drawn, pane, watched } from '../chartPage'
 import { ATM, GRID, T0, at, state } from '../fixtures'
@@ -96,6 +97,26 @@ describe("a chart's indicators", () => {
     const bars = chartOf(SPOT)
     await waitFor(() => expect(timesOf(bars.line('RSI 14')?.data())).toEqual(timesOf(bars.data())))
     expect(screen.queryByText(/Something went wrong|could not be drawn/)).toBeNull()
+  })
+
+  it('at one second, leave an unknown second unknown and start again after it', async () => {
+    const UNKNOWN = 100
+    const prices = rising(400, 10_000).map((price, second) => (second === UNKNOWN ? null : price))
+    const watching = await watched({ ...TRADED, [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(prices), security_id: CE_ID }) })
+    watching.send(['state', state(200)])
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
+    await userEvent.click(within(pane('1').getByRole('group', { name: 'Timeframe' })).getByRole('button', { name: '1s' }))
+    await drawn(CE_NAME)
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'EMA 9' }))
+    await waitFor(() => expect(chartOf(CE_NAME).line('EMA 9')?.data().length).toBeGreaterThan(0))
+    const ema = chartOf(CE_NAME).line('EMA 9')?.data() ?? []
+    const valueAt = (second: number) => ema.find((datum) => datum.time === chartTime(at(second)))
+    expect(valueAt(UNKNOWN)).toBeDefined()
+    expect(valueAt(UNKNOWN)?.value).toBeUndefined()
+    expect(valueAt(UNKNOWN + 8)?.value).toBeUndefined()
+    expect(valueAt(UNKNOWN + 9)?.value).toBeCloseTo(100 + (UNKNOWN + 5) / 100, 9)
+    expect(valueAt(UNKNOWN - 1)?.value).toBeTypeOf('number')
   })
 
   it('grey out VWAP on a line with no traded volume, and say why', async () => {

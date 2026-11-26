@@ -3,7 +3,7 @@ import type { ReplaySession } from '../useReplaySession'
 import { bucketVolumes, sessionVwap } from './barVolume'
 import type { Candle } from './candles'
 import type { DaySeries } from './daySeries'
-import { type IndicatorKey, indicatorLines } from './indicatorLines'
+import { type IndicatorKey, closesOf, indicatorLines } from './indicatorLines'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
 import { useVolume } from './useVolume'
@@ -44,12 +44,12 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
       return
     }
     const vwap = wantsVwap && volumes !== null ? sessionVwap(candles, volumes, origin, width) : null
-    const lines = indicatorLines(candles, chosen, vwap)
+    const lines = indicatorLines(candles, closesOf(candles, series, width, position), chosen, vwap)
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
     made.drawIndicators(lines, before.chart !== made || before.key !== key || candles.length < before.count)
     last.current = { chart: made, key, count: candles.length }
-  }, [chart, candles, chosen, wantsVwap, volumes, origin, width, drawn])
+  }, [chart, candles, series, position, chosen, wantsVwap, volumes, origin, width, drawn])
 
   return traded === null ? { vwap: NO_VOLUME } : {}
 }
