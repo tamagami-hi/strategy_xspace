@@ -14,10 +14,15 @@ interface Held {
   series: ISeriesApi<'Line'>
   slot: number
   sent: number
+  lastTs: number | null
 }
 
 function datum({ ts, value }: LineAt) {
   return value === null ? { time: chartTime(ts) } : { time: chartTime(ts), value }
+}
+
+function carriesOn({ sent, lastTs }: Held, points: readonly LineAt[]) {
+  return sent > 0 && points.length >= sent && points[sent - 1].ts === lastTs
 }
 
 function lineOptions(line: IndicatorLine, theme: ChartTheme) {
@@ -48,7 +53,7 @@ export function createIndicatorLayer(chart: IChartApi, box: HTMLElement, theme: 
         chart.panes()[1]?.setHeight(height)
       }
     }
-    return { series, slot: line.slot, sent: 0 }
+    return { series, slot: line.slot, sent: 0, lastTs: null }
   }
 
   function draw(lines: readonly IndicatorLine[], fresh: boolean) {
@@ -62,12 +67,12 @@ export function createIndicatorLayer(chart: IChartApi, box: HTMLElement, theme: 
     for (const line of lines) {
       const known = held.get(line.title)
       const each = known ?? added(line)
-      if (fresh || known === undefined) {
+      if (fresh || known === undefined || !carriesOn(known, line.points)) {
         each.series.setData(line.points.map(datum))
       } else {
-        line.points.slice(Math.max(each.sent - 1, 0)).forEach((point) => each.series.update(datum(point)))
+        line.points.slice(each.sent - 1).forEach((point) => each.series.update(datum(point)))
       }
-      held.set(line.title, { ...each, sent: line.points.length })
+      held.set(line.title, { ...each, sent: line.points.length, lastTs: line.points.at(-1)?.ts ?? null })
     }
   }
 

@@ -218,3 +218,13 @@
     grid-row: auto;
   }
 }
+.failed {
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}

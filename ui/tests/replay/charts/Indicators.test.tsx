@@ -1,4 +1,4 @@
-import { waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../pages/admin/serve'
@@ -73,6 +73,29 @@ describe("a chart's indicators", () => {
     expect(chart.line('RSI 14')).toBeUndefined()
     expect(chart.line('EMA 9')).toBeDefined()
     expect(remembered().looks[0]).toMatchObject({ width: 5, indicators: ['ema9', 'bollinger'] })
+  })
+
+  it('redraw whole when the timeframe changes under them, never sending an older bar', async () => {
+    await shownAt(360)
+    const timeframe = within(pane('1').getByRole('group', { name: 'Timeframe' }))
+    await userEvent.click(timeframe.getByRole('button', { name: '5s' }))
+    const chart = await drawn(SPOT)
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'EMA 9' }))
+    await userEvent.click(menu.getByRole('checkbox', { name: 'RSI 14' }))
+    await waitFor(() => expect(chart.line('EMA 9')?.data().length).toBeGreaterThan(0))
+    const timesOf = (data: readonly { time: number }[] | undefined) => (data ?? []).map((datum) => datum.time)
+    const fiveSeconds = chart.data().length
+    await userEvent.click(timeframe.getByRole('button', { name: '1s' }))
+    await waitFor(() => expect(chartOf(SPOT).data().length).toBeGreaterThan(fiveSeconds))
+    const seconds = chartOf(SPOT)
+    await waitFor(() => expect(timesOf(seconds.line('EMA 9')?.data())).toEqual(timesOf(seconds.data())))
+    expect(screen.queryByText(/Something went wrong|could not be drawn/)).toBeNull()
+    await userEvent.click(timeframe.getByRole('button', { name: '5s' }))
+    await waitFor(() => expect(chartOf(SPOT).data()).toHaveLength(fiveSeconds))
+    const bars = chartOf(SPOT)
+    await waitFor(() => expect(timesOf(bars.line('RSI 14')?.data())).toEqual(timesOf(bars.data())))
+    expect(screen.queryByText(/Something went wrong|could not be drawn/)).toBeNull()
   })
 
   it('grey out VWAP on a line with no traded volume, and say why', async () => {

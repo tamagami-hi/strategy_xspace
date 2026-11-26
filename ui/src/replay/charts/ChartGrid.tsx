@@ -10,6 +10,7 @@ import { replayStore, useKeptReplay } from '../replayStore'
 import type { InstrumentsOf } from '../useInstrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
+import { PaneGuard } from './PaneGuard'
 import { createCrossed } from './crossed'
 import { type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
@@ -187,22 +188,24 @@ function Pane({
   const lines = averagesOf(source, state, instruments)
   const averages = useMemo(() => lines, [JSON.stringify(lines)])
   return (
-    <ChartPane
-      name={String(at + 1)}
-      compact={compact}
-      session={session}
-      source={source}
-      look={look}
-      position={position}
-      spot={spot}
-      strikes={session.chain?.strikes ?? NO_STRIKES}
-      futures={futures}
-      legs={legs}
-      marks={marks}
-      averages={averages}
-      crossed={crossed}
-      onSource={onSource}
-      onLook={onLook}
-    />
+    <PaneGuard name={String(at + 1)} reset={JSON.stringify([source, look])}>
+      <ChartPane
+        name={String(at + 1)}
+        compact={compact}
+        session={session}
+        source={source}
+        look={look}
+        position={position}
+        spot={spot}
+        strikes={session.chain?.strikes ?? NO_STRIKES}
+        futures={futures}
+        legs={legs}
+        marks={marks}
+        averages={averages}
+        crossed={crossed}
+        onSource={onSource}
+        onLook={onLook}
+      />
+    </PaneGuard>
   )
 }
