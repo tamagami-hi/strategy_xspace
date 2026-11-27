@@ -1,9 +1,9 @@
 import { type RefObject, useEffect, useRef } from 'react'
 import type { ReplaySession } from '../useReplaySession'
-import { createVolumeTally, sessionVwap } from './barVolume'
+import { createVolumeTally } from './barVolume'
 import type { Candle } from './candles'
 import type { DaySeries } from './daySeries'
-import { type IndicatorKey, closesOf, indicatorLines } from './indicatorLines'
+import { type IndicatorKey, barsOf, closesOf, createIndicatorBook } from './indicatorLines'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
 import { useVolume } from './useVolume'
@@ -47,6 +47,7 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const wantsVwap = chosen.includes('vwap') && traded !== null
   const volume = useVolume(session, wantsVwap ? traded : null)
   const tally = useRef(createVolumeTally())
+  const book = useRef(createIndicatorBook())
   const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
 
   useEffect(() => {
@@ -54,12 +55,12 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     if (made === null) {
       return
     }
-    const volumeAt = wantsVwap && volume.data ? tally.current.read(volume.data, origin, width, position) : null
-    const vwap = volumeAt === null ? null : sessionVwap(candles, volumeAt, origin, width)
-    const lines = indicatorLines(candles, closesOf(candles, series, width, position), chosen, vwap)
+    const volumes = wantsVwap ? volume.data : undefined
+    const bars = volumes ? barsOf(candles, tally.current.read(volumes, origin, width, position), volumes, origin, width) : null
+    const { lines, restarted } = book.current.read(chosen, { closes: closesOf(candles, series, width, position), bars })
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
-    made.drawIndicators(lines, before.chart !== made || before.key !== key || candles.length < before.count)
+    made.drawIndicators(lines, restarted || before.chart !== made || before.key !== key || candles.length < before.count)
     last.current = { chart: made, key, count: candles.length }
   }, [chart, candles, series, position, chosen, wantsVwap, volume.data, origin, width, drawn])
 

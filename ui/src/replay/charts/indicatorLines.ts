@@ -1,6 +1,8 @@
-import type { Candle, LineAt } from './candles'
+import type { VolumeAt } from './barVolume'
+import { type Candle, type LineAt, candleEnd } from './candles'
 import { type DaySeries, reachedBy } from './daySeries'
-import { bollinger, ema, rsi } from './indicators'
+import { type Advanced, type Stream, createRun } from './indicatorRun'
+import { type Stepper, type VolumeBar, bollingerStepper, emaStepper, rsiStepper, vwapStepper } from './indicators'
 
 export const INDICATORS = [
   ['ema9', 'EMA 9'],
@@ -24,61 +26,92 @@ export interface IndicatorLine {
   title: string
   slot: number
   pane: 0 | 1
-  points: LineAt[]
+  points: readonly LineAt[]
+}
+
+export interface Sources {
+  closes: Stream<number | null>
+  bars: Stream<VolumeBar | null> | null
+}
+
+interface Line {
+  titles: readonly string[]
+  pane: 0 | 1
+  advance: (sources: Sources) => Advanced | null
 }
 
 export function isIndicator(value: unknown): value is IndicatorKey {
   return INDICATORS.some(([key]) => key === value)
 }
 
-export interface Closes {
-  ts: readonly number[]
-  close: readonly (number | null)[]
-}
-
-export function closesOf(candles: readonly Candle[], series: DaySeries | undefined, width: number, position: number): Closes {
+export function closesOf(candles: readonly Candle[], series: DaySeries | undefined, width: number, position: number): Stream<number | null> {
   if (width > 1 || series === undefined) {
-    return { ts: candles.map((candle) => candle.start), close: candles.map((candle) => candle.close) }
+    return { basis: [candles[0]], count: candles.length, tsAt: (at) => candles[at].start, sampleAt: (at) => candles[at].close }
   }
-  const until = reachedBy(series.ts, position)
-  return { ts: series.ts.slice(0, until), close: series.value.slice(0, until) }
+  return { basis: [series], count: reachedBy(series.ts, position), tsAt: (at) => series.ts[at], sampleAt: (at) => series.value[at] }
 }
 
-function along(ts: readonly number[], values: readonly (number | null)[]): LineAt[] {
-  return ts.map((each, at) => ({ ts: each, value: values[at] ?? null }))
-}
-
-function linesOf(key: IndicatorKey, candles: readonly Candle[], closes: Closes, vwap: readonly (number | null)[] | null): IndicatorLine[] {
-  const slot = SLOTS[key]
-  switch (key) {
-    case 'ema9':
-      return [{ title: 'EMA 9', slot, pane: 0, points: along(closes.ts, ema(closes.close, SHORT)) }]
-    case 'ema21':
-      return [{ title: 'EMA 21', slot, pane: 0, points: along(closes.ts, ema(closes.close, LONG)) }]
-    case 'vwap':
-      return vwap === null ? [] : [{ title: 'VWAP', slot, pane: 0, points: along(candles.map((candle) => candle.start), vwap) }]
-    case 'rsi':
-      return [{ title: 'RSI 14', slot, pane: 1, points: along(closes.ts, rsi(closes.close, RSI_LENGTH)) }]
-    case 'bollinger': {
-      const bands = bollinger(closes.close, BAND_LENGTH, BAND_WIDTH)
-      return (['mid', 'upper', 'lower'] as const).map((part) => ({
-        title: `BB ${part}`,
-        slot,
-        pane: 0,
-        points: along(
-          closes.ts,
-          bands.map((band) => band?.[part] ?? null),
-        ),
-      }))
-    }
+export function barsOf(candles: readonly Candle[], volumeAt: VolumeAt, volumes: unknown, origin: number, width: number): Stream<VolumeBar | null> {
+  return {
+    basis: [candles[0], volumes, width],
+    count: candles.length,
+    tsAt: (at) => candles[at].start,
+    sampleAt: (at) => {
+      const { start, high, low, close } = candles[at]
+      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: volumeAt(start) } : null
+    },
   }
 }
 
-export function indicatorLines(
-  candles: readonly Candle[],
-  closes: Closes,
-  chosen: readonly IndicatorKey[],
-  vwap: readonly (number | null)[] | null,
-): IndicatorLine[] {
-  return INDICATORS.flatMap(([key]) => (chosen.includes(key) ? linesOf(key, candles, closes, vwap) : []))
+function single(value: number | null) {
+  return [value]
+}
+
+function closesLine<S, V>(titles: readonly string[], pane: 0 | 1, stepper: Stepper<S, number | null, V>, parts: (value: V | null) => readonly (number | null)[]): Line {
+  const run = createRun(stepper, parts, titles.length)
+  return { titles, pane, advance: ({ closes }) => run.advance(closes) }
+}
+
+function vwapLine(): Line {
+  const run = createRun(vwapStepper, single, 1)
+  return { titles: ['VWAP'], pane: 0, advance: ({ bars }) => (bars === null ? null : run.advance(bars)) }
+}
+
+const LINES: Record<IndicatorKey, () => Line> = {
+  ema9: () => closesLine(['EMA 9'], 0, emaStepper(SHORT), single),
+  ema21: () => closesLine(['EMA 21'], 0, emaStepper(LONG), single),
+  vwap: vwapLine,
+  bollinger: () =>
+    closesLine(['BB mid', 'BB upper', 'BB lower'], 0, bollingerStepper(BAND_LENGTH, BAND_WIDTH), (band) => [
+      band?.mid ?? null,
+      band?.upper ?? null,
+      band?.lower ?? null,
+    ]),
+  rsi: () => closesLine(['RSI 14'], 1, rsiStepper(RSI_LENGTH), single),
+}
+
+export function createIndicatorBook() {
+  let held = new Map<IndicatorKey, Line>()
+
+  function read(chosen: readonly IndicatorKey[], sources: Sources) {
+    const kept = new Map<IndicatorKey, Line>()
+    let restarted = false
+    const lines = INDICATORS.flatMap(([key]): IndicatorLine[] => {
+      if (!chosen.includes(key)) {
+        return []
+      }
+      const line = held.get(key) ?? LINES[key]()
+      kept.set(key, line)
+      const advanced = line.advance(sources)
+      if (advanced === null) {
+        return []
+      }
+      restarted ||= advanced.restarted
+      return line.titles.map((title, part) => ({ title, slot: SLOTS[key], pane: line.pane, points: advanced.points[part] }))
+    })
+    held = kept
+    return { lines, restarted }
+  }
+
+  return { read }
 }
