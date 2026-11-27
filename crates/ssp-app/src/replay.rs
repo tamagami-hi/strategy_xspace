@@ -8,6 +8,7 @@ pub mod series;
 pub mod session;
 pub mod step_day;
 pub mod stock;
+pub mod volume;
 
 use crate::catalogue::Sources;
 use crate::clock::Clock;

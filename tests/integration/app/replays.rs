@@ -24,6 +24,7 @@ mod series;
 mod slippage;
 mod stock_strategy;
 mod stocks;
+mod straddle_volume;
 mod stream;
 mod untrusted;
 

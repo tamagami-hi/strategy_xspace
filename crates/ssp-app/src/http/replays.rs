@@ -12,6 +12,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::iv::iv_asked;
 use crate::replay::series::{asked_of, series_view};
 use crate::replay::session::Published;
+use crate::replay::volume::volume_asked;
 use crate::replay::{Control, ControlError, Handle};
 use axum::Json;
 use axum::extract::State;
@@ -31,6 +32,7 @@ use uuid::Uuid;
 
 mod iv;
 mod open;
+mod volume;
 
 pub use open::{NewReplay, open};
 
@@ -157,6 +159,14 @@ pub async fn series(
         let of = of.map_err(|(path, problem)| refused(path, problem))?;
         return Ok(Json(
             iv::iv_series(&state, *underlying, held.date(), of).await?,
+        ));
+    }
+    if let (ReplayDay::Chain(held), Watched::Index(underlying)) = (&day, &handle.watched)
+        && let Some(of) = volume_asked(held, &asked.of, asked.strike_paise)
+    {
+        let of = of.map_err(|(path, problem)| refused(path, problem))?;
+        return Ok(Json(
+            volume::volume_series(&state, *underlying, held.date(), of).await?,
         ));
     }
     let names = matches!(
